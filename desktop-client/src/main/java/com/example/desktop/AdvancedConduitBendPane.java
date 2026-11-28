@@ -84,7 +84,9 @@ public final class AdvancedConduitBendPane extends BorderPane {
         copy.setOnAction(e->{ClipboardContent c=new ClipboardContent();c.putString(clipboardText);Clipboard.getSystemClipboard().setContent(c);});
         warning.setWrapText(true);warning.setStyle("-fx-text-fill:#92400e;-fx-font-size:12px;-fx-font-weight:bold;");
         instructions.setEditable(false);instructions.setWrapText(true);instructions.setPrefRowCount(14);
-        results.getChildren().addAll(marks,warning,instructions,copy);
+        TitledPane bendInstructions = new TitledPane("How to bend this · complete instructions", instructions);
+        bendInstructions.setExpanded(false);
+        results.getChildren().addAll(marks,warning,bendInstructions,copy);
         page.getChildren().addAll(title,lead,config,list,results,
             note("SAFETY: A multi-bend schedule is a marking and sequencing AID, not a 3D fabrication simulation. Combined offsets can change developed pipe length and downstream field dimensions. Shoe clearances, radius, springback, spacing, rotation and installation fit must be verified with manufacturer marks and a sample."));
         ScrollPane scroll=new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");

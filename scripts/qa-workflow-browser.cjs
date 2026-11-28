@@ -261,12 +261,15 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
     assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
     await page.locator('#shoeMethod').selectOption('other');
-    const otherMarks=await page.locator('#marks').innerText();
-    assert.ok(otherMarks.includes('USE MANUFACTURER SHOE PROCEDURE'),'Other brands do not inherit the Klein arrow directions');
-    assert.ok(!otherMarks.includes('FLIP bender handle DOWN'),'Other shoe method suppresses unsupported Klein flip instruction');
+    const otherSteps=await page.locator('#stepList').innerText();
+    assert.ok(otherSteps.includes('manufacturer'),'Other brands direct the user to the manufacturer shoe procedure');
+    assert.ok(!otherSteps.includes('FLIP bender handle DOWN'),'Other shoe method suppresses unsupported Klein flip instruction');
     await page.locator('#shoeMethod').selectOption('klein');
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
+    assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
+    assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Instructions are collapsed until requested');
+    await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusCount').innerText()).includes('Step 1 of'),'Beginner guide is already in one-step mode');
     assert.equal(await page.locator('#stepList').isVisible(),false,'One-step mode hides the full long list');
@@ -279,20 +282,21 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    const saddleMarks=await page.locator('#marks').innerText();
-    for(const note of ['B FIRST','A SECOND','C THIRD','BENDER HOOK TOWARD OTHER END','FLIP bender handle DOWN']){
+    const saddleMarks=await page.locator('#stepList').innerText();
+    for(const note of ['B FIRST','A SECOND','C THIRD','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(saddleMarks.includes(note),'Saddle must identify correct three-bend sequence: '+note);
     }
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    const fourMarks=await page.locator('#marks').innerText();
-    for(const note of ['A FIRST','B SECOND','C THIRD','D FOURTH','BENDER HOOK TOWARD OTHER END','TURN bender AROUND']){
+    const fourMarks=await page.locator('#stepList').innerText();
+    for(const note of ['BEND A','BEND B','BEND C','BEND D','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(fourMarks.includes(note),'Four-point saddle sequence: '+note);
     }
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Back-to-back 90s'}).first().click();
     await visible('#toolScreen.screen.active');
+    await page.locator('#bendInstructions > summary').click();
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');

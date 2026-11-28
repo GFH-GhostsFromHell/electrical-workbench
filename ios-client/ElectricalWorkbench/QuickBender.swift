@@ -112,12 +112,13 @@ struct QuickBenderView: View {
                 }
 
                 section {
+                    bendInputFields
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(datum)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(WorkbenchStyle.text)
                         Spacer(minLength: 6)
-                        Button(showMeasureHelp ? "Hide guide" : "Measure help") {
+                        Button(showMeasureHelp ? "Hide measurement help" : "Measurement help") {
                             showMeasureHelp.toggle()
                         }
                         .font(.caption.weight(.bold))
@@ -136,10 +137,6 @@ struct QuickBenderView: View {
                             .font(.caption2)
                             .foregroundStyle(.orange)
                     }
-                }
-
-                section {
-                    bendInputFields
                 }
 
                 section {
@@ -189,7 +186,7 @@ struct QuickBenderView: View {
                         if let shrink = plan.shrink {
                             summary("Calculated shrink", shrink.measurement(units))
                         }
-                        Button(showDetailedPlan ? "Hide bending instructions" : "Read complete bending instructions") {
+                        Button(showDetailedPlan ? "Hide bending instructions" : "How to bend this") {
                             showDetailedPlan.toggle()
                         }
                         .font(.caption.weight(.bold))

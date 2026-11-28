@@ -37,7 +37,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
         Label beginnerText=note("START END = the conduit end where you put the metal tab of your measuring tape. You do NOT stick adhesive tape onto the conduit.\n\nExample: A = 15 in, B = 23 in means draw a pencil line at 15 in from START for A and another at 23 in from the SAME START for B. Never measure 23 in from A.\n\nTAPE HOOK = the metal tip on the measuring tape. BENDER HOOK = the curved lip that holds the conduit in the bender SHOE. Line up the correct ARROW, STAR or centre-notch on the bender shoe with your pencil line.\n\nFLIP = reposition the bender handle. ROLL 180 degrees = rotate the pipe one half-turn around its own length. Different bends and shoes require different methods. Practice on scrap and follow your actual tool instructions.");
         beginnerText.setStyle("-fx-text-fill:#124154;-fx-font-size:13px;-fx-background-color:#e8f7fa;-fx-padding:12px;-fx-border-color:#619baa;-fx-border-radius:8px;-fx-background-radius:8px;");
         TitledPane beginnerHelp=new TitledPane("NEW? How to measure and mark conduit",beginnerText);
-        beginnerHelp.setExpanded(true);
+        beginnerHelp.setExpanded(false);
         HBox selectors = new HBox(10,label("Bend type"),type,label("Units"),units);
         selectors.setAlignment(Pos.CENTER_LEFT); type.setPrefWidth(240);
         HBox settings = new HBox(10,label("Hand bender"),bender,label("Angle"),angle);
@@ -57,7 +57,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
         put(inputs,"center","Distance from START END to obstacle centre",center);
         put(inputs,"correction","Star/back-of-90 mark correction",correction);
         put(inputs,"segments","Number of segments",segments);
-        Button calculate = new Button("Calculate & show bending steps");
+        Button calculate = new Button("Calculate tape marks");
         calculate.setStyle("-fx-background-color:#0e7490;-fx-text-fill:white;-fx-font-weight:bold;-fx-padding:11 14;");
         Button useCalibration = new Button("Use saved bender calibration");
         useCalibration.setOnAction(e -> {
@@ -80,7 +80,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
         TitledPane bendHelp=new TitledPane("Help · exact marking, shoe reference, bender orientation & order",help);
         bendHelp.setExpanded(false);
         bendHelp.setCollapsible(true);
-        page.getChildren().addAll(title,intro,beginnerHelp,selectors,settings,fieldSettings,saddleSettings,inputs,new HBox(10,useCalibration,calculate,copy),visual,bendHelp,answer,
+        page.getChildren().addAll(title,intro,selectors,settings,fieldSettings,saddleSettings,inputs,beginnerHelp,new HBox(10,useCalibration,calculate,copy),visual,answer,bendHelp,
             note("Hand-bender arrows, star/back-of-90 marks, saddle notches, deduct, minimum stub and springback vary by manufacturer, conduit size and type. Field shrink charts are rounded; this calculator shows geometric values. Measure conduit on its centreline, keep bends in the intended plane, and check a test piece before cutting production runs."));
         ScrollPane scroll = new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");
         TabPane screens=new TabPane();

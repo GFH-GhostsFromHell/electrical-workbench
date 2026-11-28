@@ -11,7 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.KeyboardType
@@ -22,23 +21,30 @@ import kotlin.math.*
 class FieldSizingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
         setContent {
             ElectricalUiTheme {
                 var tab by remember { mutableStateOf(intent.getStringExtra("toolTab") ?: "Pull box") }
-                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                    Text(if(tab=="Bender")"Conduit bender · Offline" else "Field tools · Offline",style=MaterialTheme.typography.titleLarge)
-                    FieldDropdown(
-                        "Choose a field tool", tab,
-                        listOf("Pull box", "Bender", "Fabrication", "Calibration", "Troubleshooting")
-                    ) { tab = it }
-                    when(tab) {
-                        "Pull box" -> PullBoxMobile()
-                        "Fabrication" -> ConduitFabricationMobile()
-                         "Calibration" -> BenderCalibrationMobile()
-                         "Troubleshooting" -> TroubleshootingKnowledgeMobile()
-                        else -> BenderMobile()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                        Text(if(tab=="Bender")"Conduit bender · Offline" else "Field tools · Offline",style=MaterialTheme.typography.titleLarge)
+                        FieldDropdown(
+                            "Choose a field tool", tab,
+                            listOf("Pull box", "Bender", "Fabrication", "Calibration", "Troubleshooting")
+                        ) { tab = it }
+                        when(tab) {
+                            "Pull box" -> PullBoxMobile()
+                            "Fabrication" -> ConduitFabricationMobile()
+                            "Calibration" -> BenderCalibrationMobile()
+                            "Troubleshooting" -> TroubleshootingKnowledgeMobile()
+                            else -> BenderMobile()
+                        }
+                        Text("Advisory worksheets. Verify the applicable CEC/OESC edition, manufacturer instructions, actual conduit and cable details, and AHJ requirements.",color=EWColors.muted,style=MaterialTheme.typography.bodySmall)
                     }
-                    Text("Advisory worksheets. Verify the applicable CEC/OESC edition, manufacturer instructions, actual conduit and cable details, and AHJ requirements.",color=Color(0xFFADBDCD),style=MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -59,7 +65,7 @@ private fun defaultPipes(t:String):List<PipeEntry> = when(t) {
 @Composable private fun FieldDropdown(label:String,value:String,choices:List<String>,change:(String)->Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        Text(label,style=MaterialTheme.typography.labelMedium,color=Color(0xFFB1C7DA))
+        Text(label,style=MaterialTheme.typography.labelMedium,color=EWColors.muted)
         Box(Modifier.fillMaxWidth()) {
             OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(value+" ▾")}
             DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
@@ -99,7 +105,7 @@ private fun defaultPipes(t:String):List<PipeEntry> = when(t) {
     NumberInput("Largest insulated conductor OD in mm (back-wall entry)",od){od=it}
     Button(onClick={results=runCatching{pullBoxMath(entries.toList(),layout,units,od.toDouble())}.getOrElse{"Check inputs: "+it.message}},modifier=Modifier.fillMaxWidth()){Text("Calculate box dimensions")}
     Text(results,style=MaterialTheme.typography.bodyMedium)
-    Text("Nearest-edge spacing between entries containing the SAME conductor: at least 6 × the larger conduit trade size. Confirm fitting room, bend radius, access and splice volume independently.",color=Color(0xFFFFD68A))
+    Text("Nearest-edge spacing between entries containing the SAME conductor: at least 6 × the larger conduit trade size. Confirm fitting room, bend radius, access and splice volume independently.",color=EWColors.warning)
 }
 private fun mmString(x:Double,unit:String):String {
     if(!x.isFinite())return "Not determined"
@@ -285,10 +291,9 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     var showMoreOptions by remember { mutableStateOf(false) }
     var showOrientationDetails by remember { mutableStateOf(false) }
     var showResultSteps by remember { mutableStateOf(false) }
+    var showMeasureHelp by remember { mutableStateOf(false) }
     Text("Measure → Mark → Bend",fontSize=19.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
     FieldDropdown("Bend",bend,bends){bend=it}
-    BendMeasureGuide(bend)
-    Text("Enter actual job measurements. No sample dimensions are prefilled.",color=EWColors.muted,fontSize=12.sp)
     FieldDropdown("Input units",units,listOf("mm","in")){next->
         if(next!=units){
             val factor=if(next=="in")1/25.4 else 25.4
@@ -321,11 +326,18 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     if(bend in listOf("Four-point saddle","Back-to-back 90s"))
         BendMeasureField(if(bend=="Back-to-back 90s")"Back-to-back distance ("+units+")" else "Obstacle width ("+units+")",
             if(bend=="Back-to-back 90s")"After first 90: measure from BACK of finished bend to second STAR." else "Measure along the conduit run, including intended clearances.",width){width=it}
-    Text("Stock limit · "+if(units=="mm")"3,048 mm (10 ft)" else "120 in (10 ft)",color=EWColors.muted,fontSize=12.sp)
+    OutlinedButton(onClick={showMeasureHelp=!showMeasureHelp},modifier=Modifier.fillMaxWidth()) {
+        Text(if(showMeasureHelp) "Hide measurement help" else "Help measuring this bend")
+    }
+    if(showMeasureHelp) {
+        BendMeasureGuide(bend)
+        Text("Enter actual job measurements. No sample dimensions are prefilled.",color=EWColors.muted,fontSize=12.sp)
+    }
     OutlinedButton(onClick = { showMoreOptions = !showMoreOptions }, modifier = Modifier.fillMaxWidth()) {
         Text(if (showMoreOptions) "Hide additional settings ▲" else "More options · precision, references & shoe spacing ▼")
     }
     if (showMoreOptions) {
+        Text("Stock limit · "+if(units=="mm")"3,048 mm (10 ft)" else "120 in (10 ft)",color=EWColors.muted,fontSize=12.sp)
         FieldDropdown("Tape rounding",precision,if(units=="mm")listOf("Exact","1 mm","5 mm") else listOf("Exact","1/16 in","1/8 in","1/4 in")) { precision=it }
         if (bend in listOf("Offset","Rolling offset"))
             FieldDropdown("Obstacle reference",offsetReference,listOf("Near bend critical","Far bend critical")) { offsetReference=it }
@@ -345,7 +357,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
                      width.toDoubleOrNull()?:0.0,centre.toDoubleOrNull()?:0.0,offsetReference,saddleMethod,precision,gap)
         }
             .getOrElse{"Check inputs: "+it.message}
-    },modifier=Modifier.fillMaxWidth()){Text("Show tape marks & bending steps")}
+    },modifier=Modifier.fillMaxWidth()){Text("Calculate tape marks")}
     OutlinedCard(modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Text("TAPE MARKS",style=MaterialTheme.typography.labelLarge,color=EWColors.primary)
@@ -361,7 +373,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             if(result.startsWith("10 FT EMT")) {
                 OutlinedButton(onClick={showResultSteps=!showResultSteps},
                     modifier=Modifier.fillMaxWidth()) {
-                    Text(if(showResultSteps)"Hide complete bend steps ▲" else "Complete steps & shoe directions ▼")
+                    Text(if(showResultSteps)"Hide bending instructions" else "How to bend this · steps and shoe directions")
                 }
                 if(showResultSteps) Text(result,color=EWColors.text,fontSize=13.sp,lineHeight=19.sp)
             }

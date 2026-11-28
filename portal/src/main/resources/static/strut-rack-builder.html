@@ -78,7 +78,10 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <div class="grid2">
 <div class="form-field"><label for="project">Rack / project name</label><input id="project" maxlength="80" value="Panel & disconnect rack"></div>
 <div class="form-field"><label for="unit">Measurement unit</label><select id="unit"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select></div>
-<div class="form-field"><label for="mount">Mounting arrangement</label><select id="mount"><option value="floor">Floor-mounted, anchored rack</option><option value="wall">Wall-mounted rack</option></select></div>
+<div class="form-field"><label for="mount">Mounting arrangement</label><select id="mount"><option value="floor">Floor-supported rack</option><option value="wall">Wall-mounted rack</option></select></div>
+<div class="form-field" id="floorOptions"><label for="footing">Floor footing</label><select id="footing"><option value="outrigger">Strut outriggers</option><option value="plate">Four-hole post base plates</option><option value="frame">Rectangular strut base with rear braces</option><option value="pad">Support pads with rear braces</option></select></div>
+<div class="form-field" id="wallOptions" hidden><label for="wallSupport">Wall connection</label><select id="wallSupport"><option value="direct">Direct fixing brackets</option><option value="rod">Threaded-rod wall ties</option></select></div>
+<div class="form-field" id="rodOptions" hidden><label for="rodReach">Clear wall standoff (<span class="unit-label">mm</span>)</label><input id="rodReach" type="number" step="0.01" value="150"><small>Allow for fitting thickness and thread engagement when specifying rod length.</small></div>
 <div class="form-field"><label for="section">Nominal strut profile</label><select id="section"><option value="41x41">41 × 41 mm (deep channel)</option><option value="41x21">41 × 21 mm (shallow channel)</option></select></div>
 <div class="form-field"><label for="stock">Available stock bar</label><select id="stock"><option value="3050">3050 mm (10 ft nominal)</option><option value="6100">6100 mm (20 ft nominal)</option><option value="custom">Custom length</option></select></div>
 <div class="form-field"><label for="customStock">Custom stock length (<span class="unit-label">mm</span>)</label><input id="customStock" type="number" min="500" max="12000" step="0.1" value="3050" disabled></div>
@@ -88,7 +91,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <h2>2 · Equipment on rack</h2>
 <small>Use actual enclosure outside dimensions. Each row can have multiple identical units. Mounting fasteners are a quantity allowance, not a hole-pattern verification.</small>
 <div id="devices"></div>
-<div class="actions"><button id="addPanel" type="button">+ Panel</button><button class="secondary" id="addDisconnect" type="button">+ Disconnect</button></div>
+<div class="actions"><button id="addPanel" type="button">+ Panel</button><button class="secondary" id="addDisconnect" type="button">+ Disconnect</button><button class="secondary" id="addSplitter" type="button">+ Splitter above equipment</button></div>
 </section>
 <section class="panel">
 <h2>3 · Layout and cutting allowances</h2>
@@ -109,7 +112,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <div class="view-tools"><div><h2>4 · Interactive 3D rack preview</h2><small>Drag to rotate, scroll or pinch to zoom. Schematic solid model, not a fabrication drawing.</small></div>
 <div class="actions no-print"><button type="button" class="secondary" data-view="iso">3D</button><button type="button" class="secondary" data-view="front">Front</button><button type="button" class="secondary" data-view="side">Side</button><button type="button" class="secondary" id="zoomIn" aria-label="Zoom in">+</button><button type="button" class="secondary" id="zoomOut" aria-label="Zoom out">−</button></div></div>
 <div class="canvas-shell"><canvas id="rackCanvas" aria-label="Rotatable three-dimensional projection of rack, support channels and enclosures. Details follow in dimension tables." role="img"></canvas>
-<div class="legend"><span><i class="swatch" style="background:#17658a"></i>Strut framing</span><span><i class="swatch" style="background:#9dc2d1"></i>Panels</span><span><i class="swatch" style="background:#dea95b"></i>Disconnects</span></div></div>
+<div class="legend"><span><i class="swatch" style="background:#17658a"></i>Strut framing</span><span><i class="swatch" style="background:#9dc2d1"></i>Panels</span><span><i class="swatch" style="background:#dea95b"></i>Disconnects</span><span><i class="swatch" style="background:#a9abd4"></i>Splitters</span></div></div>
 <p id="status" role="status" aria-live="polite"></p>
 </section>
 <section class="panel">
@@ -118,7 +121,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <h3>Upright and cross-rail assembly marks</h3><p id="frameMarks" class="work-note"></p>
 <h3>Enclosure placement (left to right)</h3>
 <div class="tablewrap"><table><thead><tr><th>Equipment</th><th class="num">Left edge</th><th class="num">Bottom edge</th><th class="num">W × H × D</th></tr></thead><tbody id="placementBody"></tbody></table></div>
-<p class="work-note">Measure all post marks from the left outside end of the rail. Rail elevations are to channel centreline; check fittings before cutting. Positions are referenced to the rack's left outside edge and the floor/base datum. Two continuous horizontal back rails are illustrated. Check each enclosure's manufacturer-specified mounting pattern; add required intermediate supports in the final engineered layout.</p>
+<p class="work-note">Measure post marks from the left outside end of the rail. Rail elevations are to channel centreline above the floor/base datum. Check fitting allowances and manufacturer mounting-hole positions before cutting.</p>
 </section>
 </div>
 </div>

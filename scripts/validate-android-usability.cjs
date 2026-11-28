@@ -75,6 +75,9 @@ must(transformer,'var editing by remember(load.id)','Editable but collapsed tran
 must(transformer,'if (editing) {','Long load fields must be deliberate');
 must(field,'var showMeasureSteps by remember(type)','Conduit guide can expand when needed');
 must(field,'Text(datum,color=EWColors.text','Never hide measurement reference datum');
+must(field,'EWColors.load(this)','Field tools load the saved theme when opened directly');
+must(field,'color = MaterialTheme.colorScheme.background','Field tools paint an opaque themed background');
+must(field,'contentColor = MaterialTheme.colorScheme.onBackground','Field tool headings inherit readable theme text');
 must(web,'flex: 1 1 155px','Reduce mobile web action stacking');
 for(const screen of ['CircuitSizingActivity.kt','TransformerSizingActivity.kt','IndustrialFieldActivity.kt','FieldSizingActivity.kt','AccountEntryActivity.kt','UpdateGateActivity.kt']){
   must(read(a+screen),'ElectricalUiTheme','Unify native screen palette in '+screen);

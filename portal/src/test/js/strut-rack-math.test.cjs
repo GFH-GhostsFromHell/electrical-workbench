@@ -58,3 +58,29 @@ test('rejects invalid and unbounded quantities',()=>{
   assert.throws(()=>rack([{...disconnect,qty:2.5}]),/whole number/);
   assert.throws(()=>rack([{...disconnect,qty:20},{...panel,qty:20}]),/30/);
 });
+test('splitters occupy a separate tier and can set the rack width',()=>{
+  const splitter={...panel,type:'Splitter',width:1828.8,height:150};
+  const out=rack([splitter,panel]);
+  assert.equal(out.widthMm,2028.8);
+  assert.equal(out.devices[1].type,'Splitter');
+  assert.equal(out.devices[1].bottomMm,1175);
+  assert.equal(out.pieces[0].qty,4);
+  assert.equal(rack([splitter]).railYsMm.length,2);
+});
+test('footing variants generate distinct cuts and hardware',()=>{
+  const plate=rack([panel],{footing:'plate'});
+  assert.equal(plate.pieces.length,2);
+  assert.equal(plate.hardware.find(h=>h.name==='Floor anchors').qty,8);
+  const frame=rack([panel],{footing:'frame'});
+  assert.equal(frame.pieces.find(p=>p.name.startsWith('Rear diagonal')).cutMm,952.9);
+  assert.equal(frame.pieces.find(p=>p.name==='Base frame cross rail').qty,2);
+  const pad=rack([panel],{footing:'pad'});
+  assert.ok(pad.hardware.some(h=>h.name.startsWith('Support pads')));
+  assert.equal(pad.hardware.some(h=>h.name==='Floor anchors'),false);
+});
+test('threaded wall ties retain a clear standoff outside the strut stock plan',()=>{
+  const out=rack([panel],{mount:'wall',wallSupport:'rod',rodReach:200});
+  assert.equal(out.rodReachMm,200);
+  assert.equal(out.hardware.find(h=>h.name.startsWith('Threaded wall support')).qty,4);
+  assert.equal(out.pieces.length,2);
+});
