@@ -94,6 +94,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <button id="calculate" type="button">Review this circuit</button>
 <div class="card" aria-live="polite"><h2>3. Worked assessment</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <pre id="result">No conductor or device has been approved by this worksheet.</pre></div>
+<div class="card"><h2>Circuit visualization</h2><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
 <div class="card"><h2>4. Save worksheet to a project</h2>
 <p class="note">Every save creates a dated, immutable revision containing all inputs, numeric results, the worked explanation, and unverified Code assumptions. Signed-in records synchronize using your account design reports. Legacy local-only records remain separate until you explicitly import a backup. Export a backup before clearing browser data.</p>
 <p class="note warning" id="archiveAccount" aria-live="polite">Checking signed-in account…</p>
@@ -138,11 +139,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  const num=n=>Number(el(n).value);
  const fmt=n=>Number(n).toFixed(2);
  let latest=null;
+ function updateVisual(){const frame=el('circuitVisual');const v=latest;
+  const data=v?{phases:v.inputs.phases,cm:v.inputs.circularMils,voltage:v.inputs.voltageV,load:v.inputs.loadA,design:v.results.designCurrentA,ampacity:v.results.adjustedAmpacityA,vd:v.results.voltageDropPercent,target:v.inputs.maxVoltageDropPercent,label:v.inputs.conductorDescription,insulation:v.inputs.insulationC}:null;
+  frame.src='circuit-visual.html#'+encodeURIComponent(JSON.stringify(data));
+ }
  document.querySelectorAll('[data-system-volts]').forEach(button=>{
    button.addEventListener('click',()=>{
      el('voltageV').value=button.dataset.systemVolts;
      el('phases').value=button.dataset.systemPhases;
-     latest=null;
+     latest=null;updateVisual();
      el('status').textContent='System selected: '+button.dataset.systemVolts+
        ' V. Review actual load and conductor conditions, then recalculate.';
      el('result').textContent='Previous result cleared. No automatic conductor/device approval.';
@@ -180,11 +185,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
    out.textContent=text.join('\n');
    latest={inputs:{...inputs,conductorDescription:el('conductorDescription').value,
      tableReference:el('tableReference').value},results:r,report:out.textContent};
+   updateVisual();
    status.textContent=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits
     ?'Arithmetic screens fit — NOT CODE VERIFIED':'One or more arithmetic screens need review — NOT CODE VERIFIED';
    status.style.color=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits?'#9af4bb':'#ffd889';
   }catch(err){
-   latest=null;
+   latest=null;updateVisual();
    status.textContent='Cannot calculate — check inputs';
    status.style.color='#ffd889';
    out.textContent=err.message;
@@ -256,7 +262,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
    el('result').textContent=selected.result;
    el('status').textContent='Loaded saved revision '+selected.revision+' from '+
       new Date(selected.saved).toLocaleString()+' · NOT CODE VERIFIED. Recalculate to review edits.';
-   latest=null;
+   latest=null;updateVisual();
    archiveStatus.textContent='Reopened immutable revision '+selected.revision+'; new saves create a fresh revision.';
   }catch(e){archiveStatus.textContent='Could not load: '+e.message;}
  });

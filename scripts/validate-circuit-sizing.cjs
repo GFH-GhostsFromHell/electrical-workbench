@@ -63,3 +63,15 @@ assert.ok(read('android-client/app/src/main/AndroidManifest.xml').includes('Circ
 assert.ok(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileToolFinder.kt').includes('CircuitSizingActivity::class.java'));
 assert.ok(read('portal/src/main/resources/static/calculators.html').includes('/circuit-sizing.html'));
 console.log('Unified circuit sizing regression passed: web arithmetic, invalid inputs, Android wiring and navigation.');
+
+const visual=read('portal/src/main/resources/static/circuit-visual.html');
+for(const token of ['id="phaseArea"','id="neutralArea"','id="bondArea"','id="scene"','id="three"','function setCircuit(','function draw3d(','function pack('])assert.ok(visual.includes(token),'Missing circuit visualization '+token);
+const visualScript=visual.slice(visual.lastIndexOf('<script>')+8,visual.lastIndexOf('</script>'));
+new (require('node:vm').Script)(visualScript);
+const core=visualScript.slice(visualScript.indexOf('function fillCalculation('),visualScript.indexOf('function options('));
+const model=new Function("const palette=['a','b','c'];"+core+";return {fillCalculation,pack}")();
+const testFill=model.fillCalculation(539,[{count:3,area:52.5},{count:1,area:15.7}],40);
+approx(testFill.used,173.2);
+assert.equal(model.pack(testFill).placed.length,4);
+assert.ok(ui.includes('function updateVisual()')&&android.includes('circuit-visual.html'));
+console.log('Circuit visual math and source integration passed.');

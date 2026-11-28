@@ -1,8 +1,8 @@
 'use strict';
 /* Offline cache for public static Field Suite worksheets only.
    Never cache authenticated API responses, user photos, account pages, or credentials. */
-const NAME='ew-field-suite-static-v9';
-const ASSETS=['/field-suite.html','/troubleshooting-kb.html','/bend-calcs.html','/bend-view-3d.js','/bender-calibration.html','/pull-box-calcs.html','/account-sync.js','/conduit-fill.html','/workbench-theme.js','/workbench-themes.css','/readable-daylight.css'];
+const NAME='ew-field-suite-static-v10';
+const ASSETS=['/field-suite.html','/troubleshooting-kb.html','/bend-calcs.html','/bend-view-3d.js','/bender-calibration.html','/pull-box-calcs.html','/account-sync.js','/conduit-fill.html','/circuit-visual.html','/workbench-theme.js','/workbench-themes.css','/readable-daylight.css'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(NAME).then(cache=>Promise.all(ASSETS.map(path=>cache.add(path).catch(()=>null)))).then(()=>self.skipWaiting()));
 });

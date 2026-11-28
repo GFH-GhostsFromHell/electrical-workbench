@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import WebKit
 
 /// Field-first iOS circuit review. Works offline, requires user-verified CEC data.
 struct UnifiedCircuitSizingView: View {
@@ -36,6 +37,8 @@ struct UnifiedCircuitSizingView: View {
     @State private var kFactor = "12.9"
     @State private var vdTarget = "3"
     @State private var showVDInputs = false
+    @State private var visualPayload: String?
+    @State private var showVisual = false
     @State private var output = "Replace sample entries with verified circuit details."
 
     var body: some View {
@@ -131,6 +134,23 @@ struct UnifiedCircuitSizingView: View {
                         .font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                    if let input=lastInput, let result=lastResult {
+                        Button("2D / 3D circuit visualization") {
+                            let payload: [String: Any] = ["phases":input.phases,"cm":input.circularMils,"voltage":input.voltageV,"load":input.loadA,"design":result.designCurrentA,"ampacity":result.adjustedAmpacityA,"vd":result.voltageDropPercent,"target":input.maxVoltageDropPercent,"label":lastConductor,"insulation":input.insulationC]
+                            if let data=try? JSONSerialization.data(withJSONObject: payload), let value=String(data:data,encoding:.utf8) {
+                                visualPayload=value
+                                showVisual=true
+                            }
+                        }.buttonStyle(.borderedProminent)
+                        .sheet(isPresented:$showVisual) {
+                            NavigationStack {
+                                CircuitVisualWebView(payload:visualPayload ?? "null")
+                                    .navigationTitle("Circuit visualization")
+                                    .navigationBarTitleDisplayMode(.inline)
+                                    .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Done") { showVisual=false } } }
+                            }
+                        }
+                    }
                     ShareLink(item: "Electrical Workbench · Circuit Review\n" + output) {
                         Label("Share worksheet", systemImage: "square.and.arrow.up")
                     }
@@ -393,4 +413,20 @@ private struct CircuitReviewCard: ViewModifier {
 
 private extension View {
     func circuitReviewCard() -> some View { modifier(CircuitReviewCard()) }
+}
+
+private struct CircuitVisualWebView: UIViewRepresentable {
+    let payload: String
+    func makeUIView(context: Context) -> WKWebView {
+        let config=WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        let view=WKWebView(frame:.zero,configuration:config)
+        if let url=Bundle.main.url(forResource:"circuit-visual",withExtension:"html"),
+           let html=try? String(contentsOf:url,encoding:.utf8) {
+            let safe=payload.replacingOccurrences(of:"<",with:"\\u003c")
+            view.loadHTMLString(html.replacingOccurrences(of:"const supplied=null;",with:"const supplied="+safe+";"),baseURL:nil)
+        }
+        return view
+    }
+    func updateUIView(_ view: WKWebView,context: Context) {}
 }

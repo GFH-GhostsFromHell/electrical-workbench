@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Circuit cross-section</title><style>
+:root{font:16px/1.45 system-ui,sans-serif;color:#14263d;background:#eef3f8;--bg:#eef3f8;--card:#fff;--text:#14263d;--muted:#465870;--line:#91a4b9;--accent:#14557b;--on:#fff;--good:#166534;--bad:#b42318}
+:root[data-theme=midnight]{--bg:#0b1727;--card:#172b40;--text:#f2f8ff;--muted:#d0e0ea;--line:#67859b;--accent:#78dff2;--on:#082431;--good:#9df5b5;--bad:#ffa6a0}
+:root[data-theme=workshop]{--bg:#f8f0e6;--card:#fffaf2;--text:#382a20;--muted:#604d3c;--line:#bda88e;--accent:#79411c;--on:#fff;--good:#17653d;--bad:#a42720}
+:root[data-theme=contrast]{--bg:#000;--card:#090909;--text:#fff;--muted:#fff;--line:#fff;--accent:#ffe15c;--on:#000;--good:#b2ffbf;--bad:#ffb5b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:850px;margin:auto;padding:12px}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 8px}p{margin:6px 0;color:var(--muted)}header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+section{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:12px;margin:10px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}.field{min-width:0}label{display:block;font-size:12px;font-weight:750;margin-bottom:3px}select,input,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:44px;max-width:100%}select,input{width:100%;min-width:0}button{cursor:pointer;font-weight:700}button[aria-pressed=true],button.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(58px,.65fr) minmax(78px,1fr) 44px;gap:6px;align-items:end;margin-bottom:8px}.group button{padding:0} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row button{flex:1}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{font-size:20px;overflow-wrap:anywhere}
+#fillStatus{font-weight:750}#fillStatus.pass{color:var(--good)}#fillStatus.fail{color:var(--bad)}#preview{background:#edf4e6;border:1px solid #a5b5ad;border-radius:10px;margin:8px 0;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:600/360;touch-action:pan-y}canvas.rotate{touch-action:none;cursor:grab}canvas.rotate:active{cursor:grabbing}
+#legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px}.swatch{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:4px;border:1px solid #334155}.small{font-size:12px}#viewControls{margin:8px 0}#viewControls button{flex:1;min-width:44px} [hidden]{display:none!important}
+#theme{width:auto;max-width:140px}.embedded #setup,.embedded #conductors,.embedded header,.embedded #metrics,.embedded #fillStatus,.embedded #minimum,.embedded #spareResult,.embedded #spareControls{display:none}.embedded main{padding:4px}.embedded section{margin:0;border:0;padding:6px}.embedded canvas{max-height:290px;object-fit:contain}
+@media(max-width:350px){.group{grid-template-columns:repeat(2,minmax(0,1fr))}.group button{width:100%}.grid{grid-template-columns:minmax(0,1fr)}}
+
+#core{display:block;width:100%;max-height:160px;background:#edf4e6;border-radius:10px}#metrics{margin-top:8px}#scene{max-height:340px;object-fit:contain}#circuitStatus{font-weight:700}.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:5px 0}.meter i{display:block;height:100%;background:var(--accent)}.meter.over i{background:var(--bad)}.subgroup{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}#previewNote{font-weight:700}select{overflow:hidden}button{min-height:44px}details{margin:8px 0}summary{cursor:pointer;font-weight:700}
+</style></head><body><main><header><div><h1>Circuit visualization</h1><p id="circuitStatus" role="status">Review a circuit first.</p></div></header>
+<section><h2>Reviewed circuit</h2><div id="metrics" class="metrics"></div><div id="utilization"></div><svg id="core" viewBox="0 0 320 140" role="img" aria-label="Area equivalent conductor core"><circle cx="80" cy="70" r="46" fill="#b87333" stroke="#324b5d" stroke-width="2"/><path d="M34 70H126" stroke="#243e50" stroke-width="1.5"/><text x="150" y="58" fill="#243e50" font-size="13">Equivalent bare core</text><text id="coreSize" x="150" y="82" fill="#243e50" font-size="17" font-weight="bold">—</text><text x="150" y="103" fill="#243e50" font-size="10">Not actual stranded OD</text></svg></section>
+<section><h2>Raceway & conductor arrangement</h2><p class="small">Confirm actual outside areas including insulation. The circuit's circular-mil area is metal area, not conduit-fill area. Preview is for one circuit set; parallel conductor sizing is not performed.</p>
+<div class="grid"><div class="field"><label for="type">Raceway type</label><select id="type"></select></div><div class="field"><label for="size">Trade size</label><select id="size"></select></div><div class="field"><label for="area">Verified raceway internal area (mm²)</label><input id="area" type="number" min="0.01" step="any" inputmode="decimal"></div><div class="field"><label for="limit">Verified fill limit (%)</label><input id="limit" type="number" min="0.01" max="100" step="any" placeholder="Enter applicable limit"></div>
+<div class="field"><label for="material">Conductor material</label><select id="material"><option value="">Not specified</option><option>Copper</option><option>Aluminum</option></select></div><div class="field"><label for="insulation">Insulation type</label><input id="insulation" placeholder="e.g. RW90"></div><div class="field"><label for="phaseArea">Phase conductor outside area (mm²)</label><input id="phaseArea" type="number" min="0.01" step="any" inputmode="decimal" placeholder="Enter verified area"></div><div class="field"><label for="layout">Circuit arrangement</label><select id="layout"></select></div><div class="field" id="neutralField" hidden><label for="neutralArea">Neutral outside area (mm²)</label><input id="neutralArea" type="number" min="0.01" step="any" inputmode="decimal"></div><div class="field"><label for="bond">Separate bonding conductor?</label><select id="bond"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No separate conductor</option></select></div><div class="field" id="bondField" hidden><label for="bondArea">Bond outside area (mm²)</label><input id="bondArea" type="number" min="0.01" step="any" inputmode="decimal"></div></div><p class="small">Raceway area presets are copied from the existing conduit-fill tool. Verify against actual raceway data and applicable code. No automatic neutral, bond or raceway approval.</p></section>
+<section><h2>2D / 3D preview</h2><p id="previewNote" role="status">Complete the arrangement to draw the raceway.</p><div class="row" role="group" aria-label="Preview mode"><button id="two" aria-pressed="true">2D · cross-section</button><button id="three" aria-pressed="false">3D · rotate</button></div>
+<div id="preview"><canvas id="scene" width="600" height="360" role="img" aria-label="Conduit cross-section preview"></canvas></div>
+<div id="viewControls" class="row" hidden><button data-action="left" aria-label="Rotate left">↶</button><button data-action="right" aria-label="Rotate right">↷</button><button data-action="up" aria-label="Tilt up">↑</button><button data-action="down" aria-label="Tilt down">↓</button><button data-action="in" aria-label="Zoom in">＋</button><button data-action="out" aria-label="Zoom out">－</button><button data-action="reset">Reset</button></div>
+<div id="legend"></div><p id="packing" class="small"></p><p class="small">Colors identify conductor roles, not mandatory insulation colors. Packing is illustrative, not a fit, pullability, ampacity or code-compliance certification. Preview settings are not saved with the circuit revision.</p></section>
+</main><script>
+'use strict';
+const supplied=null;
+const raceways={"Rigid metal conduit":{"16 (1/2 in)":202,"21 (3/4 in)":354,"27 (1 in)":573,"35 (1-1/4 in)":985,"41 (1-1/2 in)":1336,"53 (2 in)":2199,"63 (2-1/2 in)":3139,"78 (3 in)":4839,"91 (3-1/2 in)":6458,"103 (4 in)":8311,"129 (5 in)":13039,"155 (6 in)":18811},"Flexible metal conduit":{"16 (1/2 in)":198,"21 (3/4 in)":334,"27 (1 in)":507,"35 (1-1/4 in)":792,"41 (1-1/2 in)":1140,"53 (2 in)":2027,"63 (2-1/2 in)":3167,"78 (3 in)":4560,"91 (3-1/2 in)":6207,"103 (4 in)":8107},"Rigid PVC conduit":{"16 (1/2 in)":167,"21 (3/4 in)":307,"27 (1 in)":507,"35 (1-1/4 in)":792,"41 (1-1/2 in)":1140,"53 (2 in)":2027,"63 (2-1/2 in)":2951,"78 (3 in)":4560,"91 (3-1/2 in)":6138,"103 (4 in)":7870,"129 (5 in)":12439,"155 (6 in)":17613,"200 (8 in)":31225},"Metallic liquid-tight flexible conduit":{"16 (1/2 in)":196,"21 (3/4 in)":341,"27 (1 in)":549,"35 (1-1/4 in)":965,"41 (1-1/2 in)":1257,"53 (2 in)":2068,"63 (2-1/2 in)":3116,"78 (3 in)":4776,"91 (3-1/2 in)":6207,"103 (4 in)":8107},"Non-metallic liquid-tight flexible conduit":{"16 (1/2 in)":188,"21 (3/4 in)":328,"27 (1 in)":527,"35 (1-1/4 in)":937,"41 (1-1/2 in)":1257,"53 (2 in)":2098},"EMT":{"16 (1/2 in)":186,"21 (3/4 in)":330,"27 (1 in)":539,"35 (1-1/4 in)":940,"41 (1-1/2 in)":1288,"53 (2 in)":2132,"63 (2-1/2 in)":3783,"78 (3 in)":5701,"91 (3-1/2 in)":7451,"103 (4 in)":9503},"ENT":{"16 (1/2 in)":167,"21 (3/4 in)":304,"27 (1 in)":506,"35 (1-1/4 in)":894,"41 (1-1/2 in)":1230,"53 (2 in)":2057,"63 (2-1/2 in)":2990},"HDPE Schedule 40":{"16 (1/2 in)":169,"21 (3/4 in)":307,"27 (1 in)":507,"35 (1-1/4 in)":898,"41 (1-1/2 in)":1233,"53 (2 in)":2057,"63 (2-1/2 in)":2935,"78 (3 in)":4553,"103 (4 in)":7895,"129 (5 in)":12451,"155 (6 in)":18027,"200 (8 in)":31303},"HDPE Schedule 80":{"16 (1/2 in)":128,"21 (3/4 in)":246,"27 (1 in)":418,"35 (1-1/4 in)":760,"41 (1-1/2 in)":1054,"53 (2 in)":1796,"63 (2-1/2 in)":2549,"78 (3 in)":4002,"103 (4 in)":7023,"129 (5 in)":11169,"155 (6 in)":16029}};
+
+const palette=['#1469bd','#dd7b16','#8247a1','#64748b','#158553'];
+const $=id=>document.getElementById(id),fmt=n=>Number(n.toFixed(2)).toString();
+let view='2d',yaw=.64,pitch=.28,zoom=1,model=null,circuit=null;
+function fillCalculation(area,groups,limit){
+ if(!Number.isFinite(area)||area<=0||!Number.isFinite(limit)||limit<=0||limit>100||!groups.length)throw Error('Enter valid positive areas and a fill limit from 0 to 100%.');
+ let count=0,used=0;
+ groups.forEach(g=>{if(!Number.isInteger(g.count)||g.count<1||!Number.isFinite(g.area)||g.area<=0)throw Error('Each group needs a positive area and whole conductor count.');count+=g.count;used+=g.count*g.area;});
+ if(count>200||!Number.isFinite(used))throw Error('Enter no more than 200 conductors/cables and finite areas.');
+ const allowed=area*limit/100;
+ return {area,groups,limit,count,used,allowed,actual:used/area*100,remaining:allowed-used,pass:used<=allowed+1e-9};
+}
+function autoLimit(n,lead){return lead?(n===1?55:n===2?30:n===3?40:n===4?38:35):(n===1?53:n===2?31:40);}
+function pack(m){
+ const list=[];m.groups.forEach((g,k)=>{for(let j=0;j<g.count;j++)list.push({r:Math.sqrt(g.area/m.area),color:palette[k%palette.length],group:k});});
+ list.sort((a,b)=>b.r-a.r);
+ const placed=[],unplaced=[];
+ for(const wire of list){
+  const r=wire.r, max=1-r;let found=null;
+  const step=Math.max(.025,Math.min(.10,r*.32));
+  if(max>=0){
+   const candidates=[{x:0,y:0}];
+   for(let y=-max;y<=max+1e-8;y+=step)for(let x=-max;x<=max+1e-8;x+=step)if(x*x+y*y<=max*max+1e-9)candidates.push({x,y});
+   // Try contact points around placed conductors too, so common small bundles do not need a fine grid.
+   for(const other of placed)for(let j=0;j<24;j++){const t=j*Math.PI/12;const x=other.x+(r+other.r)*Math.cos(t),y=other.y+(r+other.r)*Math.sin(t);if(x*x+y*y<=max*max+1e-9)candidates.push({x,y});}
+   candidates.sort((a,b)=>a.x*a.x+a.y*a.y-b.x*b.x-b.y*b.y);
+   found=candidates.find(p=>placed.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=r+q.r-1e-8));
+  }
+  if(found)placed.push(Object.assign({},wire,found));else unplaced.push(wire);
+ }
+ return {placed,unplaced};
+}
+
+function options(el,values,selected){el.textContent='';values.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)});if(values.includes(selected))el.value=selected}
+function sizeOptions(){options($('size'),Object.keys(raceways[$('type').value]),$('size').value);$('area').value=raceways[$('type').value][$('size').value]}
+function bar(label,value,limit){const wrap=document.createElement('div');wrap.className='subgroup';const text=document.createElement('p');text.textContent=label+' · '+fmt(value)+' / '+fmt(limit);const meter=document.createElement('div');meter.className='meter'+(value>limit?' over':'');const inner=document.createElement('i');inner.style.width=Math.min(100,100*value/limit)+'%';meter.append(inner);wrap.append(text,meter);$('utilization').append(wrap)}
+function setCircuit(data){
+ if(!data||![1,3].includes(data.phases)||!['cm','voltage','load','design','ampacity','vd','target'].every(k=>Number.isFinite(data[k]))||data.cm<=0||data.ampacity<=0||data.target<=0){circuit=null;$('circuitStatus').textContent='Review a valid circuit first.';update();return}
+ circuit=data;$('circuitStatus').textContent=data.voltage+' V · '+data.phases+'φ · '+data.label+' · last reviewed result';
+ $('metrics').textContent='';[['Conductor core',fmt(data.cm*.0005067075)+' mm²'],['Insulation rating',data.insulation+'°C'],['Design current',fmt(data.design)+' A'],['Estimated drop',fmt(data.vd)+'%']].forEach(pair=>{const el=document.createElement('div');el.className='metric';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=pair[0];b.textContent=pair[1];el.append(a,b);$('metrics').append(el)});
+ $('coreSize').textContent=fmt(Math.sqrt(data.cm)*.0254)+' mm Ø';
+ $('utilization').textContent='';bar('Design current / adjusted ampacity (A)',data.design,data.ampacity);bar('Voltage drop / entered target (%)',data.vd,data.target);
+ options($('layout'),data.phases===3?['Choose arrangement','3-phase · 3 wires','3-phase · 4 wires (neutral)']:['Choose arrangement','Single-phase · line + neutral','Single-phase · line + line'],'Choose arrangement');
+ $('phaseArea').value='';$('neutralArea').value='';$('bondArea').value='';$('bond').value='';$('limit').value='';update();
+}
+function update(){
+ model=null;$('legend').textContent='';$('packing').textContent='';const arrangement=$('layout').value;
+ const neutral=arrangement.includes('neutral'),bond=$('bond').value;
+ $('neutralField').hidden=!neutral;$('bondField').hidden=bond!=='yes';
+ document.querySelector('#core circle').setAttribute('fill',$('material').value==='Aluminum'?'#b9c5cc':$('material').value==='Copper'?'#b87333':'#8797a1');
+ try{
+  if(!circuit)throw Error('Review a valid circuit first.');
+  if(!arrangement||arrangement==='Choose arrangement'||!bond)throw Error('Choose circuit arrangement and bonding conductor.');
+  const phaseArea=Number($('phaseArea').value);
+  if(phaseArea<circuit.cm*.0005067075)throw Error('Phase outside area cannot be smaller than the reviewed metal core area.');
+  let groups=[{label:'Phase A',count:1,area:phaseArea}];
+  if(circuit.phases===3){groups.push({label:'Phase B',count:1,area:phaseArea},{label:'Phase C',count:1,area:phaseArea})}
+  else if(!neutral)groups.push({label:'Line 2',count:1,area:phaseArea});
+  if(neutral)groups.push({label:'Neutral',count:1,area:Number($('neutralArea').value)});
+  if(bond==='yes')groups.push({label:'Bond',count:1,area:Number($('bondArea').value)});
+  // Assign role colors without changing the packing or area math.
+  groups=groups.map(g=>({...g,color:g.label==='Neutral'?'#64748b':g.label==='Bond'?'#158553':g.label==='Phase A'?'#1469bd':g.label==='Phase C'?'#8247a1':'#dd7b16'}));
+  model=fillCalculation(Number($('area').value),groups,Number($('limit').value));model.packing=pack(model);
+  model.packing.placed.forEach(w=>w.color=groups[w.group].color);
+  $('previewNote').textContent='Actual fill '+fmt(model.actual)+'% · entered limit '+fmt(model.limit)+'% · '+(model.pass?'within entered area limit':'over entered area limit');
+  groups.forEach(g=>{const el=document.createElement('span'),dot=document.createElement('i');dot.className='swatch';dot.style.backgroundColor=g.color;el.append(dot,document.createTextNode(g.label+' · '+fmt(g.area)+' mm²'));$('legend').append(el)});
+  $('packing').textContent=model.packing.unplaced.length?model.packing.unplaced.length+' conductor(s) not placed by illustrative packing; all are counted in fill.':'All conductors displayed; physical fit not verified.';
+ }catch(e){model=null;$('previewNote').textContent=e.message}
+ draw();
+}
+function circle(ctx,x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
+function draw2d(ctx,m){
+ const x=300,y=172,R=135;
+ ctx.lineWidth=3;circle(ctx,x,y,R+9,'#a9b8c1','#344955');circle(ctx,x,y,R,'#f7faf6','#344955');
+ m.packing.placed.forEach(w=>circle(ctx,x+w.x*R,y+w.y*R,w.r*R,w.color,'#263746'));
+ ctx.fillStyle='#14263d';ctx.font='bold 18px sans-serif';ctx.textAlign='center';
+ ctx.fillText('Internal Ø equivalent '+fmt(2*Math.sqrt(m.area/Math.PI))+' mm',300,334);
+ ctx.textAlign='left';ctx.font='bold 16px sans-serif';ctx.fillStyle=m.pass?'#166534':'#b42318';ctx.fillText(fmt(m.actual)+'% / '+fmt(m.limit)+'%',12,25);
+}
+function draw3d(ctx,m){
+ // Orthographic projection of 3D cylinders. The outer shell is transparent; all wires retain their relative radii.
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scale=77*zoom;
+ function project(x,y,z){const u=x*cy+z*sy,w=-x*sy+z*cy;return {x:300+scale*u,y:180-scale*(y*cp-w*sp),depth:y*sp+w*cp};}
+ function ring(x,y,r,z,n){return Array.from({length:n},(_,k)=>{const t=k*2*Math.PI/n;return project(x+r*Math.cos(t),y+r*Math.sin(t),z);});}
+ function path(points,fill,stroke,close=true){ctx.beginPath();points.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(close)ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
+ const length=2.6,front=length/2,back=-length/2,outer=1.07,N=18;
+ const shellA=ring(0,0,outer,back,48),shellB=ring(0,0,outer,front,48);
+ ctx.lineWidth=2;path(shellA,'rgba(100,125,139,.10)','#738996');
+ const faces=[];
+ for(const w of m.packing.placed){
+  const a=ring(w.x,w.y,w.r,back,N),b=ring(w.x,w.y,w.r,front,N);
+  const add=(points,fill)=>faces.push({points,fill,depth:points.reduce((s,p)=>s+p.depth,0)/points.length});
+  add(a,w.color);add(b,w.color);
+  for(let k=0;k<N;k++){const n=(k+1)%N;add([a[k],a[n],b[n],b[k]],w.color);}
+ }
+ faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.55;faces.forEach(f=>path(f.points,f.fill,'rgba(22,39,50,.24)'));
+ ctx.lineWidth=2;path(shellA,null,'rgba(52,73,85,.75)');path(shellB,'rgba(145,165,175,.08)','#344955');
+ for(let k=0;k<48;k+=6)path([shellA[k],shellB[k]],null,'rgba(52,73,85,.42)',false);
+ ctx.fillStyle='#14263d';ctx.font='bold 15px sans-serif';ctx.fillText('Drag to rotate · transparent shell',12,24);
+}
+function draw(){
+ const ctx=$('scene').getContext('2d');ctx.fillStyle='#edf4e6';ctx.fillRect(0,0,600,360);
+ if(!model){ctx.fillStyle='#14263d';ctx.font='18px sans-serif';ctx.textAlign='left';ctx.fillText('Enter valid dimensions to preview.',20,180);return;}
+ if(view==='2d')draw2d(ctx,model);else draw3d(ctx,model);
+ $('scene').setAttribute('aria-label',(view==='2d'?'2D cross-section':'3D transparent conduit')+' with '+model.packing.placed.length+' displayed conductors; '+fmt(model.actual)+' percent actual fill.');
+}
+function setView(v){view=v;$('two').setAttribute('aria-pressed',String(v==='2d'));$('three').setAttribute('aria-pressed',String(v==='3d'));$('viewControls').hidden=v!=='3d';$('scene').classList.toggle('rotate',v==='3d');draw();}
+function adjust(action){if(action==='left')yaw-=.22;if(action==='right')yaw+=.22;if(action==='up')pitch=Math.min(1.4,pitch+.2);if(action==='down')pitch=Math.max(-1.4,pitch-.2);if(action==='in')zoom=Math.min(1.65,zoom*1.12);if(action==='out')zoom=Math.max(.6,zoom/1.12);if(action==='reset'){yaw=.64;pitch=.28;zoom=1;}draw();}
+let drag=null;const canvas=$('scene');
+canvas.addEventListener('pointerdown',e=>{if(view!=='3d')return;drag={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag||view!=='3d')return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw();});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));
+canvas.addEventListener('wheel',e=>{if(view==='3d'){e.preventDefault();adjust(e.deltaY<0?'in':'out');}},{passive:false});
+$('two').onclick=()=>setView('2d');$('three').onclick=()=>setView('3d');
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>adjust(b.dataset.action));
+
+$('type').onchange=()=>{sizeOptions();update()};$('size').onchange=()=>{$('area').value=raceways[$('type').value][$('size').value];update()};
+document.addEventListener('input',e=>{if(e.target.matches('#area,#limit,#phaseArea,#neutralArea,#bondArea,#insulation'))update()});
+['layout','bond','material'].forEach(id=>$(id).onchange=update);
+options($('type'),Object.keys(raceways),'EMT');sizeOptions();
+function fromHash(){try{return JSON.parse(decodeURIComponent(location.hash.slice(1)))}catch(e){return null}}
+window.addEventListener('hashchange',()=>setCircuit(fromHash()));
+setCircuit(supplied||fromHash());
+</script></body></html>

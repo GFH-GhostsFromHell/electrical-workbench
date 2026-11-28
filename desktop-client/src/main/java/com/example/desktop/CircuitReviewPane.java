@@ -128,6 +128,9 @@ public final class CircuitReviewPane extends BorderPane {
         });
         copy.setMinHeight(40);
 
+        Button visual = new Button("2D / 3D circuit visualization");
+        visual.setMinHeight(44);
+        visual.setOnAction(event -> openCircuitVisual());
         report.setEditable(false);
         report.setWrapText(true);
         report.setPrefRowCount(19);
@@ -196,7 +199,7 @@ public final class CircuitReviewPane extends BorderPane {
         page.getChildren().addAll(title,sub,
             card("1 · Circuit conditions",presetLabel,systemPresets,setup),
             card("2 · Selected conductor and installation",caution,wire,vdOptions),
-            calculate,card("3 · Worked calculation",status,report,copy),
+            calculate,card("3 · Worked calculation",status,report,visual,copy),
             card("4 · Save to project",metadata,saveRevision,archiveStatus,
                 new Label("Previous revisions for this project"),saved,openRevision,
                 new Label("PDF report details"),pdfMeta,exportPdf),
@@ -206,6 +209,25 @@ public final class CircuitReviewPane extends BorderPane {
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");
         setCenter(scroll);
+    }
+
+    private void openCircuitVisual() {
+        if(lastInput==null||lastResult==null){new Alert(Alert.AlertType.INFORMATION,"Review the circuit first.").show();return;}
+        try(var stream=CircuitReviewPane.class.getResourceAsStream("/visual-tools/circuit-visual.html")){
+            if(stream==null)throw new IllegalStateException("Local preview missing");
+            ObjectNode data=json.createObjectNode();
+            data.put("phases",lastInput.phases()).put("cm",lastInput.circularMils()).put("voltage",lastInput.voltageV()).put("load",lastInput.loadA())
+                .put("design",lastResult.designCurrentA()).put("ampacity",lastResult.adjustedAmpacityA())
+                .put("vd",lastResult.voltageDropPercent()).put("target",lastInput.maxVoltageDropPercent())
+                .put("label",lastDescription).put("insulation",lastInput.insulationC());
+            String html=new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8)
+                .replace("const supplied=null;","const supplied="+json.writeValueAsString(data).replace("<","\\u003c")+";");
+            javafx.scene.web.WebView view=new javafx.scene.web.WebView();
+            view.getEngine().loadContent(html,"text/html");
+            javafx.stage.Stage dialog=new javafx.stage.Stage();
+            dialog.initOwner(getScene().getWindow());dialog.setTitle("Circuit visualization · last reviewed result");
+            dialog.setScene(new javafx.scene.Scene(view,720,820));dialog.show();
+        }catch(Exception ex){new Alert(Alert.AlertType.ERROR,"Preview unavailable: "+ex.getMessage()).show();}
     }
 
     private void calculate() {

@@ -9,7 +9,7 @@ val updateChannel = providers.gradleProperty("updateChannel").orElse("developmen
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js")
+        include("circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js")
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }

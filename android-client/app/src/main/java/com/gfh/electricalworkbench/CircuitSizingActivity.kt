@@ -89,6 +89,7 @@ private fun CircuitSizingScreen(username:String) {
     var showArchive by remember {mutableStateOf(false)}
     var presetMenu by remember {mutableStateOf(false)}
     var currentStep by remember { mutableIntStateOf(0) }
+    var visualPayload by remember { mutableStateOf<String?>(null) }
     var result by remember {mutableStateOf("Replace sample inputs with your actual circuit data, then calculate.")}
     fun currentInputs()=CircuitReviewMath.Input(
         load.toDouble(),multiplier.toDouble(),voltage.toDouble(),
@@ -218,6 +219,40 @@ private fun CircuitSizingScreen(username:String) {
         }
         CircuitInputCard("3 · Worked result"){
             SelectionContainer {Text(result,style=MaterialTheme.typography.bodyMedium)}
+        }
+        val reviewedInput=lastInputs
+        val reviewedResult=lastResults
+        if(reviewedInput!=null&&reviewedResult!=null) {
+            Button(onClick={
+                visualPayload=JSONObject().apply{
+                    put("phases",reviewedInput.phases);put("cm",reviewedInput.circularMils)
+                    put("voltage",reviewedInput.voltageV);put("load",reviewedInput.loadA)
+                    put("design",reviewedResult.designCurrentA);put("ampacity",reviewedResult.adjustedAmpacityA)
+                    put("vd",reviewedResult.voltageDropPercent);put("target",reviewedInput.maxVoltageDropPercent)
+                    put("label",lastDescription);put("insulation",reviewedInput.insulationC)
+                }.toString()
+            },modifier=Modifier.fillMaxWidth()){Text("2D / 3D circuit visualization")}
+        }
+        visualPayload?.let { payload ->
+            androidx.compose.ui.window.Dialog(onDismissRequest={visualPayload=null},
+                properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+                Surface(modifier=Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                    Column(Modifier.fillMaxSize()) {
+                        OutlinedButton(onClick={visualPayload=null},modifier=Modifier.fillMaxWidth()){Text("← Back to circuit")}
+                        androidx.compose.ui.viewinterop.AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx ->
+                            android.webkit.WebView(ctx).apply {
+                                settings.javaScriptEnabled=true
+                                settings.allowFileAccess=false
+                                settings.allowContentAccess=false
+                                settings.blockNetworkLoads=true
+                                val html=ctx.assets.open("circuit-visual.html").bufferedReader().use{it.readText()}
+                                    .replace("const supplied=null;","const supplied="+payload.replace("<","\\u003c")+";")
+                                loadDataWithBaseURL(null,html,"text/html","UTF-8",null)
+                            }
+                        },onRelease={it.destroy()})
+                    }
+                }
+            }
         }
         OutlinedButton(onClick = { showArchive = !showArchive },
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
