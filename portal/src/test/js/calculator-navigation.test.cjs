@@ -16,7 +16,7 @@ test('one unique task entry per calculator family',()=>{
  assert.ok(topics.every(t=>Array.isArray(t.alternatives)));
 });
 test('every internal deep link maps to an actual worksheet',()=>{
- const extra=new Set(['/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html']);
+ const extra=new Set(['/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html']);
  for(const task of topics)for(const l of [task.primary,...task.alternatives]){
   const {pathname,params}=info(l.url);
   if(pathname==='/guided-calculators.html'){
@@ -82,4 +82,12 @@ test('single finder supports direct calculator category, descriptions and supple
  const portal=read('portal.html');
  assert.ok(portal.includes('href="/start.html?category=calculations"'));
  assert.ok(!portal.includes('href="/calculator-center.html"'));
+});
+
+test('conduit fill finder opens the local visual worksheet and retains the classic method',()=>{
+ const task=topics.find(t=>t.id==='conduit-fill');
+ assert.equal(task.primary.url,'/conduit-fill.html');
+ assert.ok(task.alternatives.some(l=>l.url==='/calculators.html?section=s12&tab=0'));
+ const fill=read('conduit-fill.html');
+ for(const id of ['scene','two','three','fillStatus'])assert.ok(fill.includes('id="'+id+'"'));
 });
