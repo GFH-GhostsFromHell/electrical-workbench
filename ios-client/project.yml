@@ -13,6 +13,8 @@ targets:
     deploymentTarget: '17.0'
     sources:
       - path: ElectricalWorkbench
+      - path: ../portal/src/main/resources/static/pull-box-calcs.html
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/conduit-fill.html
         buildPhase: resources
       - path: ../portal/src/main/resources/static/bend-calcs.html

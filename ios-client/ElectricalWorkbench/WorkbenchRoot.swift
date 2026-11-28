@@ -152,7 +152,7 @@ struct WorkbenchHome: View {
                 .buttonStyle(.plain)
 
                 NavigationLink {
-                    PullBoxSizingView()
+                    PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html")
                 } label: {
                     HomeDestination(icon: "square.dashed", title: "Size a pull box", detail: "Straight, angle, U and back-wall pulls")
                 }

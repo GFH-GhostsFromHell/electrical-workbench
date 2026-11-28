@@ -220,6 +220,22 @@ const server = http.createServer((req, res) => {
     await take('motor-drive-selector.png');
     await checkNoOverflow('Motor drive selector @390px');
 
+    await goto('/pull-box-calcs.html');
+    await checkNoOverflow('Pull box @390px');
+    assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
+    await page.locator('#entryRow').fill('2');
+    await page.locator('#entryCol').fill('3');
+    await page.getByRole('button',{name:'+ Add entry',exact:true}).click();
+    assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
+    await page.locator('#face').selectOption('Left');
+    assert.ok((await page.locator('#diagram').innerText()).includes('R2'));
+    await page.locator('#view3d').click();
+    await visible('#boxCanvas');
+    const beforeBox=await page.locator('#boxCanvas').evaluate(c=>c.toDataURL());
+    await page.locator('[data-rotate="left"]').click();
+    assert.notEqual(beforeBox,await page.locator('#boxCanvas').evaluate(c=>c.toDataURL()));
+    await page.locator('#view2d').click();
+    await take('pull-box-multi-row.png');
     await goto('/conduit-fill.html');
     await visible('#scene');
     assert.ok((await page.locator('#fillStatus').innerText()).includes('Within'));

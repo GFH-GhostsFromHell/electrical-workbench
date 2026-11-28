@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../portal/src/main/resources/static');
-const files=['field-suite.html','troubleshooting-kb.html','bend-calcs.html','bender-calibration.html','conduit-fill.html'];
+const files=['field-suite.html','troubleshooting-kb.html','bend-calcs.html','bender-calibration.html','conduit-fill.html','pull-box-calcs.html'];
 let failed=false;
 for(const name of files){
  const html=fs.readFileSync(path.join(root,name),'utf8');

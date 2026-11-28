@@ -42,7 +42,7 @@ private data class MobileTask(
 private val allTasks = listOf(
     MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
-    MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle and U-pull sizing", "Installation", "junction box wall", "native:pull", true),
+    MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
     MobileTask("burial-depth", "Underground Burial Depth · LV & HV", "CEC Table 53 cover, HV and utility trench planning (online)", "Installation", "high voltage low voltage cable conduit direct burial table 53 trench depths 12-012 36 excavation", "/burial-depth.html"),
     MobileTask("strut-rack", "3D Strut Rack Builder", "Panel and disconnect frames, channel cuts, hardware estimates and 3D layout (online)", "Installation", "unistrut channel rack panel disconnect frame stand cut list", "/strut-rack-builder.html"),
     MobileTask("calculator-center", "CEC Calculators · Find a Tool", "One searchable directory for CEC calculations and specialist formulas", "Calculations", "cec code regular advanced guided busbar welder transformer capacitor conduit fill motor tap neutral hospital load service", "/start.html?category=calculations"),
@@ -95,7 +95,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
         when(task.destination) {
-            "native:pull"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Pull box").putExtra("singleTool",true))
+            "native:pull"->onOpenWeb("/pull-box-calcs.html")
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
             "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
             "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))

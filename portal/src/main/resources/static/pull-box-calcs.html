@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<script src="/workbench-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="workbench-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pull Box Sizing · Electrical Workbench</title>
 <style>
 :root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:#eaf4ff;background:#06111f;--line:#28445d;--cyan:#22d3ee;--muted:#a6bdd1}
@@ -20,8 +20,29 @@ button.secondary{background:#28435d}.entries{display:grid;gap:7px;margin:12px 0}
 #diagram svg{display:block;width:100%;max-height:220px}.warn{background:#252a31;border:1px solid #856d3a;color:#ffdfa0;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.55}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.foot{font-size:12px;color:#a6bdd1}
 @media(max-width:760px){.grid,.metrics{grid-template-columns:1fr}.field{min-width:120px}header a{margin-left:7px}}
+
+html body main{width:100%;max-width:1150px;min-width:0;padding:12px}
+html body main>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .card,html body .field{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body .entry-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+html body .entry-editor .field{min-width:0!important;width:100%}
+html body .entry-editor :is(select,input){width:100%;min-width:0!important;max-width:100%;min-height:44px;font-size:16px}
+html body .entry-editor button{grid-column:1/-1;min-height:44px}
+html body .entry{min-width:0;gap:8px;flex-wrap:wrap}
+html body .entry strong{flex:1 1 140px;font-size:14px}
+html body .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+html body #diagram{padding:5px;min-height:0;background:#edf4e6!important}
+html body #diagram svg{width:100%;height:auto;max-height:none}
+#box3d{background:#edf4e6;border:1px solid #9aaeb0;border-radius:10px;overflow:hidden}
+#boxCanvas{width:100%;height:auto;display:block;touch-action:none;cursor:grab}
+.preview-tabs,.rotate-controls{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.preview-tabs button,.rotate-controls button{flex:1;min-width:44px;min-height:44px}
+.preview-tabs button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-5px}
+#layoutStatus{font-size:13px;margin:6px 0}
+[hidden]{display:none!important}
+@media(max-width:760px){html body main>.grid,html body .metrics{grid-template-columns:minmax(0,1fr)!important}header{padding:10px 12px}header nav{display:flex;flex-wrap:wrap;gap:6px}header a{margin:0}h1{font-size:24px}h2{font-size:18px}}
 </style>
-<link rel="stylesheet" href="/readable-daylight.css?v=1"><link rel="stylesheet" href="/workbench-themes.css">
+<link rel="stylesheet" href="readable-daylight.css?v=1"><link rel="stylesheet" href="workbench-themes.css">
 </head><body>
 <header><b>⚡ Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
 <main><h1>Size a pull box in the field.</h1>
@@ -32,14 +53,13 @@ button.secondary{background:#28435d}.entries{display:grid;gap:7px;margin:12px 0}
 <option>Straight pull</option><option>Angle pull</option><option>U pull</option><option>Mixed straight + angle/U</option><option>Back-wall entry to cover</option><option>Junction / splice review</option></select></div>
 <div class="field"><label for="unit">Result units</label><select id="unit" onchange="calculate()"><option value="mm">Millimetres</option><option value="in">Inches</option></select></div></div>
 <p>Conduit sizes are Canadian trade-size designations (mm), not actual measured conduit outside diameters.</p>
-<h2>2. Add entries</h2><div class="row"><div class="field"><label for="wall">Entry wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
+<h2>2. Add entries</h2><p>Choose row and column positions. Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p><div class="entry-editor"><div class="field"><label for="wall">Entry wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
 <div class="field"><label for="trade">Raceway trade size</label><select id="trade"><option>16</option><option>21</option><option>27</option><option>35</option><option>41</option><option selected>53</option><option>63</option><option>78</option><option>91</option><option>103</option><option>129</option><option>155</option></select></div>
-<button onclick="addEntry()">+ Add</button></div><div id="entries" class="entries"></div>
+<div class="field"><label for="entryRow">Row / level</label><input id="entryRow" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><div class="field"><label for="entryCol">Column / position</label><input id="entryCol" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><button onclick="addEntry()">+ Add entry</button></div><div id="layoutStatus" role="status"></div><div id="entries" class="entries"></div>
 <div class="field"><label for="od">Largest insulated conductor outside diameter, mm (needed for back-wall entry)</label><input id="od" type="number" min="0.1" step="0.1" value="20" oninput="calculate()"></div>
 <div class="actions" style="margin-top:12px"><button onclick="calculate()">Calculate dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
 </section>
-<section class="card"><h2>Visual arrangement</h2><div id="diagram" aria-label="Simplified layout of conduit entry walls"></div>
-<p>Front view: left, right, top and bottom entries. Back-wall entries point toward the removable front cover (side-view depth test). Drawing is a layout guide and is not dimensioned to scale.</p>
+<section class="card"><h2>Visual arrangement</h2><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="draw2d()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p>Select a wall to see its rows and columns. Both previews are schematic, not a hole-size or physical-fit check.</p>
 <h3>Important field checks</h3>
 <div class="warn">Check the edge-to-edge separation for entries containing the same insulated conductor (six times the larger entry trade size). Confirm room for bushings, locknuts, conductor bend radius, supports and pulling access. A minimum from this rule is not automatically a complete box specification.</div>
 </section></div>
@@ -54,8 +74,9 @@ button.secondary{background:#28435d}.entries{display:grid;gap:7px;margin:12px 0}
 var items=[];
 function by(id){return document.getElementById(id)}
 function mode(){return by('mode').value}
-function addEntry(){items.push({wall:by('wall').value,trade:Number(by('trade').value)});renderEntries();calculate()}
-function removeEntry(i){items.splice(i,1);renderEntries();calculate()}
+function nextSlot(){var w=by('wall').value,r=Number(by('entryRow').value)||1;for(var c=1;c<=20;c++)if(!items.some(e=>e.wall===w&&e.row===r&&e.col===c)){by('entryCol').value=c;return}if(r<20){by('entryRow').value=r+1;nextSlot()}}
+function addEntry(){var w=by('wall').value,r=Number(by('entryRow').value),c=Number(by('entryCol').value),trade=Number(by('trade').value);if(!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>20||c<1||c>20){by('layoutStatus').textContent='Use row and column numbers 1–20.';return}if(items.length>=200||items.some(e=>e.wall===w&&e.row===r&&e.col===c)){by('layoutStatus').textContent='Position occupied or layout limit reached.';return}items.push({wall:w,trade:trade,row:r,col:c});by('layoutStatus').textContent='Added '+w+' R'+r+' C'+c;renderEntries();calculate();nextSlot()}
+function removeEntry(i){items.splice(i,1);renderEntries();calculate();nextSlot()}
 function preset(){
  var t=mode();
  if(t==='Straight pull')items=[{wall:'Left',trade:53},{wall:'Right',trade:53}];
@@ -64,18 +85,33 @@ function preset(){
  else if(t==='Mixed straight + angle/U')items=[{wall:'Left',trade:53},{wall:'Right',trade:53},{wall:'Bottom',trade:35}];
  else if(t==='Back-wall entry to cover')items=[{wall:'Back',trade:53}];
  else items=[{wall:'Left',trade:35},{wall:'Top',trade:35}];
+ var counts={};items.forEach(e=>{e.row=1;e.col=(counts[e.wall]||0)+1;counts[e.wall]=e.col});by('entryRow').value=1;by('layoutStatus').textContent='';nextSlot();
  renderEntries();calculate();
 }
-function renderEntries(){
- by('entries').innerHTML=items.map(function(e,i){return '<div class="entry"><strong>'+e.wall+' wall · '+e.trade+' mm trade</strong><button aria-label="Remove entry" onclick="removeEntry('+i+')">Remove</button></div>'}).join('')||'<p>Add at least one conduit entry.</p>';
- var labels={Left:0,Right:0,Top:0,Bottom:0,Back:0};items.forEach(function(e){labels[e.wall]++});
- var svg='<svg viewBox="0 0 480 225" role="img" aria-label="Pull box front schematic"><rect x="110" y="28" width="260" height="168" rx="7" fill="#d1e3e8" stroke="#335e75" stroke-width="4"/><rect x="119" y="37" width="242" height="150" fill="#f5faf7" stroke="#a1b9c0"/>';
- function dots(w,x1,y1,dx,dy){for(var i=0;i<labels[w];i++){var x=x1+i*dx,y=y1+i*dy;svg+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#22a9bf" stroke="#06465b" stroke-width="2"/>';}}
- dots('Left',110,60,0,24);dots('Right',370,60,0,24);dots('Top',142,28,25,0);dots('Bottom',142,196,25,0);
- svg+='<text x="14" y="111" fill="#335e75" font-size="16">LEFT</text><text x="391" y="111" fill="#335e75" font-size="16">RIGHT</text><text x="211" y="19" fill="#335e75" font-size="15">TOP</text><text x="203" y="218" fill="#335e75" font-size="15">BOTTOM</text>';
- if(labels.Back)svg+='<text x="170" y="112" font-size="17" fill="#06465b">Back wall: '+labels.Back+' entr'+(labels.Back===1?'y':'ies')+'</text>';
- by('diagram').innerHTML=svg+'</svg>';
-}
+function renderEntries(){by('entries').innerHTML=items.map((e,i)=>'<div class="entry"><strong>'+e.wall+' wall · '+e.trade+' mm trade · R'+e.row+' / C'+e.col+'</strong><button aria-label="Remove entry" onclick="removeEntry('+i+')">Remove</button></div>').join('')||'<p>Add at least one entry.</p>';draw2d();draw3d()}
+var colors={Left:'#1478b4',Right:'#b45309',Top:'#087f5b',Bottom:'#8247a1',Back:'#b42329'};
+function wallEntries(w){return items.filter(e=>e.wall===w)}
+function extents(w){var a=wallEntries(w);return {rows:Math.max(1,...a.map(e=>e.row)),cols:Math.max(1,...a.map(e=>e.col))}}
+function point(e){var n=extents(e.wall);return {u:(e.col-.5)/n.cols,v:(e.row-.5)/n.rows}}
+function draw2d(){var face=by('face').value,svg='<svg viewBox="0 0 480 300" role="img" aria-label="Pull box '+face+' schematic"><rect width="480" height="300" rx="8" fill="#edf4e6"/>';
+ function label(x,y,t,sz=14){svg+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+sz+'" fill="#243e50" font-weight="700">'+t+'</text>'}
+ function dot(x,y,r,e,tag){svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+colors[e.wall]+'" stroke="#163b50" stroke-width="1.4"><title>'+e.wall+' R'+e.row+' C'+e.col+' · '+e.trade+' mm trade</title></circle>';if(tag)label(x,y+r+13,tag,11)}
+ if(face==='Front overview'){svg+='<rect x="90" y="50" width="300" height="200" rx="6" fill="#f7faf7" stroke="#35566b" stroke-width="3"/>';items.forEach(e=>{var q=point(e),n=extents(e.wall),x,y;if(e.wall==='Back'){x=105+q.u*270;y=65+q.v*170}else if(e.wall==='Left'||e.wall==='Right'){x=e.wall==='Left'?90-q.v*30:390+q.v*30;y=50+q.u*200}else{x=90+q.u*300;y=e.wall==='Top'?50-q.v*20:250+q.v*20}dot(x,y,Math.min(10,95/n.cols,65/n.rows),e,'')});label(38,153,'LEFT');label(442,153,'RIGHT');label(240,18,'TOP');label(240,290,'BOTTOM')}
+ else{var n=extents(face),a=wallEntries(face),left=52,top=45,W=390,H=215,dx=W/n.cols,dy=H/n.rows;svg+='<rect x="'+left+'" y="'+top+'" width="'+W+'" height="'+H+'" fill="#f7faf7" stroke="#35566b" stroke-width="3"/>';for(var c=1;c<n.cols;c++)svg+='<path d="M'+(left+c*dx)+' '+top+'v'+H+'" stroke="#b9c7c9" stroke-dasharray="4 3"/>';for(var r=1;r<n.rows;r++)svg+='<path d="M'+left+' '+(top+r*dy)+'h'+W+'" stroke="#b9c7c9" stroke-dasharray="4 3"/>';for(var c=1;c<=n.cols;c++)label(left+(c-.5)*dx,36,'C'+c,Math.min(12,dx*.4));for(var r=1;r<=n.rows;r++)label(27,top+(r-.5)*dy+4,'R'+r,Math.min(12,dy*.5));var maxTrade=Math.max(1,...a.map(e=>e.trade));a.forEach(e=>{var q=point(e);dot(left+q.u*W,top+q.v*H,Math.min(dx,dy)*.28*Math.max(.32,e.trade/maxTrade),e,dx>45&&dy>40?String(e.trade):'')});label(240,17,face+' wall · '+n.rows+' rows, '+n.cols+' columns',15);label(240,286,face==='Back'?'Top → bottom rows':'Back → cover rows',12)}
+ by('diagram').innerHTML=svg+'</svg>'}
+var preview='2d',yaw=-.55,pitch=.35,zoom=1,dimensions={x:NaN,y:NaN,z:NaN};
+function setPreview(v){preview=v;by('box2d').hidden=v!=='2d';by('box3d').hidden=v!=='3d';by('view2d').setAttribute('aria-pressed',String(v==='2d'));by('view3d').setAttribute('aria-pressed',String(v==='3d'));if(v==='3d')draw3d();else draw2d()}
+function draw3d(){if(preview!=='3d')return;var ctx=by('boxCanvas').getContext('2d'),raw=[dimensions.x,dimensions.y,dimensions.z],max=Math.max(1,...raw.filter(v=>Number.isFinite(v)&&v>0));var W=Number.isFinite(raw[0])?Math.max(.35,2.7*raw[0]/max):2.4,H=Number.isFinite(raw[1])?Math.max(.35,2.7*raw[1]/max):1.8,D=Number.isFinite(raw[2])?Math.max(.28,2.7*raw[2]/max):1;
+ var sc=100*zoom,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ function project(p){var x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;return {x:320+x*sc,y:216-(p[1]*cp-z*sp)*sc,z:p[1]*sp+z*cp}}
+ function poly(points,fill,stroke){ctx.beginPath();points.map(project).forEach((v,k)=>k?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+ var l=-W/2,r=W/2,b=-H/2,t=H/2,k=-D/2,f=D/2;ctx.fillStyle='#edf4e6';ctx.fillRect(0,0,640,440);ctx.lineWidth=2;
+ var faces=[[[l,b,k],[r,b,k],[r,t,k],[l,t,k]],[[l,b,k],[l,b,f],[l,t,f],[l,t,k]],[[r,b,k],[r,b,f],[r,t,f],[r,t,k]],[[l,b,k],[r,b,k],[r,b,f],[l,b,f]],[[l,t,k],[r,t,k],[r,t,f],[l,t,f]]];faces.sort((a,b)=>a.reduce((n,p)=>n+project(p).z,0)-b.reduce((n,p)=>n+project(p).z,0));faces.forEach(face=>poly(face,'rgba(126,155,171,.19)','#527083'));
+ var maxTrade=Math.max(1,...items.map(e=>e.trade));
+ var pipes=items.map(e=>{var q=point(e),n=extents(e.wall),x=0,y=0,z=k+q.v*D,normal;if(e.wall==='Left'||e.wall==='Right'){x=e.wall==='Left'?l:r;y=t-q.u*H;normal=[e.wall==='Left'?-1:1,0,0]}else if(e.wall==='Top'||e.wall==='Bottom'){x=l+q.u*W;y=e.wall==='Top'?t:b;normal=[0,e.wall==='Top'?1:-1,0]}else{x=l+q.u*W;y=t-q.v*H;z=k;normal=[0,0,-1]}return {e,p:[x,y,z],normal,rr:Math.min(.14,Math.min(e.wall==='Back'?H/n.rows:D/n.rows,(e.wall==='Left'||e.wall==='Right'?H:W)/n.cols)*.34)*Math.max(.3,e.trade/maxTrade)}});pipes.sort((a,b)=>project(a.p).z-project(b.p).z);
+ pipes.forEach(o=>{var n=o.normal,p=o.p,tip=p.map((v,j)=>v+n[j]*.36),u=n[0]?[0,1,0]:[1,0,0],v=n[2]?[0,1,0]:[0,0,1];function ring(c){return Array.from({length:24},(_,j)=>{var a=j*Math.PI/12;return c.map((p,j)=>p+o.rr*(u[j]*Math.cos(a)+v[j]*Math.sin(a)))})}var a=ring(p),b=ring(tip);for(var j=0;j<24;j++){var q=(j+1)%24;poly([a[j],a[q],b[q],b[j]],colors[o.e.wall],null)}poly(b,colors[o.e.wall],'#243d50');poly(b.map(q=>q.map((x,j)=>tip[j]+(x-tip[j])*.64)),'#edf4e6','#243d50')});poly([[l,b,f],[r,b,f],[r,t,f],[l,t,f]],null,'#203e53');ctx.fillStyle='#203e53';ctx.font='bold 16px sans-serif';ctx.fillText('OPEN FRONT · schematic, not to scale',12,23);ctx.font='14px sans-serif';ctx.fillText(items.length+' entries · drag to rotate',12,425)}
+function rotate(action){if(action==='left')yaw-=.22;if(action==='right')yaw+=.22;if(action==='up')pitch=Math.min(1.4,pitch+.2);if(action==='down')pitch=Math.max(-1.4,pitch-.2);if(action==='in')zoom=Math.min(1.5,zoom*1.12);if(action==='out')zoom=Math.max(.55,zoom/1.12);if(action==='reset'){yaw=-.55;pitch=.35;zoom=1}draw3d()}
+var drag=null,canvas=by('boxCanvas');canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw3d()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));document.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=()=>rotate(b.dataset.rotate));by('wall').onchange=()=>{by('entryRow').value=1;nextSlot()};by('entryRow').onchange=nextSlot;
 function calcText(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit').value==='in'?(mm/25.4).toFixed(2)+' in ('+mm.toFixed(0)+' mm)':mm.toFixed(0)+' mm ('+(mm/25.4).toFixed(2)+' in)'}
 function calculate(){
  var t=mode(),groups={Left:[],Right:[],Top:[],Bottom:[],Back:[]};
@@ -110,10 +146,10 @@ function calculate(){
  if(!items.length)log=['Add a conduit entry to start.'];
  log.push('Dimensions shown as Not set are not zero; other constraints and sufficient physical fit still apply.');
  by('x').textContent=calcText(x);by('y').textContent=calcText(y);by('z').textContent=calcText(z);
- by('worked').textContent=log.join('\n\n');
+ log.push('Rows and columns describe physical placement; the CEC same-wall calculation includes all relevant entries on that wall. Verify actual fitting clearances and conductor routing independently.');by('worked').textContent=log.join('\n\n');dimensions={x:x,y:y,z:z};draw3d();
 }
 function copyResults(){
- var text='Pull box · CEC 2024 Rule 12-3036\n'+items.map(function(e){return e.wall+' '+e.trade+' mm trade'}).join('\n')+'\nLeft-right: '+by('x').textContent+'\nTop-bottom: '+by('y').textContent+'\nBack-cover: '+by('z').textContent+'\n\n'+by('worked').textContent;
+ var text='Pull box · CEC 2024 Rule 12-3036\n'+items.map(function(e){return e.wall+' '+e.trade+' mm trade · R'+e.row+' C'+e.col}).join('\n')+'\nLeft-right: '+by('x').textContent+'\nTop-bottom: '+by('y').textContent+'\nBack-cover: '+by('z').textContent+'\n\n'+by('worked').textContent;
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});else fallbackCopy(text);
 }
 function fallbackCopy(s){var el=document.createElement('textarea');el.value=s;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove()}

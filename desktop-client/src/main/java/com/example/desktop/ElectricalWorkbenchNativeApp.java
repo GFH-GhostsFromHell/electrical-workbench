@@ -313,6 +313,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("⚙ Power System Analysis","Per-unit, base values, transformer impedance, transmission lines, symmetrical components, sequence faults and short-circuit tools",()->setWorkspace(buildEngineering())),
             tile("🎓 Red Seal Study & Daily Quiz","Red Seal daily quiz, CEC navigator, formulas, control trainer and province profile",()->setWorkspace(buildPlatform("Learn"))),
             tile("🛠 Jobsite Tools","Troubleshooting, nameplates, commissioning, inspection, blueprint scaling, fault current and grounding wizard",()->setWorkspace(buildPlatform("Field"))),
+             tile("▣ Pull Box Dimensions","Multi-row entries, worked dimensions and rotatable 3D",()->setWorkspace(new PullBoxSizingPane())),
              tile("◉ Conduit & Box Fill","Conduit sizing with 2D cross-section, rotatable 3D and mixed conductor areas",()->setWorkspace(new FillCalculatorPane())),
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
              tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),

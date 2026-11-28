@@ -27,7 +27,7 @@ struct WorkbenchTools: View {
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
         .init(id: "fabrication", name: "Conduit Cut Length & Racks - Offline", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
         .init(id: "conduit-fill", name: "Conduit Fill & Sizing", description: "Mixed conductor sizes, 2D cross-section and 3D bundle", category: "Calculations", terms: "conduit wire fill emt pvc raceway sizing", icon: "circle.grid.3x3.fill", path: "/conduit-fill.html"),
-        .init(id: "pull-box", name: "Pull Box Dimensions - Offline", description: "Straight, angle and U-pull boxes", category: "Installation", terms: "junction box wall", icon: "square.dashed", path: nil),
+        .init(id: "pull-box", name: "Pull Box Dimensions", description: "Straight, angle, U-pull, multi-row entries and 3D", category: "Installation", terms: "junction box wall", icon: "square.dashed", path: "/pull-box-calcs.html"),
         .init(id: "calc-busbar", name: "Busbar & Parallel Straps", description: "Busbar ampacity, dimensions and strap counts", category: "Calculations", terms: "busbar copper aluminum number of straps", icon: "square.stack.3d.up", path: "/calculators.html?section=s4&tab=1"),
         .init(id: "calc-welders", name: "Welder Duty Cycle & Feeders", description: "Single and multiple welder worksheets", category: "Calculations", terms: "arc resistance welder 42a duty cycle", icon: "bolt.horizontal", path: "/calculators.html?section=s42&tab=0"),
         .init(id: "calc-capacitor", name: "Capacitors & Power Factor", description: "kVAR and power factor correction", category: "Calculations", terms: "reactive pf capacitor bank kvar", icon: "waveform", path: "/calculators.html?section=s26&tab=5"),
@@ -163,7 +163,7 @@ struct WorkbenchTools: View {
         case "conduit-marks": PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
         case "bender-calibrate": BenderCalibrationView()
         case "fabrication": FabricationView()
-        case "pull-box": PullBoxSizingView()
+        case "pull-box": PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html")
         case "conductor-drop":
             FeatureGate(feature: "ELECTRICAL_CALCULATORS", title: tool.name) { UnifiedCircuitSizingView() }
         case "electrical-offline":
