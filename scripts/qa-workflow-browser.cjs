@@ -236,6 +236,10 @@ const server = http.createServer((req, res) => {
     assert.notEqual(beforeBox,await page.locator('#boxCanvas').evaluate(c=>c.toDataURL()));
     await page.locator('#view2d').click();
     await take('pull-box-multi-row.png');
+    assert.ok((await page.locator('#fabStatus').innerText()).includes('ESTIMATED'));
+    assert.ok((await page.locator('#fabSchedule').innerText()).includes('61.5 mm'));
+    await page.locator('#fabOverrides summary').click();
+    await page.locator('#fabHoleDetails summary').click();
     await page.locator('#fabW').fill('500');
     await page.locator('#fabH').fill('400');
     await page.locator('#fabD').fill('240');

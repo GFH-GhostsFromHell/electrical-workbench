@@ -106,5 +106,13 @@ if(solveFab([{...entries[0]},{...entries[1],row:1,col:2}],{U:400,V:240},{...conf
 if(solveFab([{...entries[0],fabDia:null}],{U:400,V:240},conf).valid)throw Error('Missing punch diameter must fail');
 const fixed=solveFab(entries,{U:400,V:240},{...conf,align:'offset',offsetU:70,offsetV:60});
 if(!fixed.valid||fixed.holes[1].u!==270||fixed.holes[1].v!==140)throw Error('Datum-offset grid math');
-console.log('Pull box fabrication layout geometry passed.');
+const estimateMath=pull.slice(pull.indexOf('const fabPunchMM='),pull.indexOf('function fabReadConfig('));
+const est=new Function(estimateMath+';return {fabEstimateEntry,fabEstimateConfig,fabEstimateBody,fabSolve}')();
+const autoEntries=[{wall:'Left',trade:53,row:1,col:1,fabId:1,fabDia:null,fabEnv:null},{wall:'Right',trade:53,row:1,col:1,fabId:2,fabDia:null,fabEnv:null}];
+const configs=Object.fromEntries(['Left','Right','Top','Bottom','Back'].map(w=>[w,{align:'center',pitchU:null,pitchV:null,margin:null,offsetU:null,offsetV:null}]));
+const autoBody=est.fabEstimateBody(autoEntries,{x:424,y:NaN,z:NaN},configs);
+const autoHole=est.fabEstimateEntry(autoEntries[0]);
+if(autoHole.fabDia!==61.5||autoHole.fabEnv!==105||autoBody.W<424||!est.fabSolve([autoHole],{U:autoBody.H,V:autoBody.D},est.fabEstimateConfig([autoEntries[0]],configs.Left)).valid)throw Error('Auto fabrication defaults');
+if(est.fabEstimateEntry({...autoEntries[0],fabDia:62,fabEnv:80}).fabEnv!==80)throw Error('Manual connector override');
+console.log('Pull box fabrication layout geometry and automatic estimates passed.');
 if(failed)process.exit(1);

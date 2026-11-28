@@ -53,7 +53,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 #fabCanvas{touch-action:none;cursor:grab}#fabCard .fab-table{overflow-x:auto;max-width:100%}#fabCard table{width:100%;border-collapse:collapse;font-size:13px}
 #fabCard th,#fabCard td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 #fabCard .fab-steps li{padding:4px 0;line-height:1.5}#fabCard .fab-status{border:1px solid var(--line);padding:8px;border-radius:8px;font-weight:700;white-space:pre-wrap}
-#fabCard .fab-status[data-state=blocked]{border:2px solid #b45309}#fabCard .fab-status[data-state=checked]{border:2px solid #158553}
+#fabCard .fab-status[data-state=blocked]{border:2px solid #b45309;color:inherit}#fabCard .fab-status[data-state=checked]{border:2px solid #158553}
 #fabCard details summary{cursor:pointer;font-weight:800;padding:9px 0}
 @media(max-width:520px){#fabCard .fab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#fabCard .fab-hole{padding:7px}#fabCard .actions button{flex:1 1 100%}}
 </style>
@@ -85,21 +85,21 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <h3>How it was calculated</h3><div id="worked" aria-live="polite"></div>
 </section>
 <section class="card" id="fabCard"><h2>4. Mark &amp; punch the box</h2>
-<p>Use a real enclosure's measured exterior body dimensions and verified fitting/punch data. Code minimum inside dimensions above are NOT hole-marking dimensions. Measure to the same physical body edges on each face, excluding cover overhang. Do not punch through seams, flanges or equipment.</p>
-<div class="fab-grid">
-<div class="field"><label for="fabUnit">Marking units</label><select id="fabUnit"><option value="mm">mm</option><option value="in">inches (decimal)</option></select></div>
+<p>Automatically estimates knockout size, fitting space, grid pitch and a preliminary box body from your conduit entries. No dimensions are required to start. Verify the actual enclosure and fittings before punching.</p>
+<div class="fab-grid"><div class="field"><label for="fabWall">Wall to mark</label><select id="fabWall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div class="field"><label for="fabUnit">Marking units</label><select id="fabUnit"><option value="mm">mm</option><option value="in">inches (decimal)</option></select></div></div>
+<p id="fabEstimate" role="status" style="color:inherit;font-weight:700"></p>
+<details id="fabOverrides"><summary>Optional · adjust actual box dimensions and spacing</summary><p>Blank fields use estimates. Enter actual exterior body dimensions excluding cover overhang. Code minimum inside dimensions are not actual body dimensions.</p><div class="fab-grid">
 <div class="field"><label for="fabW">Measured body width</label><input id="fabW" type="number" min="0.01" step="any" placeholder="Left to right"></div>
 <div class="field"><label for="fabH">Measured body height</label><input id="fabH" type="number" min="0.01" step="any" placeholder="Top to bottom"></div>
 <div class="field"><label for="fabD">Measured body depth</label><input id="fabD" type="number" min="0.01" step="any" placeholder="Back to front"></div>
-<div class="field"><label for="fabWall">Wall to mark</label><select id="fabWall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
 <div class="field"><label for="fabAlign">Grid placement</label><select id="fabAlign"><option value="center">Centered grid</option><option value="offset">First center from edges</option></select></div>
 <div class="field"><label for="fabPitchU">Column pitch (center to center)</label><input id="fabPitchU" type="number" min="0.01" step="any" placeholder="If multiple columns"></div>
 <div class="field"><label for="fabPitchV">Row pitch (center to center)</label><input id="fabPitchV" type="number" min="0.01" step="any" placeholder="If multiple rows"></div>
 <div class="field"><label for="fabMargin">Verified edge exclusion / margin</label><input id="fabMargin" type="number" min="0" step="any" placeholder="Required clearance"></div>
 <div class="field" id="fabOffsetUField" hidden><label for="fabOffsetU">First column center from U datum</label><input id="fabOffsetU" type="number" min="0" step="any"></div>
 <div class="field" id="fabOffsetVField" hidden><label for="fabOffsetV">First row center from V datum</label><input id="fabOffsetV" type="number" min="0" step="any"></div>
-</div><p id="fabDatum"></p>
-<details open id="fabHoleDetails"><summary>Hole diameter &amp; fitting clearance for each entry</summary><p>Enter the actual finished hole diameter specified by the connector/punch manufacturer, not conduit trade size. Enter the largest required circular clearance envelope around each center (locknut, bushing, tool access); confirm noncircular or additional clearance separately.</p><div id="fabHoles"></div></details>
+</div></details><p id="fabDatum"></p>
+<details id="fabHoleDetails"><summary>Optional · adjust connector and knockout dimensions</summary><p>Blank values use Greenlee standard round punch diameter references (not trade diameter) and a generic estimated circular fitting envelope. Override with your actual connector, locknut, bushing and tool dimensions. These are not guaranteed clearances. Reference: <a href="https://www.greenlee.com/ca/en/11-ton-knockout-kit-pump-1-2-3-4-slugbuster">Greenlee knockout sizes</a>; larger sizes use its standard round punch catalog.</p><div id="fabHoles"></div></details>
 <div id="fabStatus" class="fab-status" role="status"></div>
 <div class="preview-tabs" role="group" aria-label="Marking view"><button id="fab2d" aria-pressed="true" onclick="fabSetView('2d')">2D · marking plan</button><button id="fab3d" aria-pressed="false" onclick="fabSetView('3d')">3D · marked box</button></div>
 <div id="fab2dPanel" class="fab-drawing"><div id="fabSvg"></div></div>
@@ -205,8 +205,45 @@ function fabNum(id){var v=by(id).value.trim();return v===''?null:(Number.isFinit
 function fabFmt(mm){if(mm===null||!Number.isFinite(mm))return '—';return (fabUnits==='in'?mm/25.4:mm).toFixed(fabUnits==='in'?3:2).replace(/\.?0+$/,'')+' '+fabUnits}
 function fabInputValue(mm){return mm===null||!Number.isFinite(mm)?'':String(Number((fabUnits==='in'?mm/25.4:mm).toFixed(6)))}
 function fabDatum(w){return w==='Left'||w==='Right'?['TOP edge','BACK edge']:w==='Back'?['LEFT edge (as seen from front)','TOP edge']:['LEFT edge (as seen from front)','BACK edge']}
-function fabBody(){return {W:fabNum('fabW'),H:fabNum('fabH'),D:fabNum('fabD')}}
+function fabRawBody(){return {W:fabNum('fabW'),H:fabNum('fabH'),D:fabNum('fabD')}}
+function fabBody(){const raw=fabRawBody(),est=fabEstimateBody(items,dimensions,fabConfig);return {W:raw.W??est.W,H:raw.H??est.H,D:raw.D??est.D}}
 function fabFace(w,b){return w==='Left'||w==='Right'?{U:b.H,V:b.D}:w==='Back'?{U:b.W,V:b.H}:{U:b.W,V:b.D}}
+
+// Published Greenlee round conduit-size punch actual hole diameters, mm.
+// 5 and 6 inch: standard round 743BB / 744BB catalog dimensions.
+// Fitting envelopes, grid gap and edge exclusion are planning heuristics, not manufacturer or Code minima.
+const fabPunchMM={16:22.5,21:28.3,27:34.6,35:43.2,41:49.6,53:61.5,63:74,78:89.9,91:102.7,103:115.4,129:144.1,155:161.9};
+function fabEstimateEntry(e){
+ const dia=e.fabDia??fabPunchMM[e.trade]??null;
+ const env=e.fabEnv??(Number.isFinite(dia)?Math.ceil((1.5*dia+10)/5)*5:null);
+ return {...e,fabDia:dia,fabEnv:env};
+}
+function fabEstimateConfig(entries,raw){
+ const effective=entries.map(fabEstimateEntry);
+ const biggest=Math.max(0,...effective.map(e=>e.fabEnv||0));
+ const pitch=Math.ceil((biggest+10)/5)*5;
+ const margin=raw.margin??10;
+ return {...raw,pitchU:raw.pitchU??pitch,pitchV:raw.pitchV??pitch,margin,
+ offsetU:raw.offsetU??(biggest/2+margin),offsetV:raw.offsetV??(biggest/2+margin)};
+}
+function fabEstimateBody(entries,minimum,configs){
+ const body={W:0,H:0,D:0};
+ if(!entries.length)return {W:null,H:null,D:null};
+ const round=n=>Math.ceil(n/25)*25;
+ ['W','H','D'].forEach((key,i)=>{let value=minimum[['x','y','z'][i]];body[key]=Number.isFinite(value)&&value>0?value+10:100});
+ for(const wall of ['Left','Right','Top','Bottom','Back']){
+  const list=entries.filter(e=>e.wall===wall).map(fabEstimateEntry);
+  if(!list.length)continue;
+  const conf=fabEstimateConfig(list,configs[wall]),maxEnv=Math.max(0,...list.map(e=>e.fabEnv||0));
+  const cols=Math.max(...list.map(e=>e.col)),rows=Math.max(...list.map(e=>e.row));
+  const u=conf.align==='offset'?conf.offsetU+(cols-1)*conf.pitchU+maxEnv/2+conf.margin:(cols-1)*conf.pitchU+maxEnv+2*conf.margin;
+  const v=conf.align==='offset'?conf.offsetV+(rows-1)*conf.pitchV+maxEnv/2+conf.margin:(rows-1)*conf.pitchV+maxEnv+2*conf.margin;
+  const U=wall==='Left'||wall==='Right'?'H':'W',V=wall==='Back'?'H':'D';
+  body[U]=Math.max(body[U],u);body[V]=Math.max(body[V],v);
+ }
+ return {W:round(body.W),H:round(body.H),D:round(body.D)};
+}
+
 function fabSolve(entries,face,conf){
  const positive=v=>Number.isFinite(v)&&v>0,nonnegative=v=>Number.isFinite(v)&&v>=0;
  if(!entries.length)return {holes:[],issues:['No entries on this wall.'],valid:false};
@@ -238,10 +275,11 @@ function fabSyncEntries(){
 function fabHoleInputs(){
  var wall=by('fabWall').value,entries=wallEntries(wall);
  if(!entries.some(e=>e.fabId===fabSelected))fabSelected=entries[0]?.fabId??null;
- by('fabHoles').innerHTML=entries.map(e=>'<div class="fab-hole"><b>'+fabId(e)+' · '+e.trade+' mm trade</b><div class="field"><label for="fabDia'+e.fabId+'">Finished hole Ø ('+fabUnits+')</label><input id="fabDia'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabDia" type="number" min="0.01" step="any" value="'+fabInputValue(e.fabDia)+'"></div><div class="field"><label for="fabEnv'+e.fabId+'">Clearance envelope Ø ('+fabUnits+')</label><input id="fabEnv'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabEnv" type="number" min="0.01" step="any" value="'+fabInputValue(e.fabEnv)+'"></div><button class="secondary" type="button" aria-pressed="'+(e.fabId===fabSelected)+'" data-fab-select="'+e.fabId+'">Show dimensions · R'+e.row+' C'+e.col+'</button></div>').join('')||'<p>No entries on this wall. Add entries above.</p>';
+ by('fabHoles').innerHTML=entries.map(e=>'<div class="fab-hole"><b>'+fabId(e)+' · '+e.trade+' mm trade</b><div class="field"><label for="fabDia'+e.fabId+'">Finished hole Ø ('+fabUnits+')</label><input id="fabDia'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabDia" type="number" min="0.01" step="any" placeholder="Est. '+fabInputValue(fabEstimateEntry({...e,fabDia:null}).fabDia)+'" value="'+fabInputValue(e.fabDia)+'"></div><div class="field"><label for="fabEnv'+e.fabId+'">Clearance envelope Ø ('+fabUnits+')</label><input id="fabEnv'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabEnv" type="number" min="0.01" step="any" placeholder="Est. '+fabInputValue(fabEstimateEntry({...e,fabEnv:null}).fabEnv)+'" value="'+fabInputValue(e.fabEnv)+'"></div><button class="secondary" type="button" aria-pressed="'+(e.fabId===fabSelected)+'" data-fab-select="'+e.fabId+'">Show dimensions · R'+e.row+' C'+e.col+'</button></div>').join('')||'<p>No entries on this wall. Add entries above.</p>';
 }
-function fabAll(){var b=fabBody(),out={};fabWalls.forEach(w=>out[w]=fabSolve(wallEntries(w),fabFace(w,b),fabConfig[w]));return out}
-function fabPlan(){var w=by('fabWall').value;return fabSolve(wallEntries(w),fabFace(w,fabBody()),fabConfig[w])}
+function fabEffectiveConfig(w){return fabEstimateConfig(wallEntries(w),fabConfig[w])}
+function fabAll(){var b=fabBody(),out={};fabWalls.forEach(w=>out[w]=fabSolve(wallEntries(w).map(fabEstimateEntry),fabFace(w,b),fabEffectiveConfig(w)));return out}
+function fabPlan(){return fabAll()[by('fabWall').value]}
 function fabDraw2d(plan,face,w){
  let svg='<svg viewBox="0 0 640 410" role="img" aria-label="Dimensioned marking plan '+w+'"><rect width="640" height="410" rx="8" fill="#edf4e6"/>';
  function text(x,y,t,size=16,color='#243e50',anchor='middle'){svg+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="'+anchor+'" font-weight="650" fill="'+color+'">'+t+'</text>'}
@@ -250,7 +288,7 @@ function fabDraw2d(plan,face,w){
  if(!Number.isFinite(face.U)||face.U<=0||!Number.isFinite(face.V)||face.V<=0){text(320,190,'Enter measured face dimensions',18);by('fabSvg').innerHTML=svg+'</svg>';return}
  const scale=Math.min(470/face.U,225/face.V),W=face.U*scale,H=face.V*scale,l=85+(470-W)/2,t=87+(225-H)/2;
  svg+='<rect x="'+l+'" y="'+t+'" width="'+W+'" height="'+H+'" fill="#f9fcf9" stroke="#35566b" stroke-width="2"/>';
- const margin=fabConfig[w].margin;
+ const margin=fabEffectiveConfig(w).margin;
  if(Number.isFinite(margin)&&margin>=0&&2*margin<Math.min(face.U,face.V)){let m=margin*scale;svg+='<rect x="'+(l+m)+'" y="'+(t+m)+'" width="'+(W-2*m)+'" height="'+(H-2*m)+'" fill="none" stroke="#a35c12" stroke-dasharray="5 4"/>'}
  const selected=plan.holes.find(h=>h.id===fabSelected);
  plan.holes.forEach(h=>{
@@ -290,19 +328,22 @@ function fabDraw3d(all,b){
   const q=proj(at(w,h.u,h.v));ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x-5,q.y);ctx.lineTo(q.x+5,q.y);ctx.moveTo(q.x,q.y-5);ctx.lineTo(q.x,q.y+5);ctx.stroke();
   if(selected){stroke([at(w,0,0),at(w,h.u,0),at(w,h.u,h.v)],'#b42329',3,[5,3]);const a=proj(at(w,0,0));ctx.fillStyle='#b42329';ctx.beginPath();ctx.arc(a.x,a.y,4,0,Math.PI*2);ctx.fill()}
  })});
- ctx.fillStyle='#243e50';ctx.font='bold 17px sans-serif';ctx.fillText('OPEN FRONT · actual body proportions',12,24);ctx.font='15px sans-serif';ctx.fillText('W '+fabFmt(b.W)+'   H '+fabFmt(b.H)+'   D '+fabFmt(b.D),12,45);
+ ctx.fillStyle='#243e50';ctx.font='bold 17px sans-serif';ctx.fillText('OPEN FRONT · entered / estimated body',12,24);ctx.font='15px sans-serif';ctx.fillText('W '+fabFmt(b.W)+'   H '+fabFmt(b.H)+'   D '+fabFmt(b.D),12,45);
  let h=all[active].holes.find(h=>h.id===fabSelected);if(h){ctx.fillStyle='#b42329';ctx.font='bold 16px sans-serif';ctx.fillText(active+' R'+h.row+' C'+h.col+' · U '+fabFmt(h.u)+' · V '+fabFmt(h.v),12,428);ctx.font='14px sans-serif';ctx.fillText('Hole Ø '+fabFmt(h.dia)+' · red path starts at named datum corner',12,451)}
  else ctx.fillText('Select a hole to show marking dimensions.',12,445);
 }
 function fabRender(){
- var w=by('fabWall').value,c=fabConfig[w],b=fabBody(),face=fabFace(w,b),all=fabAll(),plan=all[w],d=fabDatum(w);
+ var w=by('fabWall').value,c=fabConfig[w],b=fabBody(),face=fabFace(w,b),all=fabAll(),plan=all[w],d=fabDatum(w),effective=fabEffectiveConfig(w);
+ const proposed=fabEstimateBody(items,dimensions,fabConfig),raw=fabRawBody(),hasEstimate=[raw.W,raw.H,raw.D,c.margin].some(v=>v===null)||wallEntries(w).some(e=>e.fabDia===null||e.fabEnv===null)||(wallEntries(w).some(e=>e.col>1)&&c.pitchU===null)||(wallEntries(w).some(e=>e.row>1)&&c.pitchV===null)||(c.align==='offset'&&(c.offsetU===null||c.offsetV===null));
+ [['fabW',proposed.W],['fabH',proposed.H],['fabD',proposed.D],['fabPitchU',effective.pitchU],['fabPitchV',effective.pitchV],['fabMargin',effective.margin],['fabOffsetU',effective.offsetU],['fabOffsetV',effective.offsetV]].forEach(pair=>by(pair[0]).placeholder='Est. '+fabInputValue(pair[1]));
+ by('fabEstimate').textContent=items.length?'Planning body W × H × D: '+fabFmt(b.W)+' × '+fabFmt(b.H)+' × '+fabFmt(b.D)+' · '+w+' grid pitch '+fabFmt(effective.pitchU)+' / '+fabFmt(effective.pitchV)+'. '+(hasEstimate?'Estimated inputs in use — verify before punching.':'Manual dimensions entered — verify against actual hardware.'):'Add conduit entries above to generate a layout.';
  by('fabDatum').textContent='On '+w+' wall: U (columns) starts at '+d[0]+'; V (rows) starts at '+d[1]+'. Measure along the face from these actual physical edges. Opposite faces may appear mirrored when viewed from outside.';
  by('fabOffsetUField').hidden=c.align!=='offset';by('fabOffsetVField').hidden=c.align!=='offset';
- by('fabStatus').dataset.state=plan.valid?'checked':'blocked';by('fabStatus').textContent=plan.valid?'Entered edge / envelope checks passed on this wall. Verify the actual enclosure and conductor routing before punching.':plan.issues.join('\n');
+ by('fabStatus').dataset.state=plan.valid&&!hasEstimate?'checked':'blocked';by('fabStatus').textContent=plan.valid?(hasEstimate?'ESTIMATED layout · planning envelope checks passed. NOT ready to punch: verify actual enclosure, hardware and conductor separation.':'Entered edge / envelope checks passed on this wall. Verify the actual enclosure and conductor routing before punching.'):plan.issues.join('\n');
  by('fabSchedule').innerHTML=plan.holes.length?'<table><thead><tr><th>Hole</th><th>U center</th><th>V center</th><th>Hole Ø</th><th>Envelope Ø</th></tr></thead><tbody>'+plan.holes.map(h=>'<tr><td>R'+h.row+' C'+h.col+' ('+h.trade+')</td><td>'+fabFmt(h.u)+'</td><td>'+fabFmt(h.v)+'</td><td>'+fabFmt(h.dia)+'</td><td>'+fabFmt(h.env)+'</td></tr>').join('')+'</tbody></table>':'<p>No marking coordinates yet.</p>';
  const selected=plan.holes.find(h=>h.id===fabSelected);
  const steps=[
- 'Use an empty, isolated enclosure. Follow site lockout/tagout and verify absence of voltage; remove or protect internal equipment and obtain enclosure manufacturer approval for field modifications.',
+ 'Before marking or punching, replace or verify every estimated dimension against the actual enclosure and connector/punch specifications. Use an empty, isolated enclosure. Follow site lockout/tagout and verify absence of voltage; remove or protect internal equipment and obtain enclosure manufacturer approval for field modifications.',
  'Confirm the actual inside box dimensions meet the worked Code minimums above. Check conductor pairing, nearest-edge separation, bending space, fitting clearances, gasket/flange locations and enclosure rating.',
  'Orient the '+w+' wall using the named physical edges: '+d[0]+' for U and '+d[1]+' for V. Mark the datum corner. Use a square and tape; do not measure from the cover lip.',
  selected?'For selected R'+selected.row+' C'+selected.col+': measure '+fabFmt(selected.u)+' along U from its datum and '+fabFmt(selected.v)+' along V from its datum. Scribe intersecting centerlines; mark their crossing. Finished hole Ø '+fabFmt(selected.dia)+'.':'Complete measured dimensions and grid settings to obtain edge-to-center coordinates.',
@@ -315,13 +356,13 @@ function fabRender(){
 }
 function fabSetView(v){fabView=v;by('fab2dPanel').hidden=v!=='2d';by('fab3dPanel').hidden=v!=='3d';by('fab2d').setAttribute('aria-pressed',String(v==='2d'));by('fab3d').setAttribute('aria-pressed',String(v==='3d'));fabRender()}
 function fabRotate(action){if(action==='left')fabYaw-=.22;if(action==='right')fabYaw+=.22;if(action==='up')fabPitch=Math.min(1.4,fabPitch+.2);if(action==='down')fabPitch=Math.max(-1.4,fabPitch-.2);if(action==='in')fabZoom=Math.min(1.6,fabZoom*1.12);if(action==='out')fabZoom=Math.max(.55,fabZoom/1.12);if(action==='reset'){fabYaw=-.55;fabPitch=.35;fabZoom=1}fabDraw3d(fabAll(),fabBody())}
-function fabWorksheet(){const b=fabBody(),all=fabAll();let lines=['PULL BOX MARKING WORKSHEET — NOT A DRILLING TEMPLATE','Measured exterior body: W '+fabFmt(b.W)+' / H '+fabFmt(b.H)+' / D '+fabFmt(b.D),'Calculated minimum inside dimensions: '+by('x').textContent+' / '+by('y').textContent+' / '+by('z').textContent];fabWalls.filter(w=>wallEntries(w).length).forEach(w=>{let p=all[w],d=fabDatum(w);lines.push('\n'+w+' WALL — U from '+d[0]+'; V from '+d[1],p.valid?'Entered envelope checks passed; field verification required.':'CHECK: '+p.issues.join('; '));p.holes.forEach(h=>lines.push('R'+h.row+' C'+h.col+' | trade '+h.trade+' | U '+fabFmt(h.u)+' | V '+fabFmt(h.v)+' | finished Ø '+fabFmt(h.dia)+' | envelope Ø '+fabFmt(h.env)))});lines.push('\nVerify actual inside dimensions, same-conductor separation, enclosure manufacturer limits, fittings and knockout tool instructions. Isolate, mark from datums, verify, pilot drill per tool, punch, deburr, remove swarf and inspect.');return lines.join('\n')}
+function fabWorksheet(){const b=fabBody(),all=fabAll();let lines=['PULL BOX MARKING WORKSHEET — ESTIMATES MAY BE PRESENT; NOT A DRILLING TEMPLATE','Planning body (entered or estimated, verify actual): W '+fabFmt(b.W)+' / H '+fabFmt(b.H)+' / D '+fabFmt(b.D),'Calculated minimum inside dimensions: '+by('x').textContent+' / '+by('y').textContent+' / '+by('z').textContent];fabWalls.filter(w=>wallEntries(w).length).forEach(w=>{let p=all[w],d=fabDatum(w);lines.push('\n'+w+' WALL — U from '+d[0]+'; V from '+d[1],p.valid?'Planning envelope checks passed; actual enclosure and hardware verification required.':'CHECK: '+p.issues.join('; '));p.holes.forEach(h=>lines.push('R'+h.row+' C'+h.col+' | trade '+h.trade+' | U '+fabFmt(h.u)+' | V '+fabFmt(h.v)+' | finished Ø '+fabFmt(h.dia)+' | envelope Ø '+fabFmt(h.env)))});lines.push('\nVerify actual inside dimensions, same-conductor separation, enclosure manufacturer limits, fittings and knockout tool instructions. Isolate, mark from datums, verify, pilot drill per tool, punch, deburr, remove swarf and inspect.');return lines.join('\n')}
 function fabCopy(){const text=fabWorksheet();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));else fallbackCopy(text)}
 function fabPrint(){by('fabPrintSchedule').textContent=fabWorksheet();if(typeof window.print==='function')window.print();else fabCopy()}
 ['fabW','fabH','fabD'].forEach(id=>by(id).addEventListener('input',fabRender));
 ['fabAlign','fabPitchU','fabPitchV','fabMargin','fabOffsetU','fabOffsetV'].forEach(id=>by(id).addEventListener(id==='fabAlign'?'change':'input',()=>{fabReadConfig();fabRender()}));
 by('fabWall').addEventListener('change',()=>{fabLoadConfig();fabHoleInputs();fabRender()});
-by('fabUnit').addEventListener('change',()=>{const b=fabBody();fabReadConfig();fabUnits=by('fabUnit').value;by('fabW').value=fabInputValue(b.W);by('fabH').value=fabInputValue(b.H);by('fabD').value=fabInputValue(b.D);fabLoadConfig();fabHoleInputs();fabRender()});
+by('fabUnit').addEventListener('change',()=>{const b=fabRawBody();fabReadConfig();fabUnits=by('fabUnit').value;by('fabW').value=fabInputValue(b.W);by('fabH').value=fabInputValue(b.H);by('fabD').value=fabInputValue(b.D);fabLoadConfig();fabHoleInputs();fabRender()});
 by('fabHoles').addEventListener('input',event=>{const t=event.target,e=items.find(e=>e.fabId===Number(t.dataset.fabId));if(e&&['fabDia','fabEnv'].includes(t.dataset.fabKey)){e[t.dataset.fabKey]=fabNum(t.id);fabRender()}});
 by('fabHoles').addEventListener('click',event=>{const id=Number(event.target.dataset.fabSelect);if(items.some(e=>e.fabId===id)){fabSelected=id;by('fabHoles').querySelectorAll('[data-fab-select]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.fabSelect)===id)));fabRender()}});
 document.querySelectorAll('[data-fab-rotate]').forEach(el=>el.onclick=()=>fabRotate(el.dataset.fabRotate));
