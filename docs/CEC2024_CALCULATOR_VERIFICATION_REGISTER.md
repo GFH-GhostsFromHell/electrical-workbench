@@ -91,3 +91,7 @@ The web worksheet applies the three Ontario Rule 6-118 service-mast triggers and
 ### Termination torque and overhead plan
 
 Added a searchable Appendix D torque worksheet that converts user-entered manufacturer or verified D6/D7 values. Manufacturer instructions take precedence. The worksheet contains no hard-coded D6/D7 rows. Automated row lookup and redistribution permission remain open. Added an overhead plan view driven by the same pole coordinates as the span and deflection outputs. The web JavaScript suite passed 34 tests. Native builds and releases remain pending.
+
+### Underground appendix worksheet
+
+The burial worksheet now identifies D8A–D11B from arrangement and material, screens basic applicability, and compares user-entered ampacity and load after source confirmation. Table 53 cover remains independent. Original section and adjustable-perspective cutaway share the selected arrangement and burial cover. These schematics describe arrangement families and do not reproduce or verify every Appendix D detail. Numeric ampacity rows and automatic lookup remain pending. No release builds were started.

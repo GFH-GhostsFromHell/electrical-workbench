@@ -29,9 +29,7 @@ function update(){
   $('diagramDiameter').textContent='Ø '+format(r.diameterMm);
   $('diagramBedding').textContent='Bedding '+format(r.beddingMm);
   $('diagramBottom').textContent='Excavation: '+format(r.estimatedTrenchBottomMm);
-  $('cutawayCover').textContent=format(r.referenceCoverMm);
-  $('cutawayBedding').textContent='Bedding '+format(r.beddingMm);
-  $('cutawayBottom').textContent='Excavation: '+format(r.estimatedTrenchBottomMm);
+  window.EWBAppendixLayout.update(r);
   const delta=r.deltaMm;
   $('difference').textContent=delta===null?'Not entered':delta<0?Math.abs(Math.round(delta))+' mm below planning reference':delta===0?'Exactly at planning reference':Math.round(delta)+' mm above planning reference';
   if(r.status==='below-reference')$('status').textContent='Planned cover is less than the reference requirement.';
@@ -48,7 +46,8 @@ function update(){
   }
  }catch(e){
   latest=null;
-  for(const id of ['codeCover','requiredCover','trenchBottom','classification','areaOut','diameterOut','beddingOut','difference','cutawayCover','cutawayBedding','cutawayBottom','diagramCover','diagramDiameter','diagramBedding','diagramBottom'])$(id).textContent='—';
+  window.EWBAppendixLayout.update(null);
+  for(const id of ['codeCover','requiredCover','trenchBottom','classification','areaOut','diameterOut','beddingOut','difference','diagramCover','diagramDiameter','diagramBedding','diagramBottom'])$(id).textContent='—';
   $('status').textContent='Check the inputs: '+e.message;
   $('flag').textContent='Calculation unavailable until inputs are corrected';
   $('flag').classList.add('notice');
