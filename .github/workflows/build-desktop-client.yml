@@ -5,12 +5,30 @@ on:
     branches: [ main ]
     paths:
       - 'desktop-client/**'
+      - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/workbench-theme.js'
+      - 'portal/src/main/resources/static/workbench-themes.css'
+      - 'portal/src/main/resources/static/readable-daylight.css'
+      - 'portal/src/main/resources/static/bend-calcs.html'
+      - 'portal/src/main/resources/static/bender-calibration.html'
+      - 'portal/src/main/resources/static/bend-view-3d.js'
       - '.github/workflows/build-desktop-client.yml'
   workflow_dispatch:
   push:
     branches: [ main ]
     paths:
       - 'desktop-client/**'
+      - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/workbench-theme.js'
+      - 'portal/src/main/resources/static/workbench-themes.css'
+      - 'portal/src/main/resources/static/readable-daylight.css'
+      - 'portal/src/main/resources/static/bend-calcs.html'
+      - 'portal/src/main/resources/static/bender-calibration.html'
+      - 'portal/src/main/resources/static/bend-view-3d.js'
       - '.github/workflows/build-desktop-client.yml'
 
 permissions:

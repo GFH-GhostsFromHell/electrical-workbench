@@ -48,7 +48,8 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 #fabCard .fab-hole b{grid-column:1/-1;overflow-wrap:anywhere}#fabCard .fab-hole button{grid-column:1/-1;text-align:left;min-height:44px}
 #fabCard .fab-drawing{background:#edf4e6!important;color:#243e50;border-radius:10px;padding:5px;overflow:hidden}
 #fabCard .fab-drawing svg,#fabCanvas{display:block;width:100%;height:auto;max-height:none}
-@media print{body>header,main>h1,main>p,main>.grid,main>section:not(#fabCard),#fabCard .actions,#fabCard .preview-tabs,#fabCard .rotate-controls{display:none!important}#fabCard{background:white!important;color:#15283a!important;border:0;padding:0}#fabCard :is(p,label,h2,h3,li,th,td,summary,b){color:#15283a!important}#fabCard .fab-drawing{break-inside:avoid}#fabCard .fab-hole{break-inside:avoid}}
+#fabPrintSchedule{display:none;white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.5 monospace}
+@media print{#fabPrintSchedule{display:block!important;color:#15283a!important}body>header,main>h1,main>p,main>.grid,main>section:not(#fabCard),#fabCard .actions,#fabCard .preview-tabs,#fabCard .rotate-controls{display:none!important}#fabCard{background:white!important;color:#15283a!important;border:0;padding:0}#fabCard :is(p,label,h2,h3,li,th,td,summary,b){color:#15283a!important}#fabCard .fab-drawing{break-inside:avoid}#fabCard .fab-hole{break-inside:avoid}}
 #fabCanvas{touch-action:none;cursor:grab}#fabCard .fab-table{overflow-x:auto;max-width:100%}#fabCard table{width:100%;border-collapse:collapse;font-size:13px}
 #fabCard th,#fabCard td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 #fabCard .fab-steps li{padding:4px 0;line-height:1.5}#fabCard .fab-status{border:1px solid var(--line);padding:8px;border-radius:8px;font-weight:700;white-space:pre-wrap}
@@ -106,7 +107,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <p>Dashed centerlines and crosshairs identify punch centers. Select a hole in the list for its individual edge dimensions. Drawings are reference schematics, not full-size drilling templates.</p>
 <h3>Hole marking schedule</h3><div id="fabSchedule" class="fab-table"></div>
 <h3>Field marking and punching procedure</h3><ol class="fab-steps" id="fabSteps"></ol>
-<div class="actions"><button onclick="fabCopy()">Copy marking worksheet</button><button class="secondary" onclick="fabPrint()">Print marking worksheet</button></div>
+<div class="actions"><button onclick="fabCopy()">Copy all wall marking schedules</button><button class="secondary" onclick="fabPrint()">Print marking worksheet</button></div><pre id="fabPrintSchedule"></pre>
 <p class="foot">Layout checks only assess the entered circular envelopes against the selected grid and margins. They do not confirm enclosure rating, actual obstructions, conductor pair separation, internal Code dimensions, or suitability of the punch.</p>
 </section>
 <p class="foot">CEC 2024 Rule 12-3036(2)(a) (back to removable cover), (b) (straight pulls), and (c) (angle/U pulls). If all insulated conductors are smaller than No. 4 AWG, assess applicable box-fill requirements instead. Verify the installed provincial code edition and AHJ requirements.</p>
@@ -316,7 +317,7 @@ function fabSetView(v){fabView=v;by('fab2dPanel').hidden=v!=='2d';by('fab3dPanel
 function fabRotate(action){if(action==='left')fabYaw-=.22;if(action==='right')fabYaw+=.22;if(action==='up')fabPitch=Math.min(1.4,fabPitch+.2);if(action==='down')fabPitch=Math.max(-1.4,fabPitch-.2);if(action==='in')fabZoom=Math.min(1.6,fabZoom*1.12);if(action==='out')fabZoom=Math.max(.55,fabZoom/1.12);if(action==='reset'){fabYaw=-.55;fabPitch=.35;fabZoom=1}fabDraw3d(fabAll(),fabBody())}
 function fabWorksheet(){const b=fabBody(),all=fabAll();let lines=['PULL BOX MARKING WORKSHEET — NOT A DRILLING TEMPLATE','Measured exterior body: W '+fabFmt(b.W)+' / H '+fabFmt(b.H)+' / D '+fabFmt(b.D),'Calculated minimum inside dimensions: '+by('x').textContent+' / '+by('y').textContent+' / '+by('z').textContent];fabWalls.filter(w=>wallEntries(w).length).forEach(w=>{let p=all[w],d=fabDatum(w);lines.push('\n'+w+' WALL — U from '+d[0]+'; V from '+d[1],p.valid?'Entered envelope checks passed; field verification required.':'CHECK: '+p.issues.join('; '));p.holes.forEach(h=>lines.push('R'+h.row+' C'+h.col+' | trade '+h.trade+' | U '+fabFmt(h.u)+' | V '+fabFmt(h.v)+' | finished Ø '+fabFmt(h.dia)+' | envelope Ø '+fabFmt(h.env)))});lines.push('\nVerify actual inside dimensions, same-conductor separation, enclosure manufacturer limits, fittings and knockout tool instructions. Isolate, mark from datums, verify, pilot drill per tool, punch, deburr, remove swarf and inspect.');return lines.join('\n')}
 function fabCopy(){const text=fabWorksheet();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));else fallbackCopy(text)}
-function fabPrint(){if(typeof window.print==='function')window.print();else fabCopy()}
+function fabPrint(){by('fabPrintSchedule').textContent=fabWorksheet();if(typeof window.print==='function')window.print();else fabCopy()}
 ['fabW','fabH','fabD'].forEach(id=>by(id).addEventListener('input',fabRender));
 ['fabAlign','fabPitchU','fabPitchV','fabMargin','fabOffsetU','fabOffsetV'].forEach(id=>by(id).addEventListener(id==='fabAlign'?'change':'input',()=>{fabReadConfig();fabRender()}));
 by('fabWall').addEventListener('change',()=>{fabLoadConfig();fabHoleInputs();fabRender()});
