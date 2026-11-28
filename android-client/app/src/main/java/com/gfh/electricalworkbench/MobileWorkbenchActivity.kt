@@ -501,7 +501,10 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Bend conduit · Offline", "Fast tape marks, shoe facing and bend steps") {
+        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
+            onOpenWeb("/bend-calcs.html")
+        }
+        MWHubCard("Bend conduit · Offline", "Quick calculator for use without a connection") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Bender"))
         }

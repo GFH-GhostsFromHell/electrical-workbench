@@ -26,7 +26,7 @@ struct WorkbenchRoot: View {
             }
 
             NavigationStack {
-                QuickBenderView()
+                PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
             }
             .tabItem {
                 Label("Bender", systemImage: "ruler")
@@ -125,9 +125,9 @@ struct WorkbenchHome: View {
                     .foregroundStyle(WorkbenchStyle.muted)
 
                 NavigationLink {
-                    QuickBenderView()
+                    PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
                 } label: {
-                    HomeDestination(icon: "ruler", title: "Bend conduit", detail: "Offline tape marks, offsets and stub-ups")
+                    HomeDestination(icon: "ruler", title: "Bend conduit", detail: "Tape marks, a rotatable 3D preview and full bending instructions")
                 }
                 .buttonStyle(.plain)
 
