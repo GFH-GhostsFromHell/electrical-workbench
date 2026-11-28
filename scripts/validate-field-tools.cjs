@@ -64,6 +64,12 @@ for(const token of ['id="beginnersStart"','beginnerStartDiagram()','START END','
 if(stableBender.includes('Tape ZERO at the marked left end')){
  console.error('Ambiguous tape-zero instruction has returned');failed=true;
 }
+for(const token of ['function mountDiagramInputs()','id="dimensionTop"','id="dimensionBottom"','id="diagramSettings"','id="edit2dDimensions"','mountDiagramInputs();recalc()']){
+ if(!stableBender.includes(token)){console.error('Missing single-source drawing input: '+token);failed=true}
+}
+if(stableBender.includes('data-diagram-for')||stableBender.includes('Enter job measurements')){
+ console.error('Duplicate conduit dimension entry returned');failed=true;
+}
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;

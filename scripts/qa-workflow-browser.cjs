@@ -226,6 +226,13 @@ const server = http.createServer((req, res) => {
     await visible('#menuScreen.screen.active');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await visible('#toolScreen.screen.active');
+    assert.equal(await page.locator('#toolBody input#off').count(),1,'One rise input only');
+    assert.equal(await page.locator('#diagramEditor #off').count(),1,'Rise is embedded in the drawing');
+    assert.equal(await page.locator('#diagramEditor #dist').count(),1,'Reference is embedded in the drawing');
+    assert.equal(await page.locator('#toolBody').getByText('Enter job measurements',{exact:true}).count(),0,'No duplicate form');
+    await page.locator('#diagramAngle').selectOption('22.5');
+    assert.equal(await page.evaluate(()=>angle),22.5,'Diagram angle updates calculator');
+    await page.locator('#diagramAngle').selectOption('30');
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
@@ -234,6 +241,7 @@ const server = http.createServer((req, res) => {
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
     const beginnerStart=await page.locator('.start-quick').first().innerText();
     assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
+    await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
     await page.locator('#toolScreen details.beginner-key summary').click();
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
@@ -260,11 +268,13 @@ const server = http.createServer((req, res) => {
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
     assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
+    await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     const otherSteps=await page.locator('#stepList').innerText();
     assert.ok(otherSteps.includes('manufacturer'),'Other brands direct the user to the manufacturer shoe procedure');
     assert.ok(!otherSteps.includes('FLIP bender handle DOWN'),'Other shoe method suppresses unsupported Klein flip instruction');
     await page.locator('#shoeMethod').selectOption('klein');
+    await page.locator('#benderConfig > summary').click();
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
     assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
