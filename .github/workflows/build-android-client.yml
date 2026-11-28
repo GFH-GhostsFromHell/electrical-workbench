@@ -4,6 +4,7 @@ on:
   push:
     branches: [development/functionality, main, audit/ontario-apartment-diversity]
     paths:
+      - 'scripts/validate-android-usability.cjs'
       - 'portal/src/main/resources/static/underground-appendix.js'
       - 'portal/src/main/resources/static/burial-depth.js'
       - 'portal/src/main/resources/static/burial-depth.html'
@@ -23,6 +24,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
+      - 'scripts/validate-android-usability.cjs'
       - 'android-client/**'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
       - 'portal/src/main/resources/static/tool-directory.json'

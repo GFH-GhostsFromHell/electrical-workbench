@@ -140,3 +140,7 @@ Implementation commit: [e4d7425](https://github.com/GFH-GhostsFromHell/electrica
 | Mixed-suite and managed service | Web demand ranking and margin regressions | Inputs derived from complete site data and applicable exceptions |
 
 No production release is established by these runs. Numeric release evidence is maintained in the separate table register.
+
+### Follow-up build evidence
+
+On commit 2794f9e the [web build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639306), [navigation check](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639324), and [iOS build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639336) passed. The [Android run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639462) still failed on the Projects label. The picker exists under the current label “Projects & Saved Work”; the earlier record incorrectly described it as absent. Updated the validator to match the current label. All 12 local validators and 46 JavaScript tests passed after the fix. This updates build evidence only. Numerical table verification and individual installation exceptions remain open.

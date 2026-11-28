@@ -53,7 +53,7 @@ for(const src of [circuit,transformer,read(a+'IndustrialFieldActivity.kt')]){
 }
 must(common,'Card(onClick=onClick','Compact one-tap cards, no redundant Open button');
 must(common,'MWSectionPicker(','One bounded section picker');
-for(const area of ['Study','Field','Projects','Career'])must(more,'MWSectionPicker("'+area+'"','No scrolling tab bars for '+area);
+for(const area of ['Study','Field','Projects & Saved Work','Career'])must(more,'MWSectionPicker("'+area+'"','No scrolling tab bars for '+area);
 must(safety,'MWSectionPicker("Safety"','No scrolling safety tabs');
 assert.ok(!more.includes('ScrollableTabRow(')&&!safety.includes('ScrollableTabRow('),'Remove horizontal section tab scrolling');
 must(finder,'Search tools by job or calculation','Task query');
