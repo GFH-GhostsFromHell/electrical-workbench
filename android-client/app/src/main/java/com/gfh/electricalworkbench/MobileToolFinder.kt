@@ -39,7 +39,7 @@ private data class MobileTask(
     val offline: Boolean = false
 )
 
-private val allTasks = listOf(
+private val nativeTasks = listOf(
     MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
     MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
@@ -85,6 +85,7 @@ private val allTasks = listOf(
 internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     onOpenMore:(MoreArea)->Unit,onOpenSafety:()->Unit) {
     val context=LocalContext.current
+    val allTasks=remember(context){sharedDirectory(context)}
     val preferences=remember(username) {
         context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
     }
@@ -93,10 +94,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var menu by remember{mutableStateOf(false)}
     var showAll by remember{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code"->"calculator-center";else->it} }?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code"->"calculator-center";else->it} }?.distinct()?:emptyList())
+        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
@@ -133,7 +134,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault","commission")
+    val featured=setOf("conduit-fill","conduit-marks","conductor-drop","pull-box","motor","fault","commission")
     val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
@@ -206,4 +207,20 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             },modifier=Modifier.fillMaxWidth()){Text("Clear recent tools")}
         Text("Verify applicable CEC/OESC rules and equipment data before field use.",color=MWMuted,fontSize=12.sp)
     }
+}
+
+/** Canonical catalog entries use the existing native destination wherever available. */
+private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
+    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
+    val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference")
+    val native=nativeTasks.associateBy { it.id }
+    val shared=runCatching {
+        val json=org.json.JSONArray(context.assets.open("tool-directory.json").bufferedReader().use { it.readText() })
+        (0 until json.length()).map { index ->
+            val item=json.getJSONObject(index)
+            val id=item.getString("id")
+            native[aliases[id] ?: id] ?: MobileTask(id,item.getString("name"),item.getString("description"),groups[item.getString("category")] ?: "Calculations",item.getString("keywords"),item.getString("path"))
+        }
+    }.getOrDefault(emptyList())
+    return (shared+nativeTasks).distinctBy { it.id }.filter { it.id !in setOf("calculator-center","advanced-code","saved") }
 }

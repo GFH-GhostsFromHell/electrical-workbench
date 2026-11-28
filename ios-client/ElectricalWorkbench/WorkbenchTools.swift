@@ -17,11 +17,11 @@ struct WorkbenchTools: View {
     @State private var favourites: Set<String> = []
     @State private var recent: [String] = []
 
-    private let categories = ["All tools", "Installation", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety"]
+    private let categories = ["All tools", "Installation", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
-    private let tools: [ElectricalTool] = [
+    private let nativeTools: [ElectricalTool] = [
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
@@ -55,6 +55,25 @@ struct WorkbenchTools: View {
         .init(id: "code-updates", name: "Code Updates & Bulletins", description: "Ontario CEC/OESC notices", category: "Study & Safety", terms: "esa news", icon: "newspaper", path: "/news.html"),
         .init(id: "ask-chatgpt", name: "Ask ChatGPT", description: "Connect your eligible ChatGPT account", category: "Study & Safety", terms: "assistant chat ai", icon: "bubble.left.and.text.bubble.right", path: nil)
     ]
+
+    private var tools: [ElectricalTool] {
+        let aliases = ["calc-voltage":"conductor-drop","calc-service":"service-demand","calc-transformer":"transformer","calc-motors":"motor","calc-drives":"motor-drive-select","calc-refrigeration":"refrigeration","calc-grounding":"grounding","calc-firepump":"fire-pump","calc-busbar":"calc-busbar","calc-welders":"calc-welders","calc-capacitor":"calc-capacitor","calc-conduit-fill":"conduit-fill","calc-box-fill":"box-fill","calc-heating":"heating","projects":"saved","commission":"jobsite","nameplates":"jobsite"]
+        let groups = ["installation":"Installation","calculations":"Calculations","engineering":"Power & Protection","troubleshooting":"Troubleshooting","testing":"Testing & Commissioning","projects":"Projects","reference":"Code Reference"]
+        let native = Dictionary(uniqueKeysWithValues: nativeTools.map { ($0.id,$0) })
+        var shared: [ElectricalTool] = []
+        if let url=Bundle.main.url(forResource:"tool-directory",withExtension:"json"), let data=try? Data(contentsOf:url),
+           let rows=(try? JSONSerialization.jsonObject(with:data)) as? [[String:Any]] {
+            for row in rows {
+                guard let id=row["id"] as? String, let name=row["name"] as? String, let path=row["path"] as? String else { continue }
+                if let existing=native[aliases[id] ?? id] { shared.append(existing); continue }
+                shared.append(ElectricalTool(id:id,name:name,description:row["description"] as? String ?? "",
+                    category:groups[row["category"] as? String ?? ""] ?? "Calculations",
+                    terms:row["keywords"] as? String ?? "",icon:"function",path:path))
+            }
+        }
+        var seen=Set<String>()
+        return (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
+    }
 
     private var prefix: String { "ewb.ios.toolShortcuts.v1." + account.username }
     private var matched: [ElectricalTool] {
@@ -189,7 +208,7 @@ struct WorkbenchTools: View {
     }
 
     private func loadPreferences() {
-        let aliases = ["fault-offline":"fault","guided":"cec-sections","advanced-code":"cec-sections"]
+        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop"]
         favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
         recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }

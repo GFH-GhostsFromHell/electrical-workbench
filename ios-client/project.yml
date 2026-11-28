@@ -31,6 +31,8 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/readable-daylight.css
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/tool-directory.json
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/account-sync.js
         buildPhase: resources
     settings:

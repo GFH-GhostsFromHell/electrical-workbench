@@ -131,3 +131,11 @@ assert.ok(mobileCatalog.includes('Power System Analysis - Web'),'Android power-s
 console.log('Task-first workflow validation passed: catalog links, deep links, native navigation and safe local drafts.');
 
 console.log('Task-first navigation labels, routes, search controls, and Android section shortcuts verified.');
+
+const directoryContext={window:{}};
+vm.runInNewContext(read(root+'calculator-topics.js'),directoryContext);
+vm.runInNewContext(read(root+'tool-catalog.js'),directoryContext);
+const canonical=directoryContext.window;
+const expectedDirectory=canonical.EWBTaskCatalog.filter(t=>canonical.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id));
+assert.equal(JSON.stringify(JSON.parse(read(root+'tool-directory.json'))),JSON.stringify(expectedDirectory),'Regenerate tool-directory.json after changing the catalog');
+for(const file of ['android-client/app/build.gradle.kts','ios-client/project.yml','desktop-client/pom.xml'])includes(read(file),'tool-directory.json','Bundle shared directory');

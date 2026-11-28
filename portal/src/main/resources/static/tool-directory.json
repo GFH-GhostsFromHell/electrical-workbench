@@ -1,0 +1,640 @@
+[
+  {
+    "id": "conduit-marks",
+    "name": "Conduit Bender · Field Marks",
+    "description": "Bend diagrams, tape marks, shoe-facing cues and optional step-by-step field view.",
+    "category": "installation",
+    "keywords": "offset saddle kick 90 stub mark hook flip pipe",
+    "path": "/bend-calcs.html",
+    "steps": [
+      "Enter the conduit size and required bend measurements.",
+      "Confirm every mark and shoe orientation against your bender.",
+      "Save or export the bend instructions from the tool."
+    ]
+  },
+  {
+    "id": "bender-calibrate",
+    "name": "Calibrate a Conduit Bender",
+    "description": "Measure and save shoe deduct and gain for your bender.",
+    "category": "installation",
+    "keywords": "hand bender profile shoe deduct gain",
+    "path": "/bender-calibration.html",
+    "steps": [
+      "Choose conduit size and bender.",
+      "Measure your actual trial bend.",
+      "Save the verified calibration profile."
+    ]
+  },
+  {
+    "id": "pull-box",
+    "name": "Pull Box Dimensions",
+    "description": "Determine straight, angle, U-pull and back-wall dimensions.",
+    "category": "installation",
+    "keywords": "box fill pull junction splice cable raceway",
+    "path": "/pull-box-calcs.html",
+    "steps": [
+      "Select the pull layout and raceways.",
+      "Verify required clearances and code assumptions.",
+      "Save dimensions in your project."
+    ]
+  },
+  {
+    "id": "burial-depth",
+    "name": "Underground Burial Depth · Low & High Voltage",
+    "description": "CEC 2024 Table 53 cover for underground cables and conduits; plan trench bottom depth, high-voltage checks and utility requirements.",
+    "category": "installation",
+    "keywords": "underground burial depth cover trench dig excavation pvc conduit cable armoured unarmoured teck90 electrical duct bank high voltage 4160 13800 27600 44kv 600 347 table 53 12-012 section 36 utility underground feeder",
+    "path": "/burial-depth.html",
+    "steps": [
+      "Select voltage, location and burial wiring method.",
+      "Compare CEC Table 53 cover with site or utility requirements.",
+      "Estimate trench depth and review excavation safety before installation."
+    ]
+  },
+  {
+    "id": "strut-rack",
+    "name": "3D Strut Rack Builder",
+    "description": "Lay out panel and disconnect racks in 3D, with a channel cut list, stock cutting plan and hardware estimate.",
+    "category": "installation",
+    "keywords": "unistrut strut channel panelboard disconnect rack stand wall floor frame bracket cut length 3d",
+    "path": "/strut-rack-builder.html",
+    "steps": [
+      "Enter enclosure sizes, quantities and the rack mounting arrangement.",
+      "Rotate the 3D frame and verify mounting holes, supports and clearances.",
+      "Export the cut list and estimated hardware bill of materials."
+    ]
+  },
+  {
+    "id": "relay",
+    "name": "Protection & Relay Calculators",
+    "description": "Instrument transformer ratios, relay pickup and field math.",
+    "category": "engineering",
+    "keywords": "ct pt current transformer ratio protection relay 4 20ma",
+    "path": "/industrial-commissioning.html",
+    "steps": [
+      "Enter CT/PT ratio and test data.",
+      "Verify relay settings against approved settings sheets.",
+      "Record and export your findings."
+    ]
+  },
+  {
+    "id": "power",
+    "name": "Power System Analysis",
+    "description": "Per-unit, impedance, sequence components and fault studies.",
+    "category": "engineering",
+    "keywords": "short circuit three phase fault transmission lines symmetrical",
+    "path": "/engineering-power.html",
+    "steps": [
+      "Pick a network analysis method.",
+      "Check assumptions and equipment ratings.",
+      "Save your study records."
+    ]
+  },
+  {
+    "id": "fault",
+    "name": "Equipment Troubleshooting",
+    "description": "Step-by-step diagnostic guides for motors, drives, PLCs and relays.",
+    "category": "troubleshooting",
+    "keywords": "fault isolation mine mining ep iroc vfd plc no start",
+    "path": "/troubleshooting-kb.html",
+    "steps": [
+      "Identify the symptom and safe isolation procedure.",
+      "Follow a documented fault-finding path.",
+      "Record findings in a work order."
+    ]
+  },
+  {
+    "id": "takeoff",
+    "name": "Drawing Takeoff",
+    "description": "Scale blueprint runs and estimate material quantities.",
+    "category": "projects",
+    "keywords": "blueprint measure plan drawings scale quantities",
+    "path": "/field-suite.html#blueprint",
+    "steps": [
+      "Load a drawing and set its scale.",
+      "Verify each measured conduit run.",
+      "Add takeoff lines to the project."
+    ]
+  },
+  {
+    "id": "quote",
+    "name": "Build a Job Quote",
+    "description": "Estimate materials, labour, markup and tax.",
+    "category": "projects",
+    "keywords": "estimating contractor price quote invoice labour materials",
+    "path": "/field-suite.html#quote",
+    "steps": [
+      "Enter labour and material items.",
+      "Review assumptions and tax/markup.",
+      "Save or print the quote."
+    ]
+  },
+  {
+    "id": "commission",
+    "name": "Testing & Commissioning",
+    "description": "Record test measurements, sign-off and inspection details.",
+    "category": "testing",
+    "keywords": "commission testing test report insulation resistance voltage",
+    "path": "/field-suite.html#commission",
+    "steps": [
+      "Choose the equipment and test list.",
+      "Enter measured values and verification notes.",
+      "Save the report to the project."
+    ]
+  },
+  {
+    "id": "code-updates",
+    "name": "Code Updates & Bulletins",
+    "description": "Ontario electrical code announcements and notices.",
+    "category": "reference",
+    "keywords": "cec oesc esa news changes bulletin",
+    "path": "/news.html",
+    "steps": [
+      "Choose the relevant Code update.",
+      "Verify publication date and applicability.",
+      "Keep the official reference for the job."
+    ]
+  },
+  {
+    "id": "motor-control",
+    "name": "Motor Control Simulator",
+    "description": "Simulate starter logic, interlocks and timers.",
+    "category": "engineering",
+    "keywords": "motor ladder control simulator plc interlock",
+    "path": "/field-suite.html#controls",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "one-line",
+    "name": "One-line Drawing",
+    "description": "Draw a distribution-chain schematic.",
+    "category": "engineering",
+    "keywords": "sld single line diagram distribution",
+    "path": "/field-suite.html#sld",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "nameplates",
+    "name": "Equipment Nameplates",
+    "description": "Capture and verify equipment ratings and save records.",
+    "category": "testing",
+    "keywords": "motor transformer nameplate asset photo",
+    "path": "/field-suite.html#capture",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "code-reference",
+    "name": "Electrical Code Reference",
+    "description": "Search CEC/OESC rule starting points and open related calculators.",
+    "category": "reference",
+    "keywords": "cec oesc code rule section reference navigator",
+    "path": "/field-suite.html#code",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "projects",
+    "name": "Projects & Saved Work",
+    "description": "Create projects, continue local worksheets and review records.",
+    "category": "projects",
+    "keywords": "saved work project history record export",
+    "path": "/field-suite.html#projects",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "calc-voltage",
+    "name": "Circuit sizing, ampacity & voltage drop",
+    "description": "Review conductor ampacity, derating, circuit drop, maximum run and 2D/3D layout.",
+    "category": "calculations",
+    "keywords": "wire cable conductor ampacity derating sizing vd voltage drop d3 k factor appendix d maximum length Conductors & Wiring calculator",
+    "path": "/circuit-sizing.html",
+    "primaryLabel": "Size a circuit",
+    "alternatives": [
+      {
+        "label": "Conductor table / ampacity selection",
+        "url": "/guided-calculators.html?tool=ampacity",
+        "purpose": "Starter table lookup for conductor selection."
+      },
+      {
+        "label": "Guided voltage-drop example",
+        "url": "/guided-calculators.html?tool=conductor",
+        "purpose": "Worked conductor selection using entered assumptions."
+      },
+      {
+        "label": "Maximum length, K factor or circular mils",
+        "url": "/guided-calculators.html?tool=d3",
+        "purpose": "Solve for length, circular mil area or K."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-busbar",
+    "name": "Busbar sizing and parallel straps",
+    "description": "Busbar worksheet ampacity, width, thickness and parallel bar quantity.",
+    "category": "calculations",
+    "keywords": "bus bars busbars straps copper aluminum current density 4-036 Conductors & Wiring calculator",
+    "path": "/calculators.html?section=s4&tab=1",
+    "primaryLabel": "Current from bar dimensions",
+    "alternatives": [
+      {
+        "label": "Required width or thickness",
+        "url": "/calculators.html?section=s4&tab=2",
+        "purpose": "Find the minimum bar dimensions for a given current."
+      },
+      {
+        "label": "Number of parallel bars",
+        "url": "/calculators.html?section=s4&tab=3",
+        "purpose": "Calculate a proposed quantity of parallel straps."
+      },
+      {
+        "label": "Current density worksheet",
+        "url": "/calculators.html?section=s4&tab=4",
+        "purpose": "Use a specified current-density design value."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-neutral",
+    "name": "Neutral current / conductor sizing",
+    "description": "Split-phase imbalance and 3-phase 4-wire vector neutral calculations.",
+    "category": "calculations",
+    "keywords": "347 600 120 240 3phase vector neutral harmonic Conductors & Wiring calculator",
+    "path": "/guided-calculators.html?tool=neutral",
+    "primaryLabel": "Guided neutral sizing",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-grounding",
+    "name": "Grounding and bonding",
+    "description": "Select grounding or bonding path and verify electrode or conductor geometry.",
+    "category": "calculations",
+    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 Conductors & Wiring calculator",
+    "path": "/guided-calculators.html?tool=ground",
+    "primaryLabel": "Guided grounding and bonding",
+    "alternatives": [
+      {
+        "label": "Rod, ground plate and ring geometry",
+        "url": "/advanced-calculations.html?tool=ground&focus=electrode",
+        "purpose": "Calculate physical electrode dimensions and area; this is different from conductor sizing."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-conduit-fill",
+    "name": "Conduit fill",
+    "description": "Calculate raceway fill with editable areas, mixed conductors and 2D/3D visualization.",
+    "category": "calculations",
+    "keywords": "pipe pvc emt fill conductor count wiring raceway Conductors & Wiring calculator",
+    "path": "/conduit-fill.html",
+    "primaryLabel": "Conduit fill & sizing",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-box-fill",
+    "name": "Outlet and junction box fill",
+    "description": "Calculate conductor volume and box-fill allowances.",
+    "category": "calculations",
+    "keywords": "junction box cubic volume conductor device fill Conductors & Wiring calculator",
+    "path": "/calculators.html?section=s12&tab=1",
+    "primaryLabel": "Box fill",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-supports",
+    "name": "Conduit supports and cable straps",
+    "description": "Estimate support spacing and fastening points for straight runs.",
+    "category": "calculations",
+    "keywords": "emt pvc bx ac90 nmd90 fastening straps supports Conductors & Wiring calculator",
+    "path": "/calculators.html?section=s12&tab=5",
+    "primaryLabel": "Conduit supports",
+    "alternatives": [
+      {
+        "label": "Cable straps (BX, AC90, NMD90)",
+        "url": "/calculators.html?section=s12&tab=4",
+        "purpose": "Different installation: estimate cable fasteners rather than conduit supports."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-tap",
+    "name": "Tap conductors and splitter rules",
+    "description": "Review feeder taps, splitter conductors, and protective-device requirements.",
+    "category": "calculations",
+    "keywords": "one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator",
+    "path": "/calculators.html?section=s14&tab=0",
+    "primaryLabel": "Section 14 tap / splitter",
+    "alternatives": [
+      {
+        "label": "Motor-specific tap check",
+        "url": "/guided-calculators.html?tool=motor",
+        "purpose": "Use the motor/splitter tap path with motor current and tap length."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-motors",
+    "name": "Motor protection and overload",
+    "description": "AC/DC motor conductors, overloads, breakers and starting checks.",
+    "category": "calculations",
+    "keywords": "flc fla ocpd motors starters section 28 Motors & Protection calculator",
+    "path": "/calculators.html?section=s28&tab=0",
+    "primaryLabel": "AC motor protection",
+    "alternatives": [
+      {
+        "label": "DC motor branch circuit",
+        "url": "/calculators.html?section=s28&tab=1",
+        "purpose": "Use for DC motors instead of AC induction motors."
+      },
+      {
+        "label": "Select a VFD, starter or soft starter",
+        "url": "/motor-starter-selector.html",
+        "purpose": "Choose and compare controllers, not branch overcurrent protection."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-multi-motor",
+    "name": "Multiple motor feeder",
+    "description": "Calculate feeder conductor and OCPD for several motors, including simultaneous start.",
+    "category": "calculations",
+    "keywords": "28-204 motor feeder largest simultaneous start motors Motors & Protection calculator",
+    "path": "/calculators.html?section=s28&tab=2",
+    "primaryLabel": "Multiple motors · Section 28",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-transformer",
+    "name": "Transformer sizing / protection",
+    "description": "Primary/secondary currents, protection, transformer banks and impedance.",
+    "category": "calculations",
+    "keywords": "kva 600 208 4160 volts xfmr fusing transformer fault current Motors & Protection calculator",
+    "path": "/guided-calculators.html?tool=xfmr",
+    "primaryLabel": "Guided transformer sizing",
+    "alternatives": [
+      {
+        "label": "Dry-type transformer installation",
+        "url": "/calculators.html?section=s26&tab=1",
+        "purpose": "Check the equipment-installation worksheet."
+      },
+      {
+        "label": "Medium-voltage transformer",
+        "url": "/calculators.html?section=s26&tab=2",
+        "purpose": "Use the high-voltage-specific worksheet when applicable."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-capacitor",
+    "name": "Capacitors / power factor",
+    "description": "Calculate kVAR capacitor banks and power-factor correction.",
+    "category": "calculations",
+    "keywords": "pf reactive kvar power factor capacitor banks Motors & Protection calculator",
+    "path": "/calculators.html?section=s26&tab=5",
+    "primaryLabel": "Power factor correction",
+    "alternatives": [
+      {
+        "label": "Capacitor bank installation",
+        "url": "/calculators.html?section=s26&tab=4",
+        "purpose": "Use when sizing a bank rather than solving for power factor."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-drives",
+    "name": "Starter, VFD and soft starter",
+    "description": "Compare DOL, wye-delta, soft starting and variable-frequency drives.",
+    "category": "calculations",
+    "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator",
+    "path": "/motor-starter-selector.html",
+    "primaryLabel": "Motor drive selector",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-service",
+    "name": "Service demand / occupancy",
+    "description": "Residential, apartment, hotel, school, hospital and industrial demand.",
+    "category": "calculations",
+    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator",
+    "path": "/guided-calculators.html?tool=service",
+    "primaryLabel": "Guided service demand",
+    "alternatives": [
+      {
+        "label": "Occupancy-specific demand (Section 8)",
+        "url": "/calculators.html?section=s8&tab=0",
+        "purpose": "Use when the occupancy has dedicated demand factors or additional load rules."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-refrigeration",
+    "name": "Refrigeration / HVAC compressors",
+    "description": "RLA, LRA, MCA and MOCP worksheets for compressors and refrigeration equipment.",
+    "category": "calculations",
+    "keywords": "air conditioner compressor refrigeration hvac mca mocp Services & Equipment calculator",
+    "path": "/guided-calculators.html?tool=refrig",
+    "primaryLabel": "Guided refrigeration",
+    "alternatives": [
+      {
+        "label": "Verify marked MCA and MOCP",
+        "url": "/advanced-calculations.html?tool=hvac&focus=nameplate",
+        "purpose": "Use the equipment nameplate instead of estimating a group of compressors."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-heating",
+    "name": "Electric heating / continuous load",
+    "description": "Electric heater current, continuous-load factor and protection.",
+    "category": "calculations",
+    "keywords": "electric heater watts space heating 208 volt section 62 Services & Equipment calculator",
+    "path": "/advanced-calculations.html?tool=hvac&focus=heating",
+    "primaryLabel": "Electric heating worksheet",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-firepump",
+    "name": "Fire pump feeder",
+    "description": "Motor and jockey-pump conductor plus controller/protection checks.",
+    "category": "calculations",
+    "keywords": "fire pumps jockey locked rotor section 32 Services & Equipment calculator",
+    "path": "/guided-calculators.html?tool=firepump",
+    "primaryLabel": "Guided fire pump",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-firealarm",
+    "name": "Fire-alarm power / EOL",
+    "description": "End-of-line resistor, NAC device current, battery and voltage drop.",
+    "category": "calculations",
+    "keywords": "fire alarm class a class b nac 24v 3.9k battery standby resistor Services & Equipment calculator",
+    "path": "/guided-calculators.html?tool=firealarm",
+    "primaryLabel": "Guided fire alarm",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-welders",
+    "name": "Welder duty cycle / feeder",
+    "description": "Single- and multiple-welder demand and protection worksheets.",
+    "category": "calculations",
+    "keywords": "welders welding arc resistance 42a 42b 42c duty cycle Services & Equipment calculator",
+    "path": "/calculators.html?section=s42&tab=0",
+    "primaryLabel": "Single welder",
+    "alternatives": [
+      {
+        "label": "Multiple-welder feeder",
+        "url": "/calculators.html?section=s42&tab=1",
+        "purpose": "Apply multi-unit demand and duty-cycle adjustments rather than a single welder."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-class-circuits",
+    "name": "Class 1 / Class 2 circuits",
+    "description": "Power-limited and low-voltage control-circuit worksheets.",
+    "category": "calculations",
+    "keywords": "section 16 class one class two 24 volt low voltage Services & Equipment calculator",
+    "path": "/calculators.html?section=s16&tab=0",
+    "primaryLabel": "Section 16 circuit",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-patient-care",
+    "name": "Patient care / isolated systems",
+    "description": "Healthcare electrical environments and isolated-system worksheets.",
+    "category": "calculations",
+    "keywords": "hospital medical isolated patient care section 24 Services & Equipment calculator",
+    "path": "/calculators.html?section=s24&tab=0",
+    "primaryLabel": "Patient-care environment",
+    "alternatives": [
+      {
+        "label": "Isolated power systems",
+        "url": "/calculators.html?section=s24&tab=1",
+        "purpose": "Different patient-care worksheet for isolated electrical systems."
+      }
+    ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  }
+]

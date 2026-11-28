@@ -426,7 +426,7 @@
    steps:['Enter the equipment and circuit data.','Confirm applicable CEC/OESC tables and manufacturer data.','Review and save the result.']
  }));
  // Stable aliases preserve favourites and recent history without exposing duplicate cards.
- g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','advanced-code':'cec-sections'});
+ g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','advanced-code':'cec-sections'});
  const all=base.concat(direct,extra);
  g.EWBTaskCatalog=Object.freeze(all);
  g.EWBCanonicalToolId=function(id){const next=g.EWBToolAliases[id];return next&&all.some(t=>t.id===next)?next:id;};

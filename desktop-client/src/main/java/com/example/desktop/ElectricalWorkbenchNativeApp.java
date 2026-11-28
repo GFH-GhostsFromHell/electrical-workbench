@@ -338,6 +338,14 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("🤖 Ask ChatGPT","Connect your ChatGPT account and use an eligible ChatGPT plan in a native JavaFX chat workspace",()->setWorkspace(AskChatGptView.create(currentUsername))),
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
         );
+        Set<String> represented=Set.of("calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
+        try(var stream=getClass().getResourceAsStream("/visual-tools/tool-directory.json")){
+            if(stream!=null)for(JsonNode task:json.readTree(stream)){
+                if(represented.contains(task.path("id").asText()))continue;
+                String route=task.path("path").asText(),title=task.path("name").asText();
+                tiles.getChildren().add(tile(title,task.path("description").asText()+" · "+task.path("keywords").asText(),()->openFieldPage(route)));
+            }
+        }catch(Exception ignored){/* Native directory remains available. */}
         if(isEnterpriseOwner()) tiles.getChildren().add(tile("🏢 Business / Enterprise","Manage electricians, apprentices, field roles and Tier 1–3 business seats",()->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword))));
         VBox info=new VBox(8);info.setPadding(new Insets(18));info.setStyle(CARD);Label infoTitle=new Label("Native desktop architecture");infoTitle.setStyle("-fx-font-size:18px;-fx-font-weight:bold;-fx-text-fill:#0f172a;");Label infoText=new Label("The UI remains JavaFX. Calculations can use cloud APIs, while quiz history, projects, field sheets, apprenticeship hours and credentials are stored locally for offline use. Engineering Power is embedded inside the desktop app and uses the same account tier permissions as the cloud portal.");infoText.setWrapText(true);infoText.setStyle("-fx-text-fill:#475569;-fx-line-spacing:3px;");info.getChildren().addAll(infoTitle,infoText);
         ToggleButton showSpecialist=new ToggleButton("All tools");
