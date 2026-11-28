@@ -139,13 +139,27 @@ public final class FillCalculatorPane extends BorderPane {
 
         TextArea result = resultArea();
         Label status = statusLabel();
+        javafx.scene.web.WebView fillPreview = new javafx.scene.web.WebView();
+        fillPreview.setPrefHeight(460);
+        fillPreview.setMinHeight(420);
+        final String[] pendingPreview = {"window.EWBFillPreview.clear()"};
+        fillPreview.getEngine().getLoadWorker().stateProperty().addListener((obs,oldState,newState)->{
+            if(newState==javafx.concurrent.Worker.State.SUCCEEDED) fillPreview.getEngine().executeScript(pendingPreview[0]);
+        });
+        try(var stream=FillCalculatorPane.class.getResourceAsStream("/visual-tools/conduit-fill.html")){
+            if(stream!=null)fillPreview.getEngine().loadContent(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+        }catch(java.io.IOException ignored){}
+        Runnable clearPreview=()->{
+            pendingPreview[0]="window.EWBFillPreview.clear()";
+            if(fillPreview.getEngine().getLoadWorker().getState()==javafx.concurrent.Worker.State.SUCCEEDED)fillPreview.getEngine().executeScript(pendingPreview[0]);
+        };
         Button calculate = primary("Calculate fill / find minimum raceway");
         Button copy = secondary("Copy result"); copy.setOnAction(e -> copy(result.getText()));
         Button reset = secondary("Reset example");
         reset.setOnAction(e -> {
             racewayType.setValue("EMT"); syncRaceway.run(); covering.setValue("Non-lead-sheathed conductors / cables"); limitMode.setValue("Automatic CEC fill limit"); manualLimit.setText("40");
             conductorRows.getChildren().clear(); rows.clear(); addRow.run(); addRow.run(); rows.get(0).size.setValue("12 AWG"); rows.get(0).count.setText("3"); rows.get(0).syncPreset(); rows.get(1).size.setValue("10 AWG"); rows.get(1).count.setText("1"); rows.get(1).syncPreset();
-            result.setText("Enter the installation, then calculate."); status.setText("");
+            result.setText("Enter the installation, then calculate."); status.setText(""); clearPreview.run();
         });
 
         calculate.setOnAction(e -> {
@@ -163,6 +177,7 @@ public final class FillCalculatorPane extends BorderPane {
                 if (totalCount < 1) throw new IllegalArgumentException("Add at least one conductor.");
                 if (totalCount > 200) throw new IllegalArgumentException("CEC Rule 12-910 limits a conduit/tubing run to 200 conductors.");
                 double limit = limitMode.getValue().startsWith("Manual") ? positive(manualLimit,"Manual fill limit") : autoFillLimit(totalCount, covering.getValue().startsWith("Lead"));
+                if (limit > 100) throw new IllegalArgumentException("Fill limit must not exceed 100%.");
                 double allowed = selectedArea * limit/100.0;
                 double actualPct = used/selectedArea*100.0;
                 double remaining = allowed-used;
@@ -176,13 +191,21 @@ public final class FillCalculatorPane extends BorderPane {
                     "CONDUIT FILL — %s%n%nRaceway: %s · %s%nInternal area: %.2f mm²%nTotal conductors/cables: %d%nApplied fill limit: %.1f%%%nAllowed occupied area: %.2f mm²%nActual occupied area: %.2f mm²%nActual fill: %.2f%%%nRemaining legal fill area: %.2f mm²%nStatus: %s%n%nCONDUCTOR GROUPS%n%s%nSMALLEST LISTED %s SIZE THAT PASSES%n%s%n%nSPARE-CAPACITY CHECK%nAt the selected raceway size, up to %d additional %s conductor(s) at %.2f mm² each fit before the fill limit is exceeded.%n%nNotes:%n• Preset conductor areas are for the RW90/R90XLPE-style 600 V unjacketed stranded dataset shown in the app; edit the area for other constructions.%n• Verify the final raceway/conductor dimensions against the adopted CEC edition, provincial amendments and manufacturer data.%n• Fill compliance does not check ampacity derating, voltage drop, pulling tension or bend limits.",
                     pass?"PASS":"FAIL",racewayType.getValue(),racewaySize.getValue(),selectedArea,totalCount,limit,allowed,used,actualPct,remaining,pass?"WITHIN FILL LIMIT":"OVER FILL LIMIT",detail,
                     racewayType.getValue(),minimum,additional,spareWireSize.getValue(),extraArea);
+                var previewGroups=new ArrayList<Map<String,Object>>();
+                for(ConduitRow r:rows){
+                    int n=nonNegativeInt(r.count,"Conductor quantity");
+                    if(n>0)previewGroups.add(Map.of("label",r.size.getValue(),"count",n,"area",positive(r.area,"Conductor area")));
+                }
+                String payload=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(previewGroups);
+                pendingPreview[0]="window.EWBFillPreview.render("+selectedArea+","+payload+","+limit+")";
+                if(fillPreview.getEngine().getLoadWorker().getState()==javafx.concurrent.Worker.State.SUCCEEDED)fillPreview.getEngine().executeScript(pendingPreview[0]);
                 result.setText(text); status.setText(pass?"Pass — selected raceway is within the fill limit.":"Fail — increase raceway size or reduce conductor area/count.");
-            } catch (Exception ex) { status.setText("Check inputs"); result.setText(message(ex)); }
+            } catch (Exception ex) { status.setText("Check inputs"); result.setText(message(ex)); clearPreview.run(); }
         });
 
         VBox results = card("3. Result & spare capacity", "Shows pass/fail, actual fill, remaining legal area, smallest listed raceway and how many additional conductors of a selected size can fit.");
         HBox spare = new HBox(9, new Label("Additional conductor:"),spareWireSize,new Label("Area mm²:"),spareWireArea); spare.setAlignment(Pos.CENTER_LEFT); HBox.setHgrow(spareWireSize,Priority.ALWAYS);
-        results.getChildren().addAll(spare,new HBox(8,calculate,copy,reset),status,result);
+        results.getChildren().addAll(spare,new HBox(8,calculate,copy,reset),status,new Label("2D / 3D preview · last calculated result"),fillPreview,result);
 
         page.getChildren().addAll(info("CEC 2024 workflow", "Automatic fill limit: non-lead-sheathed = 53% for 1, 31% for 2, 40% for 3 or more. Lead-sheathed cable uses its own count-based limits. Maximum 200 conductors. Source dimensions remain editable so the calculator can handle other Tables 6/9 constructions."), setup, conductors, results);
         return page;

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conduit Fill & Sizing · Electrical Workbench</title>
+<style>
+:root{font:16px/1.45 system-ui,sans-serif;color:#14263d;background:#eef3f8;--bg:#eef3f8;--card:#fff;--text:#14263d;--muted:#465870;--line:#91a4b9;--accent:#14557b;--on:#fff;--good:#166534;--bad:#b42318}
+:root[data-theme=midnight]{--bg:#0b1727;--card:#172b40;--text:#f2f8ff;--muted:#d0e0ea;--line:#67859b;--accent:#78dff2;--on:#082431;--good:#9df5b5;--bad:#ffa6a0}
+:root[data-theme=workshop]{--bg:#f8f0e6;--card:#fffaf2;--text:#382a20;--muted:#604d3c;--line:#bda88e;--accent:#79411c;--on:#fff;--good:#17653d;--bad:#a42720}
+:root[data-theme=contrast]{--bg:#000;--card:#090909;--text:#fff;--muted:#fff;--line:#fff;--accent:#ffe15c;--on:#000;--good:#b2ffbf;--bad:#ffb5b0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:850px;margin:auto;padding:12px}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 8px}p{margin:6px 0;color:var(--muted)}header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+section{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:12px;margin:10px 0;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}.field{min-width:0}label{display:block;font-size:12px;font-weight:750;margin-bottom:3px}select,input,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:44px;max-width:100%}select,input{width:100%;min-width:0}button{cursor:pointer;font-weight:700}button[aria-pressed=true],button.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.group{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(58px,.65fr) minmax(78px,1fr) 44px;gap:6px;align-items:end;margin-bottom:8px}.group button{padding:0} .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row button{flex:1}.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}.metric span{display:block;font-size:12px;color:var(--muted)}.metric strong{font-size:20px;overflow-wrap:anywhere}
+#fillStatus{font-weight:750}#fillStatus.pass{color:var(--good)}#fillStatus.fail{color:var(--bad)}#preview{background:#edf4e6;border:1px solid #a5b5ad;border-radius:10px;margin:8px 0;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:600/360;touch-action:pan-y}canvas.rotate{touch-action:none;cursor:grab}canvas.rotate:active{cursor:grabbing}
+#legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px}.swatch{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:4px;border:1px solid #334155}.small{font-size:12px}#viewControls{margin:8px 0}#viewControls button{flex:1;min-width:44px} [hidden]{display:none!important}
+#theme{width:auto;max-width:140px}.embedded #setup,.embedded #conductors,.embedded header,.embedded #metrics,.embedded #fillStatus,.embedded #minimum,.embedded #spareResult,.embedded #spareControls{display:none}.embedded main{padding:4px}.embedded section{margin:0;border:0;padding:6px}.embedded canvas{max-height:290px;object-fit:contain}
+@media(max-width:350px){.group{grid-template-columns:repeat(2,minmax(0,1fr))}.group button{width:100%}.grid{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<header><div><h1>Conduit fill & sizing</h1><p class="small">Mixed conductor groups · local calculator</p></div><label>Theme<select id="theme"><option value="daylight">Daylight</option><option value="midnight">Midnight</option><option value="workshop">Warm Workshop</option><option value="contrast">High Contrast</option></select></label></header>
+<section id="setup"><h2>1 · Raceway</h2><div class="grid">
+<div class="field"><label for="type">Raceway type</label><select id="type"></select></div><div class="field"><label for="size">Trade size</label><select id="size"></select></div>
+<div class="field"><label for="area">Internal area (mm²)</label><input id="area" type="number" min="0.01" step="any" inputmode="decimal"></div>
+<div class="field"><label for="covering">Covering</label><select id="covering"><option value="normal">Non-lead-sheathed</option><option value="lead">Lead-sheathed cable</option></select></div>
+<div class="field"><label for="mode">Fill limit method</label><select id="mode"><option value="auto">Count-based preset</option><option value="manual">Manual verified limit</option></select></div>
+<div class="field"><label for="limit">Manual limit (%)</label><input id="limit" type="number" value="40" min="0.01" max="100" step="any" disabled></div>
+</div><p class="small">Presets copied from the existing desktop calculator. Verify/edit internal area and conductor outside areas against the adopted CEC tables and manufacturer data.</p></section>
+<section id="conductors"><h2>2 · Conductors / cables</h2><div id="groups"></div><div class="row"><button id="add">+ Add group</button><button id="reset">Reset example</button></div><p class="small">RW90 unjacketed stranded presets; edit the area for the actual insulation or cable construction. Include all conductors/cables required by the applicable rules.</p></section>
+<section id="results"><h2>3 · Fill result & visualization</h2><div id="fillStatus" role="status"></div><div class="metrics" id="metrics"></div><p id="minimum"></p><div id="spareControls" class="grid"><div class="field"><label for="spare">Additional conductor area (mm²)</label><input id="spare" type="number" value="11.6" min="0.01" step="any"></div></div><p id="spareResult" class="small"></p>
+<div class="row" role="group" aria-label="Preview mode"><button id="two" aria-pressed="true">2D · cross-section</button><button id="three" aria-pressed="false">3D · rotate</button></div>
+<div id="preview"><canvas id="scene" width="600" height="360" role="img" aria-label="Conduit cross-section preview"></canvas></div>
+<div id="viewControls" class="row" hidden><button data-action="left" aria-label="Rotate left">↶</button><button data-action="right" aria-label="Rotate right">↷</button><button data-action="up" aria-label="Tilt up">↑</button><button data-action="down" aria-label="Tilt down">↓</button><button data-action="in" aria-label="Zoom in">＋</button><button data-action="out" aria-label="Zoom out">－</button><button data-action="reset">Reset</button></div>
+<div id="legend"></div><p id="packing" class="small"></p><p class="small">Area-equivalent circular conductors, illustrative packing and transparent straight raceway. Colours identify groups only. Fill compliance does not establish pullability, bend radius, jamming, ampacity or voltage drop.</p></section>
+</main><script>
+'use strict';
+const wirePresets={"14 AWG":8.87,"12 AWG":11.6,"10 AWG":15.7,"8 AWG":28.2,"6 AWG":38,"4 AWG":52.5,"3 AWG":62,"2 AWG":73.9,"1 AWG":99.1,"1/0 AWG":119,"2/0 AWG":142,"3/0 AWG":171,"4/0 AWG":207,"250 kcmil":252,"300 kcmil":293,"350 kcmil":332,"400 kcmil":373,"450 kcmil":413};
+const raceways={"Rigid metal conduit":{"16 (1/2 in)":202,"21 (3/4 in)":354,"27 (1 in)":573,"35 (1-1/4 in)":985,"41 (1-1/2 in)":1336,"53 (2 in)":2199,"63 (2-1/2 in)":3139,"78 (3 in)":4839,"91 (3-1/2 in)":6458,"103 (4 in)":8311,"129 (5 in)":13039,"155 (6 in)":18811},"Flexible metal conduit":{"16 (1/2 in)":198,"21 (3/4 in)":334,"27 (1 in)":507,"35 (1-1/4 in)":792,"41 (1-1/2 in)":1140,"53 (2 in)":2027,"63 (2-1/2 in)":3167,"78 (3 in)":4560,"91 (3-1/2 in)":6207,"103 (4 in)":8107},"Rigid PVC conduit":{"16 (1/2 in)":167,"21 (3/4 in)":307,"27 (1 in)":507,"35 (1-1/4 in)":792,"41 (1-1/2 in)":1140,"53 (2 in)":2027,"63 (2-1/2 in)":2951,"78 (3 in)":4560,"91 (3-1/2 in)":6138,"103 (4 in)":7870,"129 (5 in)":12439,"155 (6 in)":17613,"200 (8 in)":31225},"Metallic liquid-tight flexible conduit":{"16 (1/2 in)":196,"21 (3/4 in)":341,"27 (1 in)":549,"35 (1-1/4 in)":965,"41 (1-1/2 in)":1257,"53 (2 in)":2068,"63 (2-1/2 in)":3116,"78 (3 in)":4776,"91 (3-1/2 in)":6207,"103 (4 in)":8107},"Non-metallic liquid-tight flexible conduit":{"16 (1/2 in)":188,"21 (3/4 in)":328,"27 (1 in)":527,"35 (1-1/4 in)":937,"41 (1-1/2 in)":1257,"53 (2 in)":2098},"EMT":{"16 (1/2 in)":186,"21 (3/4 in)":330,"27 (1 in)":539,"35 (1-1/4 in)":940,"41 (1-1/2 in)":1288,"53 (2 in)":2132,"63 (2-1/2 in)":3783,"78 (3 in)":5701,"91 (3-1/2 in)":7451,"103 (4 in)":9503},"ENT":{"16 (1/2 in)":167,"21 (3/4 in)":304,"27 (1 in)":506,"35 (1-1/4 in)":894,"41 (1-1/2 in)":1230,"53 (2 in)":2057,"63 (2-1/2 in)":2990},"HDPE Schedule 40":{"16 (1/2 in)":169,"21 (3/4 in)":307,"27 (1 in)":507,"35 (1-1/4 in)":898,"41 (1-1/2 in)":1233,"53 (2 in)":2057,"63 (2-1/2 in)":2935,"78 (3 in)":4553,"103 (4 in)":7895,"129 (5 in)":12451,"155 (6 in)":18027,"200 (8 in)":31303},"HDPE Schedule 80":{"16 (1/2 in)":128,"21 (3/4 in)":246,"27 (1 in)":418,"35 (1-1/4 in)":760,"41 (1-1/2 in)":1054,"53 (2 in)":1796,"63 (2-1/2 in)":2549,"78 (3 in)":4002,"103 (4 in)":7023,"129 (5 in)":11169,"155 (6 in)":16029}};
+const palette=['#1469bd','#dd7b16','#158553','#8e4cbc','#bd3549','#148b91','#596675','#b09b2a'];
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n.toFixed(2)).toString();
+let view='2d',yaw=.64,pitch=.28,zoom=1,model=null,embedded=false;
+function fillCalculation(area,groups,limit){
+ if(!Number.isFinite(area)||area<=0||!Number.isFinite(limit)||limit<=0||limit>100||!groups.length)throw Error('Enter valid positive areas and a fill limit from 0 to 100%.');
+ let count=0,used=0;
+ groups.forEach(g=>{if(!Number.isInteger(g.count)||g.count<1||!Number.isFinite(g.area)||g.area<=0)throw Error('Each group needs a positive area and whole conductor count.');count+=g.count;used+=g.count*g.area;});
+ if(count>200||!Number.isFinite(used))throw Error('Enter no more than 200 conductors/cables and finite areas.');
+ const allowed=area*limit/100;
+ return {area,groups,limit,count,used,allowed,actual:used/area*100,remaining:allowed-used,pass:used<=allowed+1e-9};
+}
+function autoLimit(n,lead){return lead?(n===1?55:n===2?30:n===3?40:n===4?38:35):(n===1?53:n===2?31:40);}
+function pack(m){
+ const list=[];m.groups.forEach((g,k)=>{for(let j=0;j<g.count;j++)list.push({r:Math.sqrt(g.area/m.area),color:palette[k%palette.length],group:k});});
+ list.sort((a,b)=>b.r-a.r);
+ const placed=[],unplaced=[];
+ for(const wire of list){
+  const r=wire.r, max=1-r;let found=null;
+  const step=Math.max(.025,Math.min(.10,r*.32));
+  if(max>=0){
+   const candidates=[{x:0,y:0}];
+   for(let y=-max;y<=max+1e-8;y+=step)for(let x=-max;x<=max+1e-8;x+=step)if(x*x+y*y<=max*max+1e-9)candidates.push({x,y});
+   // Try contact points around placed conductors too, so common small bundles do not need a fine grid.
+   for(const other of placed)for(let j=0;j<24;j++){const t=j*Math.PI/12;const x=other.x+(r+other.r)*Math.cos(t),y=other.y+(r+other.r)*Math.sin(t);if(x*x+y*y<=max*max+1e-9)candidates.push({x,y});}
+   candidates.sort((a,b)=>a.x*a.x+a.y*a.y-b.x*b.x-b.y*b.y);
+   found=candidates.find(p=>placed.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=r+q.r-1e-8));
+  }
+  if(found)placed.push(Object.assign({},wire,found));else unplaced.push(wire);
+ }
+ return {placed,unplaced};
+}
+function options(el,values,selected){el.textContent='';values.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o);});if(values.includes(selected))el.value=selected;}
+function syncSize(){const old=$('size').value;options($('size'),Object.keys(raceways[$('type').value]),old);$('area').value=raceways[$('type').value][$('size').value];}
+function addGroup(name,count,area){
+ const group=document.createElement('div');group.className='group';
+ group.innerHTML='<div><label>Size / type</label><select class="wire" aria-label="Conductor size"></select></div><div><label>Qty</label><input class="qty" type="number" min="1" max="200" step="1" inputmode="numeric" aria-label="Conductor count"></div><div><label>Area mm²</label><input class="wireArea" type="number" min="0.01" step="any" inputmode="decimal" aria-label="Conductor area"></div><button type="button" aria-label="Remove conductor group">×</button>';
+ const wire=group.querySelector('.wire'),qty=group.querySelector('.qty'),wa=group.querySelector('.wireArea');
+ options(wire,Object.keys(wirePresets).concat('Custom area'),name);qty.value=count;wa.value=area;
+ wire.addEventListener('change',()=>{if(wire.value in wirePresets)wa.value=wirePresets[wire.value];update();});
+ group.querySelector('button').onclick=()=>{group.remove();update();};
+ $('groups').appendChild(group);
+}
+function readGroups(){return Array.from($('groups').children).map(g=>({label:g.querySelector('.wire').value,count:Number(g.querySelector('.qty').value),area:Number(g.querySelector('.wireArea').value)}));}
+function update(){
+ if(embedded)return;
+ try{
+  const groups=readGroups(),count=groups.reduce((n,g)=>n+g.count,0);
+  const limit=$('mode').value==='manual'?Number($('limit').value):autoLimit(count,$('covering').value==='lead');
+  show(fillCalculation(Number($('area').value),groups,limit));
+ }catch(e){model=null;$('fillStatus').textContent=e.message;$('fillStatus').className='fail';$('metrics').textContent='';$('minimum').textContent='';$('spareResult').textContent='';$('legend').textContent='';$('packing').textContent='';draw();}
+}
+function show(m){
+ model=m;model.packing=pack(m);
+ $('fillStatus').textContent=m.pass?'Within entered fill limit':'Over entered fill limit';$('fillStatus').className=m.pass?'pass':'fail';
+ $('metrics').textContent='';
+ [['Actual fill',fmt(m.actual)+'%'],['Allowed fill',fmt(m.limit)+'%'],['Occupied area',fmt(m.used)+' mm²'],['Remaining allowed',fmt(m.remaining)+' mm²']].forEach(x=>{const el=document.createElement('div');el.className='metric';const label=document.createElement('span');label.textContent=x[0];const value=document.createElement('strong');value.textContent=x[1];el.append(label,value);$('metrics').appendChild(el);});
+ if(!embedded){
+  const map=raceways[$('type').value],minimum=Object.keys(map).find(k=>map[k]*m.limit/100>=m.used-1e-9);
+  $('minimum').textContent=minimum?'Smallest listed '+$('type').value+': '+minimum+' (verify actual dimensions)':'No listed size meets the entered fill limit.';
+  const spare=Number($('spare').value);$('spareResult').textContent=spare>0?'Additional conductors at '+fmt(spare)+' mm² each: up to '+Math.max(0,Math.min(200-m.count,Math.floor(Math.max(0,m.remaining)/spare)))+' by the current area limit only; recheck limit if count changes.':'';
+ }
+ $('legend').textContent='';
+ m.groups.forEach((g,k)=>{const el=document.createElement('span'),dot=document.createElement('i');dot.className='swatch';dot.style.backgroundColor=palette[k%palette.length];el.appendChild(dot);el.appendChild(document.createTextNode(g.count+' × '+g.label+' · '+fmt(g.area)+' mm²'));$('legend').appendChild(el);});
+ $('packing').textContent=m.packing.unplaced.length?m.packing.unplaced.length+' conductor(s) could not be placed by this illustrative layout. They remain included in the calculated fill. This is not a physical fit test.':'All '+m.count+' conductors shown. Arrangement is illustrative; not a pullability or installation guarantee.';
+ draw();
+}
+function circle(ctx,x,y,r,fill,stroke){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
+function draw2d(ctx,m){
+ const x=300,y=172,R=135;
+ ctx.lineWidth=3;circle(ctx,x,y,R+9,'#a9b8c1','#344955');circle(ctx,x,y,R,'#f7faf6','#344955');
+ m.packing.placed.forEach(w=>circle(ctx,x+w.x*R,y+w.y*R,w.r*R,w.color,'#263746'));
+ ctx.fillStyle='#14263d';ctx.font='bold 18px sans-serif';ctx.textAlign='center';
+ ctx.fillText('Internal Ø equivalent '+fmt(2*Math.sqrt(m.area/Math.PI))+' mm',300,334);
+ ctx.textAlign='left';ctx.font='bold 16px sans-serif';ctx.fillStyle=m.pass?'#166534':'#b42318';ctx.fillText(fmt(m.actual)+'% / '+fmt(m.limit)+'%',12,25);
+}
+function draw3d(ctx,m){
+ // Orthographic projection of 3D cylinders. The outer shell is transparent; all wires retain their relative radii.
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),scale=77*zoom;
+ function project(x,y,z){const u=x*cy+z*sy,w=-x*sy+z*cy;return {x:300+scale*u,y:180-scale*(y*cp-w*sp),depth:y*sp+w*cp};}
+ function ring(x,y,r,z,n){return Array.from({length:n},(_,k)=>{const t=k*2*Math.PI/n;return project(x+r*Math.cos(t),y+r*Math.sin(t),z);});}
+ function path(points,fill,stroke,close=true){ctx.beginPath();points.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(close)ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.stroke();}}
+ const length=2.6,front=length/2,back=-length/2,outer=1.07,N=18;
+ const shellA=ring(0,0,outer,back,48),shellB=ring(0,0,outer,front,48);
+ ctx.lineWidth=2;path(shellA,'rgba(100,125,139,.10)','#738996');
+ const faces=[];
+ for(const w of m.packing.placed){
+  const a=ring(w.x,w.y,w.r,back,N),b=ring(w.x,w.y,w.r,front,N);
+  const add=(points,fill)=>faces.push({points,fill,depth:points.reduce((s,p)=>s+p.depth,0)/points.length});
+  add(a,w.color);add(b,w.color);
+  for(let k=0;k<N;k++){const n=(k+1)%N;add([a[k],a[n],b[n],b[k]],w.color);}
+ }
+ faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.55;faces.forEach(f=>path(f.points,f.fill,'rgba(22,39,50,.24)'));
+ ctx.lineWidth=2;path(shellA,null,'rgba(52,73,85,.75)');path(shellB,'rgba(145,165,175,.08)','#344955');
+ for(let k=0;k<48;k+=6)path([shellA[k],shellB[k]],null,'rgba(52,73,85,.42)',false);
+ ctx.fillStyle='#14263d';ctx.font='bold 15px sans-serif';ctx.fillText('Drag to rotate · transparent shell',12,24);
+}
+function draw(){
+ const ctx=$('scene').getContext('2d');ctx.fillStyle='#edf4e6';ctx.fillRect(0,0,600,360);
+ if(!model){ctx.fillStyle='#14263d';ctx.font='18px sans-serif';ctx.textAlign='left';ctx.fillText('Enter valid dimensions to preview.',20,180);return;}
+ if(view==='2d')draw2d(ctx,model);else draw3d(ctx,model);
+ $('scene').setAttribute('aria-label',(view==='2d'?'2D cross-section':'3D transparent conduit')+' with '+model.packing.placed.length+' displayed conductors; '+fmt(model.actual)+' percent actual fill.');
+}
+function setView(v){view=v;$('two').setAttribute('aria-pressed',String(v==='2d'));$('three').setAttribute('aria-pressed',String(v==='3d'));$('viewControls').hidden=v!=='3d';$('scene').classList.toggle('rotate',v==='3d');draw();}
+function adjust(action){if(action==='left')yaw-=.22;if(action==='right')yaw+=.22;if(action==='up')pitch=Math.min(1.4,pitch+.2);if(action==='down')pitch=Math.max(-1.4,pitch-.2);if(action==='in')zoom=Math.min(1.65,zoom*1.12);if(action==='out')zoom=Math.max(.6,zoom/1.12);if(action==='reset'){yaw=.64;pitch=.28;zoom=1;}draw();}
+let drag=null;const canvas=$('scene');
+canvas.addEventListener('pointerdown',e=>{if(view!=='3d')return;drag={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointermove',e=>{if(!drag||view!=='3d')return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw();});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));
+canvas.addEventListener('wheel',e=>{if(view==='3d'){e.preventDefault();adjust(e.deltaY<0?'in':'out');}},{passive:false});
+$('two').onclick=()=>setView('2d');$('three').onclick=()=>setView('3d');
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>adjust(b.dataset.action));
+$('type').onchange=()=>{syncSize();update();};$('size').onchange=()=>{$('area').value=raceways[$('type').value][$('size').value];update();};
+$('mode').onchange=()=>{$('limit').disabled=$('mode').value!=='manual';update();};
+document.addEventListener('input',e=>{if(e.target.matches('#area,#limit,#spare,.qty,.wireArea'))update();});
+$('covering').onchange=update;$('add').onclick=()=>{if($('groups').children.length<200)addGroup('12 AWG',1,wirePresets['12 AWG']);update();};
+function reset(){options($('type'),Object.keys(raceways),'EMT');syncSize();$('size').value='27 (1 in)';$('area').value=raceways.EMT[$('size').value];$('covering').value='normal';$('mode').value='auto';$('limit').disabled=true;$('limit').value=40;$('groups').textContent='';addGroup('12 AWG',3,wirePresets['12 AWG']);addGroup('10 AWG',1,wirePresets['10 AWG']);update();}
+$('reset').onclick=reset;
+function setTheme(v){if(!['daylight','midnight','workshop','contrast'].includes(v))v='daylight';document.documentElement.dataset.theme=v;$('theme').value=v;try{localStorage.setItem('ewb.theme.v1',v);}catch(e){}}
+let savedTheme='daylight';try{savedTheme=localStorage.getItem('ewb.theme.v1')||'daylight';}catch(e){}setTheme(savedTheme);$('theme').onchange=()=>setTheme($('theme').value);
+// Desktop native worksheet uses this renderer with its own validated inputs; no duplicated form.
+window.EWBFillPreview={render:function(area,groups,limit,theme){embedded=true;document.body.classList.add('embedded');if(theme)setTheme(theme);try{show(fillCalculation(area,groups,limit));}catch(e){model=null;$('legend').textContent='';$('packing').textContent=e.message;draw();}},clear:function(){embedded=true;document.body.classList.add('embedded');model=null;$('legend').textContent='';$('packing').textContent='Calculate fill to update the preview.';draw();}};
+reset();
+</script></body></html>

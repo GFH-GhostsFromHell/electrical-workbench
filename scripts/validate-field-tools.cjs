@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../portal/src/main/resources/static');
-const files=['field-suite.html','troubleshooting-kb.html','bend-calcs.html','bender-calibration.html'];
+const files=['field-suite.html','troubleshooting-kb.html','bend-calcs.html','bender-calibration.html','conduit-fill.html'];
 let failed=false;
 for(const name of files){
  const html=fs.readFileSync(path.join(root,name),'utf8');
@@ -87,4 +87,11 @@ const sw=fs.readFileSync(path.join(root,'field-tools-sw.js'),'utf8');
 new vm.Script(sw,{filename:'field-tools-sw.js'});
 if(sw.includes('/api/')){console.error('Offline cache must not cache API calls');failed=true}
 console.log('KB procedures: '+procedures+'; Suite views: '+views.length+'; Offline worker syntax validated');
+const fill=fs.readFileSync(path.join(root,'conduit-fill.html'),'utf8');
+const fillScript=fill.match(/<script>([\s\S]*?)<\/script>/)[1];
+const math=fillScript.slice(fillScript.indexOf('function fillCalculation('),fillScript.indexOf('function pack('));
+const calc=new Function(math+';return {fillCalculation,autoLimit}')();
+const result=calc.fillCalculation(539,[{count:3,area:11.6},{count:1,area:15.7}],40);
+if(Math.abs(result.used-50.5)>1e-8||Math.abs(result.actual-50.5/539*100)>1e-8||!result.pass||calc.autoLimit(2,false)!==31)throw Error('Conduit fill math regression');
+if(calc.fillCalculation(100,[{count:4,area:20}],40).pass)throw Error('Overfill must fail');
 if(failed)process.exit(1);

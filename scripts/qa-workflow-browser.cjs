@@ -220,6 +220,21 @@ const server = http.createServer((req, res) => {
     await take('motor-drive-selector.png');
     await checkNoOverflow('Motor drive selector @390px');
 
+    await goto('/conduit-fill.html');
+    await visible('#scene');
+    assert.ok((await page.locator('#fillStatus').innerText()).includes('Within'));
+    await page.locator('#area').fill('100');
+    assert.ok((await page.locator('#fillStatus').innerText()).includes('Over'));
+    await page.locator('#three').click();
+    await visible('#viewControls');
+    const before=await page.locator('#scene').evaluate(c=>c.toDataURL());
+    await page.locator('[data-action="left"]').click();
+    const after=await page.locator('#scene').evaluate(c=>c.toDataURL());
+    assert.notEqual(before,after,'3D rotation changes projected model');
+    await page.locator('#two').click();
+    await checkNoOverflow('Conduit fill @390px');
+    await take('conduit-fill-2d.png');
+
     // The retired URL must redirect; the regular bender retains all original calculators.
     await goto('/bend-instruction-lab.html');
     await page.waitForURL('**/bend-calcs.html');

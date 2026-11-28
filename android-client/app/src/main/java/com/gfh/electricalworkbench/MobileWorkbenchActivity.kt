@@ -709,7 +709,7 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = path in setOf("/bend-calcs.html", "/bender-calibration.html")
+    val offlineBender = path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html")
     val assetOrigin = "https://appassets.androidplatform.net"
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
@@ -789,7 +789,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     val url = request?.url?.toString() ?: return false
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
-                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html")) return false
+                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html")) return false
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
                                         return true
                                     }
