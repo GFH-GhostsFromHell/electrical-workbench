@@ -70,6 +70,9 @@ for(const token of ['function mountDiagramInputs()','id="dimensionTop"','id="dim
 if(stableBender.includes('data-diagram-for')||stableBender.includes('Enter job measurements')){
  console.error('Duplicate conduit dimension entry returned');failed=true;
 }
+for(const token of ['data-angle-reference','data-distance-reference','id="orientation3d"','drawing-angle','offset-drawing']){
+ if(!stableBender.includes(token)){console.error('Missing offset diagram control/reference: '+token);failed=true;}
+}
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;
