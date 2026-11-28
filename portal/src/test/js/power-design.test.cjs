@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -83,4 +83,10 @@ test('voltage-drop basis applies the OCPD fallback only when selected', () => {
 test('lagging voltage drop includes reactance and rejects invalid power factor', () => {
   assert.ok(Math.abs(segmentDrop(240, 1, 30, 40, 1.25, 0.5, 0.8) - 1.3) < 1e-12);
   assert.throws(() => segmentDrop(240, 1, 30, 40, 1.25, 0.5, 1.1));
+});
+
+test('dwelling length screen accepts equality and rejects a longer run', () => {
+  assert.deepEqual(dwellingLengthCheck(40, 40), {fits:true, marginM:0});
+  assert.equal(dwellingLengthCheck(40.01, 40).fits, false);
+  assert.throws(() => dwellingLengthCheck(40, 0));
 });

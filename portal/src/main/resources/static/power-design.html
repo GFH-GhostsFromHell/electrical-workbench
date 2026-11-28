@@ -47,6 +47,16 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <ol id="drop-path" aria-label="Service-to-load segment results"></ol>
 <p id="drop-basis">Optional fourth field: connected, demand, or ocpd. Use demand only where the calculated-demand provision applies. Use ocpd for the general unknown-load method and enter the device rating. To include reactance and lagging power factor, append both as fields five and six (Ω/km and 0–1).</p>
 <p>General Rule 8-102 screen for one service-to-load path. Use one voltage base and one-way lengths. The impedance formula is an approximation for lagging loads. Review exceptions separately.</p></section>
+<section id="dwelling-voltage-drop"><h2>Dwelling Voltage Drop · Table 68</h2>
+<p>Use this length check for a qualifying dwelling general-use or lighting branch circuit. Dedicated appliance, kitchen, heating, cooking and other special-purpose circuits need the applicable general voltage-drop calculation.</p>
+<form id="dwelling-drop">
+<label>Conductor length to the furthest point of utilization (m)<input name="length" type="number" min="0" step="any" required></label>
+<label>Applicable maximum length verified from Table 68 (m)<input name="limit" type="number" min="0" step="any" required></label>
+<label><input name="eligible" type="checkbox" required> I confirmed circuit eligibility, the measurement start point, and the applicable conductor size and table entry.</label>
+<button>Check measured length</button>
+</form><output id="dwelling-drop-out" aria-live="polite"></output>
+<p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf">ESA Bulletin 8-6-5 covers demarcation and mixed wire sizes</a>.</p>
+</section>
 <section id="service"><h2>Ontario Existing Service Capacity &amp; Managed Loads</h2>
 <form id="service-capacity">
 <label>Existing demand (A)<input name="existing" type="number" min="0" step="any" required></label>

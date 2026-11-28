@@ -164,3 +164,7 @@ GitHub builds on 8ff13f0 passed for [web](https://github.com/GFH-GhostsFromHell/
 CEC Appendix B guidance for Rule 10-616(4) confirms that the voltage-drop-upsized parallel case uses the ampacity of each set in Table 16 column 2. The worksheet now accepts one-set ampacity for equal sets, independently of the column 1 protective-device division. The final conductor selection and size cap still require review. [CEC Appendix B reference](https://philtech.ca/procedure/CEC%202024.pdf).
 
 Outstanding source checks include the eight tracked numeric datasets (Tables 1–4, 5A, 5C, 13 and 29, currently zero approved rows), Table 16 selections, Table 68 and other voltage-drop exceptions, exact D8–D11 arrangement and thermal conditions, and site-specific manufacturer and utility limits. Build checks do not establish native end-to-end calculator parity.
+
+### Dwelling voltage-drop exception
+
+Reviewed OESC Rule 8-102(3) guidance in [ESA Bulletin 8-6-5](https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf). Added a web length comparison for qualifying dwelling circuits with a user-verified Table 68 limit and measurement origin. Exact numeric rows, mixed-size cases and automated application of the bulletin's short service-run provision remain open. All 50 web tests and navigation validation passed.

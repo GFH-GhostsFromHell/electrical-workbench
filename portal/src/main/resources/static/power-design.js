@@ -25,6 +25,11 @@
     return basis === 'ocpd' ? amps * 0.8 : amps;
   }
 
+  function dwellingLengthCheck(lengthM, tableLimitM) {
+    if (![lengthM, tableLimitM].every(positive)) throw new Error('Enter positive lengths.');
+    return {fits: lengthM <= tableLimitM, marginM: tableLimitM - lengthM};
+  }
+
   function segmentDrop(voltage, phases, lengthM, amps, resistanceOhmsPerKm, reactance = 0, powerFactor = 1) {
     if (![voltage, lengthM, amps, resistanceOhmsPerKm].every(positive) || ![1, 3].includes(phases)) {
       throw new Error('Enter positive voltage, length, current and conductor resistance.');
@@ -119,7 +124,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
+    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
     return;
   }
 
@@ -186,6 +191,13 @@
   });
   document.getElementById('voltage-path').addEventListener('input', () => {
     document.getElementById('drop-path').replaceChildren();
+  });
+
+  bind('dwelling-drop', (data, n) => {
+    if (!data.has('eligible')) throw new Error('Confirm the Table 68 conditions first.');
+    const result = dwellingLengthCheck(n('length'), n('limit'));
+    return result.fits ? 'The measured length is within the entered Table 68 limit.'
+      : 'The measured length exceeds the entered Table 68 limit.';
   });
 
   bind('bonding', (data, n) => {
