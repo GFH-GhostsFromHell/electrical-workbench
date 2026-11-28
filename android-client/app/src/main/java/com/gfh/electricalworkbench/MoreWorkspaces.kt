@@ -283,12 +283,8 @@ private fun FieldWorkspace(username: String) {
 
 @Composable
 private fun TroubleshootingTool() {
-    val context = LocalContext.current
-    MWPage("Equipment Troubleshooting", "Open the same field diagnostic workspace used by the home screen.") {
-        MWHubCard("Troubleshoot equipment", "Fault guides, checklists and saved cases") {
-            context.startActivity(android.content.Intent(context, FieldSizingActivity::class.java)
-                .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-        }
+    MWPage("Equipment Troubleshooting", "Fault guides, checklists and saved cases") {
+        TroubleshootingKnowledgeMobile(showHeading = false)
     }
 }
 

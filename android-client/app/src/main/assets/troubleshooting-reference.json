@@ -1,0 +1,750 @@
+[
+  {
+    "id": "motor-no-start",
+    "nativeTitle": "Three-phase motor does not start",
+    "category": "Motors & starters",
+    "title": "Three-phase motor fails to start",
+    "symptom": "Start command is present but the motor does not run, or trips immediately.",
+    "safety": "Identify remote/autostart capability, rotating parts, arc-flash and stored energy. Isolate before opening motor/starter connections.",
+    "causes": [
+      "Absent phase / upstream fuse",
+      "Open control circuit, stop/E-stop or overload auxiliary",
+      "Contactor/coil failure",
+      "Mechanical jam / excessive load",
+      "Winding or insulation fault"
+    ],
+    "instruments": [
+      "OEM motor starter schematic",
+      "Rated DMM and clamp meter",
+      "Insulation tester per motor/OEM limitations",
+      "Mechanical inspection tools"
+    ],
+    "checks": [
+      "Confirm main supply and protection status, then control source and healthy-phase indications.",
+      "Trace the command path: stop/E-stop, overload contact, interlocks, permissives, PLC output and contactor coil.",
+      "With the motor safely isolated, inspect shaft/coupling, winding continuity and insulation as approved.",
+      "Check contactor poles, motor leads, overload setting and mechanical load before re-energization."
+    ],
+    "branches": [
+      "No control command? Follow stop/interlock/PLC chain before suspecting the motor.",
+      "Contactor pulls in but motor will not turn? Check the power path and mechanical load.",
+      "Supply unbalanced? Investigate upstream fuse, contact, connection and lost phase."
+    ],
+    "verify": "Verify correct rotation, running current balance, protective settings, temperature, noise and load under approved operating conditions."
+  },
+  {
+    "id": "contactor-chatter",
+    "nativeTitle": "Contactor chatters",
+    "category": "Motors & starters",
+    "title": "Contactor chatters or drops out",
+    "symptom": "Rapid pull-in/drop-out, buzzing contactor or intermittent motor operation.",
+    "safety": "De-energize before manipulating contactor or tightening terminals. Do not defeat coil interlocks.",
+    "causes": [
+      "Control voltage sag",
+      "Loose/high-resistance control connection",
+      "Worn coil, armature or shading ring",
+      "Unstable PLC output or permissive",
+      "Faulty seal-in auxiliary contact"
+    ],
+    "instruments": [
+      "Coil nameplate",
+      "Control schematic",
+      "Rated DMM",
+      "Data logger where authorized"
+    ],
+    "checks": [
+      "Determine whether the control source is stable at the supply and coil terminals under normal operating conditions.",
+      "Inspect stop circuit and seal-in contact for intermittent contact, loose wires and mechanical wear.",
+      "Check logic and any PLC output cycling; examine commanded versus actual state."
+    ],
+    "branches": [
+      "Coil voltage falls when pulled in? Check supply capacity, transformer taps and series resistance.",
+      "Coil voltage stays correct? Inspect coil, armature and mechanical contactor condition.",
+      "PLC output cycles? Find the permissive or input changing state."
+    ],
+    "verify": "Confirm repeatable clean pull-in and drop-out, normal coil voltage and no unwanted restarts."
+  },
+  {
+    "id": "single-phasing",
+    "nativeTitle": "Single-phasing / imbalance",
+    "category": "Motors & starters",
+    "title": "Motor single-phasing / current imbalance",
+    "symptom": "Running motor overheats, loses torque, or trips overload; one phase appears absent.",
+    "safety": "Treat all phases as energized until isolated and tested. Never run a motor intentionally single-phased.",
+    "causes": [
+      "Blown fuse / open breaker pole",
+      "Loose/burned connection",
+      "Failed contactor pole",
+      "Damaged motor lead",
+      "Supply voltage imbalance"
+    ],
+    "instruments": [
+      "Motor nameplate",
+      "Rated voltage tester / clamp meter",
+      "Infrared inspection where approved",
+      "One-line and starter schematics"
+    ],
+    "checks": [
+      "Check phase-loss and overload trip indications and event time.",
+      "With approved safe methods, compare phase-to-phase supply and load measurements.",
+      "After isolation, inspect fuse continuity, contact poles, terminations and cable integrity.",
+      "Check motor condition and overload relay selection before restart."
+    ],
+    "branches": [
+      "One supply phase missing? Investigate upstream protection and feeder.",
+      "Supply balanced but load-side phase missing? Investigate contactor pole or motor cable.",
+      "All voltages present yet current unbalanced? Investigate winding or load condition."
+    ],
+    "verify": "Record all three operating currents, line voltage balance and trip/reset outcome."
+  },
+  {
+    "id": "start-stop-seal",
+    "nativeTitle": "START/STOP seal-in will not latch",
+    "category": "Controls & PLC",
+    "title": "START/STOP seal-in circuit will not latch",
+    "symptom": "Motor runs only while START is held, or cannot be started from one station.",
+    "safety": "Use schematic and isolate before continuity checks. Remote stations may start machinery unexpectedly.",
+    "causes": [
+      "Failed NO seal-in auxiliary",
+      "Open STOP/overload NC contact",
+      "Incorrect wiring after maintenance",
+      "Contactor dropout / low coil voltage",
+      "Wrong PLC latch logic"
+    ],
+    "instruments": [
+      "Ladder diagram",
+      "Rated DMM",
+      "Contactor auxiliary contact specification"
+    ],
+    "checks": [
+      "Trace series STOP, overload, emergency stops, permissives and START contact.",
+      "Verify the NO auxiliary seal-in path parallels START as the drawing intends.",
+      "Check coil pickup/holding voltage and interposing relay status.",
+      "For PLC control, inspect latch/unlatch conditions and scan-dependent logic without forcing outputs."
+    ],
+    "branches": [
+      "Starts only while START held? Suspect the seal-in contact or latch rung.",
+      "Never starts? Check permissives, stop chain, control supply and coil.",
+      "Starts unexpectedly after reset? Check automatic restart/2-wire control design."
+    ],
+    "verify": "Verify stop priority, E-stop response, power-loss recovery and start from all authorized stations."
+  },
+  {
+    "id": "reversing-interlock",
+    "nativeTitle": "Forward/reverse motor issue",
+    "category": "Controls & PLC",
+    "title": "Forward/reverse starter interlock issue",
+    "symptom": "Reversing starter will not switch direction, or the selected direction trips.",
+    "safety": "Mechanical and electrical interlocks are safety controls; never bypass them to make the circuit work.",
+    "causes": [
+      "Opposite contactor NC interlock open",
+      "Mechanical interlock binding",
+      "Selector/control logic error",
+      "Contactor contact damage",
+      "Incorrect phase interchange"
+    ],
+    "instruments": [
+      "OEM FWD/REV schematic",
+      "Contactor coil/auxiliary diagram",
+      "Rated meter"
+    ],
+    "checks": [
+      "Identify intended start-stop and direction-change sequence.",
+      "Check electrical NC interlock of the opposite contactor and mechanical interlock condition under isolation.",
+      "Inspect selector inputs, contactor coils, overload and feedback contacts.",
+      "Verify motor has fully stopped before reversing where process requires it."
+    ],
+    "branches": [
+      "FWD works, REV does not? Follow REV permissives, interlocks and coil circuit.",
+      "Both contactors command simultaneously? Remove from service and correct control design before re-enabling."
+    ],
+    "verify": "Confirm mutual exclusion, direction labels, safe stopping and overload performance."
+  },
+  {
+    "id": "timer-mode",
+    "nativeTitle": "ON-delay / OFF-delay replaced incorrectly",
+    "category": "Controls & PLC",
+    "title": "ON-delay versus OFF-delay timer fault",
+    "symptom": "A pump, fan or starter starts/stops at the wrong time after timer replacement.",
+    "safety": "Disable automatic sequences before working; ventilation/process interlocks can be life-safety critical.",
+    "causes": [
+      "Wrong timer function selected",
+      "Incorrect timer contacts",
+      "Incorrect delay / timebase",
+      "Reset input miswired",
+      "PLC timer rung not equivalent"
+    ],
+    "instruments": [
+      "Timing diagram",
+      "Timer data sheet",
+      "Ladder schematic",
+      "Stopwatch and meter"
+    ],
+    "checks": [
+      "Write the expected sequence with time zero and each contact state.",
+      "Check whether the required function is TON (delayed on) or TOF (delayed off).",
+      "Identify NO/NC contacts in both energized and de-energized states; confirm timebase and setting.",
+      "Test the timing sequence only under approved operational controls."
+    ],
+    "branches": [
+      "Should output wait after input turns ON? Use an ON-delay function.",
+      "Should output remain after input turns OFF? Use an OFF-delay function.",
+      "Unexpected run-on after STOP? Investigate timing mode and safety stop wiring immediately."
+    ],
+    "verify": "Document a timeline of input, timer output, relay and motor states before and after repair."
+  },
+  {
+    "id": "plc-input-output",
+    "nativeTitle": "PLC input ON, output OFF",
+    "category": "Controls & PLC",
+    "title": "PLC input ON, output OFF",
+    "symptom": "Sensor/input bit shows active but expected solenoid or contactor output never energizes.",
+    "safety": "Do not force PLC outputs or bypass safety logic without a documented, approved commissioning procedure.",
+    "causes": [
+      "False intermediate permissive",
+      "Safety stop/interlock open",
+      "Wrong mode/recipe",
+      "Timer/counter not satisfied",
+      "PLC output inhibited/faulted"
+    ],
+    "instruments": [
+      "PLC I/O map and ladder logic",
+      "Live logic monitor (authorized)",
+      "Wiring diagram",
+      "Rated DMM"
+    ],
+    "checks": [
+      "Identify intended rung and every series condition between input and output coil.",
+      "Watch each prerequisite and interlock in the logic monitor; note the first false instruction.",
+      "Confirm commanded output, physical output module indicators and field wiring.",
+      "Check safety controller separation from standard PLC controls."
+    ],
+    "branches": [
+      "Logical coil false? Trace rung to first false permissive.",
+      "Logical coil true, terminal inactive? Investigate module supply/output fault.",
+      "Output terminal active, device inactive? Inspect field power, wiring and load."
+    ],
+    "verify": "Verify automatic/manual modes, interlocks, alarm handling and proper reset behavior."
+  },
+  {
+    "id": "analog-loop",
+    "nativeTitle": "4–20 mA instrumentation fault",
+    "category": "Controls & PLC",
+    "title": "4–20 mA sensor reads incorrectly",
+    "symptom": "PLC/HMI displays 0%, overrange, underrange, or erratic process value.",
+    "safety": "Verify instrument loop power and intrinsic safety/hazardous-location requirements before any disconnection or test.",
+    "causes": [
+      "Open current loop",
+      "Failed loop supply",
+      "Incorrect scaling/AI type",
+      "Reversed polarity / loose shield",
+      "Damaged transmitter or calibration drift"
+    ],
+    "instruments": [
+      "Loop diagram",
+      "Loop calibrator (approved)",
+      "DMM current/voltage function",
+      "PLC analog card configuration"
+    ],
+    "checks": [
+      "Verify transmitter range, engineering units, input type, loop supply and termination drawing.",
+      "Compare known process value with transmitter display, measured loop current and PLC raw counts.",
+      "For a 4–20 mA span, calculate scaled value = (mA − 4)/16 × engineering span + low endpoint.",
+      "Check wire integrity, grounding/shielding and noise; inspect alarms and underrange diagnostics."
+    ],
+    "branches": [
+      "Near 0 mA? Check open loop or missing supply.",
+      "About 4 mA but HMI shows full scale? Inspect PLC scaling or reversed interpretation.",
+      "Loop current correct but display wrong? Check analog module and engineering conversion."
+    ],
+    "verify": "Record as-found/as-left process values, loop current, span, alarms and calibration reference."
+  },
+  {
+    "id": "vfd-overcurrent",
+    "nativeTitle": "VFD overcurrent",
+    "category": "VFD & drives",
+    "title": "VFD overcurrent or acceleration trip",
+    "symptom": "Drive trips on acceleration or while carrying load.",
+    "safety": "VFD DC bus capacitors retain hazardous charge. Follow OEM discharge period and approved voltage verification; never megger a drive-connected motor circuit.",
+    "causes": [
+      "Shorted cable/motor winding",
+      "Excessive acceleration",
+      "Mechanical binding",
+      "Incorrect current/motor data",
+      "Drive output device fault"
+    ],
+    "instruments": [
+      "Drive fault history and trend",
+      "Motor/drive nameplate",
+      "Insulation tester only after drive is disconnected and OEM procedure followed",
+      "Mechanical load data"
+    ],
+    "checks": [
+      "Record trip point: power-up, start, acceleration, steady speed or deceleration.",
+      "Check parameter set: motor FLA, acceleration, torque limit, carrier/control mode.",
+      "Inspect mechanical load and coupling after isolation.",
+      "Follow OEM-approved checks for motor cable and winding integrity; avoid testing through electronics."
+    ],
+    "branches": [
+      "Trips immediately on output enable? Investigate cable/motor/output fault via OEM steps.",
+      "Trips only with load? Check load torque, ramp and acceleration demand.",
+      "Trips at low speed with load? Review torque control, boost and motor identification."
+    ],
+    "verify": "Verify stable acceleration, running current and no recurring faults under representative load."
+  },
+  {
+    "id": "vfd-overvoltage",
+    "nativeTitle": "VFD DC-bus overvoltage",
+    "category": "VFD & drives",
+    "title": "VFD DC-bus overvoltage on deceleration",
+    "symptom": "Drive faults while stopping or regenerating a load.",
+    "safety": "Isolate and wait for DC-bus discharge per OEM; do not access DC bus or braking resistor while energized.",
+    "causes": [
+      "Deceleration too fast",
+      "Overhauling/regenerative load",
+      "Braking resistor/chopper fault",
+      "High input voltage",
+      "Incorrect line/load configuration"
+    ],
+    "instruments": [
+      "Drive diagnostics",
+      "OEM drive manual",
+      "Motor load/inertia data",
+      "Rated voltage instruments under approved procedures"
+    ],
+    "checks": [
+      "Capture fault timestamp and whether it occurs on deceleration or at idle.",
+      "Review input voltage, deceleration ramp, stop mode and braking parameters.",
+      "Identify overhauling loads such as downhill conveyors or heavy fans.",
+      "Inspect braking hardware and thermal protective circuit only under OEM isolation procedures."
+    ],
+    "branches": [
+      "Only during deceleration? Evaluate ramp time and approved dynamic braking design.",
+      "At idle? Review incoming supply/drive configuration.",
+      "Braking resistor fault indication? Escalate to approved specialist inspection."
+    ],
+    "verify": "Verify controlled stopping, brake thermal rating, current and no repeated bus alarms."
+  },
+  {
+    "id": "vfd-reverse",
+    "nativeTitle": "VFD reversed motor direction",
+    "category": "VFD & drives",
+    "title": "VFD motor turns the wrong way",
+    "symptom": "Commissioned motor rotates opposite to machine requirement.",
+    "safety": "Do not interchange energized motor leads. Disconnect, isolate and verify zero energy first.",
+    "causes": [
+      "Motor phase sequence",
+      "Drive direction command/parameter",
+      "Incorrect local/remote control mapping",
+      "Encoder feedback phase on closed-loop system"
+    ],
+    "instruments": [
+      "Motor and drive manuals",
+      "Direction command status",
+      "Approved rotation test method"
+    ],
+    "checks": [
+      "Confirm required physical rotation and whether machine can safely jog.",
+      "Check drive FWD/REV command mapping, digital input state and direction limits.",
+      "If necessary, correct output phase sequence only with drive isolated and OEM-approved instructions.",
+      "For encoder systems, verify feedback configuration before any direction change."
+    ],
+    "branches": [
+      "Direction command is incorrect? Correct control logic/parameter, not power wiring.",
+      "Command correct but motor wrong? Review approved motor output phasing method."
+    ],
+    "verify": "Perform approved jog and direction verification with guards/process clear."
+  },
+  {
+    "id": "bev-hv-system",
+    "nativeTitle": "Battery-electric mining vehicle HV enable",
+    "category": "Mining & BEV",
+    "title": "Battery-electric mine vehicle will not enable",
+    "symptom": "No traction-enable, HV ready indication missing, or battery/drive fault.",
+    "safety": "HV traction and battery systems can retain lethal voltage and thermal-runaway risk. Only OEM/site HV-qualified personnel may isolate, verify discharge or service HV components. Never bridge contactors or HV interlocks.",
+    "causes": [
+      "Interlock loop or E-stop open",
+      "HV isolation monitoring fault",
+      "Battery-management derate",
+      "Contactor/precharge fault",
+      "Thermal management or charger fault"
+    ],
+    "instruments": [
+      "OEM machine fault codes and service documentation",
+      "Authorized HV diagnostic interface",
+      "BMS/thermal alarm history",
+      "Site isolation and rescue procedures"
+    ],
+    "checks": [
+      "Confirm equipment secured against movement and gather dashboard BMS/drive alarms.",
+      "Review low-voltage supply and supervisory permissives using authorized diagnostics.",
+      "Identify whether fault is in charger, battery, thermal management, isolation monitoring, or drive enable.",
+      "Escalate HV isolation/precharge/contactor tests to OEM-authorized personnel."
+    ],
+    "branches": [
+      "HV isolation fault? Stop and escalate; never bypass it.",
+      "Precharge timeout? Review diagnostics and OEM controlled procedure.",
+      "Temperature or SOC derate? Check approved cooling/charging operating conditions."
+    ],
+    "verify": "Record fault history, machine state, isolation permit, corrective action and successful OEM-approved ready/drive test."
+  },
+  {
+    "id": "underground-pump",
+    "nativeTitle": "Mine sump pump trips",
+    "category": "Mining & BEV",
+    "title": "Underground dewatering pump trips",
+    "symptom": "Mine sump pump trips on start, on high water, or intermittently.",
+    "safety": "Wet underground conditions, confined-access and flooding hazards require site controls. Account for auto-start and backup supply.",
+    "causes": [
+      "Jammed impeller / dry run",
+      "Water-level sensor fault",
+      "Single-phasing / overload",
+      "VFD parameter or motor issue",
+      "Leaking cable or poor grounding"
+    ],
+    "instruments": [
+      "Pump curve and OEM limits",
+      "Level switch/PLC I/O diagram",
+      "Motor protection alarms",
+      "Rated test instruments"
+    ],
+    "checks": [
+      "Confirm water level, pump duty, discharge blockage and operating mode.",
+      "Check alarms, level switch input, permissives, overload/VFD trips and start sequence.",
+      "Inspect motor/cable integrity after isolation with appropriate wet-location precautions.",
+      "Inspect impeller and piping with mechanical isolation/lockout."
+    ],
+    "branches": [
+      "Motor draws excess current? Check pump hydraulic restriction and motor health.",
+      "No start command despite high level? Trace level sensing and PLC logic.",
+      "Leak/earth-fault indication? Isolate and follow authorized cable/motor tests."
+    ],
+    "verify": "Verify auto/hand operation, low/high level alarms, pump capacity and backup response."
+  },
+  {
+    "id": "ventilation-interlock",
+    "nativeTitle": "Ventilation fan interlock",
+    "category": "Mining & BEV",
+    "title": "Underground ventilation fan fails to start",
+    "symptom": "Fan commanded but blocked by permissive or starter/VFD fault.",
+    "safety": "Ventilation can be a life-safety system. Do not defeat air-flow, gas, fire, door or E-stop interlocks. Coordinate with mine control.",
+    "causes": [
+      "Airflow/gas interlock",
+      "PLC or safety circuit inhibit",
+      "Starter/VFD trip",
+      "Damper position switch",
+      "Failed fan motor/bearing"
+    ],
+    "instruments": [
+      "Ventilation control narrative",
+      "SCADA event history",
+      "Safety I/O map",
+      "Fan motor/drive data"
+    ],
+    "checks": [
+      "Confirm required ventilation state, mine authorization and alarms before intervention.",
+      "Check permissive chain, gas/airflow/safety status and damper feedback.",
+      "Separate command logic fault from starter/VFD power fault.",
+      "Inspect motor/mechanical faults under site isolation."
+    ],
+    "branches": [
+      "Missing airflow or gas permissive? Escalate per mine ventilation procedure.",
+      "Valid start command but drive faulted? Apply VFD diagnosis."
+    ],
+    "verify": "Return to service only after approved ventilation checks and control-room confirmation."
+  },
+  {
+    "id": "conveyor-e-stop",
+    "nativeTitle": "Conveyor E-stop or pull-cord trip",
+    "category": "Mining & BEV",
+    "title": "Conveyor or crusher stops unexpectedly",
+    "symptom": "Trip or refusal to restart despite operator command.",
+    "safety": "Belt movement, stored mechanical energy and remote starts require isolation of motion and controls. Never jumper pull-cord or E-stop circuits.",
+    "causes": [
+      "Pull-cord/E-stop chain open",
+      "Belt alignment / zero-speed input",
+      "Overload / motor trip",
+      "Start sequencing timer",
+      "Plugged chute or jam"
+    ],
+    "instruments": [
+      "Sequence-of-operation drawing",
+      "Safety circuit diagram",
+      "Conveyor event/alarm log",
+      "PLC I/O status"
+    ],
+    "checks": [
+      "Collect exact trip and upstream/downstream sequence alarm.",
+      "Identify safety-chain devices, pull-cords, belt drift, speed and chute sensors.",
+      "Check starter/VFD status and mechanical jam under isolation.",
+      "Verify time delays, permissive sequence and alarm reset logic."
+    ],
+    "branches": [
+      "Safety chain is open? Locate and correct cause; never bypass.",
+      "Motor healthy but no permissive? Inspect sequence and upstream equipment ready signals."
+    ],
+    "verify": "Document root cause and verify stops, alarms and safe restart sequence."
+  },
+  {
+    "id": "power-loss",
+    "nativeTitle": "Feeder relay trip",
+    "category": "Distribution & protection",
+    "title": "Distribution breaker trips / feeder loses power",
+    "symptom": "Unexpected feeder outage or repeated breaker operations.",
+    "safety": "Follow arc-flash, switching, permits and site distribution procedures. Do not repeatedly reclose an unknown fault.",
+    "causes": [
+      "Overload/short circuit",
+      "Ground fault",
+      "Incorrect relay setting",
+      "Insulation failure",
+      "Faulty downstream equipment"
+    ],
+    "instruments": [
+      "One-line diagram",
+      "Relay event and oscillography",
+      "Load and breaker records",
+      "Approved insulation/fault testing equipment"
+    ],
+    "checks": [
+      "Capture protective device ID, trip target, time and affected loads.",
+      "Review relay elements and sequence of events; distinguish overload, phase, ground or differential target.",
+      "Inspect downstream equipment and fault history under switching/LOTO controls.",
+      "Coordinate setting/fault investigation with P&C/qualified switching personnel."
+    ],
+    "branches": [
+      "Instantaneous trip? Investigate short-circuit/fault evidence before any reset.",
+      "Time-overcurrent trip? Assess load profile and coordination.",
+      "Ground target? Review ground-fault detection and insulation findings."
+    ],
+    "verify": "Verify protection settings/coordination, inspection records and authorized restoration."
+  },
+  {
+    "id": "transformer-hot",
+    "nativeTitle": "Transformer overheating",
+    "category": "Distribution & protection",
+    "title": "Transformer overheating or noisy",
+    "symptom": "Elevated temperature, humming or protective operation.",
+    "safety": "Isolate per appropriate HV/LV switching and access controls. Oil-filled equipment may have pressure and fire hazards.",
+    "causes": [
+      "Overload / harmonics",
+      "Poor ventilation",
+      "Unbalanced or high supply voltage",
+      "Loose connection",
+      "Winding or cooling failure"
+    ],
+    "instruments": [
+      "Transformer nameplate",
+      "Temperature/fan/relay logs",
+      "Load trend",
+      "Thermal inspection and power-quality data"
+    ],
+    "checks": [
+      "Compare measured load and kVA to nameplate continuous/duty limits.",
+      "Inspect ventilation, ambient temperature, enclosure and cooling system.",
+      "Review phase currents, neutral/harmonic loading and voltage taps.",
+      "Escalate abnormal dielectric/gas/oil indications to transformer specialists."
+    ],
+    "branches": [
+      "High load only? Review thermal duty/overload and ventilation.",
+      "One phase hotter? Inspect unbalance and connections under isolation.",
+      "Protection operated? Do not re-energize until root cause is found."
+    ],
+    "verify": "Verify normal load/temperature trend, cooling control and alarms."
+  },
+  {
+    "id": "relay-comm",
+    "nativeTitle": "SEL/GE relay or RTU loses SCADA",
+    "category": "Distribution & protection",
+    "title": "SEL/GE relay or RTU SCADA communication lost",
+    "symptom": "Protection device appears healthy locally but control centre reports lost telemetry.",
+    "safety": "Protection relay and SCADA settings are critical infrastructure controls; authorized change control and site cybersecurity rules apply.",
+    "causes": [
+      "Network link/cable",
+      "Power supply or switch",
+      "Incorrect protocol/IP/serial settings",
+      "DNP/IEC mapping mismatch",
+      "Clock/synchronization or firmware issue"
+    ],
+    "instruments": [
+      "Relay and RTU event logs",
+      "Network topology and approved port tester",
+      "SEL/GE manuals",
+      "SCADA point map"
+    ],
+    "checks": [
+      "Differentiate local protective function from remote communications.",
+      "Review switch port link, device power, network reachability and approved security logs.",
+      "Check serial/ethernet settings, protocol channels and event counters.",
+      "Validate point mapping, time stamps, quality bits and command permissions with operator approval."
+    ],
+    "branches": [
+      "Device healthy locally but no network path? Check link/switch/network.",
+      "Link healthy but bad points? Inspect protocol/configuration and data map.",
+      "Commands fail but telemetry works? Check authority/security and control permissives."
+    ],
+    "verify": "Confirm accurate status, analog values, time sync, alarms and supervised command path without unintended operation."
+  },
+  {
+    "id": "fire-alarm-trouble",
+    "nativeTitle": "Fire alarm circuit trouble",
+    "category": "Life safety & HVAC",
+    "title": "Fire alarm circuit trouble / ground fault",
+    "symptom": "Fire alarm panel reports an open, ground fault or missing device.",
+    "safety": "Use listed equipment instructions and local impairment/fire-watch procedures. Never silence or disable protection without authorization.",
+    "causes": [
+      "Open/short field wiring",
+      "Incorrect EOL location/value",
+      "Moisture/ground leakage",
+      "Device/module failure",
+      "Wrong configuration"
+    ],
+    "instruments": [
+      "Panel event log",
+      "Device circuit diagram",
+      "Approved listed diagnostic procedure",
+      "Appropriate meter with compatible circuit limits"
+    ],
+    "checks": [
+      "Identify zone/circuit/device and exact trouble code.",
+      "Follow approved isolation and life-safety impairment workflow before testing.",
+      "Inspect end-of-line placement, device supervision and field cabling.",
+      "Correct defect and restore normal monitoring."
+    ],
+    "branches": [
+      "Open trouble? Trace supervision path and EOL location.",
+      "Ground fault? Investigate cable insulation/moisture under approved isolation.",
+      "Device missing? Check address/protocol and wiring."
+    ],
+    "verify": "Clear trouble, perform required functional test, restore impairments, document acceptance."
+  },
+  {
+    "id": "furnace-proof",
+    "nativeTitle": "Furnace or makeup-air unit lockout",
+    "category": "Life safety & HVAC",
+    "title": "Furnace/MAU fails to ignite or prove airflow",
+    "symptom": "Burner/air-handler begins cycle, then locks out or fails to enable heat.",
+    "safety": "Gas, combustion and flame safeguards must be serviced by appropriately licensed/qualified personnel. Never jumper pressure switches or flame proving.",
+    "causes": [
+      "Airflow pressure switch",
+      "Limit/rollout switch",
+      "Ignition/flame sensor",
+      "Gas supply/valve",
+      "BAS/makeup-air permissive"
+    ],
+    "instruments": [
+      "OEM sequence",
+      "Controller lockout log",
+      "Pressure/airflow data",
+      "Combustion specialist"
+    ],
+    "checks": [
+      "Write expected sequence: call → fan/airflow proof → purge → ignition → flame proof → steady run.",
+      "Identify the stage where actual sequence stops and inspect recorded lockout.",
+      "Check BAS enable, damper/airflow interlocks and safety limit status non-invasively.",
+      "Refer combustion/gas train testing to authorized personnel."
+    ],
+    "branches": [
+      "Fails before purge? Check enable, fan and airflow proof.",
+      "Ignites then shuts down? Inspect flame proving/combustion via qualified service.",
+      "BAS demand absent? Trace remote permissives."
+    ],
+    "verify": "Record fault code and approved complete heating/ventilation cycle verification."
+  },
+  {
+    "id": "ups-battery",
+    "nativeTitle": "",
+    "category": "Distribution & protection",
+    "title": "UPS battery or charger alarm",
+    "symptom": "UPS on battery, low runtime or failed self-test.",
+    "safety": "Battery terminals can deliver high short-circuit current; use PPE, isolation and OEM battery handling procedures.",
+    "causes": [
+      "End-of-life cells",
+      "Charger failure",
+      "High temperature",
+      "DC connection fault",
+      "Excessive load"
+    ],
+    "instruments": [
+      "UPS diagnostics",
+      "Battery maintenance logs",
+      "Manufacturer runtime test requirements",
+      "Temperature log"
+    ],
+    "checks": [
+      "Confirm load, alarm history, bypass/online state and recent outage.",
+      "Review per-string/cell monitoring and charger status without hazardous invasive testing.",
+      "Inspect room ventilation, temperature, battery age and connection history.",
+      "Arrange qualified battery diagnostics and approved load/run test."
+    ],
+    "branches": [
+      "Battery autonomy reduced but charger normal? Assess battery health/capacity.",
+      "UPS stays on battery despite normal utility? Inspect transfer/rectifier diagnostic path."
+    ],
+    "verify": "Verify normal mode, alarm reset, charger performance and approved runtime procedure."
+  },
+  {
+    "id": "instrument-noise",
+    "nativeTitle": "",
+    "category": "Controls & PLC",
+    "title": "Sensor signal fluctuates or drifts",
+    "symptom": "Temperature, pressure, proximity or speed sensor reports noisy/unreliable values.",
+    "safety": "Sensor may be safety-related; follow site change controls. Use intrinsically safe equipment where required.",
+    "causes": [
+      "EMI/ground loop",
+      "Loose shield/termination",
+      "Intermittent power",
+      "Poor sensor mounting",
+      "Temperature drift or wrong range"
+    ],
+    "instruments": [
+      "Loop/wiring diagram",
+      "Trend logger",
+      "DMM/loop calibrator",
+      "Manufacturer sensor specification"
+    ],
+    "checks": [
+      "Compare process reality to device and PLC/HMI trend.",
+      "Check sensor supply, return, shield routing and proximity to VFD cables.",
+      "Review filtering, update rate, cable damage and vibration/temperature conditions.",
+      "Recalibrate/replace only after identifying root cause."
+    ],
+    "branches": [
+      "Signal noise follows VFD start? Investigate shielding and routing.",
+      "Fixed offset? Verify range and calibration.",
+      "Intermittent dropouts? Inspect connector/movement/moisture."
+    ],
+    "verify": "Trend stable sensor at representative operating conditions and record as-left calibration."
+  },
+  {
+    "id": "voltage-drop",
+    "nativeTitle": "Voltage low only under load",
+    "category": "Distribution & protection",
+    "title": "Excessive loaded voltage drop",
+    "symptom": "Motor struggles to start or remote equipment browns out although open-circuit voltage looks normal.",
+    "safety": "Energized voltage-drop tests require a documented energized-work justification and approved PPE/procedure; otherwise use safe offline methods.",
+    "causes": [
+      "Loose/high-resistance joint",
+      "Undersized or long feeder",
+      "Overloaded transformer",
+      "Phase imbalance",
+      "Defective contact or fuse holder"
+    ],
+    "instruments": [
+      "Circuit one-line",
+      "Cable length/size records",
+      "Qualified test instrumentation",
+      "Load current and terminal ratings"
+    ],
+    "checks": [
+      "Record supply and load-end voltage under the same known load condition through authorized testing.",
+      "Compare voltage change with conductor route, material, length and load current.",
+      "Check each connection or component for excessive resistive drop under approved procedure.",
+      "Use appropriate CEC/OESC table, temperature and equipment constraints to verify redesign if needed."
+    ],
+    "branches": [
+      "Good open-circuit voltage, poor under load? Suspect high-resistance path or insufficient feeder ampacity/size.",
+      "One phase drops more? Narrow to phase-specific connection or device."
+    ],
+    "verify": "Confirm loaded voltage within equipment and applicable code design limits; log conditions and measurements."
+  }
+]

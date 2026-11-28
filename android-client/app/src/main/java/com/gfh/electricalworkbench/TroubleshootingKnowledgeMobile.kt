@@ -13,7 +13,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Independent offline knowledge-base summaries; site and OEM instructions remain authoritative. */
-private data class DiagnosticGuide(val category: String, val title: String, val faultChecks: List<String>, val decision: String)
+private data class DiagnosticReference(val symptom: String, val safety: String, val causes: List<String>, val instruments: List<String>, val branches: List<String>, val verify: String)
+private data class DiagnosticGuide(val category: String, val title: String, val faultChecks: List<String>, val decision: String, val reference: DiagnosticReference? = null)
 private val universalDiagnosis = listOf(
     "SAFETY: Verify work authorization, hazard assessment, isolation of every energy source, lockout/tagout and absence of voltage using an approved tester.",
     "Interview the operator: exactly what failed, when, which mode, and any preceding alarms or recent repairs.",
@@ -47,19 +48,50 @@ private val diagnosticGuides = listOf(
     DiagnosticGuide("Life safety", "Fire alarm circuit trouble", listOf("Identify panel trouble and impacted circuits.", "Use authorized impairment and fire-watch controls.", "Inspect field wiring supervision, EOL location and device configuration using listed procedures."), "Never leave protections disabled; restore and acceptance-test.")
 )
 
+// The full web reference is bundled locally so detailed guides need no connection.
+private fun combinedDiagnosticGuides(context: Context): List<DiagnosticGuide> {
+    val supplemental = listOf(
+        DiagnosticGuide("Distribution", "GFCI nuisance trips", listOf("Check for moisture, damaged cords and actual leakage.", "Inspect downstream neutral-ground connections, shared or miswired neutrals and equipment filters after approved isolation.", "Do not bypass GFCI protection."), "Identify leakage or wiring defects before replacing protective equipment."),
+        DiagnosticGuide("Distribution", "Transformer secondary low", listOf("Review primary voltage and tap position, phase and connection.", "Compare unloaded and loaded secondary conditions using approved methods.", "Check load, voltage drop and terminations under approved procedures."), "Low unloaded output may indicate source/tap/connection; low loaded output may indicate loading or voltage drop.")
+    )
+    return runCatching {
+        val raw = context.assets.open("troubleshooting-reference.json").bufferedReader().use { it.readText() }
+        val rows = JSONArray(raw)
+        val merged = (diagnosticGuides + supplemental).toMutableList()
+        for (index in 0 until rows.length()) {
+            val row = rows.getJSONObject(index)
+            fun values(key: String): List<String> {
+                val items = row.getJSONArray(key)
+                return (0 until items.length()).map { items.getString(it) }
+            }
+            val details = DiagnosticReference(row.getString("symptom"), row.getString("safety"), values("causes"), values("instruments"), values("branches"), row.getString("verify"))
+            val matched = merged.indexOfFirst { it.title == row.optString("nativeTitle") }
+            if (matched >= 0) {
+                val old = merged[matched]
+                merged[matched] = old.copy(faultChecks = (old.faultChecks + values("checks")).distinct(), reference = details)
+            } else {
+                merged.add(DiagnosticGuide(row.getString("category"), row.getString("title"), values("checks"), values("branches").firstOrNull().orEmpty(), details))
+            }
+        }
+        merged.toList()
+    }.getOrElse { diagnosticGuides + supplemental }
+}
+
 @Composable
-internal fun TroubleshootingKnowledgeMobile() {
+internal fun TroubleshootingKnowledgeMobile(showHeading: Boolean = true) {
     val context = LocalContext.current
+    val guides = remember(context) { combinedDiagnosticGuides(context) }
     var search by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf(diagnosticGuides.first()) }
+    var selected by remember { mutableStateOf(guides.first()) }
+    var showReference by remember(selected.title) { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var completed by remember { mutableStateOf(setOf<Int>()) }
     var asset by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Select a diagnostic problem, then work through the safety-first procedure.") }
     val steps = universalDiagnosis.take(4) + selected.faultChecks + universalDiagnosis.drop(4)
-    val options = diagnosticGuides.filter { it.title.contains(search, ignoreCase = true) || it.category.contains(search, ignoreCase = true) }
-    Text("Equipment Troubleshooting", style = MaterialTheme.typography.titleLarge)
+    val options = guides.filter { it.title.contains(search, ignoreCase = true) || it.category.contains(search, ignoreCase = true) }
+    if (showHeading) Text("Equipment Troubleshooting", style = MaterialTheme.typography.titleLarge)
     Text("Fault isolation and work orders. General guidance only; OEM/site safety procedures are authoritative.", style = MaterialTheme.typography.bodySmall)
     Text("SAFETY: Lockout/tagout, zero-energy verification and site authorizations apply. High-voltage and battery-electric repairs require qualified OEM/site personnel.", color = MaterialTheme.colorScheme.error)
     OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Search faults or equipment") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -74,6 +106,23 @@ internal fun TroubleshootingKnowledgeMobile() {
         }
     }
     Text(selected.decision, style = MaterialTheme.typography.bodyMedium)
+    selected.reference?.let { reference ->
+        Text(reference.safety, color = EWColors.danger, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = { showReference = !showReference }, modifier = Modifier.fillMaxWidth()) {
+            Text(if(showReference) "Hide detailed reference" else "Detailed reference")
+        }
+        if (showReference) {
+            Text(reference.symptom, style = MaterialTheme.typography.bodyMedium)
+            Text("Likely fault groups", style = MaterialTheme.typography.titleSmall)
+            reference.causes.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+            Text("Instruments and references", style = MaterialTheme.typography.titleSmall)
+            reference.instruments.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+            Text("Decision points", style = MaterialTheme.typography.titleSmall)
+            reference.branches.forEach { Text("• " + it, style = MaterialTheme.typography.bodySmall) }
+            Text("Return-to-service verification", style = MaterialTheme.typography.titleSmall)
+            Text(reference.verify, style = MaterialTheme.typography.bodySmall)
+        }
+    }
     steps.forEachIndexed { index, step ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Checkbox(checked = index in completed, onCheckedChange = { checked ->
