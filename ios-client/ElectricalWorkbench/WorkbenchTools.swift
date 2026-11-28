@@ -25,14 +25,14 @@ struct WorkbenchTools: View {
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
-        .init(id: "fabrication", name: "Conduit Cut Length & Racks - Offline", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
+        .init(id: "fabrication", name: "Conduit Cut Length & Racks", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
         .init(id: "conduit-fill", name: "Conduit Fill & Sizing", description: "Mixed conductor sizes, 2D cross-section and 3D bundle", category: "Calculations", terms: "conduit wire fill emt pvc raceway sizing", icon: "circle.grid.3x3.fill", path: "/conduit-fill.html"),
         .init(id: "pull-box", name: "Pull Box Dimensions", description: "Straight, angle, U-pull, multi-row entries and 3D", category: "Installation", terms: "junction box wall", icon: "square.dashed", path: "/pull-box-calcs.html"),
         .init(id: "calc-busbar", name: "Busbar & Parallel Straps", description: "Busbar ampacity, dimensions and strap counts", category: "Calculations", terms: "busbar copper aluminum number of straps", icon: "square.stack.3d.up", path: "/calculators.html?section=s4&tab=1"),
         .init(id: "calc-welders", name: "Welder Duty Cycle & Feeders", description: "Single and multiple welder worksheets", category: "Calculations", terms: "arc resistance welder 42a duty cycle", icon: "bolt.horizontal", path: "/calculators.html?section=s42&tab=0"),
         .init(id: "calc-capacitor", name: "Capacitors & Power Factor", description: "kVAR and power factor correction", category: "Calculations", terms: "reactive pf capacitor bank kvar", icon: "waveform", path: "/calculators.html?section=s26&tab=5"),
-        .init(id: "conductor-drop", name: "Circuit Sizing & Voltage Drop - Offline", description: "Conductor selection, ampacity and voltage drop", category: "Calculations", terms: "cable current table d3 wire", icon: "bolt.circle", path: nil),
-        .init(id: "electrical-offline", name: "Electrical Calculators - Offline", description: "Power, motor, transformer and voltage drop", category: "Calculations", terms: "basic formulas kw kva", icon: "function", path: nil),
+        .init(id: "conductor-drop", name: "Circuit Sizing & Voltage Drop", description: "Conductor selection, ampacity and voltage drop", category: "Calculations", terms: "cable current table d3 wire", icon: "bolt.circle", path: nil),
+        .init(id: "electrical-offline", name: "Electrical Formula Tools", description: "Power, motor, transformer and voltage drop", category: "Calculations", terms: "basic formulas kw kva", icon: "function", path: nil),
         .init(id: "guided", name: "Guided CEC Worksheets", description: "Guided inputs and worked electrical solutions", category: "Calculations", terms: "cec conductor transformer motor grounding", icon: "list.number", path: "/guided-calculators.html"),
         .init(id: "service-demand", name: "Service Load Calculations", description: "Hospital, apartment, dwelling and school", category: "Calculations", terms: "demand feeder residential hotel", icon: "building.2", path: "/guided-calculators.html?tool=service"),
         .init(id: "transformer", name: "Transformer Sizing", description: "Current, ratio and protection worksheets", category: "Calculations", terms: "primary secondary kva", icon: "bolt", path: "/guided-calculators.html?tool=xfmr"),
@@ -40,10 +40,9 @@ struct WorkbenchTools: View {
         .init(id: "motor-drive-select", name: "Motor Starter & Drive Selector", description: "DOL, wye–delta, soft starters, VFDs and AC/DC controls", category: "Calculations", terms: "motor starter vfd soft start capacitor dc ac", icon: "gearshape.2", path: "/motor-starter-selector.html"),
         .init(id: "advanced-code", name: "Previous Advanced CEC Shortcut", description: "Opens the unified calculator finder", category: "Calculations", terms: "legacy advanced cec", icon: "function", path: "/start.html?category=calculations"),
         .init(id: "cec-sections", name: "CEC Calculators · Find a Tool", description: "Search CEC calculations by task, then open the best worksheet", category: "Calculations", terms: "cec advanced regular guided conductor busbar welder motor transformer capacitor hospital hotel service conduit fill", icon: "magnifyingglass", path: "/start.html?category=calculations"),
-        .init(id: "relay", name: "Protection & Relay Calculators - Offline", description: "CT/PT, relay pickup and instrument scaling", category: "Power & Protection", terms: "ct pt 4-20ma current transformer", icon: "waveform.path.ecg", path: nil),
+        .init(id: "relay", name: "Protection & Relay Calculators", description: "CT/PT, relay pickup and instrument scaling", category: "Power & Protection", terms: "ct pt 4-20ma current transformer", icon: "waveform.path.ecg", path: nil),
         .init(id: "power", name: "Power System Analysis", description: "Per-unit and short-circuit studies", category: "Power & Protection", terms: "sequence components faults", icon: "bolt.horizontal.circle", path: "/engineering-power.html"),
-        .init(id: "fault-offline", name: "Equipment Troubleshooting - Offline", description: "Fault diagnosis and work orders", category: "Troubleshooting", terms: "vfd plc motor mining no start", icon: "wrench.and.screwdriver", path: nil),
-        .init(id: "fault", name: "Equipment Troubleshooting Guides", description: "Detailed guided diagnostic procedures", category: "Troubleshooting", terms: "step by step faults", icon: "wrench.adjustable", path: "/troubleshooting-kb.html"),
+        .init(id: "fault", name: "Equipment Troubleshooting", description: "Local fault diagnosis, work orders and detailed references", category: "Troubleshooting", terms: "vfd plc motor mining no start step by step faults", icon: "wrench.and.screwdriver", path: nil),
         .init(id: "jobsite", name: "Testing & Equipment Records", description: "Offline inspections, nameplates and commissioning", category: "Projects", terms: "field inspection", icon: "folder", path: nil),
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
@@ -174,7 +173,7 @@ struct WorkbenchTools: View {
             FeatureGate(feature: "ELECTRICAL_CALCULATORS", title: tool.name) { OfflinePowerCalculatorsView() }
         case "relay":
             FeatureGate(feature: "ELECTRICAL_CALCULATORS", title: tool.name) { IndustrialFieldView() }
-        case "fault-offline": TroubleshootingOfflineView()
+        case "fault": TroubleshootingOfflineView()
         case "jobsite": NativeWorkspacesView()
         case "quiz": PracticeQuizView()
         case "safety": NativeSafetyWorkspaceView()
@@ -190,8 +189,9 @@ struct WorkbenchTools: View {
     }
 
     private func loadPreferences() {
-        favourites = Set(UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? [])
-        recent = UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []
+        let aliases = ["fault-offline":"fault","guided":"cec-sections","advanced-code":"cec-sections"]
+        favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
+        recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }
 
     private func toggleFavourite(_ id: String) {

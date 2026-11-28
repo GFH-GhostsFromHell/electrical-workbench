@@ -579,3 +579,6 @@ html[data-ewb-theme] body #menuScreen .hero p:has(> a[href="/bend-instruction-la
 html[data-ewb-theme] body #menuScreen .hero p:has(> a[href="/bend-instruction-lab.html"]) > a {
  color:var(--ewb-accent)!important;
 }
+
+/* Shared field-display preference; do not alter drawing dimensions. */
+html.ewb-large-targets body button:not(.star),html.ewb-large-targets body select,html.ewb-large-targets body input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]){min-height:52px!important}

@@ -75,6 +75,9 @@ struct TroubleshootingOfflineView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 7) {
+                    NavigationLink {
+                        PortalScreen(title: "Detailed troubleshooting reference", path: "/troubleshooting-kb.html")
+                    } label: { Label("Detailed reference (internet required)", systemImage: "book") }
                     Text("SAFETY-FIRST · OFFLINE KNOWLEDGE BASE")
                         .font(.caption.bold()).foregroundStyle(WorkbenchStyle.cyan)
                     Text("21 fault-isolation guides covering motors, PLCs, VFDs, mining equipment, SEL/GE protection, HVAC and fire alarm.")

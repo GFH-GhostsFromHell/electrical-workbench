@@ -43,7 +43,7 @@ public final class NativeCalculatorPane extends BorderPane {
             detail.setStyle(dark ? "-fx-text-fill:#cbd5e1;-fx-font-size:12px;" : "-fx-text-fill:#64748b;-fx-font-size:12px;");
             darkMode.setStyle(dark ? "-fx-font-weight:bold;-fx-text-fill:#e2e8f0;" : "-fx-font-weight:bold;-fx-text-fill:#334155;");
         });
-        HBox controls = new HBox(12, engineering, darkMode); controls.setAlignment(Pos.CENTER_LEFT);
+        HBox controls = new HBox(12, engineering); controls.setAlignment(Pos.CENTER_LEFT);
         Label update = new Label("✓ Transformer Sizer now builds required kVA from mixed loads entered as A, VA, kVA, W or kW, applies quantity/PF/demand/continuous-load factors and spare capacity, then selects the next common 1φ or 3φ transformer size and shows primary/secondary current and headroom. Integrated Design, raceway/derating, exam simulation, reports and presets remain available beside it.");
         update.setWrapText(true);
         update.setStyle("-fx-background-color:#ecfeff;-fx-border-color:#a5f3fc;-fx-border-radius:8;-fx-background-radius:8;-fx-padding:8 10;-fx-text-fill:#155e75;-fx-font-weight:bold;-fx-font-size:12px;");

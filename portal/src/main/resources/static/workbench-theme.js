@@ -1,7 +1,10 @@
 /* Electrical Workbench appearance: local preference only, no account data. */
 (function(w) {
  'use strict';
- const KEY='ewb.theme.v1';
+ const KEY='ewb.theme.v1', TOUCH='ewb.touchTargets.v1';
+ function readTouch(){try{return (w.localStorage.getItem(TOUCH)??w.localStorage.getItem('ew.fieldSuite.large.v1'))==='1';}catch(e){return false;}}
+ function applyTouch(){w.document.documentElement.classList.toggle('ewb-large-targets',readTouch());const box=w.document.getElementById('ewb-large-targets');if(box)box.checked=readTouch();}
+ function setTouch(on){try{w.localStorage.setItem(TOUCH,on?'1':'0');}catch(e){}applyTouch();}
  const choices=[
   ['system','Follow device','Use system light/dark','#e8f1fa','#13283a'],
   ['daylight','Daylight','Bright, cool and readable','#ffffff','#14557b'],
@@ -28,7 +31,7 @@
   apply();w.dispatchEvent(new CustomEvent('ewb-theme-change',{detail:{preference:selection,theme:resolved()}}));return true;
  }
  w.EWBTheme={get:()=>selection,current:resolved,set,options:choices.map(x=>({id:x[0],name:x[1]}))};
- apply(); // apply before the rest of the page paints
+ apply();applyTouch(); // apply before the rest of the page paints
  function mount(){
   if(w.document.getElementById('ewb-theme-button'))return;
   const container=w.document.querySelector('.top-actions')||w.document.querySelector('header nav')||w.document.querySelector('header .toplinks');
@@ -65,7 +68,10 @@
   });
   w.document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close();});
   w.document.addEventListener('click',e=>{if(!panel.hidden&&!host.contains(e.target))close();});
-  panel.append(title,message,status,group,done);host.append(button,panel);
+  const touchLabel=w.document.createElement('label');touchLabel.className='ewb-theme-option';
+  const touch=w.document.createElement('input');touch.id='ewb-large-targets';touch.type='checkbox';touch.checked=readTouch();touch.addEventListener('change',()=>setTouch(touch.checked));
+  const touchText=w.document.createElement('span');touchText.textContent='Large touch targets (field / gloves)';touchLabel.append(touch,touchText);
+  panel.append(title,message,status,group,touchLabel,done);host.append(button,panel);
   (container||w.document.body).append(host);apply();
  }
  if(w.document.readyState==='loading')w.document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
@@ -74,5 +80,5 @@
   if(query.addEventListener)query.addEventListener('change',()=>{if(selection==='system')apply();});
   else if(query.addListener)query.addListener(()=>{if(selection==='system')apply();});
  }
- w.addEventListener('storage',e=>{if(e.key===KEY){selection=read();apply();}});
+ w.addEventListener('storage',e=>{if(e.key===KEY){selection=read();apply();}else if(e.key===TOUCH)applyTouch();});
 })(window);

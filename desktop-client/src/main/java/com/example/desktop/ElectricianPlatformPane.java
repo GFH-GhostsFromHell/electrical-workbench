@@ -245,8 +245,8 @@ Movement = run length × ΔT × expansion coefficient
     // ------------------------- FIELD -------------------------
     private Node fieldPane() {
         TabPane tabs=nestedTabs(); tabs.getTabs().addAll(
-            tab("Troubleshoot", troubleshooting()), tab("Troubleshooting KB · offline", new TroubleshootingKnowledgePane()), tab("Nameplate Capture", nameplateCapture()), tab("Commissioning", commissioning()),
-            tab("Inspection", inspection()), tab("Conduit Bender / Calibration", new ConduitBendingFieldPane()), tab("Blueprint Helper", blueprintHelper()), tab("Fault Current", faultCurrent()), tab("Ground/Bond Wizard", groundingWizard())
+            tab("Nameplate Capture", nameplateCapture()), tab("Commissioning", commissioning()),
+            tab("Inspection", inspection()), tab("Blueprint Helper", blueprintHelper()), tab("Fault Current", faultCurrent()), tab("Ground/Bond Wizard", groundingWizard())
         ); return tabs;
     }
 

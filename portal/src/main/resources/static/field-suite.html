@@ -39,7 +39,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 </head><body>
 <header><b>ϟ Electrical Workbench</b><nav><a href="/start.html">← All tools</a> · <a href="/field-suite.html#projects">Projects</a> · <a href="/portal.html">Home</a></nav></header>
 <main class="wrap"><h1 id="worksheetTitle">Field worksheet</h1><p id="worksheetIntro">Enter job details and verify the results before saving.</p>
-<div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><details class="noprint"><summary>Display options</summary><button id="largeMode">Large touch targets: off</button></details><span id="connection" class="note"></span></div></div>
+<div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><span id="connection" class="note"></span></div></div>
 <section class="view" id="view-blueprint"><div class="card"><h2>Blueprint measurements and materials takeoff</h2>
 <p>Upload a drawing image, click two points for a known reference length, then click two points per conduit run. For PDFs, use a drawing viewer to measure and enter lengths manually; PDF image measurement is not supported in this first version.</p>
 <div class="grid"><div class="field"><label for="drawingFile">Drawing image (PNG/JPG/WebP)</label><input id="drawingFile" type="file" accept="image/png,image/jpeg,image/webp"></div><div class="field"><label for="knownMeters">Actual reference distance (metres)</label><input id="knownMeters" type="number" min="0.001" step="any" value="5"></div></div>
@@ -88,7 +88,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <script>
 (function(){
 'use strict';
-var STORAGE='ew.fieldSuite.projects.v1', PROJECT='ew.fieldSuite.selected.v1', MODE='ew.fieldSuite.large.v1';
+var STORAGE='ew.fieldSuite.projects.v1', PROJECT='ew.fieldSuite.selected.v1';
 var $=function(id){return document.getElementById(id)}, activeView='home', runs=[], quoteLines=[], sld=[], ctrl={latched:false,forward:false,reverse:false,input:false,lastSignal:false}, drawImage=null, marks=[], drawMode='reference', refRatio=0, drawingSegments=[], userPhotoUrl=null;
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function num(id){var el=$(id);var v=el&&el.value!==''?Number(el.value):NaN;return Number.isFinite(v)?v:NaN}
@@ -155,10 +155,6 @@ $('deleteProject').onclick=function(){if(!selected())return;if(!confirm('Delete 
 $('exportProjects').onclick=function(){download(JSON.stringify(getProjects(),null,2),'electrical-workbench-projects.json','application/json')};
 $('importProjectsButton').onclick=function(){$('importProjectsFile').click()};
 $('importProjectsFile').onchange=function(ev){var f=ev.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var incoming=JSON.parse(rd.result);if(!Array.isArray(incoming)||incoming.some(function(v){return !v||!v.id||typeof v.name!=='string'||!Array.isArray(v.records)}))throw Error('Unexpected project format');if(!confirm('Replace local project library with imported file?'))return;putProjects(incoming);chooseProject('')}catch(e){alert('Import failed: '+e.message)}};rd.readAsText(f)};
-function applyMode(on){document.body.classList.toggle('bigcontrols',on);$('largeMode').textContent='Large touch targets: '+(on?'ON':'off');try{localStorage.setItem(MODE,on?'1':'0')}catch(e){}}
-$('largeMode').onclick=function(){applyMode(!document.body.classList.contains('bigcontrols'))};
-applyMode(localStorage.getItem(MODE)==='1');
-
 function net(){var online=navigator.onLine;$('connection').textContent=online?'Connected · local worksheets':'Offline · local worksheets';}
 window.addEventListener('online',net);window.addEventListener('offline',net);net();
 

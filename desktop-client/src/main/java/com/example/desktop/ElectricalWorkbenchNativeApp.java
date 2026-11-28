@@ -308,7 +308,8 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         TilePane tiles=new TilePane();tiles.setHgap(12);tiles.setVgap(12);tiles.setPrefColumns(2);
         tiles.getChildren().addAll(
             tile("🧮 Find a Tool","Search CEC worksheets by job: busbars, welders, transformers, motors, services, conductors and specialist formulas",()->openFieldPage("/start.html?category=calculations")),
-            tile("▣ Native Calculator Workspace","Use the original JavaFX calculation interface when you prefer the native workflow",()->setWorkspace(buildCalculators())),
+            tile("Size a Circuit","Conductor ampacity, voltage drop and 2D/3D review",()->setWorkspace(new CircuitReviewPane(json,currentUsername))),
+            tile("Electrical Formula & Design Tools","Integrated design, transformer loads, derating and detailed formulas",()->setWorkspace(buildCalculators())),
             tile("⚙ Motor Starter & Drive Selector","Choose DOL, wye-delta, soft starter, VFD, capacitor-start or DC controls with nameplate and duty checks",()->openFieldPage("/motor-starter-selector.html")),
             tile("⚙ Power System Analysis","Per-unit, base values, transformer impedance, transmission lines, symmetrical components, sequence faults and short-circuit tools",()->setWorkspace(buildEngineering())),
             tile("🎓 Red Seal Study & Daily Quiz","Red Seal daily quiz, CEC navigator, formulas, control trainer and province profile",()->setWorkspace(buildPlatform("Learn"))),
@@ -318,13 +319,19 @@ public final class ElectricalWorkbenchNativeApp extends Application {
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
              tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),
              tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list (online)",()->openFieldPage("/strut-rack-builder.html")),
-             tile("🛠 Equipment Troubleshooting","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->setWorkspace(new TroubleshootingKnowledgePane())),
+             tile("🛠 Equipment Troubleshooting","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->{
+                 VBox diagnostics=new VBox(8);
+                 Button reference=new Button("Detailed reference (internet required)");
+                 reference.setOnAction(event->openFieldPage("/troubleshooting-kb.html"));
+                 Node local=new TroubleshootingKnowledgePane();VBox.setVgrow(local,Priority.ALWAYS);
+                 diagnostics.getChildren().addAll(reference,local);setWorkspace(diagnostics);
+             }),
              tile("📐 Drawing Takeoff","Scale drawing runs and estimate materials",()->openFieldPage("/field-suite.html#blueprint")),
              tile("Build a Job Quote","Materials, labour and tax",()->openFieldPage("/field-suite.html#quote")),
              tile("Motor Control Simulator","Starter logic and interlocks",()->openFieldPage("/field-suite.html#controls")),
              tile("One-line Drawing","Distribution-chain schematic",()->openFieldPage("/field-suite.html#sld")),
              tile("Electrical Code Reference","CEC/OESC rule starting points and related tools",()->openFieldPage("/field-suite.html#code")),
-             tile("📘 Equipment Troubleshooting · Online Guides","Open 23 detailed guided diagnostic procedures and saved troubleshooting cases",()->openFieldPage("/troubleshooting-kb.html")),
+
             tile("🦺 Electrical Safety","PPE rating checks, approach-distance planning, unsafe-condition photos, glove testing and safety-equipment maintenance",()->setWorkspace(buildSafety())),
             tile("📁 Saved Projects","Projects, equipment records, material takeoffs, saved field records and cable planning",()->setWorkspace(buildPlatform("Projects"))),
             tile("📈 Trade Hours & Career","Hours/skills tracking, credential wallet, wage calculator and official job resources",()->setWorkspace(buildPlatform("Career"))),

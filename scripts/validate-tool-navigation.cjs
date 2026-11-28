@@ -90,6 +90,8 @@ includes(read(root+'motor-starter-selector.html'),'/motor-drive-selector.js','Mo
 includes(read(root+'motor-starter-selector.html'),'/workbench-themes.css','Motor selector follows the shared themes');
 includes(start, 'new URLSearchParams(window.location.search)', 'Dashboard query reaches canonical finder');
 includes(start, 'alternateIds=new Set(', 'Specialist views are grouped instead of duplicated');
+for(const name of ['guided-calculators.html','advanced-calculations.html','calculators.html'])includes(read(root+name),"location.replace('/start.html?category=calculations')",'Bare legacy calculator route redirects');
+includes(themeScript,'ewb.touchTargets.v1','Shared field touch-target setting');
 includes(start, 'Show all tools', 'Full catalog remains accessible');
 includes(start, '/calculator-topics.js', 'Shared calculator topic directory loaded into Find a Tool');
 includes(read(root+'calculator-center.html'), "window.location.replace('/start.html?'", 'Old calculator link redirects to the unified finder');
