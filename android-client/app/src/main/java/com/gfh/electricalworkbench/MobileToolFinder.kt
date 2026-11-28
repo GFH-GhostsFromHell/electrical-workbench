@@ -40,9 +40,7 @@ private data class MobileTask(
 )
 
 private val allTasks = listOf(
-    MobileTask("quick-bender-offline", "Quick Conduit Bender - Offline", "Tape marks and instructions with 10-ft stock checks", "Installation", "conduit emt bend offset saddle kick 90", "native:bender", true),
-    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html"),
-    MobileTask("bend-guide", "Conduit Bend Diagrams", "Bend layouts and mark instructions", "Installation", "emt pipe bend offset saddle", "/bend-calcs.html"),
+    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html"),
     MobileTask("pull-box", "Pull Box Dimensions - Offline", "Straight, angle and U-pull sizing", "Installation", "junction box wall", "native:pull", true),
     MobileTask("burial-depth", "Underground Burial Depth · LV & HV", "CEC Table 53 cover, HV and utility trench planning (online)", "Installation", "high voltage low voltage cable conduit direct burial table 53 trench depths 12-012 36 excavation", "/burial-depth.html"),
@@ -99,7 +97,6 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
         when(task.destination) {
             "native:pull"->context.startActivity(Intent(context,FieldSizingActivity::class.java))
-            "native:bender"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Bender"))
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
             "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
             "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
@@ -114,7 +111,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         }
     }
     val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Projects & Learning")
-    val alternateIds=setOf("bend-guide","advanced-code")
+    val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
         (group=="All"||group==task.group)&&(!offlineOnly||task.offline)&&
         (task.id!="advanced-code"||task.id in favourites)&&
@@ -124,7 +121,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("calculator-center","quick-bender-offline","conductor-drop","pull-box","motor","fault-offline","jobsite")
+    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault-offline","jobsite")
     val compact=query.isBlank()&&group=="All"&&!offlineOnly&&!showAll
     val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()

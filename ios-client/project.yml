@@ -13,6 +13,20 @@ targets:
     deploymentTarget: '17.0'
     sources:
       - path: ElectricalWorkbench
+      - path: ../portal/src/main/resources/static/bend-calcs.html
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/bender-calibration.html
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/bend-view-3d.js
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/workbench-theme.js
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/workbench-themes.css
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/readable-daylight.css
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/account-sync.js
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench

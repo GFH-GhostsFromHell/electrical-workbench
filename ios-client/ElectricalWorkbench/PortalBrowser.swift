@@ -186,9 +186,14 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        browser.load(URLRequest(url: PortalEndpoint.url(for: path),
+        if ["/bend-calcs.html", "/bender-calibration.html"].contains(path),
+           let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
+            browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
+        } else {
+            browser.load(URLRequest(url: PortalEndpoint.url(for: path),
                                 cachePolicy: .useProtocolCachePolicy,
                                 timeoutInterval: 30))
+        }
         return browser
     }
 
@@ -237,7 +242,16 @@ struct PortalWebView: UIViewRepresentable {
                 return
             }
 
-            if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
+            if url.isFileURL {
+                if ["bend-calcs.html", "bender-calibration.html"].contains(url.lastPathComponent),
+                   let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
+                   local.standardizedFileURL.path == url.standardizedFileURL.path {
+                    decisionHandler(.allow)
+                } else {
+                    decisionHandler(.cancel)
+                    UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent))
+                }
+            } else if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
                 decisionHandler(.allow)
             } else {
                 // Third-party sites, payment providers, and OAuth go to the system browser.

@@ -24,9 +24,7 @@ struct WorkbenchTools: View {
     private let tools: [ElectricalTool] = [
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
-        .init(id: "bend-guide", name: "Conduit Bend Diagrams", description: "Offsets, saddles and parallel conduit", category: "Installation", terms: "emt pipe bending", icon: "ruler", path: "/bend-calcs.html"),
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
-        .init(id: "quick-bender", name: "Quick Bend Marks - Offline", description: "Fast conduit marks without internet", category: "Installation", terms: "offset saddle 90", icon: "ruler", path: nil),
         .init(id: "fabrication", name: "Conduit Cut Length & Racks - Offline", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
         .init(id: "pull-box", name: "Pull Box Dimensions - Offline", description: "Straight, angle and U-pull boxes", category: "Installation", terms: "junction box wall", icon: "square.dashed", path: nil),
         .init(id: "calc-busbar", name: "Busbar & Parallel Straps", description: "Busbar ampacity, dimensions and strap counts", category: "Calculations", terms: "busbar copper aluminum number of straps", icon: "square.stack.3d.up", path: "/calculators.html?section=s4&tab=1"),
@@ -161,7 +159,6 @@ struct WorkbenchTools: View {
     @ViewBuilder
     private func destination(for tool: ElectricalTool) -> some View {
         switch tool.id {
-        case "quick-bender": QuickBenderView()
         case "bender-calibrate": BenderCalibrationView()
         case "fabrication": FabricationView()
         case "pull-box": PullBoxSizingView()

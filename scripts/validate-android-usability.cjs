@@ -61,9 +61,6 @@ for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault-of
 }
 for(const area of ['LEARN','FIELD','PROJECTS','CAREER'])must(finder,'MoreArea.'+area,'Direct section links');
 must(shell,'onOpenWeb("/bend-calcs.html")','Home opens the full conduit bender with 3D');
-must(shell,'MWHubCard("Bend conduit · Offline"','Keep native offline conduit bending available');
-must(finder,'MobileTask("quick-bender-offline"','Native bender is searchable');
-must(finder,'"native:bender"->','Native bending route points to native field tool');
 must(shell,'MWHubCard("Size a circuit · Offline"','Native circuit quick start');
 must(circuit,'if (showArchive) CircuitInputCard','Hide long history until requested');
 must(circuit,'if(currentStep==0) {','First wizard page must contain circuit inputs');

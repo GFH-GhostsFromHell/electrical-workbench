@@ -501,12 +501,8 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
+        MWHubCard("Bend conduit", "Offline tape marks, rotatable 3D preview and full bending instructions") {
             onOpenWeb("/bend-calcs.html")
-        }
-        MWHubCard("Bend conduit · Offline", "Quick calculator for use without a connection") {
-            context.startActivity(Intent(context,FieldSizingActivity::class.java)
-                .putExtra("toolTab","Bender"))
         }
         MWHubCard("Size a circuit · Offline", "Ampacity, voltage drop and conductor review") {
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
@@ -638,13 +634,15 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
+    val offlineBender = path in setOf("/bend-calcs.html", "/bender-calibration.html")
+    val assetOrigin = "https://appassets.androidplatform.net"
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
-        Thread {
+        if (!offlineBender) Thread {
             try {
                 val sessionCookie = MobilePortalApi.webSession(session.username, session.password)
                 mobileMainThread { cookie = sessionCookie }
@@ -672,7 +670,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                     Text(error.orEmpty(), color = MobileMuted)
                     OutlinedButton(onClick = onClose) { Text("Return to app") }
                 }
-                cookie == null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                cookie == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = MobileCyan)
                     Text("Opening secure workspace…", color = MobileMuted)
                 }
@@ -695,8 +693,29 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                             webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
+                                    val uri = request?.url ?: return null
+                                    if (!offlineBender || uri.host != "appassets.androidplatform.net") return null
+                                    val file = uri.path.orEmpty().removePrefix("/")
+                                    val mime = when (file.substringAfterLast('.')) {
+                                        "html" -> "text/html"
+                                        "css" -> "text/css"
+                                        "js" -> "application/javascript"
+                                        else -> "text/plain"
+                                    }
+                                    val stream = if ('/' !in file) runCatching { context.assets.open(file) }.getOrNull() else null
+                                    return if (stream != null) android.webkit.WebResourceResponse(mime, "UTF-8", stream)
+                                    else android.webkit.WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", emptyMap(), null)
+                                }
+
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
+                                    if (offlineBender && url.startsWith("$assetOrigin/")) {
+                                        val localPath = request?.url?.path.orEmpty()
+                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html")) return false
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
+                                        return true
+                                    }
                                     return if (url.startsWith(MOBILE_PORTAL_URL)) false else {
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                                         true
@@ -711,9 +730,13 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         }
                     }
                     DisposableEffect(webView) {
-                        CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
-                        CookieManager.getInstance().flush()
-                        webView.loadUrl(MOBILE_PORTAL_URL + path)
+                        if (offlineBender) {
+                            webView.loadUrl(assetOrigin + path)
+                        } else {
+                            CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
+                            CookieManager.getInstance().flush()
+                            webView.loadUrl(MOBILE_PORTAL_URL + path)
+                        }
                         onDispose { webView.stopLoading(); webView.destroy() }
                     }
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
