@@ -156,3 +156,11 @@ The full-path web worksheet calculates a resistance-only drop from each segment'
 ### Voltage-drop current basis and impedance
 
 Each web path segment can now use connected current, the applicable calculated demand, or 80% of an entered protective device rating for the general unknown-load case. The user selects which provision applies. Optional entered reactance and lagging power factor support an approximate impedance calculation. The worksheet still assumes a common voltage and circuit configuration. Exceptions and conductor data remain separate verification items. All 49 web JavaScript tests and the navigation validator passed.
+
+### Latest build evidence and outstanding verification
+
+GitHub builds on 8ff13f0 passed for [web](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123433), [Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123472), [iOS](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123459), and [Windows](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123507). All 12 local validators and 49 web tests passed on that implementation.
+
+CEC Appendix B guidance for Rule 10-616(4) confirms that the voltage-drop-upsized parallel case uses the ampacity of each set in Table 16 column 2. The worksheet now accepts one-set ampacity for equal sets, independently of the column 1 protective-device division. The final conductor selection and size cap still require review. [CEC Appendix B reference](https://philtech.ca/procedure/CEC%202024.pdf).
+
+Outstanding source checks include the eight tracked numeric datasets (Tables 1–4, 5A, 5C, 13 and 29, currently zero approved rows), Table 16 selections, Table 68 and other voltage-drop exceptions, exact D8–D11 arrangement and thermal conditions, and site-specific manufacturer and utility limits. Build checks do not establish native end-to-end calculator parity.

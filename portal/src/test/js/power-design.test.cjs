@@ -36,7 +36,7 @@ test('service capacity screens unmanaged, capped and separately verified exclude
 test('bonding basis divides the device rating but keeps individual conductor ampacity', () => {
   assert.deepEqual(bondingBasis('downstream', 600, 0, 3), {amps:200, usesAmpacity:false});
   assert.deepEqual(bondingBasis('upsized', 600, 255, 1), {amps:255, usesAmpacity:true});
-  assert.throws(() => bondingBasis('upsized', 600, 255, 3));
+  assert.deepEqual(bondingBasis('upsized', 600, 255, 3), {amps:255, usesAmpacity:true});
   assert.deepEqual(bondingBasis('service', 600, 255, 1), {amps:255, usesAmpacity:true});
   assert.throws(() => bondingBasis('jumper', 600, 0, 3));
 });

@@ -65,9 +65,6 @@
         || (groups > 1 && ['jumper', 'service'].includes(location))) {
       throw new Error('Select a valid bonding location and number of separate parallel groups.');
     }
-    if (location === 'upsized' && groups > 1) {
-      throw new Error('Verify the parallel voltage-drop upsizing case against Rule 10-616(4) and Appendix B.');
-    }
     const usesAmpacity = location === 'service' || location === 'upsized';
     const basis = usesAmpacity ? conductorAmpacity : ocpd;
     if (!positive(basis)) throw new Error('Enter the rating or ampacity for the selected sizing basis.');
@@ -193,7 +190,7 @@
 
   bind('bonding', (data, n) => {
     const result = bondingBasis(data.get('location'), n('ocpd'), n('ampacity'), n('groups'));
-    return `Table 16 lookup basis: ${Number(result.amps.toPrecision(8))} A (${result.usesAmpacity ? 'ampacity of largest ungrounded conductor' : 'protective device rating or setting'}).`;
+    return `Table 16 lookup basis: ${Number(result.amps.toPrecision(8))} A (${result.usesAmpacity ? 'Table 16 column 2 · applicable conductor or parallel-set ampacity' : 'Table 16 column 1 · protective device rating or setting basis'}).`;
   });
   bind('continuous', (data, n) => {
     const result = continuousLimit(n('device'), n('ampacity'), n('marking'), data.has('single'));

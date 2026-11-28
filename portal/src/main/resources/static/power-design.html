@@ -64,11 +64,11 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <form id="bonding">
 <label>Bonding location<select name="location"><option value="jumper">Field-installed system bonding jumper</option><option value="service">Service equipment bonding conductor</option><option value="downstream">Downstream bonding conductor</option><option value="upsized">Downstream with voltage-drop upsizing</option></select></label>
 <label>Overcurrent device rating or setting (A)<input name="ocpd" type="number" min="0" step="any"></label>
-<label>Largest individual ungrounded conductor ampacity (A)<input name="ampacity" type="number" min="0" step="any"></label>
+<label>Largest ungrounded conductor ampacity, or ampacity per parallel set for equal sets (A)<input name="ampacity" type="number" min="0" step="any"></label>
 <label>Separate parallel raceways or cable groups<input name="groups" type="number" min="1" value="1" required></label>
 <button>Find Table 16 lookup basis</button>
 </form><output id="bonding-out" aria-live="polite"></output>
-<p>Rule 10-616. Apply Table 16 in your copy of the code to the displayed basis. Check the conductor-size cap and any integral bonding means separately.</p>
+<p>Rule 10-616. Apply Table 16 in your copy of the code to the displayed basis. For voltage-drop-upsized parallel installations, enter the ampacity of one set. Use this worksheet for equal parallel sets. Check the conductor-size cap and any integral bonding means separately.</p>
 </section>
 <section id="continuous-load"><h2>Continuous Load Limit</h2>
 <form id="continuous">
