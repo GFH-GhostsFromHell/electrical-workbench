@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, segmentDrop, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -71,4 +71,16 @@ test('segment drop calculates one-way single-phase and balanced three-phase drop
   assert.equal(segmentDrop(240, 1, 30, 40, 1.25), 1.25);
   assert.ok(Math.abs(segmentDrop(240, 3, 30, 40, 1.25) - 1.25 * Math.sqrt(3) / 2) < 1e-12);
   assert.throws(() => segmentDrop(240, 2, 30, 40, 1.25));
+});
+
+test('voltage-drop basis applies the OCPD fallback only when selected', () => {
+  assert.equal(voltageDropCurrent(50, 'ocpd'), 40);
+  assert.equal(voltageDropCurrent(50, 'connected'), 50);
+  assert.equal(voltageDropCurrent(50, 'demand'), 50);
+  assert.throws(() => voltageDropCurrent(50, 'other'));
+});
+
+test('lagging voltage drop includes reactance and rejects invalid power factor', () => {
+  assert.ok(Math.abs(segmentDrop(240, 1, 30, 40, 1.25, 0.5, 0.8) - 1.3) < 1e-12);
+  assert.throws(() => segmentDrop(240, 1, 30, 40, 1.25, 0.5, 1.1));
 });

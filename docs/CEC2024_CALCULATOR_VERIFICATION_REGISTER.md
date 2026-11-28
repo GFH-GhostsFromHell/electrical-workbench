@@ -152,3 +152,7 @@ The [Windows build on 2794f9e](https://github.com/GFH-GhostsFromHell/electrical-
 ### Voltage-drop segment calculation
 
 The full-path web worksheet calculates a resistance-only drop from each segment's one-way length, supplied current and conductor resistance. The screen assumes a common system voltage and configuration along the path. Source-current selection, reactance, mixed voltage bases, and Rule 8-102 exceptions still require review. All 47 web JavaScript tests and the navigation validator passed.
+
+### Voltage-drop current basis and impedance
+
+Each web path segment can now use connected current, the applicable calculated demand, or 80% of an entered protective device rating for the general unknown-load case. The user selects which provision applies. Optional entered reactance and lagging power factor support an approximate impedance calculation. The worksheet still assumes a common voltage and circuit configuration. Exceptions and conductor data remain separate verification items. All 49 web JavaScript tests and the navigation validator passed.

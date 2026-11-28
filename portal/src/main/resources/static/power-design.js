@@ -18,12 +18,23 @@
     return {loadA, startKva, runningFits: runKw <= generatorKw && runKva <= generatorKva, atsFits: atsA >= Math.max(loadA, normalA)};
   }
 
-  function segmentDrop(voltage, phases, lengthM, amps, resistanceOhmsPerKm) {
+  function voltageDropCurrent(amps, basis) {
+    if (!positive(amps) || !['connected', 'demand', 'ocpd'].includes(basis)) {
+      throw new Error('Enter a positive current or OCPD rating and a valid basis.');
+    }
+    return basis === 'ocpd' ? amps * 0.8 : amps;
+  }
+
+  function segmentDrop(voltage, phases, lengthM, amps, resistanceOhmsPerKm, reactance = 0, powerFactor = 1) {
     if (![voltage, lengthM, amps, resistanceOhmsPerKm].every(positive) || ![1, 3].includes(phases)) {
       throw new Error('Enter positive voltage, length, current and conductor resistance.');
     }
+    if (!Number.isFinite(reactance) || reactance < 0 || !positive(powerFactor) || powerFactor > 1) {
+      throw new Error('Enter non-negative reactance and a power factor greater than zero and at most one.');
+    }
+    const impedanceTerm = resistanceOhmsPerKm * powerFactor + reactance * Math.sqrt(1 - powerFactor ** 2);
     const factor = phases === 1 ? 2 : Math.sqrt(3);
-    const percent = factor * lengthM / 1000 * amps * resistanceOhmsPerKm / voltage * 100;
+    const percent = factor * lengthM / 1000 * amps * impedanceTerm / voltage * 100;
     if (!Number.isFinite(percent)) throw new Error('Voltage drop is outside the supported range.');
     return percent;
   }
@@ -111,7 +122,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, segmentDrop, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
+    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
     return;
   }
 
@@ -152,11 +163,18 @@
   bind('voltage-path', (data) => {
     const rows = data.get('segments').trim().split(/\r?\n/);
     const segments = rows.map((row, index) => {
-      const values = row.split(',').map(part => part.trim() ? Number(part) : NaN);
-      if (values.length !== 3 || !values.every(positive)) {
-        throw new Error(`Segment ${index + 1}: enter length, current and resistance.`);
+      const parts = row.split(',').map(part => part.trim());
+      if (![3, 4, 6].includes(parts.length) || parts.some(part => !part)) {
+        throw new Error(`Segment ${index + 1}: enter 3, 4 or 6 fields with no blanks.`);
       }
-      return segmentDrop(Number(data.get('voltage')), Number(data.get('phases')), ...values);
+      const [length, current, resistance, basis = 'connected', reactance = '0', pf = '1'] = parts;
+      try {
+        return segmentDrop(Number(data.get('voltage')), Number(data.get('phases')),
+          Number(length), voltageDropCurrent(Number(current), basis.toLowerCase()), Number(resistance),
+          Number(reactance), Number(pf));
+      } catch (error) {
+        throw new Error(`Segment ${index + 1}: ${error.message}`);
+      }
     });
     const result = voltagePath(segments);
     const path = document.getElementById('drop-path');

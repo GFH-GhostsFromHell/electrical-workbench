@@ -42,10 +42,11 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <label>Common nominal voltage (V)<input name="voltage" type="number" min="0" step="any" value="240" required></label>
 <label>Circuit configuration<select name="phases"><option value="1">Single-phase two-wire</option><option value="3">Balanced three-phase</option></select></label>
 <label>Segments in supply-to-load order. Enter length (m), applicable current (A), and conductor resistance (Ω/km) on each line.
-<textarea name="segments" rows="4" placeholder="30, 40, 1.25" required></textarea></label>
+<textarea aria-describedby="drop-basis" name="segments" rows="4" placeholder="30, 40, 1.25" required></textarea></label>
 <button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output>
 <ol id="drop-path" aria-label="Service-to-load segment results"></ol>
-<p>General Rule 8-102 screen for one service-to-load path. Use one voltage base and the applicable current basis for each segment. This resistance-only estimate uses one-way lengths and omits reactance. Review exceptions separately.</p></section>
+<p id="drop-basis">Optional fourth field: connected, demand, or ocpd. Use demand only where the calculated-demand provision applies. Use ocpd for the general unknown-load method and enter the device rating. To include reactance and lagging power factor, append both as fields five and six (Ω/km and 0–1).</p>
+<p>General Rule 8-102 screen for one service-to-load path. Use one voltage base and one-way lengths. The impedance formula is an approximation for lagging loads. Review exceptions separately.</p></section>
 <section id="service"><h2>Ontario Existing Service Capacity &amp; Managed Loads</h2>
 <form id="service-capacity">
 <label>Existing demand (A)<input name="existing" type="number" min="0" step="any" required></label>
