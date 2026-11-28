@@ -77,7 +77,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
  function match(item,query){var words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return words.every(function(word){return (item.name+' '+item.description+' '+item.keywords).toLowerCase().includes(word);});}
  function rows(target,ids){
   target.replaceChildren();
-  ids.forEach(function(id){var item=tasks.find(function(x){return x.id===(canonicalAliases[id]||id);});if(!item)return;var li=el('li');li.append(link(item));target.append(li);});
+  ids.forEach(function(id){var item=tasks.find(function(x){return x.id===window.EWBCanonicalToolId(id);});if(!item)return;var li=el('li');li.append(link(item));target.append(li);});
   if(!target.children.length)target.append(el('li','muted','No tools yet.'));
  }
  function renderShortlists(){
@@ -159,7 +159,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
  var requestedTopic=initialParams.get('topic');
  if(!initialQuery&&requestedTopic){
   var requested=window.EWBCalculatorTopics&&window.EWBCalculatorTopics.find(function(t){return t.id===requestedTopic;});
-  if(requested){category='calculations';input.value=requested.name;}
+  if(requested){category='calculations';var target=tasks.find(function(t){return t.id===window.EWBCanonicalToolId('calc-'+requested.id);});input.value=target?target.name:requested.name;}
  }
  filters.forEach(function(btn){btn.setAttribute('aria-pressed',String(btn.dataset.category===category));});
  document.getElementById('showAllTools').addEventListener('click',function(){viewAll=!viewAll;render();});
