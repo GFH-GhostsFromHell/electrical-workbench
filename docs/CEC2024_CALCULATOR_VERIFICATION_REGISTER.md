@@ -53,3 +53,9 @@ The existing web JavaScript suite passed 26 tests covering navigation, burial de
 Reviewed CSA C22.1:24 printed page 93 (viewer page 100), Rule 8-202, and the published Ontario replacement for Subrule 3. The shared endpoint now calculates the identical-suite diversity subtotal separately from heating, cooling, EVSE and common loads. The web and Windows forms accept total Section 62 heating demand and total EVSE demand. The interlock option assumes the entire suite heating and cooling loads are noncoincident. Independent checks remain for mixed suites, automatic Section 62 and Ontario energy-management calculations, and the other occupancy paths.
 
 The Java boundary and component-load regressions passed in an isolated Java harness. The full Spring, JavaFX, Android and iOS builds remain pending. No release builds were started.
+
+## Circuit voltage drop and continuous loading
+
+Reviewed CSA C22.1:24 Rules 8-102 and 8-104, printed pages 90–91 (viewer pages 97–98). Rule 8-102 normally limits an individual feeder or branch to 3% and the full path to 5%. It specifies the current basis and exceptions, including the qualifying dwelling Table 68 and supervised industrial paths.
+
+The circuit-review engines on web, Windows, Android and iOS apply the same single-segment resistance formula to a user-entered current and target. Web tests confirm the exact 3% boundary, an over-limit run, balanced three-phase arithmetic and reverse maximum length. All 28 web JavaScript tests passed. The engines do not check the full path or determine the rule's applicable current basis and exceptions. Rule 8-104 also distinguishes device continuous-operation markings and installation conditions beyond the two worksheet multipliers. These circuit compliance paths and native execution remain unverified.
