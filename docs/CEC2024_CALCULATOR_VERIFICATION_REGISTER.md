@@ -87,3 +87,7 @@ Release scope for these proposals remains unverified. Use original drawings and 
 ### Overhead implementation checkpoint
 
 The web worksheet applies the three Ontario Rule 6-118 service-mast triggers and reports an indeterminate result when weather-loaded tension is missing and neither known trigger is exceeded. The separate distribution worksheet calculates geometry from measured coordinates and dimensions. Manufacturer or utility criteria, sag, crossing clearance, and pole/anchor loading remain open. A fixed isometric burial schematic shares cover, bedding, and excavation outputs with the existing section. Installation-specific cutaways, rotation, and underground figure and rule verification remain open. The web JavaScript suite passed 32 tests including the new rule-boundary and geometry cases. Native packaging and releases remain pending.
+
+### Termination torque and overhead plan
+
+Added a searchable Appendix D torque worksheet that converts user-entered manufacturer or verified D6/D7 values. Manufacturer instructions take precedence. The worksheet contains no hard-coded D6/D7 rows. Automated row lookup and redistribution permission remain open. Added an overhead plan view driven by the same pole coordinates as the span and deflection outputs. The web JavaScript suite passed 34 tests. Native builds and releases remain pending.

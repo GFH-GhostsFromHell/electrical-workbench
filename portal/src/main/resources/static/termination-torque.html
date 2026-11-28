@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termination Torque · Electrical Workbench</title>
+<link rel="stylesheet" href="/workbench-themes.css">
+<script defer src="/termination-torque.js"></script>
+<style>
+body{max-width:46rem;margin:2rem auto;padding:0 1rem;background:#101b29;color:#eef5fb;font:1rem/1.55 system-ui}
+a{color:#91d8ff}form{display:grid;gap:1rem;padding:1.25rem;border:1px solid #55718c;border-radius:.6rem}
+label{display:grid;gap:.25rem} input,select,button{font:inherit;padding:.4rem}output{display:block;margin-top:1rem;font-size:1.2rem}
+</style>
+</head>
+<body>
+<a href="/calculator-center.html">Find a tool</a>
+<h1>Termination Torque</h1>
+<p>Use the torque specified by the manufacturer for the exact equipment and connection. If instructions are absent, confirm the applicable entry in CEC 2024 Appendix D, Table D7 or D6, then enter that value below.</p>
+<form id="torque-form">
+<label>Source
+<select name="source">
+<option>Manufacturer instructions</option>
+<option>CEC 2024 Table D7</option>
+<option>CEC 2024 Table D6</option>
+</select>
+</label>
+<label>Specified torque<input name="torque" type="number" min="0" step="any" required></label>
+<label>Source unit
+<select name="unit"><option>N·m</option><option>lbf·in</option><option>lbf·ft</option></select>
+</label>
+<button>Convert torque</button>
+</form>
+<output id="torque-result" aria-live="polite"></output>
+<p>Use the original source value when the torque tool supports its unit. Converted values are rounded for display.</p>
+</body>
+</html>

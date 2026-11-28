@@ -39,6 +39,19 @@
     ]
   },
   {
+    "id": "termination-torque",
+    "name": "Termination Torque · Table D7 / D6",
+    "description": "Convert a manufacturer-specified or verified Appendix D torque between N·m, lbf·in and lbf·ft.",
+    "category": "installation",
+    "keywords": "torque tightening lug connector d7 d6 newton metre inch pounds foot pounds",
+    "path": "/termination-torque.html",
+    "steps": [
+      "Find the value for the exact connection.",
+      "Enter the torque and unit.",
+      "Read the converted value."
+    ]
+  },
+  {
     "id": "burial-depth",
     "name": "Underground Burial Depth · Low & High Voltage",
     "description": "CEC 2024 Table 53 cover for underground cables and conduits; plan trench bottom depth, high-voltage checks and utility requirements.",

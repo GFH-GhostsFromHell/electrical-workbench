@@ -6,6 +6,7 @@
 <title>Overhead Line Layout · Electrical Workbench</title>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
+#pole-plan[hidden]{display:none}
 body{margin:2rem auto;padding:0 1rem;max-width:850px;background:#101b29;color:#eef5fb;font:1rem system-ui}
 a{color:#91d8ff} section{margin:1.25rem 0;padding:1.25rem;border:1px solid #55718c;border-radius:.6rem}
 form{display:grid;gap:.75rem} label{display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
@@ -41,6 +42,10 @@ input{max-width:12rem;padding:.35rem} button{justify-self:start;padding:.5rem 1r
 <button>Calculate geometry</button>
 </form>
 <output id="layout-result" aria-live="polite"></output>
+<svg id="pole-plan" viewBox="0 0 480 210" width="100%" role="img" aria-label="Pole layout plan view" hidden>
+<polyline id="pole-route" fill="none" stroke="#91d8ff" stroke-width="3"/>
+<g fill="#eef5fb" font-size="15"><text id="pole-a">A</text><text id="pole-b">B</text><text id="pole-c">C</text></g>
+</svg>
 <p>Use approved utility criteria for conductor sag, crossings, pole loads, guy and anchor capacity, and clearance acceptance.</p>
 </section>
 </body>
