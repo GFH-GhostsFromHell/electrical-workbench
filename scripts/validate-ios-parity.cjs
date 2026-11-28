@@ -35,7 +35,7 @@ for (const q of bank) {
 }
 const rootUI = fs.readFileSync(path.join(ios, 'WorkbenchRoot.swift'), 'utf8');
 const navigation = fs.readFileSync(path.join(ios, 'WorkbenchTools.swift'), 'utf8');
-for (const screen of ['PullBoxSizingView','BenderCalibrationView','PracticeQuizView','FabricationView','TroubleshootingOfflineView']) {
+for (const screen of ['BenderCalibrationView','PracticeQuizView','FabricationView','TroubleshootingOfflineView']) {
   if (!rootUI.includes(screen) && !navigation.includes(screen)) {
     throw new Error('Missing native iOS screen link: ' + screen);
   }
@@ -43,6 +43,12 @@ for (const screen of ['PullBoxSizingView','BenderCalibrationView','PracticeQuizV
 if (!rootUI.includes('PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")') ||
     !fs.readFileSync(path.join(ios, 'PortalBrowser.swift'), 'utf8').includes('browser.loadFileURL(local')) {
   throw new Error('The main iOS bender must open the bundled calculator.');
+}
+const pullRoute='PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html")';
+if(!rootUI.includes(pullRoute)||!navigation.includes(pullRoute)||
+ !fs.readFileSync(path.join(ios,'PortalBrowser.swift'),'utf8').includes('"/pull-box-calcs.html"')||
+ !fs.readFileSync(path.join(ios,'..','project.yml'),'utf8').includes('static/pull-box-calcs.html')){
+ throw new Error('The iOS pull box must use the bundled shared worksheet.');
 }
 const requiredNative = [
   ['CloudAccountSession.swift', ['api/client/bootstrap', 'ELECTRICAL_CALCULATORS', 'CloudSignInView']],
