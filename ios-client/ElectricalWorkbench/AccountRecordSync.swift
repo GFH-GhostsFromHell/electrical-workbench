@@ -229,8 +229,8 @@ final class AccountRecordSync: ObservableObject {
             var normalized = entry.data
             normalized["_syncId"] = entry.id
             nextMirror[entry.id] = keepLocal
-                ? (mirror[entry.id] ?? Mirror(revision:entry.revision,
-                     digest:canonical(current ?? normalized),deleted:entry.deleted))
+                ? (mirror[entry.id] ?? Mirror(revision:0,
+                     digest:"",deleted:false))
                 : Mirror(revision:entry.revision,digest:canonical(normalized),deleted:entry.deleted)
         }
         let existingIDs = Set(fresh.map { $0.id })
@@ -296,6 +296,11 @@ final class AccountRecordSync: ObservableObject {
                 guard categoryForSafety(item["kind"] as? String ?? "") == bucket else { return nil }
             }
             var normalized = item
+            if key.contains(".workrecords."), let encoded=item["originalPayload"] as? String,
+               let bytes=Data(base64Encoded:encoded),
+               let original=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any] {
+                normalized=original
+            }
             normalized["_syncId"] = item["syncId"] as? String ?? item["_syncId"] as? String ?? item["id"] as? String
             return normalized
         }
@@ -337,7 +342,7 @@ final class AccountRecordSync: ObservableObject {
             existing.removeAll { $0["category"] as? String == bucket }
             for row in rows {
                 let syncId = row["_syncId"] as? String ?? UUID().uuidString
-                let record = [
+                var record = [
                     "id":id(syncId).uuidString,
                     "syncId":syncId,
                     "category":bucket,
@@ -347,6 +352,10 @@ final class AccountRecordSync: ObservableObject {
                     "amount":row["amount"] as? Double ?? row["hours"] as? Double ?? 0,
                     "created":dateValue(row["created"] ?? row["date"])
                 ] as [String:Any]
+                if JSONSerialization.isValidJSONObject(row),
+                   let original=try? JSONSerialization.data(withJSONObject:row,options:[.sortedKeys]) {
+                    record["originalPayload"]=original.base64EncodedString()
+                }
                 existing.append(record)
             }
         } else {

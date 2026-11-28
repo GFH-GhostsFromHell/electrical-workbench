@@ -9,6 +9,8 @@ struct FieldRecord: Codable, Identifiable {
     let amount: Double
     let created: Date
     var syncId: String? = nil
+    // Original structured record from another client; retained through Codable saves.
+    var originalPayload: Data? = nil
 }
 
 @MainActor
@@ -29,7 +31,7 @@ final class NativeFieldRecordStore: ObservableObject {
     func add(category: String, title: String, notes: String, amount: Double = 0) {
         records.insert(FieldRecord(id: UUID(), category: category, title: title, notes: notes,
                                    amount: amount, created: Date()), at: 0)
-        if records.count > 500 { records = Array(records.prefix(500)) }
+        // Do not prune synced records: removing them would create remote deletion tombstones.
         persist()
     }
     func remove(_ item: FieldRecord) {
@@ -80,7 +82,7 @@ struct NativeWorkspacesView: View {
             } header: {
                 Text("Projects, testing and study")
             } footer: {
-                Text("Records in these screens remain on this device and are grouped by the last verified portal username. Cloud projects use different storage and currently do not synchronize with these native logs.")
+                Text("Records in these screens remain on this device and are grouped by the last verified portal username. Structured records synchronize with your account when online; advanced project details can be reviewed in the cloud workspace.")
             }
 
             Section("Saved field notes and data") {
@@ -453,7 +455,7 @@ struct NativeProjectView: View {
                 } label: {
                     Label("Open advanced cloud project, quote and drawing tools", systemImage: "folder.badge.plus")
                 }
-                Text("Cloud Field Suite records are not automatically identical to these locally saved iOS records.")
+                Text("Account records synchronize when online. Open the full project workspace to view advanced project details.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)
             }
             .padding(14)

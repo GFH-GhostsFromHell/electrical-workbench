@@ -104,6 +104,7 @@ public final class DesktopAccountSync {
         ArrayNode writes = JSON.createArrayNode();
         ArrayNode backups = JSON.createArrayNode();
         Set<String> dirty = new HashSet<>();
+        Set<String> conflicting = new HashSet<>();
 
         for (Map.Entry<String,ObjectNode> item : localMap.entrySet()) {
             String id=item.getKey();ObjectNode data=item.getValue();
@@ -111,9 +112,12 @@ public final class DesktopAccountSync {
             ObjectNode found=server.get(id);
             boolean changed=base==null||!base.path("digest").asText("").equals(data.toString());
             if (!changed) continue;
+            if(found!=null&&base==null&&!data.equals(found.path("data"))){
+                backups.add(conflict(id,data,found,"First-sync difference"));conflicting.add(id);continue;
+            }
             if (found!=null&&base!=null&&base.path("revision").asLong()!=found.path("revision").asLong()) {
                 backups.add(conflict(id,data,found,"Concurrent modification"));
-                dirty.add(id);
+                conflicting.add(id);dirty.add(id);
                 continue;
             }
             if (found==null||base!=null) {
@@ -140,7 +144,10 @@ public final class DesktopAccountSync {
             for(int j=start;j<Math.min(start+200,writes.size());j++)page.add(writes.get(j));
             ObjectNode req=JSON.createObjectNode();req.set("records",page);
             JsonNode result=JSON.readTree(PORTAL.accountSyncBatch(bucket,active.user(),active.password(),req.toString()));
-            for(JsonNode conflict:result.path("conflicts"))backups.add(conflict.deepCopy());
+            for(JsonNode failure:result.path("conflicts")){
+                String id=failure.path("id").asText();conflicting.add(id);
+                backups.add(conflict(id,localMap.get(id),failure instanceof ObjectNode o?o:null,"Revision conflict"));
+            }
         }
         ArrayNode fresh=(ArrayNode)JSON.readTree(PORTAL.accountSyncList(bucket,active.user(),active.password()));
         ArrayNode merged=JSON.createArrayNode();
@@ -154,7 +161,7 @@ public final class DesktopAccountSync {
             ObjectNode previous=mirror.path(id) instanceof ObjectNode o ? o : null;
             boolean changedLocally=localData!=null&&previous!=null&&
                 !previous.path("digest").asText("").equals(localData.toString());
-            boolean keepLocal=changedLocally&&dirty.contains(id);
+            boolean keepLocal=localData!=null&&conflicting.contains(id);
             if (!record.path("deleted").asBoolean()) {
                 ObjectNode candidate;
                 if(keepLocal)candidate=localData.deepCopy();
@@ -163,13 +170,13 @@ public final class DesktopAccountSync {
                 normalize(bucket,candidate);
                 merged.add(candidate);
                 ObjectNode m=JSON.createObjectNode();
-                m.put("revision",keepLocal&&previous!=null?previous.path("revision").asLong():record.path("revision").asLong());
-                m.put("digest",candidate.toString());
+                m.put("revision",keepLocal?(previous==null?0:previous.path("revision").asLong()):record.path("revision").asLong());
+                m.put("digest",keepLocal?(previous==null?"":previous.path("digest").asText("")):candidate.toString());
                 m.put("deleted",false);
                 nextMeta.set(id,m);
             } else if(keepLocal) {
                 merged.add(localData.deepCopy());
-                if(previous!=null)nextMeta.set(id,previous.deepCopy());
+                if(previous!=null)nextMeta.set(id,previous.deepCopy());else nextMeta.set(id,JSON.createObjectNode().put("revision",0).put("digest","").put("deleted",false));
             } else {
                 ObjectNode m=JSON.createObjectNode();
                 m.put("revision",record.path("revision").asLong());

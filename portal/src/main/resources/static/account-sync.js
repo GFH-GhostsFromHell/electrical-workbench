@@ -86,15 +86,15 @@ async function syncArray(bucket,key,onApplied){
   const changedIds=new Set(push.map(x=>x.id));
   for(const row of local){
     const base=previous[row._syncId],server=fresh.find(x=>x.id===row._syncId);
-    if(!server){finalMap.set(row._syncId,row);continue}
+    if(!server||conflictIDs.has(row._syncId)){finalMap.set(row._syncId,row);continue}
     if(!server.deleted&&(!base||changedIds.has(row._syncId)||!base.data||hash(row)===base.data)){
-      finalMap.set(row._syncId,server.data||row)
+      finalMap.set(row._syncId,{...(server.data||row),_syncId:row._syncId})
     }else if(!server.deleted){
       // Keep local unsynchronized edits visible; they are in conflict backup too.
       finalMap.set(row._syncId,row)
     }
   }
-  for(const record of fresh){if(record.deleted)continue;if(!finalMap.has(record.id))finalMap.set(record.id,record.data)}
+  for(const record of fresh){if(record.deleted)continue;if(!finalMap.has(record.id))finalMap.set(record.id,{...record.data,_syncId:record.id})}
   // A new local save may happen while HTTP requests are in flight. Never replace
   // data that changed after this sync began; queue another sync instead.
   if(hash(parse(key))!==hash(original)){
@@ -104,9 +104,9 @@ async function syncArray(bucket,key,onApplied){
   }
   const next=Array.from(finalMap.values());
   const mirror={};for(const record of fresh){
-    mirror[record.id]=conflictIDs.has(record.id)&&previous[record.id]
-      ? previous[record.id]
-      :{revision:record.revision,deleted:record.deleted,data:hash(record.data)};
+    mirror[record.id]=conflictIDs.has(record.id)
+      ? (previous[record.id]||{revision:0,deleted:false,data:''})
+      :{revision:record.revision,deleted:record.deleted,data:hash({...record.data,_syncId:record.id})};
   }
   localStorage.setItem(bucketKey(bucket),JSON.stringify(mirror));
   const changed=hash(next)!==hash(original);

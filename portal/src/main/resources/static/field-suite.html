@@ -95,8 +95,8 @@ function num(id){var el=$(id);var v=el&&el.value!==''?Number(el.value):NaN;retur
 function positive(x){return Number.isFinite(x)&&x>0}
 function fmt(x,n){return Number.isFinite(x)?x.toFixed(n===undefined?2:n):'—'}
 function money(x){return Number.isFinite(x)?x.toLocaleString('en-CA',{style:'currency',currency:'CAD'}):'—'}
-function getProjects(){try{var a=JSON.parse(localStorage.getItem(STORAGE)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
-function putProjects(a){try{localStorage.setItem(STORAGE,JSON.stringify(a));setTimeout(function(){window.EWAccountSync&&EWAccountSync.run()},0);return true}catch(e){alert('Could not save locally; browser storage may be full or disabled. Export your records.');return false}}
+function getProjects(){try{var a=JSON.parse(localStorage.getItem(STORAGE)||'[]');return Array.isArray(a)?a.map(p=>({...p,id:p.id||p._syncId,name:p.name||p.title||p.project||'Imported project',records:Array.isArray(p.records)?p.records:[]})):[]}catch(e){return []}}
+function putProjects(a){try{const previous=JSON.parse(localStorage.getItem(STORAGE)||'[]');const raw=Array.isArray(previous)?previous:[];const saved=a.map(p=>{const old=raw.find(x=>(x.id||x._syncId)===p.id);if(!old)return p;const display={...old,id:old.id||old._syncId,name:old.name||old.title||old.project||'Imported project',records:Array.isArray(old.records)?old.records:[]};return JSON.stringify(display)===JSON.stringify(p)?old:p;});localStorage.setItem(STORAGE,JSON.stringify(saved));setTimeout(function(){window.EWAccountSync&&EWAccountSync.run()},0);return true}catch(e){alert('Could not save locally; browser storage may be full or disabled. Export your records.');return false}}
 function selected(){return $('projectChoice').value}
 function projectById(id){return getProjects().find(function(p){return p.id===id})}
 function updateProjectUI(){
@@ -295,14 +295,6 @@ updateProjectUI();show(location.hash.slice(1)||'home');window.addEventListener('
 if(window.EWAccountSync){
  EWAccountSync.onStatus(function(message){$('connection').textContent=message});
  EWAccountSync.register('projects',STORAGE,function(rows){
-   const safe=rows.map(function(p){
-     return Object.assign({},p,{
-       id:p.id||p._syncId,
-       name:p.name||p.title||p.project||'Imported project',
-       records:Array.isArray(p.records)?p.records:[]
-     });
-   });
-   localStorage.setItem(STORAGE,JSON.stringify(safe));
    updateProjectUI();
  });
 }

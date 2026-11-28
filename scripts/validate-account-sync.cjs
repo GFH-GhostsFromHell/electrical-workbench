@@ -76,6 +76,15 @@ async function run(){
   assert.equal(bucket('projects').get('p2').data.name,'Edit A',
     'stale local edit must not overwrite newer server revision');
   assert.equal(b.read().find(x=>x.id==='p2').name,'Edit B','local conflict retained');
+  // First-sync collision must keep both versions and never auto-promote a stale edit.
+  const c=client();c.write([{id:'p2',name:'Independent local project',records:[{title:'original'}]}]);c.boot();await delay();
+  assert.equal(c.read()[0].name,'Independent local project');
+  c.run();await delay();assert.equal(bucket('projects').get('p2').data.name,'Edit A');
+  assert.equal(c.read()[0].records[0].title,'original');
+  // Remote deletion versus offline edit must preserve the unsent local version.
+  a.write([]);a.run();await delay();assert.equal(bucket('projects').get('p2').deleted,true);
+  b.run();await delay();assert.equal(b.read()[0].name,'Edit B');
+  b.run();await delay();assert.equal(bucket('projects').get('p2').deleted,true);
   const backups=JSON.parse(b.entries.get('ewb.sync.conflicts.projects')||'[]');
   assert.ok(backups.some(x=>x.id==='p2'),'conflict backup retained');
   const sw=fs.readFileSync(path.join(root,'portal/src/main/resources/static/field-tools-sw.js'),'utf8');
