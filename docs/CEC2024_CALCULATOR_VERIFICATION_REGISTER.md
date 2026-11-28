@@ -59,3 +59,9 @@ The Java boundary and component-load regressions passed in an isolated Java harn
 Reviewed CSA C22.1:24 Rules 8-102 and 8-104, printed pages 90–91 (viewer pages 97–98). Rule 8-102 normally limits an individual feeder or branch to 3% and the full path to 5%. It specifies the current basis and exceptions, including the qualifying dwelling Table 68 and supervised industrial paths.
 
 The circuit-review engines on web, Windows, Android and iOS apply the same single-segment resistance formula to a user-entered current and target. Web tests confirm the exact 3% boundary, an over-limit run, balanced three-phase arithmetic and reverse maximum length. All 28 web JavaScript tests passed. The engines do not check the full path or determine the rule's applicable current basis and exceptions. Rule 8-104 also distinguishes device continuous-operation markings and installation conditions beyond the two worksheet multipliers. These circuit compliance paths and native execution remain unverified.
+
+## Conductor ampacity and terminations
+
+Reviewed CSA C22.1:24 printed pages 78–79 (viewer pages 85–86), covering Rule 4-004(12)–(25), Rule 4-006, and Rule 4-008(1)–(5). The generic conductor review uses a user-entered Tables 1–4 termination-column ampacity and applies the entered correction factors. Added web regressions for the combined correction, exact adjusted ampacity boundary, and incompatible insulation. The JavaScript suite passed 30 tests.
+
+The worksheet does not derive the Rule 4-006 defaults for unmarked equipment, evaluate the high-voltage manufacturer provision, or model the first 1.2 m and conductor-transition requirements. The audited generic path also does not select the applicable conditions for tray spacing, cable contact, mixed insulation, or the induced-current and entry conditions in Rule 4-008. The remaining Rule 4-004 clauses, Ontario differences, numerical table entries, standalone calculators and native execution remain open.

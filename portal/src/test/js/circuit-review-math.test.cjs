@@ -25,3 +25,16 @@ test('balanced three-phase uses line-to-line voltage and preserves arithmetic-on
   assert.ok(Math.abs(result.voltageDropPercent - 1.8 * Math.sqrt(3) / 208 * 100) < 1e-9);
   assert.equal(result.codeComplianceVerified, false);
 });
+
+test('ampacity applies both corrections to the entered termination-column value', () => {
+  const derated = {...input, terminalColumnAmpacityA: 50, ambientFactor: 0.8, groupingFactor: 0.75};
+  const atLimit = circuitReview({...derated, loadA: 24});
+  assert.equal(atLimit.adjustedAmpacityA, 30);
+  assert.equal(atLimit.conductorMarginA, 0);
+  assert.equal(atLimit.ampacityArithmeticFits, true);
+  assert.equal(circuitReview({...derated, loadA: 24.01}).ampacityArithmeticFits, false);
+});
+
+test('ampacity rejects an entered column hotter than the conductor insulation rating', () => {
+  assert.throws(() => circuitReview({...input, terminalC: 90, insulationC: 75}), /compatible insulation/);
+});
