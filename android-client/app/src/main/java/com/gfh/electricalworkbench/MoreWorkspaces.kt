@@ -35,7 +35,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import kotlin.math.sqrt
 
-enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER }
+enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION }
 
 @Composable
 fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB) {
@@ -43,7 +43,7 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
     if (area == MoreArea.HUB) {
         MWPage("More Tools", "Choose a task to open its tools and records.") {
             MWHubCard("🎓 Red Seal Study", "Daily 25 quiz, CEC navigator, formulas, control trainer and province/code profile") { area = MoreArea.LEARN }
-            MWHubCard("🛠 Jobsite Tools", "Troubleshooting, nameplates, commissioning, inspection, blueprint scaling, fault-current and grounding/bonding tools") { area = MoreArea.FIELD }
+            MWHubCard("Testing & Commissioning", "Nameplates, test results and inspection records") { area = MoreArea.FIELD }
             MWHubCard("📁 Saved Projects", "Project log, material takeoff, saved field records and cable planning") { area = MoreArea.PROJECTS }
             MWHubCard("📈 Trade Hours & Career", "Trade hours, credential wallet, wage calculator and official job resources") { area = MoreArea.CAREER }
             MWHubCard("⚡ Code News", "ESA/OESC bulletins and CEC/OESC notices") { onOpenWeb("/news.html") }
@@ -55,6 +55,9 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
                 when (area) {
                     MoreArea.LEARN -> LearnWorkspace(username)
                     MoreArea.FIELD -> FieldWorkspace(username)
+                    MoreArea.NAMEPLATE -> DirectFieldRecord(username, 0)
+                    MoreArea.COMMISSION -> DirectFieldRecord(username, 1)
+                    MoreArea.INSPECTION -> DirectFieldRecord(username, 2)
                     MoreArea.PROJECTS -> ProjectsWorkspace(username)
                     MoreArea.CAREER -> CareerWorkspace(username)
                     else -> Unit
@@ -262,21 +265,28 @@ private fun ProvinceProfile() {
 }
 
 @Composable
+private fun DirectFieldRecord(username: String, tab: Int) {
+    val context = LocalContext.current
+    val store = remember(username) { MobileWorkspaceStore(context, username) }
+    when(tab) {
+        0 -> NameplateTool(store)
+        1 -> CommissioningTool(store, username)
+        else -> InspectionTool(store)
+    }
+}
+
+@Composable
 private fun FieldWorkspace(username: String) {
     val context = LocalContext.current
     val store = remember(username) { MobileWorkspaceStore(context, username) }
     var tab by remember { mutableIntStateOf(0) }
-    val names = listOf("Troubleshoot", "Nameplate", "Commission", "Inspect", "Blueprint", "Fault", "Ground/Bond")
+    val names = listOf("Nameplate", "Commission", "Inspect")
     Column(Modifier.fillMaxSize()) {
         MWSectionPicker("Field", names, tab) { tab = it }
         when (tab) {
-            0 -> TroubleshootingTool()
-            1 -> NameplateTool(store)
-            2 -> CommissioningTool(store, username)
-            3 -> InspectionTool(store)
-            4 -> BlueprintTool()
-            5 -> FaultCurrentTool()
-            else -> GroundBondTool()
+            0 -> NameplateTool(store)
+            1 -> CommissioningTool(store, username)
+            else -> InspectionTool(store)
         }
     }
 }

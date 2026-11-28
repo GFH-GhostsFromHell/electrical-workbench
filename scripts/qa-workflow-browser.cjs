@@ -462,6 +462,12 @@ const server = http.createServer((req, res) => {
       if(width===1280)await take('conduit-bender-stable-desktop.png');
     }
     await page.setViewportSize({width:390,height:860});
+    await goto('/field-suite.html#bend');
+    await page.waitForURL('**/bend-calcs.html');
+    await goto('/field-suite.html#code');
+    await visible('#codeSearch');
+    assert.equal(await page.locator('#tabbar').isVisible(),false);
+    assert.ok(await page.locator('#codeResults a').count()>0);
     await goto('/field-suite.html#quote');
     await visible('#view-quote.view.active');
     await checkNoOverflow('Jobsite tools @390px');

@@ -3,7 +3,7 @@
  var prefix='ewb.toolPrefs.v1.';
  var known=new Set((g.EWBTaskCatalog||[]).map(function(x){return x.id;}));
  var username=null, records={favourites:[],recent:[]};
- function clean(value){return Array.isArray(value)?[...new Set(value.filter(function(id){return typeof id==='string'&&known.has(id);}))].slice(0,24):[];}
+ function clean(value){return Array.isArray(value)?[...new Set(value.filter(function(id){return typeof id==='string';}).map(function(id){return g.EWBCanonicalToolId?g.EWBCanonicalToolId(id):id;}).filter(function(id){return known.has(id);}))].slice(0,24):[];}
  function key(){return username?prefix+encodeURIComponent(username):null;}
  function load(){
   records={favourites:[],recent:[]};

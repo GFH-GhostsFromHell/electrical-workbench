@@ -275,11 +275,11 @@
   },
   {
     "id": "jobsite",
-    "name": "Jobsite Tools",
+    "name": "Projects & Saved Work (legacy shortcut)",
     "description": "Takeoffs, control diagrams, quotes, commissioning and nameplates.",
     "category": "projects",
     "keywords": "field drawings controls one line jobsite quote project",
-    "path": "/field-suite.html",
+    "path": "/field-suite.html#projects",
     "steps": [
       "Choose the task you need on site.",
       "Complete the worksheet or diagram.",
@@ -314,9 +314,9 @@
   },
   {
     "id": "commission",
-    "name": "Commissioning Records",
+    "name": "Testing & Commissioning",
     "description": "Record test measurements, sign-off and inspection details.",
-    "category": "projects",
+    "category": "testing",
     "keywords": "commission testing test report insulation resistance voltage",
     "path": "/field-suite.html#commission",
     "steps": [
@@ -352,11 +352,82 @@
     ]
   }
 ];
+ const direct=[
+  {
+    "id": "motor-control",
+    "name": "Motor Control Simulator",
+    "description": "Simulate starter logic, interlocks and timers.",
+    "category": "engineering",
+    "keywords": "motor ladder control simulator plc interlock",
+    "path": "/field-suite.html#controls",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "one-line",
+    "name": "One-line Drawing",
+    "description": "Draw a distribution-chain schematic.",
+    "category": "engineering",
+    "keywords": "sld single line diagram distribution",
+    "path": "/field-suite.html#sld",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "nameplates",
+    "name": "Equipment Nameplates",
+    "description": "Capture and verify equipment ratings and save records.",
+    "category": "testing",
+    "keywords": "motor transformer nameplate asset photo",
+    "path": "/field-suite.html#capture",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "code-reference",
+    "name": "Electrical Code Reference",
+    "description": "Search CEC/OESC rule starting points and open related calculators.",
+    "category": "reference",
+    "keywords": "cec oesc code rule section reference navigator",
+    "path": "/field-suite.html#code",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "projects",
+    "name": "Projects & Saved Work",
+    "description": "Create projects, continue local worksheets and review records.",
+    "category": "projects",
+    "keywords": "saved work project history record export",
+    "path": "/field-suite.html#projects",
+    "steps": [
+      "Choose the equipment or project.",
+      "Enter and verify the required information.",
+      "Review the result or save the record."
+    ]
+  }
+];
  const extra=(g.EWBCalculatorTopics||[]).map(t=>({
    id:'calc-'+t.id, name:t.name, description:t.description, category:'calculations',
    keywords:t.terms+' '+t.group+' calculator', path:t.primary.url,
    primaryLabel:t.primary.label, alternatives:t.alternatives,
    steps:['Enter the equipment and circuit data.','Confirm applicable CEC/OESC tables and manufacturer data.','Review and save the result.']
  }));
- g.EWBTaskCatalog=Object.freeze(base.concat(extra));
+ // Stable aliases preserve favourites and recent history without exposing duplicate cards.
+ g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-fire-pump','neutral':'calc-neutral','fire-alarm':'calc-fire-alarm','advanced-code':'cec-sections'});
+ const all=base.concat(direct,extra);
+ g.EWBTaskCatalog=Object.freeze(all);
+ g.EWBCanonicalToolId=function(id){const next=g.EWBToolAliases[id];return next&&all.some(t=>t.id===next)?next:id;};
 })(window);

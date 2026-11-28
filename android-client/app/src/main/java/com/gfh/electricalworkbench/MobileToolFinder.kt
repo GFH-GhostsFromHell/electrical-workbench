@@ -64,7 +64,13 @@ private val allTasks = listOf(
     MobileTask("relay", "Protection & Relay Calculators", "CT/PT ratios and relay pickup", "Power & Protection", "4 20ma", "native:relay", true),
     MobileTask("power", "Power System Analysis - Web", "Per-unit, short-circuit and sequence studies (connection required)", "Power & Protection", "fault impedance", "native:power"),
     MobileTask("fault", "Equipment Troubleshooting", "Fault isolation, diagnostic guides and work orders", "Troubleshooting", "vfd plc mine motor diagnostic procedures relay", "native:fault", true),
-    MobileTask("jobsite", "Jobsite Tools", "Nameplates, commissioning and inspections", "Projects & Learning", "field records", "native:field", true),
+    MobileTask("nameplates", "Equipment Nameplates", "Capture and verify equipment ratings", "Testing & Commissioning", "field records photo asset", "native:nameplate", true),
+    MobileTask("commission", "Testing & Commissioning", "Record test measurements and equipment sign-off", "Testing & Commissioning", "field test records", "native:commission", true),
+    MobileTask("inspection", "Inspection Records", "Record field inspection findings", "Testing & Commissioning", "field inspection", "native:inspection", true),
+    MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "/field-suite.html#blueprint"),
+    MobileTask("motor-control", "Motor Control Simulator", "Starter logic, timers and interlocks", "Power & Protection", "ladder control simulation", "/field-suite.html#controls"),
+    MobileTask("one-line", "One-line Drawing", "Distribution-chain schematic", "Power & Protection", "sld diagram", "/field-suite.html#sld"),
+    MobileTask("code-reference", "Electrical Code Reference", "Rule starting points and related calculators", "Code Reference", "cec oesc rule section", "/field-suite.html#code"),
     MobileTask("quote", "Build a Job Quote", "Materials, labour and taxes", "Projects & Learning", "estimate contractor", "/field-suite.html#quote"),
     MobileTask("local-projects", "Saved Projects", "Local projects and material takeoff", "Projects & Learning", "cable records", "native:projects", true),
     MobileTask("quiz", "Red Seal Daily Quiz", "309A practice questions", "Projects & Learning", "exam learning", "native:learn", true),
@@ -86,10 +92,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var menu by remember{mutableStateOf(false)}
     var showAll by remember{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { if(it=="fault-offline") "fault" else it }?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code"->"calculator-center";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { if(it=="fault-offline") "fault" else it }?.distinct()?:emptyList())
+        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code"->"calculator-center";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
@@ -102,6 +108,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             "native:power"->context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
             "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             "native:field"->onOpenMore(MoreArea.FIELD)
+            "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
+            "native:commission"->onOpenMore(MoreArea.COMMISSION)
+            "native:inspection"->onOpenMore(MoreArea.INSPECTION)
             "native:projects"->onOpenMore(MoreArea.PROJECTS)
             "native:learn"->onOpenMore(MoreArea.LEARN)
             "native:career"->onOpenMore(MoreArea.CAREER)
@@ -109,18 +118,18 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             else->onOpenWeb(task.destination)
         }
     }
-    val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Projects & Learning")
+    val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference")
     val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
         (group=="All"||group==task.group)&&
-        (task.id!="advanced-code"||task.id in favourites)&&
+        task.id!="advanced-code"&&
         (showAll||query.isNotBlank()||task.id !in alternateIds||task.id in favourites)&&
             query.trim().lowercase().split(Regex("\\s+")).all{word->
                 word.isBlank()||(task.title+" "+task.detail+" "+task.search).lowercase().contains(word)
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault","jobsite")
+    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault","commission")
     val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
@@ -179,7 +188,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
         }
         if(compact) OutlinedButton(onClick={showAll=true},modifier=Modifier.fillMaxWidth()){
-            Text("Show all tools, including specialist views")
+            Text("Show all tools")
         } else if(query.isBlank()&&group=="All")
             OutlinedButton(onClick={showAll=false},modifier=Modifier.fillMaxWidth()){
                 Text("Show common tasks only")

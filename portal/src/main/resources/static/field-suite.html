@@ -1,7 +1,14 @@
 <!doctype html>
 <html lang="en"><head>
 <script src="/workbench-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jobsite Tools · Electrical Workbench</title>
+<title>Electrical Workbench · Field worksheet</title>
+<script>
+(function(){
+ const legacy={home:'/start.html',trouble:'/troubleshooting-kb.html',bend:'/bend-calcs.html'};
+ const task=location.hash.slice(1)||'home';
+ if(legacy[task])location.replace(legacy[task]);
+})();
+</script>
 <style>
 :root{font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:#071827;color:#ecf6ff;color-scheme:dark;--card:#102a40;--line:#345873;--link:#7ee8f5}
 *{box-sizing:border-box}body{margin:0}header{padding:14px max(16px,calc((100vw - 1160px)/2));background:#102d43;border-bottom:1px solid #426078;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -30,10 +37,10 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 </style>
 <link rel="stylesheet" href="/readable-daylight.css?v=1"><link rel="stylesheet" href="/workbench-themes.css">
 </head><body>
-<header><b>ϟ Electrical Workbench · Jobsite Tools</b><nav><a href="/account-records.html">Saved Work</a> · <a href="/troubleshooting-kb.html">Equipment Troubleshooting</a> · <a href="/bend-calcs.html">Conduit Bend Marks</a> · <a href="/portal.html">Dashboard</a> · <a href="/start.html">Find a Tool</a></nav></header>
-<main class="wrap"><h1>Jobsite Tools</h1><p>Choose the jobsite task you need: troubleshoot, lay out conduit, take off materials, estimate, commission, or save records. Tools are advisory and require engineering, OEM and code verification before construction.</p>
-<div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><button id="largeMode">Jobsite mode: off</button><button id="contrast">High contrast</button><span id="connection" class="note"></span></div></div>
-<div class="tabs noprint" id="tabbar">
+<header><b>ϟ Electrical Workbench</b><nav><a href="/start.html">← All tools</a> · <a href="/field-suite.html#projects">Projects</a> · <a href="/portal.html">Home</a></nav></header>
+<main class="wrap"><h1 id="worksheetTitle">Field worksheet</h1><p id="worksheetIntro">Enter job details and verify the results before saving.</p>
+<div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><details class="noprint"><summary>Display options</summary><button id="largeMode">Large touch targets: off</button></details><span id="connection" class="note"></span></div></div>
+<div class="tabs noprint" id="tabbar" hidden style="display:none">
 <button data-view="home" class="active">Start here</button><button data-view="trouble">Diagnose equipment</button><button data-view="bend">Conduit 3D preview</button><button data-view="blueprint">Drawing takeoff</button><button data-view="controls">Motor control simulator</button><button data-view="sld">One-line drawing</button><button data-view="code">Find CEC rules</button><button data-view="quote">Build a quote</button><button data-view="projects">Saved projects</button><button data-view="commission">Test & commissioning</button><button data-view="capture">Equipment nameplates</button>
 </div>
 <section class="view active" id="view-home"><div class="card"><h2>What are you working on?</h2><p>Large field shortcuts, project-based records, offline-friendly worksheets and recently saved work. Enable Jobsite mode to increase touch targets.</p><div class="three">
@@ -79,7 +86,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <div class="grid threecol"><div class="field"><label for="sldType">Component</label><select id="sldType"><option>Utility / Source</option><option>Transformer</option><option>Switchgear</option><option>Breaker</option><option>Panelboard</option><option>Feeder</option><option>Motor</option><option>VFD</option><option>Generator</option><option>UPS</option><option>Load</option></select></div><div class="field"><label for="sldName">Equipment tag</label><input id="sldName" placeholder="e.g. TX-1"></div><div class="field"><label for="sldRating">Rating / voltage</label><input id="sldRating" placeholder="e.g. 75 kVA 600:208 V"></div></div>
 <div class="actions"><button class="primary" id="addSld">+ Add to diagram</button><button id="undoSld">Remove last</button><button id="exportSld">Export SVG</button><button id="saveSld">Save diagram to project</button></div>
 <div id="sldPreview"></div><div id="sldStatus" class="note"></div></div></section>
-<section class="view" id="view-code"><div class="card"><h2>CEC 2024 / Ontario code task navigator</h2><p>Plain-language topic prompts and rule/section starting points. These are <b>not reproduced CSA tables</b> and are not a legal code interpretation. Verify actual CEC 2024 text, Ontario amendments, ESA bulletins, equipment ratings and the AHJ before installation.</p><div class="field"><label for="codeSearch">Search task</label><input id="codeSearch" placeholder="e.g. motor, service, bonding, box fill"></div><div id="codeResults" class="three" style="margin-top:14px"></div><div class="actions"><a href="/calculators.html">Open CEC calculators</a><a href="/guided-calculators.html">Guided worked examples</a><a href="/news.html">Ontario code news</a></div></div></section>
+<section class="view" id="view-code"><div class="card"><h2>CEC 2024 / Ontario rule starting points</h2><p>Plain-language topic prompts and rule/section starting points. These are <b>not reproduced CSA tables</b> and are not a legal code interpretation. Verify actual CEC 2024 text, Ontario amendments, ESA bulletins, equipment ratings and the AHJ before installation.</p><div class="field"><label for="codeSearch">Search task</label><input id="codeSearch" placeholder="e.g. motor, service, bonding, box fill"></div><div id="codeResults" class="three" style="margin-top:14px"></div><div class="actions"><a href="/start.html?category=calculations">Find a calculation</a><a href="/news.html">Ontario code news</a></div></div></section>
 <section class="view" id="view-quote"><div class="card"><h2>Electrical quotation worksheet</h2><div class="grid"><div class="field"><label for="quoteCustomer">Customer / project title</label><input id="quoteCustomer" placeholder="Customer / job"></div><div class="field"><label for="quoteRate">Labour rate (CAD/hour)</label><input id="quoteRate" type="number" min="0" value="85"></div></div>
 <div class="grid threecol"><div class="field"><label for="quoteMarkup">Material markup (%)</label><input id="quoteMarkup" type="number" min="0" value="20"></div><div class="field"><label for="quoteTax">Applicable sales tax (%)</label><input id="quoteTax" type="number" min="0" value="13"></div><div class="field"><label for="quoteContingency">Contingency (%)</label><input id="quoteContingency" type="number" min="0" value="5"></div></div>
 <div class="scroll"><table><thead><tr><th>Material / service</th><th>Qty</th><th>Unit cost</th><th>Labour hours</th><th></th></tr></thead><tbody id="quoteRows"></tbody></table></div><div class="actions"><button class="primary" id="addQuoteRow">+ Add line item</button><button id="saveQuote">Save quote to project</button><button id="exportQuote">Export quote CSV</button><button id="printQuote">Print / save PDF</button></div><div class="result" id="quoteTotals"></div><p class="note">Default rate, markup and 13% tax are editable planning inputs, not quotes for a given supplier or tax advice. Verify permit, travel, equipment rental, insurance, terms and taxable treatment.</p></div></section>
@@ -90,7 +97,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <div class="grid"><div class="field"><label for="externalCalcTitle">Calculation title</label><input id="externalCalcTitle" placeholder="e.g. 600 V feeder voltage drop"></div><div class="field"><label for="externalCalcSource">Calculator / code reference</label><input id="externalCalcSource" placeholder="e.g. CEC 2024 Appendix D"></div></div>
 <label for="externalCalcResult">Calculation results, assumptions and verification notes</label><textarea id="externalCalcResult" placeholder="Paste measured data, assumed conductor temperature, calculation steps and final verified answer"></textarea>
 <div class="actions"><button class="primary" id="saveExternalCalc">Save calculation snapshot</button></div></div>
-<div id="projectList"></div><div id="historyList"></div></div></section>
+<div id="projectList"></div><div id="historyList"></div><p><a href="/account-records.html">View synchronized records, conflicts and exports</a></p></div></section>
 <section class="view" id="view-commission"><div class="card"><h2>Commissioning and inspection report</h2><p>Capture job details and test evidence. Not every test is appropriate for every installation; use OEM procedures, commissioning plans and required qualifications.</p>
 <div class="grid"><div class="field"><label for="commissionAsset">Equipment / circuit</label><input id="commissionAsset" placeholder="e.g. MCC-01 / 25 hp motor"></div><div class="field"><label for="commissionInspector">Technician</label><input id="commissionInspector" placeholder="Name / role"></div><div class="field"><label for="commissionDate">Test date</label><input id="commissionDate" type="date"></div><div class="field"><label for="commissionPermit">Permit / reference</label><input id="commissionPermit" placeholder="Work order / permit"></div></div>
 <div id="commissionChecks"></div><label for="commissionNotes">Readings, deficiencies and corrective action</label><textarea id="commissionNotes" placeholder="Meter identity, measured voltage/current/insulation where appropriate, as-left settings, deficiencies"></textarea>
@@ -146,7 +153,17 @@ function saveRecord(kind,title,summary,payload){
 }
 function download(text,filename,mime){var blob=new Blob([text],{type:mime||'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
 function csv(rows){return rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n')}
-function show(name){if(!$('view-'+name))return;activeView=name;document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+name)});document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.view===name)});try{history.replaceState(null,'','#'+name)}catch(e){}window.scrollTo(0,0)}
+function show(name){
+ const routes={home:'/start.html',trouble:'/troubleshooting-kb.html',bend:'/bend-calcs.html'};
+ if(routes[name]){location.replace(routes[name]);return}
+ if(!$('view-'+name)){location.replace('/start.html');return}
+ const titles={blueprint:'Drawing Takeoff',controls:'Motor Control Simulator',sld:'One-line Drawing',code:'Electrical Code Reference',quote:'Build a Job Quote',projects:'Projects & Saved Work',commission:'Testing & Commissioning',capture:'Equipment Nameplates'};
+ $('worksheetTitle').textContent=titles[name]||'Field worksheet';
+ document.title=$('worksheetTitle').textContent+' · Electrical Workbench';
+ document.querySelector('.topbar').hidden=name==='code';
+ document.querySelector('.topbar').style.display=name==='code'?'none':'';
+ $('worksheetIntro').hidden=name==='code';
+ activeView=name;document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+name)});document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.view===name)});try{history.replaceState(null,'','#'+name)}catch(e){}window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.view)}});
 document.querySelectorAll('[data-jump]').forEach(function(b){b.onclick=function(){show(b.dataset.jump)}});
 $('projectChoice').onchange=function(){chooseProject(this.value)};
@@ -163,10 +180,10 @@ $('deleteProject').onclick=function(){if(!selected())return;if(!confirm('Delete 
 $('exportProjects').onclick=function(){download(JSON.stringify(getProjects(),null,2),'electrical-workbench-projects.json','application/json')};
 $('importProjectsButton').onclick=function(){$('importProjectsFile').click()};
 $('importProjectsFile').onchange=function(ev){var f=ev.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var incoming=JSON.parse(rd.result);if(!Array.isArray(incoming)||incoming.some(function(v){return !v||!v.id||typeof v.name!=='string'||!Array.isArray(v.records)}))throw Error('Unexpected project format');if(!confirm('Replace local project library with imported file?'))return;putProjects(incoming);chooseProject('')}catch(e){alert('Import failed: '+e.message)}};rd.readAsText(f)};
-function applyMode(on){document.body.classList.toggle('bigcontrols',on);$('largeMode').textContent='Jobsite mode: '+(on?'ON':'off');try{localStorage.setItem(MODE,on?'1':'0')}catch(e){}}
+function applyMode(on){document.body.classList.toggle('bigcontrols',on);$('largeMode').textContent='Large touch targets: '+(on?'ON':'off');try{localStorage.setItem(MODE,on?'1':'0')}catch(e){}}
 $('largeMode').onclick=function(){applyMode(!document.body.classList.contains('bigcontrols'))};
 applyMode(localStorage.getItem(MODE)==='1');
-$('contrast').onclick=function(){document.body.classList.toggle('highcontrast')};
+
 function net(){var online=navigator.onLine;$('connection').textContent=online?'Connected · local worksheets':'Offline · local worksheets';}
 window.addEventListener('online',net);window.addEventListener('offline',net);net();
 
@@ -270,7 +287,8 @@ var rules=[
 ['Voltage drop / K factor','CEC Appendix D / Table D3','Use project conductor data and installation assumptions; distinguish calculated drop from prescriptive limits.'],
 ['Fire alarm and signalling','CEC and applicable fire alarm installation standards','Coordinate panel listings, supervision, cabling, notification and acceptance requirements.']
 ];
-function renderCode(){var q=$('codeSearch').value.trim().toLowerCase(),arr=rules.filter(function(r){return r.join(' ').toLowerCase().includes(q)});$('codeResults').innerHTML=arr.map(function(r){return '<div class="card" style="margin:0"><h3>'+esc(r[0])+'</h3><b>'+esc(r[1])+'</b><p>'+esc(r[2])+'</p></div>'}).join('')||'<p>No matching references. Try a shorter task keyword.</p>'}
+const codeDestinations=['/start.html?category=calculations','/circuit-sizing.html','/guided-calculators.html?tool=service','/guided-calculators.html?tool=service','/guided-calculators.html?tool=ground','/conduit-fill.html','/pull-box-calcs.html','/calculators.html?section=s14','/start.html?q=class','/start.html?q=hazardous','/calculators.html?section=s26','/calculators.html?section=s28','/start.html?q=emergency','/advanced-calculations.html?tool=hvac','/start.html?q=pool','/circuit-sizing.html','/guided-calculators.html?tool=firealarm'];
+function renderCode(){var q=$('codeSearch').value.trim().toLowerCase(),arr=rules.filter(function(r){return r.join(' ').toLowerCase().includes(q)});$('codeResults').innerHTML=arr.map(function(r){return '<div class="card" style="margin:0"><h3>'+esc(r[0])+'</h3><b>'+esc(r[1])+'</b><p>'+esc(r[2])+'</p><a href="'+codeDestinations[rules.indexOf(r)]+'">Find related tool</a></div>'}).join('')||'<p>No matching references. Try a shorter task keyword.</p>'}
 $('codeSearch').oninput=renderCode;renderCode();
 
 function newQuoteLine(desc,qty,unit,hours){quoteLines.push({desc:desc||'',qty:qty===undefined?1:qty,cost:unit===undefined?0:unit,hours:hours===undefined?0:hours});renderQuote()}
@@ -315,7 +333,7 @@ $('saveNameplate').onclick=function(){
  if(!data.tag){$('photoStatus').textContent='Enter an equipment asset/model identifier first.';return}
  if(saveRecord('Nameplate',data.tag,data.type+' · '+data.voltage+' · '+data.power,data))$('photoStatus').textContent='Verified text data saved; photo is not retained.';
 };
-updateProjectUI();show(location.hash.slice(1)||'home');
+updateProjectUI();show(location.hash.slice(1)||'home');window.addEventListener('hashchange',function(){show(location.hash.slice(1)||'home')});
 if(window.EWAccountSync){
  EWAccountSync.onStatus(function(message){$('connection').textContent=message});
  EWAccountSync.register('projects',STORAGE,function(rows){

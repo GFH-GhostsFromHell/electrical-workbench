@@ -605,7 +605,7 @@ private fun MobileHome(
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             OutlinedButton(onClick={onOpenMore(MoreArea.FIELD)},modifier=Modifier.weight(1f)){
-                Text("Jobsite records")
+                Text("Testing & commissioning")
             }
             OutlinedButton(onClick={onOpenMore(MoreArea.CAREER)},modifier=Modifier.weight(1f)){
                 Text("Trade & career")

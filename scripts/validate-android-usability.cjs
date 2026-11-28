@@ -64,7 +64,7 @@ assert.equal((finder.match(/MobileTask\("fault"/g)||[]).length,1,'One troublesho
 assert.ok(!finder.includes('MobileTask("fault-offline"'),'No duplicate troubleshooting entry');
 must(finder,'getSharedPreferences("ewb.tool.shortcuts.v1."','Account-scoped favourites');
 assert.ok(!finder.includes('.horizontalScroll('),'The tool finder must not require sideways scrolling');
-for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault','jobsite']){
+for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault','commission']){
   must(finder,'"'+task+'"','Common field task '+task);
 }
 for(const area of ['LEARN','FIELD','PROJECTS','CAREER'])must(finder,'MoreArea.'+area,'Direct section links');

@@ -278,7 +278,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
 
         VBox nav=new VBox(6);nav.setPadding(new Insets(18,12,18,12));nav.setPrefWidth(225);nav.setStyle("-fx-background-color:#07111f;");
         Label navTitle=new Label("WORKSPACE");navTitle.setStyle("-fx-text-fill:#67e8f9;-fx-font-size:10px;-fx-font-weight:bold;-fx-padding:0 8 7 8;");
-        Button home=navButton("⌂  Home"), calculators=navButton("🧮  Find a Calculator"), engineering=navButton("⚙  Power Systems"), learn=navButton("🎓  Learn"), field=navButton("🛠  Jobsite Tools"), safety=navButton("🦺  Safety"), projects=navButton("📁  Saved Projects"), career=navButton("📈  Trade Hours & Career"), business=navButton("🏢  Business Team"), news=navButton("⚡  Code News"), chatgpt=navButton("🤖  Ask ChatGPT"), profile=navButton("👤  Profile");
+        Button home=navButton("⌂  Home"), calculators=navButton("🧮  Find a Tool"), engineering=navButton("⚙  Power Systems"), learn=navButton("🎓  Learn"), field=navButton("✓  Testing & Records"), safety=navButton("🦺  Safety"), projects=navButton("📁  Saved Projects"), career=navButton("📈  Trade Hours & Career"), business=navButton("🏢  Business Team"), news=navButton("⚡  Code News"), chatgpt=navButton("🤖  Ask ChatGPT"), profile=navButton("👤  Profile");
         nav.getChildren().addAll(navTitle,home,calculators,engineering,learn,field,safety,projects,career);
         if(isEnterpriseOwner()) nav.getChildren().add(business);
         nav.getChildren().addAll(news,chatgpt,profile);
@@ -307,19 +307,23 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         }));
         TilePane tiles=new TilePane();tiles.setHgap(12);tiles.setVgap(12);tiles.setPrefColumns(2);
         tiles.getChildren().addAll(
-            tile("🧮 Find a Calculator","Search CEC worksheets by job: busbars, welders, transformers, motors, services, conductors and specialist formulas",()->openFieldPage("/start.html?category=calculations")),
+            tile("🧮 Find a Tool","Search CEC worksheets by job: busbars, welders, transformers, motors, services, conductors and specialist formulas",()->openFieldPage("/start.html?category=calculations")),
             tile("▣ Native Calculator Workspace","Use the original JavaFX calculation interface when you prefer the native workflow",()->setWorkspace(buildCalculators())),
             tile("⚙ Motor Starter & Drive Selector","Choose DOL, wye-delta, soft starter, VFD, capacitor-start or DC controls with nameplate and duty checks",()->openFieldPage("/motor-starter-selector.html")),
             tile("⚙ Power System Analysis","Per-unit, base values, transformer impedance, transmission lines, symmetrical components, sequence faults and short-circuit tools",()->setWorkspace(buildEngineering())),
             tile("🎓 Red Seal Study & Daily Quiz","Red Seal daily quiz, CEC navigator, formulas, control trainer and province profile",()->setWorkspace(buildPlatform("Learn"))),
-            tile("🛠 Jobsite Tools","Troubleshooting, nameplates, commissioning, inspection, blueprint scaling, fault current and grounding wizard",()->setWorkspace(buildPlatform("Field"))),
+            tile("✓ Testing & Equipment Records","Nameplates, commissioning and inspection records",()->setWorkspace(buildPlatform("Field"))),
              tile("▣ Pull Box Dimensions","Multi-row entries, worked dimensions and rotatable 3D",()->setWorkspace(new PullBoxSizingPane())),
              tile("◉ Conduit & Box Fill","Conduit sizing with 2D cross-section, rotatable 3D and mixed conductor areas",()->setWorkspace(new FillCalculatorPane())),
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
              tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),
              tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list (online)",()->openFieldPage("/strut-rack-builder.html")),
-             tile("🛠 Equipment Troubleshooting · Offline","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->setWorkspace(new TroubleshootingKnowledgePane())),
-             tile("📐 Jobsite Tools · Web","Blueprint takeoff, 3D conduit previews, quotes, controls, one-line diagrams, commissioning and project records",()->openFieldPage("/field-suite.html")),
+             tile("🛠 Equipment Troubleshooting","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->setWorkspace(new TroubleshootingKnowledgePane())),
+             tile("📐 Drawing Takeoff","Scale drawing runs and estimate materials",()->openFieldPage("/field-suite.html#blueprint")),
+             tile("Build a Job Quote","Materials, labour and tax",()->openFieldPage("/field-suite.html#quote")),
+             tile("Motor Control Simulator","Starter logic and interlocks",()->openFieldPage("/field-suite.html#controls")),
+             tile("One-line Drawing","Distribution-chain schematic",()->openFieldPage("/field-suite.html#sld")),
+             tile("Electrical Code Reference","CEC/OESC rule starting points and related tools",()->openFieldPage("/field-suite.html#code")),
              tile("📘 Equipment Troubleshooting · Online Guides","Open 23 detailed guided diagnostic procedures and saved troubleshooting cases",()->openFieldPage("/troubleshooting-kb.html")),
             tile("🦺 Electrical Safety","PPE rating checks, approach-distance planning, unsafe-condition photos, glove testing and safety-equipment maintenance",()->setWorkspace(buildSafety())),
             tile("📁 Saved Projects","Projects, equipment records, material takeoffs, saved field records and cable planning",()->setWorkspace(buildPlatform("Projects"))),
@@ -329,7 +333,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         );
         if(isEnterpriseOwner()) tiles.getChildren().add(tile("🏢 Business / Enterprise","Manage electricians, apprentices, field roles and Tier 1–3 business seats",()->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword))));
         VBox info=new VBox(8);info.setPadding(new Insets(18));info.setStyle(CARD);Label infoTitle=new Label("Native desktop architecture");infoTitle.setStyle("-fx-font-size:18px;-fx-font-weight:bold;-fx-text-fill:#0f172a;");Label infoText=new Label("The UI remains JavaFX. Calculations can use cloud APIs, while quiz history, projects, field sheets, apprenticeship hours and credentials are stored locally for offline use. Engineering Power is embedded inside the desktop app and uses the same account tier permissions as the cloud portal.");infoText.setWrapText(true);infoText.setStyle("-fx-text-fill:#475569;-fx-line-spacing:3px;");info.getChildren().addAll(infoTitle,infoText);
-        ToggleButton showSpecialist=new ToggleButton("Specialist & web tools");
+        ToggleButton showSpecialist=new ToggleButton("All tools");
         showSpecialist.setStyle("-fx-padding:11 12;-fx-background-radius:9;");
         TextField findTool=new TextField();
         findTool.setPromptText("Search by job: conduit, motor, fuse, voltage drop, relay, quote…");
@@ -349,9 +353,9 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         finder.setStyle("-fx-padding:8 0;");
         final List<Node> originalTiles=new ArrayList<>(tiles.getChildren());
         final Set<String> commonJobs=Set.of(
-            "🧮 Find a Calculator","⚙ Power System Analysis",
-            "🎓 Red Seal Study & Daily Quiz","🛠 Jobsite Tools",
-            "↪ Conduit Bend Marks & Calibration","🛠 Equipment Troubleshooting · Offline",
+            "🧮 Find a Tool","⚙ Power System Analysis",
+            "🎓 Red Seal Study & Daily Quiz","✓ Testing & Equipment Records",
+            "↪ Conduit Bend Marks & Calibration","🛠 Equipment Troubleshooting",
             "🦺 Electrical Safety","📁 Saved Projects");
         Runnable filterTiles=()->{
             String search=findTool.getText().trim().toLowerCase(Locale.ROOT);
@@ -383,7 +387,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         Label taskSteps=new Label("1  Find a task     2  Enter values     3  Verify result     4  Save / export");
         taskSteps.setWrapText(true);
         taskSteps.setStyle("-fx-font-size:13px;-fx-text-fill:#075985;-fx-font-weight:bold;");
-        Label toolNote=new Label("Common jobs are shown first. Search or choose Specialist & web tools to see alternatives. Your favourites and recent tasks stay on this Windows device.");
+        Label toolNote=new Label("Common jobs are shown first. Search or choose All tools to see more tasks. Your favourites and recent tasks stay on this Windows device.");
         toolNote.setStyle("-fx-font-size:12px;-fx-text-fill:#64748b;");toolNote.setWrapText(true);
         page.getChildren().addAll(head,note,managedNotice,taskSteps,finder,tiles,toolNote,new TitledPane("About local and cloud records",info));ScrollPane scroll=new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");return scroll;
     }
@@ -480,7 +484,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
     private List<String> loadToolShortcuts(String type){
         try{
             String raw=toolPrefs.get(toolPreferenceKey(type),"");
-            return new ArrayList<>(Arrays.stream(raw.split("\\n")).filter(v->!v.isBlank()).distinct().toList());
+            return new ArrayList<>(Arrays.stream(raw.split("\\n")).filter(v->!v.isBlank()).map(v->switch(v){case "🛠 Jobsite Tools","📐 Jobsite Tools · Web"->"✓ Testing & Equipment Records";case "🧮 Find a Calculator"->"🧮 Find a Tool";case "🛠 Equipment Troubleshooting · Offline"->"🛠 Equipment Troubleshooting";default->v;}).distinct().toList());
         }catch(Exception ex){return new ArrayList<>();}
     }
     private void storeToolShortcuts(String type,List<String> values){

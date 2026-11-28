@@ -65,7 +65,7 @@ struct NativeWorkspacesView: View {
                 NavigationLink {
                     NativeFieldToolsView(store: store)
                 } label: {
-                    Label("Field · nameplates, commissioning, inspection", systemImage: "wrench.and.screwdriver")
+                    Label("Testing & commissioning · equipment records", systemImage: "wrench.and.screwdriver")
                 }
                 NavigationLink {
                     NativeProjectView(store: store)
@@ -78,7 +78,7 @@ struct NativeWorkspacesView: View {
                     Label("Career · trade hours, credentials and wages", systemImage: "briefcase")
                 }
             } header: {
-                Text("Native offline workspaces")
+                Text("Projects, testing and study")
             } footer: {
                 Text("Records in these screens remain on this device and are grouped by the last verified portal username. Cloud projects use different storage and currently do not synchronize with these native logs.")
             }

@@ -46,8 +46,8 @@
     <nav class="nav" aria-label="Main navigation">
       <button class="active" data-view="dashboard" onclick="showView('dashboard',this)"><span class="icon">⌂</span><span class="label">Home</span></button>
       <a href="/start.html"><span class="icon">⌕</span><span class="label">Find a Tool</span></a>
-      <a href="/field-suite.html"><span class="icon">🛠</span><span class="label">Jobsite Tools</span></a>
-      <a href="/account-records.html"><span class="icon">▣</span><span class="label">Saved Work</span></a>
+      <a href="/start.html?category=testing"><span class="icon">✓</span><span class="label">Testing &amp; Commissioning</span></a>
+      <a href="/field-suite.html#projects"><span class="icon">▣</span><span class="label">Projects &amp; Saved Work</span></a>
       <a href="/troubleshooting-kb.html"><span class="icon">☑</span><span class="label">Equipment Troubleshooting</span></a>
       <a href="/news.html"><span class="icon">⚡</span><span class="label">Code Updates</span></a>
       <button data-view="profile" onclick="showView('profile',this)"><span class="icon">◉</span><span class="label">Profile & Settings</span></button>
@@ -71,7 +71,7 @@
         </div>
         <section class="tool-finder" aria-label="Search by task">
           <h2>What are you working on?</h2>
-          <p class="muted">Search once to find the right tool. Specialist and alternate versions are kept in the full tool catalog instead of duplicated here.</p>
+          <p class="muted">Search once by task. Each tool opens directly; related calculation methods remain grouped together.</p>
           <form id="dashboardTaskSearch" action="/start.html" method="get" role="search">
             <label for="toolFinderSearch">Search by job or calculation</label>
             <div class="workbench-search-row">
@@ -87,7 +87,10 @@
           <a class="workflow-link" href="/burial-depth.html"><strong>↧ Plan underground burial</strong><span>Low / high voltage → cover → trench dimensions</span></a>
           <a class="workflow-link" href="/start.html?category=calculations"><strong>∑ CEC calculators</strong><span>Search the job → choose a worksheet → calculate</span></a>
           <a class="workflow-link" href="/troubleshooting-kb.html"><strong>🛠 Diagnose equipment</strong><span>Symptoms → safe checks → findings</span></a>
-          <a class="workflow-link" href="/account-records.html"><strong>▣ Open saved work</strong><span>Review → continue → export</span></a>
+          <a class="workflow-link" href="/field-suite.html#projects"><strong>▣ Projects &amp; estimating</strong><span>Review → continue → export</span></a>
+          <a class="workflow-link" href="/start.html?category=engineering"><strong>⚙ Engineering &amp; controls</strong><span>One-lines, simulators and power systems</span></a>
+          <a class="workflow-link" href="/start.html?category=testing"><strong>✓ Testing &amp; commissioning</strong><span>Tests, nameplates and records</span></a>
+          <a class="workflow-link" href="/field-suite.html#code"><strong>§ Code reference</strong><span>Rule starting points and related tools</span></a>
         </div>
         <p class="muted workflow-steps">1. Choose task <span>→</span> 2. Enter values <span>→</span> 3. Verify result <span>→</span> 4. Save or export</p>
         <details class="card workbench-shortcuts" aria-label="Your personal shortcuts">

@@ -22,7 +22,7 @@ includes(dashboard, 'action="/start.html"', 'Dashboard search delegates to canon
 includes(dashboard, 'class="card workbench-shortcuts"', 'Personal shortcuts are collapsible');
 for (const link of [
   '/bend-calcs.html', '/start.html?category=calculations',
-  '/troubleshooting-kb.html', '/account-records.html'
+  '/troubleshooting-kb.html', '/field-suite.html#projects'
 ]) includes(dashboard, 'class="workflow-link" href="' + link + '"', 'Quick task route');
 includes(dashboard, '.nav .label{display:inline!important', 'Mobile navigation must keep labels');
 includes(dashboard, 'id="dashboardTaskSearch"', 'Task search delegated to one finder');
@@ -31,8 +31,10 @@ includes(calc, 'id="sectionFinder"', 'Section-based calculator search');
 includes(guided, '<h1>Guided Electrical Worksheets</h1>', 'Guided worksheet title');
 includes(guided, 'id="findCalculator"', 'Guided task search');
 includes(guided, 'function filterCalculators()', 'Guided filters wired');
-includes(field, '<h1>Jobsite Tools</h1>', 'Field tools title');
-for (const title of ['Find a Tool','Jobsite Tools','Equipment Troubleshooting']) {
+includes(field, 'id="worksheetTitle"', 'Direct task title');
+for(const token of ["home:'/start.html'","trouble:'/troubleshooting-kb.html'","bend:'/bend-calcs.html'","window.addEventListener('hashchange'"]) includes(field,token,'Retired Jobsite routes');
+assert.ok(!dashboard.includes('<span class="label">Jobsite Tools</span>'),'No secondary dashboard');
+for (const title of ['Find a Tool','Testing &amp; Commissioning','Equipment Troubleshooting']) {
   includes(dashboard, '<span class="label">' + title + '</span>', 'Portal navigation');
 }
 includes(android, 'initialMoreArea = area', 'Android direct home links');
@@ -41,7 +43,7 @@ for (const area of ['LEARN','FIELD','PROJECTS','CAREER']) {
   includes(android, 'onOpenMore(MoreArea.' + area + ')', 'Android section deep link');
 }
 includes(ios, 'name: "Guided CEC Worksheets"', 'iOS guided worksheet naming');
-includes(desktop, 'navButton("🧮  Find a Calculator")', 'Desktop calculator finder naming');
+includes(desktop, 'navButton("🧮  Find a Tool")', 'Desktop calculator finder naming');
 const mobileCatalog = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileToolFinder.kt');
 includes(mobileCatalog, 'Search tools by job or calculation', 'Native Android task search');
 includes(mobileCatalog, 'getSharedPreferences("ewb.tool.shortcuts.v1."', 'Account-scoped Android favourites');
@@ -60,6 +62,9 @@ for (const file of ['tool-catalog.js','tool-state.js','dashboard-tools.js','work
 const catalogContext = {window:{}};
 vm.runInNewContext(read(root+'tool-catalog.js'),catalogContext);
 const tasks = catalogContext.window.EWBTaskCatalog;
+for(const id of ['takeoff','quote','commission','motor-control','one-line','nameplates','code-reference','projects'])assert.ok(tasks.some(t=>t.id===id),'Direct workflow '+id);
+assert.equal(catalogContext.window.EWBCanonicalToolId('jobsite'),'projects');
+assert.ok(!desktop.includes('tile("📐 Jobsite Tools · Web"'),'No secondary Windows jobsite dashboard');
 assert.ok(Array.isArray(tasks) && tasks.length>=20, 'Universal catalog has 20+ named tasks');
 assert.equal(new Set(tasks.map(t=>t.id)).size,tasks.length,'Tool IDs must be unique');
 const knownWebRoutes = ['engineering-power.html'];
@@ -114,7 +119,7 @@ for(const text of ['Save input draft','Restore inputs','Export selected JSON','C
 // Shared task IDs must remain aligned, even if the native destination is offline.
 assert.ok(tasks.some(task=>task.id==='bend-guide'),'Web catalog missing bend-guide');
 const sharedTaskIds=['conduit-marks','bender-calibrate','pull-box','conductor-drop','service-demand','motor-drive-select',
-  'transformer','motor','advanced-code','relay','power','fault','jobsite','saved','code-updates'];
+  'transformer','motor','advanced-code','relay','power','fault','saved','code-updates'];
 for(const id of sharedTaskIds){
   assert.ok(tasks.some(task=>task.id===id),'Web catalog missing '+id);
   assert.ok(mobileCatalog.includes('MobileTask("'+id+'"'),'Android tool ID missing '+id);
