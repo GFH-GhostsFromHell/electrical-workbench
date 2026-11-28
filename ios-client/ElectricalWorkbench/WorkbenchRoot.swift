@@ -26,7 +26,7 @@ struct WorkbenchRoot: View {
             }
 
             NavigationStack {
-                PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
+                QuickBenderView()
             }
             .tabItem {
                 Label("Bender", systemImage: "ruler")
@@ -68,19 +68,23 @@ struct WorkbenchRoot: View {
         }
         .task {
             while !Task.isCancelled {
-                await updates.checkIfDue()
                 await account.refresh()
                 await AccountRecordSync.shared.syncIfDue(account: account)
-                try? await Task.sleep(nanoseconds: 1_800_000_000_000)
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
             }
         }
         .onChange(of: scenePhase) { _, next in
             if next == .active {
                 Task {
-                    await updates.checkIfDue()
-                    await account.refresh()
+                    await account.refresh(force: true)
                     await AccountRecordSync.shared.syncIfDue(account: account)
                 }
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                await updates.checkIfDue()
+                try? await Task.sleep(nanoseconds: 1_800_000_000_000)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .ewbLocalRecordChanged)) { _ in
@@ -125,7 +129,7 @@ struct WorkbenchHome: View {
                     .foregroundStyle(WorkbenchStyle.muted)
 
                 NavigationLink {
-                    PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
+                    QuickBenderView()
                 } label: {
                     HomeDestination(icon: "ruler", title: "Bend conduit", detail: "Tape marks, a rotatable 3D preview and full bending instructions")
                 }

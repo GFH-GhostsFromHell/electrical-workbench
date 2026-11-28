@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import WebKit
+import Security
 
 /// Server-verified entitlement map; never infer feature access from the subscription label.
 struct CloudIdentity: Codable {
@@ -13,6 +14,46 @@ struct CloudIdentity: Codable {
     let verifiedAt: Date
 
     var featureCount: Int { features.values.filter { $0 }.count }
+}
+
+private struct RememberedIOSSession: Codable {
+    let identity: CloudIdentity
+    let password: String
+}
+
+private enum IOSSessionVault {
+    private static let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.electricalworkbench.remembered-session.v1",
+        kSecAttrAccount as String: "active-account",
+        kSecAttrSynchronizable as String: false
+    ]
+
+    static func load() -> RememberedIOSSession? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let saved = try? JSONDecoder().decode(RememberedIOSSession.self, from: data),
+              !saved.identity.username.isEmpty, !saved.password.isEmpty else { return nil }
+        return saved
+    }
+
+    static func save(_ saved: RememberedIOSSession) -> Bool {
+        guard let data = try? JSONEncoder().encode(saved) else { return false }
+        let attributes: [String: Any] = [kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if status == errSecSuccess { return true }
+        guard status == errSecItemNotFound else { return false }
+        var insert = query
+        for (key, value) in attributes { insert[key] = value }
+        return SecItemAdd(insert as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func clear() { SecItemDelete(query as CFDictionary) }
 }
 
 enum CloudError: LocalizedError {
@@ -86,19 +127,30 @@ final class CloudAccountSession: ObservableObject {
 
     private var password: String?
     private let cacheKey = "ewb.ios.verifiedIdentity.v1"
+    private var generation = UUID()
+    private var refreshing = false
+    private var lastRefresh = Date.distantPast
+    @Published private(set) var remembered = false
 
     var signedIn: Bool { identity != nil }
     var username: String { identity?.username ?? "Local user" }
 
     init() {
-        // Deliberately don't restore cloud access silently. Only offer cached
-        // short-lived permissions when the user explicitly selects offline mode.
+        // Only a previously server-verified, device-local Keychain session can restore access.
+        if let saved = IOSSessionVault.load() {
+            identity = saved.identity
+            password = saved.password
+            isOffline = true
+            remembered = true
+            webSessionWarning = "Local tools ready. Cloud access will resume after verification."
+        }
+        UserDefaults.standard.removeObject(forKey: cacheKey)
     }
 
     func feature(_ name: String) -> Bool {
         guard let identity else { return false }
         if isOffline {
-            // Permit recently verified basic/offline tools; premium features fail closed.
+            // Permit previously verified basic local tools; premium cloud features fail closed.
             let basic: Set<String> = ["ELECTRICAL_CALCULATORS", "RESIDENTIAL_REFERENCE", "DASHBOARD", "REPORTS"]
             return basic.contains(name) && identity.features[name] == true
         }
@@ -115,6 +167,7 @@ final class CloudAccountSession: ObservableObject {
             error = "Enter your Electrical Workbench username and password."
             return
         }
+        guard !busy else { return }
         busy = true
         error = ""
         defer { busy = false }
@@ -123,8 +176,10 @@ final class CloudAccountSession: ObservableObject {
             self.identity = identity
             self.password = password
             isOffline = false
-            saveVerified(identity)
-            webSessionWarning = ""
+            generation = UUID()
+            lastRefresh = .now
+            remembered = IOSSessionVault.save(RememberedIOSSession(identity: identity, password: password))
+            webSessionWarning = remembered ? "" : "Secure sign-in storage unavailable. You may need to sign in again after closing the app."
             do {
                 try await establishWebSession(username: user, password: password)
             } catch {
@@ -156,51 +211,49 @@ final class CloudAccountSession: ObservableObject {
         )
     }
 
-    func refresh() async {
-        guard let name = identity?.username, let password, !isOffline, !busy else { return }
+    func refresh(force: Bool = false) async {
+        guard let name = identity?.username, let password, !busy, !refreshing else { return }
+        let interval: TimeInterval = isOffline ? 15 : 60
+        guard force || Date().timeIntervalSince(lastRefresh) >= interval else { return }
+        let token = generation
+        refreshing = true
+        lastRefresh = .now
+        defer { refreshing = false }
         do {
             let verified = try await verify(name, password: password)
+            guard generation == token, identity?.username == name else { return }
+            guard verified.username == name else { throw CloudError.unexpectedResponse }
+            let reconnecting = isOffline
             identity = verified
-            saveVerified(verified)
+            isOffline = false
+            remembered = IOSSessionVault.save(RememberedIOSSession(identity: verified, password: password))
+            webSessionWarning = remembered ? "" : "Secure sign-in storage unavailable."
+            if reconnecting {
+                do {
+                    try await establishWebSession(username: name, password: password)
+                } catch {
+                    if generation == token { webSessionWarning = "Native account verified; web tools may require sign-in." }
+                }
+            }
         } catch CloudError.invalidCredentials {
+            guard generation == token else { return }
             await signOut()
-            error = "Your session is no longer authorized. Please sign in."
+            error = "Your session is no longer authorized. Please sign in. Local records are retained."
         } catch CloudError.disabled {
+            guard generation == token else { return }
             await signOut()
             error = "Your account is no longer enabled."
         } catch {
-            // Do not silently grant premium feature access from a failed refresh.
-            if var cached = identity?.features {
-                for key in cached.keys where key != "ELECTRICAL_CALCULATORS" && key != "RESIDENTIAL_REFERENCE" {
-                    cached[key] = false
-                }
-                if let previous = identity {
-                    identity = CloudIdentity(username: previous.username,
-                        displayName: previous.displayName, email: previous.email,
-                        tier: previous.tier, provider: previous.provider,
-                        features: cached, verifiedAt: previous.verifiedAt)
-                }
-            }
-            webSessionWarning = "Offline or cloud temporarily unavailable. Premium features require a successful account refresh."
+            guard generation == token, !Task.isCancelled else { return }
+            isOffline = true
+            webSessionWarning = "Offline or cloud unavailable. Local tools remain ready; cloud features require verification."
         }
-    }
-
-    func useOfflineCache() {
-        guard let data = UserDefaults.standard.data(forKey: cacheKey),
-              let cached = try? JSONDecoder().decode(CloudIdentity.self, from: data),
-              Date().timeIntervalSince(cached.verifiedAt) < 24 * 3600,
-              cached.features["ELECTRICAL_CALCULATORS"] == true else {
-            error = "Offline access requires a previously verified account used within 24 hours. Sign in while connected first."
-            return
-        }
-        identity = cached
-        isOffline = true
-        password = nil
-        error = ""
-        webSessionWarning = "Offline mode · premium cloud functions and server entitlement checks are unavailable."
     }
 
     func signOut() async {
+        generation = UUID()
+        IOSSessionVault.clear()
+        remembered = false
         identity = nil
         password = nil
         isOffline = false
@@ -225,12 +278,6 @@ final class CloudAccountSession: ObservableObject {
         }
         return try await PortalAPI.request(path: path, username: identity.username,
                                            password: password, method: method, json: json)
-    }
-
-    private func saveVerified(_ identity: CloudIdentity) {
-        if let data = try? JSONEncoder().encode(identity) {
-            UserDefaults.standard.set(data, forKey: cacheKey)
-        }
     }
 
     private func establishWebSession(username: String, password: String) async throws {
@@ -324,12 +371,6 @@ struct CloudSignInView: View {
                         .foregroundStyle(WorkbenchStyle.background)
                         .disabled(account.busy)
 
-                        Button("Continue with previously verified offline account") {
-                            account.useOfflineCache()
-                        }
-                        .font(.caption)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-
                         NavigationLink("Create account, verify email, or reset password") {
                             PortalScreen(title: "Account recovery", path: "/account.html")
                         }
@@ -338,7 +379,7 @@ struct CloudSignInView: View {
                     .padding(16)
                     .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 16))
 
-                    Text("Your password is used for this active app session, not saved to offline storage. A short-lived offline account cache stores no password; paid features are unavailable without online verification.")
+                    Text("Sign in online once. Your sign-in is stored in this device's Keychain for automatic offline access. Cloud features require verification. Sign out on shared devices.")
                         .font(.footnote)
                         .foregroundStyle(WorkbenchStyle.muted)
                 }

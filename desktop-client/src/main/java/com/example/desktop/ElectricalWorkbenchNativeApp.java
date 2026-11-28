@@ -41,6 +41,11 @@ public final class ElectricalWorkbenchNativeApp extends Application {
     private String currentUsername;
     private String currentPassword;
     private JsonNode currentBootstrap;
+    private boolean cloudVerified;
+    private boolean validationRunning;
+    private long accountGeneration;
+    private final javafx.animation.Timeline reconnectTimer = new javafx.animation.Timeline(
+        new javafx.animation.KeyFrame(javafx.util.Duration.seconds(20), e -> refreshAccount()));
     private StackPane workspace;
     private final Preferences toolPrefs = Preferences.userNodeForPackage(ElectricalWorkbenchNativeApp.class);
     private static final String APPEARANCE_KEY = "appearance.v1";
@@ -131,7 +136,66 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         this.stage = stage;
         stage.setTitle("Electrical Workbench Desktop");
         stage.setMinWidth(980); stage.setMinHeight(680);
-        showLogin(); stage.show(); checkCloud();
+        showLogin();
+        stage.show();
+        CompletableFuture.supplyAsync(() -> RememberedDesktopSession.load(portal.baseUrl()))
+            .thenAccept(saved -> Platform.runLater(() -> {
+                if (currentUsername != null || accountGeneration != 0) return;
+                if (saved.isPresent()) {
+                    var previous = saved.get();
+                    currentUsername = previous.username();
+                    currentPassword = previous.password();
+                    currentBootstrap = previous.bootstrap();
+                    cloudVerified = false;
+                    cloudStatus.setState(CloudConnectionState.OFFLINE,"Remembered sign-in · local tools ready");
+                    showWorkspace();
+                    refreshAccount();
+                } else checkCloud();
+            }));
+        reconnectTimer.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        reconnectTimer.play();
+    }
+
+    @Override public void stop() { reconnectTimer.stop(); DesktopAccountSync.disconnect(); }
+
+    private void signOut() {
+        accountGeneration++;
+        RememberedDesktopSession.clear();
+        DesktopAccountSync.disconnect();
+        currentUsername=null; currentPassword=null; currentBootstrap=null; cloudVerified=false;
+        showLogin(); checkCloud();
+    }
+
+    private long lastVerifiedAt;
+    private void refreshAccount() {
+        if (currentUsername == null || validationRunning) return;
+        if (cloudVerified && System.currentTimeMillis() - lastVerifiedAt < 60_000L) return;
+        String user = currentUsername, secret = currentPassword;
+        long generation = accountGeneration;
+        validationRunning = true;
+        CompletableFuture.supplyAsync(() -> {
+            try { return RememberedDesktopSession.verifiedBootstrap(json.readTree(portal.bootstrap(user,secret))); }
+            catch(Exception ex) { throw new RuntimeException(ex); }
+        }).whenComplete((profile,err) -> Platform.runLater(() -> {
+            validationRunning = false;
+            if (generation != accountGeneration || !user.equals(currentUsername) || !secret.equals(currentPassword)) return;
+            if (err != null) {
+                if (unwrap(err) instanceof SecurityException) {
+                    signOut();
+                    new Alert(Alert.AlertType.WARNING,"Your account needs a new online sign-in. Local records have been kept.").show();
+                } else {
+                    cloudVerified=false; DesktopAccountSync.disconnect();
+                    cloudStatus.setState(CloudConnectionState.OFFLINE,"Cloud unavailable · local tools ready");
+                }
+                return;
+            }
+            if (!user.equals(profile.path("user").path("username").asText())) return;
+            boolean wasOffline = !cloudVerified;
+            currentBootstrap=profile; cloudVerified=true; lastVerifiedAt=System.currentTimeMillis();
+            boolean saved=RememberedDesktopSession.save(portal.baseUrl(),user,secret,profile);
+            if (wasOffline) DesktopAccountSync.configure(user,secret);
+            cloudStatus.setState(CloudConnectionState.AUTHENTICATED,saved?"Account verified · sign-in remembered":"Account verified · secure storage unavailable");
+        }));
     }
 
     private void checkCloud() {
@@ -165,12 +229,13 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         Button login = new Button("Sign in to Electrical Workbench"); login.setMaxWidth(Double.MAX_VALUE); login.setDefaultButton(true); login.setStyle(PRIMARY);
         login.setOnAction(e -> {
             login.setDisable(true); login.setText("Connecting…"); message.setText("");
+            accountGeneration++;
             String u=username.getText().trim(), p=password.getText();
             CompletableFuture.supplyAsync(() -> { try { return portal.bootstrap(u,p); } catch(Exception ex){ throw new RuntimeException(ex); } })
                 .whenComplete((body,err)->Platform.runLater(()->{
                     login.setDisable(false); login.setText("Sign in to Electrical Workbench");
                     if(err!=null){Throwable c=unwrap(err);message.setText(message(c));cloudStatus.setState(CloudConnectionState.DEGRADED,"Sign-in failed");return;}
-                    try{currentUsername=u;currentPassword=p;currentBootstrap=json.readTree(body);DesktopAccountSync.configure(u,p);cloudStatus.setState(CloudConnectionState.AUTHENTICATED,"Authenticated as "+u);showWorkspace();}
+                    try{JsonNode verified=RememberedDesktopSession.verifiedBootstrap(json.readTree(body));currentUsername=verified.path("user").path("username").asText();currentPassword=p;currentBootstrap=verified;cloudVerified=true;lastVerifiedAt=System.currentTimeMillis();boolean saved=RememberedDesktopSession.save(portal.baseUrl(),currentUsername,p,verified);DesktopAccountSync.configure(currentUsername,p);cloudStatus.setState(CloudConnectionState.AUTHENTICATED,saved?"Account verified · sign-in remembered":"Account verified · secure storage unavailable");showWorkspace();}
                     catch(Exception ex){message.setText("The cloud returned an invalid response.");}
                 }));
         });
@@ -178,7 +243,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         accountAccess.setMaxWidth(Double.MAX_VALUE);
         accountAccess.setStyle("-fx-background-color:#f8fafc;-fx-text-fill:#0f4c81;-fx-border-color:#c7d9e8;-fx-border-radius:8;-fx-background-radius:8;-fx-padding:9 10;-fx-font-weight:bold;");
         accountAccess.setOnAction(e -> DesktopAccountAccess.showBeforeSignIn());
-        loginCard.getChildren().addAll(loginTitle,new Label("Use your Electrical Workbench account."),fieldLabel("Username"),username,fieldLabel("Password"),password,login,accountAccess,message);
+        loginCard.getChildren().addAll(loginTitle,new Label("Sign in online once. Windows remembers your sign-in securely."),fieldLabel("Username"),username,fieldLabel("Password"),password,login,accountAccess,message);
 
         GridPane layout=new GridPane();ColumnConstraints left=new ColumnConstraints();left.setPercentWidth(55);ColumnConstraints right=new ColumnConstraints();right.setPercentWidth(45);layout.getColumnConstraints().addAll(left,right);layout.add(hero,0,0);StackPane wrap=new StackPane(loginCard);wrap.setPadding(new Insets(40));layout.add(wrap,1,0);root.setCenter(layout);
         stage.setScene(new Scene(root,1040,680));
@@ -208,7 +273,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             });
             appearanceMenu.getItems().add(item);
         }
-        Button logout=new Button("Sign out");logout.setStyle("-fx-background-color:rgba(255,255,255,.10);-fx-text-fill:white;-fx-border-color:rgba(255,255,255,.20);-fx-border-radius:8;-fx-background-radius:8;-fx-padding:7 10;");logout.setOnAction(e->{DesktopAccountSync.disconnect();currentUsername=null;currentPassword=null;currentBootstrap=null;showLogin();checkCloud();});
+        Button logout=new Button("Sign out");logout.setStyle("-fx-background-color:rgba(255,255,255,.10);-fx-text-fill:white;-fx-border-color:rgba(255,255,255,.20);-fx-border-radius:8;-fx-background-radius:8;-fx-padding:7 10;");logout.setOnAction(e->signOut());
         top.getChildren().addAll(brand,version,push,appearanceMenu,update,cloud,logout);root.setTop(top);checkForUpdates(update,false);
 
         VBox nav=new VBox(6);nav.setPadding(new Insets(18,12,18,12));nav.setPrefWidth(225);nav.setStyle("-fx-background-color:#07111f;");
@@ -322,6 +387,11 @@ public final class ElectricalWorkbenchNativeApp extends Application {
     }
 
     private void openFieldPage(String path) {
+        if (!cloudVerified) {
+            if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
+            new Alert(Alert.AlertType.INFORMATION,"This cloud tool requires an internet connection. Local tools are available from Home.").show();
+            return;
+        }
         try {
             java.awt.Desktop.getDesktop().browse(java.net.URI.create(portal.baseUrl()+path));
         } catch (Exception e) {
@@ -332,6 +402,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
     private Node buildCalculators(){return new NativeCalculatorPane(portal,json,currentUsername,currentPassword);}
 
     private Node buildEngineering() {
+        if (!cloudVerified) return new Label("Engineering Power requires online account verification.");
         VBox root=new VBox(10);
         Label title=new Label("Engineering Power Systems");title.setStyle("-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#0f172a;");
         Label status=new Label("Loading authenticated Engineering Power workspace…");status.setStyle("-fx-text-fill:#64748b;");
@@ -368,14 +439,14 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         save.setOnAction(e->{save.setDisable(true);saveStatus.setText("Saving…");try{String payload=json.writeValueAsString(Map.of("displayName",name.getText(),"email",email.getText(),"avatarData",account.path("avatarData").asText("")));CompletableFuture.supplyAsync(()->{try{return portal.updateProfile(currentUsername,currentPassword,payload);}catch(Exception ex){throw new RuntimeException(ex);}}).whenComplete((body,err)->Platform.runLater(()->{save.setDisable(false);if(err!=null){saveStatus.setText(message(unwrap(err)));return;}try{((ObjectNode)currentBootstrap).set("user",json.readTree(body));saveStatus.setText("Profile saved.");}catch(Exception ex){saveStatus.setText("Saved, but could not refresh the local profile.");}}));}catch(Exception ex){save.setDisable(false);saveStatus.setText(ex.getMessage());}});
         profile.getChildren().addAll(fieldLabel("Display name"),name,fieldLabel("Email"),email,save,saveStatus);
         VBox password=new VBox(10);password.setPadding(new Insets(18));password.setStyle(CARD);password.setMaxWidth(650);Label pwTitle=new Label("Change password");pwTitle.setStyle("-fx-font-size:18px;-fx-font-weight:bold;");PasswordField current=new PasswordField();current.setPromptText("Current password");current.setStyle(INPUT);PasswordField next=new PasswordField();next.setPromptText("New password");next.setStyle(INPUT);Label pwStatus=new Label();pwStatus.setWrapText(true);Button change=new Button("Change password");change.setStyle(PRIMARY);
-        change.setOnAction(e->{change.setDisable(true);pwStatus.setText("Changing…");try{String payload=json.writeValueAsString(Map.of("currentPassword",current.getText(),"newPassword",next.getText()));CompletableFuture.runAsync(()->{try{portal.changePassword(currentUsername,currentPassword,payload);}catch(Exception ex){throw new RuntimeException(ex);}}).whenComplete((v,err)->Platform.runLater(()->{change.setDisable(false);if(err!=null){pwStatus.setText(message(unwrap(err)));return;}currentPassword=next.getText();current.clear();next.clear();pwStatus.setText("Password changed.");}));}catch(Exception ex){change.setDisable(false);pwStatus.setText(ex.getMessage());}});
+        change.setOnAction(e->{change.setDisable(true);pwStatus.setText("Changing…");try{String payload=json.writeValueAsString(Map.of("currentPassword",current.getText(),"newPassword",next.getText()));CompletableFuture.runAsync(()->{try{portal.changePassword(currentUsername,currentPassword,payload);}catch(Exception ex){throw new RuntimeException(ex);}}).whenComplete((v,err)->Platform.runLater(()->{change.setDisable(false);if(err!=null){pwStatus.setText(message(unwrap(err)));return;}currentPassword=next.getText();accountGeneration++;RememberedDesktopSession.clear();DesktopAccountSync.disconnect();cloudVerified=false;current.clear();next.clear();pwStatus.setText("Password changed; re-verifying remembered sign-in.");refreshAccount();}));}catch(Exception ex){change.setDisable(false);pwStatus.setText(ex.getMessage());}});
         password.getChildren().addAll(pwTitle,current,next,change,pwStatus);
         VBox accountTools=new VBox(10);accountTools.setPadding(new Insets(18));accountTools.setStyle(CARD);accountTools.setMaxWidth(650);Label accountTitle=new Label("Account, subscription & recovery");accountTitle.setStyle("-fx-font-size:18px;-fx-font-weight:bold;");String rawTier=account.path("subscriptionTier").asText("TIER_1");Label tier=new Label("Current subscription: "+("TIER_4".equals(rawTier)?"Business / Enterprise":rawTier.replace('_',' ')));tier.setStyle("-fx-text-fill:#475569;");Button billing=new Button("Open subscription / billing portal");billing.setStyle(PRIMARY);billing.setOnAction(e->getHostServices().showDocument(portal.baseUrl()+"/portal.html"));Button recovery=new Button("Create account / verify / recover login");recovery.setMaxWidth(Double.MAX_VALUE);recovery.setStyle("-fx-background-color:#f8fafc;-fx-text-fill:#0f4c81;-fx-border-color:#c7d9e8;-fx-border-radius:8;-fx-background-radius:8;-fx-padding:9 10;-fx-font-weight:bold;");recovery.setOnAction(e->DesktopAccountAccess.showBeforeSignIn());accountTools.getChildren().addAll(accountTitle,tier,billing,recovery);
         if(isEnterpriseOwner()){Button business=new Button("Manage Business Team");business.setStyle(PRIMARY);business.setOnAction(e->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword)));accountTools.getChildren().add(business);}
         root.getChildren().addAll(title,profile,password,accountTools);ScrollPane scroll=new ScrollPane(root);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");return scroll;
     }
 
-    private boolean isEnterpriseOwner(){return currentBootstrap!=null&&"TIER_4".equals(currentBootstrap.path("user").path("subscriptionTier").asText(""));}
+    private boolean isEnterpriseOwner(){return cloudVerified&&currentBootstrap!=null&&"TIER_4".equals(currentBootstrap.path("user").path("subscriptionTier").asText(""));}
     private Button navButton(String text){Button b=new Button(text);b.setMaxWidth(Double.MAX_VALUE);b.setWrapText(true);b.setMinHeight(45);b.setStyle(NAV);return b;}
     private Node tile(String title,String detail,Runnable action){
         Button open=new Button(title+"\n"+detail);

@@ -95,7 +95,7 @@ struct AccountCentreView: View {
                     LabeledContent("Subscription", value: identity.tier.replacingOccurrences(of: "_", with: " "))
                     LabeledContent("Login provider", value: identity.provider)
                     LabeledContent("Enabled cloud features", value: "\(identity.featureCount)")
-                    LabeledContent("Connection", value: account.isOffline ? "Verified offline cache" : "Signed in online")
+                    LabeledContent("Connection", value: account.isOffline ? "Offline · local tools ready" : "Signed in online")
                     if !account.webSessionWarning.isEmpty {
                         Text(account.webSessionWarning)
                             .font(.caption)
@@ -106,7 +106,10 @@ struct AccountCentreView: View {
                     } label: {
                         Label("Refresh account and permissions", systemImage: "arrow.clockwise")
                     }
-                    .disabled(account.isOffline)
+                    .disabled(account.busy)
+                    Text(account.remembered ? "Sign-in remembered on this device." : "Secure sign-in storage unavailable.")
+                        .font(.caption)
+                        .foregroundStyle(WorkbenchStyle.muted)
                     Button(role: .destructive) {
                         Task { await account.signOut() }
                     } label: {

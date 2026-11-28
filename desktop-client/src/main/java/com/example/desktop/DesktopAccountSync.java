@@ -11,7 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.prefs.Preferences;
 
 /**
- * Password never written to disk. Offline saves remain in LocalWorkspaceStore.
+ * Worker credentials are held in memory; remembered sign-in is separately protected by Windows DPAPI.
+ * Offline saves remain in LocalWorkspaceStore.
  * Server revisions are compare-and-swap; conflicting local edits are backed up.
  */
 public final class DesktopAccountSync {
