@@ -183,3 +183,8 @@ Candidate implementation: [9c0449e](https://github.com/GFH-GhostsFromHell/electr
 | Cross-platform execution | Record calculator results for a common case set on Android, iOS, Windows and web, with platform artifact and commit identifiers. | Build evidence available; full behavioral parity open |
 | Product-specific calculations | Obtain the exact generator, ATS and busbar assembly ratings and utility design inputs wherever needed for a supported decision. | Site and model dependent |
 | External sign-off | Written assessor determination and, if applicable, assessment report or certificate identifying the product version, assessment scope, exclusions and claims permitted. | Awaiting an assessor |
+
+
+### Licensed Table 13 comparison
+
+Reviewed CSA C22.1:24 Table 13 on printed page 460 (viewer page 467) and compared the permitted device-setting sequence against the hard-coded OCPD lists in the portal Java calculators, web worksheets, and Windows guided/integrated worksheets. The common prefix through 800 A matches the table's permitted-setting sequence. The application lists continue above 800 A, where Table 13 supplies no row. Those larger ratings require independent authority for any use presented as Table 13. The table maps conductor ampacity bands to permitted settings under its applicability rules. A list of matching settings by itself does not establish correct boundary or exception handling. Android and iOS lists and individual call sites remain open. No protected table rows were added to the repository and the production dataset approval count is unchanged.
