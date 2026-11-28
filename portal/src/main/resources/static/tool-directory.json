@@ -70,6 +70,24 @@
     "steps": []
   },
   {
+    "id": "termination-temperature",
+    "name": "Termination Temperature Basis",
+    "description": "Determine the marked or default Rule 4-006 temperature basis.",
+    "category": "installation",
+    "keywords": "terminals conductors 4-006 60 75 90 ampacity",
+    "path": "/power-design.html#termination-review",
+    "steps": []
+  },
+  {
+    "id": "mixed-suite-demand",
+    "name": "Ontario Mixed-Suite Apartment Demand",
+    "description": "Apply apartment diversity to suites with different calculated demands.",
+    "category": "installation",
+    "keywords": "apartment service demand suite diversity 8-202",
+    "path": "/power-design.html#apartments",
+    "steps": []
+  },
+  {
     "id": "bonding-lookup-basis",
     "name": "Bonding Conductor Lookup Basis",
     "description": "Determine the Rule 10-616 current basis for Table 16.",

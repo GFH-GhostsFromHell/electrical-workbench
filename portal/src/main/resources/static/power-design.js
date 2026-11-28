@@ -62,8 +62,36 @@
     return {deviceLimit, conductorLimit, limit: Math.min(deviceLimit, conductorLimit)};
   }
 
+  function terminationColumn(marking, equipmentA, conductorMarking, highVoltage) {
+    if ([60, 75, 90].includes(marking)) return marking;
+    if (marking !== 0 || !['none', 'small', 'large'].includes(conductorMarking)) {
+      throw new Error('Select valid equipment markings.');
+    }
+    if (highVoltage) return null;
+    if (!positive(equipmentA)) throw new Error('Enter the unmarked equipment rating.');
+    const small = equipmentA <= 100 || conductorMarking === 'small';
+    const large = equipmentA > 100 || conductorMarking === 'large';
+    return small === large ? null : small ? 60 : 75;
+  }
+
+  function suiteDiversity(suiteDemands) {
+    if (suiteDemands.length < 2 || suiteDemands.some(value => !Number.isFinite(value) || value < 0)) {
+      throw new Error('Enter at least two valid suite demands.');
+    }
+    const sorted = [...suiteDemands].sort((a, b) => b - a);
+    const tiers = [[1, 1], [2, 0.65], [2, 0.40], [15, 0.25], [Infinity, 0.10]];
+    let start = 0;
+    const demand = tiers.reduce((sum, [count, factor]) => {
+      const tier = sorted.slice(start, start + count);
+      start += count;
+      return sum + tier.reduce((subtotal, value) => subtotal + value, 0) * factor;
+    }, 0);
+    if (!Number.isFinite(demand)) throw new Error('Demand is outside the supported range.');
+    return demand;
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit};
+    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity};
     return;
   }
 
@@ -125,6 +153,20 @@
   bind('continuous', (data, n) => {
     const result = continuousLimit(n('device'), n('ampacity'), n('marking'), data.has('single'));
     return `Device limit: ${result.deviceLimit.toFixed(2)} A · Conductor limit: ${result.conductorLimit.toFixed(2)} A · Limiting continuous load: ${result.limit.toFixed(2)} A.`;
+  });
+  bind('termination', (data, n) => {
+    const column = terminationColumn(n('marking'), n('equipment'), data.get('conductor'), data.has('high'));
+    return column === null ? 'Confirm the applicable termination temperature with the equipment documentation and Rule 4-006.'
+      : `Equipment termination basis: ${column} °C. Confirm insulation compatibility and apply the relevant Rule 4-004 corrections.`;
+  });
+  bind('mixed-suites', (data, n) => {
+    const demands = data.get('suites').split(',').map(value => value.trim() ? Number(value) : NaN);
+    const extras = ['hvac', 'evse', 'common'].map(n);
+    if (extras.some(value => !Number.isFinite(value) || value < 0)) throw new Error('Enter valid additional demands.');
+    const diversified = suiteDiversity(demands);
+    const total = diversified + extras[0] + extras[1] + extras[2] * 0.75;
+    if (!Number.isFinite(total)) throw new Error('Demand is outside the supported range.');
+    return `Diversified suite demand: ${diversified.toFixed(2)} kW. Total demand: ${total.toFixed(2)} kW.`;
   });
   const serviceForm = document.getElementById('service-capacity');
   const managedField = serviceForm.elements.managed;

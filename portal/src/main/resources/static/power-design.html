@@ -71,4 +71,23 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <button>Calculate continuous load limit</button>
 </form><output id="continuous-out" aria-live="polite"></output>
 <p>General screen for Rules 8-104(5) and (6). Confirm the device installation conditions and conductor ampacity, including Rule 4-006 termination limits, before entering values.</p>
+</section><section id="termination-review"><h2>Termination Temperature Basis</h2>
+<form id="termination">
+<label>Marked maximum termination temperature<select name="marking"><option value="0">Unmarked</option><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></label>
+<label>Equipment rating (A) for unmarked equipment<input name="equipment" type="number" min="0" step="any"></label>
+<label>Equipment conductor-size marking<select name="conductor"><option value="none">No size marking</option><option value="small">For No. 1 AWG or smaller</option><option value="large">For larger than No. 1 AWG</option></select></label>
+<label><input name="high" type="checkbox"> High-voltage equipment</label>
+<button>Check temperature basis</button></form>
+<output id="termination-out" aria-live="polite"></output>
+<p>Rule 4-006. Check each termination separately. The termination provisions generally apply to the first 1.2 m from each termination. Review transitions and exceptions separately.</p>
+</section>
+<section id="apartments"><h2>Ontario Mixed-Suite Apartment Demand</h2>
+<form id="mixed-suites">
+<label>Calculated suite demands in kW, comma-separated<input name="suites" required placeholder="8, 10.5, 12"></label>
+<label>Total applicable heating and cooling demand (kW)<input name="hvac" type="number" min="0" step="any" value="0" required></label>
+<label>Total applicable EVSE demand (kW)<input name="evse" type="number" min="0" step="any" value="0" required></label>
+<label>Common lighting, heating and power connected load (kW)<input name="common" type="number" min="0" step="any" value="0" required></label>
+<button>Apply Ontario suite diversity</button></form>
+<output id="mixed-suites-out" aria-live="polite"></output>
+<p>Ontario Rule 8-202(3). Enter each suite's demand before building-level diversity and exclude HVAC and EVSE from those suite inputs. Enter those loads separately after applying their applicable rules.</p>
 </section></body></html>

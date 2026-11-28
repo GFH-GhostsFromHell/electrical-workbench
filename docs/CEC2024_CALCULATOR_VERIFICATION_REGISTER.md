@@ -109,3 +109,7 @@ Added an input-based Ontario service margin screen with unmanaged demand, an ent
 ### Bonding and continuous-load worksheets
 
 The web tool calculates the Rule 10-616 Table 16 lookup basis for system jumpers, service bonding, downstream bonding, and a single voltage-drop-upsized run. The downstream OCPD-based parallel path divides the device rating by the number of separate groups. Parallel voltage-drop-upsized runs still require source verification. The worksheet does not embed Table 16 sizes. A separate worksheet screens Rule 8-104(5) and (6) using entered corrected ampacity, device rating, continuous-operation marking, and the applicable single-conductor treatment. Automatic Rule 4-006 selection remains open. All 42 web tests passed.
+
+### Mixed suites and termination temperature
+
+The web mixed-suite worksheet ranks the supplied calculated suite demands before applying Ontario Rule 8-202(3) diversity and adds separately entered HVAC and EVSE demand and common load. Base suite demand and special-load eligibility still require independent verification. The termination worksheet identifies a marked or unambiguous default Rule 4-006 temperature basis. Conflicting markings, unmarked high-voltage equipment, and conductor transitions require separate review. The JavaScript suite passed 44 tests.

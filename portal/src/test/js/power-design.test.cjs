@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -45,4 +45,18 @@ test('continuous limits account for device marking and single-conductor treatmen
   assert.deepEqual(continuousLimit(200, 200, 80, true), {deviceLimit:160, conductorLimit:140, limit:140});
   assert.equal(continuousLimit(200, 200, 100, true).limit, 170);
   assert.equal(continuousLimit(200, 250, 80, false).limit, 160);
+});
+
+test('termination defaults respect the 100 A boundary and defer conflicting cases', () => {
+  assert.equal(terminationColumn(0, 100, 'none', false), 60);
+  assert.equal(terminationColumn(0, 101, 'none', false), 75);
+  assert.equal(terminationColumn(90, 100, 'small', false), 90);
+  assert.equal(terminationColumn(0, 100, 'none', true), null);
+  assert.equal(terminationColumn(0, 100, 'large', false), null);
+});
+
+test('mixed suites are ranked before Ontario diversity and use the final tier at suite 21', () => {
+  assert.equal(suiteDiversity([4, 10, 6, 8]), 10 + 14 * 0.65 + 4 * 0.4);
+  assert.ok(Math.abs(suiteDiversity(Array(21).fill(10)) - 69.5) < 1e-9);
+  assert.throws(() => suiteDiversity([10]));
 });
