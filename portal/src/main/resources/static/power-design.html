@@ -37,5 +37,18 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <section id="drop"><h2>Full-Path Voltage Drop</h2><form id="voltage-path">
 <label>Series segment drops (%), on a common voltage base and separated by commas<input name="segments" placeholder="1.8, 2.4" required></label>
 <button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output>
+<ol id="drop-path" aria-label="Service-to-load segment results"></ol>
 <p>General Rule 8-102 screen for one service-to-load path. Use the applicable current basis for each segment. Review exceptions separately.</p></section>
-</body></html>
+<section id="service"><h2>Ontario Existing Service Capacity &amp; Managed Loads</h2>
+<form id="service-capacity">
+<label>Existing demand (A)<input name="existing" type="number" min="0" step="any" required></label>
+<label>Demand basis<select name="basis"><option>Applicable calculated demand</option><option>Eligible maximum demand from the most recent 12 months</option></select></label>
+<label>Unmanaged demand of added equipment (A)<input name="additional" type="number" min="0" step="any" required></label>
+<label>Verified limiting service capacity (A)<input name="rating" type="number" min="0" step="any" required></label>
+<label>Ontario demand treatment<select name="mode"><option value="unmanaged">Unmanaged</option><option value="managed">Approved management maximum · 8-106(10)</option><option value="eligible-exclusion">Verified eligible exclusion · 8-106(11)</option></select></label>
+<label>Approved management maximum (A)<input name="managed" type="number" min="0" step="any" disabled></label>
+<label><input name="basisConfirmed" type="checkbox" required> I confirmed the existing demand basis and that the selected treatment applies. For an exclusion, confirm occupancy, monitoring and Rule 8-500 control requirements.</label>
+<button>Check remaining capacity</button>
+</form><output id="service-capacity-out" aria-live="polite"></output>
+<p>Enter comparable currents on the same service and phase basis. Check service equipment and conductor limitations before setting the limiting capacity.</p>
+</section></body></html>

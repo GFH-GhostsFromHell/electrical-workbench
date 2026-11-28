@@ -24,8 +24,22 @@
     return {total, segmentFits: segments.every(value => value <= 3), pathFits: total <= 5 + 1e-9};
   }
 
+  function serviceCapacity(existing, additional, rating, mode, managedLimit) {
+    if (![existing, additional].every(value => Number.isFinite(value) && value >= 0) || !positive(rating)) {
+      throw new Error('Enter valid demand and limiting service rating values.');
+    }
+    if (!['unmanaged', 'managed', 'eligible-exclusion'].includes(mode)) throw new Error('Select a demand treatment.');
+    if (mode === 'managed' && (!Number.isFinite(managedLimit) || managedLimit < 0 || managedLimit > additional)) {
+      throw new Error('Enter an approved management limit between zero and the unmanaged added demand.');
+    }
+    const addedDemand = mode === 'eligible-exclusion' ? 0 : mode === 'managed' ? managedLimit : additional;
+    const total = existing + addedDemand;
+    if (!Number.isFinite(total)) throw new Error('Total demand is outside the supported range.');
+    return {addedDemand, total, margin: rating - total};
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath};
+    module.exports = {busbar, standby, voltagePath, serviceCapacity};
     return;
   }
 
@@ -64,7 +78,32 @@
 
   bind('voltage-path', (data) => {
     const parts = data.get('segments').split(',');
-    const result = voltagePath(parts.map(part => part.trim() ? Number(part) : NaN));
+    const segments = parts.map(part => part.trim() ? Number(part) : NaN);
+    const result = voltagePath(segments);
+    const path = document.getElementById('drop-path');
+    let cumulative = 0;
+    path.replaceChildren(...segments.map((value, index) => {
+      cumulative += value;
+      const item = document.createElement('li');
+      item.textContent = `Segment ${index + 1} · ${value.toFixed(2)}% drop · ${cumulative.toFixed(2)}% cumulative`;
+      return item;
+    }));
     return `Total drop: ${result.total.toFixed(2)}%. Individual segments: ${result.segmentFits ? 'within 3%' : 'exceeds 3%'}. Full path: ${result.pathFits ? 'within 5%' : 'exceeds 5%'}.`;
+  });
+  document.getElementById('voltage-path').addEventListener('input', () => {
+    document.getElementById('drop-path').replaceChildren();
+  });
+
+  const serviceForm = document.getElementById('service-capacity');
+  const managedField = serviceForm.elements.managed;
+  serviceForm.elements.mode.addEventListener('change', () => {
+    managedField.disabled = serviceForm.elements.mode.value !== 'managed';
+    managedField.required = !managedField.disabled;
+  });
+  bind('service-capacity', (data, n) => {
+    if (!data.has('basisConfirmed')) throw new Error('Confirm the demand basis.');
+    const result = serviceCapacity(n('existing'), n('additional'), n('rating'), data.get('mode'), n('managed'));
+    const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+    return `Added demand: ${format.format(result.addedDemand)} A. Combined demand: ${format.format(result.total)} A. ${result.margin < 0 ? 'Over entered limit' : 'Remaining capacity'}: ${format.format(Math.abs(result.margin))} A.`;
   });
 })();

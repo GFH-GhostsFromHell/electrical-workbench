@@ -70,6 +70,15 @@
     "steps": []
   },
   {
+    "id": "ontario-service-capacity",
+    "name": "Ontario Service Capacity & Managed EV Charging",
+    "description": "Compare existing and added demand against the limiting service rating.",
+    "category": "installation",
+    "keywords": "evse evems energy management demand service 8-106 8-500",
+    "path": "/power-design.html#service",
+    "steps": []
+  },
+  {
     "id": "full-path-voltage-drop",
     "name": "Full-Path Voltage Drop",
     "description": "Full-Path Voltage Drop",

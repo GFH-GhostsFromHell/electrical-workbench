@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, serviceCapacity} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -23,4 +23,12 @@ test('voltage path independently evaluates segment and cumulative limits', () =>
   assert.equal(voltagePath([2.6, 2.6]).pathFits, false);
   assert.equal(voltagePath([3.1, 1]).segmentFits, false);
   assert.throws(() => voltagePath([2, NaN]));
+});
+
+test('service capacity screens unmanaged, capped and separately verified excluded loads', () => {
+  assert.deepEqual(serviceCapacity(170, 48, 200, 'unmanaged'), {addedDemand:48,total:218,margin:-18});
+  assert.deepEqual(serviceCapacity(170, 48, 200, 'managed', 30), {addedDemand:30,total:200,margin:0});
+  assert.deepEqual(serviceCapacity(170, 48, 200, 'eligible-exclusion'), {addedDemand:0,total:170,margin:30});
+  assert.throws(() => serviceCapacity(170, 48, 200, 'managed', 49));
+  assert.throws(() => serviceCapacity(170, 48, 200, 'managed'));
 });
