@@ -88,4 +88,14 @@ must(web,'flex: 1 1 155px','Reduce mobile web action stacking');
 for(const screen of ['CircuitSizingActivity.kt','TransformerSizingActivity.kt','IndustrialFieldActivity.kt','FieldSizingActivity.kt','AccountEntryActivity.kt','UpdateGateActivity.kt']){
   must(read(a+screen),'ElectricalUiTheme','Unify native screen palette in '+screen);
 }
-console.log('Android visual navigation contract passed: high-contrast palette, task-first access, bounded section selectors and safe expandable long forms.');
+const remembered=read(a+'RememberedMobileSession.kt');
+for(const token of ['AndroidKeyStore','AES/GCM/NoPadding','setRandomizedEncryptionRequired(true)','noBackupFilesDir','cipher.updateAAD(aad)','deleteEntry(ALIAS)','AtomicFile']){
+  must(remembered,token,'Secure remembered session storage');
+}
+for(const token of ['RememberedMobileSession.restore(context)','RememberedMobileSession.save(context, parsed)','RememberedMobileSession.clear(context)','failure is MobileAuthenticationRejected','hasUsableInternet(context)','MobileAccountSync.waitForConnection()']){
+  must(shell,token,'Offline sign-in lifecycle');
+}
+must(read(a+'AccountEntryActivity.kt'),'RememberedMobileSession.exists(this)','Returning user bypasses account chooser');
+must(read(a+'UpdateGateActivity.kt'),'RememberedMobileSession.exists(this) || !hasUsableInternet(this)','Startup never waits on updates for remembered or offline users');
+must(read('android-client/app/src/main/AndroidManifest.xml'),'android.permission.ACCESS_NETWORK_STATE','Connectivity detection');
+console.log('Android visual navigation and remembered-login source contracts passed.');

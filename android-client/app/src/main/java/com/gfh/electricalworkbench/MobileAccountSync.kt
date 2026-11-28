@@ -11,7 +11,8 @@ import java.security.MessageDigest
 import java.util.UUID
 
 /**
- * Local-first per-account record synchronization. Password is held in RAM only.
+ * Local-first per-account record synchronization. The sync worker holds its secret in RAM;
+ * remembered sign-in is independently encrypted in Android Keystore storage.
  * The server owns revisions and returns conflicts instead of accepting stale overwrites.
  */
 internal object MobileAccountSync {
@@ -30,6 +31,12 @@ internal object MobileAccountSync {
         username = user
         password = secret
         status = "Signed in · syncing records when online"
+    }
+
+    fun waitForConnection() {
+        username = null
+        password = null
+        status = "Cloud unavailable · local changes retained"
     }
 
     fun disconnect() {

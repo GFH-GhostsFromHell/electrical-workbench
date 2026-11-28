@@ -38,6 +38,12 @@ import androidx.compose.ui.unit.sp
 class AccountEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
+        if (RememberedMobileSession.exists(this)) {
+            startActivity(Intent(this, MobileWorkbenchActivity::class.java))
+            finish()
+            return
+        }
         setContent { AccountEntryScreen() }
     }
 

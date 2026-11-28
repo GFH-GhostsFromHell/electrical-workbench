@@ -91,6 +91,14 @@ class UpdateGateActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
+        // Returning users should enter the workspace without waiting for a network check.
+        // The workspace already checks for updates periodically when connected.
+        if (!intent.getBooleanExtra(UPDATE_FROM_WORKSPACE, false) &&
+            (RememberedMobileSession.exists(this) || !hasUsableInternet(this))) {
+            openMainApp()
+            return
+        }
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)

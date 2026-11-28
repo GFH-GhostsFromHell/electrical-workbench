@@ -121,7 +121,7 @@ class MobileWorkbenchActivity : ComponentActivity() {
     }
 }
 
-private data class MobileSession(
+internal data class MobileSession(
     val username: String,
     val password: String,
     val displayName: String,
@@ -140,14 +140,17 @@ private fun MobileWorkbenchTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun FullMobileWorkbench() {
-    var session by remember { mutableStateOf<MobileSession?>(null) }
+    val context = LocalContext.current
+    val restored = remember { RememberedMobileSession.restore(context) }
+    var session by remember { mutableStateOf<MobileSession?>(restored) }
+    var remembered by remember { mutableStateOf(restored != null) }
+    var connectionStatus by remember { mutableStateOf(if(restored != null) "Saved sign-in · local tools ready" else "Sign in to use your tools") }
     var loggingIn by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
     var cloudOk by remember { mutableStateOf<Boolean?>(null) }
     var cloudStatus by remember { mutableStateOf("Checking cloud…") }
     var tab by remember { mutableStateOf(MobileTab.Home) }
     var webPath by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateScope = rememberCoroutineScope()
     var availableUpdate by remember { mutableStateOf<AndroidRelease?>(null) }
@@ -158,6 +161,10 @@ private fun FullMobileWorkbench() {
 
     fun checkUpdates(force: Boolean) {
         if (session == null || updateChecking) return
+        if (!hasUsableInternet(context)) {
+            updateStatus = "No internet · installed tools remain available."
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         if (!force && now - lastUpdateCheckAt < UPDATE_CHECK_INTERVAL_MS) return
         updateChecking = true
@@ -200,21 +207,64 @@ private fun FullMobileWorkbench() {
         }
     }
 
+    // Restore local access immediately. Revalidate with the server when connectivity returns;
+    // a cached profile alone never authorizes server operations.
     LaunchedEffect(session?.username, lifecycleOwner) {
-        if (session == null) return@LaunchedEffect
+        val account = session ?: return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (isActive) {
-                withContext(Dispatchers.IO) {
-                    runCatching { MobileAccountSync.syncAll(context.applicationContext) }
+            var nextValidation = 0L
+            while (isActive && session?.username == account.username) {
+                if (!hasUsableInternet(context)) {
+                    connectionStatus = "Offline · local tools ready"
+                    MobileAccountSync.waitForConnection()
+                    nextValidation = 0L
+                } else if (SystemClock.elapsedRealtime() >= nextValidation) {
+                    connectionStatus = "Connecting · local tools ready"
+                    val checked = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val bootstrap = MobilePortalApi.authorizedGet("/api/client/bootstrap", account.username, account.password)
+                            parseMobileSession(account.username, account.password, bootstrap)
+                        }
+                    }
+                    if (session?.username != account.username || session?.password != account.password) return@repeatOnLifecycle
+                    val failure = checked.exceptionOrNull()
+                    if (failure is MobileAuthenticationRejected) {
+                        RememberedMobileSession.clear(context)
+                        remembered = false
+                        MobileAccountSync.disconnect()
+                        CookieManager.getInstance().removeAllCookies(null)
+                        CookieManager.getInstance().flush()
+                        webPath = null
+                        loginError = "Your account needs a new sign-in. Local saved records have been kept."
+                        session = null
+                        tab = MobileTab.Home
+                        return@repeatOnLifecycle
+                    }
+                    val verified = checked.getOrNull()
+                    if (verified != null && verified.username == account.username) {
+                        session = verified
+                        remembered = RememberedMobileSession.save(context, verified)
+                        MobileAccountSync.configure(verified.username, verified.password)
+                        connectionStatus = "Online · account verified"
+                        withContext(Dispatchers.IO) {
+                            runCatching { MobileAccountSync.syncAll(context.applicationContext) }
+                                .onFailure { MobileAccountSync.waitForConnection() }
+                        }
+                        nextValidation = SystemClock.elapsedRealtime() + 5L * 60L * 1000L
+                    } else {
+                        MobileAccountSync.waitForConnection()
+                        connectionStatus = "Cloud unavailable · local tools ready"
+                        nextValidation = SystemClock.elapsedRealtime() + 60_000L
+                    }
                 }
-                delay(5L * 60L * 1000L)
+                delay(15_000L)
             }
         }
     }
 
     DisposableEffect(Unit) {
         Thread {
-            val ok = runCatching { MobilePortalApi.health() }.getOrDefault(false)
+            val ok = hasUsableInternet(context) && runCatching { MobilePortalApi.health() }.getOrDefault(false)
             mobileMainThread {
                 cloudOk = ok
                 cloudStatus = if (ok) "Cloud connected" else "Cloud waking or unavailable"
@@ -225,6 +275,10 @@ private fun FullMobileWorkbench() {
 
     if (session == null) {
         MobileLoginScreen(loggingIn, loginError, cloudStatus, cloudOk) { username, password ->
+            if (!hasUsableInternet(context)) {
+                loginError = "Connect to the internet once to sign in on this device."
+                return@MobileLoginScreen
+            }
             loggingIn = true
             loginError = null
             Thread {
@@ -232,8 +286,10 @@ private fun FullMobileWorkbench() {
                     val bootstrap = MobilePortalApi.authorizedGet("/api/client/bootstrap", username, password)
                     val parsed = parseMobileSession(username, password, bootstrap)
                     mobileMainThread {
+                        remembered = RememberedMobileSession.save(context, parsed)
                         session = parsed
-                        MobileAccountSync.configure(username, password)
+                        connectionStatus = "Online · account verified"
+                        MobileAccountSync.configure(parsed.username, password)
                         MobileAccountSync.schedule(context)
                         lastUpdateCheckAt = 0L
                         availableUpdate = null
@@ -260,6 +316,8 @@ private fun FullMobileWorkbench() {
 
     MobileShell(
         session = active,
+        connectionStatus = connectionStatus,
+        remembered = remembered,
         selected = tab,
         availableUpdate = availableUpdate,
         updateChecking = updateChecking,
@@ -279,6 +337,9 @@ private fun FullMobileWorkbench() {
             } else webPath = path
         },
         onLogout = {
+            RememberedMobileSession.clear(context)
+            remembered = false
+            connectionStatus = "Sign in to use your tools"
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
             MobileAccountSync.disconnect()
@@ -331,6 +392,7 @@ private fun MobileLoginScreen(
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Sign in", color = MobileText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Text("Sign in online once. This device remembers your sign-in securely for offline use. Sign out on shared devices.", color = MobileMuted, fontSize = 12.sp)
                     OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, enabled = !loggingIn, singleLine = true, colors = mobileLoginColors(), modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), enabled = !loggingIn, singleLine = true, colors = mobileLoginColors(), modifier = Modifier.fillMaxWidth())
                     if (!error.isNullOrBlank()) Text(error, color = EWColors.danger, fontSize = 15.sp)
@@ -391,6 +453,8 @@ private fun mobileLoginColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun MobileShell(
     session: MobileSession,
+    connectionStatus: String,
+    remembered: Boolean,
     selected: MobileTab,
     availableUpdate: AndroidRelease?,
     updateChecking: Boolean,
@@ -415,7 +479,7 @@ private fun MobileShell(
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Field tools & calculations", color = MobileMuted, fontSize = 11.sp)
+                            Text(connectionStatus, color = MobileMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 },
@@ -454,7 +518,7 @@ private fun MobileShell(
                     MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
-                        session, onOpenWeb, onLogout, availableUpdate,
+                        session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
                         updateChecking, updateStatus, onCheckUpdates, onReviewUpdate
                     )
                 }
@@ -563,6 +627,8 @@ private fun MobileWorkbenchPage(
 @Composable
 private fun MobileProfile(
     session: MobileSession,
+    connectionStatus: String,
+    remembered: Boolean,
     onOpenWeb: (String) -> Unit,
     onLogout: () -> Unit,
     availableUpdate: AndroidRelease?,
@@ -574,6 +640,8 @@ private fun MobileProfile(
     val context = LocalContext.current
     MWPage("Profile & Settings", "Electrical Workbench account and app session.") {
         MWCard("Account") {
+            Text(connectionStatus, color = MWMuted)
+            Text(if (remembered) "Sign-in remembered on this device. Sign out to remove it." else "Secure sign-in storage unavailable. Another online sign-in may be required after closing the app.", color = if(remembered) MWMuted else EWColors.warning, fontSize = 12.sp)
             Text("Display name: ${session.displayName}", color = MWText)
             Text("Username: ${session.username}", color = MWText)
             Text("Email: ${session.email.ifBlank { "Not set" }}", color = MWText)
@@ -649,7 +717,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
-        if (!offlineBender) Thread {
+        if (!offlineBender && !hasUsableInternet(context)) {
+            error = "This cloud tool requires internet. Return to the tools list to use local calculators."
+        } else if (!offlineBender) Thread {
             try {
                 val sessionCookie = MobilePortalApi.webSession(session.username, session.password)
                 mobileMainThread { cookie = sessionCookie }
@@ -755,7 +825,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
 
 private fun parseMobileSession(username: String, password: String, body: String): MobileSession {
     val root = JSONObject(body)
-    val user = root.optJSONObject("user") ?: JSONObject()
+    val user = root.getJSONObject("user")
+    require(user.optString("username").isNotBlank()) { "Invalid authenticated account response" }
     val features = root.optJSONObject("features")
     return MobileSession(
         username = user.optString("username", username),
@@ -782,6 +853,7 @@ private object MobilePortalApi {
         connection.requestMethod = "GET"
         connection.connectTimeout = 30_000
         connection.readTimeout = 120_000
+        connection.instanceFollowRedirects = false
         connection.setRequestProperty("Authorization", basic(username, password))
         connection.setRequestProperty("Accept", "application/json")
         return read(connection)
@@ -813,7 +885,7 @@ private object MobilePortalApi {
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code == 401 || code == 403) throw SecurityException("Username/password was not accepted or the account is disabled")
+            if (code == 401 || code == 403) throw MobileAuthenticationRejected()
             if (code !in 200..299) throw IllegalStateException("Portal returned HTTP $code${if (body.isBlank()) "" else ": $body"}")
             return body
         } finally { connection.disconnect() }
