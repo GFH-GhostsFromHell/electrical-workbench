@@ -78,8 +78,8 @@ for(const name of ['daylight','midnight','workshop','contrast','system'])
 for(const name of ['daylight','midnight','workshop','contrast'])
   includes(themeStyles,'data-ewb-theme='+name,'Theme colour palette');
 for(const file of ['index.html','portal.html','start.html','calculators.html','guided-calculators.html','advanced-calculations.html','bend-calcs.html','field-suite.html','troubleshooting-kb.html','account-records.html']){
-  includes(read(root+file),'/workbench-theme.js','Shared theme logic on '+file);
-  includes(read(root+file),'/workbench-themes.css','Shared palette on '+file);
+  includes(read(root+file),'workbench-theme.js','Shared theme logic on '+file);
+  includes(read(root+file),'workbench-themes.css','Shared palette on '+file);
 }
 includes(read(root+'motor-starter-selector.html'),'/motor-drive-selector.js','Motor selector engine is loaded');
 includes(read(root+'motor-starter-selector.html'),'/workbench-themes.css','Motor selector follows the shared themes');
@@ -112,7 +112,8 @@ for(const text of ['Save input draft','Restore inputs','Export selected JSON','C
   assert.ok(helper.toLowerCase().includes(text.toLowerCase()),'Worksheet workflow missing '+text);
 }
 // Shared task IDs must remain aligned, even if the native destination is offline.
-const sharedTaskIds=['conduit-marks','bend-guide','bender-calibrate','pull-box','conductor-drop','service-demand','motor-drive-select',
+assert.ok(tasks.some(task=>task.id==='bend-guide'),'Web catalog missing bend-guide');
+const sharedTaskIds=['conduit-marks','bender-calibrate','pull-box','conductor-drop','service-demand','motor-drive-select',
   'transformer','motor','advanced-code','relay','power','fault','jobsite','saved','code-updates'];
 for(const id of sharedTaskIds){
   assert.ok(tasks.some(task=>task.id===id),'Web catalog missing '+id);

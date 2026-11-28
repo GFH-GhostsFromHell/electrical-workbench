@@ -16,7 +16,7 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
 android {
-    sourceSets.getByName("main").assets.srcDir(offlineBenderAssets.map { it.destinationDir })
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/offlineBenderAssets").get().asFile)
     namespace = "com.gfh.electricalworkbench"
     compileSdk = 36
 
