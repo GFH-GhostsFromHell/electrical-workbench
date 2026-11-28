@@ -63,6 +63,8 @@
   },
   {"id": "standby-generator", "name": "Standby Generator & ATS", "description": "Standby Generator & ATS", "category": "installation", "keywords": "generator generac standby  transfer switch motor start", "path": "/power-design.html#generator", "steps": []},
   {"id": "bare-busbar-review", "name": "Bare Busbar Review \u00b7 2D / 3D", "description": "Bare Busbar Review \u00b7 2D / 3D", "category": "installation", "keywords": "busbar sizing copper aluminum 4-036", "path": "/power-design.html#bar", "steps": []},
+  {"id":"bonding-lookup-basis","name":"Bonding Conductor Lookup Basis","description":"Determine the Rule 10-616 current basis for Table 16.","category":"installation","keywords":"bond grounding jumper parallel service 10-616 table 16","path":"/power-design.html#bond","steps":[]},
+  {"id":"continuous-load-limit","name":"Continuous Load Limit","description":"Compare continuous device and conductor limits under Rule 8-104.","category":"installation","keywords":"ampacity 80 100 70 85 breaker continuous 8-104","path":"/power-design.html#continuous-load","steps":[]},
   {"id":"ontario-service-capacity","name":"Ontario Service Capacity & Managed EV Charging","description":"Compare existing and added demand against the limiting service rating.","category":"installation","keywords":"evse evems energy management demand service 8-106 8-500","path":"/power-design.html#service","steps":[]},
   {"id": "full-path-voltage-drop", "name": "Full-Path Voltage Drop", "description": "Full-Path Voltage Drop", "category": "installation", "keywords": "feeder branch cumulative voltage drop 8-102", "path": "/power-design.html#drop", "steps": []},
   {

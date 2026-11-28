@@ -38,8 +38,32 @@
     return {addedDemand, total, margin: rating - total};
   }
 
+  function bondingBasis(location, ocpd, conductorAmpacity, groups) {
+    if (!['jumper', 'service', 'downstream', 'upsized'].includes(location)
+        || !Number.isSafeInteger(groups) || groups < 1
+        || (groups > 1 && ['jumper', 'service'].includes(location))) {
+      throw new Error('Select a valid bonding location and number of separate parallel groups.');
+    }
+    if (location === 'upsized' && groups > 1) {
+      throw new Error('Verify the parallel voltage-drop upsizing case against Rule 10-616(4) and Appendix B.');
+    }
+    const usesAmpacity = location === 'service' || location === 'upsized';
+    const basis = usesAmpacity ? conductorAmpacity : ocpd;
+    if (!positive(basis)) throw new Error('Enter the rating or ampacity for the selected sizing basis.');
+    return {amps: usesAmpacity ? basis : basis / groups, usesAmpacity};
+  }
+
+  function continuousLimit(device, ampacity, marking, singleConductors) {
+    if (![device, ampacity].every(positive) || ![80, 100].includes(marking)) {
+      throw new Error('Enter the device rating, conductor ampacity and applicable continuous-use marking.');
+    }
+    const deviceLimit = device * marking / 100;
+    const conductorLimit = ampacity * (singleConductors ? (marking === 100 ? 0.85 : 0.70) : marking / 100);
+    return {deviceLimit, conductorLimit, limit: Math.min(deviceLimit, conductorLimit)};
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, serviceCapacity};
+    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit};
     return;
   }
 
@@ -94,6 +118,14 @@
     document.getElementById('drop-path').replaceChildren();
   });
 
+  bind('bonding', (data, n) => {
+    const result = bondingBasis(data.get('location'), n('ocpd'), n('ampacity'), n('groups'));
+    return `Table 16 lookup basis: ${Number(result.amps.toPrecision(8))} A (${result.usesAmpacity ? 'ampacity of largest ungrounded conductor' : 'protective device rating or setting'}).`;
+  });
+  bind('continuous', (data, n) => {
+    const result = continuousLimit(n('device'), n('ampacity'), n('marking'), data.has('single'));
+    return `Device limit: ${result.deviceLimit.toFixed(2)} A · Conductor limit: ${result.conductorLimit.toFixed(2)} A · Limiting continuous load: ${result.limit.toFixed(2)} A.`;
+  });
   const serviceForm = document.getElementById('service-capacity');
   const managedField = serviceForm.elements.managed;
   serviceForm.elements.mode.addEventListener('change', () => {

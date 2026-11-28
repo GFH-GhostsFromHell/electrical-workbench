@@ -105,3 +105,7 @@ Ontario service capacity and EV energy management, Rule 10-616 bonding, Rules 8-
 ### Ontario service capacity and voltage-drop follow-up
 
 Added an input-based Ontario service margin screen with unmanaged demand, an entered EMS cap, and a separately confirmed exclusion under 8-106(11). The user confirms the demand and eligibility basis. Automatic load derivation and equipment eligibility remain open. The voltage-drop worksheet now shows cumulative results by segment. All 40 web JavaScript tests passed. Native execution and release builds remain open.
+
+### Bonding and continuous-load worksheets
+
+The web tool calculates the Rule 10-616 Table 16 lookup basis for system jumpers, service bonding, downstream bonding, and a single voltage-drop-upsized run. The downstream OCPD-based parallel path divides the device rating by the number of separate groups. Parallel voltage-drop-upsized runs still require source verification. The worksheet does not embed Table 16 sizes. A separate worksheet screens Rule 8-104(5) and (6) using entered corrected ampacity, device rating, continuous-operation marking, and the applicable single-conductor treatment. Automatic Rule 4-006 selection remains open. All 42 web tests passed.

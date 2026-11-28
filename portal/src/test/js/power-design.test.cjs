@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, serviceCapacity} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -31,4 +31,18 @@ test('service capacity screens unmanaged, capped and separately verified exclude
   assert.deepEqual(serviceCapacity(170, 48, 200, 'eligible-exclusion'), {addedDemand:0,total:170,margin:30});
   assert.throws(() => serviceCapacity(170, 48, 200, 'managed', 49));
   assert.throws(() => serviceCapacity(170, 48, 200, 'managed'));
+});
+
+test('bonding basis divides the device rating but keeps individual conductor ampacity', () => {
+  assert.deepEqual(bondingBasis('downstream', 600, 0, 3), {amps:200, usesAmpacity:false});
+  assert.deepEqual(bondingBasis('upsized', 600, 255, 1), {amps:255, usesAmpacity:true});
+  assert.throws(() => bondingBasis('upsized', 600, 255, 3));
+  assert.deepEqual(bondingBasis('service', 600, 255, 1), {amps:255, usesAmpacity:true});
+  assert.throws(() => bondingBasis('jumper', 600, 0, 3));
+});
+
+test('continuous limits account for device marking and single-conductor treatment', () => {
+  assert.deepEqual(continuousLimit(200, 200, 80, true), {deviceLimit:160, conductorLimit:140, limit:140});
+  assert.equal(continuousLimit(200, 200, 100, true).limit, 170);
+  assert.equal(continuousLimit(200, 250, 80, false).limit, 160);
 });

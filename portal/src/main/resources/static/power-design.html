@@ -51,4 +51,24 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <button>Check remaining capacity</button>
 </form><output id="service-capacity-out" aria-live="polite"></output>
 <p>Enter comparable currents on the same service and phase basis. Check service equipment and conductor limitations before setting the limiting capacity.</p>
+</section>
+<section id="bond"><h2>Bonding Conductor Lookup Basis</h2>
+<form id="bonding">
+<label>Bonding location<select name="location"><option value="jumper">Field-installed system bonding jumper</option><option value="service">Service equipment bonding conductor</option><option value="downstream">Downstream bonding conductor</option><option value="upsized">Downstream with voltage-drop upsizing</option></select></label>
+<label>Overcurrent device rating or setting (A)<input name="ocpd" type="number" min="0" step="any"></label>
+<label>Largest individual ungrounded conductor ampacity (A)<input name="ampacity" type="number" min="0" step="any"></label>
+<label>Separate parallel raceways or cable groups<input name="groups" type="number" min="1" value="1" required></label>
+<button>Find Table 16 lookup basis</button>
+</form><output id="bonding-out" aria-live="polite"></output>
+<p>Rule 10-616. Apply Table 16 in your copy of the code to the displayed basis. Check the conductor-size cap and any integral bonding means separately.</p>
+</section>
+<section id="continuous-load"><h2>Continuous Load Limit</h2>
+<form id="continuous">
+<label>Protective device rating (A)<input name="device" type="number" min="0" step="any" required></label>
+<label>Applicable corrected conductor ampacity (A)<input name="ampacity" type="number" min="0" step="any" required></label>
+<label>Continuous-operation marking<select name="marking"><option>80</option><option>100</option></select>%</label>
+<label><input name="single" type="checkbox"> Rule 8-104 single-conductor provision applies</label>
+<button>Calculate continuous load limit</button>
+</form><output id="continuous-out" aria-live="polite"></output>
+<p>General screen for Rules 8-104(5) and (6). Confirm the device installation conditions and conductor ampacity, including Rule 4-006 termination limits, before entering values.</p>
 </section></body></html>
