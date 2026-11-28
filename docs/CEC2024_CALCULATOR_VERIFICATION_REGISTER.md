@@ -65,3 +65,15 @@ The circuit-review engines on web, Windows, Android and iOS apply the same singl
 Reviewed CSA C22.1:24 printed pages 78–79 (viewer pages 85–86), covering Rule 4-004(12)–(25), Rule 4-006, and Rule 4-008(1)–(5). The generic conductor review uses a user-entered Tables 1–4 termination-column ampacity and applies the entered correction factors. Added web regressions for the combined correction, exact adjusted ampacity boundary, and incompatible insulation. The JavaScript suite passed 30 tests.
 
 The worksheet does not derive the Rule 4-006 defaults for unmarked equipment, evaluate the high-voltage manufacturer provision, or model the first 1.2 m and conductor-transition requirements. The audited generic path also does not select the applicable conditions for tray spacing, cable contact, mixed insulation, or the induced-current and entry conditions in Rule 4-008. The remaining Rule 4-004 clauses, Ontario differences, numerical table entries, standalone calculators and native execution remain open.
+
+## Wiring-method additions
+
+Reviewed CSA C22.1:24 printed pages 145–146 (viewer pages 152–153), including Rules 12-2104, 12-2200, 12-2202, 12-2204 and 12-2206. A targeted repository search found tray/wireway study content but no dedicated calculator in the platform tool directories. Ontario's published amendment item 37 changes Section 12 scope. The proposed tool still needs an applicability check for the selected installation and jurisdiction.
+
+| Priority | Proposed change | Original visual | Regression cases |
+| --- | --- | --- | --- |
+| 1 | Add a separate wireway mode beside raceway fill. Track each compartment, actual insulated conductor area, conductor quantity and size, and the signal/control-only branch independently. | Dimensioned 2D cross-section with occupied area and per-compartment limit. | Exact fill boundary and just above, exact conductor-count boundary and one above, mixed power/control, and divided compartments with one overloaded. |
+| 2 | Add a cable-tray layout worksheet. Check tray stacking, overhead obstructions, side access, and entered tray ratings. Record approved exception context before claiming an exception. | 2D section for field measurements. Optional rotatable 3D view for stacked trays, beams and side access. | Large-cable threshold, tray bank width threshold, short versus continuous obstruction, and absent manufacturer load/span data. |
+| 3 | Add tray cable arrangement checks in the same worksheet. Track cable type, actual outside diameter, contact, separation and tray construction. Route to the applicable ampacity review after selecting those conditions. | Colour-coded cross-section with editable spacing. Highlight gaps that control the selected correction method. | Spacing boundaries, touching versus spaced cables, covered versus open tray, and mismatched cable or tray type. |
+
+Release scope for these proposals remains unverified. Use original drawings and user-entered manufacturer dimensions. Keep citation metadata and synthetic boundary tests in the repository.
