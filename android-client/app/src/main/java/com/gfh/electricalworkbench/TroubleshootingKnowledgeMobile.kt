@@ -59,8 +59,8 @@ internal fun TroubleshootingKnowledgeMobile() {
     var message by remember { mutableStateOf("Select a diagnostic problem, then work through the safety-first procedure.") }
     val steps = universalDiagnosis.take(4) + selected.faultChecks + universalDiagnosis.drop(4)
     val options = diagnosticGuides.filter { it.title.contains(search, ignoreCase = true) || it.category.contains(search, ignoreCase = true) }
-    Text("Industrial Troubleshooting · offline KB", style = MaterialTheme.typography.titleLarge)
-    Text("Epiroc-style interview and field troubleshooting methods. General guidance only; OEM/site safety procedures are authoritative.", style = MaterialTheme.typography.bodySmall)
+    Text("Equipment Troubleshooting", style = MaterialTheme.typography.titleLarge)
+    Text("Fault isolation and work orders. General guidance only; OEM/site safety procedures are authoritative.", style = MaterialTheme.typography.bodySmall)
     Text("SAFETY: Lockout/tagout, zero-energy verification and site authorizations apply. High-voltage and battery-electric repairs require qualified OEM/site personnel.", color = MaterialTheme.colorScheme.error)
     OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Search faults or equipment") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     Box {

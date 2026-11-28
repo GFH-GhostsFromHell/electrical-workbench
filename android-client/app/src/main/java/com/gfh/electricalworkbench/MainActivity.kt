@@ -507,6 +507,7 @@ private fun navColors() = NavigationBarItemDefaults.colors(
 
 @Composable
 private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
+    val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -528,7 +529,7 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
             Spacer(Modifier.height(9.dp))
             OutlinedButton(onClick = { onOpenWeb("/bend-calcs.html") }, modifier = Modifier.fillMaxWidth()) { Text("Conduit bends & tape marks") }
             OutlinedButton(onClick = { onOpenWeb("/start.html?category=calculations") }, modifier = Modifier.fillMaxWidth()) { Text("Find an electrical calculator") }
-            OutlinedButton(onClick = { onOpenWeb("/troubleshooting-kb.html") }, modifier = Modifier.fillMaxWidth()) { Text("Troubleshoot equipment") }
+            OutlinedButton(onClick = { context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true)) }, modifier = Modifier.fillMaxWidth()) { Text("Troubleshoot equipment") }
             OutlinedButton(onClick = { onOpenWeb("/account-records.html") }, modifier = Modifier.fillMaxWidth()) { Text("Resume saved work") }
         }
         Text("2 · Enter values    →    3 · Verify results    →    4 · Save or export",

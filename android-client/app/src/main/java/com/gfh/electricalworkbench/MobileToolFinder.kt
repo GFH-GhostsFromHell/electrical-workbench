@@ -41,8 +41,8 @@ private data class MobileTask(
 
 private val allTasks = listOf(
     MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
-    MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html"),
-    MobileTask("pull-box", "Pull Box Dimensions - Offline", "Straight, angle and U-pull sizing", "Installation", "junction box wall", "native:pull", true),
+    MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
+    MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle and U-pull sizing", "Installation", "junction box wall", "native:pull", true),
     MobileTask("burial-depth", "Underground Burial Depth · LV & HV", "CEC Table 53 cover, HV and utility trench planning (online)", "Installation", "high voltage low voltage cable conduit direct burial table 53 trench depths 12-012 36 excavation", "/burial-depth.html"),
     MobileTask("strut-rack", "3D Strut Rack Builder", "Panel and disconnect frames, channel cuts, hardware estimates and 3D layout (online)", "Installation", "unistrut channel rack panel disconnect frame stand cut list", "/strut-rack-builder.html"),
     MobileTask("calculator-center", "CEC Calculators · Find a Tool", "One searchable directory for CEC calculations and specialist formulas", "Calculations", "cec code regular advanced guided busbar welder transformer capacitor conduit fill motor tap neutral hospital load service", "/start.html?category=calculations"),
@@ -51,19 +51,18 @@ private val allTasks = listOf(
     MobileTask("capacitor", "Capacitor & Power Factor", "kVAR and capacitor bank calculations", "Calculations", "capacitor power factor pf correction kvar", "/calculators.html?section=s26&tab=5"),
     MobileTask("conduit-fill", "Conduit & Box Fill", "Raceway and box fill CEC worksheets", "Calculations", "conduit wire fill box junction emt pvc", "/calculators.html?section=s12&tab=0"),
     MobileTask("heating", "Electric Heating", "Electric heater current and continuous-load review", "Calculations", "heater heating watts continuous hvac", "/advanced-calculations.html?tool=hvac"),
-    MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop - Offline", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
+    MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
-    MobileTask("transformer", "Transformer & Load Sizing - Offline", "Transformer currents and loads", "Calculations", "kva primary secondary", "native:transformer", true),
+    MobileTask("transformer", "Transformer & Load Sizing", "Transformer currents and loads", "Calculations", "kva primary secondary", "native:transformer", true),
     MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28"),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
     MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
     MobileTask("grounding", "Grounding & Bonding", "Conductors and electrodes", "Calculations", "cec section 10", "/guided-calculators.html?tool=ground"),
     MobileTask("fire-pump", "Fire Pump Circuit", "Pump motor and controller worksheet", "Calculations", "jockey locked rotor", "/guided-calculators.html?tool=firepump"),
     MobileTask("advanced-code", "Previous Advanced CEC Shortcut", "Opens unified calculator finder (older favourites)", "Calculations", "legacy advanced cec calculator", "/start.html?category=calculations"),
-    MobileTask("relay", "Protection & Relay Calculators - Offline", "CT/PT ratios and relay pickup", "Power & Protection", "4 20ma", "native:relay", true),
+    MobileTask("relay", "Protection & Relay Calculators", "CT/PT ratios and relay pickup", "Power & Protection", "4 20ma", "native:relay", true),
     MobileTask("power", "Power System Analysis - Web", "Per-unit, short-circuit and sequence studies (connection required)", "Power & Protection", "fault impedance", "native:power"),
-    MobileTask("fault-offline", "Equipment Troubleshooting - Offline", "Fault isolation and work orders", "Troubleshooting", "vfd plc mine motor", "native:fault", true),
-    MobileTask("fault", "Equipment Troubleshooting Guides", "Detailed motors, PLC, VFD and relay methods", "Troubleshooting", "diagnostic procedures", "/troubleshooting-kb.html"),
+    MobileTask("fault", "Equipment Troubleshooting", "Fault isolation, diagnostic guides and work orders", "Troubleshooting", "vfd plc mine motor diagnostic procedures relay", "native:fault", true),
     MobileTask("jobsite", "Jobsite Tools", "Nameplates, commissioning and inspections", "Projects & Learning", "field records", "native:field", true),
     MobileTask("quote", "Build a Job Quote", "Materials, labour and taxes", "Projects & Learning", "estimate contractor", "/field-suite.html#quote"),
     MobileTask("local-projects", "Saved Projects", "Local projects and material takeoff", "Projects & Learning", "cable records", "native:projects", true),
@@ -84,24 +83,23 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var query by remember(username){mutableStateOf("")}
     var group by remember(username){mutableStateOf("All")}
     var menu by remember{mutableStateOf(false)}
-    var offlineOnly by remember{mutableStateOf(false)}
     var showAll by remember{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { if(it=="fault-offline") "fault" else it }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?:emptyList())
+        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { if(it=="fault-offline") "fault" else it }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
         when(task.destination) {
-            "native:pull"->context.startActivity(Intent(context,FieldSizingActivity::class.java))
+            "native:pull"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Pull box").putExtra("singleTool",true))
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
             "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
             "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
             "native:power"->context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
-            "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting"))
+            "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             "native:field"->onOpenMore(MoreArea.FIELD)
             "native:projects"->onOpenMore(MoreArea.PROJECTS)
             "native:learn"->onOpenMore(MoreArea.LEARN)
@@ -113,7 +111,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Projects & Learning")
     val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
-        (group=="All"||group==task.group)&&(!offlineOnly||task.offline)&&
+        (group=="All"||group==task.group)&&
         (task.id!="advanced-code"||task.id in favourites)&&
         (showAll||query.isNotBlank()||task.id !in alternateIds||task.id in favourites)&&
             query.trim().lowercase().split(Regex("\\s+")).all{word->
@@ -121,13 +119,13 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault-offline","jobsite")
-    val compact=query.isBlank()&&group=="All"&&!offlineOnly&&!showAll
+    val featured=setOf("calculator-center","conduit-marks","conductor-drop","pull-box","motor","fault","jobsite")
+    val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
     val recentlyUsed=if(compact)recent.firstNotNullOfOrNull{id->allTasks.find{it.id==id}} else null
 
-    MWPage("Find a tool","Choose the result you need, then open one tool.") {
+    MWPage("Find a tool","Local tools work without a connection; cloud-only tools require internet.") {
         Text("1 · Choose job   →   2 · Enter values   →   3 · Verify   →   4 · Save",
             color=MWMuted,fontSize=12.sp,lineHeight=18.sp)
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
@@ -146,7 +144,6 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                     }
                 }
             }
-            FilterChip(selected=offlineOnly,onClick={offlineOnly=!offlineOnly},label={Text("Offline")})
         }
         if(pinned.isNotEmpty()){
             Text("★ Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
@@ -163,13 +160,13 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         Text(if(compact)"Common tasks" else "Matching tools",color=MWText,
             fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         if(visibleTasks.isEmpty())MWCard("No results"){
-            Text("Try a shorter search, All categories or disable Offline.",color=MWMuted)
+            Text("Try a shorter search or choose All categories.",color=MWMuted)
         }
         visibleTasks.forEach{task->
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.weight(1f)){
-                    MWHubCard(task.title,task.detail+(if(task.offline)" · Offline" else " · Online")){open(task)}
+                    MWHubCard(task.title,task.detail+(if(task.offline)"" else " · Internet required")){open(task)}
                 }
                 OutlinedButton(onClick={
                     favourites=if(favourites.contains(task.id))favourites-task.id else favourites+task.id
@@ -182,7 +179,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         }
         if(compact) OutlinedButton(onClick={showAll=true},modifier=Modifier.fillMaxWidth()){
             Text("Show all tools, including specialist views")
-        } else if(query.isBlank()&&group=="All"&&!offlineOnly)
+        } else if(query.isBlank()&&group=="All")
             OutlinedButton(onClick={showAll=false},modifier=Modifier.fillMaxWidth()){
                 Text("Show common tasks only")
             }

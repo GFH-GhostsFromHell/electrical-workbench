@@ -21,6 +21,7 @@ import java.util.Locale
 class IndustrialFieldActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
         setContent {
             ElectricalUiTheme { IndustrialFieldScreen() }
         }
@@ -48,9 +49,9 @@ private fun IndustrialFieldScreen() {
     ) {
         Text("Industrial Field Worksheets",style=MaterialTheme.typography.headlineSmall,
             fontWeight=FontWeight.Bold)
-        Text("Offline CT/PT ratio, balanced power, relay-current translation, ideal transformer fault estimate and 4–20 mA scaling.",
-            color=Color(0xFFC5DAE9))
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF112E40))){
+        Text("CT/PT ratio, balanced power, relay-current translation, ideal transformer fault estimate and 4–20 mA scaling.",
+            color=EWColors.muted)
+        Card(colors=CardDefaults.cardColors(containerColor=EWColors.card)){
             Column(Modifier.fillMaxWidth().padding(13.dp),
                 verticalArrangement=Arrangement.spacedBy(9.dp)){
                 Text("1 · Select calculation",style=MaterialTheme.typography.titleMedium)
@@ -68,12 +69,12 @@ private fun IndustrialFieldScreen() {
                 }
             }
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF112E40))){
+        Card(colors=CardDefaults.cardColors(containerColor=EWColors.card)){
             Column(Modifier.fillMaxWidth().padding(13.dp),
                 verticalArrangement=Arrangement.spacedBy(10.dp)){
                 Text("2 · Field measurements",style=MaterialTheme.typography.titleMedium)
                 Text("Defaults are examples only. Verify actual CT/VT labels and equipment ratings.",
-                    color=Color(0xFFFFD996),style=MaterialTheme.typography.bodySmall)
+                    color=EWColors.warning,style=MaterialTheme.typography.bodySmall)
                 selected.fields.forEach { field->
                     OutlinedTextField(
                         value=fields[field.id].orEmpty(),
@@ -114,15 +115,15 @@ private fun IndustrialFieldScreen() {
         },modifier=Modifier.fillMaxWidth().heightIn(min=51.dp)){
             Text("Calculate")
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF112E40))){
+        Card(colors=CardDefaults.cardColors(containerColor=EWColors.card)){
             Column(Modifier.fillMaxWidth().padding(13.dp),
                 verticalArrangement=Arrangement.spacedBy(9.dp)){
                 Text("3 · Field result",style=MaterialTheme.typography.titleMedium)
-                Text(status,color=Color(0xFFFFD996))
+                Text(status,color=EWColors.warning)
                 SelectionContainer {Text(output,style=MaterialTheme.typography.bodyMedium)}
             }
         }
         Text("Safety: These ideal arithmetic methods are not protective-relay coordination, available fault-current analysis, arc-flash verification, or installation approval.",
-            style=MaterialTheme.typography.bodySmall,color=Color(0xFFFFD996))
+            style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
     }
 }

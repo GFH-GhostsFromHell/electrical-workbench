@@ -283,25 +283,11 @@ private fun FieldWorkspace(username: String) {
 
 @Composable
 private fun TroubleshootingTool() {
-    val symptoms = listOf("Motor will not start", "Breaker trips immediately", "Contactor chatters", "GFCI nuisance trips", "VFD fault / won't run", "Transformer secondary low", "4–20 mA reading wrong", "Fire alarm open trouble")
-    var symptom by remember { mutableStateOf(symptoms.first()) }
-    val steps = when (symptom) {
-        "Motor will not start" -> "1. Establish safe work condition / required energized-work procedure.\n2. Confirm source voltage and disconnect/fuses/breaker.\n3. Check overload and stop/E-stop/interlock chain.\n4. Verify control voltage.\n5. Check starter coil command and auxiliary contacts.\n6. Check motor leads/windings and mechanical load.\n7. For VFD-fed motors, check drive enable, reference and faults."
-        "Breaker trips immediately" -> "1. Do not repeatedly reclose into a fault.\n2. Isolate load and inspect for phase-phase/phase-ground faults.\n3. Verify breaker rating and fault duty.\n4. Check insulation/equipment faults.\n5. Distinguish inrush from a true fault using the applicable protection rules."
-        "Contactor chatters" -> "Check control voltage under load, loose wiring, failing coil, dirty armature/shading ring, unstable PLC/VFD output, seal-in contact and stop/overload chain."
-        "GFCI nuisance trips" -> "Check real leakage: moisture, damaged cords, downstream neutral-ground connections, shared/miswired neutrals, filters/VFDs and aggregate leakage. Never bypass GFCI protection."
-        "VFD fault / won't run" -> "Record the exact fault code. Check line voltage, DC bus, motor cable/motor insulation, acceleration/deceleration, overload/current limit, enable/interlocks, local/remote mode and speed reference."
-        "Transformer secondary low" -> "Check primary voltage and tap position, phase/connection, unloaded and loaded secondary voltage, loading/voltage drop and terminations."
-        "4–20 mA reading wrong" -> "Confirm loop power, polarity, series wiring, input configuration, common/reference, scaling endpoints and sourcing/sinking. Measure loop current in series."
-        else -> "Identify the zone/circuit and exact trouble indication. Check listed equipment instructions, field wiring for opens/shorts/grounds, EOL device/location, modules and power supplies."
-    }
-    MWPage("Troubleshooting Assistant", "Organizes a diagnostic process; it does not replace safe isolation, testing procedures or equipment instructions.") {
-        MWCard("Symptom") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                symptoms.forEach { item -> OutlinedButton(onClick = { symptom = item }) { Text(item) } }
-            }
-            Text(symptom, color = MWCyan, fontWeight = FontWeight.Bold)
-            Text(steps, color = MWText)
+    val context = LocalContext.current
+    MWPage("Equipment Troubleshooting", "Open the same field diagnostic workspace used by the home screen.") {
+        MWHubCard("Troubleshoot equipment", "Fault guides, checklists and saved cases") {
+            context.startActivity(android.content.Intent(context, FieldSizingActivity::class.java)
+                .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
         }
     }
 }

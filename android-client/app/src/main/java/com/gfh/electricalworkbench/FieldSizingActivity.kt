@@ -31,11 +31,15 @@ class FieldSizingActivity : ComponentActivity() {
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                        Text(if(tab=="Bender")"Conduit bender · Offline" else "Field tools · Offline",style=MaterialTheme.typography.titleLarge)
-                        FieldDropdown(
-                            "Choose a field tool", tab,
-                            listOf("Pull box", "Bender", "Fabrication", "Calibration", "Troubleshooting")
-                        ) { tab = it }
+                        if (intent.getBooleanExtra("singleTool",false)) {
+                            OutlinedButton(onClick={finish()}) { Text("← Back to tools") }
+                        } else {
+                            Text("Field tools",style=MaterialTheme.typography.titleLarge)
+                            FieldDropdown(
+                                "Choose a field tool", tab,
+                                listOf("Pull box", "Bender", "Fabrication", "Calibration", "Troubleshooting")
+                            ) { tab = it }
+                        }
                         when(tab) {
                             "Pull box" -> PullBoxMobile()
                             "Fabrication" -> ConduitFabricationMobile()

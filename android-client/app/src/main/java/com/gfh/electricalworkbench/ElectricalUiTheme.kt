@@ -1,6 +1,9 @@
 package com.gfh.electricalworkbench
 
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -96,5 +99,9 @@ internal fun ElectricalUiTheme(content: @Composable () -> Unit) {
         surfaceVariant = EWColors.raised, onSurfaceVariant = EWColors.muted,
         outline = EWColors.outline, error = EWColors.danger
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        Surface(modifier = Modifier.fillMaxSize(), color = scheme.background, contentColor = scheme.onBackground) {
+            content()
+        }
+    }
 }

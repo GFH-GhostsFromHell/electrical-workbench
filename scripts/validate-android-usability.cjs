@@ -45,6 +45,12 @@ for(const name of ['daylight','midnight','workshop','contrast']){
 must(palette,'var selectedTheme by mutableStateOf','Theme changes trigger Compose recomposition');
 must(palette,'getSharedPreferences("ewb.appearance.v1"','Selected theme persists on device');
 must(shell,'ElectricalUiTheme(content)','One shared Android theme');
+must(palette,'Surface(modifier = Modifier.fillMaxSize(), color = scheme.background, contentColor = scheme.onBackground)','Opaque themed surface for all native activities');
+assert.ok(!/private val Mobile\\w+ = EWColors\\./.test(shell),'Shell colors must react to theme changes');
+for(const src of [circuit,transformer,read(a+'IndustrialFieldActivity.kt')]){
+  must(src,'EWColors.load(this)','Directly opened activity loads saved theme');
+  assert.ok(!/Color\\(0xFF(?:B6C4D4|FFCF75|F5B942|10253A|C5DAE9|FFD996|112E40)\\)/.test(src),'No stale fixed dark palette');
+}
 must(common,'Card(onClick=onClick','Compact one-tap cards, no redundant Open button');
 must(common,'MWSectionPicker(','One bounded section picker');
 for(const area of ['Study','Field','Projects','Career'])must(more,'MWSectionPicker("'+area+'"','No scrolling tab bars for '+area);
@@ -53,15 +59,17 @@ assert.ok(!more.includes('ScrollableTabRow(')&&!safety.includes('ScrollableTabRo
 must(finder,'Search tools by job or calculation','Task query');
 must(finder,'val featured=setOf(','Common tasks visible first');
 must(finder,'Show all ','Explicit expansion of rest of catalog');
-must(finder,'FilterChip(selected=offlineOnly','Offline filter');
+assert.ok(!finder.includes('FilterChip(selected=offlineOnly'),'Connectivity must not be a tool mode');
+assert.equal((finder.match(/MobileTask\("fault"/g)||[]).length,1,'One troubleshooting catalog entry');
+assert.ok(!finder.includes('MobileTask("fault-offline"'),'No duplicate troubleshooting entry');
 must(finder,'getSharedPreferences("ewb.tool.shortcuts.v1."','Account-scoped favourites');
 assert.ok(!finder.includes('.horizontalScroll('),'The tool finder must not require sideways scrolling');
-for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault-offline','jobsite']){
+for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault','jobsite']){
   must(finder,'"'+task+'"','Common field task '+task);
 }
 for(const area of ['LEARN','FIELD','PROJECTS','CAREER'])must(finder,'MoreArea.'+area,'Direct section links');
 must(shell,'onOpenWeb("/bend-calcs.html")','Home opens the full conduit bender with 3D');
-must(shell,'MWHubCard("Size a circuit · Offline"','Native circuit quick start');
+must(shell,'MWHubCard("Size a circuit"','Native circuit quick start');
 must(circuit,'if (showArchive) CircuitInputCard','Hide long history until requested');
 must(circuit,'if(currentStep==0) {','First wizard page must contain circuit inputs');
 must(circuit,'if(currentStep==1) {','Second wizard page must contain conductor inputs');

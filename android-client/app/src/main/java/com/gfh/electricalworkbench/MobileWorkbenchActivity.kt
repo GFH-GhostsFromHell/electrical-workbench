@@ -78,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,19 +103,20 @@ import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = "https://remote-javafx-portal.onrender.com"
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
-private val MobileNavy = EWColors.background
-private val MobileNavy2 = EWColors.raised
-private val MobileSteel = EWColors.card
-private val MobileCyan = EWColors.primary
-private val MobileBlue = EWColors.secondary
-private val MobileAmber = EWColors.warning
-private val MobileText = EWColors.text
-private val MobileMuted = EWColors.muted
-private val MobileGood = EWColors.good
+private val MobileNavy get() = EWColors.background
+private val MobileNavy2 get() = EWColors.raised
+private val MobileSteel get() = EWColors.card
+private val MobileCyan get() = EWColors.primary
+private val MobileBlue get() = EWColors.secondary
+private val MobileAmber get() = EWColors.warning
+private val MobileText get() = EWColors.text
+private val MobileMuted get() = EWColors.muted
+private val MobileGood get() = EWColors.good
 
 class MobileWorkbenchActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
         setContent { MobileWorkbenchTheme { FullMobileWorkbench() } }
     }
 }
@@ -270,7 +272,12 @@ private fun FullMobileWorkbench() {
         },
         onDismissUpdate = { dismissedUpdateVersion = availableUpdate?.version },
         onSelected = { tab = it },
-        onOpenWeb = { webPath = it },
+        onOpenWeb = { path ->
+            if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
+                context.startActivity(Intent(context,FieldSizingActivity::class.java)
+                    .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
+            } else webPath = path
+        },
         onLogout = {
             CookieManager.getInstance().removeAllCookies(null)
             CookieManager.getInstance().flush()
@@ -297,7 +304,7 @@ private fun MobileLoginScreen(
     val context = LocalContext.current
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(Color(0xFFF8FAFD), MobileNavy, Color(0xFFE6EFFA))))
+            .background(Brush.linearGradient(listOf(EWColors.raised, MobileNavy, EWColors.background)))
             .statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp)
     ) {
         Column(
@@ -464,7 +471,7 @@ private fun MobileUpdateBanner(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth()
-            .background(Color(0xFFDFEAF6))
+            .background(EWColors.raised)
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -501,16 +508,16 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Bend conduit", "Offline tape marks, rotatable 3D preview and full bending instructions") {
+        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
             onOpenWeb("/bend-calcs.html")
         }
-        MWHubCard("Size a circuit · Offline", "Ampacity, voltage drop and conductor review") {
+        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review") {
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
-        MWHubCard("Troubleshoot equipment · Offline", "Fault checks and work orders") {
+        MWHubCard("Troubleshoot equipment", "Fault checks and work orders") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
-                .putExtra("toolTab","Troubleshooting"))
+                .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
         }
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
@@ -679,7 +686,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         WebView(context).apply {
                             // Match the portal's navy surfaces so Android never flashes
                             // a white WebView background while pages load or scroll.
-                            setBackgroundColor(android.graphics.Color.rgb(7, 21, 35))
+                            setBackgroundColor(EWColors.background.toArgb())
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                                 // Use each page's authored colours, not algorithmic inversion.
                                 settings.setAlgorithmicDarkeningAllowed(false)

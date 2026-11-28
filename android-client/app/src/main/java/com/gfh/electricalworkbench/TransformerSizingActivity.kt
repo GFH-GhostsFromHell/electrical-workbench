@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -43,6 +46,7 @@ import kotlin.math.sqrt
 class TransformerSizingActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
         setContent {
             ElectricalUiTheme {
                 TransformerSizingScreen()
@@ -100,13 +104,13 @@ private fun TransformerSizingScreen() {
         )
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Transformer Size Selector", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Size by connected equipment loads or pre-calculated service demand. Runs locally on Android without a network connection.",
-            color = Color(0xFFB6C4D4))
+            color = EWColors.muted)
 
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10253A))) {
+        Card(colors = CardDefaults.cardColors(containerColor = EWColors.card)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("1. Transformer system", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 TxDropDown("Transformer phase", phase, listOf("3φ", "1φ")) { phase = it }
@@ -118,7 +122,7 @@ private fun TransformerSizingScreen() {
 
         Text("2. Transformer loads", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text("Calculated service demand should already include applicable Section 8 demand factors. Service rows use 100% demand and no extra 125% continuous factor. Don't also add equipment already included in the service total.",
-            color = Color(0xFFF5B942), style = MaterialTheme.typography.bodySmall)
+            color = EWColors.warning, style = MaterialTheme.typography.bodySmall)
         rows.forEachIndexed { index, load ->
             TxLoadCard(
                 load = load,
@@ -162,14 +166,14 @@ private fun TransformerSizingScreen() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("Select transformer size") }
 
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10253A))) {
+        Card(colors = CardDefaults.cardColors(containerColor = EWColors.card)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("3. Transformer recommendation", style = MaterialTheme.typography.titleMedium)
                 SelectionContainer { Text(latest, style = MaterialTheme.typography.bodyMedium) }
             }
         }
         Text("Planning worksheet only. Verify the actual CEC/OESC service-demand calculation, transformer selection, voltage, primary and secondary protection, grounding/bonding, ampacity, manufacturer data and applicable installation rules.",
-            color = Color(0xFFB6C4D4), style = MaterialTheme.typography.bodySmall)
+            color = EWColors.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -210,7 +214,7 @@ private fun TxLoadCard(load: TxLoad, onChange: (TxLoad) -> Unit, onDelete: () ->
             TxInput("Power factor (used for kW / W)", load.pf) { onChange(load.copy(pf = it)) }
             if (load.isService) {
                 Text("Service load is already calculated: 100% demand; no additional continuous multiplier.",
-                    color = Color(0xFFF5B942), style = MaterialTheme.typography.bodySmall)
+                    color = EWColors.warning, style = MaterialTheme.typography.bodySmall)
             } else {
                 TxInput("Demand (%)", load.demand) { onChange(load.copy(demand = it)) }
                 Row {
@@ -233,7 +237,7 @@ private fun TxInput(label: String, value: String, onChange: (String) -> Unit) {
 private fun TxDropDown(label: String, selected: String, options: List<String>, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Color(0xFFB6C4D4))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = EWColors.muted)
         Box {
             OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("$selected ▾", maxLines = 2, overflow = TextOverflow.Ellipsis)

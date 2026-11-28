@@ -26,6 +26,7 @@ import org.json.JSONObject
 class CircuitSizingActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EWColors.load(this)
         setContent {
             ElectricalUiTheme { CircuitSizingScreen(intent.getStringExtra("accountUsername").orEmpty()) }
         }
@@ -101,8 +102,8 @@ private fun CircuitSizingScreen(username:String) {
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text("Circuit + Conductor Review",style=MaterialTheme.typography.headlineSmall,
             fontWeight=FontWeight.Bold)
-        Text("OFFLINE · Enter one circuit; review corrected conductor ampacity, voltage drop, a conservative device screen and maximum one-way run.",
-            color=Color(0xFFB6C4D4))
+        Text("Enter one circuit; review corrected conductor ampacity, voltage drop, a conservative device screen and maximum one-way run.",
+            color=EWColors.muted)
         Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Text("Step "+(currentStep+1)+" of 3 · "+
@@ -152,7 +153,7 @@ private fun CircuitSizingScreen(username:String) {
         if(currentStep==1) {
         CircuitInputCard("2 · Conductor and conditions") {
             Text("Use the equipment TERMINATION-temperature column, not automatically the wire's 90°C insulation column.",
-                style=MaterialTheme.typography.bodySmall,color=Color(0xFFFFCF75))
+                style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
             CircuitNumber("Selected conductor label",description,false){description=it}
             CircuitSelect("Applicable ampacity reference",table,
                 listOf("Table 1","Table 2","Table 3","Table 4")){table=it}
@@ -171,7 +172,7 @@ private fun CircuitSizingScreen(username:String) {
                 CircuitNumber("Maximum entered voltage drop %",dropLimit){dropLimit=it}
             }else{
                 Text("VD sample: $cm circular mils, K $k, limit $dropLimit%. Open inputs to verify.",
-                    style=MaterialTheme.typography.bodySmall,color=Color(0xFFB6C4D4))
+                    style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             }
         }
         Button(onClick={currentStep=2},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
@@ -224,7 +225,7 @@ private fun CircuitSizingScreen(username:String) {
         }
         if (showArchive) CircuitInputCard("4 · Project worksheet archive") {
             Text("Saved revisions include full entered measurements, numeric results, code assumptions, timestamps and the worked explanation. Each save is a new revision, never an overwrite.",
-                style=MaterialTheme.typography.bodySmall,color=Color(0xFFB6C4D4))
+                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             CircuitNumber("Project",project,false){project=it}
             CircuitNumber("Worksheet title",worksheetTitle,false){worksheetTitle=it}
             CircuitNumber("Field notes / verification outstanding",fieldNotes,false){fieldNotes=it}
@@ -272,7 +273,7 @@ private fun CircuitSizingScreen(username:String) {
             },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                 Text("Save new worksheet revision")
             }
-            Text(saveStatus,style=MaterialTheme.typography.bodySmall,color=Color(0xFFFFCF75))
+            Text(saveStatus,style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
             OutlinedButton(onClick={
                 if(username.isNotBlank()) {
                     MobileAccountSync.schedule(context.applicationContext)
@@ -323,7 +324,7 @@ private fun CircuitSizingScreen(username:String) {
             }
             Text("PDF calculation report",style=MaterialTheme.typography.titleSmall)
             Text("Exports a saved revision, not unsaved inputs. The PDF includes the record ID, source assumptions, worked results and reviewer/signature lines.",
-                style=MaterialTheme.typography.bodySmall,color=Color(0xFFB6C4D4))
+                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             CircuitNumber("Client / employer (PDF)",pdfClient,false){pdfClient=it}
             CircuitNumber("Site / location (PDF)",pdfSite,false){pdfSite=it}
             CircuitNumber("Reviewer (optional)",pdfReviewer,false){pdfReviewer=it}
@@ -344,11 +345,11 @@ private fun CircuitSizingScreen(username:String) {
                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
             ){Text("Export selected revision PDF")}
             Text(pdfStatus,style=MaterialTheme.typography.bodySmall,
-                color=Color(0xFFFFCF75))
+                color=EWColors.warning)
         }
         }
         Text("Sample numbers are placeholders. Use verified equipment and conductor data. Special motor, transformer or other exceptions need a separate Code assessment.",
-            color=Color(0xFFFFCF75),style=MaterialTheme.typography.bodySmall)
+            color=EWColors.warning,style=MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -374,7 +375,7 @@ private fun CircuitNumber(label:String,value:String,numeric:Boolean=true,update:
 private fun CircuitSelect(label:String,value:String,options:List<String>,update:(String)->Unit){
     var expanded by remember {mutableStateOf(false)}
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-        Text(label,style=MaterialTheme.typography.labelMedium,color=Color(0xFFB6C4D4))
+        Text(label,style=MaterialTheme.typography.labelMedium,color=EWColors.muted)
         Box(Modifier.fillMaxWidth()){
             OutlinedButton(onClick={expanded=true},
                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(value)}
