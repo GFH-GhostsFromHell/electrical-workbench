@@ -47,3 +47,9 @@ Review Ontario Rules 8-106(10)–(11) and 8-500 wherever a service calculator ha
 ## Baseline and release status
 
 The existing web JavaScript suite passed 26 tests covering navigation, burial depth and strut-rack calculations. Java, Android and iOS suites were not run. The suite-count correction has a Java regression covering counts 5, 6, 20, 21 and 22. The remaining apartment findings and the full application audit are open. No release builds were started.
+
+## Apartment follow-up
+
+Reviewed CSA C22.1:24 printed page 93 (viewer page 100), Rule 8-202, and the published Ontario replacement for Subrule 3. The shared endpoint now calculates the identical-suite diversity subtotal separately from heating, cooling, EVSE and common loads. The web and Windows forms accept total Section 62 heating demand and total EVSE demand. The interlock option assumes the entire suite heating and cooling loads are noncoincident. Independent checks remain for mixed suites, automatic Section 62 and Ontario energy-management calculations, and the other occupancy paths.
+
+The Java boundary and component-load regressions passed in an isolated Java harness. The full Spring, JavaFX, Android and iOS builds remain pending. No release builds were started.
