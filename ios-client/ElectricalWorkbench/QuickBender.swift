@@ -118,7 +118,7 @@ struct QuickBenderView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(WorkbenchStyle.text)
                         Spacer(minLength: 6)
-                        Button(showMeasureHelp ? "Hide measurement help" : "Measurement help") {
+                        Button(showMeasureHelp ? "Hide beginner guide" : "New to bending? Start here") {
                             showMeasureHelp.toggle()
                         }
                         .font(.caption.weight(.bold))
@@ -207,13 +207,19 @@ struct QuickBenderView: View {
                         showOptions.toggle()
                     } label: {
                         HStack {
-                            Text(showOptions ? "Hide shoe spacing check" : "Shoe spacing & options")
+                            Text(showOptions ? "Hide bender settings" : "Bender settings")
                             Spacer()
                             Image(systemName: showOptions ? "chevron.up" : "chevron.down")
                         }
                         .font(.subheadline.weight(.semibold))
                     }
                     .buttonStyle(.plain)
+                    if showOptions {
+                        NavigationLink("Measure / edit shoe calibration") {
+                            BenderCalibrationView()
+                        }
+                        .font(.subheadline)
+                    }
                     if showOptions && [.offset, .rolling, .saddle3, .saddle4].contains(mode) {
                         entry("Verified minimum mark spacing (\(units.rawValue))",
                               id: "gap", value: $minimumGap,

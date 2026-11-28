@@ -40,7 +40,12 @@ public final class ConduitBendingFieldPane extends BorderPane {
         beginnerHelp.setExpanded(false);
         HBox selectors = new HBox(10,label("Bend type"),type,label("Units"),units);
         selectors.setAlignment(Pos.CENTER_LEFT); type.setPrefWidth(240);
-        HBox settings = new HBox(10,label("Hand bender"),bender,label("Angle"),angle);
+        HBox settings = new HBox(10,label("Angle"),angle);
+        HBox benderControls = new HBox(10,label("Hand bender"),bender);
+        benderControls.setAlignment(Pos.CENTER_LEFT);
+        TitledPane benderConfig = new TitledPane("Bender settings",benderControls);
+        benderConfig.textProperty().bind(javafx.beans.binding.Bindings.concat("Bender settings · ",bender.valueProperty()));
+        benderConfig.setExpanded(false);
         settings.setAlignment(Pos.CENTER_LEFT);
         HBox fieldSettings = new HBox(10,label("Offset reference"),obstacleReference,label("Tape mark precision"),tapeMarks);
         fieldSettings.setAlignment(Pos.CENTER_LEFT);
@@ -80,7 +85,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
         TitledPane bendHelp=new TitledPane("Help · exact marking, shoe reference, bender orientation & order",help);
         bendHelp.setExpanded(false);
         bendHelp.setCollapsible(true);
-        page.getChildren().addAll(title,intro,selectors,settings,fieldSettings,saddleSettings,inputs,beginnerHelp,new HBox(10,useCalibration,calculate,copy),visual,answer,bendHelp,
+        page.getChildren().addAll(title,intro,selectors,settings,benderConfig,fieldSettings,saddleSettings,inputs,beginnerHelp,new HBox(10,useCalibration,calculate,copy),visual,answer,bendHelp,
             note("Hand-bender arrows, star/back-of-90 marks, saddle notches, deduct, minimum stub and springback vary by manufacturer, conduit size and type. Field shrink charts are rounded; this calculator shows geometric values. Measure conduit on its centreline, keep bends in the intended plane, and check a test piece before cutting production runs."));
         ScrollPane scroll = new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");
         TabPane screens=new TabPane();
