@@ -49,7 +49,7 @@ struct WorkbenchTools: View {
         .init(id: "one-line", name: "One-line Drawing", description: "Distribution-chain schematic", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/field-suite.html#sld"),
         .init(id: "code-reference", name: "Electrical Code Reference", description: "CEC/OESC rule starting points", category: "Study & Safety", terms: "cec rules section", icon: "book", path: "/field-suite.html#code"),
         .init(id: "quote", name: "Build a Job Quote", description: "Materials, labour, taxes and margins", category: "Projects", terms: "estimating contractor", icon: "doc.plaintext", path: "/field-suite.html#quote"),
-        .init(id: "saved", name: "Saved Cloud Work", description: "Account-synced records and exports", category: "Projects", terms: "projects backup sync", icon: "icloud", path: "/account-records.html"),
+        .init(id: "saved", name: "Projects & Saved Work", description: "Local project log, takeoff, account records and exports", category: "Projects", terms: "projects backup sync", icon: "icloud", path: "/account-records.html"),
         .init(id: "quiz", name: "Red Seal Daily Quiz - Offline", description: "25 practice questions with explanations", category: "Study & Safety", terms: "309a study exam practice", icon: "checklist", path: nil),
         .init(id: "safety", name: "Electrical Safety", description: "Site inspection and hazard records", category: "Study & Safety", terms: "ppe loto approach", icon: "shield.lefthalf.filled", path: nil),
         .init(id: "code-updates", name: "Code Updates & Bulletins", description: "Ontario CEC/OESC notices", category: "Study & Safety", terms: "esa news", icon: "newspaper", path: "/news.html"),
@@ -194,6 +194,7 @@ struct WorkbenchTools: View {
             FeatureGate(feature: "ELECTRICAL_CALCULATORS", title: tool.name) { IndustrialFieldView() }
         case "fault": TroubleshootingOfflineView()
         case "jobsite": NativeWorkspacesView()
+        case "saved": UnifiedProjectsView()
         case "quiz": PracticeQuizView()
         case "safety": NativeSafetyWorkspaceView()
         case "ask-chatgpt":

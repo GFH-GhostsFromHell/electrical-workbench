@@ -291,7 +291,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         root.setLeft(navScroll);
 
         workspace=new StackPane();workspace.setPadding(new Insets(22));root.setCenter(workspace);
-        home.setOnAction(e->setWorkspace(buildHome()));calculators.setOnAction(e->openFieldPage("/start.html?category=calculations"));engineering.setOnAction(e->setWorkspace(buildEngineering()));learn.setOnAction(e->setWorkspace(buildPlatform("Learn")));field.setOnAction(e->setWorkspace(buildPlatform("Field")));safety.setOnAction(e->setWorkspace(buildSafety()));projects.setOnAction(e->setWorkspace(buildPlatform("Projects")));career.setOnAction(e->setWorkspace(buildPlatform("Career")));business.setOnAction(e->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword)));news.setOnAction(e->setWorkspace(buildNews()));chatgpt.setOnAction(e->setWorkspace(AskChatGptView.create(currentUsername)));profile.setOnAction(e->setWorkspace(buildProfile()));setWorkspace(buildHome());
+        home.setOnAction(e->setWorkspace(buildHome()));calculators.setOnAction(e->setWorkspace(buildHome()));engineering.setOnAction(e->setWorkspace(buildEngineering()));learn.setOnAction(e->setWorkspace(buildPlatform("Learn")));field.setOnAction(e->setWorkspace(buildPlatform("Field")));safety.setOnAction(e->setWorkspace(buildSafety()));projects.setOnAction(e->setWorkspace(buildPlatform("Projects")));career.setOnAction(e->setWorkspace(buildPlatform("Career")));business.setOnAction(e->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword)));news.setOnAction(e->setWorkspace(buildNews()));chatgpt.setOnAction(e->setWorkspace(AskChatGptView.create(currentUsername)));profile.setOnAction(e->setWorkspace(buildProfile()));setWorkspace(buildHome());
         stage.setScene(new Scene(root,1320,830));
         applyAppearance(root);
     }
@@ -307,7 +307,6 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         }));
         TilePane tiles=new TilePane();tiles.setHgap(12);tiles.setVgap(12);tiles.setPrefColumns(2);
         tiles.getChildren().addAll(
-            tile("🧮 Find a Tool","Search CEC worksheets by job: busbars, welders, transformers, motors, services, conductors and specialist formulas",()->openFieldPage("/start.html?category=calculations")),
             tile("Size a Circuit","Conductor ampacity, voltage drop and 2D/3D review",()->setWorkspace(new CircuitReviewPane(json,currentUsername))),
             tile("Electrical Formula & Design Tools","Integrated design, transformer loads, derating and detailed formulas",()->setWorkspace(buildCalculators())),
             tile("⚙ Motor Starter & Drive Selector","Choose DOL, wye-delta, soft starter, VFD, capacitor-start or DC controls with nameplate and duty checks",()->openFieldPage("/motor-starter-selector.html")),
@@ -333,7 +332,14 @@ public final class ElectricalWorkbenchNativeApp extends Application {
              tile("Electrical Code Reference","CEC/OESC rule starting points and related tools",()->openFieldPage("/field-suite.html#code")),
 
             tile("🦺 Electrical Safety","PPE rating checks, approach-distance planning, unsafe-condition photos, glove testing and safety-equipment maintenance",()->setWorkspace(buildSafety())),
-            tile("📁 Saved Projects","Projects, equipment records, material takeoffs, saved field records and cable planning",()->setWorkspace(buildPlatform("Projects"))),
+            tile("📁 Saved Projects","Projects, equipment records, material takeoffs, saved field records and cable planning",()->{
+                VBox workspace=new VBox(8);
+                Button history=new Button("Full project history (online)"), records=new Button("Account records & export (online)");
+                history.setOnAction(e->openFieldPage("/field-suite.html#projects"));
+                records.setOnAction(e->openFieldPage("/account-records.html"));
+                Node local=buildPlatform("Projects");VBox.setVgrow(local,Priority.ALWAYS);
+                workspace.getChildren().addAll(new HBox(8,history,records),local);setWorkspace(workspace);
+            }),
             tile("📈 Trade Hours & Career","Hours/skills tracking, credential wallet, wage calculator and official job resources",()->setWorkspace(buildPlatform("Career"))),
             tile("🤖 Ask ChatGPT","Connect your ChatGPT account and use an eligible ChatGPT plan in a native JavaFX chat workspace",()->setWorkspace(AskChatGptView.create(currentUsername))),
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
@@ -368,7 +374,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         finder.setStyle("-fx-padding:8 0;");
         final List<Node> originalTiles=new ArrayList<>(tiles.getChildren());
         final Set<String> commonJobs=Set.of(
-            "🧮 Find a Tool","⚙ Power System Analysis",
+            "Size a Circuit","▣ Pull Box Dimensions","◉ Conduit & Box Fill","⚙ Power System Analysis",
             "🎓 Red Seal Study & Daily Quiz","✓ Testing & Equipment Records",
             "↪ Conduit Bend Marks & Calibration","🛠 Equipment Troubleshooting",
             "🦺 Electrical Safety","📁 Saved Projects");

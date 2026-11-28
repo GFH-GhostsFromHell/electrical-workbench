@@ -73,7 +73,7 @@ private val nativeTasks = listOf(
     MobileTask("one-line", "One-line Drawing", "Distribution-chain schematic", "Power & Protection", "sld diagram", "/field-suite.html#sld"),
     MobileTask("code-reference", "Electrical Code Reference", "Rule starting points and related calculators", "Code Reference", "cec oesc rule section", "/field-suite.html#code"),
     MobileTask("quote", "Build a Job Quote", "Materials, labour and taxes", "Projects & Learning", "estimate contractor", "/field-suite.html#quote"),
-    MobileTask("local-projects", "Saved Projects", "Local projects and material takeoff", "Projects & Learning", "cable records", "native:projects", true),
+    MobileTask("local-projects", "Projects & Saved Work", "Project log, material takeoff and synchronized records", "Projects & Learning", "cable records", "native:projects", true),
     MobileTask("quiz", "Red Seal Daily Quiz", "309A practice questions", "Projects & Learning", "exam learning", "native:learn", true),
     MobileTask("career", "Trade Hours & Career", "Hours, skills and credentials", "Projects & Learning", "apprentice", "native:career", true),
     MobileTask("safety", "Electrical Safety", "PPE, approach and inspection guidance", "Projects & Learning", "loto", "native:safety", true),

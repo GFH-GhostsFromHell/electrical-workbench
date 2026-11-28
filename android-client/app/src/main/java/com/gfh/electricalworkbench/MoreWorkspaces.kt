@@ -61,7 +61,7 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
                     MoreArea.BLUEPRINT -> BlueprintTool(onOpenWeb)
                     MoreArea.FAULT_CURRENT -> FaultCurrentTool()
                     MoreArea.GROUND_BOND -> GroundBondTool(onOpenWeb)
-                    MoreArea.PROJECTS -> ProjectsWorkspace(username)
+                    MoreArea.PROJECTS -> ProjectsWorkspace(username,onOpenWeb)
                     MoreArea.CAREER -> CareerWorkspace(username)
                     else -> Unit
                 }
@@ -478,13 +478,17 @@ private fun GroundBondTool(onOpenWeb: (String)->Unit = {}) {
 }
 
 @Composable
-private fun ProjectsWorkspace(username: String) {
+private fun ProjectsWorkspace(username: String, onOpenWeb: (String)->Unit) {
     val context = LocalContext.current
     val store = remember(username) { MobileWorkspaceStore(context, username) }
     var tab by remember { mutableIntStateOf(0) }
     val names = listOf("Project Log", "Takeoff", "Records", "Cable Plan")
     Column(Modifier.fillMaxSize()) {
-        MWSectionPicker("Projects", names, tab) { tab = it }
+        MWSectionPicker("Projects & Saved Work", names, tab) { tab = it }
+        if(tab==2){
+            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text("Open full project history (online)")}
+            OutlinedButton(onClick={onOpenWeb("/account-records.html")},modifier=Modifier.fillMaxWidth()){Text("Account records & export (online)")}
+        }
         when (tab) {
             0 -> ProjectLog(store)
             1 -> MaterialTakeoff(store)

@@ -51,3 +51,6 @@ Imported Android, iOS, and Windows records may use slightly different property n
 ### Validation
 
 `node scripts/validate-account-sync.cjs` exercises two independent browser client instances with a mock server: initial import, concurrent independent additions, deletion tombstones, and stale-write conflict preservation. It also checks the offline static asset cache does not cache authenticated API responses. GitHub Actions compiles the portal, Android app, iOS simulator, and Windows desktop client. End-to-end tests against the deployed PostgreSQL service and physical signed-in devices remain separate release checks.
+
+### Follow-up consolidation
+The native project workspace links to the full account project history and record export. iOS now retains imported work-record JSON alongside its immutable native summary, so re-saving the local collection does not strip nested project data. Automatic pruning of iOS records at 500 items has been removed because pruning could create unintended deletion tombstones. Web and Windows preserve first-sync and revision conflicts in the local view. Existing backups are retained. These changes do not migrate already-lost fields, merge conflicting edits automatically, or implement pagination or photo synchronization. Signed-in multi-device testing is still required.

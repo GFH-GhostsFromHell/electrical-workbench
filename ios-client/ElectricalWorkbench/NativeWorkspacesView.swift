@@ -451,10 +451,13 @@ struct NativeProjectView: View {
                 .workspaceCard()
 
                 NavigationLink {
-                    PortalScreen(title: "Cloud Field Suite", path: "/field-suite.html")
+                    PortalScreen(title: "Project history", path: "/field-suite.html#projects")
                 } label: {
-                    Label("Open advanced cloud project, quote and drawing tools", systemImage: "folder.badge.plus")
+                    Label("Open full project history (online)", systemImage: "folder.badge.plus")
                 }
+                NavigationLink {
+                    PortalScreen(title: "Account records & export", path: "/account-records.html")
+                } label: { Label("Account records & export (online)", systemImage: "icloud") }
                 Text("Account records synchronize when online. Open the full project workspace to view advanced project details.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)
             }
@@ -589,4 +592,17 @@ private struct WorkspaceCard: ViewModifier {
 }
 private extension View {
     func workspaceCard() -> some View { modifier(WorkspaceCard()) }
+}
+
+// Single direct project entry, using the same account-scoped native record store.
+struct UnifiedProjectsView: View {
+    @EnvironmentObject private var account: CloudAccountSession
+    @StateObject private var store=NativeFieldRecordStore()
+    var body: some View {
+        NativeProjectView(store:store)
+            .onAppear { store.configure(account.username) }
+            .onReceive(NotificationCenter.default.publisher(for:.ewbAccountSyncUpdated)) { _ in
+                store.configure(account.username,force:true)
+            }
+    }
 }

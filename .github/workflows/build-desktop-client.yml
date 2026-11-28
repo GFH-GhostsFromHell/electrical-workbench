@@ -6,6 +6,8 @@ on:
     paths:
       - 'desktop-client/**'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/tool-directory.json'
+      - 'portal/src/main/resources/static/account-sync.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
       - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/workbench-theme.js'
@@ -21,6 +23,8 @@ on:
     paths:
       - 'desktop-client/**'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/tool-directory.json'
+      - 'portal/src/main/resources/static/account-sync.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
       - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/workbench-theme.js'
