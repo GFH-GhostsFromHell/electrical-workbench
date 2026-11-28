@@ -159,7 +159,7 @@ struct WorkbenchTools: View {
     @ViewBuilder
     private func destination(for tool: ElectricalTool) -> some View {
         switch tool.id {
-        case "conduit-marks": QuickBenderView()
+        case "conduit-marks": PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
         case "bender-calibrate": BenderCalibrationView()
         case "fabrication": FabricationView()
         case "pull-box": PullBoxSizingView()

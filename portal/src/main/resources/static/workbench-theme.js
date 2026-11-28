@@ -31,7 +31,7 @@
  apply(); // apply before the rest of the page paints
  function mount(){
   if(w.document.getElementById('ewb-theme-button'))return;
-  const container=w.document.querySelector('.top-actions')||w.document.querySelector('header nav');
+  const container=w.document.querySelector('.top-actions')||w.document.querySelector('header nav')||w.document.querySelector('header .toplinks');
   const host=w.document.createElement('div');host.id='ewb-theme-host';
   if(!container)host.className='ewb-theme-floating';
   const button=w.document.createElement('button');

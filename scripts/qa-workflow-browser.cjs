@@ -235,6 +235,19 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#diagramEditor #off').count(),1,'Rise is embedded in the drawing');
     assert.equal(await page.locator('#diagramEditor #dist').count(),1,'Reference is embedded in the drawing');
     assert.equal(await page.locator('#toolBody').getByText('Enter job measurements',{exact:true}).count(),0,'No duplicate form');
+    for (const width of [320,390,520]) {
+      await page.setViewportSize({width,height:900});
+      const geometry=await page.evaluate(()=>{
+        const svg=document.querySelector('#diagram svg').getBoundingClientRect();
+        const editor=document.getElementById('diagramEditor').getBoundingClientRect();
+        const fields=[...document.querySelectorAll('#diagramEditor input,#diagramEditor select')].map(e=>e.getBoundingClientRect());
+        return {within:editor.right<=document.documentElement.clientWidth+1,
+          overlap:fields.some(r=>r.left<svg.right&&r.right>svg.left&&r.top<svg.bottom&&r.bottom>svg.top)};
+      });
+      assert.ok(geometry.within&&!geometry.overlap,'Drawing and controls must not overlap or clip at '+width+'px');
+      await checkNoOverflow('Offset drawing @'+width+'px');
+    }
+    await page.setViewportSize({width:390,height:900});
     await page.locator('#diagramAngle').selectOption('22.5');
     assert.equal(await page.evaluate(()=>angle),22.5,'Diagram angle updates calculator');
     await page.locator('#diagramAngle').selectOption('30');
