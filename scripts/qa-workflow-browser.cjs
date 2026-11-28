@@ -466,7 +466,7 @@ const server = http.createServer((req, res) => {
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');
     await visible('#codeSearch');
-    assert.equal(await page.locator('#tabbar').isVisible(),false);
+    assert.equal(await page.locator('#tabbar').count(),0);
     assert.ok(await page.locator('#codeResults a').count()>0);
     await goto('/field-suite.html#quote');
     await visible('#view-quote.view.active');

@@ -35,7 +35,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import kotlin.math.sqrt
 
-enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION }
+enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT, GROUND_BOND }
 
 @Composable
 fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB) {
@@ -58,6 +58,9 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
                     MoreArea.NAMEPLATE -> DirectFieldRecord(username, 0)
                     MoreArea.COMMISSION -> DirectFieldRecord(username, 1)
                     MoreArea.INSPECTION -> DirectFieldRecord(username, 2)
+                    MoreArea.BLUEPRINT -> BlueprintTool(onOpenWeb)
+                    MoreArea.FAULT_CURRENT -> FaultCurrentTool()
+                    MoreArea.GROUND_BOND -> GroundBondTool(onOpenWeb)
                     MoreArea.PROJECTS -> ProjectsWorkspace(username)
                     MoreArea.CAREER -> CareerWorkspace(username)
                     else -> Unit
@@ -394,13 +397,14 @@ private fun InspectionTool(store: MobileWorkspaceStore) {
 }
 
 @Composable
-private fun BlueprintTool() {
+private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
     var drawing by remember { mutableStateOf("125") }
     var scaleDrawing by remember { mutableStateOf("10") }
     var scaleActual by remember { mutableStateOf("1000") }
     var allowance by remember { mutableStateOf("10") }
     var result by remember { mutableStateOf("") }
     MWPage("Drawing / Blueprint Helper", "Scale drawing measurements and estimate actual cable/raceway lengths.") {
+        OutlinedButton(onClick={onOpenWeb("/field-suite.html#blueprint")},modifier=Modifier.fillMaxWidth()){Text("Measure from drawing image (internet required)")}
         MWCard("Scale calculator") {
             MWField("Measured drawing length (mm)", drawing) { drawing = it }
             MWField("Scale drawing units", scaleDrawing) { scaleDrawing = it }
@@ -450,7 +454,7 @@ private fun FaultCurrentTool() {
 }
 
 @Composable
-private fun GroundBondTool() {
+private fun GroundBondTool(onOpenWeb: (String)->Unit = {}) {
     val items = listOf("Service grounding conductor", "Equipment bonding conductor", "Transformer secondary bonding jumper", "Grounding electrode conductor", "Ground rod / plate", "Grounding electrode ring", "HV station grounding grid")
     var item by remember { mutableStateOf(items.first()) }
     val answer = when (item) {
@@ -462,6 +466,7 @@ private fun GroundBondTool() {
         else -> "Identify service/derived-system rating, electrode type, conductor material and applicable Section 10 sizing rule/table. Verify the final size against CEC 2024."
     }
     MWPage("Grounding & Bonding Wizard", "Choose an installation element to identify the calculation/reference path.") {
+        OutlinedButton(onClick={onOpenWeb("/guided-calculators.html?tool=ground")},modifier=Modifier.fillMaxWidth()){Text("Detailed sizing worksheet (internet required)")}
         MWCard("Sizing path") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items.forEach { option -> OutlinedButton(onClick = { item = option }) { Text(option) } }

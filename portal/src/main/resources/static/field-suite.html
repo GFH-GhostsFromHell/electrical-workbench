@@ -40,31 +40,6 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <header><b>ϟ Electrical Workbench</b><nav><a href="/start.html">← All tools</a> · <a href="/field-suite.html#projects">Projects</a> · <a href="/portal.html">Home</a></nav></header>
 <main class="wrap"><h1 id="worksheetTitle">Field worksheet</h1><p id="worksheetIntro">Enter job details and verify the results before saving.</p>
 <div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><details class="noprint"><summary>Display options</summary><button id="largeMode">Large touch targets: off</button></details><span id="connection" class="note"></span></div></div>
-<div class="tabs noprint" id="tabbar" hidden style="display:none">
-<button data-view="home" class="active">Start here</button><button data-view="trouble">Diagnose equipment</button><button data-view="bend">Conduit 3D preview</button><button data-view="blueprint">Drawing takeoff</button><button data-view="controls">Motor control simulator</button><button data-view="sld">One-line drawing</button><button data-view="code">Find CEC rules</button><button data-view="quote">Build a quote</button><button data-view="projects">Saved projects</button><button data-view="commission">Test & commissioning</button><button data-view="capture">Equipment nameplates</button>
-</div>
-<section class="view active" id="view-home"><div class="card"><h2>What are you working on?</h2><p>Large field shortcuts, project-based records, offline-friendly worksheets and recently saved work. Enable Jobsite mode to increase touch targets.</p><div class="three">
-<button class="tile" data-jump="trouble"><b>🛠 Diagnose equipment fault</b><small>Diagnostic cases and Epiroc-style methods</small></button>
-<button class="tile" data-jump="bend"><b>↪ Preview conduit bends</b><small>3D offset preview and calibrated bender</small></button>
-<button class="tile" data-jump="blueprint"><b>📐 Measure a drawing</b><small>Scale lengths and estimate materials</small></button>
-<button class="tile" data-jump="controls"><b>⚙ Test motor control logic</b><small>Starter logic and interlock simulator</small></button>
-<button class="tile" data-jump="sld"><b>⚡ Draw a one-line</b><small>Editable distribution-chain sketch</small></button>
-<button class="tile" data-jump="quote"><b>💼 Create a job quote</b><small>Materials, labour, markup and tax</small></button>
-<button class="tile" data-jump="commission"><b>✔ Record commissioning tests</b><small>Test results and sign-off records</small></button>
-<button class="tile" data-jump="capture"><b>📷 Record equipment nameplate</b><small>Photograph and verify equipment data</small></button>
-<button class="tile" data-jump="projects"><b>📁 Open saved projects</b><small>Saved worksheets and export</small></button>
-</div></div><div class="card"><h3>Already available in Electrical Workbench</h3><div class="actions"><a href="/start.html?category=calculations">CEC calculators · Find in all tools</a><a href="/pull-box-calcs.html">Pull-box sizing</a><a href="/strut-rack-builder.html">3D Strut rack · panels & disconnects</a><a href="/burial-depth.html">Underground Burial Depth · LV &amp; HV</a><a href="/bender-calibration.html">Bender profiles</a><a href="/bend-instruction-lab.html">Conduit Bends + 3D Preview</a><a href="/bend-calcs.html">Step-by-step bend marks</a></div></div>
-<div class="card"><h3>Saved project activity</h3><div id="recentActivity" class="note">Select or create a project.</div></div></section>
-<section class="view" id="view-trouble"><div class="card"><h2>Industrial troubleshooting</h2><p>The Knowledge Base contains fault-isolation procedures for motors, VFDs, PLCs, analog loops, battery-electric mining vehicles, underground pumps, ventilation, protection relays and more.</p><div class="actions"><a href="/troubleshooting-kb.html"><button class="primary">Open 23 troubleshooting procedures</button></a><a href="/troubleshooting-kb.html#plc-input-output">PLC input ON / output OFF</a><a href="/troubleshooting-kb.html#vfd-overvoltage">VFD overvoltage</a><a href="/troubleshooting-kb.html#bev-hv-system">Mine BEV HV enable</a></div><div class="notice">Always establish a safe work condition, follow the site/OEM procedures and verify zero energy. No instruction in the knowledge base authorizes energized work or bypassing protective devices.</div></div></section>
-<section class="view" id="view-bend"><div class="card"><h2>3D conduit offset preview</h2><p>A projected geometric layout of a two-bend offset with optional roll. Shows centreline rise, travel, spacing and shrink. This is <b>not</b> a validated bend-shoe radius/clearance or CNC fabrication model.</p><div class="grid threecol">
-<div class="field"><label for="bendHeight">Vertical rise (mm)</label><input id="bendHeight" type="number" min="0" value="150"></div>
-<div class="field"><label for="bendRoll">Horizontal roll (mm)</label><input id="bendRoll" type="number" min="0" value="100"></div>
-<div class="field"><label for="bendAngle">Bend angle, each (°)</label><select id="bendAngle"><option>10</option><option>15</option><option>22.5</option><option selected>30</option><option>45</option><option>60</option></select></div>
-<div class="field"><label for="bendLead">Straight lead (mm)</label><input id="bendLead" type="number" min="0" value="250"></div>
-<div class="field"><label for="bendTail">Straight tail (mm)</label><input id="bendTail" type="number" min="0" value="250"></div></div>
-<div class="actions"><button class="primary" id="previewBend">Update 3D preview</button><button id="saveBend">Save preview to project</button><a href="/bender-calibration.html">Bender Calibration</a><a href="/bend-calcs.html">Exact field mark guide</a></div>
-<div id="bendDrawing"></div><div id="bendOutput" class="result"></div>
-<div class="note">Diagram shows a schematic 3D centreline with idealized sharp intersections; real conduit forms finite-radius arcs. Actual physical bend marking requires measured bender deduct, shoe geometry, radius, hook direction and manufacturer instructions.</div></div></section>
 <section class="view" id="view-blueprint"><div class="card"><h2>Blueprint measurements and materials takeoff</h2>
 <p>Upload a drawing image, click two points for a known reference length, then click two points per conduit run. For PDFs, use a drawing viewer to measure and enter lengths manually; PDF image measurement is not supported in this first version.</p>
 <div class="grid"><div class="field"><label for="drawingFile">Drawing image (PNG/JPG/WebP)</label><input id="drawingFile" type="file" accept="image/png,image/jpeg,image/webp"></div><div class="field"><label for="knownMeters">Actual reference distance (metres)</label><input id="knownMeters" type="number" min="0.001" step="any" value="5"></div></div>
@@ -136,7 +111,7 @@ function updateProjectUI(){
  $('projectNotes').value=p?p.notes||'':'';
  var records=p?(p.records||[]):[];
  $('historyList').innerHTML='<h3>Selected project history</h3>'+(records.map(function(r){return '<div class="check"><div><b>'+esc(r.kind)+'</b> · '+esc(r.title)+'<small class="muted"> '+esc((r.created||'').slice(0,16).replace('T',' '))+'</small><div class="note">'+esc(r.summary||'')+'</div></div></div>'}).join('')||'<p>No records in this project.</p>');
- $('recentActivity').innerHTML=records.length?records.slice(0,6).map(function(r){return '<p><b>'+esc(r.kind)+'</b>: '+esc(r.title)+' <small>'+esc((r.created||'').slice(0,10))+'</small></p>'}).join(''):'No saved activity for the current project.';
+
 }
 function chooseProject(id){try{localStorage.setItem(PROJECT,id)}catch(e){} updateProjectUI()}
 function createProject(){
@@ -187,20 +162,7 @@ applyMode(localStorage.getItem(MODE)==='1');
 function net(){var online=navigator.onLine;$('connection').textContent=online?'Connected · local worksheets':'Offline · local worksheets';}
 window.addEventListener('online',net);window.addEventListener('offline',net);net();
 
-function renderBend(){
- var h=num('bendHeight'),z=num('bendRoll'),deg=num('bendAngle'),lead=num('bendLead'),tail=num('bendTail');
- if([h,z,deg,lead,tail].some(function(x){return !Number.isFinite(x)||x<0})||deg<=0||deg>=90||(h===0&&z===0)){$('bendOutput').textContent='Enter a positive rise or roll, nonnegative leads, and an angle between 0° and 90°.';$('bendDrawing').innerHTML='';return}
- var trueRise=Math.hypot(h,z),a=deg*Math.PI/180,run=trueRise/Math.tan(a),travel=trueRise/Math.sin(a),shrink=trueRise*Math.tan(a/2);
- var total=lead+run+tail,scale=Math.min(1.1,760/Math.max(1,total+Math.abs(z)*0.5));
- var pts=[[0,0,0],[lead,0,0],[lead+run,h,z],[total,h,z]];
- function proj(pt){return [65+(pt[0]+pt[2]*0.5)*scale,300-(pt[1]+pt[2]*0.38)*scale]}
- var coords=pts.map(proj),poly=coords.map(function(p){return fmt(p[0],1)+','+fmt(p[1],1)}).join(' ');
- var labels=coords.map(function(p,i){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#087c91"/><text x="'+(p[0]+8)+'" y="'+(p[1]-12)+'" font-size="14" fill="#123349">'+['START','BEND A','BEND B','END'][i]+'</text>'}).join('');
- var maxX=Math.max.apply(null,coords.map(function(x){return x[0]})),minY=Math.min.apply(null,coords.map(function(x){return x[1]})),width=Math.max(840,maxX+50),height=Math.max(390,340-minY+30);
- $('bendDrawing').innerHTML='<svg class="diagram" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Projected 3D geometric conduit offset"><path d="M40 325 L'+(width-30)+' 325" stroke="#b1c1cc" stroke-dasharray="5 6"/><polyline points="'+poly+'" fill="none" stroke="#526879" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><polyline points="'+poly+'" fill="none" stroke="#20b6be" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>'+labels+'<text x="26" y="34" font-size="18" fill="#18425a">Schematic 3D centreline · not to scale of physical shoe radius</text></svg>';
- $('bendOutput').textContent='True offset = √(vertical² + roll²) = '+fmt(trueRise,1)+' mm\nBend-to-bend conduit distance = true offset / sin('+deg+'°) = '+fmt(travel,1)+' mm\nProjected horizontal run = '+fmt(run,1)+' mm\nIdeal geometric shrink = '+fmt(shrink,1)+' mm\nIdealized stock centreline length ≈ '+fmt(lead+travel+tail,1)+' mm\nThese are tangent-free planning dimensions, NOT shoe ARROW/STUB mark locations.';
-}
-$('previewBend').onclick=renderBend;$('saveBend').onclick=function(){saveRecord('Bending','3D offset preview',$('bendOutput').textContent,{height:num('bendHeight'),roll:num('bendRoll'),angle:num('bendAngle'),lead:num('bendLead'),tail:num('bendTail')})};renderBend();
+
 
 function drawCanvas(){
  var c=$('drawingCanvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#f0f8fc';ctx.fillRect(0,0,c.width,c.height);

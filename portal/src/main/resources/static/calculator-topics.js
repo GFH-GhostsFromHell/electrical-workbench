@@ -16,8 +16,8 @@
   };
   add('conductor','Conductor ampacity and derating','Conductors & Wiring','Size conductors and review correction factors, terminal limits, continuous loading and OCPD.','wire cable table 5a 5c 4-006 60c 75c 90c sizing',
     L('Guided conductor sizing',G('ampacity')),[],false);
-  add('voltage','Voltage drop and maximum length','Conductors & Wiring','Find conductor size, circuit drop, maximum run, K factor or circular-mil area.','vd voltage drop d3 k factor appendix d maximum length',
-    L('Guided circuit sizing',G('conductor')),[L('Maximum length, K factor or circular mils',G('d3'),'Use when you need to solve for length, circular mil area, or K instead of choosing a conductor size.')],false);
+  add('voltage','Circuit sizing, ampacity & voltage drop','Conductors & Wiring','Review conductor ampacity, derating, circuit drop, maximum run and 2D/3D layout.','wire cable conductor ampacity derating sizing vd voltage drop d3 k factor appendix d maximum length',
+    L('Size a circuit','/circuit-sizing.html'),[L('Conductor table / ampacity selection',G('ampacity'),'Starter table lookup for conductor selection.'),L('Guided voltage-drop example',G('conductor'),'Worked conductor selection using entered assumptions.'),L('Maximum length, K factor or circular mils',G('d3'),'Solve for length, circular mil area or K.')],false);
   add('busbar','Busbar sizing and parallel straps','Conductors & Wiring','Busbar worksheet ampacity, width, thickness and parallel bar quantity.','bus bars busbars straps copper aluminum current density 4-036',
     L('Current from bar dimensions',C('s4',1)),[L('Required width or thickness',C('s4',2),'Find the minimum bar dimensions for a given current.'),L('Number of parallel bars',C('s4',3),'Calculate a proposed quantity of parallel straps.'),L('Current density worksheet',C('s4',4),'Use a specified current-density design value.')]);
   add('neutral','Neutral current / conductor sizing','Conductors & Wiring','Split-phase imbalance and 3-phase 4-wire vector neutral calculations.','347 600 120 240 3phase vector neutral harmonic',

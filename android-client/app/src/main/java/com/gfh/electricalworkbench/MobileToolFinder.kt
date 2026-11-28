@@ -58,7 +58,7 @@ private val allTasks = listOf(
     MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28"),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
     MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
-    MobileTask("grounding", "Grounding & Bonding", "Conductors and electrodes", "Calculations", "cec section 10", "/guided-calculators.html?tool=ground"),
+    MobileTask("grounding", "Grounding & Bonding", "Conductors and electrodes", "Calculations", "cec section 10", "native:ground-bond", true),
     MobileTask("fire-pump", "Fire Pump Circuit", "Pump motor and controller worksheet", "Calculations", "jockey locked rotor", "/guided-calculators.html?tool=firepump"),
     MobileTask("advanced-code", "Previous Advanced CEC Shortcut", "Opens unified calculator finder (older favourites)", "Calculations", "legacy advanced cec calculator", "/start.html?category=calculations"),
     MobileTask("relay", "Protection & Relay Calculators", "CT/PT ratios and relay pickup", "Power & Protection", "4 20ma", "native:relay", true),
@@ -67,7 +67,8 @@ private val allTasks = listOf(
     MobileTask("nameplates", "Equipment Nameplates", "Capture and verify equipment ratings", "Testing & Commissioning", "field records photo asset", "native:nameplate", true),
     MobileTask("commission", "Testing & Commissioning", "Record test measurements and equipment sign-off", "Testing & Commissioning", "field test records", "native:commission", true),
     MobileTask("inspection", "Inspection Records", "Record field inspection findings", "Testing & Commissioning", "field inspection", "native:inspection", true),
-    MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "/field-suite.html#blueprint"),
+    MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
+    MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
     MobileTask("motor-control", "Motor Control Simulator", "Starter logic, timers and interlocks", "Power & Protection", "ladder control simulation", "/field-suite.html#controls"),
     MobileTask("one-line", "One-line Drawing", "Distribution-chain schematic", "Power & Protection", "sld diagram", "/field-suite.html#sld"),
     MobileTask("code-reference", "Electrical Code Reference", "Rule starting points and related calculators", "Code Reference", "cec oesc rule section", "/field-suite.html#code"),
@@ -111,6 +112,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
             "native:commission"->onOpenMore(MoreArea.COMMISSION)
             "native:inspection"->onOpenMore(MoreArea.INSPECTION)
+            "native:blueprint"->onOpenMore(MoreArea.BLUEPRINT)
+            "native:fault-current"->onOpenMore(MoreArea.FAULT_CURRENT)
+            "native:ground-bond"->onOpenMore(MoreArea.GROUND_BOND)
             "native:projects"->onOpenMore(MoreArea.PROJECTS)
             "native:learn"->onOpenMore(MoreArea.LEARN)
             "native:career"->onOpenMore(MoreArea.CAREER)

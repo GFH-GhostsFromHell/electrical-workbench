@@ -81,7 +81,8 @@ for(const term of ['battery-electric','PLC input ON','VFD DC-bus overvoltage','F
  if(!kb.includes(term)){console.error('Missing diagnostic content: '+term);failed=true}
 }
 const suite=fs.readFileSync(path.join(root,'field-suite.html'),'utf8');
-const views=['home','trouble','bend','blueprint','controls','sld','code','quote','projects','commission','capture'];
+const views=['blueprint','controls','sld','code','quote','projects','commission','capture'];
+for(const retired of ['home','trouble','bend'])if(suite.includes('id="view-'+retired+'"'))throw Error('Duplicate retired Jobsite view '+retired);
 for(const view of views){if(!suite.includes('id="view-'+view+'"')){console.error('Missing suite view '+view);failed=true}}
 const sw=fs.readFileSync(path.join(root,'field-tools-sw.js'),'utf8');
 new vm.Script(sw,{filename:'field-tools-sw.js'});
