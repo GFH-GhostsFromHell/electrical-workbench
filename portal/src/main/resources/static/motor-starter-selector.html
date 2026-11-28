@@ -133,6 +133,8 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 <section id="result" hidden aria-live="polite">
 <section class="card">
 <h2>3. Recommended approach</h2>
+<equipment-visual id="starterVisual" data-kind="starter"></equipment-visual>
+<p><label for="visualController">Panel hardware to illustrate</label> <select id="visualController"><option>Contactor + overload</option><option>VFD</option><option>Soft starter</option><option>DC controller</option></select></p>
 <p id="selectionSummary"></p><div id="recommendations" class="options"></div>
 <p class="notice"><strong>Selection is provisional.</strong> This tool compares methods and provides minimum nameplate-current screening only. It cannot approve a manufacturer's part number, overload trip class, short-circuit rating, protective device size, or site-specific motor duty.</p>
 </section>
@@ -256,4 +258,12 @@ $('print').addEventListener('click',()=>window.print());
 refresh();
 })();
 </script>
-</body></html>
+<script src="/equipment-visual.js" defer></script>
+<script>
+document.getElementById('visualController').addEventListener('change', event => {
+ const visual = document.getElementById('starterVisual');
+ visual.dataset.controller = event.target.value;
+ visual.dataset.motor = event.target.value === 'DC controller' ? 'DC motor' : 'AC motor';
+ visual.draw();
+});
+</script></body></html>

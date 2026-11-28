@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power Design · Electrical Workbench</title><script defer src="/power-design.js"></script>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:55rem;background:#101b29;color:#eef5fb;font:1rem/1.5 system-ui}
+a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;border-radius:.6rem}form{display:grid;gap:.65rem}label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}input,select,button{font:inherit}button{justify-self:start}output{display:block;margin-top:.75rem}.bar-depth[hidden]{display:none}
+</style></head><body>
+<a href="/calculator-center.html">Find a tool</a><h1>Power Design</h1>
+<section id="generator"><h2>Standby Generator &amp; ATS</h2>
+<p>Single-phase preliminary worksheet for Generac or another manufacturer. Use generator ratings for the actual fuel and site conditions.</p>
+<form id="standby">
+<label>Running load (kW)<input name="kw" type="number" step="any" required></label>
+<label>Running apparent load (kVA)<input name="kva" type="number" step="any" required></label>
+<label>Total apparent load during startup (kVA)<input name="starting" type="number" step="any" required></label>
+<label>System voltage (V)<input name="voltage" type="number" value="240" required></label>
+<label>Generator running rating (kW)<input name="ratedKw" type="number" step="any" required></label>
+<label>Generator running rating (kVA)<input name="ratedKva" type="number" step="any" required></label>
+<label>ATS rated current (A)<input name="ats" type="number" step="any" required></label>
+<label>Required normal-source current through ATS (A)<input name="normal" type="number" step="any" required></label>
+<label>Model startup capability for the same transient criteria (kVA)<input name="startRating" type="number" min="0" step="any"></label>
+<label>Available fault current at ATS (kA RMS symmetrical)<input name="fault" type="number" min="0" step="any"></label>
+<label>Applicable ATS withstand-and-closing rating (kA RMS symmetrical)<input name="wcr" type="number" min="0" step="any"></label>
+<label><input name="protectionMatched" type="checkbox"> Verified that the entered ATS rating applies to this voltage and upstream protective device combination</label>
+<button>Check entered ratings</button>
+</form><output id="standby-out" aria-live="polite"></output>
+<ol><li>Choose whole-service or selected-load backup. Use the required normal-source rating for the chosen location.</li>
+<li>Check simultaneous running loads and the worst planned startup with other loads running. Verify the generator’s motor-start capability and any load management with the exact model documentation.</li>
+<li>Verify ATS voltage, service-equipment suitability where required, withstand and closing rating with the specified protective device, and generator controller compatibility.</li>
+<li>Check whether the ATS switches the neutral and verify the generator’s neutral-bond marking and the grounding design together.</li></ol>
+<p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/10-10-9.pdf">ESA generator bonding guidance</a></p>
+</section>
+<section id="bar"><h2>Bare Busbar Review</h2><form id="busbar">
+<label>Material<select name="material"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
+<label>Width (mm)<input name="width" type="number" value="50" step="any" required></label>
+<label>Thickness (mm)<input name="thickness" type="number" value="6" step="any" required></label>
+<label>View<select name="view"><option value="2d">2D cross-section</option><option value="3d">3D-style projection</option></select></label>
+<button>Calculate and draw</button></form><output id="busbar-out" aria-live="polite"></output>
+<svg viewBox="0 0 250 220" width="250" role="img" aria-label="Busbar cross-section or projection"><polygon class="bar-depth" id="bar-top" fill="#e39a55" hidden/><polygon class="bar-depth" id="bar-side" fill="#8a492d" hidden/><rect id="bar-face" x="30" y="65" fill="#b96840"/></svg>
+<p>Rule 4-036 screen for bare flat bars installed under Rule 12-2600. Verify equipment markings, supports, clearances, and fault withstand separately. Parallel bars require a verified assembly rating.</p>
+</section>
+<section id="drop"><h2>Full-Path Voltage Drop</h2><form id="voltage-path">
+<label>Common nominal voltage (V)<input name="voltage" type="number" min="0" step="any" value="240" required></label>
+<label>Circuit configuration<select name="phases"><option value="1">Single-phase two-wire</option><option value="3">Balanced three-phase</option></select></label>
+<label>Segments in supply-to-load order. Enter length (m), applicable current (A), and conductor resistance (Ω/km) on each line.
+<textarea aria-describedby="drop-basis" name="segments" rows="4" placeholder="30, 40, 1.25" required></textarea></label>
+<button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output>
+<ol id="drop-path" aria-label="Service-to-load segment results"></ol>
+<p id="drop-basis">Optional fourth field: connected, demand, or ocpd. Use demand only where the calculated-demand provision applies. Use ocpd for the general unknown-load method and enter the device rating. To include reactance and lagging power factor, append both as fields five and six (Ω/km and 0–1).</p>
+<p>General Rule 8-102 screen for one service-to-load path. Use one voltage base and one-way lengths. The impedance formula is an approximation for lagging loads. Review exceptions separately.</p></section>
+<section id="dwelling-voltage-drop"><h2>Dwelling Voltage Drop · Table 68</h2>
+<p>Use this length check for a qualifying dwelling general-use or lighting branch circuit. Dedicated appliance, kitchen, heating, cooking and other special-purpose circuits need the applicable general voltage-drop calculation.</p>
+<form id="dwelling-drop">
+<label>Conductor length to the furthest point of utilization (m)<input name="length" type="number" min="0" step="any" required></label>
+<label>Applicable maximum length verified from Table 68 (m)<input name="limit" type="number" min="0" step="any" required></label>
+<label><input name="eligible" type="checkbox" required> I confirmed circuit eligibility, the measurement start point, and the applicable conductor size and table entry.</label>
+<button>Check measured length</button>
+</form><output id="dwelling-drop-out" aria-live="polite"></output>
+<p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf">ESA Bulletin 8-6-5 covers demarcation and mixed wire sizes</a>.</p>
+</section>
+<section id="service"><h2>Ontario Existing Service Capacity &amp; Managed Loads</h2>
+<form id="service-capacity">
+<label>Existing demand (A)<input name="existing" type="number" min="0" step="any" required></label>
+<label>Demand basis<select name="basis"><option>Applicable calculated demand</option><option>Eligible maximum demand from the most recent 12 months</option></select></label>
+<label>Unmanaged demand of added equipment (A)<input name="additional" type="number" min="0" step="any" required></label>
+<label>Verified limiting service capacity (A)<input name="rating" type="number" min="0" step="any" required></label>
+<label>Ontario demand treatment<select name="mode"><option value="unmanaged">Unmanaged</option><option value="managed">Approved management maximum · 8-106(10)</option><option value="eligible-exclusion">Verified eligible exclusion · 8-106(11)</option></select></label>
+<label>Approved management maximum (A)<input name="managed" type="number" min="0" step="any" disabled></label>
+<label><input name="basisConfirmed" type="checkbox" required> I confirmed the existing demand basis and that the selected treatment applies. For an exclusion, confirm occupancy, monitoring and Rule 8-500 control requirements.</label>
+<button>Check remaining capacity</button>
+</form><output id="service-capacity-out" aria-live="polite"></output>
+<p>Enter comparable currents on the same service and phase basis. Check service equipment and conductor limitations before setting the limiting capacity.</p>
+</section>
+<section id="bond"><h2>Bonding Conductor Lookup Basis</h2>
+<form id="bonding">
+<label>Bonding location<select name="location"><option value="jumper">Field-installed system bonding jumper</option><option value="service">Service equipment bonding conductor</option><option value="downstream">Downstream bonding conductor</option><option value="upsized">Downstream with voltage-drop upsizing</option></select></label>
+<label>Overcurrent device rating or setting (A)<input name="ocpd" type="number" min="0" step="any"></label>
+<label>Largest ungrounded conductor ampacity, or ampacity per parallel set for equal sets (A)<input name="ampacity" type="number" min="0" step="any"></label>
+<label>Separate parallel raceways or cable groups<input name="groups" type="number" min="1" value="1" required></label>
+<button>Find Table 16 lookup basis</button>
+</form><output id="bonding-out" aria-live="polite"></output>
+<p>Rule 10-616. Apply Table 16 in your copy of the code to the displayed basis. For voltage-drop-upsized parallel installations, enter the ampacity of one set. Use this worksheet for equal parallel sets. Check the conductor-size cap and any integral bonding means separately.</p>
+</section>
+<section id="continuous-load"><h2>Continuous Load Limit</h2>
+<form id="continuous">
+<label>Protective device rating (A)<input name="device" type="number" min="0" step="any" required></label>
+<label>Applicable corrected conductor ampacity (A)<input name="ampacity" type="number" min="0" step="any" required></label>
+<label>Continuous-operation marking<select name="marking"><option>80</option><option>100</option></select>%</label>
+<label><input name="single" type="checkbox"> Rule 8-104 single-conductor provision applies</label>
+<button>Calculate continuous load limit</button>
+</form><output id="continuous-out" aria-live="polite"></output>
+<p>General screen for Rules 8-104(5) and (6). Confirm the device installation conditions and conductor ampacity, including Rule 4-006 termination limits, before entering values.</p>
+</section><section id="termination-review"><h2>Termination Temperature Basis</h2>
+<form id="termination">
+<label>Marked maximum termination temperature<select name="marking"><option value="0">Unmarked</option><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></label>
+<label>Equipment rating (A) for unmarked equipment<input name="equipment" type="number" min="0" step="any"></label>
+<label>Equipment conductor-size marking<select name="conductor"><option value="none">No size marking</option><option value="small">For No. 1 AWG or smaller</option><option value="large">For larger than No. 1 AWG</option></select></label>
+<label><input name="high" type="checkbox"> High-voltage equipment</label>
+<button>Check temperature basis</button></form>
+<output id="termination-out" aria-live="polite"></output>
+<p>Rule 4-006. Check each termination separately. The termination provisions generally apply to the first 1.2 m from each termination. Review transitions and exceptions separately.</p>
+</section>
+<section id="apartments"><h2>Ontario Mixed-Suite Apartment Demand</h2>
+<form id="mixed-suites">
+<label>Calculated suite demands in kW, comma-separated<input name="suites" required placeholder="8, 10.5, 12"></label>
+<label>Total applicable heating and cooling demand (kW)<input name="hvac" type="number" min="0" step="any" value="0" required></label>
+<label>Total applicable EVSE demand (kW)<input name="evse" type="number" min="0" step="any" value="0" required></label>
+<label>Common lighting, heating and power connected load (kW)<input name="common" type="number" min="0" step="any" value="0" required></label>
+<button>Apply Ontario suite diversity</button></form>
+<output id="mixed-suites-out" aria-live="polite"></output>
+<p>Ontario Rule 8-202(3). Enter each suite's demand before building-level diversity and exclude HVAC and EVSE from those suite inputs. Enter those loads separately after applying their applicable rules.</p>
+</section></body></html>

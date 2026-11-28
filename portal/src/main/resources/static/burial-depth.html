@@ -138,6 +138,29 @@ code{overflow-wrap:anywhere}
 </div>
 <div>
 <h3>Trench cross-section</h3>
+<p><a href="/overhead-layout.html">Overhead Line Layout</a></p>
+<details>
+<summary>Appendix D underground ampacity and layout</summary>
+<p>Table 53 provides the cover reference above. Tables D8–D11 address ampacity for specific cable arrangements.</p>
+<label>Arrangement
+<select id="appendixArrangement">
+<option value="D8">D8 · Direct-buried single conductors</option>
+<option value="D9">D9 · Single conductors in separate ducts</option>
+<option value="D10">D10 · Direct-buried multicore cable or grouped single conductors</option>
+<option value="D11">D11 · Multicore cables in raceways</option>
+</select></label>
+<label>Conductor material <select id="appendixMaterial"><option value="A">Copper</option><option value="B">Aluminum</option></select></label>
+<label>Cable construction <select id="appendixCable"><option value="unshielded">Unshielded</option><option value="shielded">Shielded</option></select></label>
+<label>Verified table ampacity per conductor (A) <input id="appendixAmps" type="number" min="0" step="any"></label>
+<label>Required current per conductor (A) <input id="appendixLoad" type="number" min="0" step="any"></label>
+<label>Maximum cover supported by the selected detail, verified on the same measurement basis (mm) <input id="appendixMaxCover" type="number" min="0" step="any"></label>
+<label><input id="appendixConfirmed" type="checkbox"> I matched the exact diagram detail, conductor size, cable rating, spacing, depth and thermal conditions in my copy of the CEC.</label>
+<p id="appendixResult" aria-live="polite"></p>
+<label>View <select id="appendixView"><option value="section">2D section</option><option value="cutaway">3D cutaway</option></select></label>
+<label id="appendixAngleRow" hidden>Rotate cutaway <input id="appendixAngle" type="range" min="-65" max="65" value="30"></label>
+<svg id="appendixDrawing" viewBox="0 0 500 275" width="100%" role="img" aria-label="Underground cable arrangement schematic"></svg>
+<p class="helper">Original schematic of the arrangement family. Match the exact detail and dimensions in the licensed book.</p>
+</details>
 <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 310" role="img" aria-label="Section diagram showing finished grade, warning marker, cover distance to the top of cable, outside diameter, bedding and excavation bottom">
 <defs><marker id="endArrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 Z" fill="#115b80"/></marker></defs>
 <rect width="500" height="310" fill="#d3e9f5"/>
@@ -185,5 +208,5 @@ code{overflow-wrap:anywhere}
 </div>
 </section>
 </main>
-<script src="/burial-depth-math.js"></script><script src="/burial-depth.js"></script>
+<script src="/underground-appendix.js"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js"></script>
 </body></html>

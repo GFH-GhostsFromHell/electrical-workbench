@@ -186,14 +186,14 @@ public final class SectionedCalculatorPane extends BorderPane {
     }
 
     private Node apartment() {
-        TextField suites=field("12"), area=field("90"), range=field("12"), other=field("0"), heat=field("0"), ac=field("0"), house=field("18"), df=field("0.75"), cf=field("1.25"), voltage=field("240");
+        TextField suites=field("12"), area=field("90"), range=field("12"), other=field("0"), heat=field("0"), ac=field("0"), house=field("18"), evse=field("0"), voltage=field("240");
         ChoiceBox<Integer> phases=phaseChoice(1); CheckBox interlocked=new CheckBox("Suite heat/A-C interlocked"); interlocked.setSelected(true);
         return apiForm("Apartment / multi-suite — Rule 8-202", "Multi-suite service worksheet with suite diversity and separate house/common load treatment.",
             "/service/apartment", "Calculate apartment service", () -> payload(
-                "suites",integer(suites),"suiteArea",number(area),"rangeKw",number(range),"suiteOtherKw",number(other),"suiteHeatKw",number(heat),"suiteAcKw",number(ac),
-                "suiteInterlocked",interlocked.isSelected(),"houseLoadKw",number(house),"houseDemandFactor",number(df),"houseContinuousFactor",number(cf),"voltage",number(voltage),"phases",phases.getValue()),
-            row("Suites",suites),row("Suite area each (m²)",area),row("Range per suite (kW)",range),row("Other suite load each (kW)",other),row("Heat per suite (kW)",heat),row("A/C per suite (kW)",ac),
-            row("House/common load (kW)",house),row("House demand factor",df),row("Continuous multiplier",cf),row("Service voltage",voltage),row("Phases",phases),row("HVAC",interlocked));
+                "suites",integer(suites),"suiteArea",number(area),"rangeKw",number(range),"suiteOtherKw",number(other),"calculatedHeatDemandKw",number(heat),"suiteAcKw",number(ac),
+                "suiteInterlocked",interlocked.isSelected(),"houseLoadKw",number(house),"evseDemandKw",number(evse),"voltage",number(voltage),"phases",phases.getValue()),
+            row("Suites",suites),row("Suite area each (m²)",area),row("Range per suite (kW)",range),row("Other calculated demand per suite (kW)",other),row("Total calculated heating demand (kW)",heat),row("A/C per suite (kW)",ac),
+            row("House/common load (kW)",house),row("Total EVSE demand (kW)",evse),row("Service voltage",voltage),row("Phases",phases),row("HVAC",interlocked));
     }
 
     private Node school() {

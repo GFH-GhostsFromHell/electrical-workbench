@@ -1,0 +1,190 @@
+# CEC 2024 calculator verification register
+
+Baseline: GitHub main at 4c182cc. The web calculator directory establishes the initial inventory. Native entry points and their calculation paths still require mapping. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for table-specific evidence.
+
+Unverified means source or execution evidence is incomplete. Partial means the specific path listed has evidence, with the remaining conditions recorded below. Arithmetic-only tests establish behavior for supplied inputs. No family has completed every CEC and Ontario check.
+
+| Web calculator family | Status |
+| --- | --- |
+| Conductor ampacity and derating | Partial · correction arithmetic and Rule 4-006 temperature basis |
+| Circuit sizing, ampacity & voltage drop | Partial · Rules 8-102 and 8-104 screens and entered segment limits |
+| Busbar sizing and parallel straps | Partial · Rule 4-036 thin-bar screen, parallel assembly rating open |
+| Neutral current / conductor sizing | Unverified |
+| Grounding and bonding | Partial · Rule 10-616 input basis, Table 16 sizes open |
+| Conduit fill | Unverified |
+| Outlet and junction box fill | Unverified |
+| Pull box dimensions | Unverified |
+| Conduit supports and cable straps | Unverified |
+| Tap conductors and splitter rules | Unverified |
+| Motor protection and overload | Unverified |
+| Multiple motor feeder | Unverified |
+| Transformer sizing / protection | Unverified |
+| Capacitors / power factor | Unverified |
+| Starter, VFD and soft starter | Unverified |
+| Service demand / occupancy | Partial · Ontario suite diversity and service margin screens |
+| Refrigeration / HVAC compressors | Unverified |
+| Electric heating / continuous load | Partial · continuous-load screen, heating calculation open |
+| Fire pump feeder | Unverified |
+| Fire-alarm power / EOL | Unverified |
+| Welder duty cycle / feeder | Unverified |
+| Class 1 / Class 2 circuits | Unverified |
+| Patient care / isolated systems | Unverified |
+| CEC sections and general reference | Unverified |
+| Protection / relay calculations | Unverified |
+| Low- and high-voltage burial depth | Partial · cover and entered Appendix D applicability boundaries |
+| Conduit bend marks and calibration | Unverified |
+| Strut rack cut lengths and materials | Arithmetic tested · structural design open |
+| Industrial commissioning calculations | Repository validator passed · full code review open |
+
+## Ontario baseline findings (superseded implementation details below)
+
+The web apartment worksheet in ServiceCalculationService.apartment diversifies suite HVAC with other suite loads. The baseline also applied the 25% tier to every suite after the fifth. The suite-count tier correction caps the 25% tier at 15 suites and applies the 10% tier after suite 20. This is a partial correction to the shared web and Windows endpoint. Ontario's Rule 8-202(3) treats heating, air conditioning and EVSE separately and applies the 10% tier after 20 suites. The apartment endpoint has no dedicated EVSE input. It also accepts user-selected common-load multipliers that can produce a different result from the Ontario common-load treatment. See [ESA's published amendments, items 34–36](https://esasafe.com/assets/files/esasafe/pdf/amendments/2024/2024-Ontario-Amendments-Final.pdf).
+
+Regression cases to add include identical suites at counts 5, 6, 20 and 21, heating-only and cooling-only loads, interlocked HVAC, dedicated EVSE with and without applicable energy management, common loads, and mixed suites sorted by demand. Verify base suite formulas against the licensed code. Verify native implementations independently.
+
+Review Ontario Rules 8-106(10)–(11) and 8-500 wherever a service calculator handles managed loads. Review Ontario's Table 39 amendment for the applicable conductor sizing paths.
+
+## Baseline and release status
+
+The existing web JavaScript suite passed 26 tests covering navigation, burial depth and strut-rack calculations. Java, Android and iOS suites were not run. The suite-count correction has a Java regression covering counts 5, 6, 20, 21 and 22. The remaining apartment findings and the full application audit are open. No release builds were started.
+
+## Apartment follow-up
+
+Reviewed CSA C22.1:24 printed page 93 (viewer page 100), Rule 8-202, and the published Ontario replacement for Subrule 3. The shared endpoint now calculates the identical-suite diversity subtotal separately from heating, cooling, EVSE and common loads. The web and Windows forms accept total Section 62 heating demand and total EVSE demand. The interlock option assumes the entire suite heating and cooling loads are noncoincident. Independent checks remain for mixed suites, automatic Section 62 and Ontario energy-management calculations, and the other occupancy paths.
+
+The Java boundary and component-load regressions passed in an isolated Java harness. The full Spring, JavaFX, Android and iOS builds remain pending. No release builds were started.
+
+## Circuit voltage drop and continuous loading
+
+Reviewed CSA C22.1:24 Rules 8-102 and 8-104, printed pages 90–91 (viewer pages 97–98). Rule 8-102 normally limits an individual feeder or branch to 3% and the full path to 5%. It specifies the current basis and exceptions, including the qualifying dwelling Table 68 and supervised industrial paths.
+
+The circuit-review engines on web, Windows, Android and iOS apply the same single-segment resistance formula to a user-entered current and target. Web tests confirm the exact 3% boundary, an over-limit run, balanced three-phase arithmetic and reverse maximum length. All 28 web JavaScript tests passed. The engines do not check the full path or determine the rule's applicable current basis and exceptions. Rule 8-104 also distinguishes device continuous-operation markings and installation conditions beyond the two worksheet multipliers. These circuit compliance paths and native execution remain unverified.
+
+## Conductor ampacity and terminations
+
+Reviewed CSA C22.1:24 printed pages 78–79 (viewer pages 85–86), covering Rule 4-004(12)–(25), Rule 4-006, and Rule 4-008(1)–(5). The generic conductor review uses a user-entered Tables 1–4 termination-column ampacity and applies the entered correction factors. Added web regressions for the combined correction, exact adjusted ampacity boundary, and incompatible insulation. The JavaScript suite passed 30 tests.
+
+The worksheet does not derive the Rule 4-006 defaults for unmarked equipment, evaluate the high-voltage manufacturer provision, or model the first 1.2 m and conductor-transition requirements. The audited generic path also does not select the applicable conditions for tray spacing, cable contact, mixed insulation, or the induced-current and entry conditions in Rule 4-008. The remaining Rule 4-004 clauses, Ontario differences, numerical table entries, standalone calculators and native execution remain open.
+
+## Wiring-method additions
+
+Reviewed CSA C22.1:24 printed pages 145–146 (viewer pages 152–153), including Rules 12-2104, 12-2200, 12-2202, 12-2204 and 12-2206. A targeted repository search found tray/wireway study content but no dedicated calculator in the platform tool directories. Ontario's published amendment item 37 changes Section 12 scope. The proposed tool still needs an applicability check for the selected installation and jurisdiction.
+
+| Priority | Proposed change | Original visual | Regression cases |
+| --- | --- | --- | --- |
+| 1 | Add a separate wireway mode beside raceway fill. Track each compartment, actual insulated conductor area, conductor quantity and size, and the signal/control-only branch independently. | Dimensioned 2D cross-section with occupied area and per-compartment limit. | Exact fill boundary and just above, exact conductor-count boundary and one above, mixed power/control, and divided compartments with one overloaded. |
+| 2 | Add a cable-tray layout worksheet. Check tray stacking, overhead obstructions, side access, and entered tray ratings. Record approved exception context before claiming an exception. | 2D section for field measurements. Optional rotatable 3D view for stacked trays, beams and side access. | Large-cable threshold, tray bank width threshold, short versus continuous obstruction, and absent manufacturer load/span data. |
+| 3 | Add tray cable arrangement checks in the same worksheet. Track cable type, actual outside diameter, contact, separation and tray construction. Route to the applicable ampacity review after selecting those conditions. | Colour-coded cross-section with editable spacing. Highlight gaps that control the selected correction method. | Spacing boundaries, touching versus spaced cables, covered versus open tray, and mismatched cable or tray type. |
+
+Release scope for these proposals remains unverified. Use original drawings and user-entered manufacturer dimensions. Keep citation metadata and synthetic boundary tests in the repository.
+
+## Overhead construction and underground visualization
+
+- **Ontario service mast worksheet.** Use the public Ontario amendments to Rules 6-112, 6-116 and 6-118 and verify applicability of Specification 28. Draw a dimensioned elevation showing the upper clamp, attachment, service head and span. Evaluate each guying trigger independently. With unknown weather-loaded tension and no other trigger, report insufficient information. Test equality and just above each trigger, plus missing tension and utility overrides.
+- **Utility line planning.** Add a separate mode for pole stationing, span, line angle, phase spacing, crossings and guy geometry. Start with user-entered approved clearances, sag cases and attachment points. Show span elevations and a plan view for anchors and line angles. Keep pole, guy and anchor capacity, sag-tension and final compliance pending until the applicable CSA C22.3 No. 1 edition, utility construction standards, engineering inputs and loading cases are reviewed. CEC Part I service mast limits do not serve as distribution design limits.
+- **High-voltage underground visualization.** Extend the existing burial depth worksheet's 2D section. Add a switchable 3D cutaway driven by the same dimensions and profile. Illustrate direct-buried cable, raceway and duct bank profiles, finished grade, cover to the applicable top surface, excavation bottom, and utility crossings where applicable. Use original artwork and cite the applicable source. The CEC viewer did not yield a verified underground figure comparison in this pass. Confirm Section 36, applicable CEC burial provisions, and CSA C22.3 No. 7 and utility requirements where the job falls under utility distribution before attaching compliance claims. Test that 2D and 3D report the same dimensions and update together when the surface or installation method changes.
+
+### Overhead implementation checkpoint
+
+The web worksheet applies the three Ontario Rule 6-118 service-mast triggers and reports an indeterminate result when weather-loaded tension is missing and neither known trigger is exceeded. The separate distribution worksheet calculates geometry from measured coordinates and dimensions. Manufacturer or utility criteria, sag, crossing clearance, and pole/anchor loading remain open. A fixed isometric burial schematic shares cover, bedding, and excavation outputs with the existing section. Installation-specific cutaways, rotation, and underground figure and rule verification remain open. The web JavaScript suite passed 32 tests including the new rule-boundary and geometry cases. Native packaging and releases remain pending.
+
+### Termination torque and overhead plan
+
+Added a searchable Appendix D torque worksheet that converts user-entered manufacturer or verified D6/D7 values. Manufacturer instructions take precedence. The worksheet contains no hard-coded D6/D7 rows. Automated row lookup and redistribution permission remain open. Added an overhead plan view driven by the same pole coordinates as the span and deflection outputs. The web JavaScript suite passed 34 tests. Native builds and releases remain pending.
+
+### Underground appendix worksheet
+
+The burial worksheet now identifies D8A–D11B from arrangement and material, screens basic applicability, and compares user-entered ampacity and load after source confirmation. Table 53 cover remains independent. Original section and adjustable-perspective cutaway share the selected arrangement and burial cover. These schematics describe arrangement families and do not reproduce or verify every Appendix D detail. Numeric ampacity rows and automatic lookup remain pending. No release builds were started.
+
+### Power design worksheets
+
+Added web screens for single-phase generator and ATS running ratings, bare flat busbars, and full-path voltage drop from a common voltage base. The generator guide leaves startup response, ATS fault ratings, and model-specific release conditions for verification against manufacturer documentation. The busbar worksheet uses the Rule 4-036 thin flat-bar screen and leaves parallel assembly ratings and Rule 12-2600 construction verification open. The voltage path checks the general limits using supplied segment percentages; current-basis selection, a circuit one-line and exception checks are pending.
+
+Ontario service capacity and EV energy management, Rule 10-616 bonding, Rules 8-104 and 4-006 selection, and exact underground Appendix D layout applicability remain open. Native integration and releases remain pending.
+
+### Ontario service capacity and voltage-drop follow-up
+
+Added an input-based Ontario service margin screen with unmanaged demand, an entered EMS cap, and a separately confirmed exclusion under 8-106(11). The user confirms the demand and eligibility basis. Automatic load derivation and equipment eligibility remain open. The voltage-drop worksheet now shows cumulative results by segment. All 40 web JavaScript tests passed. Native execution and release builds remain open.
+
+### Bonding and continuous-load worksheets
+
+The web tool calculates the Rule 10-616 Table 16 lookup basis for system jumpers, service bonding, downstream bonding, and a single voltage-drop-upsized run. The downstream OCPD-based parallel path divides the device rating by the number of separate groups. Parallel voltage-drop-upsized runs still require source verification. The worksheet does not embed Table 16 sizes. A separate worksheet screens Rule 8-104(5) and (6) using entered corrected ampacity, device rating, continuous-operation marking, and the applicable single-conductor treatment. Automatic Rule 4-006 selection remains open. All 42 web tests passed.
+
+### Mixed suites and termination temperature
+
+The web mixed-suite worksheet ranks the supplied calculated suite demands before applying Ontario Rule 8-202(3) diversity and adds separately entered HVAC and EVSE demand and common load. Base suite demand and special-load eligibility still require independent verification. The termination worksheet identifies a marked or unambiguous default Rule 4-006 temperature basis. Conflicting markings, unmarked high-voltage equipment, and conductor transitions require separate review. The JavaScript suite passed 44 tests.
+
+### Generator ratings and underground depth
+
+The generator worksheet compares startup kVA with an entered model-specific rating for the same transient limits. It compares ATS available fault current with the applicable withstand-and-closing rating only after the user confirms the voltage and upstream protection match. The underground worksheet checks the Table 53/site minimum and user-verified maximum for the selected Appendix D detail on the same measurement basis. Exact diagram selection, spacing and thermal validation remain manual. All 46 web JavaScript tests passed. The audit branch is configured to trigger Android, Windows, iOS and web verification builds on this change.
+
+
+## Verification snapshot
+
+Implementation commit: [e4d7425](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/e4d74254a36071655f977df9eb600f5f46a07611). The full web JavaScript suite passed 46 tests. After restoring the missing catalog action guides, 11 of 12 local validation scripts passed. Android usability still fails because its validator expects a Projects section picker absent in both the initial audit baseline and this snapshot.
+
+| GitHub check on e4d7425 | Result | Evidence |
+| --- | --- | --- |
+| iOS build | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982141) |
+| Windows build | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982190) |
+| Burial-depth verification | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982164) |
+| Web build | Failed at catalog navigation validation. The catalog fix passed locally. | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982151) |
+| Android build | Failed at the accessibility/navigation validation step. | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982145) |
+
+| Added or expanded worksheet | Evidence | Still open |
+| --- | --- | --- |
+| Termination torque | Web unit conversion regression | Licensed D6/D7 row lookup |
+| Generator and ATS | Web running, startup and fault-rating boundary regressions | Exact equipment model, site and compatibility evidence |
+| Overhead layout | Web Rule 6-118 boundary and layout geometry regressions | Utility sag, crossing, structural, guy and anchor engineering |
+| Underground D8–D11 | Web arrangement and entered depth boundary regressions | Exact Appendix D configurations, numeric rows and thermal conditions |
+| Mixed-suite and managed service | Web demand ranking and margin regressions | Inputs derived from complete site data and applicable exceptions |
+
+No production release is established by these runs. Numeric release evidence is maintained in the separate table register.
+
+### Follow-up build evidence
+
+On commit 2794f9e the [web build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639306), [navigation check](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639324), and [iOS build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639336) passed. The [Android run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639462) still failed on the Projects label. The picker exists under the current label “Projects & Saved Work”; the earlier record incorrectly described it as absent. Updated the validator to match the current label. All 12 local validators and 46 JavaScript tests passed after the fix. This updates build evidence only. Numerical table verification and individual installation exceptions remain open.
+
+The [Windows build on 2794f9e](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639272) passed. The [Android build on 2f81738](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198825532) passed navigation validation and offline transformer and conductor tests, built the APK, and uploaded it as an artifact. Publishing steps were skipped. These results establish build verification across the four platforms on the audit branch.
+
+**Outstanding source evidence.** Numeric row comparisons, Ontario and CEC exceptions, and exact utility and equipment applicability still require separate evidence. See the [numerical table register](CEC2024_TABLE_VERIFICATION_REGISTER.json). Build results do not change any of its row statuses.
+
+### Voltage-drop segment calculation
+
+The full-path web worksheet calculates a resistance-only drop from each segment's one-way length, supplied current and conductor resistance. The screen assumes a common system voltage and configuration along the path. Source-current selection, reactance, mixed voltage bases, and Rule 8-102 exceptions still require review. All 47 web JavaScript tests and the navigation validator passed.
+
+### Voltage-drop current basis and impedance
+
+Each web path segment can now use connected current, the applicable calculated demand, or 80% of an entered protective device rating for the general unknown-load case. The user selects which provision applies. Optional entered reactance and lagging power factor support an approximate impedance calculation. The worksheet still assumes a common voltage and circuit configuration. Exceptions and conductor data remain separate verification items. All 49 web JavaScript tests and the navigation validator passed.
+
+### Latest build evidence and outstanding verification
+
+GitHub builds on 8ff13f0 passed for [web](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123433), [Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123472), [iOS](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123459), and [Windows](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46200123507). All 12 local validators and 49 web tests passed on that implementation.
+
+CEC Appendix B guidance for Rule 10-616(4) confirms that the voltage-drop-upsized parallel case uses the ampacity of each set in Table 16 column 2. The worksheet now accepts one-set ampacity for equal sets, independently of the column 1 protective-device division. The final conductor selection and size cap still require review. [CEC Appendix B reference](https://philtech.ca/procedure/CEC%202024.pdf).
+
+Outstanding source checks include the eight tracked numeric datasets (Tables 1–4, 5A, 5C, 13 and 29, currently zero approved rows), Table 16 selections, Table 68 and other voltage-drop exceptions, exact D8–D11 arrangement and thermal conditions, and site-specific manufacturer and utility limits. Build checks do not establish native end-to-end calculator parity.
+
+### Dwelling voltage-drop exception
+
+Reviewed OESC Rule 8-102(3) guidance in [ESA Bulletin 8-6-5](https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf). Added a web length comparison for qualifying dwelling circuits with a user-verified Table 68 limit and measurement origin. Exact numeric rows, mixed-size cases and automated application of the bulletin's short service-run provision remain open. All 50 web tests and navigation validation passed.
+
+
+## Independent assessment scope
+
+Candidate implementation: [9c0449e](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/9c0449e0dc3e351926ff86bc8af3073f541945a0). Status: **No certification or independent assessment statement issued.** Current evidence supports partial CEC/OESC verification. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for the unapproved table inventory.
+
+**Requested determination from an assessment body:** whether a standalone electrical design calculator is within an available assessment or certification program. If so, identify the applicable assessment standard, accredited scope, required evidence, and allowable claims. If only an independent engineering assessment is available, obtain its written scope, findings and limitations for a versioned assessment report. ESA describes [Plan Review](https://esasafe.com/electrical-plan-review/) as review of a particular installation and describes [approval marks](https://esasafe.com/electrical-products/recognized-certification-marks/) for equipment and products.
+
+| Work item | Required evidence | Status |
+| --- | --- | --- |
+| Numerical source data | Match every shipped row to edition, table, conditions, amendments and test vector. Keep data publication permission distinct from verification. | Open |
+| Rule coverage | Trace each shipped calculation to formulas, source clauses, conditions, exceptions, unsupported inputs, and regression cases. | Partial; see workflow entries above |
+| Cross-platform execution | Record calculator results for a common case set on Android, iOS, Windows and web, with platform artifact and commit identifiers. | Build evidence available; full behavioral parity open |
+| Product-specific calculations | Obtain the exact generator, ATS and busbar assembly ratings and utility design inputs wherever needed for a supported decision. | Site and model dependent |
+| External sign-off | Written assessor determination and, if applicable, assessment report or certificate identifying the product version, assessment scope, exclusions and claims permitted. | Awaiting an assessor |
+
+
+### Licensed Table 13 comparison
+
+Reviewed CSA C22.1:24 Table 13 on printed page 460 (viewer page 467) and compared the permitted device-setting sequence against the hard-coded OCPD lists in the portal Java calculators, web worksheets, and Windows guided/integrated worksheets. The common prefix through 800 A matches the table's permitted-setting sequence. The application lists continue above 800 A, where Table 13 supplies no row. Those larger ratings require independent authority for any use presented as Table 13. The table maps conductor ampacity bands to permitted settings under its applicability rules. A list of matching settings by itself does not establish correct boundary or exception handling. Android and iOS lists and individual call sites remain open. No protected table rows were added to the repository and the production dataset approval count is unchanged.

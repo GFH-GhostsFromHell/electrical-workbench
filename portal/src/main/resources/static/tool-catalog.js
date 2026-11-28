@@ -53,6 +53,23 @@
     ]
   },
   {
+    "id": "termination-torque",
+    "name": "Termination Torque · Table D7 / D6",
+    "description": "Convert a manufacturer-specified or verified Appendix D torque between N·m, lbf·in and lbf·ft.",
+    "category": "installation",
+    "keywords": "torque tightening lug connector d7 d6 newton metre inch pounds foot pounds",
+    "path": "/termination-torque.html",
+    "steps": ["Find the value for the exact connection.", "Enter the torque and unit.", "Read the converted value."]
+  },
+  {"id": "standby-generator", "name": "Standby Generator & ATS", "description": "Standby Generator & ATS", "category": "installation", "keywords": "generator generac standby  transfer switch motor start", "path": "/power-design.html#generator", "steps": ["Enter simultaneous running and starting demand.", "Enter the exact generator and ATS ratings.", "Review current, startup and fault-rating results."]},
+  {"id": "bare-busbar-review", "name": "Bare Busbar Review \u00b7 2D / 3D", "description": "Bare Busbar Review \u00b7 2D / 3D", "category": "installation", "keywords": "busbar sizing copper aluminum 4-036", "path": "/power-design.html#bar", "steps": ["Choose the material.", "Enter width and thickness.", "Review the section view and screening ceiling."]},
+  {"id":"termination-temperature","name":"Termination Temperature Basis","description":"Determine the marked or default Rule 4-006 temperature basis.","category":"installation","keywords":"terminals conductors 4-006 60 75 90 ampacity","path":"/power-design.html#termination-review","steps":["Read the equipment markings.", "Enter the equipment rating and conductor marking.", "Review the termination temperature basis."]},
+  {"id":"mixed-suite-demand","name":"Ontario Mixed-Suite Apartment Demand","description":"Apply apartment diversity to suites with different calculated demands.","category":"installation","keywords":"apartment service demand suite diversity 8-202","path":"/power-design.html#apartments","steps":["Enter the calculated demand for each suite.", "Enter the HVAC, EVSE and common loads separately.", "Review diversified demand."]},
+  {"id":"bonding-lookup-basis","name":"Bonding Conductor Lookup Basis","description":"Determine the Rule 10-616 current basis for Table 16.","category":"installation","keywords":"bond grounding jumper parallel service 10-616 table 16","path":"/power-design.html#bond","steps":["Choose the bonding location.", "Enter the relevant current and parallel groups.", "Use the displayed basis with Table 16."]},
+  {"id":"continuous-load-limit","name":"Continuous Load Limit","description":"Compare continuous device and conductor limits under Rule 8-104.","category":"installation","keywords":"ampacity 80 100 70 85 breaker continuous 8-104","path":"/power-design.html#continuous-load","steps":["Enter device rating and corrected ampacity.", "Select continuous-operation marking and conductor treatment.", "Review the limiting continuous load."]},
+  {"id":"ontario-service-capacity","name":"Ontario Service Capacity & Managed EV Charging","description":"Compare existing and added demand against the limiting service rating.","category":"installation","keywords":"evse evems energy management demand service 8-106 8-500","path":"/power-design.html#service","steps":["Confirm the existing demand basis.", "Enter rated capacity and additional demand treatment.", "Review the remaining margin."]},
+  {"id": "full-path-voltage-drop", "name": "Full-Path Voltage Drop", "description": "Full-Path Voltage Drop", "category": "installation", "keywords": "feeder branch cumulative voltage drop 8-102", "path": "/power-design.html#drop", "steps": ["Select one common voltage base.", "Enter length, current and conductor resistance for each segment.", "Review individual and cumulative limits."]},
+  {
     "id": "burial-depth",
     "name": "Underground Burial Depth · Low & High Voltage",
     "description": "CEC 2024 Table 53 cover for underground cables and conduits; plan trench bottom depth, high-voltage checks and utility requirements.",
