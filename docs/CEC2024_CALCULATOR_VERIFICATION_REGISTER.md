@@ -168,3 +168,18 @@ Outstanding source checks include the eight tracked numeric datasets (Tables 1â€
 ### Dwelling voltage-drop exception
 
 Reviewed OESC Rule 8-102(3) guidance in [ESA Bulletin 8-6-5](https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf). Added a web length comparison for qualifying dwelling circuits with a user-verified Table 68 limit and measurement origin. Exact numeric rows, mixed-size cases and automated application of the bulletin's short service-run provision remain open. All 50 web tests and navigation validation passed.
+
+
+## Independent assessment scope
+
+Candidate implementation: [9c0449e](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/9c0449e0dc3e351926ff86bc8af3073f541945a0). Status: **No certification or independent assessment statement issued.** Current evidence supports partial CEC/OESC verification. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for the unapproved table inventory.
+
+**Requested determination from an assessment body:** whether a standalone electrical design calculator is within an available assessment or certification program. If so, identify the applicable assessment standard, accredited scope, required evidence, and allowable claims. If only an independent engineering assessment is available, obtain its written scope, findings and limitations for a versioned assessment report. ESA describes [Plan Review](https://esasafe.com/electrical-plan-review/) as review of a particular installation and describes [approval marks](https://esasafe.com/electrical-products/recognized-certification-marks/) for equipment and products.
+
+| Work item | Required evidence | Status |
+| --- | --- | --- |
+| Numerical source data | Match every shipped row to edition, table, conditions, amendments and test vector. Keep data publication permission distinct from verification. | Open |
+| Rule coverage | Trace each shipped calculation to formulas, source clauses, conditions, exceptions, unsupported inputs, and regression cases. | Partial; see workflow entries above |
+| Cross-platform execution | Record calculator results for a common case set on Android, iOS, Windows and web, with platform artifact and commit identifiers. | Build evidence available; full behavioral parity open |
+| Product-specific calculations | Obtain the exact generator, ATS and busbar assembly ratings and utility design inputs wherever needed for a supported decision. | Site and model dependent |
+| External sign-off | Written assessor determination and, if applicable, assessment report or certificate identifying the product version, assessment scope, exclusions and claims permitted. | Awaiting an assessor |
