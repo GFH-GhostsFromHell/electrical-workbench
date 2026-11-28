@@ -32,12 +32,12 @@ public class ServiceCalculationService {
     double range=rangeKw<=0?0:6000+Math.max(0,rangeKw-12)*1000*0.40;
     double heat=section62Heat(suiteHeatKw), ac=Math.max(0,suiteAcKw)*1000, hvac=suiteInterlocked?Math.max(heat,ac):heat+ac;
     double each=basic+range+Math.max(0,suiteOtherKw)*1000+hvac;
-    int first=Math.min(suites,1), next65=Math.min(Math.max(suites-1,0),2), next40=Math.min(Math.max(suites-3,0),2), rest25=Math.max(suites-5,0);
-    double suiteDemand=each*(first+next65*0.65+next40*0.40+rest25*0.25);
+    int first=Math.min(suites,1), next65=Math.min(Math.max(suites-1,0),2), next40=Math.min(Math.max(suites-3,0),2), rest25=Math.min(Math.max(suites-5,0),15), rest10=Math.max(suites-20,0);
+    double suiteDemand=each*(first+next65*0.65+next40*0.40+rest25*0.25+rest10*0.10);
     double houseDemand=Math.max(0,houseLoadKw)*1000*houseDemandFactor*houseContinuousFactor;
     double total=suiteDemand+houseDemand, amps=current(total,voltage,phases);
     return result("APARTMENT",total,amps,voltage,phases,Map.ofEntries(
-      Map.entry("suiteCount",suites),Map.entry("suiteAreaM2",r(suiteArea)),Map.entry("calculatedLoadPerSuiteW",r(each)),Map.entry("basicLoadPerSuiteW",r(basic)),Map.entry("rangeDemandPerSuiteW",r(range)),Map.entry("suiteHvacDemandW",r(hvac)),Map.entry("suiteDemandAfterDiversityW",r(suiteDemand)),Map.entry("houseConnectedLoadW",r(Math.max(0,houseLoadKw)*1000)),Map.entry("houseDemandW",r(houseDemand)),Map.entry("firstSuite100Percent",first),Map.entry("nextSuites65Percent",next65),Map.entry("nextSuites40Percent",next40),Map.entry("remainingSuites25Percent",rest25),Map.entry("reference","CEC 2024 Rule 8-202 apartment/multi-unit dwelling calculation; common/house loads calculated separately"),Map.entry("note","This follows the apartment-demand sequence used in your practice set: first suite 100%, next 2 at 65%, next 2 at 40%, remaining suites at 25%. House/common-load demand and continuous-load multiplier are shown separately so they can be adjusted to match the exact question.")));
+      Map.entry("suiteCount",suites),Map.entry("suiteAreaM2",r(suiteArea)),Map.entry("calculatedLoadPerSuiteW",r(each)),Map.entry("basicLoadPerSuiteW",r(basic)),Map.entry("rangeDemandPerSuiteW",r(range)),Map.entry("suiteHvacDemandW",r(hvac)),Map.entry("suiteDemandAfterDiversityW",r(suiteDemand)),Map.entry("houseConnectedLoadW",r(Math.max(0,houseLoadKw)*1000)),Map.entry("houseDemandW",r(houseDemand)),Map.entry("firstSuite100Percent",first),Map.entry("nextSuites65Percent",next65),Map.entry("nextSuites40Percent",next40),Map.entry("remainingSuites25Percent",rest25),Map.entry("remainingSuites10Percent",rest10),Map.entry("reference","CEC 2024 Rule 8-202 apartment/multi-unit dwelling calculation; common/house loads calculated separately"),Map.entry("note","The suite count tiers use Ontario Rule 8-202(3)(a). HVAC, EVSE and house-load treatment still require a separate Ontario review.")));
   }
 
   public Map<String,Object> school(double totalArea,double classroomArea,double otherKw,double heatKw,double acKw,boolean interlocked,double evseKw,double highPowerCordKw,double voltage,int phases){

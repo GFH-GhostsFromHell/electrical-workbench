@@ -1,0 +1,49 @@
+# CEC 2024 calculator verification register
+
+Baseline: GitHub main at 4c182cc. The web calculator directory establishes the initial inventory. Native entry points and their calculation paths still require mapping. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for table-specific evidence.
+
+Unverified means the official rule, applicability, exceptions, numeric data, or platform tests still require review. A passing baseline test establishes current behavior. No calculator family has completed CEC 2024 or Ontario verification.
+
+| Web calculator family | Status |
+| --- | --- |
+| Conductor ampacity and derating | Unverified |
+| Circuit sizing, ampacity & voltage drop | Unverified |
+| Busbar sizing and parallel straps | Unverified |
+| Neutral current / conductor sizing | Unverified |
+| Grounding and bonding | Unverified |
+| Conduit fill | Unverified |
+| Outlet and junction box fill | Unverified |
+| Pull box dimensions | Unverified |
+| Conduit supports and cable straps | Unverified |
+| Tap conductors and splitter rules | Unverified |
+| Motor protection and overload | Unverified |
+| Multiple motor feeder | Unverified |
+| Transformer sizing / protection | Unverified |
+| Capacitors / power factor | Unverified |
+| Starter, VFD and soft starter | Unverified |
+| Service demand / occupancy | Unverified |
+| Refrigeration / HVAC compressors | Unverified |
+| Electric heating / continuous load | Unverified |
+| Fire pump feeder | Unverified |
+| Fire-alarm power / EOL | Unverified |
+| Welder duty cycle / feeder | Unverified |
+| Class 1 / Class 2 circuits | Unverified |
+| Patient care / isolated systems | Unverified |
+| CEC sections and general reference | Unverified |
+| Protection / relay calculations | Unverified |
+| Low- and high-voltage burial depth | Unverified |
+| Conduit bend marks and calibration | Unverified |
+| Strut rack cut lengths and materials | Unverified |
+| Industrial commissioning calculations | Unverified |
+
+## Ontario findings
+
+The web apartment worksheet in ServiceCalculationService.apartment diversifies suite HVAC with other suite loads. The baseline also applied the 25% tier to every suite after the fifth. The suite-count tier correction caps the 25% tier at 15 suites and applies the 10% tier after suite 20. This is a partial correction to the shared web and Windows endpoint. Ontario's Rule 8-202(3) treats heating, air conditioning and EVSE separately and applies the 10% tier after 20 suites. The apartment endpoint has no dedicated EVSE input. It also accepts user-selected common-load multipliers that can produce a different result from the Ontario common-load treatment. See [ESA's published amendments, items 34–36](https://esasafe.com/assets/files/esasafe/pdf/amendments/2024/2024-Ontario-Amendments-Final.pdf).
+
+Regression cases to add include identical suites at counts 5, 6, 20 and 21, heating-only and cooling-only loads, interlocked HVAC, dedicated EVSE with and without applicable energy management, common loads, and mixed suites sorted by demand. Verify base suite formulas against the licensed code. Verify native implementations independently.
+
+Review Ontario Rules 8-106(10)–(11) and 8-500 wherever a service calculator handles managed loads. Review Ontario's Table 39 amendment for the applicable conductor sizing paths.
+
+## Baseline and release status
+
+The existing web JavaScript suite passed 26 tests covering navigation, burial depth and strut-rack calculations. Java, Android and iOS suites were not run. The suite-count correction has a Java regression covering counts 5, 6, 20, 21 and 22. The remaining apartment findings and the full application audit are open. No release builds were started.
