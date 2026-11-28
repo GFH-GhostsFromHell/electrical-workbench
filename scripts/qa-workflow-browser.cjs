@@ -236,6 +236,16 @@ const server = http.createServer((req, res) => {
     assert.notEqual(beforeBox,await page.locator('#boxCanvas').evaluate(c=>c.toDataURL()));
     await page.locator('#view2d').click();
     await take('pull-box-multi-row.png');
+    assert.equal(await page.locator('#fabWall,#fabUnit').count(),0,'No repeated marking selectors');
+    await page.locator('#wall').selectOption('Right');
+    assert.ok((await page.locator('#fabContext').innerText()).includes('Right wall'));
+    await page.locator('#unit').selectOption('in');
+    assert.ok((await page.locator('#fabContext').innerText()).includes('Inches'));
+    assert.ok((await page.locator('#fabSchedule').innerText()).includes('2.421 in'));
+    await page.locator('#unit').selectOption('mm');
+    await page.locator('#face').selectOption('Left');
+    assert.equal(await page.locator('#wall').inputValue(),'Left');
+    assert.ok((await page.locator('#fabContext').innerText()).includes('Left wall'));
     assert.ok((await page.locator('#fabStatus').innerText()).includes('ESTIMATED'));
     assert.ok((await page.locator('#fabSchedule').innerText()).includes('61.5 mm'));
     await page.locator('#fabOverrides summary').click();
@@ -246,6 +256,10 @@ const server = http.createServer((req, res) => {
     await page.locator('#fabPitchU').fill('100');
     await page.locator('#fabPitchV').fill('80');
     await page.locator('#fabMargin').fill('10');
+    await page.locator('#unit').selectOption('in');
+    assert.ok(Math.abs(Number(await page.locator('#fabW').inputValue())-500/25.4)<0.00001,'Manual dimension converted, not reinterpreted');
+    await page.locator('#unit').selectOption('mm');
+    assert.ok(Math.abs(Number(await page.locator('#fabW').inputValue())-500)<0.0001,'Round-trip units preserve dimension');
     const holeFields=page.locator('#fabHoles [data-fab-key="fabDia"]');
     for(let k=0;k<await holeFields.count();k++)await holeFields.nth(k).fill('50');
     const envFields=page.locator('#fabHoles [data-fab-key="fabEnv"]');

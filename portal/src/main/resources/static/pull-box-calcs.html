@@ -54,7 +54,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 #fabCard th,#fabCard td{padding:7px 5px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 #fabCard .fab-steps li{padding:4px 0;line-height:1.5}#fabCard .fab-status{border:1px solid var(--line);padding:8px;border-radius:8px;font-weight:700;white-space:pre-wrap}
 #fabCard .fab-status[data-state=blocked]{border:2px solid #b45309;color:inherit}#fabCard .fab-status[data-state=checked]{border:2px solid #158553}
-#fabCard details summary{cursor:pointer;font-weight:800;padding:9px 0}
+#fabCard .fab-context{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}#fabCard .fab-context button{min-height:44px}#fabCard details summary{cursor:pointer;font-weight:800;padding:9px 0}
 @media(max-width:520px){#fabCard .fab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#fabCard .fab-hole{padding:7px}#fabCard .actions button{flex:1 1 100%}}
 </style>
 <link rel="stylesheet" href="readable-daylight.css?v=1"><link rel="stylesheet" href="workbench-themes.css">
@@ -66,15 +66,15 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <h2>1. Select the pull</h2><div class="row">
 <div class="field"><label for="mode">Pull arrangement</label><select id="mode" onchange="preset()">
 <option>Straight pull</option><option>Angle pull</option><option>U pull</option><option>Mixed straight + angle/U</option><option>Back-wall entry to cover</option><option>Junction / splice review</option></select></div>
-<div class="field"><label for="unit">Result units</label><select id="unit" onchange="calculate()"><option value="mm">Millimetres</option><option value="in">Inches</option></select></div></div>
+<div class="field"><label for="unit">Working units</label><select id="unit" onchange="fabChangeUnits();calculate()"><option value="mm">Millimetres</option><option value="in">Inches</option></select></div></div>
 <p>Conduit sizes are Canadian trade-size designations (mm), not actual measured conduit outside diameters.</p>
-<h2>2. Add entries</h2><p>Choose row and column positions. Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p><div class="entry-editor"><div class="field"><label for="wall">Entry wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
+<h2>2. Add entries</h2><p>Choose row and column positions. Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p><div class="entry-editor"><div class="field"><label for="wall">Entry / marking wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
 <div class="field"><label for="trade">Raceway trade size</label><select id="trade"><option>16</option><option>21</option><option>27</option><option>35</option><option>41</option><option selected>53</option><option>63</option><option>78</option><option>91</option><option>103</option><option>129</option><option>155</option></select></div>
 <div class="field"><label for="entryRow">Row / level</label><input id="entryRow" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><div class="field"><label for="entryCol">Column / position</label><input id="entryCol" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><button onclick="addEntry()">+ Add entry</button></div><div id="layoutStatus" role="status"></div><div id="entries" class="entries"></div>
 <div class="field"><label for="od">Largest insulated conductor outside diameter, mm (needed for back-wall entry)</label><input id="od" type="number" min="0.1" step="0.1" value="20" oninput="calculate()"></div>
 <div class="actions" style="margin-top:12px"><button onclick="calculate()">Calculate dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
 </section>
-<section class="card"><h2>Visual arrangement</h2><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="draw2d()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p>Select a wall to see its rows and columns. Both previews are schematic, not a hole-size or physical-fit check.</p>
+<section class="card"><h2>Visual arrangement</h2><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p>Select a wall to see its rows and columns. Both previews are schematic, not a hole-size or physical-fit check.</p>
 <h3>Important field checks</h3>
 <div class="warn">Check the edge-to-edge separation for entries containing the same insulated conductor (six times the larger entry trade size). Confirm room for bushings, locknuts, conductor bend radius, supports and pulling access. A minimum from this rule is not automatically a complete box specification.</div>
 </section></div>
@@ -86,7 +86,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 </section>
 <section class="card" id="fabCard"><h2>4. Mark &amp; punch the box</h2>
 <p>Automatically estimates knockout size, fitting space, grid pitch and a preliminary box body from your conduit entries. No dimensions are required to start. Verify the actual enclosure and fittings before punching.</p>
-<div class="fab-grid"><div class="field"><label for="fabWall">Wall to mark</label><select id="fabWall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div class="field"><label for="fabUnit">Marking units</label><select id="fabUnit"><option value="mm">mm</option><option value="in">inches (decimal)</option></select></div></div>
+<div class="fab-context"><strong id="fabContext"></strong> <button class="secondary" type="button" onclick="by('wall').scrollIntoView({block:'center'});by('wall').focus()">Change wall / units above</button></div>
 <p id="fabEstimate" role="status" style="color:inherit;font-weight:700"></p>
 <details id="fabOverrides"><summary>Optional · adjust actual box dimensions and spacing</summary><p>Blank fields use estimates. Enter actual exterior body dimensions excluding cover overhang. Code minimum inside dimensions are not actual body dimensions.</p><div class="fab-grid">
 <div class="field"><label for="fabW">Measured body width</label><input id="fabW" type="number" min="0.01" step="any" placeholder="Left to right"></div>
@@ -126,7 +126,7 @@ function preset(){
  else if(t==='Mixed straight + angle/U')items=[{wall:'Left',trade:53},{wall:'Right',trade:53},{wall:'Bottom',trade:35}];
  else if(t==='Back-wall entry to cover')items=[{wall:'Back',trade:53}];
  else items=[{wall:'Left',trade:35},{wall:'Top',trade:35}];
- var counts={};items.forEach(e=>{e.row=1;e.col=(counts[e.wall]||0)+1;counts[e.wall]=e.col});by('entryRow').value=1;by('layoutStatus').textContent='';nextSlot();
+ var counts={};items.forEach(e=>{e.row=1;e.col=(counts[e.wall]||0)+1;counts[e.wall]=e.col});if(items.length&&!items.some(e=>e.wall===by('wall').value))by('wall').value=items[0].wall;if(by('face').value!=='Front overview')by('face').value=by('wall').value;fabLoadConfig();by('entryRow').value=1;by('layoutStatus').textContent='';nextSlot();
  renderEntries();calculate();
 }
 function renderEntries(){fabSyncEntries();by('entries').innerHTML=items.map((e,i)=>'<div class="entry"><strong>'+e.wall+' wall · '+e.trade+' mm trade · R'+e.row+' / C'+e.col+'</strong><button aria-label="Remove entry" onclick="removeEntry('+i+')">Remove</button></div>').join('')||'<p>Add at least one entry.</p>';draw2d();draw3d()}
@@ -152,7 +152,7 @@ function draw3d(){if(preview!=='3d')return;var ctx=by('boxCanvas').getContext('2
  var pipes=items.map(e=>{var q=point(e),n=extents(e.wall),x=0,y=0,z=k+q.v*D,normal;if(e.wall==='Left'||e.wall==='Right'){x=e.wall==='Left'?l:r;y=t-q.u*H;normal=[e.wall==='Left'?-1:1,0,0]}else if(e.wall==='Top'||e.wall==='Bottom'){x=l+q.u*W;y=e.wall==='Top'?t:b;normal=[0,e.wall==='Top'?1:-1,0]}else{x=l+q.u*W;y=t-q.v*H;z=k;normal=[0,0,-1]}return {e,p:[x,y,z],normal,rr:Math.min(.14,Math.min(e.wall==='Back'?H/n.rows:D/n.rows,(e.wall==='Left'||e.wall==='Right'?H:W)/n.cols)*.34)*Math.max(.3,e.trade/maxTrade)}});pipes.sort((a,b)=>project(a.p).z-project(b.p).z);
  pipes.forEach(o=>{var n=o.normal,p=o.p,tip=p.map((v,j)=>v+n[j]*.36),u=n[0]?[0,1,0]:[1,0,0],v=n[2]?[0,1,0]:[0,0,1];function ring(c){return Array.from({length:24},(_,j)=>{var a=j*Math.PI/12;return c.map((p,j)=>p+o.rr*(u[j]*Math.cos(a)+v[j]*Math.sin(a)))})}var a=ring(p),b=ring(tip);for(var j=0;j<24;j++){var q=(j+1)%24;poly([a[j],a[q],b[q],b[j]],colors[o.e.wall],null)}poly(b,colors[o.e.wall],'#243d50');poly(b.map(q=>q.map((x,j)=>tip[j]+(x-tip[j])*.64)),'#edf4e6','#243d50')});poly([[l,b,f],[r,b,f],[r,t,f],[l,t,f]],null,'#203e53');ctx.fillStyle='#203e53';ctx.font='bold 16px sans-serif';ctx.fillText('OPEN FRONT · schematic, not to scale',12,23);ctx.font='14px sans-serif';ctx.fillText(items.length+' entries · drag to rotate',12,425)}
 function rotate(action){if(action==='left')yaw-=.22;if(action==='right')yaw+=.22;if(action==='up')pitch=Math.min(1.4,pitch+.2);if(action==='down')pitch=Math.max(-1.4,pitch-.2);if(action==='in')zoom=Math.min(1.5,zoom*1.12);if(action==='out')zoom=Math.max(.55,zoom/1.12);if(action==='reset'){yaw=-.55;pitch=.35;zoom=1}draw3d()}
-var drag=null,canvas=by('boxCanvas');canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw3d()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));document.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=()=>rotate(b.dataset.rotate));by('wall').onchange=()=>{by('entryRow').value=1;nextSlot()};by('entryRow').onchange=nextSlot;
+var drag=null,canvas=by('boxCanvas');canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw3d()});['pointerup','pointercancel','lostpointercapture'].forEach(n=>canvas.addEventListener(n,()=>drag=null));document.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=()=>rotate(b.dataset.rotate));by('wall').onchange=()=>{syncSelectedWall()};by('entryRow').onchange=nextSlot;
 function calcText(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit').value==='in'?(mm/25.4).toFixed(2)+' in ('+mm.toFixed(0)+' mm)':mm.toFixed(0)+' mm ('+(mm/25.4).toFixed(2)+' in)'}
 function calculate(){
  var t=mode(),groups={Left:[],Right:[],Top:[],Bottom:[],Back:[]};
@@ -264,8 +264,8 @@ function fabSolve(entries,face,conf){
  for(let i=0;i<holes.length;i++)for(let j=i+1;j<holes.length;j++){let a=holes[i],b=holes[j];if(positive(a.env)&&positive(b.env)&&Math.hypot(a.u-b.u,a.v-b.v)<(a.env+b.env)/2-1e-7)issues.push('R'+a.row+' C'+a.col+' and R'+b.row+' C'+b.col+': clearance envelopes overlap.');}
  return {holes,issues,valid:issues.length===0};
 }
-function fabReadConfig(){var c=fabConfig[by('fabWall').value];c.align=by('fabAlign').value;[['pitchU','fabPitchU'],['pitchV','fabPitchV'],['margin','fabMargin'],['offsetU','fabOffsetU'],['offsetV','fabOffsetV']].forEach(pair=>c[pair[0]]=fabNum(pair[1]));return c}
-function fabLoadConfig(){var c=fabConfig[by('fabWall').value];by('fabAlign').value=c.align;[['pitchU','fabPitchU'],['pitchV','fabPitchV'],['margin','fabMargin'],['offsetU','fabOffsetU'],['offsetV','fabOffsetV']].forEach(pair=>by(pair[1]).value=fabInputValue(c[pair[0]]));by('fabOffsetUField').hidden=c.align!=='offset';by('fabOffsetVField').hidden=c.align!=='offset'}
+function fabReadConfig(){var c=fabConfig[by('wall').value];c.align=by('fabAlign').value;[['pitchU','fabPitchU'],['pitchV','fabPitchV'],['margin','fabMargin'],['offsetU','fabOffsetU'],['offsetV','fabOffsetV']].forEach(pair=>c[pair[0]]=fabNum(pair[1]));return c}
+function fabLoadConfig(){var c=fabConfig[by('wall').value];by('fabAlign').value=c.align;[['pitchU','fabPitchU'],['pitchV','fabPitchV'],['margin','fabMargin'],['offsetU','fabOffsetU'],['offsetV','fabOffsetV']].forEach(pair=>by(pair[1]).value=fabInputValue(c[pair[0]]));by('fabOffsetUField').hidden=c.align!=='offset';by('fabOffsetVField').hidden=c.align!=='offset'}
 function fabId(e){return e.wall+' · R'+e.row+' C'+e.col}
 function fabSyncEntries(){
  items.forEach(e=>{if(!e.fabId){e.fabId=++fabCounter;e.fabDia=null;e.fabEnv=null}});
@@ -273,13 +273,13 @@ function fabSyncEntries(){
  fabHoleInputs();
 }
 function fabHoleInputs(){
- var wall=by('fabWall').value,entries=wallEntries(wall);
+ var wall=by('wall').value,entries=wallEntries(wall);
  if(!entries.some(e=>e.fabId===fabSelected))fabSelected=entries[0]?.fabId??null;
  by('fabHoles').innerHTML=entries.map(e=>'<div class="fab-hole"><b>'+fabId(e)+' · '+e.trade+' mm trade</b><div class="field"><label for="fabDia'+e.fabId+'">Finished hole Ø ('+fabUnits+')</label><input id="fabDia'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabDia" type="number" min="0.01" step="any" placeholder="Est. '+fabInputValue(fabEstimateEntry({...e,fabDia:null}).fabDia)+'" value="'+fabInputValue(e.fabDia)+'"></div><div class="field"><label for="fabEnv'+e.fabId+'">Clearance envelope Ø ('+fabUnits+')</label><input id="fabEnv'+e.fabId+'" data-fab-id="'+e.fabId+'" data-fab-key="fabEnv" type="number" min="0.01" step="any" placeholder="Est. '+fabInputValue(fabEstimateEntry({...e,fabEnv:null}).fabEnv)+'" value="'+fabInputValue(e.fabEnv)+'"></div><button class="secondary" type="button" aria-pressed="'+(e.fabId===fabSelected)+'" data-fab-select="'+e.fabId+'">Show dimensions · R'+e.row+' C'+e.col+'</button></div>').join('')||'<p>No entries on this wall. Add entries above.</p>';
 }
 function fabEffectiveConfig(w){return fabEstimateConfig(wallEntries(w),fabConfig[w])}
 function fabAll(){var b=fabBody(),out={};fabWalls.forEach(w=>out[w]=fabSolve(wallEntries(w).map(fabEstimateEntry),fabFace(w,b),fabEffectiveConfig(w)));return out}
-function fabPlan(){return fabAll()[by('fabWall').value]}
+function fabPlan(){return fabAll()[by('wall').value]}
 function fabDraw2d(plan,face,w){
  let svg='<svg viewBox="0 0 640 410" role="img" aria-label="Dimensioned marking plan '+w+'"><rect width="640" height="410" rx="8" fill="#edf4e6"/>';
  function text(x,y,t,size=16,color='#243e50',anchor='middle'){svg+='<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="'+anchor+'" font-weight="650" fill="'+color+'">'+t+'</text>'}
@@ -319,7 +319,7 @@ function fabDraw3d(all,b){
  function at(w,u,v){if(w==='Left'||w==='Right')return [w==='Left'?-W/2:W/2,H/2-u*s,-D/2+v*s];if(w==='Back')return [-W/2+u*s,H/2-v*s,-D/2];return [-W/2+u*s,w==='Top'?H/2:-H/2,-D/2+v*s]}
  fabWalls.forEach(w=>{const f=fabFace(w,b);stroke([at(w,0,0),at(w,f.U,0),at(w,f.U,f.V),at(w,0,f.V)],'#678594',1.4,[],true,'rgba(126,155,171,.15)')});
  stroke([[-W/2,-H/2,D/2],[W/2,-H/2,D/2],[W/2,H/2,D/2],[-W/2,H/2,D/2]],'#35566b',2,[],true);
- const active=by('fabWall').value;
+ const active=by('wall').value;
  fabWalls.forEach(w=>{const f=fabFace(w,b);all[w].holes.forEach(h=>{
   if(h.u<0||h.u>f.U||h.v<0||h.v>f.V)return;
   const selected=h.id===fabSelected&&w===active,col=selected?'#b42329':colors[w];
@@ -333,9 +333,10 @@ function fabDraw3d(all,b){
  else ctx.fillText('Select a hole to show marking dimensions.',12,445);
 }
 function fabRender(){
- var w=by('fabWall').value,c=fabConfig[w],b=fabBody(),face=fabFace(w,b),all=fabAll(),plan=all[w],d=fabDatum(w),effective=fabEffectiveConfig(w);
+ var w=by('wall').value,c=fabConfig[w],b=fabBody(),face=fabFace(w,b),all=fabAll(),plan=all[w],d=fabDatum(w),effective=fabEffectiveConfig(w);
  const proposed=fabEstimateBody(items,dimensions,fabConfig),raw=fabRawBody(),hasEstimate=[raw.W,raw.H,raw.D,c.margin].some(v=>v===null)||wallEntries(w).some(e=>e.fabDia===null||e.fabEnv===null)||(wallEntries(w).some(e=>e.col>1)&&c.pitchU===null)||(wallEntries(w).some(e=>e.row>1)&&c.pitchV===null)||(c.align==='offset'&&(c.offsetU===null||c.offsetV===null));
  [['fabW',proposed.W],['fabH',proposed.H],['fabD',proposed.D],['fabPitchU',effective.pitchU],['fabPitchV',effective.pitchV],['fabMargin',effective.margin],['fabOffsetU',effective.offsetU],['fabOffsetV',effective.offsetV]].forEach(pair=>by(pair[0]).placeholder='Est. '+fabInputValue(pair[1]));
+ by('fabContext').textContent=w+' wall · '+(fabUnits==='in'?'Inches (decimal)':'Millimetres');
  by('fabEstimate').textContent=items.length?'Planning body W × H × D: '+fabFmt(b.W)+' × '+fabFmt(b.H)+' × '+fabFmt(b.D)+' · '+w+' grid pitch '+fabFmt(effective.pitchU)+' / '+fabFmt(effective.pitchV)+'. '+(hasEstimate?'Estimated inputs in use — verify before punching.':'Manual dimensions entered — verify against actual hardware.'):'Add conduit entries above to generate a layout.';
  by('fabDatum').textContent='On '+w+' wall: U (columns) starts at '+d[0]+'; V (rows) starts at '+d[1]+'. Measure along the face from these actual physical edges. Opposite faces may appear mirrored when viewed from outside.';
  by('fabOffsetUField').hidden=c.align!=='offset';by('fabOffsetVField').hidden=c.align!=='offset';
@@ -361,8 +362,10 @@ function fabCopy(){const text=fabWorksheet();if(navigator.clipboard&&navigator.c
 function fabPrint(){by('fabPrintSchedule').textContent=fabWorksheet();if(typeof window.print==='function')window.print();else fabCopy()}
 ['fabW','fabH','fabD'].forEach(id=>by(id).addEventListener('input',fabRender));
 ['fabAlign','fabPitchU','fabPitchV','fabMargin','fabOffsetU','fabOffsetV'].forEach(id=>by(id).addEventListener(id==='fabAlign'?'change':'input',()=>{fabReadConfig();fabRender()}));
-by('fabWall').addEventListener('change',()=>{fabLoadConfig();fabHoleInputs();fabRender()});
-by('fabUnit').addEventListener('change',()=>{const b=fabRawBody();fabReadConfig();fabUnits=by('fabUnit').value;by('fabW').value=fabInputValue(b.W);by('fabH').value=fabInputValue(b.H);by('fabD').value=fabInputValue(b.D);fabLoadConfig();fabHoleInputs();fabRender()});
+// The worksheet owns the wall and units. Per-wall overrides remain in millimetres.
+function syncSelectedWall(){by('entryRow').value=1;nextSlot();if(by('face').value!=='Front overview')by('face').value=by('wall').value;fabLoadConfig();fabHoleInputs();draw2d();fabRender()}
+function selectDrawingFace(){if(by('face').value!=='Front overview'){by('wall').value=by('face').value;syncSelectedWall()}else draw2d()}
+function fabChangeUnits(){const next=by('unit').value;if(next===fabUnits)return;const b=fabRawBody();fabReadConfig();fabUnits=next;by('fabW').value=fabInputValue(b.W);by('fabH').value=fabInputValue(b.H);by('fabD').value=fabInputValue(b.D);fabLoadConfig();fabHoleInputs()}
 by('fabHoles').addEventListener('input',event=>{const t=event.target,e=items.find(e=>e.fabId===Number(t.dataset.fabId));if(e&&['fabDia','fabEnv'].includes(t.dataset.fabKey)){e[t.dataset.fabKey]=fabNum(t.id);fabRender()}});
 by('fabHoles').addEventListener('click',event=>{const id=Number(event.target.dataset.fabSelect);if(items.some(e=>e.fabId===id)){fabSelected=id;by('fabHoles').querySelectorAll('[data-fab-select]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.fabSelect)===id)));fabRender()}});
 document.querySelectorAll('[data-fab-rotate]').forEach(el=>el.onclick=()=>fabRotate(el.dataset.fabRotate));

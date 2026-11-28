@@ -95,6 +95,8 @@ const result=calc.fillCalculation(539,[{count:3,area:11.6},{count:1,area:15.7}],
 if(Math.abs(result.used-50.5)>1e-8||Math.abs(result.actual-50.5/539*100)>1e-8||!result.pass||calc.autoLimit(2,false)!==31)throw Error('Conduit fill math regression');
 if(calc.fillCalculation(100,[{count:4,area:20}],40).pass)throw Error('Overfill must fail');
 const pull=fs.readFileSync(path.join(root,'pull-box-calcs.html'),'utf8');
+if(/id="fab(?:Wall|Unit)"/.test(pull))throw Error('Duplicate marking wall/units selectors');
+for(const token of ['function syncSelectedWall()','function fabChangeUnits()','id="fabContext"'])if(!pull.includes(token))throw Error('Missing shared fabrication state '+token);
 const fabMath=pull.slice(pull.indexOf('function fabSolve('),pull.indexOf('function fabReadConfig('));
 const solveFab=new Function(fabMath+';return fabSolve')();
 const entries=[{fabId:1,row:1,col:1,trade:53,wall:'Left',fabDia:50,fabEnv:65},{fabId:2,row:2,col:3,trade:53,wall:'Left',fabDia:50,fabEnv:65}];
