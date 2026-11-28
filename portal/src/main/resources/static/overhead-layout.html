@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overhead Line Layout · Electrical Workbench</title>
+<link rel="stylesheet" href="/workbench-themes.css">
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:850px;background:#101b29;color:#eef5fb;font:1rem system-ui}
+a{color:#91d8ff} section{margin:1.25rem 0;padding:1.25rem;border:1px solid #55718c;border-radius:.6rem}
+form{display:grid;gap:.75rem} label{display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
+input{max-width:12rem;padding:.35rem} button{justify-self:start;padding:.5rem 1rem} output{display:block;margin-top:1rem;white-space:pre-line}
+</style>
+<script defer src="/overhead-layout-math.js"></script>
+<script defer src="/overhead-layout.js"></script>
+</head>
+<body>
+<a href="/burial-depth.html">Underground Burial Depth</a>
+<h1>Overhead Line Layout</h1>
+<section>
+<h2>Ontario service mast</h2>
+<form id="mast">
+<label>Service span (m)<input name="span" type="number" min="0" step="any" required value="25"></label>
+<label>Upper clamp to attachment (m)<input name="clamp" type="number" min="0" step="any" required value="1"></label>
+<label>Weather-loaded tension (kgf), if known<input name="tension" type="number" min="0" step="any"></label>
+<button>Check guying triggers</button>
+</form>
+<output id="mast-result" aria-live="polite"></output>
+<p>Ontario Rule 6-118. Confirm Specification 28 and supply authority requirements for the installation.</p>
+</section>
+<section>
+<h2>Distribution layout</h2>
+<form id="layout">
+<label>Pole A east / north (m)<span><input aria-label="Pole A east" name="ax" type="number" step="any" required value="0"> <input aria-label="Pole A north" name="ay" type="number" step="any" required value="0"></span></label>
+<label>Pole B east / north (m)<span><input aria-label="Pole B east" name="bx" type="number" step="any" required value="30"> <input aria-label="Pole B north" name="by" type="number" step="any" required value="0"></span></label>
+<label>Pole C east / north (m)<span><input aria-label="Pole C east" name="cx" type="number" step="any" required value="60"> <input aria-label="Pole C north" name="cy" type="number" step="any" required value="15"></span></label>
+<label>Guy attachment rise above anchor (m)<input name="rise" type="number" step="any" required value="8"></label>
+<label>Horizontal lead to anchor (m)<input name="lead" type="number" step="any" required value="6"></label>
+<label>Phase horizontal separation (m)<input name="phaseX" type="number" step="any" required value="1"></label>
+<label>Phase vertical separation (m)<input name="phaseY" type="number" step="any" required value="0"></label>
+<button>Calculate geometry</button>
+</form>
+<output id="layout-result" aria-live="polite"></output>
+<p>Use approved utility criteria for conductor sag, crossings, pole loads, guy and anchor capacity, and clearance acceptance.</p>
+</section>
+</body>
+</html>
