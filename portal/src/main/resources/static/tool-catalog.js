@@ -61,6 +61,9 @@
     "path": "/termination-torque.html",
     "steps": ["Find the value for the exact connection.", "Enter the torque and unit.", "Read the converted value."]
   },
+  {"id": "standby-generator", "name": "Standby Generator & ATS", "description": "Standby Generator & ATS", "category": "installation", "keywords": "generator generac standby  transfer switch motor start", "path": "/power-design.html#generator", "steps": []},
+  {"id": "bare-busbar-review", "name": "Bare Busbar Review \u00b7 2D / 3D", "description": "Bare Busbar Review \u00b7 2D / 3D", "category": "installation", "keywords": "busbar sizing copper aluminum 4-036", "path": "/power-design.html#bar", "steps": []},
+  {"id": "full-path-voltage-drop", "name": "Full-Path Voltage Drop", "description": "Full-Path Voltage Drop", "category": "installation", "keywords": "feeder branch cumulative voltage drop 8-102", "path": "/power-design.html#drop", "steps": []},
   {
     "id": "burial-depth",
     "name": "Underground Burial Depth · Low & High Voltage",

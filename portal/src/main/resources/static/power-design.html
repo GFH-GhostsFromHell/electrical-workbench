@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power Design · Electrical Workbench</title><script defer src="/power-design.js"></script>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:55rem;background:#101b29;color:#eef5fb;font:1rem/1.5 system-ui}
+a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;border-radius:.6rem}form{display:grid;gap:.65rem}label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}input,select,button{font:inherit}button{justify-self:start}output{display:block;margin-top:.75rem}.bar-depth[hidden]{display:none}
+</style></head><body>
+<a href="/calculator-center.html">Find a tool</a><h1>Power Design</h1>
+<section id="generator"><h2>Standby Generator &amp; ATS</h2>
+<p>Single-phase preliminary worksheet for Generac or another manufacturer. Use generator ratings for the actual fuel and site conditions.</p>
+<form id="standby">
+<label>Running load (kW)<input name="kw" type="number" step="any" required></label>
+<label>Running apparent load (kVA)<input name="kva" type="number" step="any" required></label>
+<label>Total apparent load during startup (kVA)<input name="starting" type="number" step="any" required></label>
+<label>System voltage (V)<input name="voltage" type="number" value="240" required></label>
+<label>Generator running rating (kW)<input name="ratedKw" type="number" step="any" required></label>
+<label>Generator running rating (kVA)<input name="ratedKva" type="number" step="any" required></label>
+<label>ATS rated current (A)<input name="ats" type="number" step="any" required></label>
+<label>Required normal-source current through ATS (A)<input name="normal" type="number" step="any" required></label>
+<button>Check entered ratings</button>
+</form><output id="standby-out" aria-live="polite"></output>
+<ol><li>Choose whole-service or selected-load backup. Use the required normal-source rating for the chosen location.</li>
+<li>Check simultaneous running loads and the worst planned startup with other loads running. Verify the generator’s motor-start capability and any load management with the exact model documentation.</li>
+<li>Verify ATS voltage, service-equipment suitability where required, withstand and closing rating with the specified protective device, and generator controller compatibility.</li>
+<li>Check whether the ATS switches the neutral and verify the generator’s neutral-bond marking and the grounding design together.</li></ol>
+<p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/10-10-9.pdf">ESA generator bonding guidance</a></p>
+</section>
+<section id="bar"><h2>Bare Busbar Review</h2><form id="busbar">
+<label>Material<select name="material"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
+<label>Width (mm)<input name="width" type="number" value="50" step="any" required></label>
+<label>Thickness (mm)<input name="thickness" type="number" value="6" step="any" required></label>
+<label>View<select name="view"><option value="2d">2D cross-section</option><option value="3d">3D-style projection</option></select></label>
+<button>Calculate and draw</button></form><output id="busbar-out" aria-live="polite"></output>
+<svg viewBox="0 0 250 220" width="250" role="img" aria-label="Busbar cross-section or projection"><polygon class="bar-depth" id="bar-top" fill="#e39a55" hidden/><polygon class="bar-depth" id="bar-side" fill="#8a492d" hidden/><rect id="bar-face" x="30" y="65" fill="#b96840"/></svg>
+<p>Rule 4-036 screen for bare flat bars installed under Rule 12-2600. Verify equipment markings, supports, clearances, and fault withstand separately. Parallel bars require a verified assembly rating.</p>
+</section>
+<section id="drop"><h2>Full-Path Voltage Drop</h2><form id="voltage-path">
+<label>Series segment drops (%), on a common voltage base and separated by commas<input name="segments" placeholder="1.8, 2.4" required></label>
+<button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output>
+<p>General Rule 8-102 screen for one service-to-load path. Use the applicable current basis for each segment. Review exceptions separately.</p></section>
+</body></html>

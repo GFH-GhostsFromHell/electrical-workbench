@@ -95,3 +95,9 @@ Added a searchable Appendix D torque worksheet that converts user-entered manufa
 ### Underground appendix worksheet
 
 The burial worksheet now identifies D8A–D11B from arrangement and material, screens basic applicability, and compares user-entered ampacity and load after source confirmation. Table 53 cover remains independent. Original section and adjustable-perspective cutaway share the selected arrangement and burial cover. These schematics describe arrangement families and do not reproduce or verify every Appendix D detail. Numeric ampacity rows and automatic lookup remain pending. No release builds were started.
+
+### Power design worksheets
+
+Added web screens for single-phase generator and ATS running ratings, bare flat busbars, and full-path voltage drop from a common voltage base. The generator guide leaves startup response, ATS fault ratings, and model-specific release conditions for verification against manufacturer documentation. The busbar worksheet uses the Rule 4-036 thin flat-bar screen and leaves parallel assembly ratings and Rule 12-2600 construction verification open. The voltage path checks the general limits using supplied segment percentages; current-basis selection, a circuit one-line and exception checks are pending.
+
+Ontario service capacity and EV energy management, Rule 10-616 bonding, Rules 8-104 and 4-006 selection, and exact underground Appendix D layout applicability remain open. Native integration and releases remain pending.
