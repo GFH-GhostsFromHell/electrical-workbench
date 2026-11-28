@@ -18,6 +18,16 @@
     return {loadA, startKva, runningFits: runKw <= generatorKw && runKva <= generatorKva, atsFits: atsA >= Math.max(loadA, normalA)};
   }
 
+  function segmentDrop(voltage, phases, lengthM, amps, resistanceOhmsPerKm) {
+    if (![voltage, lengthM, amps, resistanceOhmsPerKm].every(positive) || ![1, 3].includes(phases)) {
+      throw new Error('Enter positive voltage, length, current and conductor resistance.');
+    }
+    const factor = phases === 1 ? 2 : Math.sqrt(3);
+    const percent = factor * lengthM / 1000 * amps * resistanceOhmsPerKm / voltage * 100;
+    if (!Number.isFinite(percent)) throw new Error('Voltage drop is outside the supported range.');
+    return percent;
+  }
+
   function voltagePath(segments) {
     if (!segments.length || segments.some(value => !Number.isFinite(value) || value < 0)) throw new Error('Enter every segment drop as a non-negative percentage.');
     const total = segments.reduce((sum, value) => sum + value, 0);
@@ -101,7 +111,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
+    module.exports = {busbar, standby, voltagePath, segmentDrop, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
     return;
   }
 
@@ -140,8 +150,14 @@
   });
 
   bind('voltage-path', (data) => {
-    const parts = data.get('segments').split(',');
-    const segments = parts.map(part => part.trim() ? Number(part) : NaN);
+    const rows = data.get('segments').trim().split(/\r?\n/);
+    const segments = rows.map((row, index) => {
+      const values = row.split(',').map(part => part.trim() ? Number(part) : NaN);
+      if (values.length !== 3 || !values.every(positive)) {
+        throw new Error(`Segment ${index + 1}: enter length, current and resistance.`);
+      }
+      return segmentDrop(Number(data.get('voltage')), Number(data.get('phases')), ...values);
+    });
     const result = voltagePath(segments);
     const path = document.getElementById('drop-path');
     let cumulative = 0;

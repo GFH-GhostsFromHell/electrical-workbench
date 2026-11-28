@@ -148,3 +148,7 @@ On commit 2794f9e the [web build](https://github.com/GFH-GhostsFromHell/electric
 The [Windows build on 2794f9e](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198639272) passed. The [Android build on 2f81738](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46198825532) passed navigation validation and offline transformer and conductor tests, built the APK, and uploaded it as an artifact. Publishing steps were skipped. These results establish build verification across the four platforms on the audit branch.
 
 **Outstanding source evidence.** Numeric row comparisons, Ontario and CEC exceptions, and exact utility and equipment applicability still require separate evidence. See the [numerical table register](CEC2024_TABLE_VERIFICATION_REGISTER.json). Build results do not change any of its row statuses.
+
+### Voltage-drop segment calculation
+
+The full-path web worksheet calculates a resistance-only drop from each segment's one-way length, supplied current and conductor resistance. The screen assumes a common system voltage and configuration along the path. Source-current selection, reactance, mixed voltage bases, and Rule 8-102 exceptions still require review. All 47 web JavaScript tests and the navigation validator passed.

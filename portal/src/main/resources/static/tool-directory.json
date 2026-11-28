@@ -150,8 +150,8 @@
     "keywords": "feeder branch cumulative voltage drop 8-102",
     "path": "/power-design.html#drop",
     "steps": [
-      "Calculate each segment on a common voltage base.",
-      "Enter segment percentages in order.",
+      "Select one common voltage base.",
+      "Enter length, current and conductor resistance for each segment.",
       "Review individual and cumulative limits."
     ]
   },

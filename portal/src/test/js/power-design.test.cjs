@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, segmentDrop, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -65,4 +65,10 @@ test('model-specific ratings remain unverified without matching protection or st
   assert.deepEqual(modelRatings(20, 20, 22, 22, true), {startup:'within', atsFault:'within'});
   assert.deepEqual(modelRatings(20, 19, 23, 22, true), {startup:'exceeds', atsFault:'exceeds'});
   assert.deepEqual(modelRatings(20, 0, 23, 22, false), {startup:'unverified', atsFault:'unverified'});
+});
+
+test('segment drop calculates one-way single-phase and balanced three-phase drops', () => {
+  assert.equal(segmentDrop(240, 1, 30, 40, 1.25), 1.25);
+  assert.ok(Math.abs(segmentDrop(240, 3, 30, 40, 1.25) - 1.25 * Math.sqrt(3) / 2) < 1e-12);
+  assert.throws(() => segmentDrop(240, 2, 30, 40, 1.25));
 });
