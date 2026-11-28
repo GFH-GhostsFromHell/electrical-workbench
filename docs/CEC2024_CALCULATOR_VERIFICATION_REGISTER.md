@@ -2,15 +2,15 @@
 
 Baseline: GitHub main at 4c182cc. The web calculator directory establishes the initial inventory. Native entry points and their calculation paths still require mapping. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for table-specific evidence.
 
-Unverified means the official rule, applicability, exceptions, numeric data, or platform tests still require review. A passing baseline test establishes current behavior. No calculator family has completed CEC 2024 or Ontario verification.
+Unverified means source or execution evidence is incomplete. Partial means the specific path listed has evidence, with the remaining conditions recorded below. Arithmetic-only tests establish behavior for supplied inputs. No family has completed every CEC and Ontario check.
 
 | Web calculator family | Status |
 | --- | --- |
-| Conductor ampacity and derating | Unverified |
-| Circuit sizing, ampacity & voltage drop | Unverified |
-| Busbar sizing and parallel straps | Unverified |
+| Conductor ampacity and derating | Partial · correction arithmetic and Rule 4-006 temperature basis |
+| Circuit sizing, ampacity & voltage drop | Partial · Rules 8-102 and 8-104 screens and entered segment limits |
+| Busbar sizing and parallel straps | Partial · Rule 4-036 thin-bar screen, parallel assembly rating open |
 | Neutral current / conductor sizing | Unverified |
-| Grounding and bonding | Unverified |
+| Grounding and bonding | Partial · Rule 10-616 input basis, Table 16 sizes open |
 | Conduit fill | Unverified |
 | Outlet and junction box fill | Unverified |
 | Pull box dimensions | Unverified |
@@ -21,9 +21,9 @@ Unverified means the official rule, applicability, exceptions, numeric data, or 
 | Transformer sizing / protection | Unverified |
 | Capacitors / power factor | Unverified |
 | Starter, VFD and soft starter | Unverified |
-| Service demand / occupancy | Unverified |
+| Service demand / occupancy | Partial · Ontario suite diversity and service margin screens |
 | Refrigeration / HVAC compressors | Unverified |
-| Electric heating / continuous load | Unverified |
+| Electric heating / continuous load | Partial · continuous-load screen, heating calculation open |
 | Fire pump feeder | Unverified |
 | Fire-alarm power / EOL | Unverified |
 | Welder duty cycle / feeder | Unverified |
@@ -31,12 +31,12 @@ Unverified means the official rule, applicability, exceptions, numeric data, or 
 | Patient care / isolated systems | Unverified |
 | CEC sections and general reference | Unverified |
 | Protection / relay calculations | Unverified |
-| Low- and high-voltage burial depth | Unverified |
+| Low- and high-voltage burial depth | Partial · cover and entered Appendix D applicability boundaries |
 | Conduit bend marks and calibration | Unverified |
-| Strut rack cut lengths and materials | Unverified |
-| Industrial commissioning calculations | Unverified |
+| Strut rack cut lengths and materials | Arithmetic tested · structural design open |
+| Industrial commissioning calculations | Repository validator passed · full code review open |
 
-## Ontario findings
+## Ontario baseline findings (superseded implementation details below)
 
 The web apartment worksheet in ServiceCalculationService.apartment diversifies suite HVAC with other suite loads. The baseline also applied the 25% tier to every suite after the fifth. The suite-count tier correction caps the 25% tier at 15 suites and applies the 10% tier after suite 20. This is a partial correction to the shared web and Windows endpoint. Ontario's Rule 8-202(3) treats heating, air conditioning and EVSE separately and applies the 10% tier after 20 suites. The apartment endpoint has no dedicated EVSE input. It also accepts user-selected common-load multipliers that can produce a different result from the Ontario common-load treatment. See [ESA's published amendments, items 34–36](https://esasafe.com/assets/files/esasafe/pdf/amendments/2024/2024-Ontario-Amendments-Final.pdf).
 
@@ -117,3 +117,26 @@ The web mixed-suite worksheet ranks the supplied calculated suite demands before
 ### Generator ratings and underground depth
 
 The generator worksheet compares startup kVA with an entered model-specific rating for the same transient limits. It compares ATS available fault current with the applicable withstand-and-closing rating only after the user confirms the voltage and upstream protection match. The underground worksheet checks the Table 53/site minimum and user-verified maximum for the selected Appendix D detail on the same measurement basis. Exact diagram selection, spacing and thermal validation remain manual. All 46 web JavaScript tests passed. The audit branch is configured to trigger Android, Windows, iOS and web verification builds on this change.
+
+
+## Verification snapshot
+
+Implementation commit: [e4d7425](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/e4d74254a36071655f977df9eb600f5f46a07611). The full web JavaScript suite passed 46 tests. After restoring the missing catalog action guides, 11 of 12 local validation scripts passed. Android usability still fails because its validator expects a Projects section picker absent in both the initial audit baseline and this snapshot.
+
+| GitHub check on e4d7425 | Result | Evidence |
+| --- | --- | --- |
+| iOS build | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982141) |
+| Windows build | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982190) |
+| Burial-depth verification | Passed | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982164) |
+| Web build | Failed at catalog navigation validation. The catalog fix passed locally. | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982151) |
+| Android build | Failed at the accessibility/navigation validation step. | [Run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/46197982145) |
+
+| Added or expanded worksheet | Evidence | Still open |
+| --- | --- | --- |
+| Termination torque | Web unit conversion regression | Licensed D6/D7 row lookup |
+| Generator and ATS | Web running, startup and fault-rating boundary regressions | Exact equipment model, site and compatibility evidence |
+| Overhead layout | Web Rule 6-118 boundary and layout geometry regressions | Utility sag, crossing, structural, guy and anchor engineering |
+| Underground D8–D11 | Web arrangement and entered depth boundary regressions | Exact Appendix D configurations, numeric rows and thermal conditions |
+| Mixed-suite and managed service | Web demand ranking and margin regressions | Inputs derived from complete site data and applicable exceptions |
+
+No production release is established by these runs. Numeric release evidence is maintained in the separate table register.

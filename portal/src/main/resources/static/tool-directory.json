@@ -58,7 +58,11 @@
     "category": "installation",
     "keywords": "generator generac standby  transfer switch motor start",
     "path": "/power-design.html#generator",
-    "steps": []
+    "steps": [
+      "Enter simultaneous running and starting demand.",
+      "Enter the exact generator and ATS ratings.",
+      "Review current, startup and fault-rating results."
+    ]
   },
   {
     "id": "bare-busbar-review",
@@ -67,7 +71,11 @@
     "category": "installation",
     "keywords": "busbar sizing copper aluminum 4-036",
     "path": "/power-design.html#bar",
-    "steps": []
+    "steps": [
+      "Choose the material.",
+      "Enter width and thickness.",
+      "Review the section view and screening ceiling."
+    ]
   },
   {
     "id": "termination-temperature",
@@ -76,7 +84,11 @@
     "category": "installation",
     "keywords": "terminals conductors 4-006 60 75 90 ampacity",
     "path": "/power-design.html#termination-review",
-    "steps": []
+    "steps": [
+      "Read the equipment markings.",
+      "Enter the equipment rating and conductor marking.",
+      "Review the termination temperature basis."
+    ]
   },
   {
     "id": "mixed-suite-demand",
@@ -85,7 +97,11 @@
     "category": "installation",
     "keywords": "apartment service demand suite diversity 8-202",
     "path": "/power-design.html#apartments",
-    "steps": []
+    "steps": [
+      "Enter the calculated demand for each suite.",
+      "Enter the HVAC, EVSE and common loads separately.",
+      "Review diversified demand."
+    ]
   },
   {
     "id": "bonding-lookup-basis",
@@ -94,7 +110,11 @@
     "category": "installation",
     "keywords": "bond grounding jumper parallel service 10-616 table 16",
     "path": "/power-design.html#bond",
-    "steps": []
+    "steps": [
+      "Choose the bonding location.",
+      "Enter the relevant current and parallel groups.",
+      "Use the displayed basis with Table 16."
+    ]
   },
   {
     "id": "continuous-load-limit",
@@ -103,7 +123,11 @@
     "category": "installation",
     "keywords": "ampacity 80 100 70 85 breaker continuous 8-104",
     "path": "/power-design.html#continuous-load",
-    "steps": []
+    "steps": [
+      "Enter device rating and corrected ampacity.",
+      "Select continuous-operation marking and conductor treatment.",
+      "Review the limiting continuous load."
+    ]
   },
   {
     "id": "ontario-service-capacity",
@@ -112,7 +136,11 @@
     "category": "installation",
     "keywords": "evse evems energy management demand service 8-106 8-500",
     "path": "/power-design.html#service",
-    "steps": []
+    "steps": [
+      "Confirm the existing demand basis.",
+      "Enter rated capacity and additional demand treatment.",
+      "Review the remaining margin."
+    ]
   },
   {
     "id": "full-path-voltage-drop",
@@ -121,7 +149,11 @@
     "category": "installation",
     "keywords": "feeder branch cumulative voltage drop 8-102",
     "path": "/power-design.html#drop",
-    "steps": []
+    "steps": [
+      "Calculate each segment on a common voltage base.",
+      "Enter segment percentages in order.",
+      "Review individual and cumulative limits."
+    ]
   },
   {
     "id": "burial-depth",
