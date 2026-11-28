@@ -99,6 +99,13 @@
 .compact-help-body{padding:12px 14px 14px}
 .compact-help-body>.start-quick:first-child,.compact-help-body>p:first-child{margin-top:0}
 .fieldsteps.compact-help{margin-top:12px}
+html body #toolBody .anglechips .chip[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-5px}
+.diagram-editor{position:relative}
+.diagram-editor[hidden]{display:none}
+.diagram-editor:has(.diagram-values) .diagram{padding-bottom:138px}
+.diagram-values{position:absolute;inset:auto 8px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+.diagram-values label{display:grid;gap:2px;color:#14263d;font-size:12px;font-weight:800}
+html body #toolBody .diagram-values :is(input,select){width:100%;min-width:0;min-height:44px;border:1px solid #52788c;border-radius:8px;padding:4px 8px;font-size:16px}
 .fieldsteps.compact-help>summary::before{content:'✓'}
 .starter-guide[open]>summary{margin-bottom:10px}
 .starter-guide p{color:var(--ewb-text,#e7f5fc);font-size:13px;line-height:1.6;margin:8px 0}
@@ -185,9 +192,16 @@ function setBendView(mode){bendViewMode=mode==='3d'?'3d':'2d';refreshBendView();
 function refreshBendView(){
  const d=document.getElementById('diagram'),panel=document.getElementById('bend3dPanel');if(!d||!panel)return;
  const three=bendViewMode==='3d';d.hidden=three;panel.hidden=!three;
+ const editor=document.getElementById('diagramEditor');if(editor)editor.hidden=three;
  document.getElementById('bendView2d').setAttribute('aria-pressed',String(!three));
  document.getElementById('bendView3d').setAttribute('aria-pressed',String(three));
- if(!three)return;
+ if(!three){
+  document.querySelectorAll('#diagramEditor input[data-diagram-for]').forEach(input=>{
+   if(input!==document.activeElement)input.value=document.getElementById(input.dataset.diagramFor).value;
+  });
+  const picker=document.getElementById('diagramAngle');if(picker)picker.value=String(angle);
+  return;
+ }
  const failed=!!document.getElementById('results')?.textContent.includes('CALCULATION NOT POSSIBLE');
  let model=!failed&&window.BendView3D?BendView3D.single(current,angle,unit,v):null;
  if(model&&window.BendView3D?.orient)model=BendView3D.orient(model,current,id=>document.getElementById(id)?.value);
@@ -225,7 +239,24 @@ function renderMenu(){document.getElementById('unit').value=unit;document.getEle
 function showMenu(){document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));document.getElementById('menuScreen').classList.add('active');window.scrollTo(0,0)}
 function openTool(id){fieldFocusMode=true;fieldFocusIndex=0;current=id;angle=id==='rollFar'||id==='rollNear'?45:(id==='saddle3'||id==='round'?45:30);document.getElementById('menuScreen').classList.remove('active');document.getElementById('toolScreen').classList.add('active');document.getElementById('toolTitle').textContent=tools.find(t=>t[0]===id)[1];document.getElementById('activeUnit').value=unit;renderTool();window.scrollTo(0,0)}
 function changeUnit(next){if(next===unit)return;const values={};document.querySelectorAll('#toolBody input[type=number]').forEach(el=>values[el.id]=el.value.trim()===''?null:Number(el.value));const factor=next==='mm'?25.4:1/25.4;unit=next;document.getElementById('unit').value=next;renderTool();Object.entries(values).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v===null?'':(v*factor).toFixed(next==='mm'?1:3)});recalc()}
-function f(label,id,val,step='any'){return `<div class="field"><label>${label}</label><input id="${id}" type="number" step="${step}" value="${val}" oninput="recalc()"></div>`}function sel(label,id,opts,val,handler='recalc()'){return `<div class="field"><label>${label}</label><select id="${id}" onchange="${handler}">${opts.map(x=>`<option ${String(x)===String(val)?'selected':''}>${x}</option>`).join('')}</select></div>`}function chips(list){return `<div class="wide"><label style="display:block;font-size:12px;font-weight:800;color:#bad0e4;margin-bottom:6px">Bend angle</label><div class="anglechips">${list.map(a=>`<button class="chip ${a===angle?'active':''}" onclick="angle=${a};renderTool()">${a}°</button>`).join('')}</div></div>`}
+function f(label,id,val,step='any'){return `<div class="field"><label>${label}</label><input id="${id}" type="number" step="${step}" value="${val}" oninput="recalc()"></div>`}function sel(label,id,opts,val,handler='recalc()'){return `<div class="field"><label>${label}</label><select id="${id}" onchange="${handler}">${opts.map(x=>`<option ${String(x)===String(val)?'selected':''}>${x}</option>`).join('')}</select></div>`}function chips(list){return `<div class="wide"><label style="display:block;font-size:12px;font-weight:800;color:#bad0e4;margin-bottom:6px">Bend angle</label><div class="anglechips">${list.map(a=>`<button class="chip ${a===angle?'active':''}" type="button" data-angle="${a}" aria-pressed="${a===angle}" onclick="selectBendAngle(${a})">${a}°</button>`).join('')}</div></div>`}
+function selectBendAngle(value){
+ angle=value;
+ document.querySelectorAll('#toolBody .chip[data-angle]').forEach(button=>{
+  const selected=Number(button.dataset.angle)===angle;
+  button.classList.toggle('active',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ });
+ recalc();
+}
+function diagramFields(){
+ const rolling=current.startsWith('roll');
+ if(!rolling&&!current.startsWith('offset'))return '';
+ const fields=rolling?[['rise','Rise'],['roll','Roll'],['dist','Reference distance']]:[['off','Rise'],['dist','Reference distance']];
+ const values=rolling?defaults[unit].roll:defaults[unit].offset;
+ const options=rolling?[22.5,30,45,60]:[10,22.5,30,45,60];
+ return `<div class="diagram-values">${fields.map(([id,label],index)=>`<label>${label} (${unit})<input data-diagram-for="${id}" type="number" inputmode="decimal" step="any" value="${values[index]}" oninput="document.getElementById(this.dataset.diagramFor).value=this.value;recalc()"></label>`).join('')}<label>Bend angle<select id="diagramAngle" onchange="selectBendAngle(Number(this.value))">${options.map(value=>`<option value="${value}" ${value===angle?'selected':''}>${value}°</option>`).join('')}</select></label></div>`;
+}
 function v(id){const x=parseFloat(document.getElementById(id)?.value);return Number.isFinite(x)?x:0}function rad(d){return d*Math.PI/180}function sin(d){return Math.sin(rad(d))}function tan(d){return Math.tan(rad(d))}function gcd(a,b){while(b){const t=b;b=a%b;a=t}return a||1}function frac(x){const neg=x<0?'−':'';x=Math.abs(x);let s=Math.round(x*16);let w=Math.floor(s/16),n=s%16;if(!n)return neg+w;let g=gcd(n,16);n/=g;let d=16/g;return neg+(w?`${w} `:'')+`${n}/${d}`}function L(x){return unit==='mm'?`${Math.round(x*10)/10} mm`:`${frac(x)}″`}function num(x){return Math.round(x*1000)/1000}
 function marks(labels){
  const entries=Object.entries(labels).filter(([,x])=>Number.isFinite(x));if(!entries.length)return '';
@@ -304,7 +335,7 @@ function layout(inputs){
     <div class="formula" id="formula"></div><div class="note" id="note"></div>
    </div></details>
   </div>
-  <div><div class="bend-view-switch" role="group" aria-label="Conduit preview"><button id="bendView2d" aria-pressed="true" type="button" onclick="setBendView('2d')">2D · drawing</button><button id="bendView3d" aria-pressed="false" type="button" onclick="setBendView('3d')">3D · rotate</button></div><div class="diagram" id="diagram"></div><div id="bend3dPanel" class="bend3d-panel" hidden><canvas id="bend3dCanvas">3D conduit model requires canvas support.</canvas><div class="bend3d-controls"><button onclick="BendView3D.adjust('bend3dCanvas','left')" aria-label="Rotate left">↶</button><button onclick="BendView3D.adjust('bend3dCanvas','right')" aria-label="Rotate right">↷</button><button onclick="BendView3D.adjust('bend3dCanvas','up')" aria-label="Tilt up">↑</button><button onclick="BendView3D.adjust('bend3dCanvas','down')" aria-label="Tilt down">↓</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomIn')" aria-label="Zoom in">＋</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomOut')" aria-label="Zoom out">－</button><button onclick="BendView3D.adjust('bend3dCanvas','reset')">Reset</button></div><p id="bend3dNote" class="bend3d-note"></p></div><div class="results" id="results"></div></div>
+  <div><div class="bend-view-switch" role="group" aria-label="Conduit preview"><button id="bendView2d" aria-pressed="true" type="button" onclick="setBendView('2d')">2D · drawing</button><button id="bendView3d" aria-pressed="false" type="button" onclick="setBendView('3d')">3D · rotate</button></div><div class="diagram-editor" id="diagramEditor"><div class="diagram" id="diagram"></div>${diagramFields()}</div><div id="bend3dPanel" class="bend3d-panel" hidden><canvas id="bend3dCanvas">3D conduit model requires canvas support.</canvas><div class="bend3d-controls"><button onclick="BendView3D.adjust('bend3dCanvas','left')" aria-label="Rotate left">↶</button><button onclick="BendView3D.adjust('bend3dCanvas','right')" aria-label="Rotate right">↷</button><button onclick="BendView3D.adjust('bend3dCanvas','up')" aria-label="Tilt up">↑</button><button onclick="BendView3D.adjust('bend3dCanvas','down')" aria-label="Tilt down">↓</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomIn')" aria-label="Zoom in">＋</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomOut')" aria-label="Zoom out">－</button><button onclick="BendView3D.adjust('bend3dCanvas','reset')">Reset</button></div><p id="bend3dNote" class="bend3d-note"></p></div><div class="results" id="results"></div></div>
  </div>
  <div id="marks"></div>
  <details class="card fieldsteps compact-help" id="bendInstructions"><summary>How to bend this · step-by-step instructions</summary><div class="compact-help-body">

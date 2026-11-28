@@ -5,11 +5,13 @@ on:
     branches: [development/functionality, main]
     paths:
       - 'android-client/**'
+      - 'portal/src/main/resources/static/bend-calcs.html'
       - '.github/workflows/build-android-client.yml'
   pull_request:
     branches: [ main ]
     paths:
       - 'android-client/**'
+      - 'portal/src/main/resources/static/bend-calcs.html'
       - '.github/workflows/build-android-client.yml'
   workflow_dispatch:
 
