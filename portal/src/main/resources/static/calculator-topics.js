@@ -24,12 +24,12 @@
     L('Guided neutral sizing',G('neutral')),[],false);
   add('grounding','Grounding and bonding','Conductors & Wiring','Select grounding or bonding path and verify electrode or conductor geometry.','electrode rod plate ring bond ground secondary jumper section 10',
     L('Guided grounding and bonding',G('ground')),[L('Rod, ground plate and ring geometry',A('ground')+'&focus=electrode','Calculate physical electrode dimensions and area; this is different from conductor sizing.')],false);
-  add('conduit-fill','Conduit fill','Conductors & Wiring','Find conductor and raceway fill calculation worksheets.','pipe pvc emt fill conductor count wiring raceway',
-    L('Conduit fill · 2D & 3D','/conduit-fill.html'),[L('Classic area worksheet',C('s12',0),'Existing manual-area worksheet.')]);
+  add('conduit-fill','Conduit fill','Conductors & Wiring','Calculate raceway fill with editable areas, mixed conductors and 2D/3D visualization.','pipe pvc emt fill conductor count wiring raceway',
+    L('Conduit fill & sizing','/conduit-fill.html'),[]);
   add('box-fill','Outlet and junction box fill','Conductors & Wiring','Calculate conductor volume and box-fill allowances.','junction box cubic volume conductor device fill',
     L('Box fill',C('s12',1)),[]);
   add('pull-box','Pull box dimensions','Conductors & Wiring','Straight, angle, U and back-wall pull dimensions.','12-3036 junction pull',
-    L('Dedicated pull-box sizing','/pull-box-calcs.html'),[],false);
+    L('Pull box sizing & marking','/pull-box-calcs.html'),[],false);
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',
     L('Conduit supports',C('s12',5)),[L('Cable straps (BX, AC90, NMD90)',C('s12',4),'Different installation: estimate cable fasteners rather than conduit supports.')]);
   add('tap','Tap conductors and splitter rules','Motors & Protection','Review feeder taps, splitter conductors, and protective-device requirements.','one third 1/3 tap 3 m 7.5 m fuse breaker feeder',

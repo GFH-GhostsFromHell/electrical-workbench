@@ -84,10 +84,19 @@ test('single finder supports direct calculator category, descriptions and supple
  assert.ok(!portal.includes('href="/calculator-center.html"'));
 });
 
-test('conduit fill finder opens the local visual worksheet and retains the classic method',()=>{
+test('conduit fill finder exposes one canonical worksheet with manual areas',()=>{
  const task=topics.find(t=>t.id==='conduit-fill');
  assert.equal(task.primary.url,'/conduit-fill.html');
- assert.ok(task.alternatives.some(l=>l.url==='/calculators.html?section=s12&tab=0'));
+ assert.equal(task.alternatives.length,0);
+ assert.ok(!sections.includes('id="cf_cond"')&&!sections.includes('cf_area'),'Legacy fill inputs must be removed');
+ const route=sections.slice(sections.indexOf('function canonicalWiringTool('),sections.indexOf('function tabSet('));
+ const resolve=new Function(route+';return canonicalWiringTool')();
+ assert.equal(resolve('s12',0),'/conduit-fill.html');
+ assert.equal(resolve('s12',2),'/pull-box-calcs.html');
+ assert.equal(resolve('s12',3),'/bend-calcs.html');
+ assert.equal(resolve('s12',1),null);
+ assert.ok(sections.includes('location.replace(oldDestination)'));
+ assert.ok(!sections.includes('Open Pull-Box Sizer'));
  const fill=read('conduit-fill.html');
- for(const id of ['scene','two','three','fillStatus'])assert.ok(fill.includes('id="'+id+'"'));
+ for(const id of ['scene','two','three','fillStatus','copyFill','area','limit'])assert.ok(fill.includes('id="'+id+'"'));
 });

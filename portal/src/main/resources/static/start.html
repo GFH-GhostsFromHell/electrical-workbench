@@ -67,6 +67,8 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
  var store=window.EWBToolState;
  var input=document.getElementById('query'), category='all', current=null, viewAll=false;
  var alternateIds=new Set(['bend-guide']);
+ // Collapse aliases even in search results; existing favourite and recent IDs still resolve.
+ var canonicalAliases={'bend-guide':'conduit-marks','calc-pull-box':'pull-box'};
  var legacyCalculatorIds=new Set(['conductor-drop','service-demand','transformer','motor','motor-drive-select','refrigeration','grounding','fire-pump','neutral','fire-alarm','advanced-code','cec-sections']);
  var featured=['conduit-marks','calc-voltage','calc-service','calc-motors','pull-box','strut-rack','fault','jobsite'];
  var filters=Array.from(document.querySelectorAll('button.filter'));
@@ -75,7 +77,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
  function match(item,query){var words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return words.every(function(word){return (item.name+' '+item.description+' '+item.keywords).toLowerCase().includes(word);});}
  function rows(target,ids){
   target.replaceChildren();
-  ids.forEach(function(id){var item=tasks.find(function(x){return x.id===id;});if(!item)return;var li=el('li');li.append(link(item));target.append(li);});
+  ids.forEach(function(id){var item=tasks.find(function(x){return x.id===(canonicalAliases[id]||id);});if(!item)return;var li=el('li');li.append(link(item));target.append(li);});
   if(!target.children.length)target.append(el('li','muted','No tools yet.'));
  }
  function renderShortlists(){
@@ -106,7 +108,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
   zone.replaceChildren();
   zone.classList.toggle('calculation-mode',category==='calculations');
   var state=store.snapshot();
-  var filtered=tasks.filter(function(task){return (!legacyCalculatorIds.has(task.id)||state.favourites.includes(task.id))&&(category==='all'||task.category===category)&&match(task,q)&&(viewAll||!!q.trim()||!alternateIds.has(task.id)||state.favourites.includes(task.id));}).sort(function(a,b){
+  var filtered=tasks.filter(function(task){return !canonicalAliases[task.id]&&(!legacyCalculatorIds.has(task.id)||state.favourites.includes(task.id))&&(category==='all'||task.category===category)&&match(task,q)&&(viewAll||!!q.trim()||!alternateIds.has(task.id)||state.favourites.includes(task.id));}).sort(function(a,b){
    var af=state.favourites.includes(a.id)?0:1,bf=state.favourites.includes(b.id)?0:1;
    var ai=featured.indexOf(a.id),bi=featured.indexOf(b.id);ai=ai<0?999:ai;bi=bi<0?999:bi;
    return af-bf||ai-bi||a.name.localeCompare(b.name);

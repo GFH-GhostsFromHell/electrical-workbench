@@ -256,7 +256,15 @@ const server = http.createServer((req, res) => {
     await page.locator('#fab2d').click();
     await checkNoOverflow('Pull box marking worksheet');
     await take('pull-box-marking-plan.png');
-    await goto('/conduit-fill.html');
+    await goto('/calculators.html?section=s12&tab=0');
+    await page.waitForURL('**/conduit-fill.html');
+    await visible('#scene');
+    await goto('/calculators.html?section=s12&tab=2');
+    await page.waitForURL('**/pull-box-calcs.html');
+    await visible('#fabCard');
+    await goto('/calculators.html?section=s12&tab=1');
+    await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
+    await page.waitForURL('**/conduit-fill.html');
     await visible('#scene');
     assert.ok((await page.locator('#fillStatus').innerText()).includes('Within'));
     await page.locator('#area').fill('100');

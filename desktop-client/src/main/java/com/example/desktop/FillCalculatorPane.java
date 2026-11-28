@@ -73,7 +73,7 @@ public final class FillCalculatorPane extends BorderPane {
     public FillCalculatorPane() {
         VBox heading = new VBox(5);
         heading.setPadding(new Insets(0,0,12,0));
-        Label title = new Label("Conduit Fill & Box Fill — Advanced");
+        Label title = new Label("Conduit Fill & Box Fill");
         title.setStyle("-fx-font-size:22px;-fx-font-weight:bold;-fx-text-fill:#0f172a;");
         Label sub = new Label("Field-friendly CEC worksheets with dropdowns, mixed conductor sizes, editable source data, pass/fail checks and worked results.");
         sub.setWrapText(true); sub.setStyle("-fx-text-fill:#64748b;");
@@ -82,8 +82,17 @@ public final class FillCalculatorPane extends BorderPane {
 
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getTabs().addAll(new Tab("Conduit Fill", scroll(buildConduitFill())), new Tab("Box Fill", scroll(buildBoxFill())));
+        tabs.getTabs().addAll(new Tab("Conduit Fill", sharedConduitFill()), new Tab("Box Fill", scroll(buildBoxFill())));
         setCenter(tabs);
+    }
+
+    private Node sharedConduitFill() {
+        try(var stream=FillCalculatorPane.class.getResourceAsStream("/visual-tools/conduit-fill.html")){
+            if(stream==null)throw new java.io.IOException("Bundled conduit fill worksheet missing");
+            javafx.scene.web.WebView view=new javafx.scene.web.WebView();
+            view.getEngine().loadContent(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8),"text/html");
+            return view;
+        }catch(java.io.IOException error){return new Label("Conduit fill worksheet unavailable: "+error.getMessage());}
     }
 
     private Node buildConduitFill() {
