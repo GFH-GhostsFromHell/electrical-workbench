@@ -6,11 +6,13 @@
     D10: {duct: false, multicore: true},
     D11: {duct: true, multicore: true}
   };
-  function screen({family, material, voltage, kind, shielded, matchesMethod, confirmed, amps, load}) {
+  function screen({family, material, voltage, kind, shielded, matchesMethod, confirmed, amps, load, cover, maxCover, requiredCover}) {
     if (!Object.hasOwn(families, family) || !['A', 'B'].includes(material)) throw new Error('Unknown table family.');
     const table = family + material;
     if (kind !== 'ac' || voltage > 5000 || shielded) return {table, status: 'other-method'};
     if (!matchesMethod || !confirmed) return {table, status: 'unconfirmed'};
+    if (![cover, maxCover, requiredCover].every(value => Number.isFinite(value) && value > 0)) return {table, status: 'cover-unverified'};
+    if (cover < requiredCover || cover > maxCover) return {table, status: 'outside-cover'};
     if (![amps, load].every(value => Number.isFinite(value) && value > 0)) return {table, status: 'enter-values'};
     return {table, status: amps >= load ? 'within' : 'exceeds', marginA: amps - load};
   }
@@ -36,15 +38,19 @@
     }
     const family = $('appendixArrangement').value;
     const {duct, multicore} = families[family];
+    const cover = burial.plannedCoverMm ?? burial.referenceCoverMm;
     const result = screen({
       family, material: $('appendixMaterial').value, voltage: burial.voltage, kind: burial.kind,
       shielded: $('appendixCable').value === 'shielded',
       matchesMethod: duct === (burial.method === 'raceway'),
+      cover, requiredCover: burial.referenceCoverMm, maxCover: $('appendixMaxCover').valueAsNumber,
       confirmed: $('appendixConfirmed').checked, amps: $('appendixAmps').valueAsNumber, load: $('appendixLoad').valueAsNumber
     });
     const labels = {
       'other-method': 'Review the applicable shielded-cable table or IEEE 835 method.',
       unconfirmed: 'Match the burial method and confirm the exact source conditions.',
+      'cover-unverified': 'Enter the verified maximum cover for the selected detail.',
+      'outside-cover': 'Cover falls outside the usable range. Review the burial requirement or use an applicable ampacity method.',
       'enter-values': 'Enter the verified ampacity and required current.',
       within: 'Entered ampacity meets the entered current.',
       exceeds: 'Entered current exceeds the entered ampacity.'
@@ -68,7 +74,6 @@
         shape('circle', {cx: x+dx, cy: y+dy, r: 4, fill: '#efb86d'});
       }
     }
-    const cover = burial.plannedCoverMm ?? burial.referenceCoverMm;
     shape('text', {x: 42, y: 53, fill: '#16283c'}, 'Finished grade');
     shape('text', {x: 100, y: 115, fill: '#16283c'}, (burial.plannedCoverMm === null ? 'Reference' : 'Planned') + ' cover: ' + cover + ' mm');
     shape('text', {x: 42, y: 260, fill: '#16283c'}, family + ' arrangement · schematic');
@@ -77,10 +82,11 @@
     $(id).addEventListener('change', () => {
       $('appendixConfirmed').checked = false;
       $('appendixAmps').value = '';
+      $('appendixMaxCover').value = '';
       render();
     });
   }
-  for (const id of ['appendixAmps','appendixLoad','appendixConfirmed','appendixView','appendixAngle']) {
+  for (const id of ['appendixAmps','appendixMaxCover','appendixLoad','appendixConfirmed','appendixView','appendixAngle']) {
     $(id).addEventListener('input', render);
   }
   root.EWBAppendixLayout = {update(result) {

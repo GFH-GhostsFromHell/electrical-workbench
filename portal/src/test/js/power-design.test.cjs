@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -59,4 +59,10 @@ test('mixed suites are ranked before Ontario diversity and use the final tier at
   assert.equal(suiteDiversity([4, 10, 6, 8]), 10 + 14 * 0.65 + 4 * 0.4);
   assert.ok(Math.abs(suiteDiversity(Array(21).fill(10)) - 69.5) < 1e-9);
   assert.throws(() => suiteDiversity([10]));
+});
+
+test('model-specific ratings remain unverified without matching protection or startup data', () => {
+  assert.deepEqual(modelRatings(20, 20, 22, 22, true), {startup:'within', atsFault:'within'});
+  assert.deepEqual(modelRatings(20, 19, 23, 22, true), {startup:'exceeds', atsFault:'exceeds'});
+  assert.deepEqual(modelRatings(20, 0, 23, 22, false), {startup:'unverified', atsFault:'unverified'});
 });

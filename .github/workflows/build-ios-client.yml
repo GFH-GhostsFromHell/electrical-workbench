@@ -2,8 +2,13 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality]
+    branches: [main, development/functionality, audit/ontario-apartment-diversity]
     paths:
+      - 'portal/src/main/resources/static/underground-appendix.js'
+      - 'portal/src/main/resources/static/burial-depth.js'
+      - 'portal/src/main/resources/static/burial-depth.html'
+      - 'portal/src/main/resources/static/power-design.js'
+      - 'portal/src/main/resources/static/power-design.html'
       - 'ios-client/**'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
       - 'portal/src/main/resources/static/tool-directory.json'

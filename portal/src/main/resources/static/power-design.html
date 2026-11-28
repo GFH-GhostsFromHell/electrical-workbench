@@ -17,6 +17,10 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <label>Generator running rating (kVA)<input name="ratedKva" type="number" step="any" required></label>
 <label>ATS rated current (A)<input name="ats" type="number" step="any" required></label>
 <label>Required normal-source current through ATS (A)<input name="normal" type="number" step="any" required></label>
+<label>Model startup capability for the same transient criteria (kVA)<input name="startRating" type="number" min="0" step="any"></label>
+<label>Available fault current at ATS (kA RMS symmetrical)<input name="fault" type="number" min="0" step="any"></label>
+<label>Applicable ATS withstand-and-closing rating (kA RMS symmetrical)<input name="wcr" type="number" min="0" step="any"></label>
+<label><input name="protectionMatched" type="checkbox"> Verified that the entered ATS rating applies to this voltage and upstream protective device combination</label>
 <button>Check entered ratings</button>
 </form><output id="standby-out" aria-live="polite"></output>
 <ol><li>Choose whole-service or selected-load backup. Use the required normal-source rating for the chosen location.</li>

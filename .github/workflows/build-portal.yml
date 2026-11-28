@@ -5,7 +5,9 @@ on:
     branches:
       - main
       - development/functionality
+      - audit/ontario-apartment-diversity
     paths:
+      - '.github/workflows/build-portal.yml'
       - 'portal/**'
       - 'scripts/validate-field-tools.cjs'
       - 'scripts/validate-tool-navigation.cjs'

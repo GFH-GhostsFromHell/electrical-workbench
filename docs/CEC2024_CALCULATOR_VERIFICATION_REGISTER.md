@@ -113,3 +113,7 @@ The web tool calculates the Rule 10-616 Table 16 lookup basis for system jumpers
 ### Mixed suites and termination temperature
 
 The web mixed-suite worksheet ranks the supplied calculated suite demands before applying Ontario Rule 8-202(3) diversity and adds separately entered HVAC and EVSE demand and common load. Base suite demand and special-load eligibility still require independent verification. The termination worksheet identifies a marked or unambiguous default Rule 4-006 temperature basis. Conflicting markings, unmarked high-voltage equipment, and conductor transitions require separate review. The JavaScript suite passed 44 tests.
+
+### Generator ratings and underground depth
+
+The generator worksheet compares startup kVA with an entered model-specific rating for the same transient limits. It compares ATS available fault current with the applicable withstand-and-closing rating only after the user confirms the voltage and upstream protection match. The underground worksheet checks the Table 53/site minimum and user-verified maximum for the selected Appendix D detail on the same measurement basis. Exact diagram selection, spacing and thermal validation remain manual. All 46 web JavaScript tests passed. The audit branch is configured to trigger Android, Windows, iOS and web verification builds on this change.

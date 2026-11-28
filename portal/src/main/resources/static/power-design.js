@@ -90,8 +90,18 @@
     return demand;
   }
 
+  function modelRatings(startLoad, startRating, availableFault, withstandRating, protectionMatched) {
+    function compare(required, limit) {
+      return [required, limit].every(positive) ? (required <= limit ? 'within' : 'exceeds') : 'unverified';
+    }
+    return {
+      startup: compare(startLoad, startRating),
+      atsFault: protectionMatched ? compare(availableFault, withstandRating) : 'unverified'
+    };
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity};
+    module.exports = {busbar, standby, voltagePath, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
     return;
   }
 
@@ -123,8 +133,9 @@
       : 'Rule 4-036 screening ceiling: ' + result.ampacity.toFixed(1) + ' A.');
   });
 
-  bind('standby', (_, n) => {
+  bind('standby', (data, n) => {
     const result = standby(n('kw'), n('kva'), n('starting'), n('voltage'), n('ratedKw'), n('ratedKva'), n('ats'), n('normal'));
+    const model = modelRatings(result.startKva, n('startRating'), n('fault'), n('wcr'), data.has('protectionMatched'));
     return `Running current: ${result.loadA.toFixed(1)} A. Generator running screen: ${result.runningFits ? 'within entered ratings' : 'exceeds entered ratings'}. ATS current screen: ${result.atsFits ? 'within entered rating' : 'exceeds entered rating'}. Verify motor-start capability for the ${result.startKva} kVA startup scenario against the model data.`;
   });
 
