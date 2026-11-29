@@ -53,7 +53,7 @@ public class CredentialVault {
     keys=Map.copyOf(parsed);
   }
   public boolean available(){return enabled&&productionReady&&keys.containsKey(activeKey)&&scannerPort>0&&scannerPort<=65535;}
-  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled&&!renderDatabase; // Production employer access awaits a genuine MFA/step-up gate.}
+  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled&&!renderDatabase;} // Production employer access awaits a genuine MFA/step-up gate.
   public void requireAvailable(){if(!available())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Credential storage is not enabled or security configuration is incomplete.");}
   public void requireEnterprise(){requireAvailable();if(!enterpriseAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Enterprise credential access has not been enabled.");}
   private byte[] aad(String id,String user,String type){return ("ewb-credential-v1\0"+id+"\0"+user+"\0"+type).getBytes(StandardCharsets.UTF_8);}
@@ -93,7 +93,7 @@ public class CredentialVault {
     finally{scans.release();}
   }
   private void scanSocket(Socket socket,byte[] bytes)throws IOException{
-      socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(),scannerPort),1500);socket.setSoTimeout(10000);
+      socket.connect(new InetSocketAddress("127.0.0.1",scannerPort),1500);socket.setSoTimeout(10000);
       DataOutputStream out=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
       out.write("zINSTREAM\0".getBytes(StandardCharsets.US_ASCII));
       for(int offset=0;offset<bytes.length;offset+=65536){int n=Math.min(65536,bytes.length-offset);out.writeInt(n);out.write(bytes,offset,n);}
