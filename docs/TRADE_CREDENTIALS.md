@@ -1,0 +1,9 @@
+# Trade credential profiles
+
+Individual account holders can upload work-related PDF, JPEG or PNG certificates, classified by trade/apprenticeship, Red Seal, technician/technologist, safety or equipment training. Metadata includes title, issuer, optional issue and expiry dates. A credential starts private. The account holder can download, delete, share or revoke it.
+
+A Tier 4 Enterprise owner may list/download only credentials explicitly shared with the current membership of an enabled worker in that owner's organization. Consent includes owner and original membership timestamp. A removed/re-added member or worker transferring employers must share again. The owner cannot edit, delete or share worker credentials. This uses the existing single Enterprise owner model; arbitrary role labels do not grant administrator privileges.
+
+Limits: 2 MiB/file, 10 files/account. File signatures checked; responses are attachment-only with no-store and nosniff. No original filename stored. Data stored in the existing account database (base64 encoding is not encryption). No public profile exposure or public file URL. Account deletion cascades documents. Revoke prevents future app access, not retrieval of already downloaded copies. Upload only redacted work credentials, not unrelated ID/health records or SIN.
+
+Current limitations: self-reported, no licensing-body verification, no malware scanning, no dedicated document encryption/key management or independently verified storage encryption/backup retention, no delegated administrator roles, no expiry notifications, no native-only or offline upload. Verify production storage security, backup/retention policies, privacy notice and malware handling before using with real employee records. Browser tests use synthetic fixtures only. Enterprise permissions and subscription tiers otherwise unchanged.
