@@ -13,8 +13,8 @@ class CalculatorWorkspacePageControllerTest {
     try (var in = new ClassPathResource("static/calculators.html").getInputStream()) {
       assertEquals(new String(in.readAllBytes(), StandardCharsets.UTF_8), actual);
     }
-    assertTrue(actual.contains("/calculation-results.js?v=2"));
-    assertTrue(actual.contains("/calculation-results.css?v=2"));
+    assertTrue(actual.contains("/calculation-results.js?v=3"));
+    assertTrue(actual.contains("/calculation-results.css?v=3"));
     assertFalse(actual.contains("function enhanceMotors()"));
     assertTrue(response.getHeader("Cache-Control").contains("no-store"));
   }
