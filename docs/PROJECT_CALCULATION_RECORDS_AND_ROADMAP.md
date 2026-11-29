@@ -29,3 +29,9 @@ The new personal record feature is distinct from Enterprise-only multi-tool auto
 - PR #54 extends the archive to nine Power Design worksheets, including recorded arithmetic/decision basis.
 - Field layout increment adds explicit save actions to single and multiple conduit bending and pull-box marking. Captures existing calculation text, marks, committed operations, unit and shoe settings, measured or estimated enclosure and hardware data, all wall schedules and source schematic geometry. Prints reconstructed diagrams from numeric data, not arbitrary stored markup. No fabricated radius/clearance verification, automatic geometry restore, or independently certified calculation traces. Existing formulas unchanged.
 - Remaining: burial depth, rack builder, motor controls, circuit archive report integration, native-only tools, offline queue, revision linking, broader audit and Enterprise workflows.
+
+## Underground and rack archive increment
+- Adds burial review snapshots with Table 53 lookup basis, entered approved minimum, planned cover, excavation arithmetic, engineering flags, original warnings and Appendix D user-entered screening inputs/results. Preserves negative outcomes; does not claim approval.
+- Adds strut rack snapshots with frame dimensions, all equipment positions, nominal cut list, hardware allowances, stock allocation and warnings. Original dimensional engines unchanged; structural suitability remains unverified.
+- Historical reports draw schematic trench/cable sections and a rack front elevation from archived numeric geometry. Existing local rack export/import remains separate.
+- Pending: motor control and transformer equipment records, circuit archive report integration, native-only calculators, offline queue and historical restore, wider audit and Enterprise workflows.
