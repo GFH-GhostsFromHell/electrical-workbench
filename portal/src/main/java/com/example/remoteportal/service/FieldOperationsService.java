@@ -234,6 +234,44 @@ public class FieldOperationsService {
   private static String assetId(String owner,String project,String tag){
     return UUID.nameUUIDFromBytes(("ewb-asset-v1:"+owner.length()+":"+owner+":"+project.length()+":"+project+":"+tag).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
   }
+  public Map<String,Object> engineeringReadiness(Actor a,String project){
+    project=clean(project,160,true);requireProject(a,project);
+    var register=assets(a,project);
+    @SuppressWarnings("unchecked") var groups=(List<Map<String,Object>>)register.get("assets");
+    var tags=new LinkedHashSet<String>();for(var g:groups)tags.add(String.valueOf(g.get("equipmentTag")));
+    var findings=new ArrayList<Map<String,String>>();
+    var candidateEdges=new ArrayList<Map<String,String>>();
+    var edgeKeys=new LinkedHashSet<List<String>>();
+    var adjacency=new LinkedHashMap<String,Set<String>>();for(String tag:tags)adjacency.put(tag,new LinkedHashSet<>());
+    if(groups.isEmpty())findings.add(Map.of("severity","BLOCKER","tag","PROJECT","message","No accepted equipment surveys"));
+    for(var g:groups){
+      String tag=String.valueOf(g.get("equipmentTag"));
+      @SuppressWarnings("unchecked") var records=(List<Map<String,Object>>)g.get("records");
+      if(records.size()!=1){findings.add(Map.of("severity","BLOCKER","tag",tag,"message","Duplicate accepted surveys; resolve identity and values before mapping"));continue;}
+      var record=records.getFirst();var data=(JsonNode)record.get("survey");
+      for(String key:List.of("upstreamTag","downstreamTag")){
+        if(!data.has(key))continue;
+        String target=data.path(key).asText().trim().toUpperCase(Locale.ROOT);
+        if(target.isEmpty()){findings.add(Map.of("severity","BLOCKER","tag",tag,"message","Missing "+key));continue;}
+        if(target.equals(tag)){findings.add(Map.of("severity","BLOCKER","tag",tag,"message","Self-referencing connectivity"));continue;}
+        if(!tags.contains(target)){findings.add(Map.of("severity","REVIEW","tag",tag,"message","Referenced tag "+target+" is not in accepted equipment register; verify source or missing survey"));continue;}
+        String from="upstreamTag".equals(key)?target:tag,to="upstreamTag".equals(key)?tag:target;
+        if(edgeKeys.add(List.of(from,to)))candidateEdges.add(Map.of("fromTag",from,"toTag",to,"status","SURVEY_REFERENCE_ONLY"));
+        adjacency.get(from).add(to);
+      }
+      if("MOTOR".equals(record.get("type")))findings.add(Map.of("severity","REVIEW","tag",tag,"message","Nameplate FLA is not necessarily the applicable code table FLC. Confirm motor duty and protection factors."));
+      if("TRANSFORMER".equals(record.get("type")))findings.add(Map.of("severity","REVIEW","tag",tag,"message","Verify winding connection, primary source impedance, phase arrangement and equipment grounding."));
+    }
+    // Detect directed cycles without attempting to infer a radial/meshed engineering model.
+    Map<String,Integer> indegree=new LinkedHashMap<>();for(String tag:tags)indegree.put(tag,0);
+    adjacency.values().forEach(targets->targets.forEach(to->indegree.put(to,indegree.get(to)+1)));
+    var queue=new ArrayDeque<String>();indegree.forEach((k,v)->{if(v==0)queue.add(k);});
+    int processed=0;while(!queue.isEmpty()){String tag=queue.remove();processed++;for(String to:adjacency.get(tag)){int n=indegree.get(to)-1;indegree.put(to,n);if(n==0)queue.add(to);}}
+    if(processed<tags.size())findings.add(Map.of("severity","BLOCKER","tag","PROJECT","message","Directed connection cycle; review topology before constructing a radial model"));
+    findings.add(Map.of("severity","REVIEW","tag","PROJECT","message","Verify sources, terminal-level connections, units, phase assignment, installation conditions and engineering software mapping independently."));
+    long blockers=findings.stream().filter(x->"BLOCKER".equals(x.get("severity"))).count();
+    return Map.of("schema","ewb.engineering-readiness.v1","project",project,"assetCount",groups.size(),"candidateEdges",candidateEdges,"findings",findings,"blockers",blockers,"status",blockers>0?"REVIEW_BLOCKED":"MANUAL_REVIEW_REQUIRED","warning","Preliminary survey diagnostics only. No native ETAP file, electrical validation or engineering approval.");
+  }
   public Map<String,Object> exchange(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));

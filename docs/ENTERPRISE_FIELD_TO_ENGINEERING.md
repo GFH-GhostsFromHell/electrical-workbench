@@ -38,3 +38,6 @@ Android dashboard/profile and iOS Business Team navigation link to the authentic
 
 ## Beta security controls
 Field mutation APIs now use Spring Security CSRF protection (the rest of the existing API exclusions are unchanged); the same-origin web client requests a token before each mutation. Photo upload/download is disabled by default with app.enterprise.field.evidence-enabled=false until storage, image safety and malware controls are assessed; the underlying service and tests remain present. Only accepted equipment survey types enter the engineering exchange; employee competency, materials and other operational records are excluded. This is a deliberate release gate, not a claim of completed attachment scanning.
+
+## Engineering exchange readiness
+Authorized project managers can inspect accepted equipment data before manually mapping it to an engineering model. The report flags duplicate tags, self references, missing referenced equipment and directed cycles, and exports candidate connectivity references and diagnostic JSON. Even a report without blockers remains MANUAL_REVIEW_REQUIRED. No native ETAP conversion, electrical feasibility certification or source/terminal inference is performed. A separate diagnostic file never substitutes for the actual project exchange.

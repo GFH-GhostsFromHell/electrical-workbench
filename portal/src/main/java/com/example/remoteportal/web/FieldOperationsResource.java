@@ -43,6 +43,7 @@ public class FieldOperationsResource {
     var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",out);
     return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").body(out.toByteArray());
   }
+  @GetMapping("/api/enterprise/field/engineering-readiness") public Map<String,Object> engineeringReadiness(Principal p,@RequestParam String project){return service.engineeringReadiness(actor(p),project);}
   @GetMapping("/api/enterprise/field/exchange") public Map<String,Object> exchange(Principal p,@RequestParam String project){return service.exchange(actor(p),project);}
   @GetMapping(value="/field-operations.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> page(Principal p){actor(p);return page("field-operations.html");}
   @GetMapping(value="/enterprise-system-designer.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> designer(Principal p){if(!actor(p).manager())throw new ResponseStatusException(HttpStatus.FORBIDDEN);return page("enterprise-system-designer.html");}

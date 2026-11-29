@@ -55,6 +55,7 @@ class FieldOperationsServiceTest {
   var assets=(List<?>)s.assets(owner,"P3").get("assets");
   assertEquals(1,assets.size());assertEquals("MULTIPLE_RECORDS_REVIEW_REQUIRED",((Map<?,?>)assets.getFirst()).get("status"));
   assertEquals(2,((List<?>)s.exchange(owner,"P3").get("records")).size());
+  assertEquals("REVIEW_BLOCKED",s.engineeringReadiness(owner,"P3").get("status"));assertThrows(ResponseStatusException.class,()->s.engineeringReadiness(worker,"P3"));
   String assetId=(String)((Map<?,?>)assets.getFirst()).get("assetId");assertEquals(2,((List<?>)s.lookupAsset(owner,assetId).get("records")).size());assertEquals(2,((List<?>)s.lookupAsset(worker,assetId).get("records")).size());assertThrows(ResponseStatusException.class,()->s.lookupAsset(s.actor("other"),assetId));
   assertThrows(ResponseStatusException.class,()->s.assets(worker,"P3"));assertTrue(((List<?>)s.assets(s.actor("owner2"),"P3").get("assets")).isEmpty());
  }
@@ -97,6 +98,17 @@ class FieldOperationsServiceTest {
   s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));
   s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"Reviewed request only"));
   assertTrue(((List<?>)s.exchange(owner,"P5").get("records")).isEmpty());
+ }
+ @Test void readinessDetectsSurveyConnectivityCycle() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var mapper=new ObjectMapper();
+  for(String tag:List.of("P1","P2")){
+    var a=s.create(owner,new FieldOperationsService.Create("CYCLE","Survey",tag,"PANEL","worker","NORMAL","","Collect"));
+    var data=mapper.createObjectNode().put("voltageV","600").put("phase","3").put("busA","400").put("sccrKA","25").put("location","Room").put("upstreamTag",tag.equals("P1")?"P2":"P1").put("evidence","Nameplate");
+    String id=(String)a.get("id");s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"Field data reviewed"));
+  }
+  var result=s.engineeringReadiness(owner,"CYCLE");
+  assertEquals("REVIEW_BLOCKED",result.get("status"));assertEquals(2,((List<?>)result.get("candidateEdges")).size());assertTrue(result.get("findings").toString().contains("cycle"));
+  assertEquals("REVIEW_BLOCKED",s.engineeringReadiness(s.actor("owner2"),"CYCLE").get("status"));
  }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
