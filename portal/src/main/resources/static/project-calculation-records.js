@@ -82,5 +82,17 @@ function attach(host,raw,data,request,startFields,source){
  if(!valid())invalidate();
  return {invalidate};
 }
-root.EWBProjectCalculations={attach,capture,account,projects,json};
+// Field layout tools generate a complete report from their current engine state.
+function prepareField(host,read){
+ host.replaceChildren();
+ try{
+  const value=read();
+  const raw=$('pre','','');raw.hidden=true;raw.textContent=value.raw;
+  const actionHost=$('div');host.append(raw,actionHost);
+  const action=attach(actionHost,raw,value.evidence,null,value.fields,{title:value.title,capture:()=>{try{return read().fields}catch(_){return {}}}});
+  if(!action)throw Error('No valid layout to save.');
+  actionHost.querySelector('.ewb-project-open').click();
+ }catch(error){host.replaceChildren($('p','ewb-project-status',error.message))}
+}
+root.EWBProjectCalculations={attach,capture,account,projects,json,prepareField};
 })(typeof window==='undefined'?globalThis:window);
