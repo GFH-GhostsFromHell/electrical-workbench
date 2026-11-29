@@ -135,6 +135,14 @@ async function inspect(page){
    await view.waitFor({state:'visible'});
    assert.ok(await view.locator('.ewb-result-metric').count()>=scenario.metrics,'Guided '+scenario.tool+' visual metrics');
    assert.ok(await view.locator(scenario.visual).isVisible(),'Guided '+scenario.tool+' visual diagram or comparison');
+   if(scenario.tool==='xfmr'){
+    assert.equal(await view.locator('svg.ewb-transformer-schematic').count(),1,'Actual electrical schematic rather than placeholder');
+    assert.equal(await view.locator('.ewb-result-table').count(),2,'Separate conductor and protection comparison tables');
+    const visualText=await view.innerText();
+    for(const value of ['72.17 A','208.18 A','90.21 A','260.22 A','90 A','250 A','100 A','300 A','6939 A','75.00 kVA'])assert.ok(visualText.includes(value),'Missing screenshot result '+value);
+    assert.equal(await view.locator('.ewb-result-prose').count(),0,'Visual transformer does not repeat the worked text');
+    assert.ok(visualText.includes('Verification required'));
+   }
    const initial=await source.textContent();
    await view.getByRole('button',{name:'Detailed',exact:true}).click();
    assert.equal(await view.locator(scenario.visual).count(),0,'Detailed mode has no visual chart');
@@ -149,6 +157,9 @@ async function inspect(page){
     assert.ok(d.scroll<=d.client+2,'Guided '+scenario.tool+' overflows at '+width);
     for(const theme of themes){
      await page.evaluate(t=>window.EWBTheme.set(t),theme);
+     const buttons=await view.locator('.ewb-result-modes button').evaluateAll(bs=>bs.map(b=>({pressed:b.getAttribute('aria-pressed'),background:getComputedStyle(b).backgroundColor})));
+     assert.equal(buttons.filter(b=>b.pressed==='true').length,1);
+     assert.notEqual(buttons[0].background,buttons[1].background,'Selected visual mode must look different');
      const r=await inspect(page);checked+=r.checked;
      if(r.count)findings.push({page:scenario.tool+' visual @'+width,theme,checked:r.checked,count:r.count,worst:r.worst});
     }
