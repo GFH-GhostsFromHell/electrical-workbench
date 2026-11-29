@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plan conduit or cable tray routes · Electrical Workbench</title>
 <script src="/workbench-theme.js"></script>
+<link rel="stylesheet" href="/workbench-themes.css">
 <style>
 :root{font-family:system-ui,sans-serif;color:var(--ewb-text,#14283e);background:var(--ewb-bg,#eef4f9)}*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:16px}section{background:var(--ewb-surface,#fff);border:1px solid var(--ewb-border,#b7cad8);border-radius:12px;padding:14px;margin:14px 0}a{color:var(--ewb-accent,#075985)}label{display:block;font-weight:650}input,select,button{font:inherit;min-height:44px;border:1px solid var(--ewb-border,#8096a7);border-radius:7px;padding:8px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e);max-width:100%}input[type=number],select{width:100%;margin-top:4px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button[aria-pressed=true],.primary{background:#075985;color:white;border-color:#075985}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}svg{width:100%;max-height:60vh;display:block;background:#f1f5f9;border:1px solid #8096a7;touch-action:manipulation}small{display:block;margin:8px 0;line-height:1.5}.warning{border-left:4px solid #b7791f;padding-left:10px}h1{font-size:clamp(22px,4vw,30px)}h2{font-size:19px}output{display:block;margin:10px 0}input[type=file]{width:100%}#status{min-height:1.5em}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0891b2;outline-offset:2px}svg text{font-family:system-ui}
 </style></head><body>
@@ -25,18 +26,19 @@
 <details><summary>Enter exact grid coordinates instead</summary><p>Coordinates are grid indices from the top left, not metres.</p><div class="fields"><label>X<input id="px" type="number" min="0" step="1" value="1"></label><label>Y<input id="py" type="number" min="0" step="1" value="1"></label></div><button id="addPoint" type="button">Place current marker</button></details>
 </section>
 <section><h2>3. Verify and calculate</h2><label><input type="checkbox" id="confirmed"> I have measured the room and confirmed the marked geometry and chosen clearance.</label><p class="warning">Concept only. Hidden services, wall clearances, vertical changes, cable tray loading, bend radius, supports, pull boxes, code and installation suitability are not verified.</p><button class="primary" type="button" id="calculate">Generate possible routes</button><output id="status" aria-live="polite"></output><label id="optionsLabel" hidden>Choose route<select id="options"></select></label><output id="summary"></output></section>
-<section><h2>4. Save or export</h2><p>Export the preliminary measured geometry and selected centreline. DXF uses millimetres and straight segments; it is not a fabrication drawing.</p><div class="actions"><button id="json" type="button" disabled>Export JSON</button><button id="dxf" type="button" disabled>Export DXF</button></div><p><a href="/bend-calcs.html">Conduit bend marks</a> · <a href="/pull-box-calcs.html">Pull box dimensions</a> · <a href="/strut-rack-builder.html">Strut rack builder</a></p></section>
+<section><h2>4. Review and export installation package</h2><label><input type="checkbox" id="reviewed" disabled> I have reviewed the selected concept and understand it is not approved for fabrication.</label><button id="package" type="button" disabled>Prepare Enterprise work package</button><output id="packageStatus" aria-live="polite"></output><div id="packageResult" hidden><h3>Preliminary segment schedule</h3><ol id="segments"></ol><h3>Required next checks</h3><ul id="checks"></ul><button id="packageExport" type="button" disabled>Export work package JSON</button></div><p>Export the preliminary measured geometry and selected centreline. DXF uses millimetres and straight segments; it is not a fabrication drawing.</p><div class="actions"><button id="json" type="button" disabled>Export JSON</button><button id="dxf" type="button" disabled>Export DXF</button></div><p><a href="/bend-calcs.html">Conduit bend marks</a> · <a href="/pull-box-calcs.html">Pull box dimensions</a> · <a href="/strut-rack-builder.html">Strut rack builder</a></p></section>
 <script>
 (function(){
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', drawing=$('drawing');
-let start=null,end=null,obstacles=[],corner=null,mode='start',imageUrl='',result=null,generation=0,lastRequest=null;
+let start=null,end=null,obstacles=[],corner=null,mode='start',imageUrl='',result=null,generation=0,lastRequest=null,workPackage=null,packageGeneration=0;
 const inputs=['cols','rows','step','kind','width','clearance'];
 function grid(){return {columns:Number($('cols').value),rows:Number($('rows').value),stepM:Number($('step').value)}}
 function validGrid(){return ['cols','rows','step'].every(id=>$(id).value!==''&&$(id).checkValidity())}
 function request(){return {...grid(),start,end,obstacles:obstacles.slice(),clearanceM:Number($('clearance').value),racewayWidthM:Number($('width').value),kind:$('kind').value}}
 function node(tag,attrs){const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));drawing.append(e);return e}
-function invalidate(){generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('optionsLabel').hidden=true;$('summary').textContent='';$('status').textContent='';$('json').disabled=$('dxf').disabled=true}
+function clearPackage(){packageGeneration++;workPackage=null;$('reviewed').checked=false;$('reviewed').disabled=!(result&&result.routes.length);$('package').disabled=true;$('packageStatus').textContent='';$('packageResult').hidden=true;$('segments').replaceChildren();$('checks').replaceChildren();$('packageExport').disabled=true}
+function invalidate(){generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('optionsLabel').hidden=true;$('summary').textContent='';$('status').textContent='';$('json').disabled=$('dxf').disabled=true;clearPackage()}
 function selectMode(next){mode=next;corner=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));render()}
 function mark(p){if(!validGrid())return;const g=grid();if(!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>g.columns||p.y>g.rows){$('markStatus').textContent='Choose a point inside the measured grid.';return}invalidate();if(mode==='start'){start=p;selectMode('end')}else if(mode==='end'){end=p;selectMode('obstacle')}else if(!corner){corner=p}else{if(obstacles.length>=50){$('markStatus').textContent='Maximum 50 obstacles.';return}obstacles.push({x1:corner.x,y1:corner.y,x2:p.x,y2:p.y});corner=null}render()}
 function render(){
@@ -67,14 +69,33 @@ $('removeImage').addEventListener('click',()=>{if(imageUrl)URL.revokeObjectURL(i
 $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked){invalidate();render()}});
 $('calculate').addEventListener('click',async()=>{
  if(!inputs.every(id=>$(id).value!==''&&$(id).checkValidity())||!start||!end||corner||!$('confirmed').checked){$('status').textContent='Complete valid measurements, endpoints and confirmation first.';return}
- const token=++generation,body=request();result=null;lastRequest=null;$('optionsLabel').hidden=true;$('summary').textContent='';$('json').disabled=$('dxf').disabled=true;render();$('status').textContent='Calculating…';
+ const token=++generation,body=request();result=null;lastRequest=null;clearPackage();$('optionsLabel').hidden=true;$('summary').textContent='';$('json').disabled=$('dxf').disabled=true;render();$('status').textContent='Calculating…';
  try{const response=await fetch('/api/installation-route/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  if(token!==generation)return;if(!response.ok){$('status').textContent=response.status===403?'Tier 4 Business / Enterprise required.':response.status===400?'Invalid geometry, endpoints or clearance envelope.':'Routing request failed. Sign in and try again.';return}
  const data=await response.json();if(token!==generation)return;result=data;lastRequest=body;$('status').textContent=data.routes.length?data.notice:'No route on this measured grid. Review the actual obstacles and clearance; do not reduce required clearances to force a route.';
- $('options').replaceChildren();data.routes.forEach((route,i)=>{const option=document.createElement('option');option.value=i;option.textContent=route.preference;$('options').append(option)});$('optionsLabel').hidden=!data.routes.length;$('json').disabled=$('dxf').disabled=!data.routes.length;render();
+ $('options').replaceChildren();data.routes.forEach((route,i)=>{const option=document.createElement('option');option.value=i;option.textContent=route.preference;$('options').append(option)});$('optionsLabel').hidden=!data.routes.length;$('json').disabled=$('dxf').disabled=!data.routes.length;clearPackage();render();
  }catch(e){if(token===generation)$('status').textContent='Unable to contact routing service. Check network and sign-in.'}
 });
-$('options').addEventListener('change',render);
+$('options').addEventListener('change',()=>{clearPackage();render()});
+$('reviewed').addEventListener('change',()=>{if(!$('reviewed').checked){clearPackage();return}$('package').disabled=false});
+$('package').addEventListener('click',async()=>{
+ if(!result||!lastRequest||!$('reviewed').checked)return;
+ const token=++packageGeneration,body={geometry:lastRequest,routeIndex:Number($('options').value),reviewed:true};
+ $('package').disabled=true;$('packageExport').disabled=true;$('packageResult').hidden=true;$('packageStatus').textContent='Preparing reviewed concept…';
+ try{
+ const r=await fetch('/api/installation-route/package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(token!==packageGeneration)return;
+ if(!r.ok){$('packageStatus').textContent=r.status===403?'Tier 4 Business / Enterprise required.':'Unable to prepare package. Recalculate and review the route.';return}
+ const data=await r.json();if(token!==packageGeneration)return;
+ workPackage=data;
+ $('segments').replaceChildren();$('checks').replaceChildren();
+ for(const item of data.segments){const li=document.createElement('li');li.textContent='Segment '+item.number+': '+item.centrelineM.toFixed(2)+' m centreline (not cut length)';$('segments').append(li)}
+ for(const check of data.nextChecks){const li=document.createElement('li');li.textContent=check;$('checks').append(li)}
+ $('packageResult').hidden=false;$('packageExport').disabled=false;$('packageStatus').textContent='Concept package ready · '+data.totalCentrelineM.toFixed(2)+' m total. Not approved for installation.';
+ }catch(e){if(token===packageGeneration)$('packageStatus').textContent='Network unavailable. Sign in and try again.'}
+ finally{if(token===packageGeneration)$('package').disabled=false}
+});
+$('packageExport').addEventListener('click',()=>{if(workPackage)download('installation-work-package.json',JSON.stringify(workPackage,null,2),'application/json')});
 function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('json').addEventListener('click',()=>{if(result&&lastRequest&&result.routes.length)download('installation-route-concept.json',JSON.stringify({schema:1,inputs:lastRequest,result,selected:Number($('options').value)},null,2),'application/json')});
 $('dxf').addEventListener('click',()=>{if(!result||!lastRequest||!result.routes.length)return;const p=result.routes[Number($('options').value)].points,m=lastRequest.stepM*1000,h=lastRequest.rows;const out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function line(a,b,layer){out.push('0','LINE','8',layer,'10',String(a.x*m),'20',String((h-a.y)*m),'30','0','11',String(b.x*m),'21',String((h-b.y)*m),'31','0')}for(let i=1;i<p.length;i++)line(p[i-1],p[i],'CONCEPT_ROUTE');for(const o of lastRequest.obstacles){const a={x:o.x1,y:o.y1},b={x:o.x2,y:o.y1},c={x:o.x2,y:o.y2},d={x:o.x1,y:o.y2};line(a,b,'OBSTACLES');line(b,c,'OBSTACLES');line(c,d,'OBSTACLES');line(d,a,'OBSTACLES')}out.push('0','ENDSEC','0','EOF');download('installation-route-concept.dxf',out.join('\r\n')+'\r\n','application/dxf')});
