@@ -101,7 +101,11 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
     assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),25,'Show all tools reveals full catalog');
+    const fullCount=await page.locator('.task').count();
+    const expectedIds=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).map(t=>t.id));
+    assert.ok(fullCount>8,'Show all tools expands the compact catalog');
+    assert.equal(fullCount,new Set(expectedIds).size,'Full catalog shows every canonical task exactly once');
+    await visible('.task:has(h3:text-is("Plan Conduit or Cable Tray Routes · Enterprise"))');
     await page.locator('#showAllTools').click();
     assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
     await visible('#query');
