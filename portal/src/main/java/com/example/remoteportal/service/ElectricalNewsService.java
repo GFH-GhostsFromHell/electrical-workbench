@@ -1,8 +1,5 @@
 package com.example.remoteportal.service;
 
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -12,9 +9,6 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -27,31 +21,43 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import jakarta.annotation.PreDestroy;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
 public class ElectricalNewsService {
     private static final String ESA_BULLETINS = "https://esasafe.com/electrical-products/bulletins/";
-    private static final List<String> ESA_NEWSROOMS = List.of(
-        "https://esasafe.com/newsroom-2026/",
-        "https://esasafe.com/newsroom-2025/",
-        "https://esasafe.com/newsroom-2024/"
-    );
-    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(25);
+    private static List<String> newsrooms() {
+        int year = LocalDate.now(java.time.ZoneId.of("America/Toronto")).getYear();
+        return java.util.stream.IntStream.rangeClosed(0, 2).mapToObj(i -> "https://esasafe.com/newsroom-" + (year-i) + "/").toList();
+    }
+    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(12);
     private static final Duration STALE_AFTER = Duration.ofMinutes(35);
     private static final DateTimeFormatter ESA_DATE = DateTimeFormatter.ofPattern("dd MMMM uuuu", Locale.ENGLISH);
     private static final DateTimeFormatter MONTH_YEAR = DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH);
-    private static final Pattern ISSUE_DATE = Pattern.compile("(?im)\\bIssued\\s+([A-Z][a-z]+\\s+20\\d{2})\\b");
-    private static final Pattern BULLETIN_NO = Pattern.compile("(?im)\\bBulletin\\s+([0-9]+-[0-9]+-[0-9]+)\\b");
-    private static final Pattern RULES = Pattern.compile("(?im)^Rules?\\s+([^\\r\\n]{1,90})$");
-
-    private final HttpClient http = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(12))
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build();
-    private final Map<String, BulletinMeta> bulletinMetaCache = new ConcurrentHashMap<>();
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "esa-news-refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean refreshing = new AtomicBoolean();
+    private volatile Instant lastAttempt = Instant.EPOCH;
+    private final Function<String, Document> fetch;
+    public ElectricalNewsService() {
+        this(url -> {
+            try {
+                return Jsoup.connect(url).userAgent("ElectricalWorkbench/1.0 (+Ontario electrical code news feed)")
+                    .timeout((int) HTTP_TIMEOUT.toMillis()).maxBodySize(2 * 1024 * 1024).get();
+            } catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
+        });
+    }
+    ElectricalNewsService(Function<String, Document> fetch) { this.fetch = fetch; }
+    @PreDestroy public void close() { worker.shutdownNow(); }
     private volatile Snapshot snapshot = new Snapshot(
         Instant.EPOCH,
         List.of(),
@@ -61,34 +67,48 @@ public class ElectricalNewsService {
     );
 
     public Snapshot current() {
-        Snapshot current = snapshot;
-        if (current.items().isEmpty() || current.polledAt().plus(STALE_AFTER).isBefore(Instant.now())) {
-            refreshSafely();
-            current = snapshot;
-        }
-        return current;
+        if (lastAttempt.plus(STALE_AFTER).isBefore(Instant.now())) requestRefresh();
+        return snapshot;
     }
 
-    @Scheduled(initialDelay = 15_000, fixedDelay = 1_800_000)
-    public void scheduledRefresh() {
-        refreshSafely();
+    @Scheduled(initialDelay = 1_000, fixedDelay = 1_800_000)
+    public void scheduledRefresh() { requestRefresh(); }
+
+    private void requestRefresh() {
+        if (!refreshing.compareAndSet(false, true)) return;
+        lastAttempt = Instant.now();
+        try {
+            worker.submit(() -> {
+                try { refreshSafely(); }
+                finally { refreshing.set(false); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ex) { refreshing.set(false); }
     }
 
-    private synchronized void refreshSafely() {
+    // Cache independently per source so partial outages cannot erase valid items.
+    private final Map<String, List<NewsItem>> lastGood = new LinkedHashMap<>();
+    synchronized void refreshSafely() {
         List<NewsItem> items = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         try {
-            pollPublicBulletins(items);
+            List<NewsItem> bulletins = parsePublicBulletins(fetch.apply(ESA_BULLETINS));
+            if (bulletins.isEmpty()) throw new IllegalStateException("No public bulletin rows recognized");
+            lastGood.put(ESA_BULLETINS, bulletins);
         } catch (Exception ex) {
-            warnings.add("OESC bulletin source: " + shortMessage(ex));
+            warnings.add("OESC bulletin source unavailable; " + (lastGood.containsKey(ESA_BULLETINS) ? "showing previously retrieved items" : "no cached bulletins"));
         }
-        for (String newsroom : ESA_NEWSROOMS) {
+        List<String> activeNewsrooms = newsrooms();
+        for (String newsroom : activeNewsrooms) {
             try {
-                pollCodeNewsroom(newsroom, items);
+                List<NewsItem> news = new ArrayList<>();
+                pollCodeNewsroom(newsroom, news);
+                lastGood.put(newsroom, List.copyOf(news));
             } catch (Exception ex) {
-                warnings.add("ESA newsroom: " + shortMessage(ex));
+                warnings.add("ESA newsroom unavailable: " + newsroom.substring(newsroom.lastIndexOf("newsroom-")+9).replace("/", ""));
             }
         }
+        lastGood.keySet().removeIf(key -> !key.equals(ESA_BULLETINS) && !activeNewsrooms.contains(key));
+        lastGood.values().forEach(items::addAll);
 
         Map<String, NewsItem> unique = new LinkedHashMap<>();
         for (NewsItem item : items) unique.putIfAbsent(item.url(), item);
@@ -101,7 +121,7 @@ public class ElectricalNewsService {
             return dateOrder != 0 ? dateOrder : a.title().compareToIgnoreCase(b.title());
         });
 
-        if (!sorted.isEmpty() || snapshot.items().isEmpty()) {
+        {
             snapshot = new Snapshot(
                 Instant.now(),
                 List.copyOf(sorted),
@@ -112,90 +132,54 @@ public class ElectricalNewsService {
         }
     }
 
-    private void pollPublicBulletins(List<NewsItem> items) throws Exception {
-        Document doc = Jsoup.connect(ESA_BULLETINS)
-            .userAgent("ElectricalWorkbench/1.0 (+Ontario electrical code news feed)")
-            .timeout((int) HTTP_TIMEOUT.toMillis())
-            .get();
-
+    List<NewsItem> parsePublicBulletins(Document doc) {
+        List<NewsItem> items = new ArrayList<>();
         for (Element row : doc.select("tr")) {
             Elements cells = row.select("td");
             if (cells.size() < 2) continue;
-            Element link = cells.get(0).selectFirst("a[href]");
-            if (link == null) continue;
-            String url = link.absUrl("href");
-            if (url.isBlank() || !url.toLowerCase(Locale.ROOT).contains(".pdf")) continue;
-
-            String title = clean(cells.get(1).text());
-            if (title.isBlank()) title = clean(link.text()).replaceFirst("(?i)^download\\s*", "");
-
-            BulletinMeta meta = bulletinMetaCache.get(url);
-            if (meta == null) {
-                meta = readBulletinMeta(url, title);
-                bulletinMetaCache.put(url, meta);
+            // Current ESA layout: number | PDF link | title | YYYY-MM.
+            // Legacy layout: PDF link | title (and optional release date).
+            int linkIndex = -1;
+            String url = "";
+            for (int i = 0; i < cells.size(); i++) {
+                for (Element link : cells.get(i).select("a[href]")) {
+                    String candidate = link.absUrl("href");
+                    if (officialUrl(candidate) && URI.create(candidate).getPath().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+                        linkIndex = i; url = candidate; break;
+                    }
+                }
+                if (linkIndex >= 0) break;
             }
-            Severity severity = classify("bulletin", title, meta.firstPageText());
-            String summary = "Public OESC bulletin";
-            if (!meta.rules().isBlank()) summary += " — " + meta.rules();
-            summary += ". Open the official ESA PDF for the complete bulletin.";
-            items.add(new NewsItem(
-                stableId("bulletin", url),
-                "OESC Bulletin",
-                "Electrical Safety Authority",
-                title,
-                summary,
-                url,
-                meta.issueDate(),
-                meta.dateLabel(),
-                meta.bulletinNumber(),
-                severity.label(),
-                severity.color(),
-                severity.reason(),
-                false
-            ));
+            if (linkIndex < 0 || linkIndex + 1 >= cells.size()) continue;
+            String title = clean(cells.get(linkIndex + 1).text());
+            if (title.isBlank()) continue;
+            LocalDate date = null;
+            String dateLabel = "Release date not listed";
+            for (int i = linkIndex + 2; i < cells.size(); i++) {
+                try {
+                    YearMonth month = YearMonth.parse(clean(cells.get(i).text()));
+                    date = month.atDay(1); dateLabel = month.format(MONTH_YEAR); break;
+                } catch (DateTimeParseException ignored) { }
+            }
+            String number = linkIndex > 0 ? clean(cells.get(0).text()) : inferBulletinNumber(url);
+            Severity severity = classify("bulletin", title, "");
+            items.add(new NewsItem(stableId("bulletin", url), "OESC Bulletin",
+                "Electrical Safety Authority", title, "Public sample bulletin. Open the official ESA PDF for the complete bulletin.",
+                url, date, dateLabel, number, severity.label(), severity.color(), severity.reason(), false));
         }
+        return List.copyOf(items);
     }
 
-    private BulletinMeta readBulletinMeta(String url, String fallbackTitle) {
+    private static boolean officialUrl(String url) {
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(HTTP_TIMEOUT)
-                .header("User-Agent", "ElectricalWorkbench/1.0")
-                .GET()
-                .build();
-            HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            if (response.statusCode() < 200 || response.statusCode() > 299) throw new IOException("HTTP " + response.statusCode());
-            try (PDDocument pdf = Loader.loadPDF(response.body())) {
-                PDFTextStripper stripper = new PDFTextStripper();
-                stripper.setStartPage(1);
-                stripper.setEndPage(Math.min(2, pdf.getNumberOfPages()));
-                String text = stripper.getText(pdf);
-                Matcher dateMatch = ISSUE_DATE.matcher(text);
-                LocalDate date = null;
-                String dateLabel = "Date not published on listing";
-                if (dateMatch.find()) {
-                    try {
-                        YearMonth ym = YearMonth.parse(dateMatch.group(1).trim(), MONTH_YEAR);
-                        date = ym.atDay(1);
-                        dateLabel = ym.format(MONTH_YEAR);
-                    } catch (DateTimeParseException ignored) { }
-                }
-                Matcher numberMatch = BULLETIN_NO.matcher(text);
-                String number = numberMatch.find() ? numberMatch.group(1).trim() : inferBulletinNumber(url);
-                Matcher rulesMatch = RULES.matcher(text);
-                String rules = rulesMatch.find() ? clean(rulesMatch.group(1)) : "";
-                return new BulletinMeta(date, dateLabel, number, rules, text);
-            }
-        } catch (Exception ex) {
-            return new BulletinMeta(null, "Date unavailable", inferBulletinNumber(url), "", fallbackTitle);
-        }
+            URI uri = URI.create(url);
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getUserInfo() == null
+                && ("esasafe.com".equalsIgnoreCase(uri.getHost()) || "www.esasafe.com".equalsIgnoreCase(uri.getHost()));
+        } catch (IllegalArgumentException ex) { return false; }
     }
 
     private void pollCodeNewsroom(String url, List<NewsItem> items) throws Exception {
-        Document doc = Jsoup.connect(url)
-            .userAgent("ElectricalWorkbench/1.0 (+Ontario electrical code news feed)")
-            .timeout((int) HTTP_TIMEOUT.toMillis())
-            .get();
+        Document doc = fetch.apply(url);
 
         for (Element heading : doc.select("h3")) {
             Element link = heading.selectFirst("a[href]");
@@ -208,6 +192,7 @@ public class ElectricalNewsService {
             Element cursor = heading.nextElementSibling();
             for (int i = 0; i < 4 && cursor != null; i++, cursor = cursor.nextElementSibling()) {
                 String text = clean(cursor.text());
+                if (cursor.tagName().matches("h[1-6]")) break;
                 if (text.isBlank()) continue;
                 if (date == null) {
                     try {
@@ -221,6 +206,7 @@ public class ElectricalNewsService {
             String combined = (title + " " + summary).toLowerCase(Locale.ROOT);
             if (!isCodeRelated(combined)) continue;
             String articleUrl = link.absUrl("href");
+            if (!officialUrl(articleUrl)) continue;
             Severity severity = classify("code", title, summary);
             items.add(new NewsItem(
                 stableId("code", articleUrl),
@@ -292,12 +278,6 @@ public class ElectricalNewsService {
         return text == null ? "" : text.replace('\u00a0', ' ').replaceAll("\\s+", " ").trim();
     }
 
-    private static String shortMessage(Exception ex) {
-        String message = ex.getMessage();
-        return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message;
-    }
-
-    private record BulletinMeta(LocalDate issueDate, String dateLabel, String bulletinNumber, String rules, String firstPageText) { }
     private record Severity(String label, String color, String reason) { }
 
     public record NewsItem(
