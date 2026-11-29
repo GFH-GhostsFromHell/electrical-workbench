@@ -3,6 +3,7 @@ package com.example.remoteportal.web;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import com.example.remoteportal.service.CredentialVault;
+import com.example.remoteportal.service.CredentialStepUp;
 import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,6 +25,7 @@ class TradeCredentialResourceTest {
   String schema;
   TradeCredentialResource resource;
   CredentialVault vault;
+  CredentialStepUp stepUp;
   Timestamp joined=Timestamp.from(Instant.parse("2026-11-01T12:00:00Z"));
   byte[] pdf="%PDF-1.4\n% test certificate fixture\n%%EOF".getBytes(StandardCharsets.US_ASCII);
   @BeforeEach void setup(){
@@ -47,7 +49,8 @@ class TradeCredentialResourceTest {
     db.update("insert into enterprise_member values('peer','boss',?)",joined);
     vault=spy(new CredentialVault(true,"test","test:"+Base64.getEncoder().encodeToString(new byte[32]),3310,true,"","",false));
     doNothing().when(vault).scan(any(byte[].class));
-    resource=new TradeCredentialResource(db,vault);resource.init();
+    stepUp=mock(CredentialStepUp.class);
+    resource=new TradeCredentialResource(db,vault,stepUp);resource.init();
   }
   @AfterEach void cleanup(){if(postgresAdmin!=null&&schema!=null)postgresAdmin.execute("drop schema "+schema+" cascade");}
   MockMultipartFile file(byte[] b){return new MockMultipartFile("file","untrusted.pdf","application/pdf",b);}
@@ -114,7 +117,7 @@ class TradeCredentialResourceTest {
     doThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY)).when(vault).scan(any(byte[].class));
     denied(HttpStatus.UNPROCESSABLE_ENTITY,()->resource.download(()->"worker",id));
     assertFalse(resource.auditHistory(()->"worker").getBody().toString().contains("DOWNLOAD_SELF"));
-    var disabled=new TradeCredentialResource(db,new CredentialVault(false,"","",0,false,"","",false));
+    var disabled=new TradeCredentialResource(db,new CredentialVault(false,"","",0,false,"","",false),stepUp);
     denied(HttpStatus.SERVICE_UNAVAILABLE,()->disabled.download(()->"worker",id));
   }
   @Test void revokeDuringScanBlocksRelease()throws Exception{
@@ -122,6 +125,13 @@ class TradeCredentialResourceTest {
     doAnswer(inv->{db.update("delete from enterprise_member where member_username='worker'");return null;}).when(vault).scan(any(byte[].class));
     denied(HttpStatus.NOT_FOUND,()->resource.teamDownload(()->"boss","worker",id));
     assertFalse(resource.auditHistory(()->"worker").getBody().toString().contains("DOWNLOAD_TEAM"));
+  }
+  @Test void enterpriseEndpointsRequireStepUp()throws Exception{
+    String id=upload();resource.sharing(()->"worker",id,grant());
+    doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN)).when(stepUp).require("boss");
+    denied(HttpStatus.FORBIDDEN,()->resource.teamList(()->"boss","worker"));
+    denied(HttpStatus.FORBIDDEN,()->resource.teamDownload(()->"boss","worker",id));
+    verify(stepUp,times(2)).require("boss");
   }
   @Test void mutationHeaderRequired()throws Exception{
     var mvc=MockMvcBuilders.standaloneSetup(resource).build();
