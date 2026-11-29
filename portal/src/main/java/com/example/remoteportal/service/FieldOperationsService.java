@@ -31,7 +31,7 @@ public class FieldOperationsService {
     "COMMISSIONING",List.of("procedureReference","instrumentReference","measurements","evidence"),
     "DRAWING",List.of("drawingRevision","upstreamTag","downstreamTag","discrepancies","evidence"),
     "GENERAL",List.of("completionNotes","evidence"));
-  private static final Set<String> MANAGERS=Set.of("foreman","engineer","electrical engineer","project manager","office worker","electrical technologist");
+  private static final Set<String> MANAGERS=Set.of("foreman","foreperson","engineer","electrical engineer","project manager","office worker","electrical technologist");
   @PostConstruct void init(){
     db.execute("create table if not exists ewb_field_task (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, title varchar(160) not null, equipment_tag varchar(120) not null, task_type varchar(32) not null, assigned_to varchar(255) not null, created_by varchar(255) not null, priority varchar(16) not null, due_date varchar(10) not null, instructions text not null, state varchar(24) not null, revision integer not null, submission text not null, review_note text not null, updated_at varchar(40) not null)");
     db.execute("create index if not exists ewb_field_task_owner on ewb_field_task(owner_name,assigned_to)");
@@ -66,11 +66,12 @@ public class FieldOperationsService {
     }
     return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"templates",TEMPLATES,"workers",workers);
   }
-  public List<Map<String,Object>> list(Actor a){return a.manager()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username());}
+  public List<Map<String,Object>> list(Actor a){return lowerKeys(a.manager()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username()));}
+  private static List<Map<String,Object>> lowerKeys(List<Map<String,Object>> rows){return rows.stream().map(r->{Map<String,Object> m=new LinkedHashMap<>();r.forEach((k,v)->m.put(k.toLowerCase(Locale.ROOT),v));return m;}).toList();}
   private Map<String,Object> task(Actor a,String id){
     var rows=db.queryForList("select * from ewb_field_task where owner_name=? and id=?",a.owner(),id);
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");
-    var r=rows.getFirst();if(!a.manager()&&!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to"))))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");return r;
+    var r=lowerKeys(rows).getFirst();if(!a.manager()&&!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to"))))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");return r;
   }
   public record Create(String project,String title,String equipmentTag,String type,String assignee,String priority,String dueDate,String instructions){}
   public record Change(int revision,String action,JsonNode data,String note){}
@@ -116,7 +117,7 @@ public class FieldOperationsService {
     if(changed!=1)throw conflict();
     var result=task(a,id);event(a,id,rev+1,action,result);return result;
   }
-  public List<Map<String,Object>> history(Actor a,String id){task(a,id);return db.queryForList("select revision,actor,action_name,snapshot,occurred_at from ewb_field_event where task_id=? order by revision",id);}
+  public List<Map<String,Object>> history(Actor a,String id){task(a,id);return lowerKeys(db.queryForList("select revision,actor,action_name,snapshot,occurred_at from ewb_field_event where task_id=? order by revision",id));}
   public Map<String,Object> exchange(Actor a,String project){
     manager(a);project=clean(project,160,true);
     var rows=db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project);
