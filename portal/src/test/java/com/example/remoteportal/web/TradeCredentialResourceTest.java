@@ -137,7 +137,7 @@ class TradeCredentialResourceTest {
     var mvc=MockMvcBuilders.standaloneSetup(resource).build();
     mvc.perform(multipart("/api/profile/credentials").file(file(pdf)).param("category","TRADE_LICENCE").param("title","C of Q").param("issuer","Issuer").principal(()->"worker"))
       .andExpect(status().is4xxClientError());
-    mvc.perform(multipart("/api/profile/credentials").file(file(pdf)).param("category","TRADE_LICENCE").param("title","C of Q").param("issuer","Issuer").header("X-EWB-Credential-Action","1").principal(()->"worker"))
+    mvc.perform(multipart("/api/profile/credentials").file(file(pdf)).param("category","TRADE_LICENCE").param("title","C of Q").param("issuer","Issuer").header("X-EWB-Credential-Action","1").header("X-EWB-Credential-Notice","2026-11-v1").principal(()->"worker"))
       .andExpect(status().isCreated());
   }
 }
