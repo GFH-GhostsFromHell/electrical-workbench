@@ -1,6 +1,15 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
   {
+    "id": "installation-route-planner",
+    "name": "Plan Conduit or Cable Tray Routes · Enterprise",
+    "description": "Tier 4: mark measured equipment and obstacles on a plan, compare proposed raceway routes and export a preliminary DXF.",
+    "category": "installation",
+    "keywords": "conduit routing cable tray layout floor plan photograph cad autocad revit route obstacle clearance smart installation designer enterprise bim",
+    "path": "/installation-route.html",
+    "steps": ["Confirm room scale and raceway width; optionally add a top-down floor plan.", "Mark endpoints and obstructions, verify the clearance and generate routes.", "Review the concept, export DXF or JSON and open the existing fabrication tools."]
+  },
+  {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
     "description": "Bend diagrams, tape marks, shoe-facing cues and optional step-by-step field view.",
