@@ -3,8 +3,8 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core');
 const root=path.resolve('portal/src/main/resources/static');
-const pages=['index.html','portal.html','start.html','guided-calculators.html','calculators.html','advanced-calculations.html','bend-calcs.html','bender-calibration.html','motor-starter-selector.html','circuit-sizing.html','motor-starter-selector.html','field-suite.html','troubleshooting-kb.html','account-records.html','account.html','pull-box-calcs.html','cec-reference-status.html','chatgpt.html','industrial-commissioning.html','news.html'];
-const mobilePages=['index.html','portal.html','start.html','circuit-sizing.html','field-suite.html','troubleshooting-kb.html','account-records.html'];
+const pages=['index.html','portal.html','start.html','guided-calculators.html','calculators.html','advanced-calculations.html','bend-calcs.html','bender-calibration.html','motor-starter-selector.html','circuit-sizing.html','motor-starter-selector.html','field-suite.html','troubleshooting-kb.html','account-records.html','account.html','pull-box-calcs.html','cec-reference-status.html','chatgpt.html','industrial-commissioning.html','news.html','installation-route.html'];
+const mobilePages=['index.html','portal.html','start.html','circuit-sizing.html','field-suite.html','troubleshooting-kb.html','account-records.html','installation-route.html'];
 const themes=['daylight','midnight','workshop','contrast'];
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://127.0.0.1').pathname;
@@ -12,6 +12,12 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(pathname==='/api/profile'){res.end(JSON.stringify({username:'contrast-qa',displayName:'Contrast QA',subscriptionTier:'TIER_1'}));return;}
   res.statusCode=404;res.end('{}');return;
+ }
+ // This test-only fixture serves the protected view; production is served by
+ // InstallationRouteController and tested separately by the HTTP contract tests.
+ if(pathname==='/installation-route.html'){
+  res.setHeader('Content-Type','text/html; charset=utf-8');
+  res.end(fs.readFileSync(path.resolve(root,'../enterprise/installation-route.html')));return;
  }
  const file=path.resolve(root,'.'+decodeURIComponent(pathname));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;res.end('Not found');return;}
