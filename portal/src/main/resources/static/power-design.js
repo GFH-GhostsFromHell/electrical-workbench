@@ -146,6 +146,31 @@
     return;
   }
 
+  // Record the exact successful result, original fields (including unchecked
+  // confirmation boxes), and explicit arithmetic from the worksheet engine.
+  const archiveActions=new WeakMap();
+  function formFields(form) {
+    const fields={};
+    for(const input of form.elements){
+      if(!input.name||input.disabled||!input.matches('input,select,textarea'))continue;
+      const label=input.labels?.[0]||input.closest('label');
+      const labelCopy=label?.cloneNode(true);
+      labelCopy?.querySelectorAll('input,select,textarea').forEach(n=>n.remove());
+      fields[input.name]={label:labelCopy?.textContent.trim()||input.name,type:input.type,value:input.type==='checkbox'||input.type==='radio'?input.checked:input.value};
+    }
+    return fields;
+  }
+  function clearArchive(output){
+    const prior=archiveActions.get(output);
+    if(prior){prior.action?.invalidate();prior.host.remove();archiveActions.delete(output)}
+  }
+  function archive(form,output,evidence){
+    clearArchive(output);
+    const host=document.createElement('div');output.after(host);
+    const title=form.closest('section')?.querySelector('h2')?.textContent||document.title;
+    const action=window.EWBProjectCalculations?.attach(host,output,evidence,null,formFields(form),{title,capture:()=>formFields(form)});
+    if(action)archiveActions.set(output,{host,action});else host.remove();
+  }
   function bind(id, calculate) {
     const form = document.getElementById(id);
     const output = document.getElementById(id + '-out');
@@ -153,10 +178,11 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const data = new FormData(form);
-      try { output.textContent = calculate(data, key => Number(data.get(key))); }
+      clearArchive(output);
+      try { const result=calculate(data, key => Number(data.get(key)));output.textContent=result.text;archive(form,output,result.evidence); }
       catch (error) { output.textContent = error.message; }
     });
-    form.addEventListener('input', () => { output.textContent = ''; });
+    form.addEventListener('input', () => { clearArchive(output);output.textContent = ''; });
   }
 
 
@@ -232,7 +258,7 @@
     draw();
   }
   function updateResult(){
-    resultOut.replaceChildren();
+    clearArchive(resultOut);resultOut.replaceChildren();
     try{
       if(!positive(num('length')))throw new Error('Enter a positive illustrated length.');
       const result=busbar(num('width'),num('thickness'),barForm.elements.material.value);
@@ -242,11 +268,12 @@
       }
       resultOut.append(grid);
       if(result.ampacity===null){const warning=document.createElement('p');warning.textContent='Thickness is outside the flat-bar density provision. Verify the applicable rating.';resultOut.append(warning)}
+      archive(barForm,resultOut,{reference:'Rule 4-036; Rule 12-2600',areaMm2:result.area,screeningCeilingA:result.ampacity,mathSteps:[{formula:'Area = width × thickness',substitution:num('width')+' × '+num('thickness'),result:result.area,unit:'mm²'},...(result.ampacity===null?[]:[{formula:'Screening ceiling = min(1200, area / 645 × material density)',substitution:'min(1200, '+result.area+' / 645 × '+(barForm.elements.material.value==='copper'?1000:700)+')',result:result.ampacity,unit:'A'}])],limitations:'Single bare bar screening; no assembly approval. Illustrated length does not affect this calculation.'});
     }catch(error){resultOut.textContent=error.message}
     draw();
   }
   barForm.addEventListener('submit',event=>{event.preventDefault();updateResult()});
-  barForm.addEventListener('input',()=>{resultOut.textContent='Inputs changed — calculate again to review the screening result.';draw()});
+  barForm.addEventListener('input',()=>{clearArchive(resultOut);resultOut.textContent='Inputs changed — calculate again to review the screening result.';draw()});
   document.querySelectorAll('[data-bar-view]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.barView)));
   [yawInput,pitchInput].forEach(input=>input.addEventListener('input',draw));
   document.getElementById('bar-reset').addEventListener('click',()=>{yawInput.value=35;pitchInput.value=25;draw()});
@@ -262,11 +289,12 @@
   bind('standby', (data, n) => {
     const result = standby(n('kw'), n('kva'), n('starting'), n('voltage'), n('ratedKw'), n('ratedKva'), n('ats'), n('normal'));
     const model = modelRatings(result.startKva, n('startRating'), n('fault'), n('wcr'), data.has('protectionMatched'));
-    return `Running current: ${result.loadA.toFixed(1)} A. Generator running screen: ${result.runningFits ? 'within entered ratings' : 'exceeds entered ratings'}. ATS current screen: ${result.atsFits ? 'within entered rating' : 'exceeds entered rating'}. Verify motor-start capability for the ${result.startKva} kVA startup scenario against the model data.`;
+    return {text:`Running current: ${result.loadA.toFixed(1)} A. Generator running screen: ${result.runningFits ? 'within entered ratings' : 'exceeds entered ratings'}. ATS current screen: ${result.atsFits ? 'within entered rating' : 'exceeds entered rating'}. Verify motor-start capability for the ${result.startKva} kVA startup scenario against the model data.`,evidence:{...result,model,mathSteps:[{formula:'Running current = running kVA × 1000 / voltage',substitution:n('kva')+' × 1000 / '+n('voltage'),result:result.loadA,unit:'A'},{formula:'ATS current requirement = max(running current, normal source requirement)',result:Math.max(result.loadA,n('normal')),unit:'A'}],limitations:'Single-phase preliminary worksheet; verify actual manufacturer ratings and protection.'}};
   });
 
   bind('voltage-path', (data) => {
     const rows = data.get('segments').trim().split(/\r?\n/);
+    const mathSteps=[];
     const segments = rows.map((row, index) => {
       const parts = row.split(',').map(part => part.trim());
       if (![3, 4, 6].includes(parts.length) || parts.some(part => !part)) {
@@ -274,9 +302,10 @@
       }
       const [length, current, resistance, basis = 'connected', reactance = '0', pf = '1'] = parts;
       try {
-        return segmentDrop(Number(data.get('voltage')), Number(data.get('phases')),
-          Number(length), voltageDropCurrent(Number(current), basis.toLowerCase()), Number(resistance),
-          Number(reactance), Number(pf));
+        const voltage=Number(data.get('voltage')),phases=Number(data.get('phases')),amps=voltageDropCurrent(Number(current),basis.toLowerCase()),r=Number(resistance),x=Number(reactance),p=Number(pf),factor=phases===1?2:Math.sqrt(3);
+        const percent=segmentDrop(voltage,phases,Number(length),amps,r,x,p);
+        mathSteps.push({segment:index+1,formula:'VD% = phase factor × length km × effective current × (R × PF + X × √(1 − PF²)) / V × 100',inputs:{voltage,phases,lengthM:Number(length),enteredCurrentA:Number(current),basis,effectiveCurrentA:amps,resistanceOhmsPerKm:r,reactanceOhmsPerKm:x,powerFactor:p,phaseFactor:factor},result:percent,unit:'%'});
+        return percent;
       } catch (error) {
         throw new Error(`Segment ${index + 1}: ${error.message}`);
       }
@@ -290,7 +319,7 @@
       item.textContent = `Segment ${index + 1} · ${value.toFixed(2)}% drop · ${cumulative.toFixed(2)}% cumulative`;
       return item;
     }));
-    return `Total drop: ${result.total.toFixed(2)}%. Individual segments: ${result.segmentFits ? 'within 3%' : 'exceeds 3%'}. Full path: ${result.pathFits ? 'within 5%' : 'exceeds 5%'}.`;
+    return {text:`Total drop: ${result.total.toFixed(2)}%. Individual segments: ${result.segmentFits ? 'within 3%' : 'exceeds 3%'}. Full path: ${result.pathFits ? 'within 5%' : 'exceeds 5%'}.`,evidence:{reference:'Rule 8-102 general screen',...result,segments,mathSteps:[...mathSteps,{formula:'Total drop = sum of segment percentages',result:result.total,unit:'%'}]}};
   });
   document.getElementById('voltage-path').addEventListener('input', () => {
     document.getElementById('drop-path').replaceChildren();
@@ -299,22 +328,20 @@
   bind('dwelling-drop', (data, n) => {
     if (!data.has('eligible')) throw new Error('Confirm the Table 68 conditions first.');
     const result = dwellingLengthCheck(n('length'), n('limit'));
-    return result.fits ? 'The measured length is within the entered Table 68 limit.'
-      : 'The measured length exceeds the entered Table 68 limit.';
+    return {text:result.fits ? 'The measured length is within the entered Table 68 limit.' : 'The measured length exceeds the entered Table 68 limit.',evidence:{reference:'Table 68; user-verified entry',...result,mathSteps:[{formula:'Length margin = entered maximum − measured length',substitution:n('limit')+' − '+n('length'),result:result.marginM,unit:'m'}]}};
   });
 
   bind('bonding', (data, n) => {
     const result = bondingBasis(data.get('location'), n('ocpd'), n('ampacity'), n('groups'));
-    return `Table 16 lookup basis: ${Number(result.amps.toPrecision(8))} A (${result.usesAmpacity ? 'Table 16 column 2 · applicable conductor or parallel-set ampacity' : 'Table 16 column 1 · protective device rating or setting basis'}).`;
+    return {text:`Table 16 lookup basis: ${Number(result.amps.toPrecision(8))} A (${result.usesAmpacity ? 'Table 16 column 2 · applicable conductor or parallel-set ampacity' : 'Table 16 column 1 · protective device rating or setting basis'}).`,evidence:{reference:'Rule 10-616 / Table 16 lookup basis',...result,mathSteps:[{formula:result.usesAmpacity?'Applicable conductor or parallel-set ampacity':'Protective device rating / separate groups',result:result.amps,unit:'A'}],limitations:'Lookup basis only; no final conductor size inferred.'}};
   });
   bind('continuous', (data, n) => {
     const result = continuousLimit(n('device'), n('ampacity'), n('marking'), data.has('single'));
-    return `Device limit: ${result.deviceLimit.toFixed(2)} A · Conductor limit: ${result.conductorLimit.toFixed(2)} A · Limiting continuous load: ${result.limit.toFixed(2)} A.`;
+    return {text:`Device limit: ${result.deviceLimit.toFixed(2)} A · Conductor limit: ${result.conductorLimit.toFixed(2)} A · Limiting continuous load: ${result.limit.toFixed(2)} A.`,evidence:{reference:'Rule 8-104 general screen',...result,mathSteps:[{formula:'Device rating × applicable continuous marking / 100',result:result.deviceLimit,unit:'A'},{formula:'Conductor ampacity × applicable continuous-load factor',result:result.conductorLimit,unit:'A'},{formula:'Limiting continuous load = min(device limit, conductor limit)',result:result.limit,unit:'A'}]}};
   });
   bind('termination', (data, n) => {
     const column = terminationColumn(n('marking'), n('equipment'), data.get('conductor'), data.has('high'));
-    return column === null ? 'Confirm the applicable termination temperature with the equipment documentation and Rule 4-006.'
-      : `Equipment termination basis: ${column} °C. Confirm insulation compatibility and apply the relevant Rule 4-004 corrections.`;
+    return {text:column === null ? 'Confirm the applicable termination temperature with the equipment documentation and Rule 4-006.' : `Equipment termination basis: ${column} °C. Confirm insulation compatibility and apply the relevant Rule 4-004 corrections.`,evidence:{reference:'Rule 4-006; Rule 4-004',terminationColumnC:column,decision:'Marked rating, or unmarked equipment basis; conflicting/high-voltage cases require verification.'}};
   });
   bind('mixed-suites', (data, n) => {
     const demands = data.get('suites').split(',').map(value => value.trim() ? Number(value) : NaN);
@@ -323,7 +350,7 @@
     const diversified = suiteDiversity(demands);
     const total = diversified + extras[0] + extras[1] + extras[2] * 0.75;
     if (!Number.isFinite(total)) throw new Error('Demand is outside the supported range.');
-    return `Diversified suite demand: ${diversified.toFixed(2)} kW. Total demand: ${total.toFixed(2)} kW.`;
+    return {text:`Diversified suite demand: ${diversified.toFixed(2)} kW. Total demand: ${total.toFixed(2)} kW.`,evidence:{reference:'Ontario Rule 8-202(3) worksheet',diversifiedKw:diversified,totalKw:total,sortedSuiteDemandsKw:[...demands].sort((a,b)=>b-a),mathSteps:[{formula:'Rank suite demands descending and apply tier factors 100%, 65%, 40%, 25%, 10%',result:diversified,unit:'kW'},{formula:'Total = diversified + HVAC + EVSE + 0.75 × common load',substitution:diversified+' + '+extras[0]+' + '+extras[1]+' + 0.75 × '+extras[2],result:total,unit:'kW'}]}};
   });
   const serviceForm = document.getElementById('service-capacity');
   const managedField = serviceForm.elements.managed;
@@ -335,6 +362,6 @@
     if (!data.has('basisConfirmed')) throw new Error('Confirm the demand basis.');
     const result = serviceCapacity(n('existing'), n('additional'), n('rating'), data.get('mode'), n('managed'));
     const format = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
-    return `Added demand: ${format.format(result.addedDemand)} A. Combined demand: ${format.format(result.total)} A. ${result.margin < 0 ? 'Over entered limit' : 'Remaining capacity'}: ${format.format(Math.abs(result.margin))} A.`;
+    return {text:`Added demand: ${format.format(result.addedDemand)} A. Combined demand: ${format.format(result.total)} A. ${result.margin < 0 ? 'Over entered limit' : 'Remaining capacity'}: ${format.format(Math.abs(result.margin))} A.`,evidence:{reference:'Ontario Rule 8-106 / 8-500 worksheet',...result,mathSteps:[{formula:'Added demand per selected treatment',result:result.addedDemand,unit:'A'},{formula:'Combined = existing + added demand',substitution:n('existing')+' + '+result.addedDemand,result:result.total,unit:'A'},{formula:'Remaining = entered rating − combined demand',substitution:n('rating')+' − '+result.total,result:result.margin,unit:'A'}]}};
   });
 })();
