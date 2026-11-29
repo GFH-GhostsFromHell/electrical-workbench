@@ -53,6 +53,7 @@ public class CredentialVault {
     keys=Map.copyOf(parsed);
   }
   public boolean available(){return enabled&&productionReady&&keys.containsKey(activeKey)&&scannerPort>0&&scannerPort<=65535;}
+  public boolean requiresDatabaseTls(){return renderDatabase;}
   public boolean enterpriseAvailable(){return available()&&enterpriseEnabled;}
   public void requireAvailable(){if(!available())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Credential storage is not enabled or security configuration is incomplete.");}
   public void requireEnterprise(){requireAvailable();if(!enterpriseAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Enterprise credential access has not been enabled.");}
