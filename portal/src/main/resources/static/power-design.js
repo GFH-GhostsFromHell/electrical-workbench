@@ -123,14 +123,33 @@
     };
   }
 
+
+  // Orthographic projection of actual rectangular prism vertices, not a
+  // constant-depth extrusion. Normalize before rotating to avoid overflow.
+  function barProjection(width, thickness, length, yaw, pitch) {
+    if (![width, thickness, length].every(positive) || ![yaw,pitch].every(Number.isFinite)) throw new Error('Enter valid dimensions and rotation.');
+    const max=Math.max(width,thickness,length);
+    const w=width/max/2,h=thickness/max/2,l=length/max/2;
+    const a=yaw*Math.PI/180,b=pitch*Math.PI/180;
+    const vertices=[[-w,-h,-l],[w,-h,-l],[w,h,-l],[-w,h,-l],[-w,-h,l],[w,-h,l],[w,h,l],[-w,h,l]].map(([x,y,z])=>{
+      const X=x*Math.cos(a)+z*Math.sin(a), Z=-x*Math.sin(a)+z*Math.cos(a);
+      return [X,y*Math.cos(b)-Z*Math.sin(b),y*Math.sin(b)+Z*Math.cos(b)];
+    });
+    const scale=174/Math.max(...vertices.map(v=>Math.abs(v[0])*2),...vertices.map(v=>Math.abs(v[1])*2));
+    const points=vertices.map(v=>[180+v[0]*scale,115+v[1]*scale,v[2]]);
+    const faces=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]].map((indices,index)=>({indices,index,depth:indices.reduce((sum,i)=>sum+points[i][2],0)/4})).sort((a,b)=>a.depth-b.depth);
+    return {points,faces};
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings};
+    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings, barProjection};
     return;
   }
 
   function bind(id, calculate) {
     const form = document.getElementById(id);
     const output = document.getElementById(id + '-out');
+    if (!form || !output) return;
     form.addEventListener('submit', event => {
       event.preventDefault();
       const data = new FormData(form);
@@ -140,21 +159,105 @@
     form.addEventListener('input', () => { output.textContent = ''; });
   }
 
-  bind('busbar', (data, n) => {
-    const width = n('width'), thickness = n('thickness');
-    const result = busbar(width, thickness, data.get('material'));
-    const scale = 140 / Math.max(width, thickness);
-    const w = width * scale, h = thickness * scale;
-    const face = document.querySelector('#bar-face');
-    face.setAttribute('width', w);
-    face.setAttribute('height', h);
-    for (const side of document.querySelectorAll('.bar-depth')) side.toggleAttribute('hidden', data.get('view') !== '3d');
-    document.querySelector('#bar-top').setAttribute('points', `30,65 ${30+w},65 ${60+w},45 60,45`);
-    document.querySelector('#bar-side').setAttribute('points', `${30+w},65 ${60+w},45 ${60+w},${45+h} ${30+w},${65+h}`);
-    return 'Area: ' + result.area.toFixed(2) + ' mm². ' + (result.ampacity === null
-      ? 'Thickness is outside the flat-bar density provision. Verify the applicable rating.'
-      : 'Rule 4-036 screening ceiling: ' + result.ampacity.toFixed(1) + ' A.');
+
+  // Stable legacy hashes open a single worksheet. No duplicate task catalog.
+  const workspace=document.getElementById('power-workspace');
+  const sections=[...workspace.querySelectorAll(':scope > section')];
+  const index=document.getElementById('power-index');
+  for(const section of sections){
+    const link=document.createElement('a');link.href='#'+section.id;link.textContent=section.querySelector('h2').textContent;index.append(link);
+  }
+  function route(){
+    const selected=sections.find(section=>'#'+section.id===location.hash);
+    sections.forEach(section=>{section.hidden=section!==selected});
+    index.hidden=Boolean(selected);workspace.hidden=!selected;
+    const title=selected?selected.querySelector('h2').textContent:'Power worksheets';
+    document.getElementById('power-title').textContent=title;
+    document.getElementById('power-subtitle').textContent=selected?'Electrical Workbench · installation worksheet':'Choose a worksheet.';
+    document.title=title+' · Electrical Workbench';
+    if(selected)window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+  route();
+
+  const barForm=document.getElementById('busbar'), drawing=document.getElementById('bar-drawing'), resultOut=document.getElementById('busbar-out');
+  const orbit=document.getElementById('bar-orbit'),yawInput=document.getElementById('bar-yaw'),pitchInput=document.getElementById('bar-pitch');
+  const note=document.getElementById('bar-drawing-note');
+  const ns='http://www.w3.org/2000/svg';
+  let mode='2d',drag=null;
+  const num=(key)=>Number(barForm.elements[key].value);
+  const format=(v)=>Number(v.toPrecision(8)).toString();
+  function svg(tag,attrs,txt){
+    const node=document.createElementNS(ns,tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));
+    if(txt!==undefined)node.textContent=txt;drawing.append(node);return node;
+  }
+  function line(x1,y1,x2,y2){svg('line',{x1,y1,x2,y2,class:'dim-line'})}
+  function text(x,y,label,anchor='middle'){svg('text',{x,y,'text-anchor':anchor},label)}
+  function dimension(x1,y1,x2,y2,label,tx,ty){
+    line(x1,y1,x2,y2);const dx=x2-x1,dy=y2-y1,mag=Math.hypot(dx,dy)||1;
+    const nx=-dy/mag*4,ny=dx/mag*4;
+    line(x1-nx,y1-ny,x1+nx,y1+ny);line(x2-nx,y2-ny,x2+nx,y2+ny);
+    text(tx,ty,label);
+  }
+  function draw(){
+    drawing.replaceChildren();
+    drawing.dataset.mode=mode;
+    drawing.setAttribute('aria-label',mode==='2d'?'Dimensioned rectangular busbar cross-section':'Rotatable orthographic model of rectangular busbar');
+    const width=num('width'),thickness=num('thickness'),length=num('length'),material=barForm.elements.material.value;
+    const valid=[width,thickness,length].every(positive);
+    if(!valid){note.textContent='Enter positive dimensions to display geometry.';return}
+    const colors=material==='copper'?['#c47b48','#e8ad79','#96552f']:['#a5b4c1','#dae1e6','#738391'];
+    if(mode==='2d'){
+      const scale=Math.min(190/width,112/thickness),w=width*scale,h=thickness*scale,x=160-w/2,y=105-h/2;
+      svg('rect',{x,y,width:w,height:h,fill:colors[0],stroke:colors[2],'stroke-width':1});
+      line(x,y+h+4,x,y+h+26);line(x+w,y+h+4,x+w,y+h+26);
+      dimension(x,y+h+22,x+w,y+h+22,format(width)+' mm',160,y+h+39);
+      line(x+w+4,y,x+w+25,y);line(x+w+4,y+h,x+w+25,y+h);
+      dimension(x+w+21,y,x+w+21,y+h,'',0,0);
+      text(180,18,'Thickness: '+format(thickness)+' mm');
+      text(180,223,'Cross-section · '+(material==='copper'?'Copper':'Aluminum'));
+      note.textContent='Width and thickness are drawn proportionally. Dimension labels show the entered measurements.';
+    }else{
+      const model=barProjection(width,thickness,length,Number(yawInput.value),Number(pitchInput.value));
+      for(const face of model.faces){svg('polygon',{points:face.indices.map(i=>model.points[i].slice(0,2).join(',')).join(' '),fill:colors[face.index%3],stroke:colors[2],'stroke-width':.8})}
+      text(180,18,'Width '+format(width)+' mm · Thickness '+format(thickness)+' mm');
+      text(180,224,'Length '+format(length)+' mm');
+      note.textContent='Rotatable, proportionate geometry of one bare bar. No supports, holes, or assembly rating inferred.';
+    }
+  }
+  function setMode(next){
+    mode=next;orbit.hidden=mode!=='3d';
+    for(const button of document.querySelectorAll('[data-bar-view]'))button.setAttribute('aria-pressed',String(button.dataset.barView===mode));
+    draw();
+  }
+  function updateResult(){
+    resultOut.replaceChildren();
+    try{
+      if(!positive(num('length')))throw new Error('Enter a positive illustrated length.');
+      const result=busbar(num('width'),num('thickness'),barForm.elements.material.value);
+      const grid=document.createElement('div');grid.className='bar-result-grid';
+      for(const [label,val] of [['Cross-sectional area',result.area.toFixed(2)+' mm²'],['Rule 4-036 screening ceiling',result.ampacity===null?'Not applicable':result.ampacity.toFixed(1)+' A']]){
+        const tile=document.createElement('div');tile.className='bar-metric';const name=document.createElement('span'),value=document.createElement('strong');name.textContent=label;value.textContent=val;tile.append(name,value);grid.append(tile);
+      }
+      resultOut.append(grid);
+      if(result.ampacity===null){const warning=document.createElement('p');warning.textContent='Thickness is outside the flat-bar density provision. Verify the applicable rating.';resultOut.append(warning)}
+    }catch(error){resultOut.textContent=error.message}
+    draw();
+  }
+  barForm.addEventListener('submit',event=>{event.preventDefault();updateResult()});
+  barForm.addEventListener('input',()=>{resultOut.textContent='Inputs changed — calculate again to review the screening result.';draw()});
+  document.querySelectorAll('[data-bar-view]').forEach(button=>button.addEventListener('click',()=>setMode(button.dataset.barView)));
+  [yawInput,pitchInput].forEach(input=>input.addEventListener('input',draw));
+  document.getElementById('bar-reset').addEventListener('click',()=>{yawInput.value=35;pitchInput.value=25;draw()});
+  drawing.addEventListener('pointerdown',event=>{if(mode!=='3d')return;drag={id:event.pointerId,x:event.clientX,y:event.clientY};drawing.setPointerCapture(event.pointerId)});
+  drawing.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;
+    yawInput.value=((Number(yawInput.value)+(event.clientX-drag.x)*.7+540)%360)-180;
+    pitchInput.value=Math.max(-80,Math.min(80,Number(pitchInput.value)+(event.clientY-drag.y)*.7));
+    drag.x=event.clientX;drag.y=event.clientY;draw();
   });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])drawing.addEventListener(event,()=>{drag=null});
+  draw();
 
   bind('standby', (data, n) => {
     const result = standby(n('kw'), n('kva'), n('starting'), n('voltage'), n('ratedKw'), n('ratedKva'), n('ats'), n('normal'));
