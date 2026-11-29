@@ -1,6 +1,8 @@
 package com.example.remoteportal.web;
 
 import org.junit.jupiter.api.BeforeEach;
+import com.example.remoteportal.service.CredentialVault;
+import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -19,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TradeCredentialResourceTest {
   JdbcTemplate db;
   TradeCredentialResource resource;
+  CredentialVault vault;
   Timestamp joined=Timestamp.from(Instant.parse("2026-11-01T12:00:00Z"));
   byte[] pdf="%PDF-1.4\n% test certificate fixture\n%%EOF".getBytes(StandardCharsets.US_ASCII);
   @BeforeEach void setup(){
@@ -31,7 +34,9 @@ class TradeCredentialResourceTest {
     db.update("insert into enterprise_account values('otherboss','Other Team')");
     db.update("insert into enterprise_member values('worker','boss',?)",joined);
     db.update("insert into enterprise_member values('peer','boss',?)",joined);
-    resource=new TradeCredentialResource(db);resource.init();
+    vault=spy(new CredentialVault(true,"test","test:"+Base64.getEncoder().encodeToString(new byte[32]),3310,true,"","",false));
+    doNothing().when(vault).scan(any(byte[].class));
+    resource=new TradeCredentialResource(db,vault);resource.init();
   }
   MockMultipartFile file(byte[] b){return new MockMultipartFile("file","untrusted.pdf","application/pdf",b);}
   String upload()throws Exception{
@@ -44,6 +49,7 @@ class TradeCredentialResourceTest {
   @Test void ownerOnlyUntilExplicitSharingAndNeverAnotherCompany()throws Exception{
     String id=upload();
     assertArrayEquals(pdf,resource.download(()->"worker",id).getBody());
+    assertNotEquals(Base64.getEncoder().encodeToString(pdf),db.queryForObject("select ciphertext from trade_credential where id=?",String.class,id));
     assertEquals("no-store",resource.download(()->"worker",id).getHeaders().getCacheControl());
     assertEquals("attachment; filename=\"trade-credential.pdf\"",resource.download(()->"worker",id).getHeaders().getFirst("Content-Disposition"));
     assertEquals(List.of(),resource.teamList(()->"boss","worker").getBody());
@@ -56,6 +62,7 @@ class TradeCredentialResourceTest {
     denied(HttpStatus.NOT_FOUND,()->resource.teamDownload(()->"otherboss","worker",id));
     denied(HttpStatus.FORBIDDEN,()->resource.teamDownload(()->"peer","worker",id));
     denied(HttpStatus.NOT_FOUND,()->resource.delete(()->"boss",id));
+    assertTrue(resource.auditHistory(()->"worker").getBody().toString().contains("DOWNLOAD_TEAM"));
     resource.sharing(()->"worker",id,new TradeCredentialResource.Share(false,null,null));
     denied(HttpStatus.NOT_FOUND,()->resource.teamDownload(()->"boss","worker",id));
     resource.delete(()->"worker",id);
@@ -85,6 +92,18 @@ class TradeCredentialResourceTest {
     denied(HttpStatus.CONFLICT,()->upload());
     db.update("delete from client_account where username='worker'");
     assertEquals(0,db.queryForObject("select count(*) from trade_credential",Integer.class));
+  }
+  @Test void disabledVaultAndScannerFailureNeverStoreOrReleaseFiles()throws Exception{
+    doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)).when(vault).scan(any(byte[].class));
+    denied(HttpStatus.SERVICE_UNAVAILABLE,()->upload());
+    assertEquals(0,db.queryForObject("select count(*) from trade_credential",Integer.class));
+    doNothing().when(vault).scan(any(byte[].class));
+    String id=upload();
+    doThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY)).when(vault).scan(any(byte[].class));
+    denied(HttpStatus.UNPROCESSABLE_ENTITY,()->resource.download(()->"worker",id));
+    assertFalse(resource.auditHistory(()->"worker").getBody().toString().contains("DOWNLOAD_SELF"));
+    var disabled=new TradeCredentialResource(db,new CredentialVault(false,"","",0,false,"","",false));
+    denied(HttpStatus.SERVICE_UNAVAILABLE,()->disabled.download(()->"worker",id));
   }
   @Test void mutationHeaderRequired()throws Exception{
     var mvc=MockMvcBuilders.standaloneSetup(resource).build();
