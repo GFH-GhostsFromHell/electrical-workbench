@@ -180,7 +180,7 @@ public class TradeCredentialResource {
   @GetMapping("/profile/credentials/{id}/download")
   public ResponseEntity<byte[]> download(Principal principal,@PathVariable String id){
     String user=activeAccount(principal);vault.requireAvailable();
-    return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=?",user,id);
+    return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=? and exists (select 1 from client_account a where a.username=c.username and a.enabled=true)",user,id);
   }
   private String enterpriseOwner(Principal p){
     String owner=activeAccount(p);vault.requireEnterprise();
@@ -214,6 +214,9 @@ public class TradeCredentialResource {
     byte[] bytes=vault.decrypt(item.keyId(),item.ciphertext(),item.id(),item.user(),item.mediaType());
     // Screen again before release, so a scanner outage or newly recognized malware blocks a download.
     vault.scan(bytes);
+    // Recheck membership and revocation after the potentially slow scan.
+    Integer stillAuthorized=db.queryForObject("select count(*) from trade_credential c where "+where,Integer.class,args);
+    if(stillAuthorized==null||stillAuthorized!=1)throw error(HttpStatus.NOT_FOUND,"Credential not found.");
     audit(item.user(),actor,item.id(),action);
     String suffix=item.mediaType().equals("application/pdf")?".pdf":item.mediaType().equals("image/jpeg")?".jpg":".png";
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_OCTET_STREAM)
