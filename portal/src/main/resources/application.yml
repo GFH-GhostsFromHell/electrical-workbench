@@ -23,6 +23,8 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 3MB
+      # Keep bounded certificate uploads out of the servlet temporary-file directory.
+      file-size-threshold: 2MB
   jpa:
     hibernate:
       ddl-auto: none
