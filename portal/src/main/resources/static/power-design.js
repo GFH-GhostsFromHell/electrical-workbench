@@ -185,7 +185,7 @@
   const note=document.getElementById('bar-drawing-note');
   const ns='http://www.w3.org/2000/svg';
   let mode='2d',drag=null;
-  const num=(key)=>Number(barForm.elements[key].value);
+  const num=(key)=>Number(barForm.elements.namedItem(key).value);
   const format=(v)=>Number(v.toPrecision(8)).toString();
   function svg(tag,attrs,txt){
     const node=document.createElementNS(ns,tag);
