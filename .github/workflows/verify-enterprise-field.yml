@@ -34,12 +34,15 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Install local OCR test runtime
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
       - name: Field operations on PostgreSQL
         env:
+          EWB_TEST_LOCAL_OCR: "true"
           EWB_FIELD_TEST_POSTGRES_URL: jdbc:postgresql://127.0.0.1:5432/ewb_field_ci
           EWB_FIELD_TEST_POSTGRES_USER: ewb_ci
           EWB_FIELD_TEST_POSTGRES_PASSWORD: ewb_ci_test_only
-        run: mvn -B -f portal/pom.xml -Dtest=FieldOperationsServiceTest,EnterpriseFieldCsrfTest test
+        run: mvn -B -f portal/pom.xml -Dtest=FieldOperationsServiceTest,EnterpriseFieldCsrfTest,EnterpriseFieldBetaGateTest,FieldNameplateOcrTest test
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

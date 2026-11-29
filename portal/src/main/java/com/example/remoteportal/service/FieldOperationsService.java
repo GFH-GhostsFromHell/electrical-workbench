@@ -105,6 +105,10 @@ public class FieldOperationsService {
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");
     var r=lowerKeys(rows).getFirst();if(!manages(a,String.valueOf(r.get("project_name")))&&!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to"))))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");return r;
   }
+  public void requireEditableNameplateTask(Actor a,String id){
+    var r=task(a,id);
+    if(!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to")))||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(r.get("state"))||!Set.of("MOTOR","TRANSFORMER","PANEL","PROTECTION").contains(r.get("task_type")))throw denied();
+  }
   public record Create(String project,String title,String equipmentTag,String type,String assignee,String priority,String dueDate,String instructions){}
   public record Change(int revision,String action,JsonNode data,String note){}
   @Transactional public Map<String,Object> create(Actor a,Create c){

@@ -14,6 +14,16 @@ public class FieldOperationsResource {
   private final FieldOperationsService service;
   public FieldOperationsResource(FieldOperationsService service){this.service=service;}
   @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.evidence-enabled:false}") private boolean evidenceEnabled;
+  @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.ocr-enabled:false}") private boolean ocrEnabled;
+  private final java.util.concurrent.Semaphore ocrSlots=new java.util.concurrent.Semaphore(1);
+  public record OcrRequest(String base64){}
+  @PostMapping("/api/enterprise/field/tasks/{id}/nameplate-ocr") public Map<String,String> nameplateOcr(Principal p,@PathVariable String id,@RequestBody OcrRequest request){
+    var a=actor(p);if(!ocrEnabled)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Photo recognition is disabled for this beta");
+    service.requireEditableNameplateTask(a,id);
+    if(request==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Photo required");
+    if(!ocrSlots.tryAcquire())throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"OCR busy; try again");
+    try{String text=com.example.remoteportal.service.FieldNameplateOcr.recognize(com.example.remoteportal.service.FieldNameplateOcr.decode(request.base64()));return Map.of("text",text,"status","UNVERIFIED_OCR");}finally{ocrSlots.release();}
+  }
   private void requireEvidence(){if(!evidenceEnabled)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Photo evidence is disabled pending attachment security review");}
   @GetMapping("/api/enterprise/field/csrf") public ResponseEntity<Map<String,String>> csrf(Principal p,org.springframework.security.web.csrf.CsrfToken token){actor(p);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("header",token.getHeaderName(),"token",token.getToken()));}
   @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.beta-owners:}") private String betaOwners="";
@@ -25,7 +35,7 @@ public class FieldOperationsResource {
     if(!allowedBetaOwner(a.owner(),betaOwners))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Enterprise field beta is not enabled for this organization");
     return a;
   }
-  @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){var result=new LinkedHashMap<>(service.context(actor(p)));result.put("evidenceEnabled",evidenceEnabled);return result;}
+  @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){var result=new LinkedHashMap<>(service.context(actor(p)));result.put("evidenceEnabled",evidenceEnabled);result.put("ocrEnabled",ocrEnabled);return result;}
   @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
   @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}
   @GetMapping(value="/enterprise-field-demo.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> demo(Principal p){actor(p);return page("enterprise-field-demo.html");}
