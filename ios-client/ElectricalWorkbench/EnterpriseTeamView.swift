@@ -65,6 +65,20 @@ struct EnterpriseTeamView: View {
                     .enterpriseCard()
                 }
 
+                if membership?.managed == true || account.feature("ENTERPRISE_TEAM_MANAGEMENT") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        NavigationLink {
+                            PortalScreen(title: "Field Operations", path: "/field-operations.html")
+                        } label: {
+                            Label("My assignments & field operations", systemImage: "clipboard")
+                        }
+                        .disabled(account.isOffline)
+                        Text("Online shared workspace. Server checks current membership and project permissions.")
+                            .font(.caption).foregroundStyle(WorkbenchStyle.muted)
+                    }
+                    .enterpriseCard()
+                }
+
                 if let dashboard, account.feature("ENTERPRISE_TEAM_MANAGEMENT") {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(dashboard.businessName ?? "Business Team")

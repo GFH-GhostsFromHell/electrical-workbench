@@ -32,3 +32,6 @@ Authorized asset lookup and PNG QR generation using ZXing; the payload contains 
 
 ## Assignment planning and activity
 Revision-checked due-date and priority changes require a project manager and an audit reason. The current task's review note is preserved. A bounded activity view lists the latest 100 visible task events and message types, not private message bodies or full snapshots. This is in-app activity, not push, email or background notifications. No labour shift/time estimates are inferred from due dates.
+
+## Cross-platform access and structured capture
+Android dashboard/profile and iOS Business Team navigation link to the authenticated field workspace for managed members and owners; Windows opens the same workspace using the default browser (separate sign-in may be necessary). These are shared web-workspace entry points, not native field screens. Local copied-nameplate text matching suggests a limited set of explicitly labeled values; workers individually confirm them, no image OCR, external AI calls or auto-submit. New material request, competency record and maintenance task templates share the existing supervisor review workflow. They are not purchasing authorization, official trade sign-off, or a recurring maintenance scheduler.

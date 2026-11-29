@@ -21,16 +21,19 @@ public class FieldOperationsService {
   public FieldOperationsService(JdbcTemplate db,EnterpriseAccountService enterprise,ClientAccountStore accounts,ObjectMapper json){
     this.db=db;this.enterprise=enterprise;this.accounts=accounts;this.json=json;
   }
-  public static final Map<String,List<String>> TEMPLATES=Map.of(
-    "TRANSFORMER",List.of("primaryV","secondaryV","phase","kva","impedancePercent","winding","location","upstreamTag","downstreamTag","evidence"),
-    "MOTOR",List.of("hp","voltageV","phase","flaA","serviceFactor","insulationClass","duty","startingMethod","location","upstreamTag","evidence"),
-    "FEEDER",List.of("size","material","insulation","lengthM","parallelSets","raceway","upstreamTag","downstreamTag","evidence"),
-    "PROTECTION",List.of("manufacturer","model","ratedA","voltageV","interruptingKA","settingsReference","upstreamTag","downstreamTag","evidence"),
-    "PANEL",List.of("voltageV","phase","busA","sccrKA","location","upstreamTag","evidence"),
-    "INSTALLATION",List.of("drawingRevision","completionNotes","evidence"),
-    "COMMISSIONING",List.of("procedureReference","instrumentReference","measurements","evidence"),
-    "DRAWING",List.of("drawingRevision","upstreamTag","downstreamTag","discrepancies","evidence"),
-    "GENERAL",List.of("completionNotes","evidence"));
+  public static final Map<String,List<String>> TEMPLATES=Map.ofEntries(
+    Map.entry("TRANSFORMER",List.of("primaryV","secondaryV","phase","kva","impedancePercent","winding","location","upstreamTag","downstreamTag","evidence")),
+    Map.entry("MOTOR",List.of("hp","voltageV","phase","flaA","serviceFactor","insulationClass","duty","startingMethod","location","upstreamTag","evidence")),
+    Map.entry("FEEDER",List.of("size","material","insulation","lengthM","parallelSets","raceway","upstreamTag","downstreamTag","evidence")),
+    Map.entry("PROTECTION",List.of("manufacturer","model","ratedA","voltageV","interruptingKA","settingsReference","upstreamTag","downstreamTag","evidence")),
+    Map.entry("PANEL",List.of("voltageV","phase","busA","sccrKA","location","upstreamTag","evidence")),
+    Map.entry("INSTALLATION",List.of("drawingRevision","completionNotes","evidence")),
+    Map.entry("COMMISSIONING",List.of("procedureReference","instrumentReference","measurements","evidence")),
+    Map.entry("DRAWING",List.of("drawingRevision","upstreamTag","downstreamTag","discrepancies","evidence")),
+    Map.entry("GENERAL",List.of("completionNotes","evidence")),
+    Map.entry("MATERIAL_REQUEST",List.of("itemDescription","quantity","unit","requiredBy","location","specificationReference","evidence")),
+    Map.entry("COMPETENCY_RECORD",List.of("tradeActivity","trainingReference","supervisorReference","workPerformed","limitations","evidence")),
+    Map.entry("MAINTENANCE",List.of("equipmentCondition","procedureReference","observations","followUp","evidence")));
   private static final Set<String> MANAGERS=Set.of("foreman","foreperson","engineer","electrical engineer","project manager","office worker","electrical technologist");
   @PostConstruct void init(){
     db.execute("create table if not exists ewb_field_task (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, title varchar(160) not null, equipment_tag varchar(120) not null, task_type varchar(32) not null, assigned_to varchar(255) not null, created_by varchar(255) not null, priority varchar(16) not null, due_date varchar(10) not null, instructions text not null, state varchar(24) not null, revision integer not null, submission text not null, review_note text not null, updated_at varchar(40) not null)");
@@ -126,6 +129,8 @@ public class FieldOperationsService {
     for(var it=data.fieldNames();it.hasNext();){String k=it.next();if(!keys.contains(k)||!data.get(k).isValueNode()||data.get(k).isNull()||data.get(k).asText().length()>4000)throw bad("Invalid survey field: "+k);}
     if(complete)for(String k:keys)if(!data.has(k)||data.get(k).asText().isBlank())throw bad("Required field missing: "+k);
     for(String k:List.of("primaryV","secondaryV","voltageV","kva","impedancePercent","hp","flaA","serviceFactor","lengthM","ratedA","interruptingKA","busA","sccrKA"))if(data.has(k)&&!data.get(k).asText().isBlank())positive(data,k,false);
+    if(data.has("quantity")&&!data.get("quantity").asText().isBlank())positive(data,"quantity",false);
+    if(data.has("requiredBy")&&!data.get("requiredBy").asText().isBlank())try{LocalDate.parse(data.get("requiredBy").asText());}catch(Exception e){throw bad("Invalid required-by date");}
     for(String k:List.of("phase","parallelSets"))if(data.has(k)&&!data.get(k).asText().isBlank())positive(data,k,true);
     if(data.has("phase")&&!data.get("phase").asText().isBlank()&&!Set.of("1","3").contains(data.get("phase").asText()))throw bad("Phase must be 1 or 3");
     String value=encode(data);if(value.length()>48000)throw bad("Survey too large");return value;
