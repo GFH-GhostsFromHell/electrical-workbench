@@ -20,3 +20,6 @@ This draft adds an authenticated portal workflow and an advisory radial single-l
 
 ## Next increment
 Task comments/RFIs/responses, revision-checked reassignment and cancellation, a derived equipment register that flags duplicate accepted surveys, and immutable JPEG/PNG photo evidence (five per task, 2 MB each, SHA-256 and authorization-scoped download). Evidence is stored as bounded base64 in the database for this pilot; image signature checks are not malware scanning. No inline rendering, no public URLs. Before release add server request limits, organization quotas, storage encryption/retention and malware scanning; document deletion policy. No automatic asset merge or native ETAP conversion is performed.
+
+## Controlled beta: project manager access
+Project-wide operational access now requires an explicit grant by the active Tier 4 owner and an eligible role label. Owners retain tenant-wide access; assignees retain access to their own tasks. Grant/revoke events are recorded; prior managers must be explicitly granted access to their projects. Exact case-sensitive project names are the current key, so renaming and immutable project IDs remain future migration work. Derived asset IDs are stable for the same owner/project/tag, not physical asset identity across renames or transfers. Engineering approval remains outside this permission system.

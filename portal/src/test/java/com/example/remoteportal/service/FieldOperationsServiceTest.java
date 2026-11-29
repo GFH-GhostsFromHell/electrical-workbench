@@ -50,10 +50,28 @@ class FieldOperationsServiceTest {
   assertEquals(1,assets.size());assertEquals("MULTIPLE_RECORDS_REVIEW_REQUIRED",((Map<?,?>)assets.getFirst()).get("status"));
   assertThrows(ResponseStatusException.class,()->s.assets(worker,"P3"));assertTrue(((List<?>)s.assets(s.actor("owner2"),"P3").get("assets")).isEmpty());
  }
+ @Test void projectManagerGrantAndRevocation() throws Exception {
+  var owner=s.actor("owner");var manager=s.actor("foreman");var worker=s.actor("worker");
+  var one=s.create(owner,new FieldOperationsService.Create("A","Survey","M1","GENERAL","worker","NORMAL","","Collect"));
+  var two=s.create(owner,new FieldOperationsService.Create("B","Survey","M2","GENERAL","worker","NORMAL","","Collect"));
+  assertTrue(s.list(manager).isEmpty());
+  assertThrows(ResponseStatusException.class,()->s.projectAccess(manager,new FieldOperationsService.ProjectAccess("A","foreman",true)));
+  assertThrows(ResponseStatusException.class,()->s.projectAccess(owner,new FieldOperationsService.ProjectAccess("A","other",true)));
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("A","foreman",true));
+  assertEquals(1,s.list(manager).size());
+  assertThrows(ResponseStatusException.class,()->s.history(manager,(String)two.get("id")));
+  assertThrows(ResponseStatusException.class,()->s.exchange(manager,"B"));
+  assertThrows(ResponseStatusException.class,()->s.assets(manager,"B"));
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("A","foreman",false));
+  assertTrue(s.list(manager).isEmpty());assertThrows(ResponseStatusException.class,()->s.history(manager,(String)one.get("id")));
+  assertEquals(2,s.list(worker).size());
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");
   assertThrows(ResponseStatusException.class,()->s.create(worker,create));
+  assertThrows(ResponseStatusException.class,()->s.create(foreman,create));
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("P1","foreman",true));
   var t=s.create(foreman,create);String id=(String)t.get("id");
   assertEquals(1,s.list(worker).size());assertTrue(s.list(foreign).isEmpty());
   var data=new ObjectMapper().readTree("{\"completionNotes\":\"recorded\",\"evidence\":\"photo reference\"}");

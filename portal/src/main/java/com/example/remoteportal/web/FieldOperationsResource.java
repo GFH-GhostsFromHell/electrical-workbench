@@ -15,6 +15,9 @@ public class FieldOperationsResource {
   public FieldOperationsResource(FieldOperationsService service){this.service=service;}
   private FieldOperationsService.Actor actor(Principal p){return service.actor(p==null?null:p.getName());}
   @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){return service.context(actor(p));}
+  @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
+  @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}
+  @GetMapping(value="/enterprise-field-demo.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> demo(Principal p){actor(p);return page("enterprise-field-demo.html");}
   @GetMapping("/api/enterprise/field/tasks") public List<Map<String,Object>> tasks(Principal p){return service.list(actor(p));}
   @PostMapping("/api/enterprise/field/tasks") public Map<String,Object> create(Principal p,@RequestBody FieldOperationsService.Create c){return service.create(actor(p),c);}
   @PostMapping("/api/enterprise/field/tasks/{id}/transition") public Map<String,Object> transition(Principal p,@PathVariable String id,@RequestBody FieldOperationsService.Change c){return service.change(actor(p),id,c);}

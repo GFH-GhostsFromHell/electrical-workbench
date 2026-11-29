@@ -35,6 +35,8 @@ public class FieldOperationsService {
   @PostConstruct void init(){
     db.execute("create table if not exists ewb_field_task (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, title varchar(160) not null, equipment_tag varchar(120) not null, task_type varchar(32) not null, assigned_to varchar(255) not null, created_by varchar(255) not null, priority varchar(16) not null, due_date varchar(10) not null, instructions text not null, state varchar(24) not null, revision integer not null, submission text not null, review_note text not null, updated_at varchar(40) not null)");
     db.execute("create index if not exists ewb_field_task_owner on ewb_field_task(owner_name,assigned_to)");
+    db.execute("create table if not exists ewb_project_manager (owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, granted_by varchar(255) not null, granted_at varchar(40) not null, primary key(owner_name,project_name,member_name))");
+    db.execute("create table if not exists ewb_project_access_event (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, actor varchar(255) not null, action_name varchar(12) not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_message (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, kind varchar(16) not null, body text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_evidence (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, filename varchar(160) not null, media_type varchar(32) not null, size_bytes integer not null, sha256 varchar(64) not null, payload text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_event (id varchar(36) primary key, task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, action_name varchar(24) not null, snapshot text not null, occurred_at varchar(40) not null, unique(task_id,revision))");
@@ -60,26 +62,50 @@ public class FieldOperationsService {
   private static ResponseStatusException conflict(){return new ResponseStatusException(HttpStatus.CONFLICT,"Task changed or transition no longer permitted; refresh");}
   private static String clean(String s,int max,boolean required){s=Objects.toString(s,"").trim();if(s.length()>max||(required&&s.isEmpty()))throw bad("Missing or oversized field");return s;}
   private static void manager(Actor a){if(!a.manager())throw denied();}
+  private boolean manages(Actor a,String project){
+    if(a.ownerAccount())return true;
+    if(!a.manager())return false;
+    Integer n=db.queryForObject("select count(*) from ewb_project_manager where owner_name=? and project_name=? and member_name=?",Integer.class,a.owner(),project,a.username().toLowerCase(Locale.ROOT));
+    return n!=null&&n>0;
+  }
+  private void requireProject(Actor a,String project){if(!manages(a,project))throw denied();}
+  public record ProjectAccess(String project,String username,boolean grant){}
+  public List<Map<String,Object>> projectAccess(Actor a){
+    if(!a.ownerAccount())throw denied();
+    return lowerKeys(db.queryForList("select project_name,member_name,granted_by,granted_at from ewb_project_manager where owner_name=? order by project_name,member_name",a.owner()));
+  }
+  @Transactional public List<Map<String,Object>> projectAccess(Actor a,ProjectAccess request){
+    if(!a.ownerAccount())throw denied();if(request==null)throw bad("Access request required");
+    String project=clean(request.project(),160,true),member=clean(request.username(),255,true).toLowerCase(Locale.ROOT);
+    if(request.grant()){
+      Actor target=actor(member);if(!target.owner().equals(a.owner())||!target.manager()||target.ownerAccount())throw denied();
+      if(!manages(target,project))db.update("insert into ewb_project_manager(owner_name,project_name,member_name,granted_by,granted_at) values(?,?,?,?,?)",a.owner(),project,member,a.username(),Instant.now().toString());
+    }else db.update("delete from ewb_project_manager where owner_name=? and project_name=? and member_name=?",a.owner(),project,member);
+    db.update("insert into ewb_project_access_event(id,owner_name,project_name,member_name,actor,action_name,occurred_at) values(?,?,?,?,?,?,?)",UUID.randomUUID().toString(),a.owner(),project,member,a.username(),request.grant()?"GRANT":"REVOKE",Instant.now().toString());
+    return projectAccess(a);
+  }
   public Map<String,Object> context(Actor a){
     var workers=new ArrayList<Map<String,Object>>();
     if(a.manager()){
       workers.addAll(db.query("select ca.username,ca.display_name from enterprise_member em join client_account ca on lower(ca.username)=lower(em.member_username) where lower(em.owner_username)=? and ca.enabled=true order by ca.username",(rs,i)->Map.of("username",rs.getString(1),"displayName",Objects.toString(rs.getString(2),rs.getString(1))),a.owner()));
       workers.add(Map.of("username",a.owner(),"displayName","Enterprise owner"));
     }
-    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"templates",TEMPLATES,"workers",workers);
+    var projects=a.ownerAccount()?List.<String>of():db.query("select project_name from ewb_project_manager where owner_name=? and member_name=? order by project_name",(rs,i)->rs.getString(1),a.owner(),a.username().toLowerCase(Locale.ROOT));
+    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"templates",TEMPLATES,"workers",workers,"managedProjects",a.manager()?projects:List.of());
   }
-  public List<Map<String,Object>> list(Actor a){return lowerKeys(a.manager()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username()));}
+  public List<Map<String,Object>> list(Actor a){return lowerKeys(a.ownerAccount()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):a.manager()?db.queryForList("select * from ewb_field_task t where t.owner_name=? and (lower(t.assigned_to)=lower(?) or exists(select 1 from ewb_project_manager p where p.owner_name=t.owner_name and p.project_name=t.project_name and p.member_name=?)) order by t.updated_at desc",a.owner(),a.username(),a.username().toLowerCase(Locale.ROOT)):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username()));}
   private static List<Map<String,Object>> lowerKeys(List<Map<String,Object>> rows){return rows.stream().map(r->{Map<String,Object> m=new LinkedHashMap<>();r.forEach((k,v)->m.put(k.toLowerCase(Locale.ROOT),v));return m;}).toList();}
   private Map<String,Object> task(Actor a,String id){
     var rows=db.queryForList("select * from ewb_field_task where owner_name=? and id=?",a.owner(),id);
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");
-    var r=lowerKeys(rows).getFirst();if(!a.manager()&&!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to"))))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");return r;
+    var r=lowerKeys(rows).getFirst();if(!manages(a,String.valueOf(r.get("project_name")))&&!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to"))))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");return r;
   }
   public record Create(String project,String title,String equipmentTag,String type,String assignee,String priority,String dueDate,String instructions){}
   public record Change(int revision,String action,JsonNode data,String note){}
   @Transactional public Map<String,Object> create(Actor a,Create c){
     manager(a);if(c==null)throw bad("Task required");
     String project=clean(c.project(),160,true),title=clean(c.title(),160,true),tag=clean(c.equipmentTag(),120,true),type=clean(c.type(),32,true),assignee=clean(c.assignee(),255,true),priority=clean(c.priority(),16,true),due=clean(c.dueDate(),10,false),instructions=clean(c.instructions(),12000,true);
+    requireProject(a,project);
     if(!TEMPLATES.containsKey(type)||!Set.of("NORMAL","HIGH","URGENT").contains(priority))throw bad("Unsupported template or priority");
     if(!due.isEmpty())try{LocalDate.parse(due);}catch(Exception e){throw bad("Invalid due date");}
     Actor assigned=actor(assignee);if(!assigned.owner().equals(a.owner()))throw denied();
@@ -112,9 +138,9 @@ public class FieldOperationsService {
     switch(action){
       case "START" -> {if(!assignee||!Set.of("ASSIGNED","RETURNED").contains(state))throw denied();next="IN_PROGRESS";}
       case "SAVE","SUBMIT" -> {if(!assignee||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw denied();submission=validate(String.valueOf(r.get("task_type")),c.data(),"SUBMIT".equals(action));next="SUBMIT".equals(action)?"SUBMITTED":"IN_PROGRESS";}
-      case "RETURN","ACCEPT" -> {manager(a);if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
-      case "CANCEL" -> {manager(a);if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
-      case "REASSIGN" -> {manager(a);if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
+      case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
+      case "CANCEL" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
+      case "REASSIGN" -> {requireProject(a,String.valueOf(r.get("project_name")));if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
       default -> throw bad("Unsupported transition");
     }
     int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,assigned_to=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,assignedTo,Instant.now().toString(),id,a.owner(),rev);
@@ -163,21 +189,24 @@ public class FieldOperationsService {
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Attachment not found");return rows.getFirst();
   }
   public Map<String,Object> assets(Actor a,String project){
-    manager(a);project=clean(project,160,true);
+    project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
     Map<String,List<Map<String,Object>>> groups=new LinkedHashMap<>();
     for(var r:rows){String tag=String.valueOf(r.get("equipment_tag"));String type=String.valueOf(r.get("task_type"));if(!Set.of("TRANSFORMER","MOTOR","FEEDER","PROTECTION","PANEL").contains(type))continue;
       groups.computeIfAbsent(tag.toUpperCase(Locale.ROOT),k->new ArrayList<>()).add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",tag,"type",type,"survey",decode(String.valueOf(r.get("submission"))),"evidence",evidence(a,String.valueOf(r.get("id")))));
     }
     var assets=new ArrayList<Map<String,Object>>();
-    for(var entry:groups.entrySet()){var records=entry.getValue();boolean conflict=records.size()>1;assets.add(Map.of("equipmentTag",entry.getKey(),"records",records,"status",conflict?"MULTIPLE_RECORDS_REVIEW_REQUIRED":"FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));}
+    for(var entry:groups.entrySet()){var records=entry.getValue();boolean conflict=records.size()>1;assets.add(Map.of("assetId",assetId(a.owner(),project,entry.getKey()),"equipmentTag",entry.getKey(),"records",records,"status",conflict?"MULTIPLE_RECORDS_REVIEW_REQUIRED":"FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));}
     return Map.of("project",project,"assets",assets,"warning","Derived asset register; duplicate equipment records are never automatically merged.");
   }
+  private static String assetId(String owner,String project,String tag){
+    return UUID.nameUUIDFromBytes(("ewb-asset-v1:"+owner.length()+":"+owner+":"+project.length()+":"+project+":"+tag).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+  }
   public Map<String,Object> exchange(Actor a,String project){
-    manager(a);project=clean(project,160,true);
+    project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
     var records=new ArrayList<Map<String,Object>>();
-    for(var r:rows)records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"evidence",evidence(a,String.valueOf(r.get("id"))),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));
+    for(var r:rows)records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"assetId",assetId(a.owner(),project,String.valueOf(r.get("equipment_tag")).toUpperCase(Locale.ROOT)),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"evidence",evidence(a,String.valueOf(r.get("id"))),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));
     return Map.of("schema","ewb.field-exchange.v1","project",project,"exportedAt",Instant.now().toString(),"records",records,"warning","Neutral field survey exchange; not an ETAP DataX format or engineering-approved model.");
   }
 }
