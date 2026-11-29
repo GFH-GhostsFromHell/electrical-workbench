@@ -35,6 +35,8 @@ public class FieldOperationsService {
   @PostConstruct void init(){
     db.execute("create table if not exists ewb_field_task (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, title varchar(160) not null, equipment_tag varchar(120) not null, task_type varchar(32) not null, assigned_to varchar(255) not null, created_by varchar(255) not null, priority varchar(16) not null, due_date varchar(10) not null, instructions text not null, state varchar(24) not null, revision integer not null, submission text not null, review_note text not null, updated_at varchar(40) not null)");
     db.execute("create index if not exists ewb_field_task_owner on ewb_field_task(owner_name,assigned_to)");
+    db.execute("create table if not exists ewb_field_message (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, kind varchar(16) not null, body text not null, occurred_at varchar(40) not null)");
+    db.execute("create table if not exists ewb_field_evidence (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, filename varchar(160) not null, media_type varchar(32) not null, size_bytes integer not null, sha256 varchar(64) not null, payload text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_event (id varchar(36) primary key, task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, action_name varchar(24) not null, snapshot text not null, occurred_at varchar(40) not null, unique(task_id,revision))");
   }
   public record Actor(String username,String owner,boolean manager,boolean ownerAccount){}
@@ -105,24 +107,77 @@ public class FieldOperationsService {
   @Transactional public Map<String,Object> change(Actor a,String id,Change c){
     if(c==null)throw bad("Change required");
     var r=task(a,id);int rev=((Number)r.get("revision")).intValue();if(c.revision()!=rev)throw conflict();
-    String state=String.valueOf(r.get("state")),action=clean(c.action(),24,true),next,submission=String.valueOf(r.get("submission")),note=String.valueOf(r.get("review_note"));
+    String state=String.valueOf(r.get("state")),action=clean(c.action(),24,true),next,submission=String.valueOf(r.get("submission")),note=String.valueOf(r.get("review_note")),assignedTo=String.valueOf(r.get("assigned_to"));
     boolean assignee=a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to")));
     switch(action){
       case "START" -> {if(!assignee||!Set.of("ASSIGNED","RETURNED").contains(state))throw denied();next="IN_PROGRESS";}
       case "SAVE","SUBMIT" -> {if(!assignee||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw denied();submission=validate(String.valueOf(r.get("task_type")),c.data(),"SUBMIT".equals(action));next="SUBMIT".equals(action)?"SUBMITTED":"IN_PROGRESS";}
       case "RETURN","ACCEPT" -> {manager(a);if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
+      case "CANCEL" -> {manager(a);if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
+      case "REASSIGN" -> {manager(a);if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
       default -> throw bad("Unsupported transition");
     }
-    int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,Instant.now().toString(),id,a.owner(),rev);
+    int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,assigned_to=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,assignedTo,Instant.now().toString(),id,a.owner(),rev);
     if(changed!=1)throw conflict();
     var result=task(a,id);event(a,id,rev+1,action,result);return result;
   }
   public List<Map<String,Object>> history(Actor a,String id){task(a,id);return lowerKeys(db.queryForList("select revision,actor,action_name,snapshot,occurred_at from ewb_field_event where task_id=? order by revision",id));}
+
+  public record Message(String kind,String body){}
+  public record Upload(int revision,String filename,String mediaType,String base64){}
+  public record Evidence(String filename,String mediaType,byte[] bytes){}
+  public List<Map<String,Object>> messages(Actor a,String id){
+    task(a,id);return lowerKeys(db.queryForList("select id,actor,kind,body,occurred_at from ewb_field_message where task_id=? order by occurred_at,id",id));
+  }
+  @Transactional public Map<String,Object> message(Actor a,String id,Message m){
+    var r=task(a,id);if(m==null)throw bad("Message required");if(Set.of("ACCEPTED","CANCELLED").contains(r.get("state")))throw conflict();
+    String kind=clean(m.kind(),16,true),body=clean(m.body(),4000,true);if(!Set.of("COMMENT","RFI","RESPONSE").contains(kind))throw bad("Invalid message type");
+    String mid=UUID.randomUUID().toString(),now=Instant.now().toString();
+    db.update("insert into ewb_field_message(id,task_id,actor,kind,body,occurred_at) values(?,?,?,?,?,?)",mid,id,a.username(),kind,body,now);
+    return Map.of("id",mid,"actor",a.username(),"kind",kind,"body",body,"occurred_at",now);
+  }
+  public List<Map<String,Object>> evidence(Actor a,String id){
+    task(a,id);return lowerKeys(db.queryForList("select id,actor,filename,media_type,size_bytes,sha256,occurred_at from ewb_field_evidence where task_id=? order by occurred_at,id",id));
+  }
+  @Transactional public Map<String,Object> upload(Actor a,String id,Upload u){
+    var r=task(a,id);if(u==null)throw bad("Attachment required");
+    if(!a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to")))||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(r.get("state")))throw denied();
+    int rev=((Number)r.get("revision")).intValue();if(u.revision()!=rev)throw conflict();
+    String filename=clean(u.filename(),160,true),media=clean(u.mediaType(),32,true),encoded=clean(u.base64(),2800000,true);
+    if(filename.chars().anyMatch(ch->Character.isISOControl(ch)||ch=='/'||ch==92))throw bad("Invalid filename");
+    byte[] bytes;try{bytes=Base64.getDecoder().decode(encoded);}catch(Exception e){throw bad("Invalid attachment encoding");}
+    if(bytes.length<8||bytes.length>2000000)throw bad("Attachment must be 8 bytes–2 MB");
+    boolean jpeg=(bytes[0]&255)==255&&(bytes[1]&255)==216&&(bytes[2]&255)==255;
+    boolean png=Arrays.equals(Arrays.copyOf(bytes,8),new byte[]{(byte)137,80,78,71,13,10,26,10});
+    if(!("image/jpeg".equals(media)&&jpeg||"image/png".equals(media)&&png))throw bad("Only JPEG or PNG evidence is accepted");
+    // Serialize evidence changes with survey transitions. The immutable original is always downloaded, never rendered by this application.
+    int changed=db.update("update ewb_field_task set revision=?,updated_at=? where id=? and owner_name=? and revision=?",rev+1,Instant.now().toString(),id,a.owner(),rev);if(changed!=1)throw conflict();
+    Integer count=db.queryForObject("select count(*) from ewb_field_evidence where task_id=?",Integer.class,id);if(count!=null&&count>=5)throw bad("Five attachments per task maximum");
+    String digest;try{digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));}catch(Exception e){throw new IllegalStateException(e);}
+    String eid=UUID.randomUUID().toString(),now=Instant.now().toString();
+    db.update("insert into ewb_field_evidence(id,task_id,actor,filename,media_type,size_bytes,sha256,payload,occurred_at) values(?,?,?,?,?,?,?,?,?)",eid,id,a.username(),filename,media,bytes.length,digest,encoded,now);
+    var result=task(a,id);var snapshot=new LinkedHashMap<>(result);snapshot.put("attachmentId",eid);snapshot.put("attachmentSha256",digest);event(a,id,rev+1,"ATTACH",snapshot);return result;
+  }
+  public Evidence download(Actor a,String id,String eid){
+    task(a,id);var rows=db.query("select filename,media_type,payload from ewb_field_evidence where task_id=? and id=?",(rs,i)->new Evidence(rs.getString(1),rs.getString(2),Base64.getDecoder().decode(rs.getString(3))),id,eid);
+    if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Attachment not found");return rows.getFirst();
+  }
+  public Map<String,Object> assets(Actor a,String project){
+    manager(a);project=clean(project,160,true);
+    var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
+    Map<String,List<Map<String,Object>>> groups=new LinkedHashMap<>();
+    for(var r:rows){String tag=String.valueOf(r.get("equipment_tag"));String type=String.valueOf(r.get("task_type"));if(!Set.of("TRANSFORMER","MOTOR","FEEDER","PROTECTION","PANEL").contains(type))continue;
+      groups.computeIfAbsent(tag.toUpperCase(Locale.ROOT),k->new ArrayList<>()).add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",tag,"type",type,"survey",decode(String.valueOf(r.get("submission"))),"evidence",evidence(a,String.valueOf(r.get("id")))));
+    }
+    var assets=new ArrayList<Map<String,Object>>();
+    for(var entry:groups.entrySet()){var records=entry.getValue();boolean conflict=records.size()>1;assets.add(Map.of("equipmentTag",entry.getKey(),"records",records,"status",conflict?"MULTIPLE_RECORDS_REVIEW_REQUIRED":"FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));}
+    return Map.of("project",project,"assets",assets,"warning","Derived asset register; duplicate equipment records are never automatically merged.");
+  }
   public Map<String,Object> exchange(Actor a,String project){
     manager(a);project=clean(project,160,true);
-    var rows=db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project);
+    var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
     var records=new ArrayList<Map<String,Object>>();
-    for(var r:rows)records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));
+    for(var r:rows)records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"evidence",evidence(a,String.valueOf(r.get("id"))),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));
     return Map.of("schema","ewb.field-exchange.v1","project",project,"exportedAt",Instant.now().toString(),"records",records,"warning","Neutral field survey exchange; not an ETAP DataX format or engineering-approved model.");
   }
 }

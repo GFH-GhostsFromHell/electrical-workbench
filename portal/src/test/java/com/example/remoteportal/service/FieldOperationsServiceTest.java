@@ -21,6 +21,23 @@ class FieldOperationsServiceTest {
   when(enterprise.membership("other")).thenReturn(Map.of("managed",true,"ownerUsername","owner2","roleLabel","Electrician"));
   s=new FieldOperationsService(db,enterprise,accounts,new ObjectMapper());s.init();
  }
+ @Test void evidenceMessagesAndReassignment() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
+  var task=s.create(owner,new FieldOperationsService.Create("P2","Survey","M2","GENERAL","worker","NORMAL","","Collect"));String id=(String)task.get("id");
+  s.message(worker,id,new FieldOperationsService.Message("RFI","Need drawing revision"));
+  assertEquals(1,s.messages(owner,id).size());assertThrows(ResponseStatusException.class,()->s.messages(foreign,id));
+  var payload=Base64.getEncoder().encodeToString(new byte[]{(byte)137,80,78,71,13,10,26,10});
+  assertThrows(ResponseStatusException.class,()->s.upload(foreign,id,new FieldOperationsService.Upload(1,"plate.png","image/png",payload)));
+  s.upload(worker,id,new FieldOperationsService.Upload(1,"plate.png","image/png",payload));
+  String eid=(String)s.evidence(owner,id).getFirst().get("id");assertEquals(8,s.download(owner,id,eid).bytes().length);
+  assertThrows(ResponseStatusException.class,()->s.download(foreign,id,eid));
+  assertThrows(ResponseStatusException.class,()->s.upload(worker,id,new FieldOperationsService.Upload(1,"plate.png","image/png",payload)));
+  s.change(owner,id,new FieldOperationsService.Change(2,"REASSIGN",new ObjectMapper().readTree("{\"assignee\":\"foreman\"}"),"Crew change"));
+  assertTrue(s.list(worker).isEmpty());assertThrows(ResponseStatusException.class,()->s.evidence(worker,id));
+  s.change(owner,id,new FieldOperationsService.Change(3,"CANCEL",null,"No longer required"));
+  assertThrows(ResponseStatusException.class,()->s.message(foreman,id,new FieldOperationsService.Message("COMMENT","late")));
+  assertEquals(4,s.history(owner,id).size());
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");
