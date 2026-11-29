@@ -557,7 +557,9 @@ const server = http.createServer((req, res) => {
     await visible('#power-index');
     assert.equal(await page.locator('#power-workspace > section:visible').count(),0);
     await page.locator('#power-index a[href="#bar"]').click();
-    await visible('#bar');
+    await page.waitForURL('**/power-design.html#bar');
+    await page.locator('#bar').waitFor({state:'visible'});
+    assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Index navigation opens only the chosen worksheet');
     console.log('Power worksheet isolation and busbar 2D/3D interactive model passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
