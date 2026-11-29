@@ -42,3 +42,46 @@ New advanced capabilities require active TIER_4 at UI and server operation bound
 - Open exported DXF in CAD software and validate units, orientation, layers, geometry and lengths.
 - Confirm current mobile/desktop web-link navigation and add stable task ID to existing native catalog only after parity review. Do not create alternate route tools.
 - Do not merge or deploy before tests and review; existing calculators remain unchanged.
+
+## Increment 2 — workflow and contract testing
+
+The first integrated Enterprise workflow remains on the existing routing page:
+measured room → confirmed route → explicit concept review → server-recalculated
+segment schedule and verification checklist → versioned JSON work package.
+The package endpoint /api/installation-route/package rechecks the active Tier 4
+account on every request. User-supplied length/results are not trusted. Geometry
+and route changes clear the previous package. The package is marked
+CONCEPT_NOT_APPROVED and does not supply fabricated cut lengths or code approval.
+Standalone tools keep their existing access.
+
+HTTP MockMvc tests cover request/response shape, status codes, no-store headers,
+invalid review/route, forged identity and tier downgrade. These use a mocked
+account store; deployed identity, billing, authentication filter chain and
+database behavior still require integration testing. Browser fixtures check the
+review gate, rejected package, export and invalidation without claiming the
+mock service tests real routing. Theme audit includes the protected page using
+a test-only fixture. Run the full browser suite and physical-device tests before release.
+
+## Small-to-large workflow sequence
+
+Every **new end-to-end workflow** must be protected by active Enterprise access
+on both UI and server operations. Individual existing tools keep their current
+access. Reuse task IDs, measurement inputs, verified engines and saved-work
+navigation; do not add a second home screen.
+
+1. Complete the measured conduit/tray concept package and validate all contracts.
+2. Connect circuit sizing → raceway routing → pull-box/bender/strut review;
+   pass typed units, verified values and provenance; invalidate downstream
+   results on upstream change. No automatic fabrication until bend/fitting
+   constraints are modelled and tested.
+3. Motor installation: nameplate → starter/VFD → circuit → route → commissioning.
+4. Tray/duct-bank installation: cable schedule → tray or trench geometry →
+   loading/clearances → supports → verified takeoff.
+5. Panel/distribution layout: equipment ratings → single-line → component
+   geometry → reviewed installation/commissioning package.
+6. Add photo-assisted 3D geometry and optional Autodesk adapters only after
+   independent validation, security review, consent and spend controls.
+
+Each workflow needs a versioned contract, fail-closed subscription checks,
+upstream invalidation, unit/geometry boundary tests, account isolation,
+mobile/desktop responsive testing and clear preliminary/verified state.
