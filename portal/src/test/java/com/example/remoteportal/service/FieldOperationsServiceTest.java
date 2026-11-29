@@ -10,7 +10,13 @@ import static org.mockito.Mockito.*;
 class FieldOperationsServiceTest {
  FieldOperationsService s; ClientAccountStore accounts; EnterpriseAccountService enterprise;
  @BeforeEach void setup(){
-  var db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","sa",""));
+  String pg=System.getenv("EWB_FIELD_TEST_POSTGRES_URL"); 
+  var ds=pg==null?new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","sa",""):new DriverManagerDataSource(pg,System.getenv("EWB_FIELD_TEST_POSTGRES_USER"),System.getenv("EWB_FIELD_TEST_POSTGRES_PASSWORD"));
+  var db=new JdbcTemplate(ds);
+  if(pg!=null){ // isolated CI service only; refuse to operate on a non-test database
+    if(!pg.endsWith("/ewb_field_ci"))throw new IllegalStateException("Expected dedicated ewb_field_ci test database");
+    for(String table:List.of("ewb_field_event","ewb_field_evidence","ewb_field_message","ewb_field_task","ewb_project_access_event","ewb_project_manager"))db.execute("drop table if exists "+table);
+  }
   accounts=mock(ClientAccountStore.class);enterprise=mock(EnterpriseAccountService.class);
   for(String user:List.of("owner","worker","other","owner2","foreman")){
     when(accounts.get(user)).thenReturn(Map.of("username",user,"enabled",true));
