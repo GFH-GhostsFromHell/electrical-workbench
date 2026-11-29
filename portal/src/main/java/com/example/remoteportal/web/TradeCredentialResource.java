@@ -1,6 +1,8 @@
 package com.example.remoteportal.web;
 
 import jakarta.annotation.PostConstruct;
+import com.example.remoteportal.service.CredentialVault;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,18 +38,45 @@ public class TradeCredentialResource {
       and employer.subscription_tier='TIER_4')
     """;
   private final JdbcTemplate db;
-  public TradeCredentialResource(JdbcTemplate db) {this.db=db;}
+  private final CredentialVault vault;
+  public TradeCredentialResource(JdbcTemplate db,CredentialVault vault) {this.db=db;this.vault=vault;}
   @PostConstruct void init(){
     db.execute("""
       create table if not exists trade_credential (
         id varchar(36) primary key, username varchar(255) not null references client_account(username) on delete cascade,
         category varchar(40) not null, title varchar(150) not null, issuer varchar(150) not null,
         issued_on date, expires_on date, media_type varchar(40) not null, size_bytes integer not null,
-        content_base64 text not null, created_at timestamp not null,
+        key_id varchar(32) not null, ciphertext text not null, created_at timestamp not null,
         shared_owner varchar(255), shared_membership_at timestamp
       )
       """);
     db.execute("create index if not exists trade_credential_owner_idx on trade_credential(username)");
+    db.execute("""
+      create table if not exists trade_credential_audit (
+        event_id varchar(36) primary key, subject_username varchar(255) not null references client_account(username) on delete cascade,
+        actor_username varchar(255) not null, credential_id varchar(36), action varchar(40) not null, occurred_at timestamp not null
+      )
+      """);
+    db.execute("create index if not exists trade_credential_audit_subject_idx on trade_credential_audit(subject_username,occurred_at)");
+    db.execute("create table if not exists trade_credential_quota (id integer primary key)");
+    // Portable singleton initialization; tolerate another process winning initialization.
+    try{db.update("insert into trade_credential_quota(id) values(1)");}
+    catch(org.springframework.dao.DuplicateKeyException ignored){}
+  }
+  private void audit(String subject,String actor,String id,String action){
+    db.update("insert into trade_credential_audit(event_id,subject_username,actor_username,credential_id,action,occurred_at) values(?,?,?,?,?,?)",
+        UUID.randomUUID().toString(),subject,actor,id,action,Timestamp.from(Instant.now()));
+  }
+  @Scheduled(cron="0 15 3 * * *",zone="UTC")
+  public void purgeAudit(){
+    db.update("delete from trade_credential_audit where occurred_at<?",Timestamp.from(Instant.now().minusSeconds(180L*86400)));
+  }
+  @GetMapping("/profile/credentials/audit")
+  public ResponseEntity<?> auditHistory(Principal principal){
+    String user=activeAccount(principal);
+    return privateResponse(db.query("select actor_username,credential_id,action,occurred_at from trade_credential_audit where subject_username=? order by occurred_at desc limit 100",(rs,i)->{
+      Map<String,Object> m=new LinkedHashMap<>();m.put("actor",rs.getString(1));m.put("credentialId",rs.getString(2));m.put("action",rs.getString(3));m.put("occurredAt",rs.getTimestamp(4).toInstant().toString());return m;
+    },user));
   }
   private static ResponseStatusException error(HttpStatus s,String message){return new ResponseStatusException(s,message);}
   private String activeAccount(Principal p){
@@ -93,7 +122,7 @@ public class TradeCredentialResource {
     String user=activeAccount(principal);
     var items=db.query("select "+META+", ("+LIVE_SHARE+") as is_shared from trade_credential c where c.username=? order by c.created_at desc",(rs,i)->metadata(rs,rs.getBoolean("is_shared")),user);
     Membership member=currentMembership(user);
-    Map<String,Object> result=new LinkedHashMap<>();result.put("items",items);result.put("organization",member==null?null:member.business());result.put("organizationId",member==null?null:member.owner());result.put("membershipAddedAt",member==null?null:member.addedAt().toInstant().toString());result.put("maxFiles",MAX_FILES);result.put("maxBytes",MAX_BYTES);
+    Map<String,Object> result=new LinkedHashMap<>();result.put("items",items);result.put("organization",member==null?null:member.business());result.put("organizationId",member==null?null:member.owner());result.put("membershipAddedAt",member==null?null:member.addedAt().toInstant().toString());result.put("enabled",vault.available());result.put("enterpriseEnabled",vault.enterpriseAvailable());result.put("maxFiles",MAX_FILES);result.put("maxBytes",MAX_BYTES);
     return privateResponse(result);
   }
   // A non-simple same-origin header is required on all state changes. Existing API CSRF policy
@@ -103,44 +132,58 @@ public class TradeCredentialResource {
   public ResponseEntity<?> upload(Principal principal,@RequestParam String category,@RequestParam String title,@RequestParam String issuer,
       @RequestParam(required=false) String issuedOn,@RequestParam(required=false) String expiresOn,@RequestParam("file") MultipartFile file)throws IOException{
     String user=activeAccount(principal);
+    vault.requireAvailable();
     if(!CATEGORIES.contains(category))throw error(HttpStatus.BAD_REQUEST,"Select a credential category.");
     String cleanTitle=required(title,"Title"),cleanIssuer=required(issuer,"Issuer");
     LocalDate issued=date(issuedOn),expires=date(expiresOn);
     if(issued!=null&&expires!=null&&expires.isBefore(issued))throw error(HttpStatus.BAD_REQUEST,"Expiry cannot precede the issue date.");
     if(file.isEmpty()||file.getSize()>MAX_BYTES)throw error(HttpStatus.BAD_REQUEST,"Maximum file size is 2 MB.");
     byte[] bytes=file.getBytes();String type=fileType(bytes);
+    vault.scan(bytes);
+    // Hold the shared quota lock through the insert to cap the total database document footprint.
+    db.queryForObject("select id from trade_credential_quota where id=1 for update",Integer.class);
+    Long used=db.queryForObject("select coalesce(sum(size_bytes),0) from trade_credential",Long.class);
+    if(used==null||used+bytes.length>64L*1024*1024)throw error(HttpStatus.CONFLICT,"Credential vault capacity reached.");
     // Serialize uploads for the same account to enforce the quota.
     db.queryForObject("select username from client_account where username=? for update",String.class,user);
     Integer count=db.queryForObject("select count(*) from trade_credential where username=?",Integer.class,user);
     if(count==null||count>=MAX_FILES)throw error(HttpStatus.CONFLICT,"Credential storage limit reached (10 files).");
     String id=UUID.randomUUID().toString();
-    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,content_base64,created_at) values(?,?,?,?,?,?,?,?,?,?,?)",
-      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,Base64.getEncoder().encodeToString(bytes),Timestamp.from(Instant.now()));
+    var encrypted=vault.encrypt(id,user,type,bytes);
+    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,key_id,ciphertext,created_at) values(?,?,?,?,?,?,?,?,?,?,?,?)",
+      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,encrypted.keyId(),encrypted.ciphertext(),Timestamp.from(Instant.now()));
+    audit(user,user,id,"UPLOAD");
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(Map.of("id",id));
   }
   public record Share(boolean shared,String organizationId,String membershipAddedAt){}
   @PutMapping(value="/profile/credentials/{id}/sharing",headers="X-EWB-Credential-Action=1")
+  @Transactional
   public ResponseEntity<?> sharing(Principal principal,@PathVariable String id,@RequestBody Share request){
     String user=activeAccount(principal);
+    if(request.shared())vault.requireEnterprise();
     Membership member=request.shared()?currentMembership(user):null;
     if(request.shared()&&(member==null||!member.owner().equals(request.organizationId())||!member.addedAt().toInstant().toString().equals(request.membershipAddedAt())))throw error(HttpStatus.CONFLICT,"Enterprise membership changed. Reload and confirm the intended organization.");
     int n=db.update("update trade_credential set shared_owner=?,shared_membership_at=? where username=? and id=?",
       member==null?null:member.owner(),member==null?null:member.addedAt(),user,id);
     if(n!=1)throw error(HttpStatus.NOT_FOUND,"Credential not found.");
+    audit(user,user,id,request.shared()?"SHARE":"REVOKE");
     return privateResponse(Map.of("shared",request.shared()));
   }
   @DeleteMapping(value="/profile/credentials/{id}",headers="X-EWB-Credential-Action=1")
+  @Transactional
   public ResponseEntity<Void> delete(Principal principal,@PathVariable String id){
     String user=activeAccount(principal);
     if(db.update("delete from trade_credential where username=? and id=?",user,id)!=1)throw error(HttpStatus.NOT_FOUND,"Credential not found.");
+    audit(user,user,id,"DELETE");
     return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
   }
   @GetMapping("/profile/credentials/{id}/download")
   public ResponseEntity<byte[]> download(Principal principal,@PathVariable String id){
-    return downloadWhere("c.username=? and c.id=?",activeAccount(principal),id);
+    String user=activeAccount(principal);vault.requireAvailable();
+    return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=?",user,id);
   }
   private String enterpriseOwner(Principal p){
-    String owner=activeAccount(p);
+    String owner=activeAccount(p);vault.requireEnterprise();
     Integer count=db.queryForObject("select count(*) from client_account where username=? and subscription_tier='TIER_4' and enabled=true",Integer.class,owner);
     if(count==null||count!=1)throw error(HttpStatus.FORBIDDEN,"Enterprise owner access required.");
     return owner;
@@ -151,19 +194,31 @@ public class TradeCredentialResource {
     String owner=enterpriseOwner(principal);
     Integer count=db.queryForObject("select count(*) from enterprise_member where lower(member_username)=lower(?) and lower(owner_username)=lower(?)",Integer.class,username,owner);
     if(count==null||count!=1)throw error(HttpStatus.NOT_FOUND,"Member not found.");
-    return privateResponse(db.query("select "+META+" from trade_credential c where "+TEAM_WHERE+" order by c.created_at desc",(rs,i)->metadata(rs,true),username,owner));
+    var rows=db.query("select "+META+" from trade_credential c where "+TEAM_WHERE+" order by c.created_at desc",(rs,i)->metadata(rs,true),username,owner);
+    if(!rows.isEmpty()){
+      String subject=db.queryForObject("select username from client_account where lower(username)=lower(?)",String.class,username);
+      audit(subject,owner,null,"VIEW_TEAM_LIST");
+    }
+    return privateResponse(rows);
   }
   @GetMapping("/enterprise/members/{username}/credentials/{id}/download")
   public ResponseEntity<byte[]> teamDownload(Principal principal,@PathVariable String username,@PathVariable String id){
-    return downloadWhere(TEAM_WHERE+" and c.id=?",username,enterpriseOwner(principal),id);
+    String owner=enterpriseOwner(principal);
+    return downloadWhere(owner,"DOWNLOAD_TEAM",TEAM_WHERE+" and c.id=?",username,owner,id);
   }
-  private ResponseEntity<byte[]> downloadWhere(String where,Object... args){
-    var rows=db.query("select c.media_type,c.content_base64 from trade_credential c where "+where,(rs,i)->Map.entry(rs.getString(1),rs.getString(2)),args);
+  private record Stored(String id,String user,String mediaType,String keyId,String ciphertext){}
+  private ResponseEntity<byte[]> downloadWhere(String actor,String action,String where,Object... args){
+    var rows=db.query("select c.id,c.username,c.media_type,c.key_id,c.ciphertext from trade_credential c where "+where,(rs,i)->new Stored(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5)),args);
     if(rows.size()!=1)throw error(HttpStatus.NOT_FOUND,"Credential not found.");
-    var item=rows.getFirst();String suffix=item.getKey().equals("application/pdf")?".pdf":item.getKey().equals("image/jpeg")?".jpg":".png";
+    var item=rows.getFirst();
+    byte[] bytes=vault.decrypt(item.keyId(),item.ciphertext(),item.id(),item.user(),item.mediaType());
+    // Screen again before release, so a scanner outage or newly recognized malware blocks a download.
+    vault.scan(bytes);
+    audit(item.user(),actor,item.id(),action);
+    String suffix=item.mediaType().equals("application/pdf")?".pdf":item.mediaType().equals("image/jpeg")?".jpg":".png";
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.APPLICATION_OCTET_STREAM)
       .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"trade-credential"+suffix+"\"")
       .header("X-Content-Type-Options","nosniff").header("Content-Security-Policy","default-src 'none'; sandbox")
-      .body(Base64.getDecoder().decode(item.getValue()));
+      .body(bytes);
   }
 }
