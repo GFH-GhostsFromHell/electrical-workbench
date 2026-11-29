@@ -1,0 +1,44 @@
+package com.example.remoteportal.service;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+class FieldOperationsServiceTest {
+ FieldOperationsService s; ClientAccountStore accounts; EnterpriseAccountService enterprise;
+ @BeforeEach void setup(){
+  var db=new JdbcTemplate(new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","sa",""));
+  accounts=mock(ClientAccountStore.class);enterprise=mock(EnterpriseAccountService.class);
+  for(String user:List.of("owner","worker","other","owner2","foreman")){
+    when(accounts.get(user)).thenReturn(Map.of("username",user,"enabled",true));
+    when(accounts.tier(user)).thenReturn(user.startsWith("owner")?"TIER_4":"TIER_1");
+  }
+  when(enterprise.membership("worker")).thenReturn(Map.of("managed",true,"ownerUsername","owner","roleLabel","Apprentice"));
+  when(enterprise.membership("foreman")).thenReturn(Map.of("managed",true,"ownerUsername","owner","roleLabel","Foreman"));
+  when(enterprise.membership("other")).thenReturn(Map.of("managed",true,"ownerUsername","owner2","roleLabel","Electrician"));
+  s=new FieldOperationsService(db,enterprise,accounts,new ObjectMapper());s.init();
+ }
+ @Test void lifecycleAndIsolation() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
+  var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");
+  assertThrows(ResponseStatusException.class,()->s.create(worker,create));
+  var t=s.create(foreman,create);String id=(String)t.get("id");
+  assertEquals(1,s.list(worker).size());assertTrue(s.list(foreign).isEmpty());
+  var data=new ObjectMapper().readTree("{\"completionNotes\":\"recorded\",\"evidence\":\"photo reference\"}");
+  assertThrows(ResponseStatusException.class,()->s.change(foreign,id,new FieldOperationsService.Change(1,"SUBMIT",data,"")));
+  assertThrows(ResponseStatusException.class,()->s.change(owner,id,new FieldOperationsService.Change(1,"ACCEPT",data,"review")));
+  s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));
+  assertThrows(ResponseStatusException.class,()->s.change(worker,id,new FieldOperationsService.Change(2,"ACCEPT",data,"review")));
+  assertThrows(ResponseStatusException.class,()->s.change(owner,id,new FieldOperationsService.Change(1,"ACCEPT",data,"review")));
+  s.change(owner,id,new FieldOperationsService.Change(2,"RETURN",data,"verify"));
+  s.change(worker,id,new FieldOperationsService.Change(3,"SUBMIT",data,""));
+  s.change(owner,id,new FieldOperationsService.Change(4,"ACCEPT",data,"reviewed"));
+  assertEquals(5,s.history(owner,id).size());assertEquals(1,((List<?>)s.exchange(owner,"P1").get("records")).size());
+  assertThrows(ResponseStatusException.class,()->s.exchange(worker,"P1"));
+  when(accounts.tier("owner")).thenReturn("TIER_1");
+  assertThrows(ResponseStatusException.class,()->s.actor("worker"));
+ }
+}

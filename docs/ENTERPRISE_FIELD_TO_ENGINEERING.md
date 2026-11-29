@@ -1,0 +1,19 @@
+# Enterprise field-to-engineering development
+
+This draft adds an authenticated portal workflow and an advisory radial single-line designer. Do not deploy before CI and integration review. No professional approval or ETAP-native format is asserted.
+
+## Workflow
+- Existing active Tier 4 owner and managed seats are the tenant boundary. Exact owner-assigned role labels Foreman, Engineer, Electrical Engineer, Project Manager, Office Worker and Electrical Technologist grant manager actions; other managed seats can only see their own tasks. Manager access is operational, not a licence or engineering sign-off.
+- Managers assign tasks, choose a project label and equipment tag, and select transformer, motor, feeder, protection, panel, installation, commissioning, drawing or general survey templates.
+- Assignees save or submit structured data; different managers return or accept it. Revision checks reject stale changes. Audit snapshots preserve task history. Accepted data is not engineering approval.
+- Project exchange exports accepted records in neutral JSON with original task IDs and revisions; no proprietary ETAP DataX import is claimed. A version-specific adapter must be tested with a real sample ETAP export and licensed installation before production.
+- The gated designer is separate from the field-data exchange today. Its radial calculation assumptions exclude finite-source transformer contributions, unbalanced phase currents, code sizing, and motor fault contribution. It is not suitable for protection design.
+
+## Outstanding release gates
+1. Real PostgreSQL and H2 integration tests, tenant isolation under membership changes and concurrent updates, CSRF/session review, frontend browser test and mobile testing.
+2. Add a portal navigation link after passing tests; native Android/iOS/desktop deep links and encrypted offline queue with conflict resolution.
+3. Project membership beyond enterprise-wide managers; explicit permissions independent from role labels, reviewer assignment, supervisor qualifications, crew assignment, notification delivery, schedule/calendar, RFIs, materials and time tracking.
+4. Private evidence storage (photos, drawings), file malware scanning and per-tenant authorization; source-backed nameplate extraction with human confirmation, equipment QR records and apprentice competency tracking.
+5. Common terminal/bus graph with persistent equipment IDs, verified phase connectivity, record merge/conflict review, immutable engineering study versions; map accepted surveys into candidate nodes only after office verification.
+6. ETAP DataX mapping profile, units, field loss report and round-trip sample tests; secure Windows bridge for REST API with customer-managed credentials, authorization and study result provenance; no direct internet exposure of engineering network.
+7. Authorized CEC/OESC data, calculation regression fixtures, finite source complex impedance, load flow, motor starting, TCC, ground fault, harmonics and validated external study workflow. Arc-flash results require independent professional review.
