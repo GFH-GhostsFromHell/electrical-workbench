@@ -54,6 +54,7 @@ class FieldOperationsServiceTest {
   }
   var assets=(List<?>)s.assets(owner,"P3").get("assets");
   assertEquals(1,assets.size());assertEquals("MULTIPLE_RECORDS_REVIEW_REQUIRED",((Map<?,?>)assets.getFirst()).get("status"));
+  assertEquals(2,((List<?>)s.exchange(owner,"P3").get("records")).size());
   String assetId=(String)((Map<?,?>)assets.getFirst()).get("assetId");assertEquals(2,((List<?>)s.lookupAsset(owner,assetId).get("records")).size());assertEquals(2,((List<?>)s.lookupAsset(worker,assetId).get("records")).size());assertThrows(ResponseStatusException.class,()->s.lookupAsset(s.actor("other"),assetId));
   assertThrows(ResponseStatusException.class,()->s.assets(worker,"P3"));assertTrue(((List<?>)s.assets(s.actor("owner2"),"P3").get("assets")).isEmpty());
  }
@@ -85,6 +86,18 @@ class FieldOperationsServiceTest {
   assertEquals(3,s.activity(owner).size());assertEquals(3,s.activity(worker).size());assertTrue(s.activity(foreign).isEmpty());
   assertTrue(s.history(owner,id).getLast().get("snapshot").toString().contains("Shift revised"));
  }
+ @Test void newTaskTypesDoNotLeakIntoEngineeringExport() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");
+  var r=s.create(owner,new FieldOperationsService.Create("P5","Materials","JOB","MATERIAL_REQUEST","worker","NORMAL","","Collect"));
+  String id=(String)r.get("id");
+  var json=new ObjectMapper();
+  var data=json.readTree("{\"itemDescription\":\"Conduit\",\"quantity\":\"0\",\"unit\":\"m\",\"requiredBy\":\"2026-12-01\",\"location\":\"Room A\",\"specificationReference\":\"Drawing A\",\"evidence\":\"Survey\"}");
+  assertThrows(ResponseStatusException.class,()->s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,"")));
+  ((com.fasterxml.jackson.databind.node.ObjectNode)data).put("quantity","12");
+  s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));
+  s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"Reviewed request only"));
+  assertTrue(((List<?>)s.exchange(owner,"P5").get("records")).isEmpty());
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");
@@ -102,7 +115,7 @@ class FieldOperationsServiceTest {
   s.change(owner,id,new FieldOperationsService.Change(2,"RETURN",data,"verify"));
   s.change(worker,id,new FieldOperationsService.Change(3,"SUBMIT",data,""));
   s.change(owner,id,new FieldOperationsService.Change(4,"ACCEPT",data,"reviewed"));
-  assertEquals(5,s.history(owner,id).size());assertEquals(1,((List<?>)s.exchange(owner,"P1").get("records")).size());
+  assertEquals(5,s.history(owner,id).size());assertEquals(0,((List<?>)s.exchange(owner,"P1").get("records")).size());
   assertThrows(ResponseStatusException.class,()->s.exchange(worker,"P1"));
   when(accounts.tier("owner")).thenReturn("TIER_1");
   assertThrows(ResponseStatusException.class,()->s.actor("worker"));

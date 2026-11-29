@@ -128,7 +128,7 @@ public class SecurityConfig {
 
   @Bean
   SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService) throws Exception {
-    http.csrf(csrf->csrf.ignoringRequestMatchers("/api/**", "/login", "/logout"))
+    http.csrf(csrf->csrf.ignoringRequestMatchers(request -> { String path=request.getServletPath(); return path.startsWith("/api/") && !path.equals("/api/enterprise/field") && !path.startsWith("/api/enterprise/field/"); }, new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/login"), new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/logout")))
       .authorizeHttpRequests(a->a
         .requestMatchers("/", "/index.html", "/account.html", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")

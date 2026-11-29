@@ -238,7 +238,7 @@ public class FieldOperationsService {
     project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
     var records=new ArrayList<Map<String,Object>>();
-    for(var r:rows)records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"assetId",assetId(a.owner(),project,String.valueOf(r.get("equipment_tag")).toUpperCase(Locale.ROOT)),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"evidence",evidence(a,String.valueOf(r.get("id"))),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));
-    return Map.of("schema","ewb.field-exchange.v1","project",project,"exportedAt",Instant.now().toString(),"records",records,"warning","Neutral field survey exchange; not an ETAP DataX format or engineering-approved model.");
+    for(var r:rows){if(!ASSET_TYPES.contains(String.valueOf(r.get("task_type"))))continue;records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"equipmentTag",r.get("equipment_tag"),"assetId",assetId(a.owner(),project,String.valueOf(r.get("equipment_tag")).toUpperCase(Locale.ROOT)),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission"))),"reviewNote",r.get("review_note"),"evidence",evidence(a,String.valueOf(r.get("id"))),"status","FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED"));}
+    return Map.of("schema","ewb.field-exchange.v1","project",project,"exportedAt",Instant.now().toString(),"records",records,"warning","Neutral accepted equipment survey exchange only; excludes workforce, maintenance and material records. Not an ETAP DataX format or engineering-approved model.");
   }
 }

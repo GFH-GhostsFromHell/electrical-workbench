@@ -10,6 +10,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(key==='context')return res.end(JSON.stringify({username:'worker',manager:false,ownerAccount:false,managedProjects:[],workers:[],templates:{GENERAL:['completionNotes','evidence']}}));
   if(key==='tasks')return res.end(JSON.stringify([task]));
+  if(key==='csrf')return res.end(JSON.stringify({header:'X-CSRF-TOKEN',token:'fixture-only'}));
   if(key==='activity')return res.end(JSON.stringify([{task_id:task.id,actor:'manager',kind:'CREATE',occurred_at:'2026-11-29T00:00:00Z',title:task.title,project_name:'A',equipment_tag:'P1'}]));
   if(key.startsWith('asset/'))return res.end(JSON.stringify({equipmentTag:'P1',project:'A',records:[],warning:'Fictional fixture',status:'VISIBLE_ACCEPTED_FIELD_DATA'}));
   if(key.endsWith('/messages')||key.endsWith('/evidence'))return res.end('[]');
