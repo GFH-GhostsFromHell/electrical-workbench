@@ -561,6 +561,34 @@ const server = http.createServer((req, res) => {
     await page.locator('#bar').waitFor({state:'visible'});
     assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Index navigation opens only the chosen worksheet');
     console.log('Power worksheet isolation and busbar 2D/3D interactive model passed.');
+
+    // Feed must distinguish loading, genuine source failures and filters.
+    let newsMode='waiting';
+    const bulletin={id:'fixture',type:'OESC Bulletin',source:'Electrical Safety Authority',title:'Fixture bulletin',summary:'Public sample bulletin',url:'https://esasafe.com/assets/fixture.pdf',dateLabel:'October 2026',bulletinNumber:'10-22',severity:'IMPORTANT',severityColor:'#d97706',severityReason:'Title-based classification'};
+    await page.route('**/api/public/news/electrical',async route=>{
+      if(newsMode==='network'){await route.fulfill({status:503,json:{}});return}
+      await route.fulfill({json:{polledAt:newsMode==='waiting'?'1970-01-01T00:00:00Z':'2026-11-28T12:00:00Z',items:newsMode==='waiting'?[]:[bulletin],status:newsMode==='waiting'?'Waiting for first poll':newsMode==='partial'?'OESC bulletin source unavailable; showing previously retrieved items':'ok',disclaimer:'App-generated classification'}});
+    });
+    await goto('/news.html');
+    await page.waitForFunction(()=>document.getElementById('checked').textContent.includes('Initial source check'));
+    newsMode='ok';
+    await page.locator('#refresh').click();
+    await page.locator('#feed .item').waitFor({state:'visible'});
+    assert.equal(await page.locator('#feed .item h3 a').getAttribute('href'),bulletin.url);
+    await page.locator('[data-filter="urgent"]').click();
+    assert.ok((await page.locator('#feed').innerText()).includes('No items match'));
+    await page.locator('[data-filter="all"]').click();
+    newsMode='partial';
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>document.getElementById('source-status').textContent.includes('previously retrieved'));
+    await visible('#feed .item');
+    newsMode='network';
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>document.getElementById('source-status').textContent.includes('Connection unavailable'));
+    await visible('#feed .item');
+    await checkNoOverflow('Electrical bulletin feed');
+    await page.unroute('**/api/public/news/electrical');
+    console.log('Electrical bulletin feed: initial loading, official links, filters, cached partial outage and failed-request retention passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {
