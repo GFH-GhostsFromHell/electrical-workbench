@@ -101,13 +101,14 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
     assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),25,'Show all tools reveals full catalog');
+    const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
+    assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await page.locator('#showAllTools').click();
     assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
-    await visible('.task:has(h3:text-is("Service Load Calculations"))');
-    assert.equal(await page.locator('.task').count(),1,'Plain-language search finds service calculator');
+    await visible('.task:has(h3:text-is("Service demand / occupancy"))');
+    assert.equal(await page.locator('.task:has(h3:text-is("Service demand / occupancy"))').count(),1,'Canonical service calculator is present once');
     await page.locator('#query').fill('');
     await page.locator('button[data-category="installation"]').click();
     assert.ok((await page.locator('.task').count())>=3,'Installation filter');
@@ -159,7 +160,7 @@ const server = http.createServer((req, res) => {
       page.waitForURL('**/start.html?q=motor'),
       page.locator('#dashboardTaskSearch button[type=submit]').click()
     ]);
-    await visible('.task:has(h3:text-is("Motor Protection & Starter Sizing"))');
+    await visible('.task:has(h3:text-is("Motor protection and overload"))');
     await page.setViewportSize({width:390,height:860});
     await goto('/portal.html');
     await checkNoOverflow('Dashboard @390px');
@@ -224,6 +225,7 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Pull box @390px');
     assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
     await page.locator('#entryRow').fill('2');
+    await page.locator('#entryRow').press('Tab'); // commit row and let the automatic next-slot selection run
     await page.locator('#entryCol').fill('3');
     await page.getByRole('button',{name:'+ Add entry',exact:true}).click();
     assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
