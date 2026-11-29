@@ -133,7 +133,7 @@ public class FieldOperationsService {
   @Transactional public Map<String,Object> change(Actor a,String id,Change c){
     if(c==null)throw bad("Change required");
     var r=task(a,id);int rev=((Number)r.get("revision")).intValue();if(c.revision()!=rev)throw conflict();
-    String state=String.valueOf(r.get("state")),action=clean(c.action(),24,true),next,submission=String.valueOf(r.get("submission")),note=String.valueOf(r.get("review_note")),assignedTo=String.valueOf(r.get("assigned_to"));
+    String state=String.valueOf(r.get("state")),action=clean(c.action(),24,true),next,submission=String.valueOf(r.get("submission")),note=String.valueOf(r.get("review_note")),assignedTo=String.valueOf(r.get("assigned_to")),due=String.valueOf(r.get("due_date")),priority=String.valueOf(r.get("priority"));
     boolean assignee=a.username().equalsIgnoreCase(String.valueOf(r.get("assigned_to")));
     switch(action){
       case "START" -> {if(!assignee||!Set.of("ASSIGNED","RETURNED").contains(state))throw denied();next="IN_PROGRESS";}
@@ -141,11 +141,23 @@ public class FieldOperationsService {
       case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
       case "CANCEL" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
       case "REASSIGN" -> {requireProject(a,String.valueOf(r.get("project_name")));if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
+      case "RESCHEDULE" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("Schedule required");due=clean(c.data().path("dueDate").asText(),10,false);if(!due.isEmpty())try{LocalDate.parse(due);}catch(Exception e){throw bad("Invalid due date");}priority=clean(c.data().path("priority").asText(),16,true);if(!Set.of("NORMAL","HIGH","URGENT").contains(priority))throw bad("Invalid priority");clean(c.note(),12000,true);next=state;}
       default -> throw bad("Unsupported transition");
     }
-    int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,assigned_to=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,assignedTo,Instant.now().toString(),id,a.owner(),rev);
+    int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,assigned_to=?,due_date=?,priority=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,assignedTo,due,priority,Instant.now().toString(),id,a.owner(),rev);
     if(changed!=1)throw conflict();
-    var result=task(a,id);event(a,id,rev+1,action,result);return result;
+    var result=task(a,id);var snapshot=new LinkedHashMap<>(result);if("RESCHEDULE".equals(action))snapshot.put("scheduleReason",c.note().trim());event(a,id,rev+1,action,snapshot);return result;
+  }
+  public List<Map<String,Object>> activity(Actor a){
+    String where="t.owner_name=?";
+    List<Object> args=new ArrayList<>();args.add(a.owner());
+    if(!a.ownerAccount()){
+      where+=" and (lower(t.assigned_to)=lower(?)";args.add(a.username());
+      if(a.manager()){where+=" or exists(select 1 from ewb_project_manager p where p.owner_name=t.owner_name and p.project_name=t.project_name and p.member_name=?)";args.add(a.username().toLowerCase(Locale.ROOT));}
+      where+=")";
+    }
+    String sql="select x.task_id,x.actor,x.kind,x.occurred_at,t.title,t.project_name,t.equipment_tag from (select task_id,actor,action_name as kind,occurred_at from ewb_field_event union all select task_id,actor,kind,occurred_at from ewb_field_message) x join ewb_field_task t on t.id=x.task_id where "+where+" order by x.occurred_at desc,x.task_id limit 100";
+    return lowerKeys(db.queryForList(sql,args.toArray()));
   }
   public List<Map<String,Object>> history(Actor a,String id){task(a,id);return lowerKeys(db.queryForList("select revision,actor,action_name,snapshot,occurred_at from ewb_field_event where task_id=? order by revision",id));}
 

@@ -10,6 +10,8 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(key==='context')return res.end(JSON.stringify({username:'worker',manager:false,ownerAccount:false,managedProjects:[],workers:[],templates:{GENERAL:['completionNotes','evidence']}}));
   if(key==='tasks')return res.end(JSON.stringify([task]));
+  if(key==='activity')return res.end(JSON.stringify([{task_id:task.id,actor:'manager',kind:'CREATE',occurred_at:'2026-11-29T00:00:00Z',title:task.title,project_name:'A',equipment_tag:'P1'}]));
+  if(key.startsWith('asset/'))return res.end(JSON.stringify({equipmentTag:'P1',project:'A',records:[],warning:'Fictional fixture',status:'VISIBLE_ACCEPTED_FIELD_DATA'}));
   if(key.endsWith('/messages')||key.endsWith('/evidence'))return res.end('[]');
   res.statusCode=404;return res.end('{}');
  }
@@ -31,7 +33,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#submit').click();await page.locator('#note').fill('Accepted fictional record');await page.locator('#accept').click();assert.match(await page.locator('#status').innerText(),/ACCEPTED/);
    let downloadPromise=page.waitForEvent('download');await page.locator('#download').click();let downloaded=await downloadPromise;
    assert.equal(JSON.parse(fs.readFileSync(await downloaded.path(),'utf8')).schema,'ewb.demo.v1');
-   await page.goto(base+'/field-operations.html');await page.getByRole('button',{name:'Open task',exact:true}).click();
+   await page.goto(base+'/field-operations.html');await page.getByText('Recent project activity',{exact:true}).click();await page.getByRole('button',{name:'Open assignment',exact:true}).waitFor();await page.locator('#assetCode').fill('EWB-ASSET:12345678-1234-1234-1234-123456789abc');await page.locator('#assetLookup').click();await page.locator('#assetResult h3').waitFor();assert.match(await page.locator('#assetResult h3').innerText(),/P1/);await page.getByRole('button',{name:'Open task',exact:true}).click();
    await page.getByText('Offline draft file (encrypted)',{exact:true}).click();
    await page.getByLabel('completionNotes',{exact:true}).fill('Captured offline');
    await page.getByLabel('Passphrase',{exact:true}).fill('test-passphrase-123');

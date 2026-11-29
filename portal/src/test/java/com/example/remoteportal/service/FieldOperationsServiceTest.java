@@ -73,6 +73,18 @@ class FieldOperationsServiceTest {
   assertTrue(s.list(manager).isEmpty());assertThrows(ResponseStatusException.class,()->s.history(manager,(String)one.get("id")));
   assertEquals(2,s.list(worker).size());
  }
+ @Test void rescheduleAndActivityIsolation() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");
+  var a=s.create(owner,new FieldOperationsService.Create("P4","Survey","M4","GENERAL","worker","NORMAL","2026-12-01","Collect"));
+  String id=(String)a.get("id");
+  var update=new ObjectMapper().readTree("{\"dueDate\":\"2026-12-03\",\"priority\":\"HIGH\"}");
+  assertThrows(ResponseStatusException.class,()->s.change(worker,id,new FieldOperationsService.Change(1,"RESCHEDULE",update,"Not authorized")));
+  var changed=s.change(owner,id,new FieldOperationsService.Change(1,"RESCHEDULE",update,"Shift revised"));
+  assertEquals("2026-12-03",changed.get("due_date"));assertEquals("HIGH",changed.get("priority"));assertEquals("ASSIGNED",changed.get("state"));
+  s.message(worker,id,new FieldOperationsService.Message("RFI","Please confirm shift"));
+  assertEquals(3,s.activity(owner).size());assertEquals(3,s.activity(worker).size());assertTrue(s.activity(foreign).isEmpty());
+  assertTrue(s.history(owner,id).getLast().get("snapshot").toString().contains("Shift revised"));
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");

@@ -29,3 +29,6 @@ A loaded field task can export its current form values to a portable AES-256-GCM
 
 ## Equipment labels and schedule view
 Authorized asset lookup and PNG QR generation using ZXing; the payload contains only EWB-ASSET:<UUID>, never an authenticated URL or equipment data. Browser QR scanning uses BarcodeDetector where available; manual entry or an external scanner is the fallback. Lookup returns only visible accepted survey records, not an unrestricted asset history. Due-date planner groups visible assignments by review, overdue, today, upcoming and unscheduled. No shift scheduling, calendar notifications or native camera compatibility is claimed. Asset identifiers remain derived, not immutable physical IDs.
+
+## Assignment planning and activity
+Revision-checked due-date and priority changes require a project manager and an audit reason. The current task's review note is preserved. A bounded activity view lists the latest 100 visible task events and message types, not private message bodies or full snapshots. This is in-app activity, not push, email or background notifications. No labour shift/time estimates are inferred from due dates.
