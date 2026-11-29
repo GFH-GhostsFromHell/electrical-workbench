@@ -82,7 +82,7 @@ function view(raw,data,input){
  const original=raw.textContent;
  // Errors and placeholder text stay visible in their original location.
  if(!original.trim()||/^(Calculation failed:|Check inputs:|Calculating…|Enter the question facts|Run the worksheet)/.test(original.trim())){
-  host.hidden=true;return;
+  host.hidden=true;state.markStale=null;state.pendingEdit=false;return;
  }
  host.hidden=false;
  const header=el('div','ewb-result-header');header.append(el('h3','','Calculation results'));
@@ -112,12 +112,15 @@ function view(raw,data,input){
  for(const name of ['Visual','Detailed','Raw text']){const b=el('button','',name);b.type='button';b.addEventListener('click',()=>{state.mode=name;paint()});modes.append(b)}
  header.append(modes);host.append(header,status,content);paint();
  state.markStale=()=>{status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};
+ if(state.pendingEdit){state.pendingEdit=false;state.markStale()}
 }
-document.addEventListener('input',event=>{
+function inputChanged(event){
  const target=event.target;if(!target.matches('input,select,textarea'))return;
  const area=target.closest('.workspace')||target.closest('.card');
  if(!area)return;
- area.querySelectorAll('pre.result,.out[id^="o_"]').forEach(raw=>states.get(raw)?.markStale?.());
-});
+ area.querySelectorAll('pre.result,.out[id^="o_"]').forEach(raw=>{const state=states.get(raw);if(!state)return;if(state.markStale)state.markStale();else if(raw.textContent==='Calculating…')state.pendingEdit=true});
+}
+document.addEventListener('input',inputChanged);
+document.addEventListener('change',inputChanged);
 root.EWBResults=Object.freeze({show:view});
 })(typeof window==='undefined'?globalThis:window);
