@@ -2,6 +2,7 @@ package com.example.remoteportal.web;
 
 import jakarta.annotation.PostConstruct;
 import com.example.remoteportal.service.CredentialVault;
+import com.example.remoteportal.service.CredentialStepUp;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.http.*;
@@ -39,7 +40,8 @@ public class TradeCredentialResource {
     """;
   private final JdbcTemplate db;
   private final CredentialVault vault;
-  public TradeCredentialResource(JdbcTemplate db,CredentialVault vault) {this.db=db;this.vault=vault;}
+  private final CredentialStepUp stepUp;
+  public TradeCredentialResource(JdbcTemplate db,CredentialVault vault,CredentialStepUp stepUp) {this.db=db;this.vault=vault;this.stepUp=stepUp;}
   @PostConstruct void init(){
     db.execute("""
       create table if not exists trade_credential (
@@ -182,11 +184,28 @@ public class TradeCredentialResource {
     String user=activeAccount(principal);vault.requireAvailable();
     return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=? and exists (select 1 from client_account a where a.username=c.username and a.enabled=true)",user,id);
   }
-  private String enterpriseOwner(Principal p){
+  private String enterpriseAccount(Principal p){
     String owner=activeAccount(p);vault.requireEnterprise();
     Integer count=db.queryForObject("select count(*) from client_account where username=? and subscription_tier='TIER_4' and enabled=true",Integer.class,owner);
     if(count==null||count!=1)throw error(HttpStatus.FORBIDDEN,"Enterprise owner access required.");
     return owner;
+  }
+  private String enterpriseOwner(Principal principal){
+    String owner=enterpriseAccount(principal);stepUp.require(owner);return owner;
+  }
+  @GetMapping("/enterprise/credentials/security")
+  public ResponseEntity<?> enterpriseSecurity(Principal principal){
+    String owner=enterpriseAccount(principal);
+    return privateResponse(Map.of("enrolled",stepUp.enrolled(owner),"verified",stepUp.verified(owner)));
+  }
+  public record AuthenticatorCode(String code){}
+  @PostMapping(value="/enterprise/credentials/verify",headers="X-EWB-Credential-Action=1")
+  public ResponseEntity<?> verifyAuthenticator(Principal principal,@RequestBody AuthenticatorCode code){
+    return privateResponse(Map.of("expiresAt",stepUp.verify(enterpriseAccount(principal),code.code())));
+  }
+  @PostMapping(value="/enterprise/credentials/lock",headers="X-EWB-Credential-Action=1")
+  public ResponseEntity<?> lockCredentials(Principal principal){
+    enterpriseAccount(principal);stepUp.clear();return privateResponse(Map.of("locked",true));
   }
   private static final String TEAM_WHERE=" lower(c.username)=lower(?) and lower(c.shared_owner)=lower(?) and "+LIVE_SHARE+" and exists (select 1 from client_account worker where worker.username=c.username and worker.enabled=true)";
   @GetMapping("/enterprise/members/{username}/credentials")
