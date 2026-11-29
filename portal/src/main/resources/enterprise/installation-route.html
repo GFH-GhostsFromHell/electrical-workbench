@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan conduit or cable tray routes · Electrical Workbench</title>
+<script src="/workbench-theme.js"></script>
+<style>
+:root{font-family:system-ui,sans-serif;color:var(--ewb-text,#14283e);background:var(--ewb-bg,#eef4f9)}*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:16px}section{background:var(--ewb-surface,#fff);border:1px solid var(--ewb-border,#b7cad8);border-radius:12px;padding:14px;margin:14px 0}a{color:var(--ewb-accent,#075985)}label{display:block;font-weight:650}input,select,button{font:inherit;min-height:44px;border:1px solid var(--ewb-border,#8096a7);border-radius:7px;padding:8px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e);max-width:100%}input[type=number],select{width:100%;margin-top:4px}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button[aria-pressed=true],.primary{background:#075985;color:white;border-color:#075985}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}svg{width:100%;max-height:60vh;display:block;background:#f1f5f9;border:1px solid #8096a7;touch-action:manipulation}small{display:block;margin:8px 0;line-height:1.5}.warning{border-left:4px solid #b7791f;padding-left:10px}h1{font-size:clamp(22px,4vw,30px)}h2{font-size:19px}output{display:block;margin:10px 0}input[type=file]{width:100%}#status{min-height:1.5em}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0891b2;outline-offset:2px}svg text{font-family:system-ui}
+</style></head><body>
+<a href="/start.html">← Find a tool</a> · <a href="/field-suite.html#projects">Projects</a>
+<h1>Plan conduit or cable tray routes</h1><p>Business / Enterprise · Preliminary single-elevation layout</p>
+<section><h2>1. Enter measured room dimensions</h2>
+<div class="fields">
+<label>Grid columns<input id="cols" type="number" min="2" max="160" step="1" value="48"></label>
+<label>Grid rows<input id="rows" type="number" min="2" max="160" step="1" value="32"></label>
+<label>Grid spacing (m)<input id="step" type="number" min=".05" max="1" step=".05" value=".25"></label>
+<label>Raceway type<select id="kind"><option value="CONDUIT">Conduit</option><option value="TRAY">Cable tray</option></select></label>
+<label>Outside width (m)<input id="width" type="number" min=".01" max="2" step=".01" value=".05"></label>
+<label>Obstacle clearance (m)<input id="clearance" type="number" min="0" max="5" step=".05" value=".2"></label></div>
+<p id="dimensions"></p>
+<details><summary>Use an existing floor plan (optional)</summary><p>Choose a straight top-down image of a dimensioned floor plan. The image is stretched to the measured room grid; only use it if its edges match the room boundaries. Perspective room photos cannot be accurately scaled by this tool. Images stay on this device.</p>
+<label>Floor plan image<input id="image" type="file" accept="image/png,image/jpeg,image/webp"></label><button id="removeImage" type="button">Remove image</button></details>
+</section>
+<section><h2>2. Mark equipment and obstacles</h2><p>Choose a marker, then tap the drawing. Mark opposite corners of each obstacle. All points snap to the grid.</p>
+<div class="actions"><button type="button" data-mode="start" aria-pressed="true">Start</button><button type="button" data-mode="end" aria-pressed="false">End</button><button type="button" data-mode="obstacle" aria-pressed="false">Obstacle</button><button type="button" id="undo">Remove last obstacle</button><button type="button" id="reset">Clear markers</button></div>
+<p id="markStatus" aria-live="polite"></p><svg id="drawing" role="img" aria-label="Measured floor plan with markers and proposed raceway route"></svg>
+<details><summary>Enter exact grid coordinates instead</summary><p>Coordinates are grid indices from the top left, not metres.</p><div class="fields"><label>X<input id="px" type="number" min="0" step="1" value="1"></label><label>Y<input id="py" type="number" min="0" step="1" value="1"></label></div><button id="addPoint" type="button">Place current marker</button></details>
+</section>
+<section><h2>3. Verify and calculate</h2><label><input type="checkbox" id="confirmed"> I have measured the room and confirmed the marked geometry and chosen clearance.</label><p class="warning">Concept only. Hidden services, wall clearances, vertical changes, cable tray loading, bend radius, supports, pull boxes, code and installation suitability are not verified.</p><button class="primary" type="button" id="calculate">Generate possible routes</button><output id="status" aria-live="polite"></output><label id="optionsLabel" hidden>Choose route<select id="options"></select></label><output id="summary"></output></section>
+<section><h2>4. Save or export</h2><p>Export the preliminary measured geometry and selected centreline. DXF uses millimetres and straight segments; it is not a fabrication drawing.</p><div class="actions"><button id="json" type="button" disabled>Export JSON</button><button id="dxf" type="button" disabled>Export DXF</button></div><p><a href="/bend-calcs.html">Conduit bend marks</a> · <a href="/pull-box-calcs.html">Pull box dimensions</a> · <a href="/strut-rack-builder.html">Strut rack builder</a></p></section>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', drawing=$('drawing');
+let start=null,end=null,obstacles=[],corner=null,mode='start',imageUrl='',result=null,generation=0,lastRequest=null;
+const inputs=['cols','rows','step','kind','width','clearance'];
+function grid(){return {columns:Number($('cols').value),rows:Number($('rows').value),stepM:Number($('step').value)}}
+function validGrid(){return ['cols','rows','step'].every(id=>$(id).value!==''&&$(id).checkValidity())}
+function request(){return {...grid(),start,end,obstacles:obstacles.slice(),clearanceM:Number($('clearance').value),racewayWidthM:Number($('width').value),kind:$('kind').value}}
+function node(tag,attrs){const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));drawing.append(e);return e}
+function invalidate(){generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('optionsLabel').hidden=true;$('summary').textContent='';$('status').textContent='';$('json').disabled=$('dxf').disabled=true}
+function selectMode(next){mode=next;corner=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));render()}
+function mark(p){if(!validGrid())return;const g=grid();if(!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>g.columns||p.y>g.rows){$('markStatus').textContent='Choose a point inside the measured grid.';return}invalidate();if(mode==='start'){start=p;selectMode('end')}else if(mode==='end'){end=p;selectMode('obstacle')}else if(!corner){corner=p}else{if(obstacles.length>=50){$('markStatus').textContent='Maximum 50 obstacles.';return}obstacles.push({x1:corner.x,y1:corner.y,x2:p.x,y2:p.y});corner=null}render()}
+function render(){
+drawing.replaceChildren();if(!validGrid()){$('dimensions').textContent='Enter a valid measured grid.';return}
+const g=grid(),w=g.columns,h=g.rows,s=Math.max(w,h)/350;drawing.setAttribute('viewBox','0 0 '+w+' '+h);
+$('dimensions').textContent='Room grid: '+(w*g.stepM).toFixed(2)+' m × '+(h*g.stepM).toFixed(2)+' m';
+if(imageUrl)node('image',{href:imageUrl,x:0,y:0,width:w,height:h,preserveAspectRatio:'none',opacity:.65});
+for(let x=0;x<=w;x++)node('line',{x1:x,y1:0,x2:x,y2:h,stroke:'#64748b','stroke-width':s*.18,opacity:.35});
+for(let y=0;y<=h;y++)node('line',{x1:0,y1:y,x2:w,y2:y,stroke:'#64748b','stroke-width':s*.18,opacity:.35});
+const pad=Math.ceil((Number($('clearance').value)+Number($('width').value)/2)/g.stepM);
+for(const o of obstacles){
+const x=Math.min(o.x1,o.x2),y=Math.min(o.y1,o.y2),ow=Math.abs(o.x1-o.x2),oh=Math.abs(o.y1-o.y2);
+node('rect',{x:x-pad,y:y-pad,width:ow+2*pad,height:oh+2*pad,fill:'#f59e0b',opacity:.18,stroke:'#b45309','stroke-width':s*.5});
+node('rect',{x,y,width:Math.max(ow,s),height:Math.max(oh,s),fill:'#ef4444',opacity:.5,stroke:'#991b1b','stroke-width':s});
+}
+for(const [p,c] of [[start,'#075985'],[end,'#166534'],[corner,'#b45309']])if(p)node('circle',{cx:p.x,cy:p.y,r:s*4,fill:c,stroke:'white','stroke-width':s});
+const route=result&&result.routes[Number($('options').value)||0];if(route){node('polyline',{points:route.points.map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#0e7490','stroke-width':s*3,'stroke-linejoin':'round'});$('summary').textContent=route.centerlineM.toFixed(2)+' m centreline · '+route.corners+' sharp corners (not fitting count)'}
+$('markStatus').textContent=(start?'Start set':'Start not set')+' · '+(end?'End set':'End not set')+' · '+obstacles.length+' obstacles. '+(corner?'Mark opposite corner.':'Select '+mode+'.');
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>selectMode(b.dataset.mode)));
+drawing.addEventListener('click',e=>{const matrix=drawing.getScreenCTM();if(!matrix)return;const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());mark({x:Math.round(point.x),y:Math.round(point.y)})});
+$('addPoint').addEventListener('click',()=>mark({x:Number($('px').value),y:Number($('py').value)}));
+$('undo').addEventListener('click',()=>{invalidate();if(corner)corner=null;else obstacles.pop();render()});
+$('reset').addEventListener('click',()=>{invalidate();start=end=corner=null;obstacles=[];selectMode('start')});
+inputs.forEach(id=>$(id).addEventListener('input',()=>{invalidate();if(['cols','rows','step'].includes(id)){start=end=corner=null;obstacles=[];mode='start';selectMode('start')}render()}));
+$('image').addEventListener('change',()=>{const f=$('image').files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>10*1024*1024){$('image').value='';$('status').textContent='Choose a PNG, JPEG or WebP image under 10 MB.';return}if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl=URL.createObjectURL(f);invalidate();render()});
+$('removeImage').addEventListener('click',()=>{if(imageUrl)URL.revokeObjectURL(imageUrl);imageUrl='';$('image').value='';invalidate();render()});
+$('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked){invalidate();render()}});
+$('calculate').addEventListener('click',async()=>{
+ if(!inputs.every(id=>$(id).value!==''&&$(id).checkValidity())||!start||!end||corner||!$('confirmed').checked){$('status').textContent='Complete valid measurements, endpoints and confirmation first.';return}
+ const token=++generation,body=request();result=null;lastRequest=null;$('optionsLabel').hidden=true;$('summary').textContent='';$('json').disabled=$('dxf').disabled=true;render();$('status').textContent='Calculating…';
+ try{const response=await fetch('/api/installation-route/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
+ if(token!==generation)return;if(!response.ok){$('status').textContent=response.status===403?'Tier 4 Business / Enterprise required.':response.status===400?'Invalid geometry, endpoints or clearance envelope.':'Routing request failed. Sign in and try again.';return}
+ const data=await response.json();if(token!==generation)return;result=data;lastRequest=body;$('status').textContent=data.routes.length?data.notice:'No route on this measured grid. Review the actual obstacles and clearance; do not reduce required clearances to force a route.';
+ $('options').replaceChildren();data.routes.forEach((route,i)=>{const option=document.createElement('option');option.value=i;option.textContent=route.preference;$('options').append(option)});$('optionsLabel').hidden=!data.routes.length;$('json').disabled=$('dxf').disabled=!data.routes.length;render();
+ }catch(e){if(token===generation)$('status').textContent='Unable to contact routing service. Check network and sign-in.'}
+});
+$('options').addEventListener('change',render);
+function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('json').addEventListener('click',()=>{if(result&&lastRequest&&result.routes.length)download('installation-route-concept.json',JSON.stringify({schema:1,inputs:lastRequest,result,selected:Number($('options').value)},null,2),'application/json')});
+$('dxf').addEventListener('click',()=>{if(!result||!lastRequest||!result.routes.length)return;const p=result.routes[Number($('options').value)].points,m=lastRequest.stepM*1000,h=lastRequest.rows;const out=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES'];function line(a,b,layer){out.push('0','LINE','8',layer,'10',String(a.x*m),'20',String((h-a.y)*m),'30','0','11',String(b.x*m),'21',String((h-b.y)*m),'31','0')}for(let i=1;i<p.length;i++)line(p[i-1],p[i],'CONCEPT_ROUTE');for(const o of lastRequest.obstacles){const a={x:o.x1,y:o.y1},b={x:o.x2,y:o.y1},c={x:o.x2,y:o.y2},d={x:o.x1,y:o.y2};line(a,b,'OBSTACLES');line(b,c,'OBSTACLES');line(c,d,'OBSTACLES');line(d,a,'OBSTACLES')}out.push('0','ENDSEC','0','EOF');download('installation-route-concept.dxf',out.join('\r\n')+'\r\n','application/dxf')});
+render();
+})();
+</script></body></html>
