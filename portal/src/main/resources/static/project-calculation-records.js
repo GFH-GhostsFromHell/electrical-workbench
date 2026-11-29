@@ -1,0 +1,84 @@
+/* Save exact worksheet snapshots to private account projects. No formula changes. */
+(function(root){
+'use strict';
+const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html']);
+function snapshot(raw,data,request,fields,meta){
+ if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Invalid |Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
+ return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,codeEditionReported:data?.edition??null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
+}
+function sameInputs(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function record(s,project,user,id,notes){
+ if(!s||!project||!project.id||!user||!id)throw Error('Select an existing account project.');
+ const out={...s,id,projectId:project.id,projectName:project.name,createdBy:user,savedAt:new Date().toISOString(),notes:String(notes||'').trim()};
+ if(JSON.stringify(out).length>63000)throw Error('Record is too large to save without truncation. Export the original worksheet separately.');
+ return out;
+}
+if(typeof module==='object'&&module.exports){module.exports={snapshot,sameInputs,record};return}
+const $=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
+async function json(url,options){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});if(!r.ok)throw Error(r.status===401||r.status===403?'Sign in to your account.':'Request failed (HTTP '+r.status+').');return r.json()}
+async function account(){const p=await json('/api/profile');if(!p.username)throw Error('Sign in to your account.');return p.username}
+async function projects(){return (await json('/api/sync/projects')).filter(r=>!r.deleted&&r.data&&typeof r.data.name==='string').map(r=>({id:r.id,name:r.data.name}));}
+const uid=()=> 'calc-'+crypto.randomUUID();
+let buildCommit=null;
+json('/api/public/build-info').then(b=>{if(/^[a-f0-9]{40}$/.test(b.commit))buildCommit=b.commit}).catch(()=>{});
+function capture(raw){
+ const area=raw.closest('.workspace')||raw.closest('.card')||raw.closest('.module,.pane');
+ const fields={};if(!area)return fields;
+ for(const input of area.querySelectorAll('input,select,textarea')){
+  if(input.disabled||!input.id||input.closest('.ewb-result-panel')||/password|file|hidden|email/i.test(input.type)||/password|secret|token|email/i.test(input.id))continue;
+  const label=input.labels?.[0]||input.closest('label')||input.closest('.field')?.querySelector('label');
+  fields[input.id]={label:(label?.textContent||input.id).trim(),type:input.type,value:input.type==='checkbox'||input.type==='radio'?input.checked:input.value};
+ }
+ return fields;
+}
+function attach(host,raw,data,request,startFields){
+ const fields=startFields||capture(raw),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
+ let savedSnapshot;
+ try{savedSnapshot=snapshot(raw.textContent,data,request,fields,{page:location.pathname,route:location.pathname+location.search+location.hash,title:area?.querySelector('h2,h3')?.textContent||document.title,calculatedAt:new Date().toISOString(),buildCommit})}catch(e){return null}
+ const wrap=$('div','ewb-project-save'),button=$('button','ewb-project-open','Save calculation to project'),status=$('p','ewb-project-status',''),panel=$('div','ewb-project-form');
+ button.type='button';panel.hidden=true;status.setAttribute('role','status');
+ const select=$('select');select.setAttribute('aria-label','Select project');
+ const notes=$('textarea');notes.placeholder='Equipment tag, circuit, location, assumptions or inspector notes (optional)';notes.maxLength=2000;notes.setAttribute('aria-label','Calculation notes');
+ const save=$('button','','Save exact calculation');save.type='button';save.disabled=true;
+ const link=$('a','','Create or view projects');link.href='/project-calculations.html';
+ panel.append(select,notes,save,link);wrap.append(button,panel,status);host.append(wrap);
+ let user=null,list=[],stale=false,busy=false,pending=null;
+ function valid(){return !stale&&raw.isConnected&&raw.textContent===savedSnapshot.rawResult&&sameInputs(fields,capture(raw))}
+ function invalidate(){stale=true;button.disabled=true;save.disabled=true;status.textContent='Inputs changed. Recalculate before saving a new record.'}
+ button.addEventListener('click',async()=>{
+  if(!valid()){invalidate();return}
+  panel.hidden=!panel.hidden;if(panel.hidden)return;
+  save.disabled=true;status.textContent='Loading account projects…';
+  try{
+   user=await account();list=await projects();
+   select.replaceChildren(new Option('Select project',''),...list.map(p=>new Option(p.name,p.id)));
+   let last=null;try{last=localStorage.getItem('ewb.calculationProject.'+encodeURIComponent(user))}catch(_){}if(list.some(p=>p.id===last))select.value=last;
+   status.textContent=list.length?'Choose the project to retain this exact result.':'Create a project first using the link above.';
+   save.disabled=!select.value||!valid();
+  }catch(e){status.textContent=e.message}
+ });
+ select.addEventListener('change',()=>{save.disabled=!select.value||busy||!valid()});
+ save.addEventListener('click',async()=>{
+  if(busy||!valid()){if(!valid())invalidate();return}
+  const project=list.find(p=>p.id===select.value);if(!project)return;
+  busy=true;save.disabled=true;
+  try{
+   if(await account()!==user)throw Error('Account changed. Reopen this worksheet before saving.');
+   const key=project.id+'|'+notes.value;
+   if(!pending||pending.key!==key)pending={key,value:record(savedSnapshot,project,user,uid(),notes.value)};
+   const item=pending.value;
+   const response=await json('/api/sync/calculationRecords/batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({records:[{id:item.id,revision:0,data:item,deleted:false}]})});
+   const accepted=response.accepted?.some(r=>r.id===item.id);
+   const identical=response.conflicts?.some(r=>r.id===item.id&&!r.deleted&&JSON.stringify(r.data)===JSON.stringify(item));
+   if(!accepted&&!identical)throw Error('The server did not confirm this record. Retry without closing the worksheet.');
+   try{localStorage.setItem('ewb.calculationProject.'+encodeURIComponent(user),project.id)}catch(_){}
+   status.textContent='Saved to '+project.name+' · '+item.id;
+   panel.hidden=true;button.disabled=true;pending=null;
+  }catch(e){status.textContent=e.message+' Not confirmed saved.';save.disabled=!valid()}
+  finally{busy=false}
+ });
+ if(!valid())invalidate();
+ return {invalidate};
+}
+root.EWBProjectCalculations={attach,capture,account,projects,json};
+})(typeof window==='undefined'?globalThis:window);

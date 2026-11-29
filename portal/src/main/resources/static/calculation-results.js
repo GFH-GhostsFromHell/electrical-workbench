@@ -242,6 +242,7 @@ function view(raw,data,input){
  const {host}=state;host.replaceChildren();raw.classList.remove('ewb-result-source-hidden');
  const original=raw.textContent;
  state.lastText=original;
+ if(original==='Calculating…')state.startFields=root.EWBProjectCalculations?.capture(raw);
  // Errors and placeholder text stay visible in their original location.
  if(!original.trim()||/^(Calculation failed:|Check inputs:|Calculating…|Enter the question facts|Run the worksheet)/.test(original.trim())){
   host.hidden=true;state.markStale=null;state.pendingEdit=false;return;
@@ -308,11 +309,12 @@ function view(raw,data,input){
  }
  for(const name of ['Visual','Detailed','Raw text']){const b=el('button','',name);b.type='button';b.addEventListener('click',()=>{state.mode=name;paint()});modes.append(b)}
  header.append(modes);host.append(header,status,content);paint();
- state.markStale=()=>{status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};
+ const projectAction=root.EWBProjectCalculations?.attach(host,raw,data,input,state.startFields);state.startFields=null;
+ state.markStale=()=>{projectAction?.invalidate();status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};
  if(state.pendingEdit){state.pendingEdit=false;state.markStale()}
 }
 function inputChanged(event){
- const target=event.target;if(!target.matches('input,select,textarea'))return;
+ const target=event.target;if(!target.matches('input,select,textarea')||target.closest('.ewb-result-panel'))return;
  const area=target.closest('.workspace')||target.closest('.card');
  if(!area)return;
  area.querySelectorAll('pre.result,.out[id^="o_"]').forEach(raw=>{const state=states.get(raw);if(!state)return;if(state.markStale)state.markStale();else if(raw.textContent==='Calculating…')state.pendingEdit=true});

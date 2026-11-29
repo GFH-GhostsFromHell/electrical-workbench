@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {snapshot,sameInputs,record}=require('../portal/src/main/resources/static/project-calculation-records.js');
+const fields={kva:{label:'Rating kVA',value:'75'}},results={primaryCurrentA:72.17,reference:'Worksheet reference'},request={kva:75},meta={page:'/guided-calculators.html',route:'/guided-calculators.html?tool=xfmr',title:'Transformer',calculatedAt:'2026-11-28T00:00:00Z'};
+const raw='Primary FLA = 72.17 A\nReview the applicable Code rule.';
+const snap=snapshot(raw,results,request,fields,meta);
+fields.kva.value='50';results.primaryCurrentA=48.11;request.kva=50;
+assert.equal(snap.inputs.kva.value,'75');assert.equal(snap.reportedResults.primaryCurrentA,72.17);assert.equal(snap.request.kva,75);assert.equal(snap.rawResult,raw);
+assert.equal(sameInputs(snap.inputs,fields),false);
+const saved=record(snap,{id:'p1',name:'Project A'},'worker','calc-1','T1');
+assert.equal(saved.projectId,'p1');assert.equal(saved.codeComplianceVerified,false);assert.equal(saved.notes,'T1');
+for(const invalid of ['Calculating…','Check inputs: voltage','Invalid x','Run the worksheet'])assert.throws(()=>snapshot(invalid,null,null,fields,meta));
+assert.throws(()=>record({...snap,rawResult:'x'.repeat(64000)},{id:'p1',name:'Project A'},'worker','calc-2',''));
+console.log('Project calculation snapshot parity and validation passed.');
