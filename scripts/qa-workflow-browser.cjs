@@ -522,10 +522,10 @@ const server = http.createServer((req, res) => {
     await page.locator('[data-bar-view="3d"]').click();
     await visible('#bar-orbit');
     assert.equal(await page.locator('#bar-drawing polygon').count(),6);
-    const before=await page.locator('#bar-drawing').innerHTML();
+    const barBeforeRotate=await page.locator('#bar-drawing').innerHTML();
     await page.locator('#bar-yaw').focus();
     await page.keyboard.press('ArrowRight');
-    assert.notEqual(await page.locator('#bar-drawing').innerHTML(),before,'Model rotates');
+    assert.notEqual(await page.locator('#bar-drawing').innerHTML(),barBeforeRotate,'Model rotates');
     assert.equal(await out.innerText(),original,'Rotation does not recalculate');
     await page.locator('[data-bar-view="2d"]').click();
     assert.equal(await page.locator('#bar-orbit').isVisible(),false);
