@@ -54,6 +54,7 @@ class FieldOperationsServiceTest {
   }
   var assets=(List<?>)s.assets(owner,"P3").get("assets");
   assertEquals(1,assets.size());assertEquals("MULTIPLE_RECORDS_REVIEW_REQUIRED",((Map<?,?>)assets.getFirst()).get("status"));
+  String assetId=(String)((Map<?,?>)assets.getFirst()).get("assetId");assertEquals(2,((List<?>)s.lookupAsset(owner,assetId).get("records")).size());assertEquals(2,((List<?>)s.lookupAsset(worker,assetId).get("records")).size());assertThrows(ResponseStatusException.class,()->s.lookupAsset(s.actor("other"),assetId));
   assertThrows(ResponseStatusException.class,()->s.assets(worker,"P3"));assertTrue(((List<?>)s.assets(s.actor("owner2"),"P3").get("assets")).isEmpty());
  }
  @Test void projectManagerGrantAndRevocation() throws Exception {

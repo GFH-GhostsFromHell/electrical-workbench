@@ -188,6 +188,21 @@ public class FieldOperationsService {
     task(a,id);var rows=db.query("select filename,media_type,payload from ewb_field_evidence where task_id=? and id=?",(rs,i)->new Evidence(rs.getString(1),rs.getString(2),Base64.getDecoder().decode(rs.getString(3))),id,eid);
     if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Attachment not found");return rows.getFirst();
   }
+  private static final Set<String> ASSET_TYPES=Set.of("TRANSFORMER","MOTOR","FEEDER","PROTECTION","PANEL");
+  public Map<String,Object> lookupAsset(Actor a,String id){
+    try{UUID.fromString(id);}catch(Exception e){throw bad("Invalid asset identifier");}
+    // Only records the caller may see are candidates; never disclose an entire project to a worker.
+    var visible=list(a);var records=new ArrayList<Map<String,Object>>();
+    String project="",tag="";
+    for(var r:visible){
+      String p=String.valueOf(r.get("project_name")),k=String.valueOf(r.get("equipment_tag")).toUpperCase(Locale.ROOT);
+      if(!"ACCEPTED".equals(r.get("state"))||!ASSET_TYPES.contains(String.valueOf(r.get("task_type")))||!id.equals(assetId(a.owner(),p,k)))continue;
+      project=p;tag=k;
+      records.add(Map.of("taskId",r.get("id"),"revision",r.get("revision"),"type",r.get("task_type"),"survey",decode(String.valueOf(r.get("submission")))));
+    }
+    if(records.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Asset not found or no authorized accepted record");
+    return Map.of("assetId",id,"project",project,"equipmentTag",tag,"records",records,"status",records.size()>1?"MULTIPLE_RECORDS_REVIEW_REQUIRED":"VISIBLE_ACCEPTED_FIELD_DATA","warning","Only authorized records are shown; not engineering approval or proof of equipment identity.");
+  }
   public Map<String,Object> assets(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
