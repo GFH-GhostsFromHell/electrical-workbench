@@ -75,6 +75,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(lastMutation.data.completionNotes,'Multi-task offline field note');
    await context.close();
    await page.goto(base+'/enterprise-system-designer.html');assert.doesNotMatch(await page.locator('#status').innerText(),/Regression check failed/);
+   const duplicateSurvey={schema:'ewb.field-exchange.v1',records:['M1','m1','M2'].map((tag,i)=>({equipmentTag:tag,taskId:'fixture-'+i,type:'MOTOR',status:'FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED',survey:{}}))};
+   await page.locator('#surveyImport').setInputFiles({name:'survey.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(duplicateSurvey))});
+   await page.waitForFunction(()=>document.querySelector('#surveyStatus').textContent.includes('Excluded duplicate tags: M1'));
+   assert.equal(await page.locator('#surveyPick option').count(),1);
+   const exported=page.waitForEvent('download');await page.locator('#export').click();const calc=JSON.parse(fs.readFileSync(await (await exported).path(),'utf8'));assert.equal(calc.verification,'UNVERIFIED_ADVISORY');assert.equal(calc.revision.status,'UNSAVED_OR_MODIFIED_INPUTS');assert.equal(calc.engineVersion,'ewb.radial-advisory.v1');
    assert.deepEqual(errors,[]);await page.close();
   }
   console.log('Enterprise demo, encrypted drafts and designer startup checked at mobile and desktop widths.');

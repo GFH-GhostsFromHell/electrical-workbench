@@ -62,3 +62,6 @@ Tesseract English text recognition runs on the Workbench server only, disabled b
 
 ## Private request limits
 Enterprise field JSON mutations are limited to 512 KB, or 2.9 MB for base64 photo/OCR requests. Both declared-length and streaming request bodies are bounded before JSON parsing; compressed/non-JSON input is rejected. Private field routes send no-store and nosniff headers. The filter runs after the security chain and is scoped to the enterprise field workspace. This is an application-level limit, not a replacement for reverse-proxy rate limiting, storage quotas or independent security testing.
+
+## Advisory calculation records
+The designer can export a timestamped calculation snapshot with model inputs, engine identifier, results, warnings and revision provenance, and print a record including the diagram and calculation trace. A saved-revision claim is shown only while the current model inputs exactly match those loaded from or returned by the server. Changed inputs are marked unsaved. Duplicate accepted equipment tags are excluded from survey staging, both live and imported. These are browser-generated advisory records, not signed or independently validated inspection documents.
