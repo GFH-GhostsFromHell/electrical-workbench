@@ -51,13 +51,45 @@ public final class InstallationRoutePlanner {
     return new Result(r.kind,r.stepM,List.copyOf(routes),
       "Concept only: single elevation, sharp centreline corners. Confirm scale, hidden services, physical clearance, bend radii, fittings, supports, pulling limits and applicable CEC/OESC. No fabrication or code approval.");
   }
+
+  public record PackageRequest(Request geometry,int routeIndex,boolean reviewed){}
+  public record Segment(int number,Point start,Point end,double centrelineM){}
+  public record WorkPackage(int schema,String status,Request geometry,Route selectedRoute,
+                            List<Segment> segments,double totalCentrelineM,List<String> nextChecks,String notice){}
+
+  /** Recalculate from the measured geometry; never trust client-supplied lengths or results. */
+  public static WorkPackage workPackage(PackageRequest request){
+    if(request==null||!request.reviewed)throw new IllegalArgumentException("Review the concept route before exporting.");
+    Result result=plan(request.geometry);
+    if(request.routeIndex<0||request.routeIndex>=result.routes.size())
+      throw new IllegalArgumentException("Select a feasible route.");
+    Route route=result.routes.get(request.routeIndex);
+    List<Segment> segments=new ArrayList<>();
+    for(int i=1;i<route.points.size();i++){
+      Point a=route.points.get(i-1),b=route.points.get(i);
+      segments.add(new Segment(i,a,b,(Math.abs(a.x-b.x)+Math.abs(a.y-b.y))*result.stepM));
+    }
+    List<String> checks=new ArrayList<>();
+    checks.add("Confirm room dimensions, elevations, wall setbacks and concealed services.");
+    checks.add("Confirm conductor and raceway sizing, clearances and applicable CEC/OESC.");
+    if("CONDUIT".equals(result.kind)){
+      checks.add("Use the existing conduit bender to calculate actual bend marks using the measured shoe.");
+      checks.add("Review pull box dimensions, pull limits and actual bends.");
+    }else{
+      checks.add("Verify tray fittings, cable loading, bend radius, separation and manufacturer requirements.");
+    }
+    checks.add("Verify support positions, strut, hardware, structural loading and attachments.");
+    checks.add("Complete a verified material takeoff; centreline length is not a cut list or purchase quantity.");
+    return new WorkPackage(1,"CONCEPT_NOT_APPROVED",request.geometry,route,List.copyOf(segments),route.centerlineM,List.copyOf(checks),result.notice);
+  }
+
   private static int key(int x,int y,int d,int h){return (x*(h+1)+y)*5+d;}
   private static Route search(Request r,boolean[][] blocked,int turnPenalty,String label){
     int w=r.columns,h=r.rows,n=(w+1)*(h+1)*5;
     long[] dist=new long[n];Arrays.fill(dist,Long.MAX_VALUE);
     int[] prev=new int[n];Arrays.fill(prev,-1);
     record State(int x,int y,int dir,long cost){}
-    PriorityQueue<State> queue=new PriorityQueue<>(Comparator.comparingLong(State::cost));
+    PriorityQueue<State> queue=new PriorityQueue<>(Comparator.comparingLong(State::cost).thenComparingInt(State::x).thenComparingInt(State::y).thenComparingInt(State::dir));
     int first=key(r.start.x,r.start.y,4,h);
     dist[first]=0;queue.add(new State(r.start.x,r.start.y,4,0));
     int last=-1;
