@@ -156,6 +156,10 @@ body.bend-detail .top{display:none!important}
 .field-step-focus{border-left:4px solid #5eead4}
 .markitem small{color:#b5cfe0;font-weight:850}
 @media(max-width:560px){.starter-guide{padding:11px}.start-quick{padding:11px}.starter-guide ol{padding-left:19px}}
+#mbMarkCanvas .tick button{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;display:grid;place-items:center;padding:0;background:transparent;border:0;color:inherit;cursor:pointer;z-index:1}
+#mbMarkCanvas .tick button[aria-pressed="true"]{z-index:2}
+#mbMarkCanvas .tick button[aria-pressed="true"] span{outline:2px solid currentColor;background:var(--panel)}
+#mbMarkCanvas .tick button span{border-radius:100%;padding:2px 5px}
 </style>
 <link rel="stylesheet" href="readable-daylight.css?v=1">
 <link rel="stylesheet" href="workbench-themes.css">
@@ -718,6 +722,8 @@ function mbFocusUpdate(){
  if(!list||!panel||!button)return;
  const rows=Array.from(list.children).filter(el=>el.classList.contains('advanced-mark'));
  const active=mbFocusMode&&rows.length>0;
+ const markers=document.querySelectorAll('#mbMarkCanvas [data-bend-step]');
+ markers.forEach(marker=>marker.setAttribute('aria-pressed',String(active&&Number(marker.dataset.bendStep)===Math.min(mbFocusIndex,rows.length-1))));
  panel.hidden=!active;list.hidden=active;
  button.textContent=active?'Show all bends':'One bend at a time';
  if(!active)return;
@@ -728,6 +734,7 @@ function mbFocusUpdate(){
  document.getElementById('mbFocusNext').disabled=mbFocusIndex===rows.length-1;
 }
 function toggleMbFocus(){mbFocusMode=!mbFocusMode;mbFocusIndex=0;mbFocusUpdate()}
+function selectMbMark(step){mbFocusMode=true;mbFocusIndex=step;mbFocusUpdate()}
 function moveMbFocus(delta){mbFocusIndex=Math.max(0,mbFocusIndex+delta);mbFocusUpdate()}
 
 const multiOps=[];
@@ -875,7 +882,7 @@ function mbCompute(){
  ordered.forEach((o,j)=>{
   const group='G'+(j+1),rad=o.a*Math.PI/180,span=o.h/Math.sin(rad);
   const sequence=[];
-  const put=(position,name,align,hook,action,face='none')=>sequence.push({position,name,align,hook,action,face,group});
+  const put=(position,name,align,hook,action,face='none')=>sequence.push({position,name,align,hook,action,face,group,operationIndex:multiOps.indexOf(o)});
   switch(o.kind){
    case 'Two-bend offset':
     put(o.pos,'A','ARROW','A FIRST · HOOK ← away from B; FLOOR bend','+'+o.a+'° '+o.plane,'left');
@@ -929,13 +936,13 @@ function mbCompute(){
  all.forEach(m=>{
   const left=Math.max(5,Math.min(95,5+90*m.position/scale));
   ticks+='<div class="tick" style="left:'+left+'%" data-orient="'+(bendShoeMethod==='other'?'SHOE GUIDE':m.face==='left'?'← HOOK':m.face==='right'?'HOOK →':m.face==='kick'?'FREE LEG':'PLAN')+'">'+
-    '<i>'+m.order+'</i></div>';
+    '<button type="button" aria-label="Show bend '+m.order+'" data-bend-step="'+(m.order-1)+'" onclick="selectMbMark('+(m.order-1)+')"><span>'+m.order+'</span></button></div>';
  });
  canvas.innerHTML='<div class="markbar">'+ticks+'</div><div class="note">START END = the end where you hooked the measuring tape. All straight-stock marks are measured from that same end. Numbered circles show bend order (not physical tape labels).</div>';
  const hookSetup=m=>bendShoeMethod==='other'&&['left','right'].includes(m.face)?'Use your shoe manufacturer’s hook and flip procedure':m.hook;
  steps.innerHTML=all.map(m=>
   '<div class="advanced-mark"><b>'+m.order+'</b><div><strong>'+m.group+' · mark '+m.name+' · '+mbFormat(m.position)+' measured from START END</strong>'+
-  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
+  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+'<div style="margin-top:4px">'+m.action+'</div><button type="button" onclick="mbEdit('+m.operationIndex+')">Edit this operation</button></div></div>').join('');
   mbFocusUpdate();
  multiPreviewData={ops:multiOps.map(o=>({...o})),stock};refreshMultiBendView();
  warnings.textContent=issues.length?'CHECK LAYOUT: '+issues.join(' • '):
