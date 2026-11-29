@@ -128,6 +128,16 @@ class FieldOperationsServiceTest {
   var bad=mapper.readTree("{\"schema\":1,\"nodes\":[{\"id\":\"s\",\"type\":\"source\",\"label\":\"S\",\"parent\":null},{\"id\":\"a\",\"type\":\"load\",\"label\":\"A\",\"parent\":\"missing\"}]}");
   assertThrows(ResponseStatusException.class,()->s.saveDesign(owner,new FieldOperationsService.DesignSave("DESIGN","Main",2,"Bad",bad)));
  }
+ @Test void engineeringHandoffExcludesDuplicateTagsAndPrivateSurveyEvidence() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var mapper=new ObjectMapper();
+  for(String tag:List.of("P1","P2","P2")){
+    var a=s.create(owner,new FieldOperationsService.Create("HANDOFF","Survey",tag,"PANEL","worker","NORMAL","","Collect"));
+    var data=mapper.createObjectNode().put("voltageV","600").put("phase","3").put("busA","400").put("sccrKA","25").put("location","Room").put("upstreamTag","UTILITY").put("evidence","PRIVATE_EVIDENCE_TEST");
+    String id=(String)a.get("id");s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"Reviewed"));
+  }
+  var report=s.engineeringHandoff(owner,"HANDOFF");assertEquals(1,((List<?>)report.get("records")).size());assertEquals(List.of("P2"),report.get("excludedDuplicateTags"));assertFalse(report.toString().contains("PRIVATE_EVIDENCE_TEST"));assertTrue(report.toString().contains("numericValue=600"));
+  assertThrows(ResponseStatusException.class,()->s.engineeringHandoff(worker,"HANDOFF"));
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");

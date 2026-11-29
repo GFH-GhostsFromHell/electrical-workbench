@@ -319,6 +319,24 @@ public class FieldOperationsService {
     for(var r:rows)counts.merge(String.valueOf(r.get("state")),1L,Long::sum);
     return Map.of("schema","ewb.project-status.v1","project",project,"generatedAt",Instant.now().toString(),"counts",counts,"assignments",rows,"warning","Operational status only; acceptance is not engineering approval. Contains internal assignment metadata; do not distribute outside authorized personnel.");
   }
+  private static final Map<String,String> ENGINEERING_UNITS=Map.ofEntries(
+    Map.entry("primaryV","V"),Map.entry("secondaryV","V"),Map.entry("voltageV","V"),Map.entry("kva","kVA"),Map.entry("impedancePercent","%"),Map.entry("hp","hp"),Map.entry("flaA","A_nameplate"),Map.entry("ratedA","A"),Map.entry("busA","A"),Map.entry("sccrKA","kA"),Map.entry("interruptingKA","kA"),Map.entry("lengthM","m"),Map.entry("parallelSets","count"),Map.entry("phase","count"),Map.entry("serviceFactor","ratio"));
+  public Map<String,Object> engineeringHandoff(Actor a,String project){
+    project=clean(project,160,true);requireProject(a,project);
+    var register=assets(a,project);
+    @SuppressWarnings("unchecked") var groups=(List<Map<String,Object>>)register.get("assets");
+    var rows=new ArrayList<Map<String,Object>>();var conflicts=new ArrayList<String>();
+    for(var group:groups){
+      String tag=String.valueOf(group.get("equipmentTag"));
+      @SuppressWarnings("unchecked") var records=(List<Map<String,Object>>)group.get("records");
+      if(records.size()!=1){conflicts.add(tag);continue;}
+      var record=records.getFirst();var survey=(JsonNode)record.get("survey");
+      var fields=new TreeMap<String,Object>();
+      survey.fields().forEachRemaining(e->{String key=e.getKey();if("evidence".equals(key))return;String raw=e.getValue().asText();String unit=ENGINEERING_UNITS.getOrDefault(key,"text");var value=new LinkedHashMap<String,Object>();value.put("value",raw);value.put("unit",unit);if(ENGINEERING_UNITS.containsKey(key)&&!raw.isBlank()){try{var n=new java.math.BigDecimal(raw);if(n.signum()>0&&Double.isFinite(n.doubleValue()))value.put("numericValue",n);}catch(NumberFormatException ignored){}}fields.put(key,value);});
+      rows.add(Map.of("assetId",group.get("assetId"),"equipmentTag",tag,"type",record.get("type"),"taskId",record.get("taskId"),"revision",record.get("revision"),"fields",fields,"status","MAPPING_CANDIDATE_UNVERIFIED"));
+    }
+    return Map.of("schema","ewb.engineering-handoff.v1","project",project,"generatedAt",Instant.now().toString(),"records",rows,"excludedDuplicateTags",conflicts,"readiness",engineeringReadiness(a,project),"warning","Neutral mapping worksheet; no native ETAP DataX compatibility. Confirm source values, voltage bases, terminal connectivity, motor FLC and all software-specific field mappings. Free-text fields may contain site information.");
+  }
   public Map<String,Object> exchange(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
