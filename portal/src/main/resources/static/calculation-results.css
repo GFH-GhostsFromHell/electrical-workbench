@@ -67,3 +67,5 @@ html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-presse
 @media(max-width:390px){.ewb-result-table{font-size:12px}.ewb-result-table th,.ewb-result-table td{padding:6px 3px}.ewb-result-panel .ewb-result-metric strong{font-size:20px}}
 
 .ewb-project-save{border-top:1px solid var(--ewb-border,#9aafc0);padding-top:10px;margin-top:12px}.ewb-project-save button,.ewb-project-save select,.ewb-project-save textarea{font:inherit;min-height:44px;border:1px solid var(--ewb-border,#9aafc0);border-radius:7px;padding:8px;max-width:100%}.ewb-project-form{display:grid;gap:8px;margin-top:10px}.ewb-project-form textarea{width:100%;min-height:76px;resize:vertical}.ewb-project-form select,.ewb-project-form textarea{background:var(--ewb-surface,#fff);color:var(--ewb-text,#182d43)}.ewb-project-status{font-size:13px;overflow-wrap:anywhere}.ewb-project-save button:disabled{opacity:.55}
+
+.ewb-project-form[hidden]{display:none!important}.ewb-project-save{min-width:0;overflow-wrap:anywhere}
