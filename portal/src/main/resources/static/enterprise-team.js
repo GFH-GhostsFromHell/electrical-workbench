@@ -92,7 +92,7 @@
       saveTier.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/tier',jsonOpt('PUT',{subscriptionTier:tier.value}));status(rowStatus,'Tier updated.');await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
       saveRole.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/role',jsonOpt('PUT',{roleLabel:role.value}));status(rowStatus,'Role updated.');await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
       remove.addEventListener('click',async()=>{if(!confirm('Remove '+u.username+' from this business account? Their prior personal tier will be restored.'))return;try{await api('/api/enterprise/members/'+encodeURIComponent(u.username),{method:'DELETE'});await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
-      controls.append(tierWrap,roleWrap,saveTier,saveRole,remove,rowStatus);card.appendChild(controls);list.appendChild(card);
+      controls.append(tierWrap,roleWrap,saveTier,saveRole,remove,rowStatus);card.appendChild(controls);const credentials=make('a','btn ghost','View shared credentials');credentials.href='/trade-credentials.html?member='+encodeURIComponent(u.username);credentials.style.marginTop='10px';card.appendChild(credentials);list.appendChild(card);
     });
   }
 
