@@ -350,11 +350,12 @@ const server = http.createServer((req, res) => {
     const firstBend=await page.locator('#fieldFocusText').innerText();
     assert.ok(firstBend.includes('HOOK LEFT')&&firstBend.includes('toward START END'),'Visible first-bend instruction identifies hook direction');
     await page.locator('#fieldFocusNext').click();
+    assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('FLIP, THEN BEND B'),'Visible action step identifies the exact bend to flip before');
     const returnBend=await page.locator('#fieldFocusText').innerText();
     assert.ok(returnBend.includes('HANDLE DOWN')&&returnBend.includes('roll the conduit 180°')&&returnBend.includes('HOOK still LEFT'),'Visible return-bend instruction identifies flip, roll and hook direction');
     await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
-    assert.ok((await page.locator('#stepList li strong').allInnerTexts()).some(s=>s.includes('FLIP, THEN BEND B')),'Action steps identify the exact bend to flip before');
+
     await page.locator('#bendView3d').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
