@@ -70,8 +70,44 @@ function textSections(raw){
  if(current.name||current.lines.length)sections.push(current);
  return sections;
 }
-if(typeof module==='object'&&module.exports){module.exports={model,textSections,unit};return;}
+
+/* Extract only explicitly reported numeric results; do not recompute electrical values. */
+const textPatterns=[
+ ['primaryCurrentA','Primary current',/^Primary FLA = ([\d.]+) A$/i,'A'],
+ ['secondaryCurrentA','Secondary current',/^Secondary FLA = ([\d.]+) A$/i,'A'],
+ ['requiredLoadA','Base required ampacity',/^Base required ampacity = ([\d.]+) A$/i,'A'],
+ ['adjustedAmpacityA','Corrected ampacity',/^Corrected ampacity = ([\d.]+) A$/i,'A'],
+ ['voltageDropV','Voltage drop',/^Voltage drop = ([\d.]+) V\b/i,'V'],
+ ['selectedArea','Selected area',/^Total selected area = ([\d.]+) mm²$/i,'mm²'],
+ ['requiredArea','Required minimum',/^Required minimum = ([\d.]+) mm²$/i,'mm²'],
+ ['minimumTapAmpacityA','Required tap ampacity',/^Required tap ampacity = ([\d.]+) A$/i,'A'],
+ ['minimumCircuitAmpacityA','Supply ampacity',/^Supply ampacity ([\d.]+) A · maximum OCPD/i,'A'],
+ ['requiredConductorAmpacityA','Conductor ampacity',/^(?:Worksheet conductor ampacity|Required ampacity) = ([\d.]+) A$/i,'A'],
+ ['neutralCurrentA','Calculated neutral current',/^Calculated neutral current = ([\d.]+) A$/i,'A'],
+ ['batteryAh','Battery requirement',/^Battery requirement = ([\d.]+) Ah$/i,'Ah'],
+ ['nacCount','NAC current-only device count',/^NAC current-only device count = (\d+)$/i,''],
+ ['connectedLoadVA','Connected load',/^Connected load = ([\d.]+) VA$/i,'VA'],
+ ['demandLoadVA','Demand load',/^Demand load = ([\d.]+) VA$/i,'VA'],
+ ['serviceCurrentA','Service current',/^Service current = ([\d.]+) A$/i,'A'],
+ ['busbarWidth','Required width',/^Required width = ([\d.]+) mm$/i,'mm'],
+ ['busbarThickness','Required thickness',/^Required thickness = ([\d.]+) mm$/i,'mm'],
+ ['busbarCurrent','Worksheet current',/^Worksheet value used = ([\d.]+) A$/i,'A'],
+ ['maxLength','Maximum one-way length',/^Maximum one-way length = ([\d.]+) m$/i,'m']
+];
+function textMetrics(raw){
+ const result=[];
+ for(const [key,title,pattern,u] of textPatterns){
+  for(const line of String(raw).split(/\r?\n/)){
+   const match=line.trim().match(pattern);
+   if(match&&Number.isFinite(Number(match[1]))){result.push({key,label:title,value:match[1],unit:u});break}
+  }
+ }
+ return result.slice(0,6);
+}
+
+if(typeof module==='object'&&module.exports){module.exports={model,textSections,unit,textMetrics};return;}
 const states=new WeakMap();
+const resultSelector='pre.result[id^="o_"],.out[id^="o_"]';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function value(v){
  if(v===null)return 'null';
@@ -95,6 +131,30 @@ function diagram(data,input){
  d.append(left,el('span','ewb-result-link'),centre,el('span','ewb-result-link'),right);
  const wrap=el('div','ewb-result-diagram');wrap.append(d,el('small','','Functional view only · winding connections not specified'));return wrap;
 }
+function metricGrid(items){
+ const grid=el('div','ewb-result-metrics');
+ for(const item of items){const tile=el('div','ewb-result-metric');tile.append(el('small','',item.label.replace(/ \(A\)$/,'')),el('strong','',String(item.value)+(item.unit??unit(item.key)?' '+(item.unit??unit(item.key)):'')));grid.append(tile)}
+ return grid;
+}
+function compare(items,keys,title){
+ const values=keys.map(k=>items.find(i=>i.key===k));
+ if(values.some(v=>!v||!Number.isFinite(Number(v.value))||Number(v.value)<0))return null;
+ const max=Math.max(...values.map(v=>Number(v.value)));if(max<=0)return null;
+ const wrap=el('div','ewb-result-compare');wrap.append(el('h4','',title));
+ for(const v of values){
+  const row=el('div','ewb-result-bar-row'),caption=el('div','ewb-result-bar-caption');
+  caption.append(el('span','',v.label),el('strong','',String(v.value)+' '+(v.unit??unit(v.key))));
+  const track=el('div','ewb-result-track'),bar=el('div','ewb-result-bar');
+  bar.style.width=(Number(v.value)/max*100)+'%';track.append(bar);track.setAttribute('aria-hidden','true');row.append(caption,track);wrap.append(row);
+ }
+ return wrap;
+}
+function currentInputs(raw){
+ const scope=raw.closest('.module,.workspace,.card');if(!scope)return {};
+ const read=id=>scope.querySelector('#'+id)?.value;
+ if(raw.id==='o_xfmr')return {primaryVoltage:read('x_pv'),secondaryVoltage:read('x_sv'),kva:read('x_kva')};
+ return {};
+}
 function view(raw,data,input){
  if(!raw||!raw.isConnected)return;
  let state=states.get(raw);
@@ -105,6 +165,7 @@ function view(raw,data,input){
  }
  const {host}=state;host.replaceChildren();raw.classList.remove('ewb-result-source-hidden');
  const original=raw.textContent;
+ state.lastText=original;
  // Errors and placeholder text stay visible in their original location.
  if(!original.trim()||/^(Calculation failed:|Check inputs:|Calculating…|Enter the question facts|Run the worksheet)/.test(original.trim())){
   host.hidden=true;state.markStale=null;state.pendingEdit=false;return;
@@ -115,6 +176,7 @@ function view(raw,data,input){
  const content=el('div','ewb-result-content'),status=el('p','ewb-result-stale','');
  status.hidden=true;
  let m=model(data);
+ const extracted=textMetrics(original);
  const detail=()=>{
   const area=el('div','ewb-result-prose');
   for(const section of textSections(original)){
@@ -131,6 +193,12 @@ function view(raw,data,input){
   if(state.mode==='Detailed'){content.append(detail());return}
   if(!m){
    const area=detail();
+   if(extracted.length){
+    if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram({},input||currentInputs(raw)));
+    content.append(metricGrid(extracted));
+    const graph=compare(extracted,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(extracted,['selectedArea','requiredArea'],'Selected and required conductor area');if(graph)content.append(graph);
+    content.append(area);return;
+   }
    if(!/^Check inputs:|^Calculation failed:/i.test(original)){
     const highlights=original.split(/\r?\n/).filter(line=>/^(?:Required |Minimum |Maximum |Calculated |Adjusted |Allowable |Feeder load|Feeder OCPD|Planning footprint|Neutral current|Total |Result:)/i.test(line)&&line.length<=180).slice(0,4);
     if(highlights.length){const grid=el('div','ewb-result-metrics');for(const line of highlights)grid.append(el('div','ewb-result-metric',line));content.append(grid)}
@@ -139,7 +207,9 @@ function view(raw,data,input){
   }
   if(m.transformer)content.append(diagram(data,input||{}));
   else if(m.kind!=='worksheet')content.append(el('div','ewb-result-kind',m.kind.replace(/^./,c=>c.toUpperCase())+' · reported worksheet values'));
-  if(m.metrics.length){const grid=el('div','ewb-result-metrics');for(const item of m.metrics){const tile=el('div','ewb-result-metric');tile.append(el('small','',item.label.replace(/ \(A\)$/,'')),el('strong','',String(item.value)+' '+unit(item.key)));grid.append(tile)}content.append(grid)}
+  if(m.metrics.length)content.append(metricGrid(m.metrics));
+  const all=[...m.metrics,...m.groups.flatMap(g=>g.rows),...m.notices];
+  const graph=compare(all,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(all,['requiredLoadA','adjustedAmpacityA'],'Required and adjusted ampacity');if(graph)content.append(graph);
   for(const group of m.groups){const sec=el('div','ewb-result-group');sec.append(el('h4','',group.name),rows(group.rows));content.append(sec)}
   if(m.notices.length){const notes=el('div','ewb-result-notices');notes.append(el('h4','','References, assumptions and verification'),rows(m.notices));content.append(notes)}
  }
@@ -156,5 +226,16 @@ function inputChanged(event){
 }
 document.addEventListener('input',inputChanged);
 document.addEventListener('change',inputChanged);
-root.EWBResults=Object.freeze({show:view});
+// Support legacy and dynamically inserted result nodes that do not call show().
+ // Ignore our own DOM updates and do not replace richer typed API results.
+ const observer=new MutationObserver(records=>{
+  const changed=new Set();
+  for(const record of records){
+   const node=record.target.nodeType===1?record.target:record.target.parentElement;
+   const raw=node?.closest(resultSelector);if(raw)changed.add(raw);
+  }
+  for(const raw of changed)if(states.get(raw)?.lastText!==raw.textContent)view(raw);
+ });
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ root.EWBResults=Object.freeze({show:view});
 })(typeof window==='undefined'?globalThis:window);
