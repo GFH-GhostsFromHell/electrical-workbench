@@ -12,7 +12,12 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.*;
-import java.util.regex.Pattern;
+import java.security.GeneralSecurityException;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 
 /** Fail-closed vault. Never fall back to storing plaintext or unscanned files. */
 @Component
@@ -22,13 +27,20 @@ public class CredentialVault {
   private final Map<String,SecretKeySpec> keys;
   private final int scannerPort;
   private final boolean enterpriseEnabled;
+  private final boolean productionReady,renderDatabase;
+  private final Semaphore scans=new Semaphore(2);
   private final SecureRandom random=new SecureRandom();
   public CredentialVault(@Value("${app.credentials.enabled:false}") boolean enabled,
     @Value("${app.credentials.active-key:}") String activeKey,
     @Value("${app.credentials.keys:}") String configuredKeys,
     @Value("${app.credentials.scanner-port:0}") int scannerPort,
-    @Value("${app.credentials.enterprise-enabled:false}") boolean enterpriseEnabled){
+    @Value("${app.credentials.enterprise-enabled:false}") boolean enterpriseEnabled,
+    @Value("${database.url:}") String databaseUrl,
+    @Value("${app.render-db.sslmode:}") String sslmode,
+    @Value("${app.credentials.privacy-ready:false}") boolean privacyReady){
     this.enabled=enabled;this.activeKey=activeKey;this.scannerPort=scannerPort;this.enterpriseEnabled=enterpriseEnabled;
+    this.renderDatabase=!databaseUrl.isBlank();
+    this.productionReady=!renderDatabase||(privacyReady&&"verify-full".equals(sslmode));
     Map<String,SecretKeySpec> parsed=new HashMap<>();
     if(!configuredKeys.isBlank())for(String entry:configuredKeys.split(",")){
       String[] pair=entry.split(":",2);
@@ -40,8 +52,8 @@ public class CredentialVault {
     }
     keys=Map.copyOf(parsed);
   }
-  public boolean available(){return enabled&&keys.containsKey(activeKey)&&scannerPort>0&&scannerPort<=65535;}
-  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled;}
+  public boolean available(){return enabled&&productionReady&&keys.containsKey(activeKey)&&scannerPort>0&&scannerPort<=65535;}
+  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled&&!renderDatabase; // Production employer access awaits a genuine MFA/step-up gate.}
   public void requireAvailable(){if(!available())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Credential storage is not enabled or security configuration is incomplete.");}
   public void requireEnterprise(){requireAvailable();if(!enterpriseAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Enterprise credential access has not been enabled.");}
   private byte[] aad(String id,String user,String type){return ("ewb-credential-v1\0"+id+"\0"+user+"\0"+type).getBytes(StandardCharsets.UTF_8);}
@@ -59,19 +71,28 @@ public class CredentialVault {
   public byte[] decrypt(String keyId,String ciphertext,String id,String user,String type){
     requireAvailable();
     try{
-      SecretKeySpec key=keys.get(keyId);if(key==null)throw new GeneralSecurityExceptionPlaceholder();
+      SecretKeySpec key=keys.get(keyId);if(key==null)throw new GeneralSecurityException();
       byte[] combined=Base64.getDecoder().decode(ciphertext);
-      if(combined.length<28)throw new GeneralSecurityExceptionPlaceholder();
+      if(combined.length<28)throw new GeneralSecurityException();
       Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,Arrays.copyOf(combined,12)));cipher.updateAAD(aad(id,user,type));
       return cipher.doFinal(combined,12,combined.length-12);
     }catch(Exception e){throw unavailable();}
   }
-  private static class GeneralSecurityExceptionPlaceholder extends Exception {}
   private static ResponseStatusException unavailable(){return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Credential security service unavailable.");}
   /** Local clamd INSTREAM only. No third-party document uploads. Accept only an explicit clean result. */
   public void scan(byte[] bytes){
     requireAvailable();
-    try(Socket socket=new Socket()){
+    if(!scans.tryAcquire())throw unavailable();
+    try(Socket socket=new Socket();var executor=Executors.newVirtualThreadPerTaskExecutor()){
+      var task=executor.submit(()->{scanSocket(socket,bytes);return null;});
+      try{task.get(12,TimeUnit.SECONDS);}
+      catch(TimeoutException e){socket.close();task.cancel(true);throw unavailable();}
+      catch(InterruptedException e){socket.close();task.cancel(true);Thread.currentThread().interrupt();throw unavailable();}
+      catch(ExecutionException e){if(e.getCause() instanceof ResponseStatusException response)throw response;throw unavailable();}
+    }catch(IOException ex){throw unavailable();}
+    finally{scans.release();}
+  }
+  private void scanSocket(Socket socket,byte[] bytes)throws IOException{
       socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(),scannerPort),1500);socket.setSoTimeout(10000);
       DataOutputStream out=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
       out.write("zINSTREAM\0".getBytes(StandardCharsets.US_ASCII));
@@ -83,6 +104,5 @@ public class CredentialVault {
       if(result.equals("stream: OK"))return;
       if(result.startsWith("stream: ")&&result.endsWith(" FOUND"))throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Document rejected by malware screening.");
       throw unavailable();
-    }catch(IOException ex){throw unavailable();}
   }
 }
