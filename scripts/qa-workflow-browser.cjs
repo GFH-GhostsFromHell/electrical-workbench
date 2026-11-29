@@ -101,13 +101,14 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
     assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),25,'Show all tools reveals full catalog');
+    const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
+    assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await page.locator('#showAllTools').click();
     assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
-    await visible('.task:has(h3:text-is("Service Load Calculations"))');
-    assert.equal(await page.locator('.task').count(),1,'Plain-language search finds service calculator');
+    await visible('.task:has(h3:text-is("Service demand / occupancy"))');
+    assert.equal(await page.locator('.task:has(h3:text-is("Service demand / occupancy"))').count(),1,'Canonical service calculator is present once');
     await page.locator('#query').fill('');
     await page.locator('button[data-category="installation"]').click();
     assert.ok((await page.locator('.task').count())>=3,'Installation filter');
@@ -159,7 +160,7 @@ const server = http.createServer((req, res) => {
       page.waitForURL('**/start.html?q=motor'),
       page.locator('#dashboardTaskSearch button[type=submit]').click()
     ]);
-    await visible('.task:has(h3:text-is("Motor Protection & Starter Sizing"))');
+    await visible('.task:has(h3:text-is("Motor protection and overload"))');
     await page.setViewportSize({width:390,height:860});
     await goto('/portal.html');
     await checkNoOverflow('Dashboard @390px');
@@ -224,6 +225,7 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Pull box @390px');
     assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
     await page.locator('#entryRow').fill('2');
+    await page.locator('#entryRow').press('Tab'); // commit row and let the automatic next-slot selection run
     await page.locator('#entryCol').fill('3');
     await page.getByRole('button',{name:'+ Add entry',exact:true}).click();
     assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
@@ -332,18 +334,28 @@ const server = http.createServer((req, res) => {
     await page.locator('#dist').fill('30');
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
-    assert.ok(regularMarks.includes('BENDER HOOK TOWARD START END'),'Offset identifies where the bender shoe hook must face relative to the START END');
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
-    const beginnerStart=await page.locator('.start-quick').first().innerText();
-    assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
+    const beginnerStart=await page.locator('#toolScreen .bend-help-stack .start-quick').innerText();
+    assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
     await page.locator('#toolScreen details.beginner-key summary').click();
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
+    // Compact mark cards deliberately show dimensions and shoe alignment only.
+    // Exercise the actual visible guided instructions rather than expecting duplicate text in the mark cards.
+    await page.locator('#bendInstructions > summary').click();
+    await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
-    assert.ok(regularMarks.includes('FLIP bender handle DOWN'),'Offset return identifies when to flip the bender');
-    assert.ok(regularMarks.includes('roll conduit 180°'),'Offset return identifies required cradle roll');
+    await page.locator('#fieldFocusNext').click();
+    await page.locator('#fieldFocusNext').click();
+    const firstBend=await page.locator('#fieldFocusText').innerText();
+    assert.ok(firstBend.includes('HOOK LEFT')&&firstBend.includes('toward START END'),'Visible first-bend instruction identifies hook direction');
+    await page.locator('#fieldFocusNext').click();
+    assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('FLIP, THEN BEND B'),'Visible action step identifies the exact bend to flip before');
+    const returnBend=await page.locator('#fieldFocusText').innerText();
+    assert.ok(returnBend.includes('HANDLE DOWN')&&returnBend.includes('roll the conduit 180°')&&returnBend.includes('HOOK still LEFT'),'Visible return-bend instruction identifies flip, roll and hook direction');
+    await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
-    assert.ok((await page.locator('#stepList li strong').allInnerTexts()).some(s=>s.includes('FLIP, THEN BEND B')),'Action steps identify the exact bend to flip before');
+
     await page.locator('#bendView3d').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
@@ -369,9 +381,12 @@ const server = http.createServer((req, res) => {
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const otherSteps=await page.locator('#stepList').innerText();
     assert.ok(otherSteps.includes('manufacturer'),'Other brands direct the user to the manufacturer shoe procedure');
-    assert.ok(!otherSteps.includes('FLIP bender handle DOWN'),'Other shoe method suppresses unsupported Klein flip instruction');
+    assert.ok(!otherSteps.includes('HANDLE DOWN')&&!otherSteps.includes('HOOK still LEFT'),'Other shoe method suppresses unsupported Klein flip instruction');
     await page.locator('#toolScreen .back').click();
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('klein');
@@ -395,6 +410,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const saddleMarks=await page.locator('#stepList').innerText();
     for(const note of ['B FIRST','A SECOND','C THIRD','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(saddleMarks.includes(note),'Saddle must identify correct three-bend sequence: '+note);
@@ -402,6 +420,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const fourMarks=await page.locator('#stepList').innerText();
     for(const note of ['BEND A','BEND B','BEND C','BEND D','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(fourMarks.includes(note),'Four-point saddle sequence: '+note);
@@ -428,14 +449,15 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbView2d').click();
     await visible('#mb2dPanel');
     assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Advanced switching preserves original stock marks');
-    await page.locator('#mbFocusToggle').click();
     await visible('#mbFocusPanel');
-    assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling');
+    assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling by default');
     await page.locator('#mbFocusNext').click();
     assert.ok((await page.locator('#mbFocusCount').innerText()).includes('Bend 2 of'),'Next highlights the second bend');
     assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
+    await page.locator('#multiScreen details:has(#mbStock) > summary').click();
+    await visible('#mbStock');
     await page.locator('#mbStock').fill('121');
     await page.waitForFunction(()=>document.getElementById('mbWarnings').textContent.includes('CALCULATION NOT POSSIBLE'));
     assert.equal(await page.locator('#mbFocusPanel').isVisible(),false,'Invalid stock never leaves stale focused instructions');

@@ -582,3 +582,15 @@ html[data-ewb-theme] body #menuScreen .hero p:has(> a[href="/bend-instruction-la
 
 /* Shared field-display preference; do not alter drawing dimensions. */
 html.ewb-large-targets body button:not(.star),html.ewb-large-targets body select,html.ewb-large-targets body input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]){min-height:52px!important}
+
+/* Nested light/dark worksheet surfaces must not inherit the header's nav ink. */
+html[data-ewb-theme] body header:not(.hero) details:not(.warning) p {
+ color:var(--ewb-muted)!important;
+}
+html[data-ewb-theme] body header:not(.hero) details:not(.warning) a,
+html[data-ewb-theme] body .bender-config .method-chooser a {
+ color:var(--ewb-accent)!important;
+}
+html[data-ewb-theme] body header:not(.hero) details:not(.warning) summary {
+ color:var(--ewb-text)!important;
+}
