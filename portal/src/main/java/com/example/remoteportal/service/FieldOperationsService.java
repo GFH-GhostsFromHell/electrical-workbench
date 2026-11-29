@@ -40,6 +40,7 @@ public class FieldOperationsService {
     db.execute("create index if not exists ewb_field_task_owner on ewb_field_task(owner_name,assigned_to)");
     db.execute("create table if not exists ewb_project_manager (owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, granted_by varchar(255) not null, granted_at varchar(40) not null, primary key(owner_name,project_name,member_name))");
     db.execute("create table if not exists ewb_project_access_event (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, actor varchar(255) not null, action_name varchar(12) not null, occurred_at varchar(40) not null)");
+    db.execute("create table if not exists ewb_design_revision (owner_name varchar(255) not null, project_name varchar(160) not null, design_name varchar(120) not null, revision integer not null, author_name varchar(255) not null, change_note text not null, model_json text not null, model_sha256 varchar(64) not null, created_at varchar(40) not null, primary key(owner_name,project_name,design_name,revision))");
     db.execute("create table if not exists ewb_field_message (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, kind varchar(16) not null, body text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_evidence (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, filename varchar(160) not null, media_type varchar(32) not null, size_bytes integer not null, sha256 varchar(64) not null, payload text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_event (id varchar(36) primary key, task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, action_name varchar(24) not null, snapshot text not null, occurred_at varchar(40) not null, unique(task_id,revision))");
@@ -271,6 +272,45 @@ public class FieldOperationsService {
     findings.add(Map.of("severity","REVIEW","tag","PROJECT","message","Verify sources, terminal-level connections, units, phase assignment, installation conditions and engineering software mapping independently."));
     long blockers=findings.stream().filter(x->"BLOCKER".equals(x.get("severity"))).count();
     return Map.of("schema","ewb.engineering-readiness.v1","project",project,"assetCount",groups.size(),"candidateEdges",candidateEdges,"findings",findings,"blockers",blockers,"status",blockers>0?"REVIEW_BLOCKED":"MANUAL_REVIEW_REQUIRED","warning","Preliminary survey diagnostics only. No native ETAP file, electrical validation or engineering approval.");
+  }
+  public record DesignSave(String project,String design,int baseRevision,String note,JsonNode model){}
+  public List<Map<String,Object>> designRevisions(Actor a,String project,String design){
+    project=clean(project,160,true);design=clean(design,120,false);requireProject(a,project);
+    String cols="select design_name,revision,author_name,change_note,model_sha256,created_at from ewb_design_revision where owner_name=? and project_name=?";
+    return lowerKeys(design.isEmpty()?db.queryForList(cols+" order by design_name,revision desc",a.owner(),project):db.queryForList(cols+" and design_name=? order by revision desc",a.owner(),project,design));
+  }
+  public Map<String,Object> designRevision(Actor a,String project,String design,int revision){
+    project=clean(project,160,true);design=clean(design,120,true);requireProject(a,project);
+    if(revision<1)throw bad("Revision required");
+    var rows=lowerKeys(db.queryForList("select design_name,revision,author_name,change_note,model_json,model_sha256,created_at from ewb_design_revision where owner_name=? and project_name=? and design_name=? and revision=?",a.owner(),project,design,revision));
+    if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Design revision not found");
+    var result=new LinkedHashMap<>(rows.getFirst());result.put("model",decode(String.valueOf(result.remove("model_json"))));result.put("status","UNVERIFIED_ADVISORY");return result;
+  }
+  private String validateDesign(JsonNode model){
+    if(model==null||!model.isObject()||model.path("schema").asInt(-1)!=1||!model.path("nodes").isArray())throw bad("Unsupported advisory model");
+    JsonNode nodes=model.get("nodes");if(nodes.isEmpty()||nodes.size()>200)throw bad("Use 1–200 components");
+    var ids=new HashSet<String>();var parents=new HashMap<String,String>();var types=new HashMap<String,String>();String root=null;
+    for(JsonNode n:nodes){
+      if(!n.isObject()||!n.path("id").isTextual()||!n.path("label").isTextual()||!n.path("type").isTextual()||!n.has("parent"))throw bad("Invalid component");
+      String id=clean(n.path("id").asText(),120,true),type=n.path("type").asText();clean(n.path("label").asText(),160,true);
+      if(!id.equals(n.path("id").asText())||!ids.add(id)||!Set.of("source","transformer","bus","feeder","motor","load","protection").contains(type))throw bad("Duplicate or invalid component");
+      types.put(id,type);
+      if(n.get("parent").isNull()){if(root!=null||!"source".equals(type))throw bad("Exactly one source root required");root=id;}
+      else{if(!n.get("parent").isTextual()||"source".equals(type))throw bad("Invalid parent");parents.put(id,n.get("parent").asText());}
+    }
+    if(root==null)throw bad("Source root required");
+    for(var p:parents.entrySet()){if(!ids.contains(p.getValue())||Set.of("motor","load").contains(types.get(p.getValue())))throw bad("Invalid parent");}
+    for(String id:ids){var seen=new HashSet<String>();String current=id;while(!current.equals(root)){if(!seen.add(current)||!parents.containsKey(current))throw bad("Cycle or disconnected component");current=parents.get(current);}}
+    var cleanModel=json.createObjectNode();cleanModel.put("schema",1);cleanModel.put("verification","UNVERIFIED_ADVISORY");cleanModel.set("nodes",nodes);
+    String encoded=encode(cleanModel);if(encoded.length()>300000)throw bad("Model too large");return encoded;
+  }
+  @Transactional public Map<String,Object> saveDesign(Actor a,DesignSave request){
+    if(request==null)throw bad("Design required");String project=clean(request.project(),160,true),design=clean(request.design(),120,true),note=clean(request.note(),4000,true);requireProject(a,project);
+    String model=validateDesign(request.model());Integer latest=db.queryForObject("select coalesce(max(revision),0) from ewb_design_revision where owner_name=? and project_name=? and design_name=?",Integer.class,a.owner(),project,design);
+    if(latest==null||latest!=request.baseRevision())throw conflict();
+    String digest;try{digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(model.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}
+    int rev=latest+1;try{db.update("insert into ewb_design_revision(owner_name,project_name,design_name,revision,author_name,change_note,model_json,model_sha256,created_at) values(?,?,?,?,?,?,?,?,?)",a.owner(),project,design,rev,a.username(),note,model,digest,Instant.now().toString());}catch(org.springframework.dao.DuplicateKeyException e){throw conflict();}
+    return designRevision(a,project,design,rev);
   }
   public Map<String,Object> projectReport(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);

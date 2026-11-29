@@ -47,3 +47,6 @@ A worker selects up to 25 currently editable assigned tasks, downloads a passphr
 
 ## Restricted beta gate
 All field endpoints and the enterprise designer now require an exact active organization-owner username in `APP_ENTERPRISE_FIELD_BETA_OWNERS` (comma-separated, empty default denies all). Do not enable for a production organization until the release checklist is satisfied. The existing portal and calculators are not gated. Native shortcuts may appear for eligible members even when beta access is not enabled; server denies access. This is a restricted rollout control, not a deployment.
+
+## Shared advisory design revisions
+Project managers can save immutable named revisions of single-line model inputs with a change note, author, time and SHA-256 digest. Server validates basic radial topology, bounds size, excludes client-calculated results and forces an unverified status. Revision checks reject stale updates, including concurrent insert races. Loading a revision recalculates client-side using the existing advisory engine. This is not sealed drawing management, professional approval, code verification or a validated ETAP project.

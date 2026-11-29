@@ -52,6 +52,9 @@ public class FieldOperationsResource {
     var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",out);
     return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").body(out.toByteArray());
   }
+  @GetMapping("/api/enterprise/field/design-revisions") public List<Map<String,Object>> designRevisions(Principal p,@RequestParam String project,@RequestParam(defaultValue="") String design){return service.designRevisions(actor(p),project,design);}
+  @GetMapping("/api/enterprise/field/design-revision") public Map<String,Object> designRevision(Principal p,@RequestParam String project,@RequestParam String design,@RequestParam int revision){return service.designRevision(actor(p),project,design,revision);}
+  @PostMapping("/api/enterprise/field/design-revisions") public Map<String,Object> saveDesign(Principal p,@RequestBody FieldOperationsService.DesignSave request){return service.saveDesign(actor(p),request);}
   @GetMapping("/api/enterprise/field/project-report") public Map<String,Object> projectReport(Principal p,@RequestParam String project){return service.projectReport(actor(p),project);}
   @GetMapping("/api/enterprise/field/engineering-readiness") public Map<String,Object> engineeringReadiness(Principal p,@RequestParam String project){return service.engineeringReadiness(actor(p),project);}
   @GetMapping("/api/enterprise/field/exchange") public Map<String,Object> exchange(Principal p,@RequestParam String project){return service.exchange(actor(p),project);}
