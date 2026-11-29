@@ -88,6 +88,7 @@ public class ElectricalNewsService {
     // Cache independently per source so partial outages cannot erase valid items.
     private final Map<String, List<NewsItem>> lastGood = new LinkedHashMap<>();
     synchronized void refreshSafely() {
+        lastAttempt = Instant.now();
         List<NewsItem> items = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
         try {
@@ -244,7 +245,7 @@ public class ElectricalNewsService {
             "serious electrical incident", "electrocution", "electrical shock", "shock hazard",
             "fire hazard", "unsafe", "energized equipment", "fatal", "dangerous", "rapid shutdown"
         ))) {
-            return new Severity("URGENT", "#dc2626", "Public wording indicates an immediate electrical-safety hazard or serious-incident topic.");
+            return new Severity("URGENT", "#dc2626", "Public title or summary mentions a safety hazard or serious-incident topic; urgency is not independently verified.");
         }
         if (containsAny(text, Set.of(
             "not compliant", "non-compliant", "approval", "requirements", "amendment", "effective",
