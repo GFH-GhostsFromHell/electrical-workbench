@@ -111,7 +111,7 @@ code{overflow-wrap:anywhere}
 <div class="field"><label for="plannedCover">Actual or planned cover (mm)</label><input id="plannedCover" type="number" min="0" max="6000" step="1" inputmode="decimal" placeholder="Optional"></div>
 </div>
 <p class="helper">No automatic depth reductions for protective plates, concrete, rock, or special exceptions. Enter the stricter project minimum when verified. All measurements are based on finished grade, not current rough grade.</p>
-<div class="controls no-print"><button type="button" id="print" class="primary">Print field worksheet</button><button type="button" id="csv">Export CSV</button><button type="button" id="reset">Reset</button></div>
+<div class="controls no-print"><button type="button" id="print" class="primary">Print field worksheet</button><button type="button" id="csv">Export CSV</button><button type="button" id="burialPrepareRecord">Save burial review to project</button><button type="button" id="reset">Reset</button></div>
 </section>
 </div>
 <div>
@@ -186,7 +186,7 @@ code{overflow-wrap:anywhere}
 </section>
 <section class="panel">
 <h2>4 · Field checks before burial</h2>
-<ul id="alerts"></ul>
+<ul id="alerts"></ul><div id="burialRecordHost"></div>
 </section>
 </div>
 </div>
@@ -208,5 +208,5 @@ code{overflow-wrap:anywhere}
 </div>
 </section>
 </main>
-<script src="/underground-appendix.js"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=5"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js?v=2"></script>
 </body></html>
