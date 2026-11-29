@@ -115,6 +115,18 @@ function update(){
     draw();
   }
 }
+function recordFields(){
+ const state=projectState(),field=(label,value)=>({label,type:'recorded',value:typeof value==='object'?JSON.stringify(value):String(value)});
+ return {name:field('Rack name',state.name),unit:field('Display units',state.unit),devices:field('Equipment input dimensions (mm)',state.devices),geometry:field('Frame settings (mm)',state.geometry)};
+}
+by('rackPrepareRecord').addEventListener('click',()=>{
+ window.EWBProjectCalculations?.prepareField(by('rackRecordHost'),()=>{
+  const state=projectState(),r=M.calculate(state);
+  const mathSteps=[{formula:'Total nominal channel = sum of quantity × cut length (rounded to 0.1 mm)',substitution:r.pieces.map(p=>p.qty+' × '+p.cutMm).join(' + '),result:r.totalStrutMm,unit:'mm'},{formula:'Number of posts = max(1, ceil(width / target post spacing)) + 1',substitution:'max(1, ceil('+r.widthMm+' / '+state.geometry.maxSpan+')) + 1',result:r.postCount,unit:'posts'}];
+  const raw=['STRUT RACK — CONCEPTUAL DIMENSIONAL TAKEOFF',state.name,'Outside width × height: '+r.widthMm+' × '+r.heightMm+' mm','Uprights from left (mm): '+r.postXsMm.join(', '),'Rail centreline elevations (mm): '+r.railYsMm.join(', '),'EQUIPMENT LOCATIONS',...r.devices.map(d=>d.name+' · left '+d.xMm+' mm · bottom '+d.bottomMm+' mm · W/H/D '+[d.widthMm,d.heightMm,d.depthMm].join(' / ')+' mm'),'NOMINAL CUT LIST',...r.pieces.map(p=>p.name+' · '+p.qty+' × '+p.cutMm+' mm'),'Total channel before kerf: '+r.totalStrutMm+' mm','HARDWARE ALLOWANCES',...r.hardware.map(h=>h.name+' · '+h.qty+' ('+h.kind+')'),'STOCK ALLOCATION',...r.stockPlan.bars.map(b=>'Bar '+b.number+': '+b.cuts.map(c=>c.name+' '+c.lengthMm+' mm').join(' + ')+'; remaining '+b.remainingMm+' mm'),...r.stockPlan.oversize.map(p=>'UNCUT: '+p.name+' '+p.lengthMm+' mm'),'Saw kerf per cut: '+r.kerfMm+' mm','Unused stock remainder: '+r.stockPlan.totalWasteMm+' mm','VERIFICATION REMINDERS',...r.warnings].join('\n');
+  return {title:'Strut rack · '+state.name,raw,fields:recordFields(),evidence:{kind:'strutRackLayout',rack:r,mathSteps,limitations:'Dimensional concept and material allowances only; not a verified support, loading, anchorage or fabrication design.'}};
+ },recordFields);
+});
 function renderResult(r){
   var metrics=[
     ['Rack outside width',showLength(r.widthMm)],
