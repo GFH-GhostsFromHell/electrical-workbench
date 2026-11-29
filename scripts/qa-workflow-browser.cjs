@@ -456,6 +456,8 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
+    await page.locator('#multiScreen details:has(#mbStock) > summary').click();
+    await visible('#mbStock');
     await page.locator('#mbStock').fill('121');
     await page.waitForFunction(()=>document.getElementById('mbWarnings').textContent.includes('CALCULATION NOT POSSIBLE'));
     assert.equal(await page.locator('#mbFocusPanel').isVisible(),false,'Invalid stock never leaves stale focused instructions');
