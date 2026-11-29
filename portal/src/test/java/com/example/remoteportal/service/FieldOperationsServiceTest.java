@@ -15,7 +15,7 @@ class FieldOperationsServiceTest {
   var db=new JdbcTemplate(ds);
   if(pg!=null){ // isolated CI service only; refuse to operate on a non-test database
     if(!pg.endsWith("/ewb_field_ci"))throw new IllegalStateException("Expected dedicated ewb_field_ci test database");
-    for(String table:List.of("ewb_design_revision","ewb_field_event","ewb_field_evidence","ewb_field_message","ewb_field_task","ewb_project_access_event","ewb_project_manager"))db.execute("drop table if exists "+table);
+    for(String table:List.of("ewb_operational_event","ewb_design_revision","ewb_field_event","ewb_field_evidence","ewb_field_message","ewb_field_task","ewb_project_access_event","ewb_project_manager"))db.execute("drop table if exists "+table);
   }
   accounts=mock(ClientAccountStore.class);enterprise=mock(EnterpriseAccountService.class);
   for(String user:List.of("owner","worker","other","owner2","foreman")){
@@ -137,6 +137,19 @@ class FieldOperationsServiceTest {
   }
   var report=s.engineeringHandoff(owner,"HANDOFF");assertEquals(1,((List<?>)report.get("records")).size());assertEquals(List.of("P2"),report.get("excludedDuplicateTags"));assertFalse(report.toString().contains("PRIVATE_EVIDENCE_TEST"));assertTrue(report.toString().contains("numericValue=600"));
   assertThrows(ResponseStatusException.class,()->s.engineeringHandoff(worker,"HANDOFF"));
+ }
+ @Test void operationalRegistersAndMaterialHistory() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");var other=s.actor("other");
+  var a=s.create(owner,new FieldOperationsService.Create("OPS","Conduit","JOB","MATERIAL_REQUEST","worker","NORMAL","","Collect"));
+  String id=(String)a.get("id");
+  var data=new ObjectMapper().createObjectNode().put("itemDescription","Conduit").put("quantity","12").put("unit","m").put("requiredBy","2026-12-01").put("location","Room A").put("specificationReference","Drawing A").put("evidence","Survey");
+  s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"Reviewed"));
+  var update=new FieldOperationsService.OperationalUpdate(0,"ORDER_RECORDED","Ordered externally","PO-1");
+  assertThrows(ResponseStatusException.class,()->s.operationalUpdate(worker,id,update));s.operationalUpdate(owner,id,update);
+  assertThrows(ResponseStatusException.class,()->s.operationalUpdate(owner,id,update));s.operationalUpdate(owner,id,new FieldOperationsService.OperationalUpdate(1,"RECEIPT_RECORDED","Received externally","RECEIPT-1"));
+  assertTrue(s.operationalRegister(worker,"OPS","MATERIAL_REQUEST").toString().contains("RECEIPT_RECORDED"));
+  assertTrue(((List<?>)s.operationalRegister(other,"OPS","MATERIAL_REQUEST").get("records")).isEmpty());
+  assertTrue(((List<?>)s.exchange(owner,"OPS").get("records")).isEmpty());
  }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");

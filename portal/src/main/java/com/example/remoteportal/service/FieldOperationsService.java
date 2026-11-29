@@ -41,6 +41,7 @@ public class FieldOperationsService {
     db.execute("create table if not exists ewb_project_manager (owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, granted_by varchar(255) not null, granted_at varchar(40) not null, primary key(owner_name,project_name,member_name))");
     db.execute("create table if not exists ewb_project_access_event (id varchar(36) primary key, owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, actor varchar(255) not null, action_name varchar(12) not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_design_revision (owner_name varchar(255) not null, project_name varchar(160) not null, design_name varchar(120) not null, revision integer not null, author_name varchar(255) not null, change_note text not null, model_json text not null, model_sha256 varchar(64) not null, created_at varchar(40) not null, primary key(owner_name,project_name,design_name,revision))");
+    db.execute("create table if not exists ewb_operational_event (task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, status varchar(24) not null, note text not null, reference_code varchar(160) not null, occurred_at varchar(40) not null, primary key(task_id,revision))");
     db.execute("create table if not exists ewb_field_message (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, kind varchar(16) not null, body text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_evidence (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, filename varchar(160) not null, media_type varchar(32) not null, size_bytes integer not null, sha256 varchar(64) not null, payload text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_event (id varchar(36) primary key, task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, action_name varchar(24) not null, snapshot text not null, occurred_at varchar(40) not null, unique(task_id,revision))");
@@ -311,6 +312,39 @@ public class FieldOperationsService {
     String digest;try{digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(model.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}
     int rev=latest+1;try{db.update("insert into ewb_design_revision(owner_name,project_name,design_name,revision,author_name,change_note,model_json,model_sha256,created_at) values(?,?,?,?,?,?,?,?,?)",a.owner(),project,design,rev,a.username(),note,model,digest,Instant.now().toString());}catch(org.springframework.dao.DuplicateKeyException e){throw conflict();}
     return designRevision(a,project,design,rev);
+  }
+  private static final Set<String> REGISTER_TYPES=Set.of("MATERIAL_REQUEST","COMPETENCY_RECORD","MAINTENANCE","COMMISSIONING","INSTALLATION","DRAWING");
+  private static final Map<String,Set<String>> OP_TRANSITIONS=Map.of(
+    "MATERIAL_REQUEST:REVIEWED",Set.of("ORDER_RECORDED","CLOSED"),
+    "MATERIAL_REQUEST:ORDER_RECORDED",Set.of("RECEIPT_RECORDED","CLOSED"),
+    "MATERIAL_REQUEST:RECEIPT_RECORDED",Set.of("CLOSED"),
+    "MAINTENANCE:REVIEWED",Set.of("FOLLOW_UP_REQUIRED","CLOSED"),
+    "MAINTENANCE:FOLLOW_UP_REQUIRED",Set.of("FOLLOW_UP_RECORDED","CLOSED"),
+    "MAINTENANCE:FOLLOW_UP_RECORDED",Set.of("CLOSED"));
+  private List<Map<String,Object>> operationalHistory(String id){return lowerKeys(db.queryForList("select revision,actor,status,note,reference_code,occurred_at from ewb_operational_event where task_id=? order by revision",id));}
+  public Map<String,Object> operationalRegister(Actor a,String project,String type){
+    project=clean(project,160,true);type=clean(type,32,true);if(!REGISTER_TYPES.contains(type))throw bad("Unsupported register");
+    boolean projectManager=manages(a,project);
+    // Workforce logbook is personal for workers; manager view is restricted to their project.
+    var rows=lowerKeys(projectManager?db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and task_type=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project,type):db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and task_type=? and state='ACCEPTED' and lower(assigned_to)=lower(?) order by equipment_tag,id",a.owner(),project,type,a.username()));
+    var records=new ArrayList<Map<String,Object>>();
+    for(var r:rows){
+      String id=String.valueOf(r.get("id"));int revision=((Number)r.get("revision")).intValue();
+      var reviews=lowerKeys(db.queryForList("select actor,occurred_at from ewb_field_event where task_id=? and revision=? and action_name='ACCEPT'",id,revision));
+      var history=operationalHistory(id);var record=new LinkedHashMap<String,Object>();
+      record.put("taskId",id);record.put("taskRevision",revision);record.put("equipmentTag",r.get("equipment_tag"));record.put("title",r.get("title"));record.put("worker",r.get("assigned_to"));record.put("survey",decode(String.valueOf(r.get("submission"))));record.put("reviewNote",r.get("review_note"));record.put("reviewer",reviews.isEmpty()?"UNKNOWN":reviews.getFirst().get("actor"));record.put("reviewedAt",reviews.isEmpty()?"UNKNOWN":reviews.getFirst().get("occurred_at"));
+      record.put("history",history);String status=history.isEmpty()?"REVIEWED":String.valueOf(history.getLast().get("status"));record.put("status",status);record.put("operationalRevision",history.size());record.put("allowedActions",projectManager?OP_TRANSITIONS.getOrDefault(type+":"+status,Set.of()):Set.of());records.add(record);
+    }
+    return Map.of("schema","ewb.operational-register.v1","project",project,"type",type,"records",records,"warning","Internal operational record only. Acceptance is not an official apprenticeship sign-off, purchasing approval, safe-to-energize authorization or engineering approval.");
+  }
+  public record OperationalUpdate(int revision,String status,String note,String reference){}
+  @Transactional public Map<String,Object> operationalUpdate(Actor a,String id,OperationalUpdate update){
+    if(update==null)throw bad("Update required");var r=task(a,id);requireProject(a,String.valueOf(r.get("project_name")));if(!"ACCEPTED".equals(r.get("state")))throw conflict();
+    String type=String.valueOf(r.get("task_type")),next=clean(update.status(),24,true),note=clean(update.note(),4000,true),reference=clean(update.reference(),160,true);
+    var history=operationalHistory(id);String current=history.isEmpty()?"REVIEWED":String.valueOf(history.getLast().get("status"));int rev=history.size();
+    if(update.revision()!=rev||!OP_TRANSITIONS.getOrDefault(type+":"+current,Set.of()).contains(next))throw conflict();
+    try{db.update("insert into ewb_operational_event(task_id,revision,actor,status,note,reference_code,occurred_at) values(?,?,?,?,?,?,?)",id,rev+1,a.username(),next,note,reference,Instant.now().toString());}catch(org.springframework.dao.DuplicateKeyException e){throw conflict();}
+    return Map.of("taskId",id,"status",next,"revision",rev+1);
   }
   public Map<String,Object> projectReport(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);
