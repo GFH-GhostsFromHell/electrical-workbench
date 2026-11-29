@@ -93,7 +93,7 @@ public class TradeCredentialResource {
     String user=activeAccount(principal);
     var items=db.query("select "+META+", ("+LIVE_SHARE+") as is_shared from trade_credential c where c.username=? order by c.created_at desc",(rs,i)->metadata(rs,rs.getBoolean("is_shared")),user);
     Membership member=currentMembership(user);
-    Map<String,Object> result=new LinkedHashMap<>();result.put("items",items);result.put("organization",member==null?null:member.business());result.put("maxFiles",MAX_FILES);result.put("maxBytes",MAX_BYTES);
+    Map<String,Object> result=new LinkedHashMap<>();result.put("items",items);result.put("organization",member==null?null:member.business());result.put("organizationId",member==null?null:member.owner());result.put("membershipAddedAt",member==null?null:member.addedAt().toInstant().toString());result.put("maxFiles",MAX_FILES);result.put("maxBytes",MAX_BYTES);
     return privateResponse(result);
   }
   // A non-simple same-origin header is required on all state changes. Existing API CSRF policy
@@ -118,12 +118,12 @@ public class TradeCredentialResource {
       id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,Base64.getEncoder().encodeToString(bytes),Timestamp.from(Instant.now()));
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(Map.of("id",id));
   }
-  record Share(boolean shared){}
+  public record Share(boolean shared,String organizationId,String membershipAddedAt){}
   @PutMapping(value="/profile/credentials/{id}/sharing",headers="X-EWB-Credential-Action=1")
   public ResponseEntity<?> sharing(Principal principal,@PathVariable String id,@RequestBody Share request){
     String user=activeAccount(principal);
     Membership member=request.shared()?currentMembership(user):null;
-    if(request.shared()&&member==null)throw error(HttpStatus.CONFLICT,"No active Enterprise membership to share with.");
+    if(request.shared()&&(member==null||!member.owner().equals(request.organizationId())||!member.addedAt().toInstant().toString().equals(request.membershipAddedAt())))throw error(HttpStatus.CONFLICT,"Enterprise membership changed. Reload and confirm the intended organization.");
     int n=db.update("update trade_credential set shared_owner=?,shared_membership_at=? where username=? and id=?",
       member==null?null:member.owner(),member==null?null:member.addedAt(),user,id);
     if(n!=1)throw error(HttpStatus.NOT_FOUND,"Credential not found.");
