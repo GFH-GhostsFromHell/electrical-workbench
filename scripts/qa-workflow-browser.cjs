@@ -792,7 +792,7 @@ const server = http.createServer((req, res) => {
     await page.route('**/api/profile/credentials',async route=>{
       if(route.request().method()==='POST'){
         assert.equal(route.request().headers()['x-ewb-credential-action'],'1');
-        assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));
+        assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));assert.equal(route.request().headers()['x-ewb-credential-notice'],'2026-11-v1');
         credentialUpload=true;credentialItems=[{...fakeCredential}];await route.fulfill({status:201,json:{id:'test-cert'}});return;
       }
       await route.fulfill({json:{organization:'QA Electrical',organizationId:'qa-owner',membershipAddedAt:'2026-11-01T12:00:00Z',items:credentialItems,enabled:true,enterpriseEnabled:true,maxFiles:10,maxBytes:2097152}});
@@ -814,6 +814,7 @@ const server = http.createServer((req, res) => {
     await page.locator('[name="title"]').fill(fakeCredential.title);
     await page.locator('[name="issuer"]').fill(fakeCredential.issuer);
     await page.locator('[name="file"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic test only')});
+    await page.locator('#noticeAck').check();
     await page.locator('#uploadButton').click();
     await page.locator('#items .record').waitFor({state:'visible'});
     assert.ok(credentialUpload);
