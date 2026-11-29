@@ -81,6 +81,12 @@ public class TradeCredentialResource {
       Map<String,Object> m=new LinkedHashMap<>();m.put("actor",rs.getString(1));m.put("credentialId",rs.getString(2));m.put("action",rs.getString(3));m.put("occurredAt",rs.getTimestamp(4).toInstant().toString());return m;
     },user));
   }
+  private void requireDatabaseTls(){
+    if(vault.requiresDatabaseTls()){
+      Boolean tls=db.queryForObject("select ssl from pg_stat_ssl where pid=pg_backend_pid()",Boolean.class);
+      if(!Boolean.TRUE.equals(tls))throw error(HttpStatus.SERVICE_UNAVAILABLE,"Credential database TLS not verified.");
+    }
+  }
   private static ResponseStatusException error(HttpStatus s,String message){return new ResponseStatusException(s,message);}
   private String activeAccount(Principal p){
     if(p==null)throw error(HttpStatus.UNAUTHORIZED,"Sign in first.");
@@ -135,7 +141,7 @@ public class TradeCredentialResource {
   public ResponseEntity<?> upload(Principal principal,@RequestParam String category,@RequestParam String title,@RequestParam String issuer,
       @RequestParam(required=false) String issuedOn,@RequestParam(required=false) String expiresOn,@RequestParam("file") MultipartFile file)throws IOException{
     String user=activeAccount(principal);
-    vault.requireAvailable();
+    vault.requireAvailable();requireDatabaseTls();
     if(!CATEGORIES.contains(category))throw error(HttpStatus.BAD_REQUEST,"Select a credential category.");
     String cleanTitle=required(title,"Title"),cleanIssuer=required(issuer,"Issuer");
     LocalDate issued=date(issuedOn),expires=date(expiresOn);
@@ -163,7 +169,7 @@ public class TradeCredentialResource {
   @Transactional
   public ResponseEntity<?> sharing(Principal principal,@PathVariable String id,@RequestBody Share request){
     String user=activeAccount(principal);
-    if(request.shared())vault.requireEnterprise();
+    if(request.shared()){vault.requireEnterprise();requireDatabaseTls();}
     Membership member=request.shared()?currentMembership(user):null;
     if(request.shared()&&(member==null||!member.owner().equals(request.organizationId())||!member.addedAt().toInstant().toString().equals(request.membershipAddedAt())))throw error(HttpStatus.CONFLICT,"Enterprise membership changed. Reload and confirm the intended organization.");
     int n=db.update("update trade_credential set shared_owner=?,shared_membership_at=? where username=? and id=?",
@@ -182,11 +188,11 @@ public class TradeCredentialResource {
   }
   @GetMapping("/profile/credentials/{id}/download")
   public ResponseEntity<byte[]> download(Principal principal,@PathVariable String id){
-    String user=activeAccount(principal);vault.requireAvailable();
+    String user=activeAccount(principal);vault.requireAvailable();requireDatabaseTls();
     return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=? and exists (select 1 from client_account a where a.username=c.username and a.enabled=true)",user,id);
   }
   private String enterpriseAccount(Principal p){
-    String owner=activeAccount(p);vault.requireEnterprise();
+    String owner=activeAccount(p);vault.requireEnterprise();requireDatabaseTls();
     Integer count=db.queryForObject("select count(*) from client_account where username=? and subscription_tier='TIER_4' and enabled=true",Integer.class,owner);
     if(count==null||count!=1)throw error(HttpStatus.FORBIDDEN,"Enterprise owner access required.");
     return owner;
