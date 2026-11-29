@@ -110,8 +110,8 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
-    await visible('.task:has(h3:text-is("Service Load Calculations"))');
-    assert.equal(await page.locator('.task').count(),1,'Plain-language search finds service calculator');
+    await visible('.task:has(h3:text-is("Service demand / occupancy"))');
+    assert.ok(await page.locator('.task:has(h3:text-is("Service demand / occupancy"))').count()===1,'Plain-language search finds the canonical service calculator without duplication');
     await page.locator('#query').fill('');
     await page.locator('button[data-category="installation"]').click();
     assert.ok((await page.locator('.task').count())>=3,'Installation filter');
@@ -163,7 +163,7 @@ const server = http.createServer((req, res) => {
       page.waitForURL('**/start.html?q=motor'),
       page.locator('#dashboardTaskSearch button[type=submit]').click()
     ]);
-    await visible('.task:has(h3:text-is("Motor Protection & Starter Sizing"))');
+    await visible('.task:has(h3:text-is("Motor protection and overload"))');
     await page.setViewportSize({width:390,height:860});
     await goto('/portal.html');
     await checkNoOverflow('Dashboard @390px');
@@ -476,6 +476,60 @@ const server = http.createServer((req, res) => {
     await visible('#view-quote.view.active');
     await checkNoOverflow('Jobsite tools @390px');
     await take('jobsite-390.png');
+
+    // Browser UI contract fixtures; HTTP authorization and real calculation are
+    // separately exercised by InstallationRouteHttpContractTest and engine tests.
+    await page.route('**/installation-route.html',route=>route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(path.resolve(root,'../enterprise/installation-route.html'),'utf8')}));
+    let denyPackage=false, packageCalls=0;
+    const planned={preference:'Shortest centreline',points:[{x:1,y:1},{x:9,y:1}],centerlineM:2,corners:0};
+    await page.route('**/api/installation-route/plan',async route=>{
+      const b=route.request().postDataJSON();
+      assert.deepEqual(b.start,{x:1,y:1});assert.deepEqual(b.end,{x:9,y:1});
+      assert.equal(b.stepM,.25);
+      await route.fulfill({json:{kind:'CONDUIT',stepM:.25,routes:[planned],notice:'Concept only'}});
+    });
+    await page.route('**/api/installation-route/package',async route=>{
+      packageCalls++;
+      const b=route.request().postDataJSON();
+      assert.equal(b.reviewed,true);assert.equal(b.routeIndex,0);
+      assert.deepEqual(b.geometry.start,{x:1,y:1});
+      if(denyPackage){await route.fulfill({status:403,json:{}});return;}
+      await route.fulfill({json:{schema:1,status:'CONCEPT_NOT_APPROVED',geometry:b.geometry,selectedRoute:planned,segments:[{number:1,start:planned.points[0],end:planned.points[1],centrelineM:2}],totalCentrelineM:2,nextChecks:['Confirm measured geometry'],notice:'Concept only'}});
+    });
+    await goto('/installation-route.html');
+    for(const width of [320,390,768,1280]){
+      await page.setViewportSize({width,height:860});
+      await checkNoOverflow('Enterprise installation route @'+width);
+    }
+    await page.setViewportSize({width:390,height:860});
+    await page.locator('details:has(#px) > summary').click();
+    await page.locator('#addPoint').click();
+    await page.locator('#px').fill('9');
+    await page.locator('#addPoint').click();
+    assert.ok(await page.locator('#package').isDisabled(),'No package before route');
+    await page.locator('#confirmed').check();
+    await page.locator('#calculate').click();
+    await page.waitForFunction(()=>document.getElementById('summary').textContent.includes('2.00 m'));
+    assert.ok(await page.locator('#package').isDisabled(),'No package before explicit review');
+    await page.locator('#reviewed').check();
+    denyPackage=true;
+    await page.locator('#package').click();
+    await page.waitForFunction(()=>document.getElementById('packageStatus').textContent.includes('Tier 4'));
+    assert.ok(await page.locator('#packageExport').isDisabled(),'Denied package never enables export');
+    denyPackage=false;
+    await page.locator('#package').click();
+    await page.locator('#packageResult').waitFor({state:'visible'});
+    assert.ok((await page.locator('#segments').innerText()).includes('2.00 m centreline'));
+    const [pkgDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#packageExport').click()]);
+    assert.equal(pkgDownload.suggestedFilename(),'installation-work-package.json');
+    assert.equal(packageCalls,2);
+    await take('enterprise-route-package-390.png');
+    await page.locator('#clearance').fill('.3');
+    assert.ok(await page.locator('#packageExport').isDisabled(),'Geometry edit invalidates stale package');
+    assert.equal(await page.locator('#packageResult').isVisible(),false);
+    await page.unroute('**/installation-route.html');
+    await page.unroute('**/api/installation-route/plan');
+    await page.unroute('**/api/installation-route/package');
 
     await goto('/start.html');
     await page.keyboard.press('Tab');
