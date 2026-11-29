@@ -727,6 +727,61 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Field layout archive report mobile');
     await take('field-layout-archive.png');
     console.log('Field archive: single and multiple bends, pull-box schedule, stale input protection and saved coordinate drawings passed.');
+    // Save underground inputs and the actual Appendix D screen without resetting it.
+    await goto('/burial-depth.html');
+    await page.locator('#plannedCover').fill('400');
+    await page.locator('details:has(#appendixArrangement) > summary').click();
+    await page.locator('#appendixArrangement').selectOption('D9');
+    await page.locator('#appendixAmps').fill('120');
+    await page.locator('#appendixLoad').fill('100');
+    await page.locator('#appendixMaxCover').fill('900');
+    await page.locator('#appendixConfirmed').setChecked(true);
+    await page.locator('#burialPrepareRecord').click();
+    const burialRecord=await saveFieldSnapshot('burialRecordHost');
+    assert.equal(burialRecord.page,'/burial-depth.html');
+    assert.equal(burialRecord.reportedResults.burial.referenceCoverMm,450);
+    assert.equal(burialRecord.reportedResults.burial.estimatedTrenchBottomMm,588);
+    assert.equal(burialRecord.reportedResults.burial.deltaMm,-50);
+    assert.equal(burialRecord.reportedResults.appendix.result.status,'outside-cover');
+    assert.equal(burialRecord.inputs.appendixConfirmed.value,true);
+    assert.ok(burialRecord.rawResult.includes('Do not proceed'));
+    await page.locator('#plannedCover').fill('600');
+    await page.locator('#appendixConfirmed').setChecked(true);
+    await page.locator('#burialPrepareRecord').click();
+    const burialOk=await saveFieldSnapshot('burialRecordHost');
+    assert.equal(burialOk.reportedResults.appendix.result.marginA,20);
+    assert.equal(burialOk.reportedResults.burial.plannedTrenchBottomMm,738);
+    // A change after preparation must not be posted.
+    await page.locator('#burialPrepareRecord').click();
+    await page.locator('#burialRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#plannedCover').fill('650');
+    await page.locator('#burialRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,15);
+    assert.ok((await page.locator('#burialRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await goto('/strut-rack-builder.html');
+    await page.locator('#rackPrepareRecord').click();
+    const rackRecord=await saveFieldSnapshot('rackRecordHost');
+    assert.equal(rackRecord.page,'/strut-rack-builder.html');
+    const rack=rackRecord.reportedResults.rack;
+    assert.equal(rack.widthMm,1175);assert.equal(rack.heightMm,1200);
+    assert.equal(rack.postCount,3);assert.equal(rack.totalStrutMm,7300);
+    assert.ok(rack.hardware.length>0&&rack.stockPlan.bars.length>0);
+    assert.ok(rackRecord.rawResult.includes('NOMINAL CUT LIST'));
+    await page.locator('#rackPrepareRecord').click();
+    await page.locator('#rackRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#gap').fill('100');
+    await page.locator('#rackRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,16);
+    assert.ok((await page.locator('#rackRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===16);
+    assert.equal(await page.locator('svg[aria-label="Archived burial section, schematic not to scale"]').count(),2);
+    assert.equal(await page.locator('svg[aria-label="Archived Appendix D arrangement, schematic"]').count(),2);
+    assert.equal(await page.locator('svg[aria-label="Archived rack front elevation, conceptual"]').count(),1);
+    await checkNoOverflow('Burial and rack archive mobile');
+    await take('burial-rack-archive.png');
+    console.log('Burial and rack evidence: actual appendix status, dimensions, material schedule, stale protection and drawings passed.');
+
 
 
 

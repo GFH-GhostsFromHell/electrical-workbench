@@ -133,11 +133,11 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 </div>
 <section class="panel">
 <h2>7 · Save or export this layout</h2>
-<p class="work-note">Save on this device, export an editable project JSON, download a CSV material list, or print a field worksheet. Saving here does not send it to your cloud account.</p>
-<div class="actions no-print"><button id="save" type="button">Save on this device</button><button id="downloadJson" class="secondary" type="button">Export project JSON</button><button id="importJson" class="secondary" type="button">Import JSON</button><button id="downloadCsv" class="secondary" type="button">Download cut list + BOM CSV</button><button id="print" class="secondary" type="button">Print worksheet</button></div><input id="jsonFile" type="file" accept=".json,application/json" hidden>
-<p class="work-note" id="saveStatus" aria-live="polite"></p>
+<p class="work-note">Save on this device, export an editable project JSON, download a CSV material list, or print a field worksheet. Device saving remains local. Use Save layout to account project to retain a separate historical record in your account.</p>
+<div class="actions no-print"><button id="save" type="button">Save on this device</button><button id="rackPrepareRecord" type="button">Save layout to account project</button><button id="downloadJson" class="secondary" type="button">Export project JSON</button><button id="importJson" class="secondary" type="button">Import JSON</button><button id="downloadCsv" class="secondary" type="button">Download cut list + BOM CSV</button><button id="print" class="secondary" type="button">Print worksheet</button></div><input id="jsonFile" type="file" accept=".json,application/json" hidden>
+<div id="rackRecordHost"></div><p class="work-note" id="saveStatus" aria-live="polite"></p>
 </section>
 </main>
-<script src="/strut-rack-math.js"></script>
-<script src="/strut-rack-builder.js"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=5"><script src="/project-calculation-records.js?v=4"></script><script src="/strut-rack-math.js"></script>
+<script src="/strut-rack-builder.js?v=2"></script>
 </body></html>
