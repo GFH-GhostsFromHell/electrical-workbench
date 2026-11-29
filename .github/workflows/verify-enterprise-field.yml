@@ -39,7 +39,7 @@ jobs:
           EWB_FIELD_TEST_POSTGRES_URL: jdbc:postgresql://127.0.0.1:5432/ewb_field_ci
           EWB_FIELD_TEST_POSTGRES_USER: ewb_ci
           EWB_FIELD_TEST_POSTGRES_PASSWORD: ewb_ci_test_only
-        run: mvn -B -f portal/pom.xml -Dtest=FieldOperationsServiceTest test
+        run: mvn -B -f portal/pom.xml -Dtest=FieldOperationsServiceTest,EnterpriseFieldCsrfTest test
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
