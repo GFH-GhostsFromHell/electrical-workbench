@@ -121,6 +121,40 @@ async function inspect(page){
   assert.equal(requests,1,'View changes and input edits must not trigger extra calculations');
   await page.unroute('**/api/calculators/transformer-dry-worksheet');
   console.log('Transformer result views: browser parity, responsive widths, themes and stale-input notice tested.');
+
+  // Guided calculators are the actual destinations in the task catalog.
+  const origin='http://127.0.0.1:'+server.address().port;
+  for(const scenario of [
+   {tool:'xfmr',id:'o_xfmr',metrics:2,visual:'.ewb-result-diagram'},
+   {tool:'ground',id:'o_ground',metrics:2,visual:'.ewb-result-compare'},
+   {tool:'service',id:'o_service',metrics:3,visual:'.ewb-result-compare'}
+  ]){
+   await page.goto(origin+'/guided-calculators.html?tool='+scenario.tool,{waitUntil:'load'});
+   await page.locator('#'+scenario.tool+' button').filter({hasText:'Calculate & explain'}).click();
+   const source=page.locator('#'+scenario.id),view=page.locator('.ewb-result-panel:has(+ #'+scenario.id+')');
+   await view.waitFor({state:'visible'});
+   assert.ok(await view.locator('.ewb-result-metric').count()>=scenario.metrics,'Guided '+scenario.tool+' visual metrics');
+   assert.ok(await view.locator(scenario.visual).isVisible(),'Guided '+scenario.tool+' visual diagram or comparison');
+   const initial=await source.textContent();
+   await view.getByRole('button',{name:'Detailed',exact:true}).click();
+   assert.equal(await view.locator(scenario.visual).count(),0,'Detailed mode has no visual chart');
+   await view.getByRole('button',{name:'Raw text',exact:true}).click();
+   assert.ok(await source.isVisible());
+   assert.equal(await source.textContent(),initial);
+   await view.getByRole('button',{name:'Visual',exact:true}).click();
+   assert.ok(await view.locator(scenario.visual).isVisible());
+   for(const width of [320,390,1280]){
+    await page.setViewportSize({width,height:860});
+    const d=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+    assert.ok(d.scroll<=d.client+2,'Guided '+scenario.tool+' overflows at '+width);
+    for(const theme of themes){
+     await page.evaluate(t=>window.EWBTheme.set(t),theme);
+     const r=await inspect(page);checked+=r.checked;
+     if(r.count)findings.push({page:scenario.tool+' visual @'+width,theme,checked:r.checked,count:r.count,worst:r.worst});
+    }
+   }
+  }
+  console.log('Guided transformer, ground and service: real calculator click, distinct visual modes, source parity and responsive results tested.');
   console.log('Audited '+checked+' text elements across '+pages.length+' pages in four themes + '+mobilePages.length+' small-screen checks');
   if(findings.length)console.error('Contrast failures: '+JSON.stringify(findings,null,2));
   assert.equal(findings.length,0,'Low contrast on '+findings.length+' page/theme pairs');
