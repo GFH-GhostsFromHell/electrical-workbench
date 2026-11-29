@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const {model,textSections,unit,textMetrics}=require('../portal/src/main/resources/static/calculation-results.js');
+const {model,textSections,unit,textMetrics,transformerSummary}=require('../portal/src/main/resources/static/calculation-results.js');
 const example={edition:'CEC_2024',calculator:'DRY_TYPE_TRANSFORMER_WORKSHEET',primaryCurrentA:50.04,primary125A:62.55,primaryMaximumCommonOcpdA:70,primaryAlternateCommonOcpdA:60,primaryConductorAmpacityMaxMethodA:70,primaryConductorAmpacityAlternateMethodA:62.55,secondaryCurrentA:62.55,secondaryConductorAmpacityMaxMethodA:87.5,secondaryConductorAmpacityAlternateMethodA:78.18,secondary125A:78.18,secondaryCommonOcpdA:70,ratio:1.25,reference:'CEC 2024 Rules 26-254 and 26-256; Table 13 common sizes.',note:'Reports required ampacities rather than inventing conductor/raceway sizes where the validated table dataset is not yet loaded.'};
 const original=JSON.stringify(example);
 function check(input){
@@ -46,3 +46,14 @@ assert.deepEqual(textMetrics('[ 1 ]\nPrimary FLA = 72.17 A\n[ 2 ]\nSecondary FLA
 assert.deepEqual(textMetrics('Connected load = 20000 VA\nDemand load = 15000 VA\nService current = 72.12 A').map(x=>[x.key,x.value,x.unit]),[['connectedLoadVA','20000','VA'],['demandLoadVA','15000','VA'],['serviceCurrentA','72.12','A']]);
 assert.deepEqual(textMetrics('Check inputs: voltage missing'),[]);
 assert.deepEqual(textMetrics('Primary FLA = Infinity A'),[]);
+
+const guidedTransformer={calculator:'GUIDED_TRANSFORMER',primaryCurrentA:'72.17',secondaryCurrentA:'208.18',requiredPrimaryAmpacityA:'90.21',requiredSecondaryAmpacityA:'260.22',primaryOcpdCalculatedA:'90.21',secondaryOcpdCalculatedA:'260.22',primaryOcpdNotAboveA:90,secondaryOcpdNotAboveA:250,primaryOcpdNextUpA:100,secondaryOcpdNextUpA:300,secondaryFaultCurrentA:'6939',bankComparisonKva:'75.00'};
+const summary=transformerSummary(guidedTransformer);
+assert.deepEqual(summary.metrics.map(m=>m.value),['72.17','208.18']);
+assert.deepEqual(summary.groups[0].rows[0],{title:'Worksheet minimum',primary:'90.21 A',secondary:'260.22 A'});
+assert.deepEqual(summary.groups[1].rows[1],{title:'Standard not above',primary:'90 A',secondary:'250 A'});
+assert.deepEqual(summary.groups[1].rows[2],{title:'Next standard candidate',primary:'100 A',secondary:'300 A'});
+assert.deepEqual(summary.extras.map(m=>m.value),['6939','75.00']);
+const noRating=transformerSummary({primaryCurrentA:1,secondaryCurrentA:2,primaryOcpdStandardA:null,secondaryOcpdStandardA:null});
+assert.equal(noRating.groups[0].rows[0].primary,'No listed rating');
+assert.equal(transformerSummary({primaryCurrentA:'Infinity',secondaryCurrentA:2}),null);

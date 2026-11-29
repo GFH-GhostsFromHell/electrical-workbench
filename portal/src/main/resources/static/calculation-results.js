@@ -105,7 +105,39 @@ function textMetrics(raw){
  return result.slice(0,6);
 }
 
-if(typeof module==='object'&&module.exports){module.exports={model,textSections,unit,textMetrics};return;}
+
+function transformerSummary(data){
+ if(!data||!['primaryCurrentA','secondaryCurrentA'].every(k=>data[k]!==null&&data[k]!==''&&Number.isFinite(Number(data[k]))))return null;
+ const used=new Set(), groups=[];
+ function pair(title,p,s,unit='A'){
+  if(!own(data,p)&&!own(data,s))return null;
+  [p,s].filter(k=>own(data,k)).forEach(k=>used.add(k));
+  const display=k=>!own(data,k)?'—':data[k]===null?'No listed rating':String(data[k])+' '+unit;
+  return {title,primary:display(p),secondary:display(s)};
+ }
+ const add=(title,rows)=>{const items=rows.filter(Boolean);if(items.length)groups.push({title,rows:items})};
+ add('Required conductor ampacity',[
+  pair('Worksheet minimum','requiredPrimaryAmpacityA','requiredSecondaryAmpacityA'),
+  pair('Maximum method','primaryConductorAmpacityMaxMethodA','secondaryConductorAmpacityMaxMethodA'),
+  pair('Alternate method','primaryConductorAmpacityAlternateMethodA','secondaryConductorAmpacityAlternateMethodA')
+ ]);
+ add('Overcurrent protection',[
+  pair('Calculated limit','primaryOcpdCalculatedA','secondaryOcpdCalculatedA'),
+  pair('Standard not above','primaryOcpdNotAboveA','secondaryOcpdNotAboveA'),
+  pair('Standard at or below limit','primaryOcpdStandardA','secondaryOcpdStandardA'),
+  pair('Primary next standard candidate','primaryNextStandardCandidateA','__none'),
+  pair('Next standard candidate','primaryOcpdNextUpA','secondaryOcpdNextUpA'),
+  pair('Maximum / reported common','primaryMaximumCommonOcpdA','secondaryCommonOcpdA'),
+  pair('Alternate common','primaryAlternateCommonOcpdA','__none'),
+  pair('125% current','primary125A','secondary125A')
+ ]);
+ const metrics=['primaryCurrentA','secondaryCurrentA'].map((key,i)=>({key,label:i?'Secondary current':'Primary current',value:data[key],unit:'A'}));
+ metrics.forEach(m=>used.add(m.key));
+ const extras=[['secondaryFaultCurrentA','Approx. secondary terminal fault current','A'],['bankComparisonKva','Bank arrangement comparison','kVA']].filter(([k])=>own(data,k)).map(([key,label,unit])=>{used.add(key);return {key,label,value:data[key],unit}});
+ return {groups,metrics,extras,used};
+}
+
+if(typeof module==='object'&&module.exports){module.exports={model,textSections,unit,textMetrics,transformerSummary};return;}
 const states=new WeakMap();
 const resultSelector='pre.result[id^="o_"],.out[id^="o_"]';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
@@ -120,16 +152,60 @@ function rows(items){
  return dl;
 }
 function diagram(data,input){
- // A topology-neutral functional block, not a winding or installation drawing.
- const d=el('div','ewb-result-transformer');
- const voltage=(side)=>{const key=side+'Voltage',kv=side+'Kv';return own(input,key)?String(input[key])+' V':own(input,kv)?String(input[kv])+' kV':''};
- const left=el('div','ewb-result-terminal');left.append(el('small','','Primary'),el('strong','',voltage('primary')));
- const right=el('div','ewb-result-terminal');right.append(el('small','','Secondary'),el('strong','',voltage('secondary')));
- const centre=el('div','ewb-result-device','Transformer');
- if(own(input,'kva'))centre.append(el('small','',String(input.kva)+' kVA'));
- else if(own(input,'mva'))centre.append(el('small','',String(input.mva)+' MVA'));
- d.append(left,el('span','ewb-result-link'),centre,el('span','ewb-result-link'),right);
- const wrap=el('div','ewb-result-diagram');wrap.append(d,el('small','','Functional view only · winding connections not specified'));return wrap;
+ // Single-line functional symbol: no assumed delta/wye, neutral or grounding.
+ const wrap=el('div','ewb-result-diagram');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 340 126');svg.setAttribute('role','img');svg.setAttribute('aria-label','Transformer single-line functional schematic, primary and secondary voltage; winding arrangement unspecified');
+ svg.classList.add('ewb-transformer-schematic');
+ function node(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);return n}
+ function line(x1,y1,x2,y2,cls){node('line',{x1,y1,x2,y2,class:cls})}
+ function txt(x,y,t,cls){node('text',{x,y,'text-anchor':'middle',class:cls},t)}
+ function volts(side){const k=side+'Voltage',kv=side+'Kv';return input[k]!=null?input[k]+' V':input[kv]!=null?input[kv]+' kV':'Not entered'}
+ const rating=input.kva!=null?input.kva+' kVA':input.mva!=null?input.mva+' MVA':'Transformer';
+ node('rect',{x:116,y:31,width:108,height:65,rx:8,class:'ewb-schematic-body'});
+ line(14,63,134,63,'ewb-schematic-primary');line(206,63,326,63,'ewb-schematic-secondary');
+ node('circle',{cx:149,cy:63,r:15,class:'ewb-schematic-primary ewb-schematic-coil'});
+ node('circle',{cx:191,cy:63,r:15,class:'ewb-schematic-secondary ewb-schematic-coil'});
+ line(168,45,168,81,'ewb-schematic-core');line(172,45,172,81,'ewb-schematic-core');
+ node('circle',{cx:14,cy:63,r:3,class:'ewb-schematic-primary'});
+ node('circle',{cx:326,cy:63,r:3,class:'ewb-schematic-secondary'});
+ txt(59,15,'PRIMARY','ewb-schematic-label');txt(281,15,'SECONDARY','ewb-schematic-label');
+ txt(59,33,volts('primary'),'ewb-schematic-value ewb-schematic-primary-text');
+ txt(281,33,volts('secondary'),'ewb-schematic-value ewb-schematic-secondary-text');
+ txt(170,23,rating,'ewb-schematic-value');
+ if(data.primaryCurrentA!=null)txt(59,84,data.primaryCurrentA+' A','ewb-schematic-value');
+ if(data.secondaryCurrentA!=null)txt(281,84,data.secondaryCurrentA+' A','ewb-schematic-value');
+ txt(170,116,input.phases?input.phases+'-phase · functional single-line':'Functional single-line','ewb-schematic-label');
+ wrap.append(svg,el('small','','Winding connections and grounding are not specified. Not an installation wiring diagram.'));
+ return wrap;
+}
+
+function equipmentDiagram(kind,items){
+ const motor=/^motor/.test(kind),cap=kind==='capacitor bank';
+ if(!motor&&!cap)return null;
+ const wrap=el('div','ewb-result-diagram'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 340 110');svg.setAttribute('role','img');svg.setAttribute('aria-label',motor?'Functional motor symbol and reported worksheet ratings':'Functional capacitor symbol and reported worksheet ratings');svg.classList.add('ewb-transformer-schematic');
+ const node=(tag,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);return n};
+ const line=(x1,y1,x2,y2)=>node('line',{x1,y1,x2,y2,class:'ewb-schematic-primary'});
+ const txt=(x,y,t,cls='ewb-schematic-label')=>node('text',{x,y,'text-anchor':'middle',class:cls},t);
+ const lookup=k=>items.find(i=>i.key===k);
+ const rating=lookup(motor?'requiredConductorAmpacityA':'capacitorCurrentA')||lookup(motor?'minimumTapAmpacityA':'flaA');
+ const other=lookup(motor?'overloadSettingA':'requiredKvar');
+ line(22,45,122,45);node('rect',{x:122,y:28,width:96,height:34,rx:6,class:'ewb-schematic-body'});line(218,45,260,45);
+ txt(170,41,'Protection /', 'ewb-schematic-label');txt(170,52,'control review','ewb-schematic-label');
+ if(motor){node('circle',{cx:280,cy:45,r:20,class:'ewb-schematic-primary ewb-schematic-coil'});txt(280,50,'M','ewb-schematic-value')}
+ else{line(260,45,276,45);line(276,25,276,65);line(285,25,285,65);line(285,45,318,45)}
+ txt(56,25,'SUPPLY');txt(280,17,motor?'MOTOR':'CAPACITOR');
+ if(rating){txt(100,83,rating.label.replace(/ \(A\)$/,''));txt(100,99,String(rating.value)+' '+(rating.unit??unit(rating.key)),'ewb-schematic-value')}
+ if(other){txt(252,83,other.label.replace(/ \(A\)$/,''));txt(252,99,String(other.value)+' '+(other.unit??unit(other.key)),'ewb-schematic-value')}
+ wrap.append(svg,el('small','','Functional illustration only · connections and equipment selection require verification.'));return wrap;
+}
+
+function pairedTable(group){
+ const section=el('section','ewb-result-group');section.append(el('h4','',group.title));
+ const table=el('table','ewb-result-table');const head=el('thead'),hr=el('tr');
+ for(const name of ['Method','Primary','Secondary']){const th=el('th','',name);th.scope='col';hr.append(th)}head.append(hr);table.append(head);
+ const body=el('tbody');for(const r of group.rows){const tr=el('tr'),th=el('th','',r.title);th.scope='row';tr.append(th,el('td','',r.primary),el('td','',r.secondary));body.append(tr)}table.append(body);section.append(table);return section;
 }
 function metricGrid(items){
  const grid=el('div','ewb-result-metrics');
@@ -176,6 +252,7 @@ function view(raw,data,input){
  const content=el('div','ewb-result-content'),status=el('p','ewb-result-stale','');
  status.hidden=true;
  let m=model(data);
+ const tx=transformerSummary(data);
  const extracted=textMetrics(original);
  const detail=()=>{
   const area=el('div','ewb-result-prose');
@@ -191,13 +268,28 @@ function view(raw,data,input){
   content.hidden=state.mode==='Raw text';
   if(state.mode==='Raw text')return;
   if(state.mode==='Detailed'){content.append(detail());return}
+  if(tx&&tx.groups.length){
+   content.append(diagram(data,input||{}),metricGrid(tx.metrics));
+   for(const group of tx.groups)content.append(pairedTable(group));
+   if(tx.extras.length)content.append(metricGrid(tx.extras));
+   if(m){
+    const notes=el('div','ewb-result-notices');notes.append(el('h4','','Verification required'),rows(m.notices));content.append(notes);
+    const other=m.groups.flatMap(g=>g.rows).filter(r=>!tx.used.has(r.key));
+    if(other.length){const more=el('details','ewb-result-more');more.append(el('summary','','Other reported values'),rows(other));content.append(more)}
+   }
+   return;
+  }
   if(!m){
    const area=detail();
    if(extracted.length){
-    if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram({},input||currentInputs(raw)));
+    if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram(Object.fromEntries(extracted.map(i=>[i.key,i.value])),input||currentInputs(raw)));
+    const symbol=equipmentDiagram(raw.id==='o_motor'?'motor tap':'',extracted);if(symbol)content.append(symbol);
     content.append(metricGrid(extracted));
     const graph=compare(extracted,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(extracted,['selectedArea','requiredArea'],'Selected and required conductor area');if(graph)content.append(graph);
-    content.append(area);return;
+    const more=el('details','ewb-result-more');more.append(el('summary','','Worked calculation and verification notes'),area);
+    const notes=textSections(original).filter(s=>/FINAL|WHY|REFERENCE|WARNING|RULE PATH|PROTECTION/i.test(s.name));
+    if(notes.length){const notice=el('div','ewb-result-notices');notice.append(el('h4','','Review before use'));for(const sec of notes)for(const line of sec.lines)if(line.trim())notice.append(el('p','',line));content.append(notice)}else more.open=true;
+    content.append(more);return;
    }
    if(!/^Check inputs:|^Calculation failed:/i.test(original)){
     const highlights=original.split(/\r?\n/).filter(line=>/^(?:Required |Minimum |Maximum |Calculated |Adjusted |Allowable |Feeder load|Feeder OCPD|Planning footprint|Neutral current|Total |Result:)/i.test(line)&&line.length<=180).slice(0,4);
@@ -209,6 +301,7 @@ function view(raw,data,input){
   else if(m.kind!=='worksheet')content.append(el('div','ewb-result-kind',m.kind.replace(/^./,c=>c.toUpperCase())+' · reported worksheet values'));
   if(m.metrics.length)content.append(metricGrid(m.metrics));
   const all=[...m.metrics,...m.groups.flatMap(g=>g.rows),...m.notices];
+  const symbol=equipmentDiagram(m.kind,all);if(symbol)content.prepend(symbol);
   const graph=compare(all,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(all,['requiredLoadA','adjustedAmpacityA'],'Required and adjusted ampacity');if(graph)content.append(graph);
   for(const group of m.groups){const sec=el('div','ewb-result-group');sec.append(el('h4','',group.name),rows(group.rows));content.append(sec)}
   if(m.notices.length){const notes=el('div','ewb-result-notices');notes.append(el('h4','','References, assumptions and verification'),rows(m.notices));content.append(notes)}
