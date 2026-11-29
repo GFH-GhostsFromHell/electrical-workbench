@@ -26,11 +26,11 @@ function appendSketches(card,evidence){
  if(!evidence)return;
  const paths=evidence.geometry?.paths;
  if(Array.isArray(paths)&&paths.length&&paths.length<=50){
-  const valid=paths.every(path=>Array.isArray(path.points)&&path.points.length<=500&&path.points.every(point=>Array.isArray(point.p)&&point.p.length===3&&point.p.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e9)));
+  const valid=paths.every(path=>path&&Array.isArray(path.points)&&path.points.length<=500&&path.points.every(point=>point&&Array.isArray(point.p)&&point.p.length===3&&point.p.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e9)));
   if(valid){
    const project=p=>[p[0]*.866-p[1]*.5,p[2]*.94-(p[0]*.5+p[1]*.866)*.342];
    const points=paths.flatMap(path=>path.points.map(point=>project(point.p)));
-   if(points.length){const min=[0,1].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1].map(i=>Math.max(...points.map(p=>p[i]))),scale=Math.min(300/Math.max(1,max[0]-min[0]),132/Math.max(1,max[1]-min[1]));
+   if(points.length&&points.length<=2500){const min=[0,1].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1].map(i=>Math.max(...points.map(p=>p[i]))),scale=Math.min(300/Math.max(1,max[0]-min[0]),132/Math.max(1,max[1]-min[1]));
     const position=p=>{const v=project(p);return [180+(v[0]-(min[0]+max[0])/2)*scale,92-(v[1]-(min[1]+max[1])/2)*scale]};
     const {svg,node}=sketch('Archived conduit schematic');
     for(const path of paths){node('polyline',{points:path.points.map(point=>position(point.p).join(',')).join(' '),fill:'none',stroke:'#246080','stroke-width':5,'stroke-linejoin':'round','stroke-linecap':'round'});for(const point of path.points){if(!point.label)continue;const [x,y]=position(point.p);node('circle',{cx:x,cy:y,r:3,fill:'#b45309'});node('text',{x,y:y-8,'text-anchor':'middle',fill:'#192f40','font-size':10},String(point.label).slice(0,24))}}
@@ -48,7 +48,7 @@ function appendSketches(card,evidence){
    const {svg,node}=sketch('Archived '+wall+' wall hole center plan');
    node('rect',{x,y,width:w,height:h,fill:'#fff',stroke:'#35566b','stroke-width':1.5});
    for(const hole of holes){
-    if(![hole.u,hole.v,hole.dia].every(Number.isFinite)||hole.u<0||hole.v<0||hole.u>U||hole.v>V||hole.dia<=0)continue;
+    if(!hole||![hole.u,hole.v,hole.dia].every(Number.isFinite)||hole.u<0||hole.v<0||hole.u>U||hole.v>V||hole.dia<=0)continue;
     const cx=x+hole.u*scale,cy=y+hole.v*scale;
     if(Number.isFinite(hole.env)&&hole.env>0&&hole.env<=Math.max(U,V)*2)node('circle',{cx,cy,r:hole.env*scale/2,fill:'none',stroke:'#a35c12','stroke-dasharray':'3 3'});
     if(hole.dia<=Math.max(U,V)*2)node('circle',{cx,cy,r:hole.dia*scale/2,fill:'#dbeaf0',stroke:'#246080'});
@@ -56,7 +56,7 @@ function appendSketches(card,evidence){
     node('text',{x:cx,y:cy-6,'text-anchor':'middle',fill:'#192f40','font-size':9},'R'+hole.row+' C'+hole.col);
    }
    node('text',{x:180,y:182,'text-anchor':'middle',fill:'#192f40','font-size':10},U+' × '+V+' mm · '+wall+' wall');
-   card.append(el('h3',wall+' wall · archived planning layout'),svg,el('p','Physical datums: '+(evidence.datumByWall?.[wall]||[]).join(' / ')+'. Estimates may be present. Not a drilling template.'));
+   card.append(el('h3',wall+' wall · archived planning layout'),svg,el('p','Physical datums: '+(Array.isArray(evidence.datumByWall?.[wall])?evidence.datumByWall[wall]:[]).join(' / ')+'. Estimates may be present. Not a drilling template.'));
   }
  }
 }
