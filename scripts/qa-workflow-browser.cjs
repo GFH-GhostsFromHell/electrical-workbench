@@ -589,6 +589,50 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Electrical bulletin feed');
     await page.unroute('**/api/public/news/electrical');
     console.log('Electrical bulletin feed: initial loading, official links, filters, cached partial outage and failed-request retention passed.');
+
+    // Save a real guided calculation into a private project; then retrieve the exact snapshot.
+    const archived=[];
+    const projectFixture={id:'project-qa',revision:1,deleted:false,data:{name:'QA installation project'}};
+    await page.route('**/api/sync/projects',route=>route.fulfill({json:[projectFixture]}));
+    await page.route('**/api/sync/calculationRecords/batch',async route=>{
+      const req=route.request().postDataJSON().records[0];
+      assert.equal(req.data.projectId,projectFixture.id);
+      assert.equal(req.data.codeComplianceVerified,false);
+      assert.equal(req.revision,0);assert.equal(req.data.inputs.x_kva.value,'75');
+      const saved={id:req.id,revision:1,data:req.data,deleted:false,updatedAt:'2026-11-28T12:00:00Z'};
+      archived.push(saved);await route.fulfill({json:{accepted:[saved],conflicts:[]}});
+    });
+    await page.route('**/api/sync/calculationRecords',route=>route.fulfill({json:archived}));
+    await goto('/guided-calculators.html?tool=xfmr');
+    await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
+    const exact=await page.locator('#o_xfmr').textContent();
+    const savePanel=page.locator('.ewb-result-panel:has(+ #o_xfmr) .ewb-project-save');
+    await savePanel.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+    await savePanel.getByRole('combobox').selectOption(projectFixture.id);
+    await savePanel.getByRole('textbox',{name:'Calculation notes'}).fill('T1 inspector reference');
+    await savePanel.getByRole('button',{name:'Save exact calculation'}).click();
+    await page.waitForFunction(()=>document.querySelector('.ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+    assert.equal(archived.length,1);assert.equal(archived[0].data.rawResult,exact);
+    await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
+    await page.locator('#x_kva').fill('50');
+    assert.ok(await savePanel.getByRole('button',{name:'Save calculation to project',exact:true}).isDisabled(),'Edited result cannot be archived');
+    await goto('/project-calculations.html');
+    await page.locator('#records .record').waitFor({state:'visible'});
+    assert.ok((await page.locator('#records').innerText()).includes('T1 inspector reference'));
+    assert.equal(await page.locator('#records .record > pre').textContent(),exact);
+    await page.locator('#search').fill('nonmatching');
+    assert.equal(await page.locator('#records .record').count(),0);
+    const downloadPromise=page.waitForEvent('download');
+    await page.locator('#export').click();
+    const archiveDownload=await downloadPromise;
+    const savedJson=JSON.parse(fs.readFileSync(await archiveDownload.path(),'utf8'));
+    assert.equal(savedJson.records.length,1,'Complete project export ignores search filter');
+    assert.equal(savedJson.records[0].data.rawResult,exact);
+    await page.locator('#search').fill('');
+    await page.setViewportSize({width:390,height:820});
+    await checkNoOverflow('Project calculation report mobile');
+    await take('project-calculations-mobile.png');
+    console.log('Project calculation save, stale result rejection, retrieval and complete export passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {
