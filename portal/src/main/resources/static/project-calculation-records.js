@@ -1,7 +1,7 @@
 /* Save exact worksheet snapshots to private account projects. No formula changes. */
 (function(root){
 'use strict';
-const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html']);
+const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html','/power-design.html']);
 function snapshot(raw,data,request,fields,meta){
  if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Invalid |Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
  return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,codeEditionReported:data?.edition??null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
@@ -31,10 +31,11 @@ function capture(raw){
  }
  return fields;
 }
-function attach(host,raw,data,request,startFields){
- const fields=startFields||capture(raw),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
+function attach(host,raw,data,request,startFields,source){
+ const readFields=source?.capture||(()=>capture(raw));
+ const fields=startFields||readFields(),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
  let savedSnapshot;
- try{savedSnapshot=snapshot(raw.textContent,data,request,fields,{page:location.pathname,route:location.pathname+location.search+location.hash,title:area?.querySelector('h2,h3')?.textContent||document.title,calculatedAt:new Date().toISOString(),buildCommit})}catch(e){return null}
+ try{savedSnapshot=snapshot(raw.textContent,data,request,fields,{page:location.pathname,route:location.pathname+location.search+location.hash,title:source?.title||area?.querySelector('h2,h3')?.textContent||document.title,calculatedAt:new Date().toISOString(),buildCommit})}catch(e){return null}
  const wrap=$('div','ewb-project-save'),button=$('button','ewb-project-open','Save calculation to project'),status=$('p','ewb-project-status',''),panel=$('div','ewb-project-form');
  button.type='button';panel.hidden=true;status.setAttribute('role','status');
  const select=$('select');select.setAttribute('aria-label','Select project');
@@ -43,7 +44,7 @@ function attach(host,raw,data,request,startFields){
  const link=$('a','','Create or view projects');link.href='/project-calculations.html';
  panel.append(select,notes,save,link);wrap.append(button,panel,status);host.append(wrap);
  let user=null,list=[],stale=false,busy=false,pending=null;
- function valid(){return !stale&&raw.isConnected&&raw.textContent===savedSnapshot.rawResult&&sameInputs(fields,capture(raw))}
+ function valid(){return !stale&&raw.isConnected&&raw.textContent===savedSnapshot.rawResult&&sameInputs(fields,readFields())}
  function invalidate(){stale=true;button.disabled=true;save.disabled=true;status.textContent='Inputs changed. Recalculate before saving a new record.'}
  button.addEventListener('click',async()=>{
   if(!valid()){invalidate();return}
@@ -64,6 +65,7 @@ function attach(host,raw,data,request,startFields){
   busy=true;save.disabled=true;
   try{
    if(await account()!==user)throw Error('Account changed. Reopen this worksheet before saving.');
+   if(!valid())throw Error('Inputs changed before saving. Recalculate.');
    const key=project.id+'|'+notes.value;
    if(!pending||pending.key!==key)pending={key,value:record(savedSnapshot,project,user,uid(),notes.value)};
    const item=pending.value;
