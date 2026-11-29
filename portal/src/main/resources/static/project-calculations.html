@@ -38,6 +38,41 @@ function appendSketches(card,evidence){
    }
   }
  }
+ if(evidence.kind==='burialLayout'&&evidence.burial){
+  const b=evidence.burial,cover=b.plannedCoverMm??b.referenceCoverMm;
+  if([cover,b.diameterMm,b.beddingMm].every(v=>Number.isFinite(v)&&v>=0&&v<=10000)&&b.diameterMm>0){
+   const {svg,node}=sketch('Archived burial section, schematic not to scale');
+   const label=(x,y,t)=>node('text',{x,y,fill:'#192f40','font-size':11},t);
+   node('rect',{x:12,y:30,width:336,height:147,fill:'#dbc5ae'});
+   node('path',{d:'M12 30H348',stroke:'#367457','stroke-width':3});
+   node('rect',{x:101,y:114,width:130,height:51,fill:'#f2dfae',stroke:'#b29b70'});
+   node('circle',{cx:166,cy:132,r:18,fill:'#7896a8',stroke:'#25465c','stroke-width':2});
+   node('path',{d:'M63 30V114 M57 30H69 M57 114H69 M91 165H241',stroke:'#25465c','stroke-width':1.5});
+   label(16,21,'Finished grade');label(72,64,(b.plannedCoverMm===null?'Reference':'Planned')+' cover');label(72,80,cover+' mm');label(238,132,'Ø '+b.diameterMm+' mm');label(238,155,'Bedding '+b.beddingMm+' mm');label(16,186,'Bottom: '+(b.plannedCoverMm===null?b.estimatedTrenchBottomMm:b.plannedTrenchBottomMm)+' mm · schematic');
+   card.append(el('h3','Archived trench cross-section'),svg);
+   const family=evidence.appendix?.input?.family;
+   if(['D8','D9','D10','D11'].includes(family)){
+    const a=sketch('Archived Appendix D arrangement, schematic');const duct=['D9','D11'].includes(family),multi=['D10','D11'].includes(family);
+    a.node('rect',{x:15,y:30,width:330,height:125,fill:'#dbc5ae'});a.node('path',{d:'M15 30H345',stroke:'#367457','stroke-width':3});
+    for(const cx of multi&&!duct?[180]:[105,180,255]){a.node('circle',{cx,cy:110,r:multi?21:15,fill:duct?'#7896a8':'#25465c',stroke:'#25465c'});for(const [dx,dy] of multi?[[0,-7],[-7,6],[7,6]]:[[0,0]])a.node('circle',{cx:cx+dx,cy:110+dy,r:4,fill:'#efb86d'})}
+    a.node('text',{x:16,y:177,fill:'#192f40','font-size':11},family+' · arrangement family only; exact detail requires verification.');
+    card.append(el('h3','Archived cable arrangement'),a.svg);
+   }
+  }
+ }
+ if(evidence.kind==='strutRackLayout'&&evidence.rack){
+  const r=evidence.rack,W=r.widthMm,H=r.heightMm;
+  const numeric=v=>Number.isFinite(v)&&Math.abs(v)<=1e6;
+  if([W,H].every(v=>numeric(v)&&v>0)&&Array.isArray(r.postXsMm)&&r.postXsMm.length<=500&&Array.isArray(r.railYsMm)&&r.railYsMm.length<=10&&Array.isArray(r.devices)&&r.devices.length<=30){
+   const {svg,node}=sketch('Archived rack front elevation, conceptual');
+   const scale=Math.min(300/W,135/H),x=180-W*scale/2,y=155;
+   for(const p of r.postXsMm)if(numeric(p)&&p>=0&&p<=W)node('line',{x1:x+p*scale,x2:x+p*scale,y1:y,y2:y-H*scale,stroke:'#17658a','stroke-width':3});
+   for(const p of r.railYsMm)if(numeric(p)&&p>=0&&p<=H)node('line',{x1:x,x2:x+W*scale,y1:y-p*scale,y2:y-p*scale,stroke:'#17658a','stroke-width':3});
+   for(const d of r.devices)if(d&&[d.xMm,d.bottomMm,d.widthMm,d.heightMm].every(numeric)&&d.widthMm>0&&d.heightMm>0&&d.xMm>=0&&d.bottomMm>=0&&d.xMm+d.widthMm<=W+.1&&d.bottomMm+d.heightMm<=H+.1){const dx=x+d.xMm*scale,dy=y-(d.bottomMm+d.heightMm)*scale;node('rect',{x:dx,y:dy,width:d.widthMm*scale,height:d.heightMm*scale,fill:d.type==='Disconnect'?'#dea95b':d.type==='Splitter'?'#a9abd4':'#9dc2d1',stroke:'#25465c'});}
+   node('text',{x:180,y:178,'text-anchor':'middle',fill:'#192f40','font-size':11},W+' × '+H+' mm · front elevation');
+   card.append(el('h3','Archived rack elevation'),svg,el('p','Conceptual frame and equipment placement. Supports and actual mounting holes require verification.'));
+  }
+ }
  if(evidence.kind==='pullBoxLayout'&&evidence.bodyMm&&evidence.wallPlans){
   const b=evidence.bodyMm;
   for(const wall of ['Left','Right','Top','Bottom','Back']){
