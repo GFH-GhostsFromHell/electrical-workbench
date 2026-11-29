@@ -157,7 +157,7 @@ public class AccountSyncResource {
         || data.path("rawResult").asText().isBlank()
         || !data.path("codeComplianceVerified").isBoolean()
         || data.path("codeComplianceVerified").asBoolean()
-        || !Set.of("/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html").contains(data.path("page").asText())) {
+        || !Set.of("/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/bend-calcs.html", "/pull-box-calcs.html").contains(data.path("page").asText())) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid calculation snapshot; records are append-only and not code approvals");
     }
     Integer count = db.queryForObject("select count(*) from account_sync_record where username=? and bucket='projects' and record_id=? and deleted=false",
