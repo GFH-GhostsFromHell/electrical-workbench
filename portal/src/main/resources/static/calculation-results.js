@@ -314,7 +314,7 @@ function view(raw,data,input){
  if(state.pendingEdit){state.pendingEdit=false;state.markStale()}
 }
 function inputChanged(event){
- const target=event.target;if(!target.matches('input,select,textarea'))return;
+ const target=event.target;if(!target.matches('input,select,textarea')||target.closest('.ewb-result-panel'))return;
  const area=target.closest('.workspace')||target.closest('.card');
  if(!area)return;
  area.querySelectorAll('pre.result,.out[id^="o_"]').forEach(raw=>{const state=states.get(raw);if(!state)return;if(state.markStale)state.markStale();else if(raw.textContent==='Calculating…')state.pendingEdit=true});
