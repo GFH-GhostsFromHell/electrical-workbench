@@ -795,7 +795,7 @@ const server = http.createServer((req, res) => {
         assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));
         credentialUpload=true;credentialItems=[{...fakeCredential}];await route.fulfill({status:201,json:{id:'test-cert'}});return;
       }
-      await route.fulfill({json:{organization:'QA Electrical',organizationId:'qa-owner',membershipAddedAt:'2026-11-01T12:00:00Z',items:credentialItems,maxFiles:10,maxBytes:2097152}});
+      await route.fulfill({json:{organization:'QA Electrical',organizationId:'qa-owner',membershipAddedAt:'2026-11-01T12:00:00Z',items:credentialItems,enabled:true,enterpriseEnabled:true,maxFiles:10,maxBytes:2097152}});
     });
     await page.route('**/api/profile/credentials/test-cert/sharing',async route=>{
       const data=route.request().postDataJSON();
