@@ -21,6 +21,7 @@ public class FieldOperationsResource {
   @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
   @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}
   @GetMapping(value="/enterprise-field-demo.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> demo(Principal p){actor(p);return page("enterprise-field-demo.html");}
+  @GetMapping(value="/api/enterprise/field/offline-editor",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> offlineEditor(Principal p){actor(p);return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).cacheControl(CacheControl.noStore()).header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=workbench-offline-editor.html").body(new ClassPathResource("enterprise/field-offline-editor.html"));}
   @GetMapping("/api/enterprise/field/activity") public List<Map<String,Object>> activity(Principal p){return service.activity(actor(p));}
   @GetMapping("/api/enterprise/field/tasks") public List<Map<String,Object>> tasks(Principal p){return service.list(actor(p));}
   @PostMapping("/api/enterprise/field/tasks") public Map<String,Object> create(Principal p,@RequestBody FieldOperationsService.Create c){return service.create(actor(p),c);}
@@ -43,6 +44,7 @@ public class FieldOperationsResource {
     var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",out);
     return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").body(out.toByteArray());
   }
+  @GetMapping("/api/enterprise/field/project-report") public Map<String,Object> projectReport(Principal p,@RequestParam String project){return service.projectReport(actor(p),project);}
   @GetMapping("/api/enterprise/field/engineering-readiness") public Map<String,Object> engineeringReadiness(Principal p,@RequestParam String project){return service.engineeringReadiness(actor(p),project);}
   @GetMapping("/api/enterprise/field/exchange") public Map<String,Object> exchange(Principal p,@RequestParam String project){return service.exchange(actor(p),project);}
   @GetMapping(value="/field-operations.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> page(Principal p){actor(p);return page("field-operations.html");}

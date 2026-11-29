@@ -110,6 +110,11 @@ class FieldOperationsServiceTest {
   assertEquals("REVIEW_BLOCKED",result.get("status"));assertEquals(2,((List<?>)result.get("candidateEdges")).size());assertTrue(result.get("findings").toString().contains("cycle"));
   assertEquals("REVIEW_BLOCKED",s.engineeringReadiness(s.actor("owner2"),"CYCLE").get("status"));
  }
+ @Test void reportIsProjectScopedAndContainsNoSurveyBody(){
+  var owner=s.actor("owner");var worker=s.actor("worker");s.create(owner,new FieldOperationsService.Create("REPORT","Survey","M1","GENERAL","worker","NORMAL","","Private instructions"));
+  var r=s.projectReport(owner,"REPORT");assertEquals(1,((List<?>)r.get("assignments")).size());assertFalse(r.toString().contains("Private instructions"));
+  assertThrows(ResponseStatusException.class,()->s.projectReport(worker,"REPORT"));assertTrue(((List<?>)s.projectReport(s.actor("owner2"),"REPORT").get("assignments")).isEmpty());
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");

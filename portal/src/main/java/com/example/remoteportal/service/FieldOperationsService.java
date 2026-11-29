@@ -272,6 +272,13 @@ public class FieldOperationsService {
     long blockers=findings.stream().filter(x->"BLOCKER".equals(x.get("severity"))).count();
     return Map.of("schema","ewb.engineering-readiness.v1","project",project,"assetCount",groups.size(),"candidateEdges",candidateEdges,"findings",findings,"blockers",blockers,"status",blockers>0?"REVIEW_BLOCKED":"MANUAL_REVIEW_REQUIRED","warning","Preliminary survey diagnostics only. No native ETAP file, electrical validation or engineering approval.");
   }
+  public Map<String,Object> projectReport(Actor a,String project){
+    project=clean(project,160,true);requireProject(a,project);
+    var rows=lowerKeys(db.queryForList("select id,title,equipment_tag,task_type,assigned_to,priority,due_date,state,revision,updated_at from ewb_field_task where owner_name=? and project_name=? order by due_date,id",a.owner(),project));
+    var counts=new LinkedHashMap<String,Long>();for(String state:List.of("ASSIGNED","IN_PROGRESS","SUBMITTED","RETURNED","ACCEPTED","CANCELLED"))counts.put(state,0L);
+    for(var r:rows)counts.merge(String.valueOf(r.get("state")),1L,Long::sum);
+    return Map.of("schema","ewb.project-status.v1","project",project,"generatedAt",Instant.now().toString(),"counts",counts,"assignments",rows,"warning","Operational status only; acceptance is not engineering approval. Contains internal assignment metadata; do not distribute outside authorized personnel.");
+  }
   public Map<String,Object> exchange(Actor a,String project){
     project=clean(project,160,true);requireProject(a,project);
     var rows=lowerKeys(db.queryForList("select * from ewb_field_task where owner_name=? and project_name=? and state='ACCEPTED' order by equipment_tag,id",a.owner(),project));
