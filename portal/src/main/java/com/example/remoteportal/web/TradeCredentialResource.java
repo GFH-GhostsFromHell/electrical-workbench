@@ -52,6 +52,7 @@ public class TradeCredentialResource {
         shared_owner varchar(255), shared_membership_at timestamp
       )
       """);
+    db.execute("alter table trade_credential add column if not exists notice_version varchar(40)");
     db.execute("create index if not exists trade_credential_owner_idx on trade_credential(username)");
     db.execute("""
       create table if not exists trade_credential_audit (
@@ -129,7 +130,7 @@ public class TradeCredentialResource {
   }
   // A non-simple same-origin header is required on all state changes. Existing API CSRF policy
   // is unchanged; cross-origin browser forms cannot set this header.
-  @PostMapping(value="/profile/credentials",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,headers="X-EWB-Credential-Action=1")
+  @PostMapping(value="/profile/credentials",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,headers={"X-EWB-Credential-Action=1","X-EWB-Credential-Notice=2026-11-v1"})
   @Transactional
   public ResponseEntity<?> upload(Principal principal,@RequestParam String category,@RequestParam String title,@RequestParam String issuer,
       @RequestParam(required=false) String issuedOn,@RequestParam(required=false) String expiresOn,@RequestParam("file") MultipartFile file)throws IOException{
@@ -152,8 +153,8 @@ public class TradeCredentialResource {
     if(count==null||count>=MAX_FILES)throw error(HttpStatus.CONFLICT,"Credential storage limit reached (10 files).");
     String id=UUID.randomUUID().toString();
     var encrypted=vault.encrypt(id,user,type,bytes);
-    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,key_id,ciphertext,created_at) values(?,?,?,?,?,?,?,?,?,?,?,?)",
-      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,encrypted.keyId(),encrypted.ciphertext(),Timestamp.from(Instant.now()));
+    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,key_id,ciphertext,created_at,notice_version) values(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,encrypted.keyId(),encrypted.ciphertext(),Timestamp.from(Instant.now()),"2026-11-v1");
     audit(user,user,id,"UPLOAD");
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(Map.of("id",id));
   }
