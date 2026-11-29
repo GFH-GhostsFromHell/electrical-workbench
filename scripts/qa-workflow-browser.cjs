@@ -598,7 +598,7 @@ const server = http.createServer((req, res) => {
       const req=route.request().postDataJSON().records[0];
       assert.equal(req.data.projectId,projectFixture.id);
       assert.equal(req.data.codeComplianceVerified,false);
-      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else{assert.equal(req.data.page,'/power-design.html');assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}
+      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else{assert.equal(req.data.page,'/power-design.html');if(req.data.route.endsWith('#bar')){assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}}
       const saved={id:req.id,revision:1,data:req.data,deleted:false,updatedAt:'2026-11-28T12:00:00Z'};
       archived.push(saved);await route.fulfill({json:{accepted:[saved],conflicts:[]}});
     });
@@ -650,6 +650,38 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#records').innerText()).includes('Substitution: 50 × 6'));
     await checkNoOverflow('Project power worksheet evidence report');
     console.log('Busbar calculation archive: exact inputs, math steps, stale invalidation and report retrieval passed.');
+    // Each remaining power form must calculate, offer a project snapshot, and preserve original fields.
+    for(const fixture of [
+      {hash:'generator',form:'standby',values:{kw:'10',kva:'12',starting:'20',ratedKw:'15',ratedKva:'18',ats:'100',normal:'100'},result:'Running current: 50.0 A',evidence:'loadA',expected:50},
+      {hash:'drop',form:'voltage-path',values:{segments:'30, 40, 1.25'},result:'Total drop: 1.25%',evidence:'total',expected:1.25},
+      {hash:'dwelling-voltage-drop',form:'dwelling-drop',values:{length:'20',limit:'40',eligible:true},result:'within the entered Table 68 limit',evidence:'marginM',expected:20},
+      {hash:'service',form:'service-capacity',values:{existing:'100',additional:'20',rating:'200',basisConfirmed:true},result:'Remaining capacity: 80 A',evidence:'margin',expected:80},
+      {hash:'bond',form:'bonding',values:{ocpd:'200'},result:'Table 16 lookup basis: 200 A',evidence:'amps',expected:200},
+      {hash:'continuous-load',form:'continuous',values:{device:'200',ampacity:'200'},result:'Limiting continuous load: 160.00 A',evidence:'limit',expected:160},
+      {hash:'termination-review',form:'termination',values:{equipment:'100'},result:'Equipment termination basis: 60',evidence:'terminationColumnC',expected:60},
+      {hash:'apartments',form:'mixed-suites',values:{suites:'10, 10'},result:'Diversified suite demand: 16.50 kW',evidence:'diversifiedKw',expected:16.5}
+    ]){
+      await goto('/power-design.html#'+fixture.hash);
+      const form=page.locator('#'+fixture.form);
+      for(const [name,value] of Object.entries(fixture.values)){
+        const field=form.locator('[name="'+name+'"]');if(typeof value==='boolean')await field.setChecked(value);else await field.fill(value);
+      }
+      await form.locator('button').click();
+      const output=page.locator('#'+fixture.form+'-out');
+      assert.ok((await output.innerText()).includes(fixture.result),fixture.hash+' calculated expected value');
+      const action=page.locator('#'+fixture.hash+' .ewb-project-save');
+      assert.equal(await action.locator('.ewb-project-form').isVisible(),false,'Save controls collapsed by default');
+      await action.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+      await action.getByRole('combobox').selectOption(projectFixture.id);
+      await action.getByRole('button',{name:'Save exact calculation'}).click();
+      await page.waitForFunction(()=>document.querySelector('.ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+      const last=archived.at(-1).data;
+      assert.equal(last.reportedResults[fixture.evidence],fixture.expected,fixture.hash+' exact numeric evidence');
+      assert.equal(last.rawResult,await output.textContent());
+    }
+    assert.equal(archived.length,10,'Guided transformer and all nine power worksheets archived');
+    console.log('All nine standalone power worksheets: calculation and archive evidence passed.');
+
 
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
