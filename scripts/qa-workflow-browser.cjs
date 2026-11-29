@@ -503,6 +503,62 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Zoomed tool launcher @390px');
     await take('tool-finder-390-zoom.png');
 
+
+    // Power task routes must show only their selected worksheet.
+    await page.setViewportSize({width:1280,height:820});
+    for(const id of ['generator','bar','drop','dwelling-voltage-drop','service','bond','continuous-load','termination-review','apartments']){
+      await goto('/power-design.html#'+id);
+      await visible('#'+id);
+      assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Only selected power worksheet is visible: '+id);
+      assert.equal(await page.locator('#power-index').isVisible(),false);
+    }
+    await goto('/power-design.html#bar');
+    await visible('#bar-drawing rect');
+    await page.locator('#busbar button[type=submit]').click();
+    const out=page.locator('#busbar-out');
+    assert.ok((await out.innerText()).includes('300.00 mm²'));
+    assert.ok((await out.innerText()).includes('465.1 A'));
+    const original=await out.innerText();
+    await page.locator('[data-bar-view="3d"]').click();
+    await visible('#bar-orbit');
+    assert.equal(await page.locator('#bar-drawing polygon').count(),6);
+    const before=await page.locator('#bar-drawing').innerHTML();
+    await page.locator('#bar-yaw').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.notEqual(await page.locator('#bar-drawing').innerHTML(),before,'Model rotates');
+    assert.equal(await out.innerText(),original,'Rotation does not recalculate');
+    await page.locator('[data-bar-view="2d"]').click();
+    assert.equal(await page.locator('#bar-orbit').isVisible(),false);
+    await visible('#bar-drawing rect');
+    await page.locator('#busbar [name=material]').selectOption('aluminum');
+    assert.ok((await out.innerText()).includes('Inputs changed'));
+    await page.locator('#busbar button[type=submit]').click();
+    assert.ok((await out.innerText()).includes('325.6 A'));
+    await page.locator('#busbar [name=thickness]').fill('7');
+    await page.locator('#busbar button[type=submit]').click();
+    assert.ok((await out.innerText()).includes('Not applicable'));
+    assert.ok(!(await out.innerText()).includes('325.6 A'));
+    await page.locator('#busbar [name=width]').fill('0');
+    assert.equal(await page.locator('#bar-drawing rect').count(),0,'Invalid dimensions clear geometry');
+    assert.ok(!(await out.innerText()).includes('350.00'));
+    await page.locator('#busbar [name=width]').fill('50');
+    await page.locator('#busbar [name=thickness]').fill('6');
+    await page.locator('#busbar button[type=submit]').click();
+    for(const width of [320,390,768,1280]){
+      await page.setViewportSize({width,height:820});
+      await page.locator('[data-bar-view="2d"]').click();
+      await checkNoOverflow('Busbar 2D @'+width);
+      if(width===390)await take('busbar-2d-mobile.png');
+      await page.locator('[data-bar-view="3d"]').click();
+      await checkNoOverflow('Busbar 3D @'+width);
+      if(width===390||width===1280)await take('busbar-3d-'+width+'.png');
+    }
+    await goto('/power-design.html');
+    await visible('#power-index');
+    assert.equal(await page.locator('#power-workspace > section:visible').count(),0);
+    await page.locator('#power-index a[href="#bar"]').click();
+    await visible('#bar');
+    console.log('Power worksheet isolation and busbar 2D/3D interactive model passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {
