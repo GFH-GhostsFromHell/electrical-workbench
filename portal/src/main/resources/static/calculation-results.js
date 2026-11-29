@@ -179,6 +179,28 @@ function diagram(data,input){
  wrap.append(svg,el('small','','Winding connections and grounding are not specified. Not an installation wiring diagram.'));
  return wrap;
 }
+
+function equipmentDiagram(kind,items){
+ const motor=/^motor/.test(kind),cap=kind==='capacitor bank';
+ if(!motor&&!cap)return null;
+ const wrap=el('div','ewb-result-diagram'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 340 110');svg.setAttribute('role','img');svg.setAttribute('aria-label',motor?'Functional motor symbol and reported worksheet ratings':'Functional capacitor symbol and reported worksheet ratings');svg.classList.add('ewb-transformer-schematic');
+ const node=(tag,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;svg.append(n);return n};
+ const line=(x1,y1,x2,y2)=>node('line',{x1,y1,x2,y2,class:'ewb-schematic-primary'});
+ const txt=(x,y,t,cls='ewb-schematic-label')=>node('text',{x,y,'text-anchor':'middle',class:cls},t);
+ const lookup=k=>items.find(i=>i.key===k);
+ const rating=lookup(motor?'requiredConductorAmpacityA':'capacitorCurrentA')||lookup(motor?'minimumTapAmpacityA':'flaA');
+ const other=lookup(motor?'overloadSettingA':'requiredKvar');
+ line(22,45,122,45);node('rect',{x:122,y:28,width:96,height:34,rx:6,class:'ewb-schematic-body'});line(218,45,260,45);
+ txt(170,41,'Protection /', 'ewb-schematic-label');txt(170,52,'control review','ewb-schematic-label');
+ if(motor){node('circle',{cx:280,cy:45,r:20,class:'ewb-schematic-primary ewb-schematic-coil'});txt(280,50,'M','ewb-schematic-value')}
+ else{line(260,45,276,45);line(276,25,276,65);line(285,25,285,65);line(285,45,318,45)}
+ txt(56,25,'SUPPLY');txt(280,17,motor?'MOTOR':'CAPACITOR');
+ if(rating){txt(100,83,rating.label.replace(/ \(A\)$/,''));txt(100,99,String(rating.value)+' '+(rating.unit??unit(rating.key)),'ewb-schematic-value')}
+ if(other){txt(252,83,other.label.replace(/ \(A\)$/,''));txt(252,99,String(other.value)+' '+(other.unit??unit(other.key)),'ewb-schematic-value')}
+ wrap.append(svg,el('small','','Functional illustration only · connections and equipment selection require verification.'));return wrap;
+}
+
 function pairedTable(group){
  const section=el('section','ewb-result-group');section.append(el('h4','',group.title));
  const table=el('table','ewb-result-table');const head=el('thead'),hr=el('tr');
@@ -261,6 +283,7 @@ function view(raw,data,input){
    const area=detail();
    if(extracted.length){
     if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram(Object.fromEntries(extracted.map(i=>[i.key,i.value])),input||currentInputs(raw)));
+    const symbol=equipmentDiagram(raw.id==='o_motor'?'motor tap':'',extracted);if(symbol)content.append(symbol);
     content.append(metricGrid(extracted));
     const graph=compare(extracted,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(extracted,['selectedArea','requiredArea'],'Selected and required conductor area');if(graph)content.append(graph);
     const more=el('details','ewb-result-more');more.append(el('summary','','Worked calculation and verification notes'),area);
@@ -278,6 +301,7 @@ function view(raw,data,input){
   else if(m.kind!=='worksheet')content.append(el('div','ewb-result-kind',m.kind.replace(/^./,c=>c.toUpperCase())+' · reported worksheet values'));
   if(m.metrics.length)content.append(metricGrid(m.metrics));
   const all=[...m.metrics,...m.groups.flatMap(g=>g.rows),...m.notices];
+  const symbol=equipmentDiagram(m.kind,all);if(symbol)content.prepend(symbol);
   const graph=compare(all,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(all,['requiredLoadA','adjustedAmpacityA'],'Required and adjusted ampacity');if(graph)content.append(graph);
   for(const group of m.groups){const sec=el('div','ewb-result-group');sec.append(el('h4','',group.name),rows(group.rows));content.append(sec)}
   if(m.notices.length){const notes=el('div','ewb-result-notices');notes.append(el('h4','','References, assumptions and verification'),rows(m.notices));content.append(notes)}
