@@ -90,6 +90,43 @@ async function inspect(page){
     if(r.count)findings.push({page:name+' @390px',theme,checked:r.checked,count:r.count,worst:r.worst});
    }
   }
+  // Exercise the real result presentation with a known server-response fixture.
+  // The engine's numeric verification remains the responsibility of Java tests.
+  const fixture={edition:'CEC_2024',calculator:'DRY_TYPE_TRANSFORMER_WORKSHEET',primaryCurrentA:50.04,primary125A:62.55,primaryMaximumCommonOcpdA:70,primaryAlternateCommonOcpdA:60,primaryConductorAmpacityMaxMethodA:70,primaryConductorAmpacityAlternateMethodA:62.55,secondaryCurrentA:62.55,secondaryConductorAmpacityMaxMethodA:87.5,secondaryConductorAmpacityAlternateMethodA:78.18,secondary125A:78.18,secondaryCommonOcpdA:70,ratio:1.25,reference:'CEC 2024 Rules 26-254 and 26-256; Table 13 common sizes.',note:'Verify conductor and raceway data.'};
+  let requests=0;
+  await page.route('**/api/calculators/transformer-dry-worksheet',async route=>{
+   requests++;await route.fulfill({json:fixture});
+  });
+  await page.setViewportSize({width:1280,height:860});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/calculators.html?section=s26&tab=1',{waitUntil:'load'});
+  await page.getByRole('button',{name:'Calculate dry transformer',exact:true}).click();
+  const raw=page.locator('#o_dt'),panel=page.locator('.ewb-result-panel').filter({hasText:'50.04 A'});
+  await panel.waitFor({state:'visible'});
+  const original=await raw.textContent();
+  assert.ok(original.includes('50.04')&&original.includes('87.5')&&original.includes(fixture.note));
+  assert.ok((await panel.innerText()).includes('Required conductor ampacity'));
+  assert.ok((await panel.innerText()).includes(fixture.reference));
+  for(const width of [320,390,768,1280]){
+   await page.setViewportSize({width,height:860});
+   for(const theme of themes){
+    await page.evaluate(t=>window.EWBTheme.set(t),theme);
+    const d=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+    assert.ok(d.scroll<=d.client+2,'Transformer results overflow at '+width+' / '+theme);
+    const r=await inspect(page);checked+=r.checked;
+    if(r.count)findings.push({page:'transformer-results @'+width+'px',theme,checked:r.checked,count:r.count,worst:r.worst});
+   }
+  }
+  await panel.getByRole('button',{name:'Detailed',exact:true}).click();
+  assert.ok((await panel.innerText()).includes('50.04'));
+  await panel.getByRole('button',{name:'Raw text',exact:true}).click();
+  assert.ok(await raw.isVisible());
+  assert.equal(await raw.textContent(),original,'Raw result must stay unchanged across view modes');
+  await panel.getByRole('button',{name:'Visual',exact:true}).click();
+  await page.locator('#dt_kva').fill('53');
+  assert.ok((await panel.innerText()).includes('Inputs changed'));
+  assert.equal(requests,1,'View changes and input edits must not trigger extra calculations');
+  await page.unroute('**/api/calculators/transformer-dry-worksheet');
+  console.log('Transformer result views: browser parity, responsive widths, themes and stale-input notice tested.');
   console.log('Audited '+checked+' text elements across '+pages.length+' pages in four themes + '+mobilePages.length+' small-screen checks');
   if(findings.length)console.error('Contrast failures: '+JSON.stringify(findings,null,2));
   assert.equal(findings.length,0,'Low contrast on '+findings.length+' page/theme pairs');
