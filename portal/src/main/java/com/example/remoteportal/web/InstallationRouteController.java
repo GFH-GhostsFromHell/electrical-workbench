@@ -59,4 +59,15 @@ public class InstallationRouteController {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST,invalid.getMessage());
     }
   }
+
+  @PostMapping(value="/api/installation-route/package",consumes=MediaType.APPLICATION_JSON_VALUE)
+  @ResponseBody
+  public ResponseEntity<InstallationRoutePlanner.WorkPackage> workPackage(Principal principal,@RequestBody InstallationRoutePlanner.PackageRequest request){
+    if(!permitted(principal))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Tier 4 Business / Enterprise required.");
+    try{
+      return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(InstallationRoutePlanner.workPackage(request));
+    }catch(IllegalArgumentException invalid){
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,invalid.getMessage());
+    }
+  }
 }
