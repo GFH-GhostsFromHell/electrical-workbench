@@ -38,6 +38,18 @@ class FieldOperationsServiceTest {
   assertThrows(ResponseStatusException.class,()->s.message(foreman,id,new FieldOperationsService.Message("COMMENT","late")));
   assertEquals(4,s.history(owner,id).size());
  }
+ @Test void acceptedEquipmentRegisterFlagsDuplicateTags() throws Exception {
+  var owner=s.actor("owner");var worker=s.actor("worker");
+  var data=new ObjectMapper().readTree("{\"voltageV\":\"600\",\"phase\":\"3\",\"busA\":\"400\",\"sccrKA\":\"25\",\"location\":\"Room A\",\"upstreamTag\":\"SW1\",\"evidence\":\"Nameplate\"}");
+  for(String tag:List.of("PANEL-01","panel-01")){
+    var t=s.create(owner,new FieldOperationsService.Create("P3","Survey",tag,"PANEL","worker","NORMAL","","Collect"));String id=(String)t.get("id");
+    s.change(worker,id,new FieldOperationsService.Change(1,"SUBMIT",data,""));
+    s.change(owner,id,new FieldOperationsService.Change(2,"ACCEPT",null,"reviewed"));
+  }
+  var assets=(List<?>)s.assets(owner,"P3").get("assets");
+  assertEquals(1,assets.size());assertEquals("MULTIPLE_RECORDS_REVIEW_REQUIRED",((Map<?,?>)assets.getFirst()).get("status"));
+  assertThrows(ResponseStatusException.class,()->s.assets(worker,"P3"));assertTrue(((List<?>)s.assets(s.actor("owner2"),"P3").get("assets")).isEmpty());
+ }
  @Test void lifecycleAndIsolation() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var create=new FieldOperationsService.Create("P1","Survey","M1","GENERAL","worker","NORMAL","","Collect data");
