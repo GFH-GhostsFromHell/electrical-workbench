@@ -112,7 +112,8 @@ function transformerSummary(data){
  function pair(title,p,s,unit='A'){
   if(!own(data,p)&&!own(data,s))return null;
   [p,s].filter(k=>own(data,k)).forEach(k=>used.add(k));
-  return {title,primary:own(data,p)?String(data[p])+' '+unit:'—',secondary:own(data,s)?String(data[s])+' '+unit:'—'};
+  const display=k=>!own(data,k)?'—':data[k]===null?'No listed rating':String(data[k])+' '+unit;
+  return {title,primary:display(p),secondary:display(s)};
  }
  const add=(title,rows)=>{const items=rows.filter(Boolean);if(items.length)groups.push({title,rows:items})};
  add('Required conductor ampacity',[
@@ -123,6 +124,8 @@ function transformerSummary(data){
  add('Overcurrent protection',[
   pair('Calculated limit','primaryOcpdCalculatedA','secondaryOcpdCalculatedA'),
   pair('Standard not above','primaryOcpdNotAboveA','secondaryOcpdNotAboveA'),
+  pair('Standard at or below limit','primaryOcpdStandardA','secondaryOcpdStandardA'),
+  pair('Primary next standard candidate','primaryNextStandardCandidateA','__none'),
   pair('Next standard candidate','primaryOcpdNextUpA','secondaryOcpdNextUpA'),
   pair('Maximum / reported common','primaryMaximumCommonOcpdA','secondaryCommonOcpdA'),
   pair('Alternate common','primaryAlternateCommonOcpdA','__none'),
@@ -257,7 +260,7 @@ function view(raw,data,input){
   if(!m){
    const area=detail();
    if(extracted.length){
-    if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram({},input||currentInputs(raw)));
+    if(raw.id==='o_xfmr'&&extracted.some(i=>i.key==='primaryCurrentA')&&extracted.some(i=>i.key==='secondaryCurrentA'))content.append(diagram(Object.fromEntries(extracted.map(i=>[i.key,i.value])),input||currentInputs(raw)));
     content.append(metricGrid(extracted));
     const graph=compare(extracted,['connectedLoadVA','demandLoadVA'],'Connected and demand load')||compare(extracted,['selectedArea','requiredArea'],'Selected and required conductor area');if(graph)content.append(graph);
     const more=el('details','ewb-result-more');more.append(el('summary','','Worked calculation and verification notes'),area);
