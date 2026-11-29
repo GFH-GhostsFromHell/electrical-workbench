@@ -792,7 +792,7 @@ const server = http.createServer((req, res) => {
     await page.route('**/api/profile/credentials',async route=>{
       if(route.request().method()==='POST'){
         assert.equal(route.request().headers()['x-ewb-credential-action'],'1');
-        assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));
+        assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));assert.equal(route.request().headers()['x-ewb-credential-notice'],'2026-11-v1');
         credentialUpload=true;credentialItems=[{...fakeCredential}];await route.fulfill({status:201,json:{id:'test-cert'}});return;
       }
       await route.fulfill({json:{organization:'QA Electrical',organizationId:'qa-owner',membershipAddedAt:'2026-11-01T12:00:00Z',items:credentialItems,enabled:true,enterpriseEnabled:true,maxFiles:10,maxBytes:2097152}});
@@ -803,13 +803,18 @@ const server = http.createServer((req, res) => {
       assert.equal(route.request().headers()['x-ewb-credential-action'],'1');
       credentialItems[0].shared=data.shared;await route.fulfill({json:{shared:data.shared}});
     });
-    await page.route('**/api/enterprise/members/qa-worker/credentials',route=>route.fulfill({json:credentialItems.filter(c=>c.shared)}));
+    let mfaVerified=false;
+    await page.route('**/api/enterprise/credentials/security',route=>route.fulfill({json:{enrolled:true,verified:mfaVerified}}));
+    await page.route('**/api/enterprise/credentials/verify',route=>{assert.equal(route.request().postDataJSON().code,'123456');mfaVerified=true;return route.fulfill({json:{expiresAt:Math.floor(Date.now()/1000)+300}})});
+    await page.route('**/api/enterprise/credentials/lock',route=>{mfaVerified=false;return route.fulfill({json:{locked:true}})});
+    await page.route('**/api/enterprise/members/qa-worker/credentials',route=>{assert.ok(mfaVerified);return route.fulfill({json:credentialItems.filter(c=>c.shared)})});
     await goto('/trade-credentials.html');
     await page.locator('#uploadPanel').waitFor({state:'visible'});
     await page.locator('[name="category"]').selectOption('TRADE_LICENCE');
     await page.locator('[name="title"]').fill(fakeCredential.title);
     await page.locator('[name="issuer"]').fill(fakeCredential.issuer);
     await page.locator('[name="file"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic test only')});
+    await page.locator('#noticeAck').check();
     await page.locator('#uploadButton').click();
     await page.locator('#items .record').waitFor({state:'visible'});
     assert.ok(credentialUpload);
@@ -819,17 +824,23 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button',{name:'Stop sharing'}).waitFor({state:'visible'});
     assert.ok((await page.locator('#items').innerText()).includes('Shared with QA Electrical'));
     await goto('/trade-credentials.html?member=qa-worker');
+    await page.locator('#mfaCode').waitFor({state:'visible'});
+    assert.equal(await page.locator('#items .record').count(),0);
+    await page.locator('#mfaCode').fill('123456');
+    await page.getByRole('button',{name:'Verify authenticator'}).click();
     await page.locator('#items .record').waitFor({state:'visible'});
     assert.equal(await page.locator('#uploadPanel').isVisible(),false);
     assert.equal(await page.locator('#items button').count(),0,'Enterprise view is read-only');
     assert.ok((await page.getByRole('link',{name:'Download document'}).getAttribute('href')).startsWith('/api/enterprise/members/qa-worker/credentials/'));
     await checkNoOverflow('Enterprise credentials mobile');
+    await page.locator('#mfaLock').click();await page.locator('#mfaCode').waitFor({state:'visible'});assert.equal(await page.locator('#items .record').count(),0);
     await goto('/trade-credentials.html');
     await page.getByRole('button',{name:'Stop sharing'}).waitFor({state:'visible'});
     page.once('dialog',dialog=>dialog.accept());
     await page.getByRole('button',{name:'Stop sharing'}).click();
     await page.getByRole('button',{name:'Share with current organization'}).waitFor({state:'visible'});
     await goto('/trade-credentials.html?member=qa-worker');
+    await page.locator('#mfaCode').fill('123456');await page.getByRole('button',{name:'Verify authenticator'}).click();
     await page.waitForFunction(()=>document.getElementById('items').textContent.includes('No credentials currently shared'));
     console.log('Credential UI: private upload, explicit consent, read-only team view and revocation passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));

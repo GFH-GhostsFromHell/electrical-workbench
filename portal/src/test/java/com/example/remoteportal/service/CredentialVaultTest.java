@@ -36,7 +36,7 @@ class CredentialVaultTest {
     assertFalse(new CredentialVault(true,"v1",KEY,3310,true,"postgres://example","",true).available());
     assertFalse(new CredentialVault(true,"v1",KEY,3310,true,"postgres://example","verify-full",false).available());
     var prod=new CredentialVault(true,"v1",KEY,3310,true,"postgres://example","verify-full",true);
-    assertTrue(prod.available());assertFalse(prod.enterpriseAvailable());
+    assertTrue(prod.available());assertTrue(prod.enterpriseAvailable()); // Resource additionally requires authenticator step-up.
     assertThrows(IllegalStateException.class,()->new CredentialVault(true,"v1","v1:bad",3310,true,"","",false));
   }
   @Test void scannerProtocolAcceptsOnlyCleanResponses()throws Exception{

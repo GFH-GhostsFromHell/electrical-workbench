@@ -53,7 +53,8 @@ public class CredentialVault {
     keys=Map.copyOf(parsed);
   }
   public boolean available(){return enabled&&productionReady&&keys.containsKey(activeKey)&&scannerPort>0&&scannerPort<=65535;}
-  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled&&!renderDatabase;} // Production employer access awaits a genuine MFA/step-up gate.
+  public boolean requiresDatabaseTls(){return renderDatabase;}
+  public boolean enterpriseAvailable(){return available()&&enterpriseEnabled;}
   public void requireAvailable(){if(!available())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Credential storage is not enabled or security configuration is incomplete.");}
   public void requireEnterprise(){requireAvailable();if(!enterpriseAvailable())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Enterprise credential access has not been enabled.");}
   private byte[] aad(String id,String user,String type){return ("ewb-credential-v1\0"+id+"\0"+user+"\0"+type).getBytes(StandardCharsets.UTF_8);}

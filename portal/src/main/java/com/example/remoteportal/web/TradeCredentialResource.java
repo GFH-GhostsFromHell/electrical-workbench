@@ -2,6 +2,7 @@ package com.example.remoteportal.web;
 
 import jakarta.annotation.PostConstruct;
 import com.example.remoteportal.service.CredentialVault;
+import com.example.remoteportal.service.CredentialStepUp;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.http.*;
@@ -39,7 +40,8 @@ public class TradeCredentialResource {
     """;
   private final JdbcTemplate db;
   private final CredentialVault vault;
-  public TradeCredentialResource(JdbcTemplate db,CredentialVault vault) {this.db=db;this.vault=vault;}
+  private final CredentialStepUp stepUp;
+  public TradeCredentialResource(JdbcTemplate db,CredentialVault vault,CredentialStepUp stepUp) {this.db=db;this.vault=vault;this.stepUp=stepUp;}
   @PostConstruct void init(){
     db.execute("""
       create table if not exists trade_credential (
@@ -50,6 +52,7 @@ public class TradeCredentialResource {
         shared_owner varchar(255), shared_membership_at timestamp
       )
       """);
+    db.execute("alter table trade_credential add column if not exists notice_version varchar(40)");
     db.execute("create index if not exists trade_credential_owner_idx on trade_credential(username)");
     db.execute("""
       create table if not exists trade_credential_audit (
@@ -77,6 +80,12 @@ public class TradeCredentialResource {
     return privateResponse(db.query("select actor_username,credential_id,action,occurred_at from trade_credential_audit where subject_username=? order by occurred_at desc limit 100",(rs,i)->{
       Map<String,Object> m=new LinkedHashMap<>();m.put("actor",rs.getString(1));m.put("credentialId",rs.getString(2));m.put("action",rs.getString(3));m.put("occurredAt",rs.getTimestamp(4).toInstant().toString());return m;
     },user));
+  }
+  private void requireDatabaseTls(){
+    if(vault.requiresDatabaseTls()){
+      Boolean tls=db.queryForObject("select ssl from pg_stat_ssl where pid=pg_backend_pid()",Boolean.class);
+      if(!Boolean.TRUE.equals(tls))throw error(HttpStatus.SERVICE_UNAVAILABLE,"Credential database TLS not verified.");
+    }
   }
   private static ResponseStatusException error(HttpStatus s,String message){return new ResponseStatusException(s,message);}
   private String activeAccount(Principal p){
@@ -127,12 +136,12 @@ public class TradeCredentialResource {
   }
   // A non-simple same-origin header is required on all state changes. Existing API CSRF policy
   // is unchanged; cross-origin browser forms cannot set this header.
-  @PostMapping(value="/profile/credentials",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,headers="X-EWB-Credential-Action=1")
+  @PostMapping(value="/profile/credentials",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,headers={"X-EWB-Credential-Action=1","X-EWB-Credential-Notice=2026-11-v1"})
   @Transactional
   public ResponseEntity<?> upload(Principal principal,@RequestParam String category,@RequestParam String title,@RequestParam String issuer,
       @RequestParam(required=false) String issuedOn,@RequestParam(required=false) String expiresOn,@RequestParam("file") MultipartFile file)throws IOException{
     String user=activeAccount(principal);
-    vault.requireAvailable();
+    vault.requireAvailable();requireDatabaseTls();
     if(!CATEGORIES.contains(category))throw error(HttpStatus.BAD_REQUEST,"Select a credential category.");
     String cleanTitle=required(title,"Title"),cleanIssuer=required(issuer,"Issuer");
     LocalDate issued=date(issuedOn),expires=date(expiresOn);
@@ -150,8 +159,8 @@ public class TradeCredentialResource {
     if(count==null||count>=MAX_FILES)throw error(HttpStatus.CONFLICT,"Credential storage limit reached (10 files).");
     String id=UUID.randomUUID().toString();
     var encrypted=vault.encrypt(id,user,type,bytes);
-    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,key_id,ciphertext,created_at) values(?,?,?,?,?,?,?,?,?,?,?,?)",
-      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,encrypted.keyId(),encrypted.ciphertext(),Timestamp.from(Instant.now()));
+    db.update("insert into trade_credential(id,username,category,title,issuer,issued_on,expires_on,media_type,size_bytes,key_id,ciphertext,created_at,notice_version) values(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      id,user,category,cleanTitle,cleanIssuer,issued,expires,type,bytes.length,encrypted.keyId(),encrypted.ciphertext(),Timestamp.from(Instant.now()),"2026-11-v1");
     audit(user,user,id,"UPLOAD");
     return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(Map.of("id",id));
   }
@@ -160,7 +169,7 @@ public class TradeCredentialResource {
   @Transactional
   public ResponseEntity<?> sharing(Principal principal,@PathVariable String id,@RequestBody Share request){
     String user=activeAccount(principal);
-    if(request.shared())vault.requireEnterprise();
+    if(request.shared()){vault.requireEnterprise();requireDatabaseTls();}
     Membership member=request.shared()?currentMembership(user):null;
     if(request.shared()&&(member==null||!member.owner().equals(request.organizationId())||!member.addedAt().toInstant().toString().equals(request.membershipAddedAt())))throw error(HttpStatus.CONFLICT,"Enterprise membership changed. Reload and confirm the intended organization.");
     int n=db.update("update trade_credential set shared_owner=?,shared_membership_at=? where username=? and id=?",
@@ -179,14 +188,31 @@ public class TradeCredentialResource {
   }
   @GetMapping("/profile/credentials/{id}/download")
   public ResponseEntity<byte[]> download(Principal principal,@PathVariable String id){
-    String user=activeAccount(principal);vault.requireAvailable();
+    String user=activeAccount(principal);vault.requireAvailable();requireDatabaseTls();
     return downloadWhere(user,"DOWNLOAD_SELF","c.username=? and c.id=? and exists (select 1 from client_account a where a.username=c.username and a.enabled=true)",user,id);
   }
-  private String enterpriseOwner(Principal p){
-    String owner=activeAccount(p);vault.requireEnterprise();
+  private String enterpriseAccount(Principal p){
+    String owner=activeAccount(p);vault.requireEnterprise();requireDatabaseTls();
     Integer count=db.queryForObject("select count(*) from client_account where username=? and subscription_tier='TIER_4' and enabled=true",Integer.class,owner);
     if(count==null||count!=1)throw error(HttpStatus.FORBIDDEN,"Enterprise owner access required.");
     return owner;
+  }
+  private String enterpriseOwner(Principal principal){
+    String owner=enterpriseAccount(principal);stepUp.require(owner);return owner;
+  }
+  @GetMapping("/enterprise/credentials/security")
+  public ResponseEntity<?> enterpriseSecurity(Principal principal){
+    String owner=enterpriseAccount(principal);
+    return privateResponse(Map.of("enrolled",stepUp.enrolled(owner),"verified",stepUp.verified(owner)));
+  }
+  public record AuthenticatorCode(String code){}
+  @PostMapping(value="/enterprise/credentials/verify",headers="X-EWB-Credential-Action=1")
+  public ResponseEntity<?> verifyAuthenticator(Principal principal,@RequestBody AuthenticatorCode code){
+    return privateResponse(Map.of("expiresAt",stepUp.verify(enterpriseAccount(principal),code.code())));
+  }
+  @PostMapping(value="/enterprise/credentials/lock",headers="X-EWB-Credential-Action=1")
+  public ResponseEntity<?> lockCredentials(Principal principal){
+    enterpriseAccount(principal);stepUp.clear();return privateResponse(Map.of("locked",true));
   }
   private static final String TEAM_WHERE=" lower(c.username)=lower(?) and lower(c.shared_owner)=lower(?) and "+LIVE_SHARE+" and exists (select 1 from client_account worker where worker.username=c.username and worker.enabled=true)";
   @GetMapping("/enterprise/members/{username}/credentials")
