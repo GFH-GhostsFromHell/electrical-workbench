@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings, barProjection} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -89,4 +89,13 @@ test('dwelling length screen accepts equality and rejects a longer run', () => {
   assert.deepEqual(dwellingLengthCheck(40, 40), {fits:true, marginM:0});
   assert.equal(dwellingLengthCheck(40.01, 40).fits, false);
   assert.throws(() => dwellingLengthCheck(40, 0));
+});
+
+test('busbar model uses real proportions and rotation',()=>{
+ const a=barProjection(50,6,250,35,25),b=barProjection(50,6,250,-30,45);
+ assert.equal(a.points.length,8);assert.equal(a.faces.length,6);
+ assert.ok(a.points.flat().every(Number.isFinite));
+ assert.notDeepEqual(a.points,b.points);
+ assert.notDeepEqual(a.points,barProjection(50,6,100,35,25).points);
+ assert.throws(()=>barProjection(50,0,250,35,25));
 });
