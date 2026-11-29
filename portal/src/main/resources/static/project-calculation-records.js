@@ -3,8 +3,8 @@
 'use strict';
 const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html']);
 function snapshot(raw,data,request,fields,meta){
- if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
- return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
+ if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Invalid |Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
+ return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,codeEditionReported:data?.edition??null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
 }
 function sameInputs(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function record(s,project,user,id,notes){
@@ -52,7 +52,7 @@ function attach(host,raw,data,request,startFields){
   try{
    user=await account();list=await projects();
    select.replaceChildren(new Option('Select project',''),...list.map(p=>new Option(p.name,p.id)));
-   const last=localStorage.getItem('ewb.calculationProject.'+encodeURIComponent(user));if(list.some(p=>p.id===last))select.value=last;
+   let last=null;try{last=localStorage.getItem('ewb.calculationProject.'+encodeURIComponent(user))}catch(_){}if(list.some(p=>p.id===last))select.value=last;
    status.textContent=list.length?'Choose the project to retain this exact result.':'Create a project first using the link above.';
    save.disabled=!select.value||!valid();
   }catch(e){status.textContent=e.message}
