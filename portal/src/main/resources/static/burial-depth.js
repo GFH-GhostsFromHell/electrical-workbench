@@ -68,6 +68,22 @@ $('reset').addEventListener('click',()=>{
  Object.entries({voltage:'600',kind:'ac',area:'ordinary',method:'raceway',owner:'private',condition:'normal',diameter:'63',bedding:'75',approvedMinimum:'',plannedCover:''}).forEach(([id,value])=>{$(id).value=value;});
  syncVoltageButtons();update();
 });
+function recordFields(){
+ const ids=[...fields,'appendixArrangement','appendixMaterial','appendixCable','appendixAmps','appendixLoad','appendixMaxCover','appendixConfirmed'];
+ return Object.fromEntries(ids.map(id=>{const input=$(id),label=input.labels?.[0]?.cloneNode(true);label?.querySelectorAll('input,select,textarea').forEach(e=>e.remove());return [id,{label:label?.textContent.trim()||id,type:input.type,value:input.type==='checkbox'?input.checked:input.value}]}));
+}
+$('burialPrepareRecord').addEventListener('click',()=>{
+ window.EWBProjectCalculations?.prepareField($('burialRecordHost'),()=>{
+  if(!latest)throw Error('Correct the burial inputs before saving.');
+  const r=read(),appendix=window.EWBAppendixLayout.snapshot();
+  if(JSON.stringify(r)!==JSON.stringify(latest))throw Error('Update the burial review before saving.');
+  const mathSteps=[{formula:'Planning cover = max(Table 53 reference, entered approved minimum or zero)',substitution:'max('+r.table53CoverMm+', '+(r.approvedMinimumMm??0)+')',result:r.referenceCoverMm,unit:'mm'},{formula:'Reference excavation bottom = planning cover + outside diameter + bottom bedding',substitution:r.referenceCoverMm+' + '+r.diameterMm+' + '+r.beddingMm,result:r.estimatedTrenchBottomMm,unit:'mm'}];
+  if(r.plannedCoverMm!==null)mathSteps.push({formula:'Planned excavation bottom = planned cover + diameter + bedding',substitution:r.plannedCoverMm+' + '+r.diameterMm+' + '+r.beddingMm,result:r.plannedTrenchBottomMm,unit:'mm'},{formula:'Cover margin = planned cover − planning cover',substitution:r.plannedCoverMm+' − '+r.referenceCoverMm,result:r.deltaMm,unit:'mm'});
+  if(appendix?.result?.marginA!==undefined)mathSteps.push({formula:'Entered table ampacity − required current',substitution:appendix.input.amps+' − '+appendix.input.load,result:appendix.result.marginA,unit:'A'});
+  const raw=['UNDERGROUND BURIAL REVIEW — PRELIMINARY PLANNING',r.voltage+' V '+r.kind.toUpperCase()+' · '+r.classification+' · '+r.area+' · '+r.method,'Table 53 reference: '+both(r.table53CoverMm),'Planning cover: '+both(r.referenceCoverMm),'Reference excavation bottom: '+both(r.estimatedTrenchBottomMm),'Planned cover: '+(r.plannedCoverMm===null?'Not entered':both(r.plannedCoverMm)),'Status: '+$('status').textContent,'Appendix D: '+$('appendixResult').textContent,'CALCULATION STEPS',...mathSteps.map(m=>m.formula+' = '+m.substitution+' = '+m.result+' '+m.unit),'VERIFICATION REMINDERS',...Array.from($('alerts').children).map(li=>li.textContent)].join('\n');
+  return {title:'Underground burial and ampacity review',raw,fields:recordFields(),evidence:{kind:'burialLayout',reference:'CEC 2024 Rule 12-012 / Table 53; Appendix D screening; Section 36 where applicable',burial:r,appendix,mathSteps,limitations:'Preliminary burial reference and user-entered ampacity screen only. Confirm locates, installation conditions, licensed code tables and engineering requirements before excavation or concealment.'}};
+ },recordFields);
+});
 $('print').addEventListener('click',()=>{if(latest)window.print();});
 $('csv').addEventListener('click',()=>{
  if(!latest)return;
