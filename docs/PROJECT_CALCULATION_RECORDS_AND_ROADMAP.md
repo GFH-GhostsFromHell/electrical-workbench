@@ -24,3 +24,8 @@ Retain the evidence behind electrical decisions so a worker can reopen a project
 | 9 | Admin diagnostics: build, live API, sync, feed health, route/visual checks and platform release state | Admin-only access; no personal record contents in health telemetry |
 
 The new personal record feature is distinct from Enterprise-only multi-tool automation and team sharing. Do not change existing calculator access. All further phases must have explicit contract tests, avoid duplicate navigation, and preserve the existing formulas unless separately verified and reviewed.
+
+## Field layout archive increment
+- PR #54 extends the archive to nine Power Design worksheets, including recorded arithmetic/decision basis.
+- Field layout increment adds explicit save actions to single and multiple conduit bending and pull-box marking. Captures existing calculation text, marks, committed operations, unit and shoe settings, measured or estimated enclosure and hardware data, all wall schedules and source schematic geometry. Prints reconstructed diagrams from numeric data, not arbitrary stored markup. No fabricated radius/clearance verification, automatic geometry restore, or independently certified calculation traces. Existing formulas unchanged.
+- Remaining: burial depth, rack builder, motor controls, circuit archive report integration, native-only tools, offline queue, revision linking, broader audit and Enterprise workflows.

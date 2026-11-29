@@ -1,7 +1,7 @@
 /* Save exact worksheet snapshots to private account projects. No formula changes. */
 (function(root){
 'use strict';
-const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html','/power-design.html']);
+const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html','/power-design.html','/bend-calcs.html','/pull-box-calcs.html']);
 function snapshot(raw,data,request,fields,meta){
  if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Invalid |Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
  return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,codeEditionReported:data?.edition??null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
@@ -82,5 +82,17 @@ function attach(host,raw,data,request,startFields,source){
  if(!valid())invalidate();
  return {invalidate};
 }
-root.EWBProjectCalculations={attach,capture,account,projects,json};
+// Field layout tools generate a complete report from their current engine state.
+function prepareField(host,read,capture){
+ host.replaceChildren();
+ try{
+  const value=read();
+  const raw=$('pre','','');raw.hidden=true;raw.textContent=value.raw;
+  const actionHost=$('div');host.append(raw,actionHost);
+  const action=attach(actionHost,raw,value.evidence,null,value.fields,{title:value.title,capture:()=>{try{return capture?capture():read().fields}catch(_){return {}}}});
+  if(!action)throw Error('No valid layout to save.');
+  actionHost.querySelector('.ewb-project-open').click();
+ }catch(error){host.replaceChildren($('p','ewb-project-status',error.message))}
+}
+root.EWBProjectCalculations={attach,capture,account,projects,json,prepareField};
 })(typeof window==='undefined'?globalThis:window);

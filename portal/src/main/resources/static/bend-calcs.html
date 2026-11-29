@@ -196,7 +196,7 @@ body.bend-detail .top{display:none!important}
  </div>
  <div class="card" style="margin-top:12px"><h3>2 · Operations on this conduit</h3><div id="mbList" class="advanced-list"></div><button id="mbClearButton" onclick="mbClear()" hidden>Clear all bends</button></div>
  <div class="card" style="margin-top:12px"><h3>3 · Numbered straight conduit marks</h3><div class="bend-view-switch" role="group" aria-label="Advanced conduit preview"><button id="mbView2d" aria-pressed="true" type="button" onclick="setMultiBendView('2d')">2D · stock marks</button><button id="mbView3d" aria-pressed="false" type="button" onclick="setMultiBendView('3d')">3D · rotate conduit</button></div><div id="mb2dPanel"><div id="mbMarkCanvas"></div></div><div id="mb3dPanel" class="bend3d-panel" hidden><canvas id="mb3dCanvas">3D conduit model requires canvas support.</canvas><div class="bend3d-controls"><button onclick="BendView3D.adjust('mb3dCanvas','left')" aria-label="Rotate left">↶</button><button onclick="BendView3D.adjust('mb3dCanvas','right')" aria-label="Rotate right">↷</button><button onclick="BendView3D.adjust('mb3dCanvas','up')" aria-label="Tilt up">↑</button><button onclick="BendView3D.adjust('mb3dCanvas','down')" aria-label="Tilt down">↓</button><button onclick="BendView3D.adjust('mb3dCanvas','zoomIn')" aria-label="Zoom in">＋</button><button onclick="BendView3D.adjust('mb3dCanvas','zoomOut')" aria-label="Zoom out">－</button><button onclick="BendView3D.adjust('mb3dCanvas','reset')">Reset</button></div><p id="mb3dNote" class="bend3d-note"></p></div><div id="mbWarnings" class="warn" style="margin-top:11px"></div><div class="advanced-actions"><button type="button" id="mbFocusToggle" onclick="toggleMbFocus()">One bend at a time</button></div><div id="mbFocusPanel" class="card" hidden><strong id="mbFocusCount"></strong><div id="mbFocusContent" style="margin-top:10px"></div><div class="advanced-actions"><button type="button" id="mbFocusPrevious" onclick="moveMbFocus(-1)">← Previous</button><button type="button" id="mbFocusNext" onclick="moveMbFocus(1)">Next →</button></div></div><div id="mbSteps" class="advanced-numbered" style="margin-top:12px"></div>
- <div class="advanced-actions"><button onclick="mbCopy()">Copy all field marks and steps</button></div></div>
+ <div class="advanced-actions"><button onclick="mbCopy()">Copy all field marks and steps</button><button type="button" id="multiPrepareRecord" onclick="prepareMultiBendRecord()">Save multi-bend plan to project</button></div><div id="multiRecordHost"></div></div>
  <div class="footer">This is a 2D straight-pipe layout aid, not a verified 3D fabrication, bend-allowance or tool-access simulation. Verify the final formed dimensions, springback, conduit radius, and the permitted bend sum between pulling points.</div>
 </section>
 <section id="referenceScreen" class="screen">
@@ -224,7 +224,7 @@ Exact geometric multiplier = 1 / sin(angle). Exact geometric shrink approximatio
 </section>
 <div class="footer">Geometry is calculated from conduit centerline dimensions. Results are rounded for field layout; rounding can accumulate on multi-bend work. This workspace is a trade-math aid, not a substitute for the bender manufacturer's marks or job-specific layout checks.</div>
 </div>
-<script src="bend-view-3d.js"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=5"><script src="/project-calculation-records.js?v=3"></script><script src="bend-view-3d.js"></script>
 <script>
 let unit='in',current='offsetFar',angle=30,bendShoeMethod='klein',bendViewMode='2d',multiBendViewMode='2d',multiPreviewData=null;
 function setBendView(mode){bendViewMode=mode==='3d'?'3d':'2d';refreshBendView();}
@@ -423,7 +423,7 @@ function layout(inputs){
  return `<div class="bend-drawing-layout">
   <div><div class="bend-view-switch" role="group" aria-label="Conduit preview"><button id="bendView2d" aria-pressed="true" type="button" onclick="setBendView('2d')">2D · drawing</button><button id="bendView3d" aria-pressed="false" type="button" onclick="setBendView('3d')">3D · rotate</button></div><p class="dimension-hint">Adjust the dimensions around the drawing.</p><div class="diagram-editor" id="diagramEditor"><div class="dimension-band" id="dimensionTop"></div><div class="diagram" id="diagram"></div><div class="dimension-band" id="dimensionBottom"></div></div><div id="bend3dPanel" class="bend3d-panel" hidden><canvas id="bend3dCanvas">3D conduit model requires canvas support.</canvas><div class="bend3d-controls"><button onclick="BendView3D.adjust('bend3dCanvas','left')" aria-label="Rotate left">↶</button><button onclick="BendView3D.adjust('bend3dCanvas','right')" aria-label="Rotate right">↷</button><button onclick="BendView3D.adjust('bend3dCanvas','up')" aria-label="Tilt up">↑</button><button onclick="BendView3D.adjust('bend3dCanvas','down')" aria-label="Tilt down">↓</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomIn')" aria-label="Zoom in">＋</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomOut')" aria-label="Zoom out">－</button><button onclick="BendView3D.adjust('bend3dCanvas','reset')">Reset</button></div><p id="bend3dNote" class="bend3d-note"></p></div><div id="orientation3d" hidden></div><button id="edit2dDimensions" type="button" onclick="setBendView('2d')" hidden>Edit dimensions · 2D drawing</button><div id="diagramSettings">${inputs}</div><div class="results" id="results"></div></div>
  </div>
- <div id="marks"></div>
+ <div id="marks"></div><div class="card"><button type="button" id="bendPrepareRecord" onclick="prepareSingleBendRecord()">Save bending calculation to project</button><div id="bendRecordHost"></div></div>
   <div class="card bend-help-stack">
    
    <details class="compact-help"><summary>Help measuring this bend</summary><div class="compact-help-body">${measureNote()}</div></details>
@@ -943,6 +943,45 @@ function mbCompute(){
  multiReport='MULTI-BEND PIPE LAYOUT\nStock: '+mbFormat(stock)+'; min shoe spacing: '+mbFormat(gap)+'\n\n'+
   all.map(m=>'BEND '+m.order+' | '+m.group+' '+m.name+' | '+mbFormat(m.position)+' | '+m.align+' | '+hookFaceCaption(m.face)+' | '+hookSetup(m)+' | '+m.action).join('\n')+
   '\n\n'+warnings.textContent;
+}
+// Archive the calculation engine's original text and geometry, not a screenshot
+// or a reconstructed set of dimensions from the visual projection.
+function bendField(label,value){return {label,type:'recorded',value:typeof value==='object'?JSON.stringify(value):String(value)}}
+function singleBendFields(){
+ const fields={tool:bendField('Bend type',current),unit:bendField('Units',unit),angle:bendField('Selected angle (degrees)',angle),shoe:bendField('Shoe method',bendShoeMethod)};
+ document.querySelectorAll('#toolBody input[id],#toolBody select[id]').forEach(input=>{
+  if(input.disabled||input.closest('#bendRecordHost')||input.type==='range')return;
+  const label=input.labels?.[0]||input.closest('.field')?.querySelector('label');
+  fields[input.id]=bendField(label?.textContent.trim()||input.id,input.type==='checkbox'?input.checked:input.value);
+ });
+ return fields;
+}
+function multiBendFields(){
+ return {unit:bendField('Units',unit),shoe:bendField('Shoe method',bendShoeMethod),stock:bendField('Straight stock',document.getElementById('mbStock').value),gap:bendField('Verified minimum mark spacing (blank = unverified)',document.getElementById('mbGap').value),operations:bendField('Committed bend operations',multiOps)};
+}
+function bendText(id){return document.getElementById(id)?.textContent.trim()||''}
+function prepareSingleBendRecord(){
+ recalc();
+ const host=document.getElementById('bendRecordHost');
+ window.EWBProjectCalculations?.prepareField(host,()=>{
+  const results=bendText('results'),warning=bendText('stepWarning');
+  if(!results||/CALCULATION NOT POSSIBLE/.test(results+' '+warning))throw Error('Correct the bend dimensions before saving a calculation.');
+  let geometry=window.BendView3D?.single(current,angle,unit,v)||null;
+  if(geometry&&window.BendView3D?.orient)geometry=BendView3D.orient(geometry,current,id=>document.getElementById(id)?.value);
+  const marks=Array.from(document.querySelectorAll('#marks .markitem')).map(el=>el.innerText);
+  const steps=Array.from(document.querySelectorAll('#stepList li')).map(el=>el.textContent.trim());
+  const raw=['CONDUIT BENDING WORKSHEET',bendText('toolTitle'),'Units: '+unit,'Shoe method: '+bendShoeMethod,'RESULTS',results,'MARKS',marks.join('\n'),'FORMULA',bendText('formula'),'GUIDED STEPS',steps.join('\n'),'NOTES',bendText('note'),warning].join('\n\n');
+  return {title:bendText('toolTitle'),raw,fields:singleBendFields(),evidence:{kind:'bendLayout',tool:current,unit,shoeMethod:bendShoeMethod,formula:bendText('formula'),marks,steps,warning,geometry,limitations:'Field planning only; verify actual shoe markings, radius, clearances and finished dimensions. Geometry is schematic, not a fabrication model.'}};
+ },singleBendFields);
+}
+function prepareMultiBendRecord(){
+ mbCompute();
+ const host=document.getElementById('multiRecordHost');
+ window.EWBProjectCalculations?.prepareField(host,()=>{
+  if(!multiPreviewData||!multiReport||multiReport.startsWith('CALCULATION NOT POSSIBLE'))throw Error('Add valid bend operations and correct any stock or mark-spacing errors before saving.');
+  const geometry=window.BendView3D?.multi(multiPreviewData.ops,multiPreviewData.stock)||null;
+  return {title:'Multiple bends on one conduit',raw:multiReport,fields:multiBendFields(),evidence:{kind:'multiBendLayout',unit,shoeMethod:bendShoeMethod,stock:multiPreviewData.stock,operations:multiPreviewData.ops,geometry,warning:bendText('mbWarnings'),limitations:'Straight-stock mark schedule and schematic geometry; verify cumulative shrink, tool clearance and installed dimensions.'}};
+ },multiBendFields);
 }
 function mbCopy(){
  if(!multiReport)return;

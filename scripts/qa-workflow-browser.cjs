@@ -598,7 +598,7 @@ const server = http.createServer((req, res) => {
       const req=route.request().postDataJSON().records[0];
       assert.equal(req.data.projectId,projectFixture.id);
       assert.equal(req.data.codeComplianceVerified,false);
-      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else{assert.equal(req.data.page,'/power-design.html');if(req.data.route.endsWith('#bar')){assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}}
+      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else if(req.data.page==='/power-design.html'){if(req.data.route.endsWith('#bar')){assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}}
       const saved={id:req.id,revision:1,data:req.data,deleted:false,updatedAt:'2026-11-28T12:00:00Z'};
       archived.push(saved);await route.fulfill({json:{accepted:[saved],conflicts:[]}});
     });
@@ -682,6 +682,52 @@ const server = http.createServer((req, res) => {
     }
     assert.equal(archived.length,10,'Guided transformer and all nine power worksheets archived');
     console.log('All nine standalone power worksheets: calculation and archive evidence passed.');
+    // Archive the actual field layouts and regenerate their schematic report drawings.
+    async function saveFieldSnapshot(hostId){
+      const host=page.locator('#'+hostId);
+      await host.getByRole('combobox').selectOption(projectFixture.id);
+      await host.getByRole('button',{name:'Save exact calculation'}).click();
+      await page.waitForFunction(id=>document.querySelector('#'+id+' .ewb-project-status')?.textContent.includes('Saved to QA installation project'),hostId);
+      return archived.at(-1).data;
+    }
+    await goto('/bend-calcs.html');
+    await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
+    await page.locator('#diagramAngle').selectOption('30');
+    await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    await page.locator('#bendPrepareRecord').click();
+    const savedBend=await saveFieldSnapshot('bendRecordHost');
+    assert.equal(savedBend.page,'/bend-calcs.html');
+    assert.equal(savedBend.inputs.off.value,'2');
+    assert.equal(savedBend.reportedResults.kind,'bendLayout');
+    assert.ok(savedBend.rawResult.includes('spacing = offset'));
+    assert.ok(savedBend.reportedResults.geometry.paths.length>0);
+    // Prepare then change an actual measurement; the archived snapshot must not be posted.
+    await page.locator('#bendPrepareRecord').click();
+    await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#off').fill('3');
+    await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,11);
+    assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await page.evaluate(()=>openMulti());
+    await page.locator('#multiPrepareRecord').click();
+    const savedMulti=await saveFieldSnapshot('multiRecordHost');
+    assert.equal(savedMulti.reportedResults.kind,'multiBendLayout');
+    assert.ok(savedMulti.reportedResults.operations.length>0);
+    assert.ok(savedMulti.rawResult.includes('MULTI-BEND PIPE LAYOUT'));
+    await goto('/pull-box-calcs.html');
+    await page.locator('#pullBoxPrepareRecord').click();
+    const savedBox=await saveFieldSnapshot('pullBoxRecordHost');
+    assert.equal(savedBox.reportedResults.kind,'pullBoxLayout');
+    assert.equal(savedBox.reportedResults.minimumInsideMm.width,424);
+    assert.ok(savedBox.reportedResults.wallPlans.Left.holes.length>0);
+    assert.ok(savedBox.rawResult.includes('NOT A DRILLING TEMPLATE'));
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===13);
+    assert.ok(await page.locator('#records .archive-sketch').count()>=4,'Archived bend and box illustrations regenerated');
+    await checkNoOverflow('Field layout archive report mobile');
+    await take('field-layout-archive.png');
+    console.log('Field archive: single and multiple bends, pull-box schedule, stale input protection and saved coordinate drawings passed.');
+
 
 
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
