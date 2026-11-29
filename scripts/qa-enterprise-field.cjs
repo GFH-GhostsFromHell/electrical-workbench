@@ -1,18 +1,19 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-const {chromium}=require('playwright-core');
+const {chromium}=require('playwright-core');const {pathToFileURL}=require('node:url');
 const dir=path.resolve('portal/src/main/resources/enterprise');
 const task={id:'demo-test-task',project_name:'A',title:'Survey panel',equipment_tag:'P1',assigned_to:'worker',state:'ASSIGNED',priority:'NORMAL',revision:1,instructions:'Fictional fixture',due_date:'',review_note:'',submission:'{}',task_type:'GENERAL'};
 const motor={...task,id:'demo-motor',title:'Survey motor',equipment_tag:'M1',task_type:'MOTOR'};
-let mutationHeadersChecked=0;
+let mutationHeadersChecked=0;let lastMutation=null;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname.startsWith('/api/enterprise/field/')){
   const key=url.pathname.slice('/api/enterprise/field/'.length);
   res.setHeader('Content-Type','application/json');
+  if(key==='offline-editor'){res.setHeader('Content-Type','text/html');res.setHeader('Content-Disposition','attachment; filename=workbench-offline-editor.html');return res.end(fs.readFileSync(path.join(dir,'field-offline-editor.html')))}
   if(key==='context')return res.end(JSON.stringify({username:'worker',manager:false,ownerAccount:false,managedProjects:[],workers:[],templates:{GENERAL:['completionNotes','evidence'],MOTOR:['hp','voltageV','flaA','phase','serviceFactor','evidence']}}));
   if(key==='tasks')return res.end(JSON.stringify([task,motor]));
-  if(key.endsWith('/transition')&&req.method==='POST'){if(req.headers['x-csrf-token']!=='fixture-only'){res.statusCode=403;return res.end('{}')}mutationHeadersChecked++;return res.end('{}')}
+  if(key.endsWith('/transition')&&req.method==='POST'){if(req.headers['x-csrf-token']!=='fixture-only'){res.statusCode=403;return res.end('{}')}mutationHeadersChecked++;let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{lastMutation=JSON.parse(body);res.end('{}')});return}
   if(key==='csrf')return res.end(JSON.stringify({header:'X-CSRF-TOKEN',token:'fixture-only'}));
   if(key==='activity')return res.end(JSON.stringify([{task_id:task.id,actor:'manager',kind:'CREATE',occurred_at:'2026-11-29T00:00:00Z',title:task.title,project_name:'A',equipment_tag:'P1'}]));
   if(key.startsWith('asset/'))return res.end(JSON.stringify({equipmentTag:'P1',project:'A',records:[],warning:'Fictional fixture',status:'VISIBLE_ACCEPTED_FIELD_DATA'}));
@@ -54,6 +55,25 @@ const server=http.createServer((req,res)=>{
    await page.locator('#detailBody details').filter({hasText:'Assist from copied nameplate text'}).getByText('hp: 50',{exact:false}).getByRole('button',{name:'Confirm and use'}).click();
    assert.equal(await page.getByLabel('hp',{exact:true}).inputValue(),'50');
    await page.getByRole('button',{name:'Save draft',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#status').textContent==='Task updated');assert(mutationHeadersChecked>0);
+   await page.getByText('Offline work pack · multiple assignments',{exact:true}).click();
+   await page.locator('#packChoices input').first().check();
+   await page.locator('#packChoices input').last().check();
+   await page.locator('#packPass').fill('test-passphrase-123');
+   downloadPromise=page.waitForEvent('download');await page.locator('#packExport').click();downloaded=await downloadPromise;
+   const packFile=await downloaded.path();const packEnvelope=JSON.parse(fs.readFileSync(packFile,'utf8'));assert.equal(packEnvelope.schema,'ewb.offline-pack.v1');assert(!JSON.stringify(packEnvelope).includes('Survey panel'));
+   const context=await browser.newContext({offline:true,acceptDownloads:true,viewport:{width,height:900}});
+   const local=await context.newPage();local.on('pageerror',e=>errors.push(e.message));
+   await local.goto(pathToFileURL(path.join(dir,'field-offline-editor.html')).href);
+   await local.locator('#file').setInputFiles(packFile);await local.locator('#pass').fill('test-passphrase-123');await local.locator('#open').click();
+   await local.getByLabel('completionNotes',{exact:true}).fill('Multi-task offline field note');
+   await local.locator('#pass').fill('test-passphrase-123');
+   const localDownload=local.waitForEvent('download');await local.locator('#save').click();const saved=await localDownload;
+   const updated=await saved.path();
+   await page.locator('#packFile').setInputFiles(updated);await page.locator('#packPass').fill('test-passphrase-123');await page.locator('#packReview').click();
+   await page.locator('#packResults input').check();
+   await page.locator('#packSync').click();await page.getByText('Survey panel — synchronized',{exact:true}).waitFor();
+   assert.equal(lastMutation.data.completionNotes,'Multi-task offline field note');
+   await context.close();
    await page.goto(base+'/enterprise-system-designer.html');assert.doesNotMatch(await page.locator('#status').innerText(),/Regression check failed/);
    assert.deepEqual(errors,[]);await page.close();
   }

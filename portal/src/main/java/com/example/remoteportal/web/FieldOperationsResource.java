@@ -16,7 +16,15 @@ public class FieldOperationsResource {
   @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.evidence-enabled:false}") private boolean evidenceEnabled;
   private void requireEvidence(){if(!evidenceEnabled)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Photo evidence is disabled pending attachment security review");}
   @GetMapping("/api/enterprise/field/csrf") public ResponseEntity<Map<String,String>> csrf(Principal p,org.springframework.security.web.csrf.CsrfToken token){actor(p);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("header",token.getHeaderName(),"token",token.getToken()));}
-  private FieldOperationsService.Actor actor(Principal p){return service.actor(p==null?null:p.getName());}
+  @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.beta-owners:}") private String betaOwners="";
+  static boolean allowedBetaOwner(String owner,String configured){
+    return owner!=null&&!owner.isBlank()&&Arrays.stream(Objects.toString(configured,"").split(",")).map(String::trim).filter(v->!v.isEmpty()).anyMatch(v->v.equalsIgnoreCase(owner));
+  }
+  private FieldOperationsService.Actor actor(Principal p){
+    var a=service.actor(p==null?null:p.getName());
+    if(!allowedBetaOwner(a.owner(),betaOwners))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Enterprise field beta is not enabled for this organization");
+    return a;
+  }
   @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){var result=new LinkedHashMap<>(service.context(actor(p)));result.put("evidenceEnabled",evidenceEnabled);return result;}
   @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
   @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}

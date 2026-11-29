@@ -44,3 +44,6 @@ Authorized project managers can inspect accepted equipment data before manually 
 
 ## Multi-assignment offline pack and project reporting
 A worker selects up to 25 currently editable assigned tasks, downloads a passphrase-encrypted AES-GCM pack and a network-free standalone HTML editor. Edit offline, explicitly save a new encrypted file, then sign in and review/choose per-task save or submit operations. Current account, task type, revision, state and assignee are checked before sync; the server independently checks every mutation. No unattended replay, offline login, native storage or photo queue. A lost server response is marked unconfirmed, not success. Test local-file support on target devices. Managers can download project-scoped operational reports without survey bodies; these are internal, not engineering-approved reports.
+
+## Restricted beta gate
+All field endpoints and the enterprise designer now require an exact active organization-owner username in `APP_ENTERPRISE_FIELD_BETA_OWNERS` (comma-separated, empty default denies all). Do not enable for a production organization until the release checklist is satisfied. The existing portal and calculators are not gated. Native shortcuts may appear for eligible members even when beta access is not enabled; server denies access. This is a restricted rollout control, not a deployment.
