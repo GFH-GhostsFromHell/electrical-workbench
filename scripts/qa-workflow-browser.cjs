@@ -598,7 +598,7 @@ const server = http.createServer((req, res) => {
       const req=route.request().postDataJSON().records[0];
       assert.equal(req.data.projectId,projectFixture.id);
       assert.equal(req.data.codeComplianceVerified,false);
-      assert.equal(req.revision,0);assert.equal(req.data.inputs.x_kva.value,'75');
+      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else{assert.equal(req.data.page,'/power-design.html');assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}
       const saved={id:req.id,revision:1,data:req.data,deleted:false,updatedAt:'2026-11-28T12:00:00Z'};
       archived.push(saved);await route.fulfill({json:{accepted:[saved],conflicts:[]}});
     });
@@ -633,6 +633,24 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Project calculation report mobile');
     await take('project-calculations-mobile.png');
     console.log('Project calculation save, stale result rejection, retrieval and complete export passed.');
+    await goto('/power-design.html#bar');
+    await page.locator('#busbar button[type=submit]').click();
+    const barSave=page.locator('#bar .ewb-project-save');
+    await barSave.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+    await barSave.getByRole('combobox').selectOption(projectFixture.id);
+    await barSave.getByRole('button',{name:'Save exact calculation'}).click();
+    await page.waitForFunction(()=>document.querySelector('#bar .ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+    assert.equal(archived.length,2);
+    await page.locator('#busbar button[type=submit]').click();
+    await page.locator('#busbar [name=width]').fill('60');
+    assert.equal(await barSave.count(),0,'Edited standalone result is not archivable');
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===2);
+    assert.ok((await page.locator('#records').innerText()).includes('Area = width × thickness'));
+    assert.ok((await page.locator('#records').innerText()).includes('Substitution: 50 × 6'));
+    await checkNoOverflow('Project power worksheet evidence report');
+    console.log('Busbar calculation archive: exact inputs, math steps, stale invalidation and report retrieval passed.');
+
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {
