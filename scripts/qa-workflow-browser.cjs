@@ -674,8 +674,9 @@ const server = http.createServer((req, res) => {
       await action.getByRole('button',{name:'Save calculation to project',exact:true}).click();
       await action.getByRole('combobox').selectOption(projectFixture.id);
       await action.getByRole('button',{name:'Save exact calculation'}).click();
-      await page.waitForFunction(()=>document.querySelector('.ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+      await page.waitForFunction(id=>document.querySelector('#'+id+' .ewb-project-status')?.textContent.includes('Saved to QA installation project'),fixture.hash);
       const last=archived.at(-1).data;
+      assert.ok(last.route.endsWith('#'+fixture.hash),'Saved record belongs to active worksheet');
       assert.equal(last.reportedResults[fixture.evidence],fixture.expected,fixture.hash+' exact numeric evidence');
       assert.equal(last.rawResult,await output.textContent());
     }
