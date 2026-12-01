@@ -40,6 +40,7 @@ private data class MobileTask(
 )
 
 private val nativeTasks = listOf(
+    MobileTask("wire-connector-selector", "Wire Connector Selector", "Compare wire nuts, winged, lever and push-in splices (online)", "Installation", "wire nut marrette splice connector awg solid stranded ideal wago", "/wire-connector-selector.html"),
     MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
     MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
