@@ -5,3 +5,4 @@ const r=a.calculate(s);assert.equal(r.worked,3000);assert.equal(r.apprentice,240
 console.log('Timesheet calculation, OCR suggestion and privacy projection checks passed');
 
 const rec=(id,summary)=>({id,summary});const newer={...s,corrects:'old'};const l=a.ledger([rec('old',s),rec('new',newer),rec('dupe',{...s,week:'2026-12-08'}),rec('dupe2',{...s,week:'2026-12-08'})]);assert.equal(l.worked,3000);assert.equal(l.apprentice,2400);assert.equal(l.duplicateWeeks,1);assert.equal(l.superseded,1);assert.equal(l.baseDifference,36000);
+assert.deepEqual(a.clockActions('OFF'),['IN']);assert.deepEqual(a.clockActions('WORK'),['UNPAID_BREAK','PAID_BREAK','OUT']);assert.deepEqual(a.clockActions('UNPAID'),['RESUME','OUT']);assert.deepEqual(a.clockActions('PAID'),['RESUME','OUT']);assert.deepEqual(a.clockActions('CLOSED'),[]);assert.equal(a.clockDuration(3661),'1:01:01');assert.equal(a.clockDuration(-1),'0:00:00');

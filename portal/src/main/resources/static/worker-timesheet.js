@@ -18,5 +18,7 @@ function ledger(records){
  for(const r of unique){const a=calculate(r.summary);worked+=a.worked;apprentice+=a.apprentice;if(a.baseDifference!==null){baseDifference+=a.baseDifference;compared++;}}
  return {worked,apprentice,baseDifference,compared,uniqueWeeks:unique.length,duplicateWeeks:duplicates.length,superseded:superseded.size};
 }
-return {calculate,suggest,publicSummary,ledger};
+function clockActions(state){return ({OFF:["IN"],WORK:["UNPAID_BREAK","PAID_BREAK","OUT"],UNPAID:["RESUME","OUT"],PAID:["RESUME","OUT"]})[state]||[];}
+function clockDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/3600)+":"+String(Math.floor(n/60)%60).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+return {calculate,suggest,publicSummary,ledger,clockActions,clockDuration};
 });
