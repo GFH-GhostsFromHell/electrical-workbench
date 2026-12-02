@@ -28,7 +28,7 @@
  const newProducts=[
  exact("007","IDEAL CAN-TWIST 007 · Blue","wing","#168ac1",base+"can-twist-wire-connectors/",canSpec,1,canRows,{strip:"12.7 mm (1/2 in)",mark:"CSA C22.2 No. 188; copper only",temperature:"105°C",retail:"https://www.homedepot.ca/product/ideal-can-twist-wire-connector-300-pack/1000665625",retailModel:"30-307R · 300 pack",solidOnlyRows:[[12,12,12,12],[22,20]].map(key),solidGaugeRows:[{keys:mixed(14,12,1,3).map(key),gauge:14}]}),
  exact("007XT","IDEAL CAN-TWIST XT · Black","wing","#222222",base+"can-twist-wire-connectors/","https://cdn.gescan.com/PIM_Docs/Docs/STEP_ASSETS_PDF/13048754.pdf",1,[[22,22,22],[14,14,14]],{solidOnlyRows:[[12,12,12,12]].map(key),temperature:"150°C",mark:"CSA C22.2 No. 188; older manufacturer sheet, confirm current product"}),
- abb("933","PRO-BLU 933 · Blue","wing","#167dbc",42,[...repeat(16,2,6),...repeat(14,2,5),...repeat(12,2,4),[10,10],...mixed(14,12,1,4),...mixed(14,10,1,2),...span(2,14,1,3,[12]),...span(3,14,1,2,[12]),...span(4,14,1,1,[12,10]),[14,14,10],[14,14,14,10],...mixed(12,10,1,2),[12,12,10],[12,12,12,10]],{solidOnlyRows:[[10,10,10]].map(key),temperature:"105°C"}),
+ abb("933","PRO-BLU 933 · Blue","wing","#167dbc",42,[...repeat(16,2,6),...repeat(14,2,5),...repeat(12,2,4),[10,10],...mixed(14,12,1,4),...mixed(14,10,1,2),...span(2,14,1,2,[12]),...span(3,14,1,2,[12]),...span(4,14,1,1,[12,10]),[14,14,10],[14,14,14,10],...mixed(12,10,1,2),[12,12,10],[12,12,12,10]],{solidOnlyRows:[[10,10,10]].map(key),temperature:"105°C"}),
  abb("833","833 · Yellow","wing","#e2b527",40,[...repeat(14,2,5),...repeat(12,2,4),...repeat(10,2,3),...mixed(14,12,2,4),[14,10,10],...span(2,14,1,3,[12]),...span(2,14,1,2,[10]),[14,14,8],...span(3,14,1,2,[12]),[14,14,14,10],[14,14,14,8],[14,14,14,14,12],[14,14,14,14,10],[12,10,10],[12,12,10],[12,12,8],[12,12,12,10]],{temperature:"105°C"}),
  abb("331","XTP 331 · Orange","round","#ef7b24",33,[...repeat(18,2,5),...repeat(16,2,4),...repeat(14,2,3),...mixed(18,16,1,3),...mixed(18,14,1,2),...span(2,18,1,2,[16]),[18,18,14,14],[18,18,18,14],...span(3,18,1,2,[16]),...mixed(16,14,1,2),[16,16,14],[16,16,16,14]],{temperature:"105°C"}),
  abb("333","XTP 333 · Yellow","round","#e3b725",34,[...repeat(18,2,6),...repeat(16,3,5),...repeat(14,2,4),[12,12],...mixed(18,12,1,2),...span(2,18,2,4,[16]),...span(2,18,1,2,[14]),[18,18,12],[18,18,18,12],[16,12],[16,12,12],[14,12],[14,12,12],[14,10],[14,14,12],[14,14,10],[12,10]],{temperature:"105°C"}),
@@ -39,7 +39,22 @@
  ...["CLTC","LTC"].flatMap(p=>[2,3,4,5].map(n=>abbLever(p,n)))
  ];
 
+
+ const guide="https://idealelectricalinc.com/en-ca/contractors-guide-to-wire-connectors/";
+ const port=(id,name,category,color,n,solid,stranded,opts={})=>({id,name,category,color,url:guide,source:guide,ports:n,solid,stranded,volts:600,amps:null,strip:"Use actual connector strip gauge",mark:"Verify Canadian approval mark and exact package instructions",...opts});
+ const extraProducts=[
+ ...[[32,2,"#c93b32"],[33,3,"#e77b27"],[34,4,"#e4b100"],[87,5,"#888888"],[88,6,"#2154ab"],[90,8,"#222222"]].map(([m,n,color])=>port("IDEAL-"+m,"IDEAL In-Sure "+m+" · "+n+" port","push",color,n,[12,20],null,{mark:"Solid only in selector; stranded requires verified strand count (≤19)"})),
+ ...[2,3,5].map(n=>port("IDEAL-L2"+n,"IDEAL In-Sure L2"+n+" · "+n+" port","lever","#1682b6",n,[12,24],[12,24])),
+ ...[2,3,4,5,6,8].map(n=>port("ABB-PIC"+n,"ABB Marrette PRO-Snap PIC"+n+" · "+n+" port","push","#888888",n,[12,24],null,{url:abbPage,source:abbSpec,page:23,mark:"Solid only in selector; ABB specifies tinned stranded conductors"})),
+ port("IDEAL-42","IDEAL SpliceLine 42 · in-line","inline","#e77b27",2,[12,20],null,{mark:"Solid only in selector; stranded requires verified strand count (≤19)"}),
+ port("ABB-LTLC2","ABB Marrette PRO-Snap LTLC2 · in-line","inline","#2185b6",2,[12,24],[14,22],{url:abbPage,source:abbSpec,page:26,temperature:"90°C"}),
+ abb("1SH","1SH · insulated set screw","mechanical","#333333",30,[[18,14],[18,14,14],[18,14,14,14],...repeat(18,2,8),[18,18,14],[18,18,14,14],[18,18,18,14],[16,14],...repeat(16,2,5),[16,16,14],...repeat(14,2,3),[12,12]],{temperature:"150°C",mark:"Insulated cap and insert assembly only; verify torque and instructions"}),
+ abb("WP33","WP33 · weatherproof","wing","#167dbc",43,[[20,20],...repeat(18,2,4),...repeat(16,2,4),...repeat(14,2,3),...repeat(12,2,3),[12,14],[12,14,14],[12,16,16],[12,16,16,16],[10,18],[10,18,18],...mixed(10,16,1,3),[10,14],[10,14,14],[10,12]],{environments:["dry","wet"],temperature:"105°C",mark:"ABB WP sealed connector; verify wet location approval and actual installation method"}),
+ abb("WP39","WP39 · weatherproof","wing","#167dbc",45,[...repeat(16,3,5),...repeat(14,2,5),...repeat(12,2,4),...repeat(10,2,4),[8,8],[10,14],[10,14,14],[10,14,14,14],[10,12],[10,12,12],[10,12,12,12],[10,10,14],[10,10,14,14],[10,10,12]],{environments:["dry","wet"],temperature:"105°C",mark:"ABB WP sealed connector; verify wet location approval and actual installation method"})
+ ];
+
  const products=[
+ ...extraProducts,
  ...newProducts,
  twist("74B","IDEAL 74B yellow","round","#e4b100","wire-nut-74b-wire-connectors",[
  ...repeat(12,2,3),...repeat(14,2,4),...repeat(16,2,5),...repeat(18,2,5),...repeat(20,3,6),[10,12],...mixed(10,14,1,2),...mixed(10,16,1,4),...mixed(10,18,1,4),...mixed(12,14,1,3),...mixed(12,16,1,4),...mixed(12,18,1,4),[12,12,14],[12,12,14,14],[14,14,14,14,18]],[[10,12,12]],chart,2,"#16 and smaller: 11.5 mm; larger: 9.5 mm"),
@@ -54,10 +69,11 @@
  ];
  const gauges=[6,8,10,12,14,16,18,20,22,24,26,28];
  function select(wires,{voltage,material,environment,category="all",current=null}={}){
-  if(!Array.isArray(wires)||wires.length<2||wires.length>8||material!=="cu"||environment!=="dry"||!Number.isFinite(voltage)||voltage<=0||voltage>600||wires.some(w=>!w||!gauges.includes(w.gauge)||!["solid","stranded","fine"].includes(w.type))||(current!==null&&(!Number.isFinite(current)||current<=0)))return [];
+  if(!Array.isArray(wires)||wires.length<2||wires.length>8||material!=="cu"||!["dry","wet"].includes(environment)||!Number.isFinite(voltage)||voltage<=0||voltage>600||wires.some(w=>!w||!gauges.includes(w.gauge)||!["solid","stranded","fine"].includes(w.type))||(current!==null&&(!Number.isFinite(current)||current<=0)))return [];
   const k=key(wires.map(w=>w.gauge));
   return products.flatMap(p=>{
     if(category!=="all"&&category!==p.category)return [];
+    if(!(p.environments??["dry"]).includes(environment))return [];
     let max;
     if(p.ports){if(wires.length>p.ports||wires.some(w=>!p[w.type]||w.gauge<p[w.type][0]||w.gauge>p[w.type][1])||(p.amps!==null&&current!==null&&current>p.amps))return [];max=p.volts;}
     else{if(wires.some(w=>w.type==="fine"))return [];max=p.rows.includes(k)?(p.volts??600):p.low.includes(k)?300:0;
