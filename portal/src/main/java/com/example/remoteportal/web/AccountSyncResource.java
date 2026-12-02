@@ -29,7 +29,7 @@ public class AccountSyncResource {
       "troubleshootingCases", "guidedSolutions", "practiceDrafts", "designReports",
       "panelSchedules", "motorDesigns", "transformerDesigns", "estimates",
       "calculatorFavorites", "recentCalculations", "customPresets", "preferences",
-      "fieldProjects", "fieldRecords");
+      "fieldProjects", "fieldRecords", "calculationRecords");
   private static final int MAX_RECORDS = 200;
   private static final int MAX_JSON_CHARS = 64000;
   private final JdbcTemplate db;
@@ -93,6 +93,7 @@ public class AccountSyncResource {
           || item.deleted() == null) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid ID, revision or payload");
       }
+      if ("calculationRecords".equals(bucket)) validateCalculationRecord(item, principal.getName());
       String payload;
       try { payload = mapper.writeValueAsString(item.data()); }
       catch(Exception ex) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid JSON payload"); }
@@ -137,6 +138,33 @@ public class AccountSyncResource {
       }
     }
     return new BatchResponse(accepted,conflicts);
+  }
+
+  // Calculation snapshots are append-only through this API. A correction is a
+  // new record, not an overwrite of previously saved math. Account deletion
+  // and administrative data-retention procedures remain separate.
+  private void validateCalculationRecord(SyncItem item, String username) {
+    JsonNode data = item.data();
+    if (item.revision() != 0 || item.deleted() || !data.isObject()
+        || !"projectCalculation".equals(data.path("kind").asText())
+        || data.path("schemaVersion").asInt() != 1
+        || !item.id().equals(data.path("id").asText())
+        || !username.equals(data.path("createdBy").asText())
+        || !data.path("projectId").asText().matches("[A-Za-z0-9_.:-]{1,128}")
+        || !data.path("inputs").isObject()
+        || data.path("inputs").isEmpty()
+        || !data.path("rawResult").isTextual()
+        || data.path("rawResult").asText().isBlank()
+        || !data.path("codeComplianceVerified").isBoolean()
+        || data.path("codeComplianceVerified").asBoolean()
+        || !Set.of("/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/bend-calcs.html", "/pull-box-calcs.html", "/burial-depth.html", "/strut-rack-builder.html").contains(data.path("page").asText())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid calculation snapshot; records are append-only and not code approvals");
+    }
+    Integer count = db.queryForObject("select count(*) from account_sync_record where username=? and bucket='projects' and record_id=? and deleted=false",
+        Integer.class, username, data.path("projectId").asText());
+    if (count == null || count == 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select an existing project in your account");
+    }
   }
 
   private SyncRecord read(String id,long revision,String raw,boolean deleted,Timestamp time) {

@@ -38,6 +38,15 @@ public class RenderDatabaseConfig {
     HikariDataSource ds = new HikariDataSource();
     ds.setDriverClassName("org.postgresql.Driver");
     ds.setJdbcUrl("jdbc:postgresql://" + uri.getHost() + ":" + port + uri.getPath());
+    // Opt-in strict TLS verification; retain the existing connection setting until the
+    // Render hostname and trusted CA have been tested. Credentials vault requires verify-full.
+    String sslmode=env.getProperty("app.render-db.sslmode","");
+    if(!sslmode.isBlank()){
+      if(!"verify-full".equals(sslmode))throw new IllegalStateException("Configured database TLS mode must be verify-full.");
+      ds.addDataSourceProperty("sslmode","verify-full");
+      String ca=env.getProperty("app.render-db.sslrootcert","");
+      if(!ca.isBlank())ds.addDataSourceProperty("sslrootcert",ca);
+    }
     ds.setUsername(username);
     ds.setPassword(password);
     ds.setMaximumPoolSize(5);

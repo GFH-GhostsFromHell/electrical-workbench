@@ -101,17 +101,15 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
     assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
     await page.locator('#showAllTools').click();
-    const fullCount=await page.locator('.task').count();
-    const expectedIds=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).map(t=>t.id));
-    assert.ok(fullCount>8,'Show all tools expands the compact catalog');
-    assert.equal(fullCount,new Set(expectedIds).size,'Full catalog shows every canonical task exactly once');
+    const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
+    assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await visible('.task:has(h3:text-is("Plan Conduit or Cable Tray Routes · Enterprise"))');
     await page.locator('#showAllTools').click();
     assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
     await visible('.task:has(h3:text-is("Service demand / occupancy"))');
-    assert.ok(await page.locator('.task:has(h3:text-is("Service demand / occupancy"))').count()===1,'Plain-language search finds the canonical service calculator without duplication');
+    assert.equal(await page.locator('.task:has(h3:text-is("Service demand / occupancy"))').count(),1,'Canonical service calculator is present once');
     await page.locator('#query').fill('');
     await page.locator('button[data-category="installation"]').click();
     assert.ok((await page.locator('.task').count())>=3,'Installation filter');
@@ -228,6 +226,7 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Pull box @390px');
     assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
     await page.locator('#entryRow').fill('2');
+    await page.locator('#entryRow').press('Tab'); // commit row and let the automatic next-slot selection run
     await page.locator('#entryCol').fill('3');
     await page.getByRole('button',{name:'+ Add entry',exact:true}).click();
     assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
@@ -336,18 +335,28 @@ const server = http.createServer((req, res) => {
     await page.locator('#dist').fill('30');
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
-    assert.ok(regularMarks.includes('BENDER HOOK TOWARD START END'),'Offset identifies where the bender shoe hook must face relative to the START END');
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
-    const beginnerStart=await page.locator('.start-quick').first().innerText();
-    assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
+    const beginnerStart=await page.locator('#toolScreen .bend-help-stack .start-quick').innerText();
+    assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
     await page.locator('#toolScreen details.beginner-key summary').click();
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
+    // Compact mark cards deliberately show dimensions and shoe alignment only.
+    // Exercise the actual visible guided instructions rather than expecting duplicate text in the mark cards.
+    await page.locator('#bendInstructions > summary').click();
+    await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
-    assert.ok(regularMarks.includes('FLIP bender handle DOWN'),'Offset return identifies when to flip the bender');
-    assert.ok(regularMarks.includes('roll conduit 180°'),'Offset return identifies required cradle roll');
+    await page.locator('#fieldFocusNext').click();
+    await page.locator('#fieldFocusNext').click();
+    const firstBend=await page.locator('#fieldFocusText').innerText();
+    assert.ok(firstBend.includes('HOOK LEFT')&&firstBend.includes('toward START END'),'Visible first-bend instruction identifies hook direction');
+    await page.locator('#fieldFocusNext').click();
+    assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('FLIP, THEN BEND B'),'Visible action step identifies the exact bend to flip before');
+    const returnBend=await page.locator('#fieldFocusText').innerText();
+    assert.ok(returnBend.includes('HANDLE DOWN')&&returnBend.includes('roll the conduit 180°')&&returnBend.includes('HOOK still LEFT'),'Visible return-bend instruction identifies flip, roll and hook direction');
+    await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
-    assert.ok((await page.locator('#stepList li strong').allInnerTexts()).some(s=>s.includes('FLIP, THEN BEND B')),'Action steps identify the exact bend to flip before');
+
     await page.locator('#bendView3d').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
@@ -373,9 +382,12 @@ const server = http.createServer((req, res) => {
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const otherSteps=await page.locator('#stepList').innerText();
     assert.ok(otherSteps.includes('manufacturer'),'Other brands direct the user to the manufacturer shoe procedure');
-    assert.ok(!otherSteps.includes('FLIP bender handle DOWN'),'Other shoe method suppresses unsupported Klein flip instruction');
+    assert.ok(!otherSteps.includes('HANDLE DOWN')&&!otherSteps.includes('HOOK still LEFT'),'Other shoe method suppresses unsupported Klein flip instruction');
     await page.locator('#toolScreen .back').click();
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('klein');
@@ -399,6 +411,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const saddleMarks=await page.locator('#stepList').innerText();
     for(const note of ['B FIRST','A SECOND','C THIRD','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(saddleMarks.includes(note),'Saddle must identify correct three-bend sequence: '+note);
@@ -406,6 +421,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
+    await page.locator('#bendInstructions > summary').click();
+    await page.locator('#fieldFocusToggle').click();
+    await visible('#stepList');
     const fourMarks=await page.locator('#stepList').innerText();
     for(const note of ['BEND A','BEND B','BEND C','BEND D','HOOK RIGHT','HANDLE DOWN']){
       assert.ok(fourMarks.includes(note),'Four-point saddle sequence: '+note);
@@ -432,14 +450,15 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbView2d').click();
     await visible('#mb2dPanel');
     assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Advanced switching preserves original stock marks');
-    await page.locator('#mbFocusToggle').click();
     await visible('#mbFocusPanel');
-    assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling');
+    assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling by default');
     await page.locator('#mbFocusNext').click();
     assert.ok((await page.locator('#mbFocusCount').innerText()).includes('Bend 2 of'),'Next highlights the second bend');
     assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
+    await page.locator('#multiScreen details:has(#mbStock) > summary').click();
+    await visible('#mbStock');
     await page.locator('#mbStock').fill('121');
     await page.waitForFunction(()=>document.getElementById('mbWarnings').textContent.includes('CALCULATION NOT POSSIBLE'));
     assert.equal(await page.locator('#mbFocusPanel').isVisible(),false,'Invalid stock never leaves stale focused instructions');
@@ -539,6 +558,346 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Zoomed tool launcher @390px');
     await take('tool-finder-390-zoom.png');
 
+
+    // Power task routes must show only their selected worksheet.
+    await page.setViewportSize({width:1280,height:820});
+    for(const id of ['generator','bar','drop','dwelling-voltage-drop','service','bond','continuous-load','termination-review','apartments']){
+      await goto('/power-design.html#'+id);
+      await visible('#'+id);
+      assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Only selected power worksheet is visible: '+id);
+      assert.equal(await page.locator('#power-index').isVisible(),false);
+    }
+    await goto('/power-design.html#bar');
+    await visible('#bar-drawing rect');
+    await page.locator('#busbar button[type=submit]').click();
+    const out=page.locator('#busbar-out');
+    assert.ok((await out.innerText()).includes('300.00 mm²'));
+    assert.ok((await out.innerText()).includes('465.1 A'));
+    const original=await out.innerText();
+    await page.locator('[data-bar-view="3d"]').click();
+    await visible('#bar-orbit');
+    assert.equal(await page.locator('#bar-drawing polygon').count(),6);
+    const barBeforeRotate=await page.locator('#bar-drawing').innerHTML();
+    await page.locator('#bar-yaw').focus();
+    await page.keyboard.press('ArrowRight');
+    assert.notEqual(await page.locator('#bar-drawing').innerHTML(),barBeforeRotate,'Model rotates');
+    assert.equal(await out.innerText(),original,'Rotation does not recalculate');
+    await page.locator('[data-bar-view="2d"]').click();
+    assert.equal(await page.locator('#bar-orbit').isVisible(),false);
+    await visible('#bar-drawing rect');
+    await page.locator('#busbar [name=material]').selectOption('aluminum');
+    assert.ok((await out.innerText()).includes('Inputs changed'));
+    await page.locator('#busbar button[type=submit]').click();
+    assert.ok((await out.innerText()).includes('325.6 A'));
+    await page.locator('#busbar [name=thickness]').fill('7');
+    await page.locator('#busbar button[type=submit]').click();
+    assert.ok((await out.innerText()).includes('Not applicable'));
+    assert.ok(!(await out.innerText()).includes('325.6 A'));
+    await page.locator('#busbar [name=width]').fill('0');
+    assert.equal(await page.locator('#bar-drawing rect').count(),0,'Invalid dimensions clear geometry');
+    assert.ok(!(await out.innerText()).includes('350.00'));
+    await page.locator('#busbar [name=width]').fill('50');
+    await page.locator('#busbar [name=thickness]').fill('6');
+    await page.locator('#busbar button[type=submit]').click();
+    for(const width of [320,390,768,1280]){
+      await page.setViewportSize({width,height:820});
+      await page.locator('[data-bar-view="2d"]').click();
+      await checkNoOverflow('Busbar 2D @'+width);
+      if(width===390)await take('busbar-2d-mobile.png');
+      await page.locator('[data-bar-view="3d"]').click();
+      await checkNoOverflow('Busbar 3D @'+width);
+      if(width===390||width===1280)await take('busbar-3d-'+width+'.png');
+    }
+    await goto('/power-design.html');
+    await visible('#power-index');
+    assert.equal(await page.locator('#power-workspace > section:visible').count(),0);
+    await page.locator('#power-index a[href="#bar"]').click();
+    await page.waitForURL('**/power-design.html#bar');
+    await page.locator('#bar').waitFor({state:'visible'});
+    assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Index navigation opens only the chosen worksheet');
+    console.log('Power worksheet isolation and busbar 2D/3D interactive model passed.');
+
+    // Feed must distinguish loading, genuine source failures and filters.
+    let newsMode='waiting';
+    const bulletin={id:'fixture',type:'OESC Bulletin',source:'Electrical Safety Authority',title:'Fixture bulletin',summary:'Public sample bulletin',url:'https://esasafe.com/assets/fixture.pdf',dateLabel:'October 2026',bulletinNumber:'10-22',severity:'IMPORTANT',severityColor:'#d97706',severityReason:'Title-based classification'};
+    await page.route('**/api/public/news/electrical',async route=>{
+      if(newsMode==='network'){await route.fulfill({status:503,json:{}});return}
+      await route.fulfill({json:{polledAt:newsMode==='waiting'?'1970-01-01T00:00:00Z':'2026-11-28T12:00:00Z',items:newsMode==='waiting'?[]:[bulletin],status:newsMode==='waiting'?'Waiting for first poll':newsMode==='partial'?'OESC bulletin source unavailable; showing previously retrieved items':'ok',disclaimer:'App-generated classification'}});
+    });
+    await goto('/news.html');
+    await page.waitForFunction(()=>document.getElementById('checked').textContent.includes('Initial source check'));
+    newsMode='ok';
+    await page.locator('#refresh').click();
+    await page.locator('#feed .item').waitFor({state:'visible'});
+    assert.equal(await page.locator('#feed .item h3 a').getAttribute('href'),bulletin.url);
+    await page.locator('[data-filter="urgent"]').click();
+    assert.ok((await page.locator('#feed').innerText()).includes('No items match'));
+    await page.locator('[data-filter="all"]').click();
+    newsMode='partial';
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>document.getElementById('source-status').textContent.includes('previously retrieved'));
+    await visible('#feed .item');
+    newsMode='network';
+    await page.locator('#refresh').click();
+    await page.waitForFunction(()=>document.getElementById('source-status').textContent.includes('Connection unavailable'));
+    await visible('#feed .item');
+    await checkNoOverflow('Electrical bulletin feed');
+    await page.unroute('**/api/public/news/electrical');
+    console.log('Electrical bulletin feed: initial loading, official links, filters, cached partial outage and failed-request retention passed.');
+
+    // Save a real guided calculation into a private project; then retrieve the exact snapshot.
+    const archived=[];
+    const projectFixture={id:'project-qa',revision:1,deleted:false,data:{name:'QA installation project'}};
+    await page.route('**/api/sync/projects',route=>route.fulfill({json:[projectFixture]}));
+    await page.route('**/api/sync/calculationRecords/batch',async route=>{
+      const req=route.request().postDataJSON().records[0];
+      assert.equal(req.data.projectId,projectFixture.id);
+      assert.equal(req.data.codeComplianceVerified,false);
+      assert.equal(req.revision,0);if(req.data.page==='/guided-calculators.html')assert.equal(req.data.inputs.x_kva.value,'75');else if(req.data.page==='/power-design.html'){if(req.data.route.endsWith('#bar')){assert.equal(req.data.inputs.width.value,'50');assert.equal(req.data.reportedResults.areaMm2,300);assert.equal(req.data.reportedResults.mathSteps.length,2);}}
+      const saved={id:req.id,revision:1,data:req.data,deleted:false,updatedAt:'2026-11-28T12:00:00Z'};
+      archived.push(saved);await route.fulfill({json:{accepted:[saved],conflicts:[]}});
+    });
+    await page.route('**/api/sync/calculationRecords',route=>route.fulfill({json:archived}));
+    await goto('/guided-calculators.html?tool=xfmr');
+    await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
+    const exact=await page.locator('#o_xfmr').textContent();
+    const savePanel=page.locator('.ewb-result-panel:has(+ #o_xfmr) .ewb-project-save');
+    await savePanel.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+    await savePanel.getByRole('combobox').selectOption(projectFixture.id);
+    await savePanel.getByRole('textbox',{name:'Calculation notes'}).fill('T1 inspector reference');
+    await savePanel.getByRole('button',{name:'Save exact calculation'}).click();
+    await page.waitForFunction(()=>document.querySelector('.ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+    assert.equal(archived.length,1);assert.equal(archived[0].data.rawResult,exact);
+    await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
+    await page.locator('#x_kva').fill('50');
+    assert.ok(await savePanel.getByRole('button',{name:'Save calculation to project',exact:true}).isDisabled(),'Edited result cannot be archived');
+    await goto('/project-calculations.html');
+    await page.locator('#records .record').waitFor({state:'visible'});
+    assert.ok((await page.locator('#records').innerText()).includes('T1 inspector reference'));
+    assert.equal(await page.locator('#records .record > pre').textContent(),exact);
+    await page.locator('#search').fill('nonmatching');
+    assert.equal(await page.locator('#records .record').count(),0);
+    const downloadPromise=page.waitForEvent('download');
+    await page.locator('#export').click();
+    const archiveDownload=await downloadPromise;
+    const savedJson=JSON.parse(fs.readFileSync(await archiveDownload.path(),'utf8'));
+    assert.equal(savedJson.records.length,1,'Complete project export ignores search filter');
+    assert.equal(savedJson.records[0].data.rawResult,exact);
+    await page.locator('#search').fill('');
+    await page.setViewportSize({width:390,height:820});
+    await checkNoOverflow('Project calculation report mobile');
+    await take('project-calculations-mobile.png');
+    console.log('Project calculation save, stale result rejection, retrieval and complete export passed.');
+    await goto('/power-design.html#bar');
+    await page.locator('#busbar button[type=submit]').click();
+    const barSave=page.locator('#bar .ewb-project-save');
+    await barSave.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+    await barSave.getByRole('combobox').selectOption(projectFixture.id);
+    await barSave.getByRole('button',{name:'Save exact calculation'}).click();
+    await page.waitForFunction(()=>document.querySelector('#bar .ewb-project-status')?.textContent.includes('Saved to QA installation project'));
+    assert.equal(archived.length,2);
+    await page.locator('#busbar button[type=submit]').click();
+    await page.locator('#busbar [name=width]').fill('60');
+    assert.equal(await barSave.count(),0,'Edited standalone result is not archivable');
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===2);
+    assert.ok((await page.locator('#records').innerText()).includes('Area = width × thickness'));
+    assert.ok((await page.locator('#records').innerText()).includes('Substitution: 50 × 6'));
+    await checkNoOverflow('Project power worksheet evidence report');
+    console.log('Busbar calculation archive: exact inputs, math steps, stale invalidation and report retrieval passed.');
+    // Each remaining power form must calculate, offer a project snapshot, and preserve original fields.
+    for(const fixture of [
+      {hash:'generator',form:'standby',values:{kw:'10',kva:'12',starting:'20',ratedKw:'15',ratedKva:'18',ats:'100',normal:'100'},result:'Running current: 50.0 A',evidence:'loadA',expected:50},
+      {hash:'drop',form:'voltage-path',values:{segments:'30, 40, 1.25'},result:'Total drop: 1.25%',evidence:'total',expected:1.25},
+      {hash:'dwelling-voltage-drop',form:'dwelling-drop',values:{length:'20',limit:'40',eligible:true},result:'within the entered Table 68 limit',evidence:'marginM',expected:20},
+      {hash:'service',form:'service-capacity',values:{existing:'100',additional:'20',rating:'200',basisConfirmed:true},result:'Remaining capacity: 80 A',evidence:'margin',expected:80},
+      {hash:'bond',form:'bonding',values:{ocpd:'200'},result:'Table 16 lookup basis: 200 A',evidence:'amps',expected:200},
+      {hash:'continuous-load',form:'continuous',values:{device:'200',ampacity:'200'},result:'Limiting continuous load: 160.00 A',evidence:'limit',expected:160},
+      {hash:'termination-review',form:'termination',values:{equipment:'100'},result:'Equipment termination basis: 60',evidence:'terminationColumnC',expected:60},
+      {hash:'apartments',form:'mixed-suites',values:{suites:'10, 10'},result:'Diversified suite demand: 16.50 kW',evidence:'diversifiedKw',expected:16.5}
+    ]){
+      await goto('/power-design.html#'+fixture.hash);
+      const form=page.locator('#'+fixture.form);
+      for(const [name,value] of Object.entries(fixture.values)){
+        const field=form.locator('[name="'+name+'"]');if(typeof value==='boolean')await field.setChecked(value);else await field.fill(value);
+      }
+      await form.locator('button').click();
+      const output=page.locator('#'+fixture.form+'-out');
+      assert.ok((await output.innerText()).includes(fixture.result),fixture.hash+' calculated expected value');
+      const action=page.locator('#'+fixture.hash+' .ewb-project-save');
+      assert.equal(await action.locator('.ewb-project-form').isVisible(),false,'Save controls collapsed by default');
+      await action.getByRole('button',{name:'Save calculation to project',exact:true}).click();
+      await action.getByRole('combobox').selectOption(projectFixture.id);
+      await action.getByRole('button',{name:'Save exact calculation'}).click();
+      await page.waitForFunction(id=>document.querySelector('#'+id+' .ewb-project-status')?.textContent.includes('Saved to QA installation project'),fixture.hash);
+      const last=archived.at(-1).data;
+      assert.ok(last.route.endsWith('#'+fixture.hash),'Saved record belongs to active worksheet');
+      assert.equal(last.reportedResults[fixture.evidence],fixture.expected,fixture.hash+' exact numeric evidence');
+      assert.equal(last.rawResult,await output.textContent());
+    }
+    assert.equal(archived.length,10,'Guided transformer and all nine power worksheets archived');
+    console.log('All nine standalone power worksheets: calculation and archive evidence passed.');
+    // Archive the actual field layouts and regenerate their schematic report drawings.
+    async function saveFieldSnapshot(hostId){
+      const host=page.locator('#'+hostId);
+      await host.getByRole('combobox').selectOption(projectFixture.id);
+      await host.getByRole('button',{name:'Save exact calculation'}).click();
+      await page.waitForFunction(id=>document.querySelector('#'+id+' .ewb-project-status')?.textContent.includes('Saved to QA installation project'),hostId);
+      return archived.at(-1).data;
+    }
+    await goto('/bend-calcs.html');
+    await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
+    await page.locator('#diagramAngle').selectOption('30');
+    await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    await page.locator('#bendPrepareRecord').click();
+    const savedBend=await saveFieldSnapshot('bendRecordHost');
+    assert.equal(savedBend.page,'/bend-calcs.html');
+    assert.equal(savedBend.inputs.off.value,'2');
+    assert.equal(savedBend.reportedResults.kind,'bendLayout');
+    assert.ok(savedBend.rawResult.includes('spacing = offset'));
+    assert.ok(savedBend.reportedResults.geometry.paths.length>0);
+    // Prepare then change an actual measurement; the archived snapshot must not be posted.
+    await page.locator('#bendPrepareRecord').click();
+    await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#off').fill('3');
+    await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,11);
+    assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await page.evaluate(()=>openMulti());
+    await page.locator('#multiPrepareRecord').click();
+    const savedMulti=await saveFieldSnapshot('multiRecordHost');
+    assert.equal(savedMulti.reportedResults.kind,'multiBendLayout');
+    assert.ok(savedMulti.reportedResults.operations.length>0);
+    assert.ok(savedMulti.rawResult.includes('MULTI-BEND PIPE LAYOUT'));
+    await goto('/pull-box-calcs.html');
+    await page.locator('#pullBoxPrepareRecord').click();
+    const savedBox=await saveFieldSnapshot('pullBoxRecordHost');
+    assert.equal(savedBox.reportedResults.kind,'pullBoxLayout');
+    assert.equal(savedBox.reportedResults.minimumInsideMm.width,424);
+    assert.ok(savedBox.reportedResults.wallPlans.Left.holes.length>0);
+    assert.ok(savedBox.rawResult.includes('NOT A DRILLING TEMPLATE'));
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===13);
+    assert.ok(await page.locator('#records .archive-sketch').count()>=4,'Archived bend and box illustrations regenerated');
+    await checkNoOverflow('Field layout archive report mobile');
+    await take('field-layout-archive.png');
+    console.log('Field archive: single and multiple bends, pull-box schedule, stale input protection and saved coordinate drawings passed.');
+    // Save underground inputs and the actual Appendix D screen without resetting it.
+    await goto('/burial-depth.html');
+    await page.locator('#plannedCover').fill('400');
+    await page.locator('details:has(#appendixArrangement) > summary').click();
+    await page.locator('#appendixArrangement').selectOption('D9');
+    await page.locator('#appendixAmps').fill('120');
+    await page.locator('#appendixLoad').fill('100');
+    await page.locator('#appendixMaxCover').fill('900');
+    await page.locator('#appendixConfirmed').setChecked(true);
+    await page.locator('#burialPrepareRecord').click();
+    const burialRecord=await saveFieldSnapshot('burialRecordHost');
+    assert.equal(burialRecord.page,'/burial-depth.html');
+    assert.equal(burialRecord.reportedResults.burial.referenceCoverMm,450);
+    assert.equal(burialRecord.reportedResults.burial.estimatedTrenchBottomMm,588);
+    assert.equal(burialRecord.reportedResults.burial.deltaMm,-50);
+    assert.equal(burialRecord.reportedResults.appendix.result.status,'outside-cover');
+    assert.equal(burialRecord.inputs.appendixConfirmed.value,true);
+    assert.ok(burialRecord.rawResult.includes('Do not proceed'));
+    await page.locator('#plannedCover').fill('600');
+    await page.locator('#appendixConfirmed').setChecked(true);
+    await page.locator('#burialPrepareRecord').click();
+    const burialOk=await saveFieldSnapshot('burialRecordHost');
+    assert.equal(burialOk.reportedResults.appendix.result.marginA,20);
+    assert.equal(burialOk.reportedResults.burial.plannedTrenchBottomMm,738);
+    // A change after preparation must not be posted.
+    await page.locator('#burialPrepareRecord').click();
+    await page.locator('#burialRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#plannedCover').fill('650');
+    await page.locator('#burialRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,15);
+    assert.ok((await page.locator('#burialRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await goto('/strut-rack-builder.html');
+    await page.locator('#rackPrepareRecord').click();
+    const rackRecord=await saveFieldSnapshot('rackRecordHost');
+    assert.equal(rackRecord.page,'/strut-rack-builder.html');
+    const rack=rackRecord.reportedResults.rack;
+    assert.equal(rack.widthMm,1175);assert.equal(rack.heightMm,1200);
+    assert.equal(rack.postCount,3);assert.equal(rack.totalStrutMm,7300);
+    assert.ok(rack.hardware.length>0&&rack.stockPlan.bars.length>0);
+    assert.ok(rackRecord.rawResult.includes('NOMINAL CUT LIST'));
+    await page.locator('#rackPrepareRecord').click();
+    await page.locator('#rackRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#gap').fill('100');
+    await page.locator('#rackRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
+    assert.equal(archived.length,16);
+    assert.ok((await page.locator('#rackRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
+    await goto('/project-calculations.html');
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===16);
+    assert.equal(await page.locator('svg[aria-label="Archived burial section, schematic not to scale"]').count(),2);
+    assert.equal(await page.locator('svg[aria-label="Archived Appendix D arrangement, schematic"]').count(),2);
+    assert.equal(await page.locator('svg[aria-label="Archived rack front elevation, conceptual"]').count(),1);
+    await checkNoOverflow('Burial and rack archive mobile');
+    await take('burial-rack-archive.png');
+    console.log('Burial and rack evidence: actual appendix status, dimensions, material schedule, stale protection and drawings passed.');
+
+
+
+
+
+    // Credentials UI uses synthetic documents only. Server authorization is tested in Java.
+    let credentialItems=[],credentialUpload=false;
+    const fakeCredential={id:'test-cert',title:'309A Certificate of Qualification',issuer:'Test issuer',category:'TRADE_LICENCE',issuedOn:'2026-01-01',expiresOn:'2027-01-01',sizeBytes:32,shared:false};
+    await page.route('**/api/profile/credentials',async route=>{
+      if(route.request().method()==='POST'){
+        assert.equal(route.request().headers()['x-ewb-credential-action'],'1');
+        assert.ok(route.request().headers()['content-type'].startsWith('multipart/form-data'));assert.equal(route.request().headers()['x-ewb-credential-notice'],'2026-11-v1');
+        credentialUpload=true;credentialItems=[{...fakeCredential}];await route.fulfill({status:201,json:{id:'test-cert'}});return;
+      }
+      await route.fulfill({json:{organization:'QA Electrical',organizationId:'qa-owner',membershipAddedAt:'2026-11-01T12:00:00Z',items:credentialItems,enabled:true,enterpriseEnabled:true,maxFiles:10,maxBytes:2097152}});
+    });
+    await page.route('**/api/profile/credentials/test-cert/sharing',async route=>{
+      const data=route.request().postDataJSON();
+      assert.equal(data.organizationId,'qa-owner');assert.equal(data.membershipAddedAt,'2026-11-01T12:00:00Z');
+      assert.equal(route.request().headers()['x-ewb-credential-action'],'1');
+      credentialItems[0].shared=data.shared;await route.fulfill({json:{shared:data.shared}});
+    });
+    let mfaVerified=false;
+    await page.route('**/api/enterprise/credentials/security',route=>route.fulfill({json:{enrolled:true,verified:mfaVerified}}));
+    await page.route('**/api/enterprise/credentials/verify',route=>{assert.equal(route.request().postDataJSON().code,'123456');mfaVerified=true;return route.fulfill({json:{expiresAt:Math.floor(Date.now()/1000)+300}})});
+    await page.route('**/api/enterprise/credentials/lock',route=>{mfaVerified=false;return route.fulfill({json:{locked:true}})});
+    await page.route('**/api/enterprise/members/qa-worker/credentials',route=>{assert.ok(mfaVerified);return route.fulfill({json:credentialItems.filter(c=>c.shared)})});
+    await goto('/trade-credentials.html');
+    await page.locator('#uploadPanel').waitFor({state:'visible'});
+    await page.locator('[name="category"]').selectOption('TRADE_LICENCE');
+    await page.locator('[name="title"]').fill(fakeCredential.title);
+    await page.locator('[name="issuer"]').fill(fakeCredential.issuer);
+    await page.locator('[name="file"]').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic test only')});
+    await page.locator('#noticeAck').check();
+    await page.locator('#uploadButton').click();
+    await page.locator('#items .record').waitFor({state:'visible'});
+    assert.ok(credentialUpload);
+    assert.ok((await page.locator('#items').innerText()).includes('Private'));
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'Share with current organization'}).click();
+    await page.getByRole('button',{name:'Stop sharing'}).waitFor({state:'visible'});
+    assert.ok((await page.locator('#items').innerText()).includes('Shared with QA Electrical'));
+    await goto('/trade-credentials.html?member=qa-worker');
+    await page.locator('#mfaCode').waitFor({state:'visible'});
+    assert.equal(await page.locator('#items .record').count(),0);
+    await page.locator('#mfaCode').fill('123456');
+    await page.getByRole('button',{name:'Verify authenticator'}).click();
+    await page.locator('#items .record').waitFor({state:'visible'});
+    assert.equal(await page.locator('#uploadPanel').isVisible(),false);
+    assert.equal(await page.locator('#items button').count(),0,'Enterprise view is read-only');
+    assert.ok((await page.getByRole('link',{name:'Download document'}).getAttribute('href')).startsWith('/api/enterprise/members/qa-worker/credentials/'));
+    await checkNoOverflow('Enterprise credentials mobile');
+    await page.locator('#mfaLock').click();await page.locator('#mfaCode').waitFor({state:'visible'});assert.equal(await page.locator('#items .record').count(),0);
+    await goto('/trade-credentials.html');
+    await page.getByRole('button',{name:'Stop sharing'}).waitFor({state:'visible'});
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'Stop sharing'}).click();
+    await page.getByRole('button',{name:'Share with current organization'}).waitFor({state:'visible'});
+    await goto('/trade-credentials.html?member=qa-worker');
+    await page.locator('#mfaCode').fill('123456');await page.getByRole('button',{name:'Verify authenticator'}).click();
+    await page.waitForFunction(()=>document.getElementById('items').textContent.includes('No credentials currently shared'));
+    console.log('Credential UI: private upload, explicit consent, read-only team view and revocation passed.');
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {

@@ -23,7 +23,7 @@
 
   const $ = id => document.getElementById(id);
   const svg = $('appendixDrawing');
-  let burial = null;
+  let burial = null, latestReview = null;
   function shape(name, attrs, label) {
     const item = document.createElementNS('http://www.w3.org/2000/svg', name);
     Object.entries(attrs).forEach(([key, value]) => item.setAttribute(key, value));
@@ -31,7 +31,7 @@
     svg.append(item);
   }
   function render() {
-    svg.replaceChildren();
+    svg.replaceChildren();latestReview=null;
     if (!burial) {
       $('appendixResult').textContent = 'Correct the burial inputs to review the arrangement.';
       return;
@@ -39,13 +39,15 @@
     const family = $('appendixArrangement').value;
     const {duct, multicore} = families[family];
     const cover = burial.plannedCoverMm ?? burial.referenceCoverMm;
-    const result = screen({
+    const input = {
       family, material: $('appendixMaterial').value, voltage: burial.voltage, kind: burial.kind,
       shielded: $('appendixCable').value === 'shielded',
       matchesMethod: duct === (burial.method === 'raceway'),
       cover, requiredCover: burial.referenceCoverMm, maxCover: $('appendixMaxCover').valueAsNumber,
       confirmed: $('appendixConfirmed').checked, amps: $('appendixAmps').valueAsNumber, load: $('appendixLoad').valueAsNumber
-    });
+    };
+    const result = screen(input);
+    latestReview={input,result};
     const labels = {
       'other-method': 'Review the applicable shielded-cable table or IEEE 835 method.',
       unconfirmed: 'Match the burial method and confirm the exact source conditions.',
@@ -89,7 +91,7 @@
   for (const id of ['appendixAmps','appendixMaxCover','appendixLoad','appendixConfirmed','appendixView','appendixAngle']) {
     $(id).addEventListener('input', render);
   }
-  root.EWBAppendixLayout = {update(result) {
+  root.EWBAppendixLayout = {snapshot(){return latestReview?JSON.parse(JSON.stringify(latestReview)):null},update(result) {
     burial = result;
     $('appendixConfirmed').checked = false;
     render();

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Power Design · Electrical Workbench</title><script defer src="/power-design.js"></script>
+<title>Power Design · Electrical Workbench</title><script src="/workbench-theme.js" defer></script><link rel="stylesheet" href="/workbench-themes.css"><link rel="stylesheet" href="/power-design.css?v=2"><link rel="stylesheet" href="/calculation-results.css?v=5"><script defer src="/project-calculation-records.js?v=2"></script><script defer src="/power-design.js?v=3"></script>
 <style>
 body{margin:2rem auto;padding:0 1rem;max-width:55rem;background:#101b29;color:#eef5fb;font:1rem/1.5 system-ui}
 a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;border-radius:.6rem}form{display:grid;gap:.65rem}label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}input,select,button{font:inherit}button{justify-self:start}output{display:block;margin-top:.75rem}.bar-depth[hidden]{display:none}
 </style></head><body>
-<a href="/calculator-center.html">Find a tool</a><h1>Power Design</h1>
+<header class="power-header"><a href="/start.html">← Find a tool</a><h1 id="power-title">Power Design</h1><p id="power-subtitle">Select a worksheet from the tool catalog.</p></header><nav id="power-index" hidden aria-label="Available power worksheets"></nav><main id="power-workspace">
 <section id="generator"><h2>Standby Generator &amp; ATS</h2>
 <p>Single-phase preliminary worksheet for Generac or another manufacturer. Use generator ratings for the actual fuel and site conditions.</p>
 <form id="standby">
@@ -29,14 +29,21 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <li>Check whether the ATS switches the neutral and verify the generator’s neutral-bond marking and the grounding design together.</li></ol>
 <p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/10-10-9.pdf">ESA generator bonding guidance</a></p>
 </section>
-<section id="bar"><h2>Bare Busbar Review</h2><form id="busbar">
+<section id="bar" aria-labelledby="bar-heading"><h2 id="bar-heading">Bare Busbar Review</h2>
+<p class="power-lead">Single bare rectangular bar · dimensional review and preliminary current-density screen.</p>
+<div class="bar-layout"><div class="bar-inputs"><form id="busbar">
 <label>Material<select name="material"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
-<label>Width (mm)<input name="width" type="number" value="50" step="any" required></label>
-<label>Thickness (mm)<input name="thickness" type="number" value="6" step="any" required></label>
-<label>View<select name="view"><option value="2d">2D cross-section</option><option value="3d">3D-style projection</option></select></label>
-<button>Calculate and draw</button></form><output id="busbar-out" aria-live="polite"></output>
-<svg viewBox="0 0 250 220" width="250" role="img" aria-label="Busbar cross-section or projection"><polygon class="bar-depth" id="bar-top" fill="#e39a55" hidden/><polygon class="bar-depth" id="bar-side" fill="#8a492d" hidden/><rect id="bar-face" x="30" y="65" fill="#b96840"/></svg>
-<p>Rule 4-036 screen for bare flat bars installed under Rule 12-2600. Verify equipment markings, supports, clearances, and fault withstand separately. Parallel bars require a verified assembly rating.</p>
+<label>Width (mm)<input name="width" type="number" value="50" min="0.001" step="any" required></label>
+<label>Thickness (mm)<input name="thickness" type="number" value="6" min="0.001" step="any" required></label>
+<label>Illustrated length (mm)<input name="length" type="number" value="250" min="0.001" step="any" required></label>
+<button type="submit">Calculate busbar</button></form>
+<p class="power-note">Length controls the 3D illustration only; the existing screening calculation uses width, thickness and material.</p></div>
+<div class="bar-visual"><div class="bar-view-header"><h3>Busbar geometry</h3><div class="bar-modes" role="group" aria-label="Busbar view"><button type="button" data-bar-view="2d" aria-pressed="true">2D</button><button type="button" data-bar-view="3d" aria-pressed="false">3D</button></div></div>
+<svg id="bar-drawing" viewBox="0 0 360 240" role="img" aria-label="Dimensioned busbar cross-section"></svg>
+<div id="bar-orbit" hidden><label>Rotate horizontally<input id="bar-yaw" type="range" min="-180" max="180" value="35" aria-label="Rotate horizontally"></label><label>Rotate vertically<input id="bar-pitch" type="range" min="-80" max="80" value="25" aria-label="Rotate vertically"></label><button type="button" id="bar-reset">Reset view</button><small>Drag the model or use the rotation sliders.</small></div>
+<p id="bar-drawing-note" class="power-note"></p></div></div>
+<div id="busbar-out" role="status" aria-live="polite"></div>
+<aside class="power-review"><h3>Verification required</h3><p>Rule 4-036 screen for bare flat bars installed under Rule 12-2600. Verify equipment markings, supports, clearances, temperature rise and fault withstand separately. Parallel bars require a verified assembly rating. This is not an approved busbar assembly design.</p></aside>
 </section>
 <section id="drop"><h2>Full-Path Voltage Drop</h2><form id="voltage-path">
 <label>Common nominal voltage (V)<input name="voltage" type="number" min="0" step="any" value="240" required></label>
@@ -108,4 +115,4 @@ a{color:#91d8ff}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;bord
 <button>Apply Ontario suite diversity</button></form>
 <output id="mixed-suites-out" aria-live="polite"></output>
 <p>Ontario Rule 8-202(3). Enter each suite's demand before building-level diversity and exclude HVAC and EVSE from those suite inputs. Enter those loads separately after applying their applicable rules.</p>
-</section></body></html>
+</section></main></body></html>

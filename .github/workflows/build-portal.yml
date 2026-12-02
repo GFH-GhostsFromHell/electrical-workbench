@@ -10,6 +10,7 @@ on:
       - 'scripts/validate-field-tools.cjs'
       - 'scripts/validate-tool-navigation.cjs'
       - 'scripts/validate-calculation-results.cjs'
+      - 'scripts/validate-project-calculation-records.cjs'
       - 'scripts/validate-motor-drive-selector.cjs'
       - 'scripts/validate-account-sync.cjs'
       - 'scripts/validate-conductor-data-audit.cjs'
@@ -32,6 +33,7 @@ on:
       - 'scripts/validate-field-tools.cjs'
       - 'scripts/validate-tool-navigation.cjs'
       - 'scripts/validate-calculation-results.cjs'
+      - 'scripts/validate-project-calculation-records.cjs'
       - 'scripts/validate-account-sync.cjs'
       - 'scripts/validate-conductor-data-audit.cjs'
       - 'scripts/validate-circuit-sizing.cjs'
@@ -79,6 +81,10 @@ jobs:
         run: node scripts/validate-industrial-commissioning.cjs
       - name: Verify calculation result presentation parity
         run: node scripts/validate-calculation-results.cjs
+      - name: Verify power worksheet and busbar calculations
+        run: node --test portal/src/test/js/power-design.test.cjs
+      - name: Verify project calculation snapshot parity
+        run: node scripts/validate-project-calculation-records.cjs
       - name: Set up Java 21
         uses: actions/setup-java@v5
         with:

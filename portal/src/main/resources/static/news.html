@@ -15,21 +15,42 @@
 <section class="hero">
 <h2>Electrical safety bulletin feed</h2>
 <p>Electrical Workbench polls public Electrical Safety Authority sources and orders dated items from newest to oldest. Full OESC bulletin content is never copied into the app; each item links back to the official source.</p>
-<div class="meta"><span class="pill" id="checked">Checking sources…</span><span class="pill">Auto-refresh: 5 min</span><span class="pill">Backend poll: 30 min</span></div>
-</section>
+<div class="meta"><span class="pill" id="checked">Checking sources…</span><span class="pill">Auto-refresh: 5 min</span><span class="pill">Backend poll: 30 min</span><button id="refresh" type="button">Refresh feed</button></div>
+<p id="source-status" role="status" aria-live="polite"></p><p><a href="https://esasafe.com/electrical-products/bulletins/" target="_blank" rel="noopener noreferrer">Official ESA public bulletins</a> · <a href="https://esasafe.com/code-technical/" target="_blank" rel="noopener noreferrer">ESA code and technical resources</a></p></section>
 <div class="controls" id="filters"><button class="active" data-filter="all">All</button><button data-filter="urgent">🔴 Urgent</button><button data-filter="important">🟠 Important</button><button data-filter="technical">🔵 Technical</button><button data-filter="info">⚪ Info</button><button data-filter="bulletin">OESC Bulletins</button><button data-filter="code">CEC/OESC Notices</button></div>
 <div class="feed" id="feed"><div class="loading">Polling official electrical-code sources…</div></div>
 <div class="notice" id="disclaimer">Severity colours are an Electrical Workbench aid, not an official ESA or CSA rating.</div>
 </main>
 <script>
-let allItems=[];let active='all';
-const feed=document.getElementById('feed'),checked=document.getElementById('checked'),disclaimer=document.getElementById('disclaimer');
+let allItems=[];let active='all',loading=false,feedState='waiting';
+const feed=document.getElementById('feed'),checked=document.getElementById('checked'),disclaimer=document.getElementById('disclaimer'),sourceStatus=document.getElementById('source-status'),refresh=document.getElementById('refresh');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function safeOfficialUrl(value){try{const u=new URL(value);return u.protocol==='https:'&&['esasafe.com','www.esasafe.com'].includes(u.hostname)&&!u.username&&!u.password}catch(e){return false}}
 function passes(x){if(active==='all')return true;if(['urgent','important','technical','info'].includes(active))return (x.severity||'').toLowerCase()===active;if(active==='bulletin')return x.type==='OESC Bulletin';if(active==='code')return x.type==='CEC/OESC Code Notice';return true}
-function render(){const items=allItems.filter(passes);if(!items.length){feed.innerHTML='<div class="empty">No items match this filter.</div>';return}feed.innerHTML=items.map(x=>`<article class="item" style="--sev:${esc(x.severityColor)}"><div class="itemhead"><div><div class="type">${esc(x.type)}</div><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3></div><div class="date">${esc(x.dateLabel)}</div></div><div class="summary">${esc(x.summary)}</div><div class="bottom"><span class="sev" style="--sev:${esc(x.severityColor)}">${esc(x.severity)}</span>${x.bulletinNumber?`<span class="bulletin">Bulletin ${esc(x.bulletinNumber)}</span>`:''}<span class="source">${esc(x.source)}</span></div><div class="reason">Severity reason: ${esc(x.severityReason)} <b>App-generated rating.</b></div></article>`).join('')}
-async function load(){try{const r=await fetch('/api/public/news/electrical',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();allItems=Array.isArray(data.items)?data.items:[];checked.textContent='Last polled: '+new Date(data.polledAt).toLocaleString();disclaimer.textContent=data.disclaimer||'Severity colours are an Electrical Workbench aid, not an official ESA or CSA rating.';render()}catch(e){feed.innerHTML='<div class="empty">Unable to load the electrical news feed right now. The portal will retry automatically.</div>';checked.textContent='Source check unavailable'}}
+function render(){const items=allItems.filter(passes);if(!items.length){const message=allItems.length?'No items match this filter.':feedState==='waiting'?'Checking official sources. Use the official ESA links above in the meantime.':feedState==='unavailable'?'No bulletin data available. Open the official ESA website above.':'No public items returned by the source.';feed.innerHTML='<div class="empty">'+esc(message)+'</div>';return}feed.innerHTML=items.map(x=>`<article class="item" style="--sev:${/^#[0-9a-f]{6}$/i.test(x.severityColor)?x.severityColor:'#64748b'}"><div class="itemhead"><div><div class="type">${esc(x.type)}</div><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3></div><div class="date">${esc(x.dateLabel)}</div></div><div class="summary">${esc(x.summary)}</div><div class="bottom"><span class="sev" style="--sev:${/^#[0-9a-f]{6}$/i.test(x.severityColor)?x.severityColor:'#64748b'}">${esc(x.severity)}</span>${x.bulletinNumber?`<span class="bulletin">Bulletin ${esc(x.bulletinNumber)}</span>`:''}<span class="source">${esc(x.source)}</span></div><div class="reason">Severity reason: ${esc(x.severityReason)} <b>App-generated rating.</b></div></article>`).join('')}
+async function load(){
+ if(loading)return;loading=true;refresh.disabled=true;
+ try{
+  const r=await fetch('/api/public/news/electrical',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  const polled=new Date(data.polledAt);
+  const waiting=!Number.isFinite(polled.getTime())||polled.getTime()===0;
+  allItems=Array.isArray(data.items)?data.items.filter(x=>x&&safeOfficialUrl(x.url)):[];
+  feedState=waiting?'waiting':data.status==='ok'?'ok':'unavailable';
+  checked.textContent=waiting?'Initial source check in progress':'Last attempted: '+polled.toLocaleString();
+  sourceStatus.textContent=waiting?'Retrieving official ESA listings.':data.status==='ok'?'Official listings retrieved.':(data.status||'Source status unavailable')+(allItems.length?' · Some displayed entries may be from an earlier successful check.':'');
+  disclaimer.textContent=data.disclaimer||'Severity colours are an Electrical Workbench aid, not an official ESA or CSA rating.';
+  render();
+ }catch(e){
+  feedState='unavailable';checked.textContent='Source check unavailable';
+  sourceStatus.textContent=allItems.length?'Connection unavailable. Showing previously loaded entries; refresh to retry.':'Unable to contact the feed. Use the official ESA links or refresh to retry.';
+  render();
+ }finally{loading=false;refresh.disabled=false}
+}
+refresh.addEventListener('click',load);
 document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;active=b.dataset.filter;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('active',x===b));render()});
-load();setInterval(load,300000);
+load();setInterval(()=>{if(feedState==='waiting')load()},5000);setInterval(load,300000);
 </script>
 </body>
 </html>

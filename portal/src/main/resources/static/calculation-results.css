@@ -28,3 +28,44 @@
 .workspace:has(>.ewb-result-panel:not([hidden]))>.result:not(.ewb-result-source-hidden){grid-column:2;min-height:0}
 @media(max-width:700px){.workspace:has(>.ewb-result-panel:not([hidden]))>.result:not(.ewb-result-source-hidden){grid-column:1/-1}.ewb-result-panel{padding:10px}}
 @media(max-width:360px){.ewb-result-row{grid-template-columns:1fr;gap:2px}.ewb-result-row dd{text-align:left}.ewb-result-metric{padding:8px}}
+
+.ewb-result-kind{font-weight:650;color:var(--ewb-muted,#455b70);border-bottom:1px solid var(--ewb-border,#aabfd0);padding-bottom:6px}
+.ewb-result-metric{min-width:0;overflow-wrap:anywhere}
+
+.ewb-result-compare{display:grid;gap:8px}
+.ewb-result-bar-row{display:grid;gap:4px}
+.ewb-result-bar-caption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ewb-result-track{height:12px;background:var(--ewb-raised,#e8f1f8);border:1px solid var(--ewb-border,#64748b);border-radius:5px;overflow:hidden}
+.ewb-result-bar{height:100%;background:var(--ewb-accent,#145a7f)}
+
+/* Compact visual-first result layout. Match theme specificity so selection is visible. */
+html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-pressed=false]{
+ background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important
+}
+html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-pressed=true]{
+ background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important;font-weight:750;box-shadow:inset 0 -3px 0 currentColor
+}
+.ewb-result-diagram{display:grid;gap:4px;justify-items:center;padding:8px;border:1px solid var(--ewb-border,#aabfd0);border-radius:10px}
+.ewb-transformer-schematic{display:block;width:100%;max-width:520px;height:auto;overflow:visible}
+.ewb-schematic-body{fill:var(--ewb-raised,#e8f1f8);stroke:var(--ewb-border,#64748b)}
+.ewb-schematic-primary,.ewb-schematic-secondary,.ewb-schematic-core{stroke-width:2;stroke-linecap:round;fill:none}
+.ewb-schematic-primary{stroke:var(--ewb-accent,#145a7f)}
+.ewb-schematic-secondary{stroke:var(--ewb-text,#14283e)}
+.ewb-schematic-core{stroke:var(--ewb-muted,#455b70)}
+.ewb-schematic-label{font-size:9px;font-weight:600;fill:var(--ewb-muted,#455b70)}
+.ewb-schematic-value{font-size:12px;font-weight:750;fill:var(--ewb-text,#14283e)}
+.ewb-schematic-primary-text{fill:var(--ewb-accent,#145a7f)}
+.ewb-result-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:1.35;color:var(--ewb-text,#14283e)}
+.ewb-result-table th,.ewb-result-table td{padding:8px 5px;border-bottom:1px solid var(--ewb-border,#aabfd0);background:transparent!important;color:var(--ewb-text,#14283e)!important;overflow-wrap:anywhere}
+.ewb-result-table th:first-child{width:48%;text-align:left;font-weight:600}
+.ewb-result-table td,.ewb-result-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.ewb-result-table thead th{background:var(--ewb-raised,#e8f1f8)!important}
+.ewb-result-more{border-top:1px solid var(--ewb-border,#aabfd0);padding:7px 0 0}
+.ewb-result-more summary{cursor:pointer;font-weight:650;min-height:32px;color:var(--ewb-text,#14283e)!important}
+.ewb-result-notices p{margin:4px 0;font-size:13px;line-height:1.45}
+.ewb-result-panel .ewb-result-content{gap:10px}
+@media(max-width:390px){.ewb-result-table{font-size:12px}.ewb-result-table th,.ewb-result-table td{padding:6px 3px}.ewb-result-panel .ewb-result-metric strong{font-size:20px}}
+
+.ewb-project-save{border-top:1px solid var(--ewb-border,#9aafc0);padding-top:10px;margin-top:12px}.ewb-project-save button,.ewb-project-save select,.ewb-project-save textarea{font:inherit;min-height:44px;border:1px solid var(--ewb-border,#9aafc0);border-radius:7px;padding:8px;max-width:100%}.ewb-project-form{display:grid;gap:8px;margin-top:10px}.ewb-project-form textarea{width:100%;min-height:76px;resize:vertical}.ewb-project-form select,.ewb-project-form textarea{background:var(--ewb-surface,#fff);color:var(--ewb-text,#182d43)}.ewb-project-status{font-size:13px;overflow-wrap:anywhere}.ewb-project-save button:disabled{opacity:.55}
+
+.ewb-project-form[hidden]{display:none!important}.ewb-project-save{min-width:0;overflow-wrap:anywhere}
