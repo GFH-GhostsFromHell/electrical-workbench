@@ -40,7 +40,7 @@ public class WorkerTimesheetResource {
     db.execute("create index if not exists worker_timesheet_owner_idx on worker_timesheet(username,created_at)");
     db.execute("create table if not exists worker_timesheet_audit(id varchar(36) primary key, timesheet_id varchar(36) not null, subject_username varchar(255) not null, actor_username varchar(255) not null, action varchar(20) not null, occurred_at timestamp not null)");
     db.execute("create table if not exists worker_timesheet_quota(id integer primary key)");
-    db.update("insert into worker_timesheet_quota(id) values(1) on conflict do nothing");
+    try{db.update("insert into worker_timesheet_quota(id) values(1)");}catch(org.springframework.dao.DuplicateKeyException ignored){}
   }
   private static ResponseStatusException err(HttpStatus s,String msg){return new ResponseStatusException(s,msg);}
   private String account(Principal p){
@@ -110,7 +110,7 @@ public class WorkerTimesheetResource {
       Path result=dir.resolve("result.txt");if(process.exitValue()!=0||!Files.isRegularFile(result)||Files.size(result)>64000)throw err(HttpStatus.UNPROCESSABLE_ENTITY,"OCR could not read this image");
       return response(Map.of("text",Files.readString(result),"sha256",image.hash(),"reviewRequired",true));
     }catch(IOException ex){throw err(HttpStatus.SERVICE_UNAVAILABLE,"OCR unavailable; enter hours manually");}
-    finally{if(process!=null&&process.isAlive())process.destroyForcibly();if(dir!=null){try(var paths=Files.list(dir)){for(Path path:paths.toList())Files.deleteIfExists(path);}finally{Files.deleteIfExists(dir);}}ocrSlots.release();}
+    finally{try{if(process!=null&&process.isAlive())process.destroyForcibly();if(dir!=null){try(var paths=Files.list(dir)){for(Path path:paths.toList())Files.deleteIfExists(path);}finally{Files.deleteIfExists(dir);}}}finally{ocrSlots.release();}}
   }
   private record Stored(String id,String username,Timestamp created,String key,String cipher,String type,String photoKey,String photoCipher,String hash,int bytes,String shared,Timestamp membership){}
   private static final String COLS="id,username,created_at,summary_key,summary_cipher,photo_type,photo_key,photo_cipher,photo_hash,photo_bytes,shared_owner,shared_membership_at";
@@ -146,7 +146,7 @@ public class WorkerTimesheetResource {
   public record Grant(boolean shared,String organizationId,String membershipAddedAt){}
   @PutMapping(value="/profile/timesheets/{id}/sharing",headers=ACTION) @Transactional
   public ResponseEntity<?> share(Principal p,@PathVariable String id,@RequestBody Grant g){
-    String user=account(p);Member m=null;if(g.shared()){secure(true);m=membership(user);if(m==null||!m.owner().equals(g.organizationId())||!m.added().toInstant().toString().equals(g.membershipAddedAt()))throw err(HttpStatus.CONFLICT,"Company membership changed; reload before sharing");}
+    String user=account(p);if(g==null)throw err(HttpStatus.BAD_REQUEST,"Sharing choice required");Member m=null;if(g.shared()){secure(true);m=membership(user);if(m==null||!m.owner().equals(g.organizationId())||!m.added().toInstant().toString().equals(g.membershipAddedAt()))throw err(HttpStatus.CONFLICT,"Company membership changed; reload before sharing");}
     int n=db.update("update worker_timesheet set shared_owner=?,shared_membership_at=? where username=? and id=?",m==null?null:m.owner(),m==null?null:m.added(),user,id);if(n!=1)throw err(HttpStatus.NOT_FOUND,"Timesheet not found");audit(id,user,user,g.shared()?"SHARE":"REVOKE");return response(Map.of("shared",g.shared()));
   }
   @DeleteMapping(value="/profile/timesheets/{id}",headers=ACTION) @Transactional

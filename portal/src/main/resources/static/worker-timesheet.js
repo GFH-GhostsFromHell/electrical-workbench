@@ -9,5 +9,14 @@ function calculate(s){if(!s||!Array.isArray(s.days)||s.days.length!==7||!validIn
 }
 function suggest(text,dates){const results=[];for(const line of String(text).split(/\r?\n/)){const d=line.match(/\b(\d{4}-\d{2}-\d{2})\b/),h=line.match(/\b(\d{1,2}(?:\.\d{1,2})?)\s*(?:hours?|hrs?|h)\b/i);if(d&&h&&dates.includes(d[1])&&Number(h[1])<=24)results.push({date:d[1],minutes:Math.round(Number(h[1])*60),line});}return results;}
 function publicSummary(s){return {employer:s.employer,project:s.project,week:s.week,days:s.days.map(d=>({date:d.date,workedMinutes:d.workedMinutes,apprenticeMinutes:d.apprenticeMinutes})),reviewed:s.reviewed,corrects:s.corrects};}
-return {calculate,suggest,publicSummary};
+function ledger(records){
+ const ids=new Set(records.map(r=>r.id)),superseded=new Set(records.map(r=>r.summary.corrects).filter(id=>ids.has(id)));
+ const active=records.filter(r=>!superseded.has(r.id)),groups=new Map();
+ for(const r of active){const s=r.summary,key=s.employer.trim().toLowerCase()+"|"+s.week;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);}
+ const duplicates=[...groups.values()].filter(g=>g.length>1),unique=[...groups.values()].filter(g=>g.length===1).flat();
+ let worked=0,apprentice=0,baseDifference=0,compared=0;
+ for(const r of unique){const a=calculate(r.summary);worked+=a.worked;apprentice+=a.apprentice;if(a.baseDifference!==null){baseDifference+=a.baseDifference;compared++;}}
+ return {worked,apprentice,baseDifference,compared,uniqueWeeks:unique.length,duplicateWeeks:duplicates.length,superseded:superseded.size};
+}
+return {calculate,suggest,publicSummary,ledger};
 });
