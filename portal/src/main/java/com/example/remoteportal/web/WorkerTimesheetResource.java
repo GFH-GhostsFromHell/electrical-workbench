@@ -82,6 +82,25 @@ public class WorkerTimesheetResource {
     ArrayNode out=s.putArray("days");for(int i=0;i<7;i++){JsonNode d=days.get(i);String day=label(d,"date",10,true);if(!date(day).equals(week.plusDays(i)))throw err(HttpStatus.BAD_REQUEST,"Dates must match the selected week");int work=integer(d,"workedMinutes",0,1440),training=integer(d,"apprenticeMinutes",0,work);ObjectNode row=out.addObject();row.put("date",day);row.put("workedMinutes",work);row.put("apprenticeMinutes",training);}
     return s;
   }
+  // Private source links identify owned raw records; reviewed hours may differ after corrections.
+  private void attachClockSource(String user,ObjectNode data,JsonNode source)throws IOException{
+    if(source.isMissingNode()||source.isNull())return;
+    if(!source.isObject()||!source.path("week").asText().equals(data.path("week").asText())||!source.path("employer").asText().equals(data.path("employer").asText()))throw err(HttpStatus.BAD_REQUEST,"Clock source does not match the reviewed week/employer");
+    String z=label(source,"zone",80,true);ZoneId zone;
+    try{if(!ZoneId.getAvailableZoneIds().contains(z))throw new IllegalArgumentException();zone=ZoneId.of(z);}catch(Exception e){throw err(HttpStatus.BAD_REQUEST,"Invalid clock source time zone");}
+    LocalDate week=date(data.path("week").asText());Instant lo=week.atStartOfDay(zone).toInstant(),hi=week.plusDays(7).atStartOfDay(zone).toInstant();
+    JsonNode ids=source.path("shiftIds");if(!ids.isArray()||ids.isEmpty()||ids.size()>1000)throw err(HttpStatus.BAD_REQUEST,"Invalid clock source shift list");
+    ObjectNode safe=json.createObjectNode();safe.put("week",week.toString());safe.put("zone",z);safe.put("employer",data.path("employer").asText());ArrayNode links=safe.putArray("shiftIds");Set<String> seen=new HashSet<>();
+    for(JsonNode id:ids){
+      String key=id.asText();try{if(!id.isTextual()||!UUID.fromString(key).toString().equals(key)||!seen.add(key))throw new IllegalArgumentException();}catch(Exception e){throw err(HttpStatus.BAD_REQUEST,"Invalid clock source ID");}
+      var rows=db.query("select meta_key,meta_cipher from worker_clock_shift where id=? and username=? and ended_at>? and started_at<?",(r,i)->new String[]{r.getString(1),r.getString(2)},key,user,Timestamp.from(lo),Timestamp.from(hi));
+      if(rows.size()!=1)throw err(HttpStatus.BAD_REQUEST,"Clock source is not an owned completed shift in this week");
+      String[] row=rows.getFirst();JsonNode meta=json.readTree(vault.decrypt(row[0],row[1],key,user,"worker-clock-meta"));
+      if(!meta.path("employer").asText().equalsIgnoreCase(data.path("employer").asText()))throw err(HttpStatus.BAD_REQUEST,"Clock source employer does not match");
+      links.add(key);
+    }
+    safe.put("reviewedTotalsMayDiffer",true);data.set("clockSource",safe);
+  }
   private record Photo(byte[] bytes,String type,String hash){}
   private Photo photo(MultipartFile file)throws Exception{
     if(file==null||file.isEmpty())return null;
@@ -131,7 +150,7 @@ public class WorkerTimesheetResource {
   }
   @PostMapping(value="/profile/timesheets",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,headers=ACTION) @Transactional
   public ResponseEntity<?> save(Principal p,@RequestParam("summary") String raw,@RequestParam(value="file",required=false) MultipartFile file)throws Exception{
-    String user=account(p);secure(false);ObjectNode data=validate(raw);Photo image=photo(file);
+    String user=account(p);secure(false);ObjectNode data=validate(raw);attachClockSource(user,data,json.readTree(raw).path("clockSource"));Photo image=photo(file);
     String corrects=data.path("corrects").asText();if(!corrects.isEmpty()&&!Boolean.TRUE.equals(db.queryForObject("select exists(select 1 from worker_timesheet where username=? and id=?)",Boolean.class,user,corrects)))throw err(HttpStatus.BAD_REQUEST,"Correction must refer to your own record");
     db.queryForObject("select id from worker_timesheet_quota where id=1 for update",Integer.class);
     Long total=db.queryForObject("select coalesce(sum(photo_bytes),0) from worker_timesheet",Long.class);Long own=db.queryForObject("select coalesce(sum(photo_bytes),0) from worker_timesheet where username=?",Long.class,user);

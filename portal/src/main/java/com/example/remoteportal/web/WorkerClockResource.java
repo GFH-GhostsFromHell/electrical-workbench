@@ -60,7 +60,7 @@ public class WorkerClockResource {
    var v=new LinkedHashMap<String,Object>();v.put("id",s.id());v.put("meta",metadata(s));v.put("state",result.state());v.put("version",events.size());v.put("startedAt",s.start().toString());v.put("endedAt",s.end()==null?null:s.end().toString());v.put("workedSeconds",result.workSeconds());v.put("unpaidSeconds",result.unpaidSeconds());v.put("paidBreakSeconds",result.paidBreakSeconds());v.put("punches",events.stream().map(e->Map.of("action",e.action(),"at",e.at().toString())).toList());return v;
  }
  private Map<String,Object> state(String user)throws Exception{Instant now=Instant.now().truncatedTo(ChronoUnit.SECONDS);Shift s=active(user);var out=new LinkedHashMap<String,Object>();out.put("serverNow",now.toString());out.put("active",s==null?null:view(s,now));return out;}
- @GetMapping public ResponseEntity<?> status(Principal p)throws Exception{String user=account(p);secure();return response(state(user));}
+ @GetMapping @Transactional public ResponseEntity<?> status(Principal p)throws Exception{String user=account(p);secure();db.queryForObject("select username from client_account where username=? for update",String.class,user);return response(state(user));}
  public record Action(String requestId,String action,String shiftId,Integer version,String employer,String project,String zone,Boolean apprentice){}
  @PostMapping(value="/punch",headers=ACTION) @Transactional(rollbackFor=Exception.class)
  public ResponseEntity<?> punch(Principal p,@RequestBody Action a)throws Exception{
@@ -93,9 +93,9 @@ public class WorkerClockResource {
    String employer;Set<String> projects=new TreeSet<>();long[] paid=new long[7],apprentice=new long[7];List<String> ids=new ArrayList<>();
    Group(String name){employer=name;}
  }
- @GetMapping("/week") @Transactional(readOnly=true)
+ @GetMapping("/week") @Transactional
  public ResponseEntity<?> week(Principal p,@RequestParam String week,@RequestParam String zone)throws Exception{
-   String user=account(p);secure();LocalDate first=date(week);ZoneId z=zone(zone);Instant start=first.atStartOfDay(z).toInstant(),end=first.plusDays(7).atStartOfDay(z).toInstant();Instant now=Instant.now().truncatedTo(ChronoUnit.SECONDS);
+   String user=account(p);secure();db.queryForObject("select username from client_account where username=? for update",String.class,user);LocalDate first=date(week);ZoneId z=zone(zone);Instant start=first.atStartOfDay(z).toInstant(),end=first.plusDays(7).atStartOfDay(z).toInstant();Instant now=Instant.now().truncatedTo(ChronoUnit.SECONDS);
    var rows=db.query("select "+COLS+" from worker_clock_shift where username=? and started_at<? and (ended_at is null or ended_at>?) order by started_at limit 1001",this::row,user,Timestamp.from(end),Timestamp.from(start));
    if(rows.size()>1000)throw err(HttpStatus.CONFLICT,"Too many shifts for a weekly report; contact support");
    List<Map<String,Object>> logs=new ArrayList<>();List<String> warnings=new ArrayList<>();Map<String,Group> groups=new LinkedHashMap<>();
