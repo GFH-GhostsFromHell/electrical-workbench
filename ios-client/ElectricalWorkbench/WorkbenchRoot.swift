@@ -41,6 +41,13 @@ struct WorkbenchRoot: View {
 
             NavigationStack {
                 NativeSafetyWorkspaceView()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            NavigationLink {
+                                PortalScreen(title: "Health & Safety", path: "/health-safety.html")
+                            } label: { Label("Safety tools", systemImage: "clipboard.checkmark") }
+                        }
+                    }
             }
             .tabItem {
                 Label("Safety", systemImage: "shield.lefthalf.filled")
