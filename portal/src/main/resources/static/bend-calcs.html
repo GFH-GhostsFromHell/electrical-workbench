@@ -172,26 +172,27 @@ body.bend-detail .top{display:none!important}
 </section>
 <section id="toolScreen" class="screen"><div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle" id="toolTitle"></div><div class="field" style="min-width:125px;margin-left:auto"><label for="activeUnit">Units</label><select id="activeUnit" onchange="changeUnit(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div></div><div id="toolBody"></div></section>
 <section id="multiScreen" class="screen">
- <div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle">Advanced multi-bend · one pipe</div></div>
+ <div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle">Conduit runs · multiple bends</div></div>
+ <div class="card" id="runPlanner"><h3>Saved conduit runs</h3><p class="note">One run can contain many separate pieces. Each piece starts at its own tape zero, with a maximum straight cut length of 10 ft. Couplings do not reset the bend total between pull points.</p><label for="runName">Run name</label><input id="runName" maxlength="100" placeholder="Panel to junction box"><div class="advanced-actions"><button id="runCreate" type="button" disabled>New run</button><button id="runSave" type="button" disabled>Save current piece</button><button id="runExport" type="button" disabled>Download run JSON</button></div><label for="runSelect">Saved runs on this device</label><select id="runSelect"><option value="">Choose saved run</option></select><div class="advanced-actions"><button id="runOpen" type="button" disabled>Open run</button><button id="runDelete" type="button" disabled>Delete saved run</button></div><div id="runPieceControls" hidden><label for="runPieceName">Piece label</label><input id="runPieceName" maxlength="80" placeholder="Piece 1"><label for="runPieceSize">EMT trade size</label><select id="runPieceSize"><option>1/2 EMT</option><option selected>3/4 EMT</option><option>1 EMT</option><option>1-1/4 EMT</option><option>1-1/2 EMT</option><option>2 EMT</option><option>Other EMT</option></select><label style="display:flex;gap:8px;align-items:center"><input id="runPullPoint" type="checkbox" style="width:auto">Verified pull point after this piece (not an ordinary coupling)</label><div class="advanced-actions"><button id="runAddPiece" type="button">Save & add next piece</button><button id="runRemovePiece" type="button">Remove this piece</button></div><div id="runTotals" class="note"></div><div id="runPieces"></div></div><p id="runStatus" role="status">Loading account-scoped local saved runs…</p></div>
  <details class="start-quick"><summary>How to mark one stick</summary><p>Choose a START END and hook your tape there for every mark. For example, mark 15 in and 23 in from that same end. For back-to-back 90s, use the dedicated STAR calculator.</p></details>
  <div class="card">
   <h3>1 · Add a bend</h3>
   <details><summary>Stock length, units and bender spacing</summary><div class="inputs">
    <div class="field"><label for="mbUnits">Units</label><select id="mbUnits" onchange="mbUnitChange(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div>
-   <div class="field"><label for="mbStock">Actual EMT stock (maximum 10 ft)</label><input id="mbStock" type="number" step="any" value="120" oninput="mbCompute()"></div>
-   <div class="field"><label for="mbGap">Minimum mark spacing (optional)</label><input id="mbGap" type="number" step="any" placeholder="Verified shoe minimum" value="" oninput="mbCompute()"></div>
+   <div class="field"><label for="mbStock">Straight cut length for this piece (maximum 10 ft)</label><input id="mbStock" type="text" inputmode="text" onblur="normalizeBend(this)" step="any" value="120" oninput="mbCompute()"></div>
+   <div class="field"><label for="mbGap">Minimum mark spacing (optional)</label><input id="mbGap" type="text" inputmode="text" onblur="normalizeBend(this)" step="any" placeholder="Verified shoe minimum" value="" oninput="mbCompute()"></div>
   </div></details>
-  <div class="inputs">
+  <div class="note" id="runCutHint"></div><div class="inputs">
    <div class="field"><label>Bend operation</label><select id="mbKind" onchange="mbKindChange()"><option>Two-bend offset</option><option>Rolling offset</option><option>90° arrow mark</option><option>Single kick</option><option>Three-point saddle</option><option>Four-point saddle</option></select></div>
    <div class="field"><label>Direction / plane</label><select id="mbPlane"><option>Up</option><option>Down</option><option>Left</option><option>Right</option></select></div>
    <div class="field"><label>Angle</label><select id="mbAngle"><option>10</option><option>15</option><option>22.5</option><option selected>30</option><option>45</option><option>60</option></select></div>
-   <div class="field"><label>Tape mark from START END</label><input id="mbStart" type="number" min="0" step="any" value="15"></div>
-   <div class="field"><label>Rise or saddle height</label><input id="mbRise" type="number" min="0" step="any" value="4"></div>
-   <div class="field"><label>Horizontal roll</label><input id="mbRoll" type="number" min="0" step="any" value="4"></div>
-   <div class="field"><label>Obstacle width</label><input id="mbWidth" type="number" min="0" step="any" value="9"></div>
+   <div class="field"><label>Tape mark from START END</label><input id="mbStart" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="15"></div>
+   <div class="field"><label>Rise or saddle height</label><input id="mbRise" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="4"></div>
+   <div class="field"><label>Horizontal roll</label><input id="mbRoll" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="4"></div>
+   <div class="field"><label>Obstacle width</label><input id="mbWidth" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="9"></div>
   </div>
   <div class="advanced-actions"><button class="primary" id="mbAddButton" onclick="mbAdd()">+ Add bend operation</button><button id="mbCancelEdit" type="button" onclick="mbCancelEdit()" hidden>Cancel edit</button><button onclick="mbExample()">Try offset + 90° example</button></div>
-  <p id="mbKindHint" class="note"></p>
+  <p id="mbKindHint" class="note"></p><details><summary>Estimate cut length from finished span (offset-only pieces)</summary><p class="note">Only for separate, non-overlapping offsets and rolling offsets with parallel end legs. Ideal geometry, not calibrated shoe allowance. Verify on scrap. For pieces with 90s, saddles or kicks, enter a measured/planned straight cut length instead.</p><label for="runSpan">Finished projected span in current units</label><input id="runSpan" type="text" placeholder="96 or 96 1/2"><button type="button" id="runEstimate">Estimate and apply cut length</button><p id="runEstimateResult" role="status"></p></details>
   <p id="mbEditorStatus" role="status" aria-live="polite"></p>
  </div>
  <div class="card" style="margin-top:12px"><h3>2 · Operations on this conduit</h3><div id="mbList" class="advanced-list"></div><button id="mbClearButton" onclick="mbClear()" hidden>Clear all bends</button></div>
@@ -272,7 +273,7 @@ const tools=[['offsetFar','Offset · far bend critical','Two-bend offset with th
 const defaults={in:{offset:[1.625,27.5],roll:[11,0,24],s3:[5,25],s4:[3,9,14],stub:[10,5],kick:[10,5,3],segment:[12],parallel:[2],back:[10,5,18],round:[5,0,25],gain:[18,24,30,36,15,24]},mm:{offset:[40,700],roll:[280,0,610],s3:[125,635],s4:[75,225,355],stub:[250,125],kick:[250,125,75],segment:[300],parallel:[50],back:[250,125,450],round:[125,0,635],gain:[450,600,750,900,375,600]}};
 function mini(kind){const stroke='#687783',hi='#23a86b';if(kind==='stub')return `<svg viewBox="0 0 80 50"><path d="M58 42H29Q19 42 19 31V7" fill="none" stroke="${stroke}" stroke-width="7"/><path d="M19 7v20" stroke="${hi}" stroke-width="2"/></svg>`;if(kind==='saddle3'||kind==='round')return `<svg viewBox="0 0 80 50"><path d="M3 38H22L40 13L58 38H77" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="34" r="8" fill="none" stroke="#9e8d58" stroke-width="2"/></svg>`;if(kind==='saddle4'||kind==='rect')return `<svg viewBox="0 0 80 50"><path d="M3 39H18L29 19H51L62 39H77" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><rect x="31" y="27" width="18" height="12" fill="#c7d7e4"/></svg>`;if(kind==='roll')return `<svg viewBox="0 0 80 50"><path d="M6 41L26 34L52 10L73 16" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M26 34L52 10" stroke="${hi}" stroke-width="2"/></svg>`;if(kind==='parallel')return `<svg viewBox="0 0 80 50"><path d="M4 39H19L39 14H76" fill="none" stroke="${stroke}" stroke-width="5"/><path d="M4 31H18L38 6H76" fill="none" stroke="#9ba8b3" stroke-width="5"/></svg>`;if(kind==='segment')return `<svg viewBox="0 0 80 50"><path d="M10 43C10 18 27 7 55 7H73" fill="none" stroke="${stroke}" stroke-width="5" stroke-dasharray="4 2"/></svg>`;if(kind==='kick')return `<svg viewBox="0 0 80 50"><path d="M13 7v23q0 9 10 9h17l19-12h16" fill="none" stroke="${stroke}" stroke-width="6"/></svg>`;if(kind==='back')return `<svg viewBox="0 0 80 50"><path d="M15 8v28h50V8" fill="none" stroke="${stroke}" stroke-width="6"/></svg>`;return `<svg viewBox="0 0 80 50"><path d="M3 39H20L43 12H77" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M20 39L43 12" stroke="${hi}" stroke-width="2"/></svg>`}
 function renderMenu(){document.getElementById('unit').value=unit;document.getElementById('menu').innerHTML=tools.map(t=>`<button class="bendbtn" onclick="openTool('${t[0]}')"><div class="mini">${mini(t[3])}</div><div><strong>${t[1]}</strong><span>${t[2]}</span></div></button>`).join('')+
- '<button class="bendbtn" onclick="openMulti()"><div class="mini">'+mini('offset')+'</div><div><strong>Advanced · multiple bends on one pipe</strong><span>Add two or more bends, combine offsets/90s/saddles, number every mark and check clearance.</span></div></button>'+
+ '<button class="bendbtn" onclick="openMulti()"><div class="mini">'+mini('offset')+'</div><div><strong>Advanced · multiple bends on one pipe</strong><span>Save a named run with multiple cut-length pieces, offsets/90s/saddles and numbered marks.</span></div></button>'+
 '<button class="bendbtn" onclick="location.href=\'/bender-calibration.html\'"><div class="mini">'+mini('stub')+'</div><div><strong>Bender Calibration · SAVE YOUR SHOE</strong><span>Measure actual deduct and 90° gain; save a tool-specific profile and apply it to bend calculations.</span></div></button>'+
  '<button class="bendbtn" onclick="openReference()"><div class="mini">'+mini('stub')+'</div><div><strong>Multiplier chart & quick reference</strong><span>Angle multipliers, offset shrink, bender deducts, hook directions and field marking steps.</span></div></button>'}
 function showMenu(){document.body.classList.remove('bend-detail');document.getElementById('benderConfig').open=false;document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));document.getElementById('menuScreen').classList.add('active');window.scrollTo(0,0)}
@@ -751,7 +752,8 @@ function onlyScreen(name){
 function openMulti(){document.body.classList.add('bend-detail');
  onlyScreen('multiScreen');
  document.getElementById('mbUnits').value=unit;
- if(multiOps.length===0)mbExample();else mbCompute();
+ if(runActive){unit=runEditorUnit;document.getElementById('mbUnits').value=unit;mbRender()}else if(multiOps.length===0)mbExample();else mbCompute();
+ initRunPlanner();
  mbKindChange();
 }
 const quickSheet=[
@@ -775,8 +777,8 @@ function openReference(){
 function copyQuickSheet(){
  navigator.clipboard.writeText(quickSheet).then(()=>alert('Bending quick sheet copied.')).catch(()=>alert('Clipboard unavailable; select the reference text and copy.'));
 }
-function mbNum(id){const val=Number(document.getElementById(id).value);if(!Number.isFinite(val)||val<0)throw Error('Invalid non-negative value: '+id);return val}
-function mbFormat(value){return (Math.round(value*100)/100).toLocaleString('en-CA')+' '+(unit==='in'?'in':'mm')}
+function mbNum(id){const val=parseBendLength(document.getElementById(id).value);if(!Number.isFinite(val)||val<0)throw Error('Invalid non-negative value: '+id);return val}
+function mbFormat(value){return L(value)}
 function mbKindChange(){
  const k=document.getElementById('mbKind').value;
  const inputs={mbRoll:k==='Rolling offset',mbWidth:k==='Four-point saddle',mbRise:!['90° arrow mark','Single kick'].includes(k),mbAngle:k!=='90° arrow mark'};
@@ -816,10 +818,10 @@ function mbEdit(i){
  multiEditing=i;
  document.getElementById('mbKind').value=op.kind;
  document.getElementById('mbPlane').value=op.plane;
- document.getElementById('mbStart').value=op.pos;
- document.getElementById('mbRise').value=op.h;
- document.getElementById('mbRoll').value=op.r;
- document.getElementById('mbWidth').value=op.w;
+ document.getElementById('mbStart').value=bendEntry(op.pos);
+ document.getElementById('mbRise').value=bendEntry(op.h);
+ document.getElementById('mbRoll').value=bendEntry(op.r);
+ document.getElementById('mbWidth').value=bendEntry(op.w);
  document.getElementById('mbAngle').value=op.a;
  mbKindChange();
  document.getElementById('mbAngle').value=op.a;
@@ -853,12 +855,12 @@ function mbExample(){
 function mbUnitChange(next){
  if(next===unit)return;
  const factor=next==='mm'?25.4:1/25.4;
+ const converted=[];
+ try{for(const id of ['mbStart','mbRise','mbRoll','mbWidth','mbStock','mbGap','runSpan']){const el=document.getElementById(id);converted.push([el,el.value.trim()===''?null:parseBendLength(el.value)*factor])}}catch(e){document.getElementById('mbUnits').value=unit;document.getElementById('mbEditorStatus').textContent=e.message;return}
  multiOps.forEach(o=>{o.pos*=factor;o.h*=factor;o.r*=factor;o.w*=factor});
- ['mbStart','mbRise','mbRoll','mbWidth','mbStock','mbGap'].forEach(id=>{
-  const input=document.getElementById(id),v=Number(input.value);
-  if(input.value.trim()!==''&&Number.isFinite(v))input.value=(v*factor).toFixed(next==='mm'?1:3);
- });
  unit=next;document.getElementById('unit').value=next;
+ for(const [el,v] of converted)el.value=v===null?'':bendEntry(v);
+ runEditorUnit=unit;
  mbRender();
 }
 function mbRender(){
@@ -920,6 +922,8 @@ function mbCompute(){
     totalAngles+=o.kind==='90° arrow mark'?90:o.kind==='Three-point saddle'&&m.name!=='B'?o.a/2:o.a;
   });
  });
+ const ranges=ordered.map((o,i)=>{const marks=all.filter(m=>m.group==='G'+(i+1)).map(m=>m.position);return {start:Math.min(...marks),end:Math.max(...marks)}}).sort((a,b)=>a.start-b.start);
+ for(let i=1;i<ranges.length;i++)if(ranges[i].start<ranges[i-1].end-1e-6)hardIssues.push('Bend operation groups overlap; separate the operations on straight stock.');
  const spaced=all.slice().sort((a,b)=>a.position-b.position);
  for(let i=1;i<spaced.length;i++){
   const delta=spaced[i].position-spaced[i-1].position;
@@ -998,6 +1002,62 @@ function mbCopy(){
  if(!multiReport)return;
  navigator.clipboard.writeText(multiReport).then(()=>alert('Combined bend schedule copied.')).catch(()=>alert('Clipboard unavailable.'));
 }
+
+const runEl=id=>document.getElementById(id);
+const runKinds=['Two-bend offset','Rolling offset','90° arrow mark','Single kick','Three-point saddle','Four-point saddle'];
+const runSizes=['1/2 EMT','3/4 EMT','1 EMT','1-1/4 EMT','1-1/2 EMT','2 EMT','Other EMT'];
+let runKey=null,runInit=null,runLibrary=[],runActive=null,runPieceIndex=0,runEditorUnit=unit;
+const runId=()=>crypto.randomUUID();
+const runSay=s=>runEl('runStatus').textContent=s;
+const runClone=o=>JSON.parse(JSON.stringify(o));
+function runValidatePiece(p){
+ if(!p||!['in','mm'].includes(p.unit)||!Number.isFinite(p.stock)||p.stock<=0||p.stock>(p.unit==='in'?120:3048)+1e-6||p.gap!==null&&(!Number.isFinite(p.gap)||p.gap<0)||typeof p.label!=='string'||!p.label.trim()||p.label.length>80||!runSizes.includes(p.size)||typeof p.pullAfter!=='boolean'||!Array.isArray(p.ops)||p.ops.length>12)throw Error('Invalid piece or cut length exceeds 10 ft.');
+ for(const o of p.ops){if(!o||!runKinds.includes(o.kind)||!['Up','Down','Left','Right'].includes(o.plane)||![10,15,22.5,30,45,60].includes(o.a)||!['pos','h','r','w'].every(k=>Number.isFinite(o[k])&&o[k]>=0)||o.pos<=0||(!['90° arrow mark','Single kick'].includes(o.kind)&&o.h<=0)||(o.kind==='Rolling offset'&&o.r<=0)||(o.kind==='Four-point saddle'&&o.w<=0))throw Error('Invalid saved bend operation.')}
+ return p;
+}
+function runValidate(r){if(!r||typeof r.id!=='string'||typeof r.name!=='string'||!r.name.trim()||r.name.length>100||!Array.isArray(r.pieces)||r.pieces.length<1||r.pieces.length>50)throw Error('Invalid run.');r.pieces.forEach(runValidatePiece);return r}
+function runNewPiece(n){return {label:'Piece '+n,size:runActive?.pieces[runPieceIndex]?.size||'3/4 EMT',unit,stock:unit==='in'?120:3048,gap:null,pullAfter:false,ops:[]}}
+function runCapture(){
+ if(multiEditing>=0)throw Error('Save or cancel the bend being edited first.');
+ const p=runValidatePiece({label:runEl('runPieceName').value.trim(),size:runEl('runPieceSize').value,unit,stock:mbNum('mbStock'),gap:runEl('mbGap').value.trim()?mbNum('mbGap'):null,pullAfter:runEl('runPullPoint').checked,ops:runClone(multiOps)});
+ mbCompute();if(p.ops.length&&!multiPreviewData)throw Error('Correct invalid bend marks before saving this piece.');
+ return p;
+}
+function runPersist(r){runValidate(r);const next=runLibrary.filter(x=>x.id!==r.id);next.unshift(runClone(r));if(next.length>30)throw Error('Maximum 30 saved runs; delete an unused run first.');localStorage.setItem(runKey,JSON.stringify(next));runLibrary=next}
+function runSaveCurrent(){if(!runActive)throw Error('Create or open a run first.');const next=runClone(runActive);next.name=runEl('runName').value.trim();next.pieces[runPieceIndex]=runCapture();runPersist(next);runActive=next;runRender();runSay('Saved '+next.name+' · '+next.pieces[runPieceIndex].label+' on this device.')}
+function runDiscardOK(){if(!runActive)return true;try{if(runEl('runName').value.trim()===runActive.name&&JSON.stringify(runCapture())===JSON.stringify(runActive.pieces[runPieceIndex]))return true}catch(e){}return confirm('Discard unsaved changes to the current piece? Save it first to keep them.')}
+function runLoadPiece(index){
+ runPieceIndex=index;const p=runActive.pieces[index];unit=p.unit;runEditorUnit=unit;runEl('unit').value=unit;runEl('mbUnits').value=unit;runEl('mbStock').value=bendEntry(p.stock);runEl('mbGap').value=p.gap===null?'':bendEntry(p.gap);runEl('runPieceName').value=p.label;runEl('runPieceSize').value=p.size;runEl('runPullPoint').checked=p.pullAfter;runEl('runSpan').value='';runEl('runEstimateResult').textContent='';multiOps.splice(0,multiOps.length,...runClone(p.ops));mbCancelEdit();mbFocusIndex=0;mbRender();runRender();
+}
+function runAngles(p){return p.ops.reduce((sum,o)=>sum+(o.kind==='90° arrow mark'?90:o.kind==='Single kick'?o.a:o.kind==='Four-point saddle'?4*o.a:2*o.a),0)}
+function runMarks(p){return p.ops.reduce((sum,o)=>sum+({'90° arrow mark':1,'Single kick':1,'Three-point saddle':3,'Four-point saddle':4}[o.kind]||2),0)}
+function runInches(p){return p.stock/(p.unit==='mm'?25.4:1)}
+function runRender(){
+ const select=runEl('runSelect'),chosen=runActive?.id||select.value;
+ select.replaceChildren(new Option('Choose saved run',''),...runLibrary.map(r=>new Option(r.name+' · '+r.pieces.length+' pieces',r.id)));select.value=chosen;
+ runEl('runPieceControls').hidden=!runActive;runEl('runSave').disabled=!runActive;runEl('runExport').disabled=!runActive;
+ if(!runActive)return;
+ runEl('runName').value=runActive.name;
+ const total=runActive.pieces.reduce((s,p)=>s+runInches(p),0),marks=runActive.pieces.reduce((s,p)=>s+runMarks(p),0);
+ let segment=0,max=0;for(const p of runActive.pieces){segment+=runAngles(p);max=Math.max(max,segment);if(p.pullAfter)segment=0}
+ runEl('runTotals').textContent='Saved plan: '+runActive.pieces.length+' pieces · '+frac(total)+'″ total straight stock · '+marks+' bend marks · '+Math.round(max*100)/100+'° maximum planned bend sum between declared pull points. '+(max>360?'Over 360°: review pull-point placement before installation.':'Verify actual permitted bend sum and pull points.');
+ const list=runEl('runPieces');list.replaceChildren();
+ runActive.pieces.forEach((p,n)=>{const row=document.createElement('div');row.className='advanced-op';const info=document.createElement('div'),name=document.createElement('strong');name.textContent=p.label+(n===runPieceIndex?' · editing':'');const detail=document.createElement('small');detail.textContent=p.size+' · '+(p.unit==='in'?frac(p.stock)+'″':Math.round(p.stock*100)/100+' mm')+' cut · '+runMarks(p)+' marks · '+runAngles(p)+'°'+(p.pullAfter?' · pull point after':'');info.append(name,document.createElement('br'),detail);const b=document.createElement('button');b.type='button';b.textContent='Open piece '+(n+1);b.disabled=n===runPieceIndex;b.onclick=()=>{if(runDiscardOK())runLoadPiece(n)};row.append(info,b);list.append(row)});
+}
+async function initRunPlanner(){
+ if(runInit)return runInit;
+ runInit=(async()=>{try{const response=await fetch('/api/profile',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error('Sign in online to load saved runs.');const p=await response.json();if(typeof p.username!=='string'||!p.username.trim())throw Error('Account identity unavailable.');runKey='ewb.savedConduitRuns.v1.'+encodeURIComponent(p.username);const data=JSON.parse(localStorage.getItem(runKey)||'[]');if(!Array.isArray(data)||data.length>30)throw Error('Saved runs could not be read.');runLibrary=data.map(runValidate);for(const id of ['runCreate','runOpen','runDelete'])runEl(id).disabled=false;runRender();runSay('Saved locally for this signed-in account and browser; not cloud-synced. Export backups before clearing app data.')}catch(e){runKey=null;runSay(e.message+' The single-piece calculator remains available.')}})();return runInit;
+}
+function runAction(fn){return ()=>{try{fn()}catch(e){runSay(e.message)}}}
+runEl('runCreate').onclick=runAction(()=>{if(!runKey)throw Error('Sign in to save a run.');const name=runEl('runName').value.trim();if(!name)throw Error('Enter a run name.');if(!runDiscardOK())return;const r={id:runId(),name,pieces:[runNewPiece(1)]};runPersist(r);runActive=r;runLoadPiece(0);runSay('Created run. Add bends or set the cut length for Piece 1.');});
+runEl('runOpen').onclick=runAction(()=>{const r=runLibrary.find(x=>x.id===runEl('runSelect').value);if(!r)throw Error('Choose a saved run.');if(!runDiscardOK())return;runActive=runClone(r);runLoadPiece(0);runSay('Opened '+r.name);});
+runEl('runSave').onclick=runAction(runSaveCurrent);
+runEl('runAddPiece').onclick=runAction(()=>{if(!runActive||runActive.pieces.length>=50)throw Error('Maximum 50 pieces per run.');runSaveCurrent();const next=runClone(runActive);next.pieces.push(runNewPiece(next.pieces.length+1));runPersist(next);runActive=next;runLoadPiece(next.pieces.length-1);runSay('New piece: start measurements from its own zero.');});
+runEl('runRemovePiece').onclick=runAction(()=>{if(!runActive||runActive.pieces.length===1)throw Error('Keep at least one piece or delete the run.');if(!confirm('Remove this piece and its bends from the saved run?'))return;const next=runClone(runActive);next.pieces.splice(runPieceIndex,1);runPersist(next);runActive=next;runLoadPiece(Math.min(runPieceIndex,next.pieces.length-1));runSay('Piece removed.');});
+runEl('runDelete').onclick=runAction(()=>{const id=runEl('runSelect').value;if(!id)throw Error('Select a saved run to delete.');if(!confirm('Delete the selected saved run from this device?'))return;const next=runLibrary.filter(x=>x.id!==id);localStorage.setItem(runKey,JSON.stringify(next));runLibrary=next;if(runActive?.id===id){runActive=null;runEl('runName').value='';multiOps.splice(0);mbCancelEdit();mbRender()}runRender();runSay('Saved run deleted.');});
+runEl('runExport').onclick=runAction(()=>{runSaveCurrent();const blob=new Blob([JSON.stringify({schema:'ewb.conduit-run.v1',verification:'FIELD_PLANNING_ONLY',run:runActive},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='conduit-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+runEl('runEstimate').onclick=()=>{const out=runEl('runEstimateResult');try{if(!multiOps.length||multiOps.some(o=>!['Two-bend offset','Rolling offset'].includes(o.kind)))throw Error('Only offset-only pieces are supported by this estimate.');const span=parseBendLength(runEl('runSpan').value);if(span<=0)throw Error('Enter a positive finished span.');const intervals=multiOps.map(o=>{const rise=o.kind==='Rolling offset'?Math.hypot(o.h,o.r):o.h;return {start:o.pos,end:o.pos+rise/sin(o.a),shrink:rise*tan(o.a/2)}}).sort((a,b)=>a.start-b.start);for(let i=1;i<intervals.length;i++)if(intervals[i].start<intervals[i-1].end)throw Error('Offset operations overlap.');const shrink=intervals.reduce((s,x)=>s+x.shrink,0),cut=span+shrink,limit=unit==='in'?120:3048;if(cut>limit+1e-6)throw Error('Estimated cut '+L(cut)+' exceeds 10 ft; split into separate pieces.');if(intervals.some(x=>x.end>cut))throw Error('A bend mark would fall beyond the estimated cut length.');runEl('mbStock').value=bendEntry(cut);mbCompute();out.textContent='Ideal estimated cut '+L(cut)+' · total geometric shrink '+L(shrink)+'. Verify actual shoe allowance before cutting.'}catch(e){out.textContent=e.message}};
+
 try{setShoeMethod(localStorage.getItem("ewb.bender.shoeMethod") || bendShoeMethod);}catch(e){setShoeMethod(bendShoeMethod);}
 renderMenu();
 document.querySelectorAll(".beginner-diagram-host").forEach(el=>el.innerHTML=beginnerStartDiagram());
