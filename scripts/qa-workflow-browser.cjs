@@ -330,6 +330,11 @@ const server = http.createServer((req, res) => {
     await page.locator('#diagramAngle').selectOption('22.5');
     assert.equal(await page.evaluate(()=>angle),22.5,'Diagram angle updates calculator');
     await page.locator('#diagramAngle').selectOption('30');
+    assert.equal(await page.evaluate(()=>parseBendLength('5/8',true)),0.625);
+    assert.equal(await page.evaluate(()=>parseBendLength('27 1/2',true)),27.5);
+    assert.equal(await page.evaluate(()=>parseBendLength('¾',true)),0.75);
+    assert.equal(await page.evaluate(()=>{try{parseBendLength('1/0',true);return false}catch{return true}}),true);
+    assert.equal(await page.evaluate(()=>{const old=unit;unit='in';const value=bendEntry(0.625);unit=old;return value}),'5/8');
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
