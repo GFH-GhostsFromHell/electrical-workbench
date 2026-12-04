@@ -308,6 +308,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         }));
         TilePane tiles=new TilePane();tiles.setHgap(12);tiles.setVgap(12);tiles.setPrefColumns(2);
         tiles.getChildren().addAll(
+            tile("Electrician’s Calculator","Offline fractional measurements, electrical formulas and history",()->setWorkspace(buildLocalElectricianCalculator())),
             tile("Size a Circuit","Conductor ampacity, voltage drop and 2D/3D review",()->setWorkspace(new CircuitReviewPane(json,currentUsername))),
             tile("Electrical Formula & Design Tools","Integrated design, transformer loads, derating and detailed formulas",()->setWorkspace(buildCalculators())),
             tile("⚙ Motor Starter & Drive Selector","Choose DOL, wye-delta, soft starter, VFD, capacitor-start or DC controls with nameplate and duty checks",()->openFieldPage("/motor-starter-selector.html")),
@@ -415,6 +416,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
     }
 
     private void openFieldPage(String path) {
+        if(path.equals("/electrician-calculator.html")){setWorkspace(buildLocalElectricianCalculator());return;}
         if (!cloudVerified) {
             if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
             new Alert(Alert.AlertType.INFORMATION,"This cloud tool requires an internet connection. Local tools are available from Home.").show();
@@ -425,6 +427,22 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, "Unable to open Field Suite page: "+e.getMessage()).showAndWait();
         }
+    }
+
+    private Node buildLocalElectricianCalculator(){
+        try {
+            var folder=java.nio.file.Path.of(System.getProperty("user.home"),".electrical-workbench","offline-calculator");
+            java.nio.file.Files.createDirectories(folder);
+            var file=folder.resolve("electrician-calculator.html");
+            try(var in=getClass().getResourceAsStream("/visual-tools/electrician-calculator.html")){
+                if(in==null)throw new java.io.IOException("Bundled calculator missing");
+                java.nio.file.Files.copy(in,file,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            WebView web=new WebView();
+            var engine=web.getEngine();engine.setUserDataDirectory(folder.resolve("web-data").toFile());
+            engine.load(file.toUri().toString());
+            return web;
+        }catch(Exception e){return new Label("Offline calculator unavailable: "+e.getMessage());}
     }
 
     private Node buildCalculators(){return new NativeCalculatorPane(portal,json,currentUsername,currentPassword);}

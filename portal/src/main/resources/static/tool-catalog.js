@@ -1,5 +1,6 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
+{"id":"electrician-calculator","name":"Electrician's Calculator","description":"Offline feet-inch-fraction arithmetic, electrical quick formulas, saved calculations and history.","category":"calculations","keywords":"calculator fractions tape measure feet inches math ohms law power transformer resistance history memory offline","path":"/electrician-calculator.html","steps":["Choose calculator, tape measures or electrical formulas.","Enter measurements and verify units.","Save or reopen your calculation locally."]},
   {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
