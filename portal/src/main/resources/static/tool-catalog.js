@@ -1,5 +1,6 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
+{"id":"health-safety","name":"Health & Safety","description":"Working at heights calculators, equipment inspections, hazard and rescue planning.","category":"safety","keywords":"harness lanyard srl scissor lift boom ladder fall protection inspection safety rescue","path":"/health-safety.html","steps":["Choose worksheet or equipment.","Verify the exact manual and site procedures.","Export the inspection or planning record."]},
   {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
