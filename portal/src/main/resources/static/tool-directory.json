@@ -1,17 +1,17 @@
 [
   {
-  "id": "health-safety",
-  "name": "Health & Safety",
-  "description": "Working at heights, fall protection, equipment inspections and hazard planning",
-  "category": "safety",
-  "keywords": "harness lanyard SRL lift ladder rigging PPE lockout incident rescue",
-  "path": "/health-safety.html",
-  "steps": [
-    "Choose a worksheet or checklist.",
-    "Verify equipment manuals and site procedures.",
-    "Export a record; do not treat as approval."
-  ]
-},
+    "id": "health-safety",
+    "name": "Health & Safety",
+    "description": "Working at heights calculators, equipment inspections, hazard and rescue planning.",
+    "category": "safety",
+    "keywords": "harness lanyard srl scissor lift boom ladder fall protection inspection safety rescue",
+    "path": "/health-safety.html",
+    "steps": [
+      "Choose worksheet or equipment.",
+      "Verify the exact manual and site procedures.",
+      "Export the inspection or planning record."
+    ]
+  },
   {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
