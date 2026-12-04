@@ -25,6 +25,7 @@ public class EnterpriseAccountService {
     db.execute("alter table client_account add column if not exists requested_tier varchar(20) default 'TIER_1'");
     db.execute("alter table client_account add column if not exists stripe_subscription_status varchar(40)");
     db.execute("create table if not exists enterprise_account (owner_username varchar(255) primary key, business_name varchar(255) not null, created_at timestamp not null, updated_at timestamp not null)");
+    db.execute("create table if not exists ewb_project_manager (owner_name varchar(255) not null, project_name varchar(160) not null, member_name varchar(255) not null, granted_by varchar(255) not null, granted_at varchar(40) not null, primary key(owner_name,project_name,member_name))");
     db.execute("create table if not exists enterprise_member (member_username varchar(255) primary key, owner_username varchar(255) not null, assigned_tier varchar(20) not null, prior_tier varchar(20) not null, role_label varchar(120), added_at timestamp not null, updated_at timestamp not null)");
   }
 
@@ -135,6 +136,7 @@ public class EnterpriseAccountService {
         (rs,row) -> rs.getString(1), memberUsername, ownerUsername);
     if (prior.isEmpty()) throw new IllegalArgumentException("That user is not part of this business account.");
     String restoreTier = normalizePriorTier(prior.getFirst());
+    db.update("delete from ewb_project_manager where member_name=lower(?) and owner_name=lower(?)",memberUsername,ownerUsername);
     db.update("delete from enterprise_member where lower(member_username)=lower(?) and lower(owner_username)=lower(?)", memberUsername, ownerUsername);
     db.update("update client_account set subscription_tier=?,requested_tier=? where lower(username)=lower(?)", restoreTier, restoreTier, memberUsername);
     return dashboard(ownerUsername);

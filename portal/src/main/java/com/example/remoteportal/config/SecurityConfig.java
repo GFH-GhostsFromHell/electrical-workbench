@@ -126,9 +126,17 @@ public class SecurityConfig {
     };
   }
 
+  static boolean legacyApiCsrfExempt(jakarta.servlet.http.HttpServletRequest request){
+    String uri=request.getRequestURI(),context=request.getContextPath();
+    String path=uri.substring(context.length());
+    // Do not grant legacy API exemption for ambiguous encoded or matrix-parameter routes.
+    if(path.indexOf('%')>=0||path.indexOf(';')>=0||path.contains("//")||path.contains("/../")||path.contains("/./"))return false;
+    return path.startsWith("/api/")&&!path.equals("/api/enterprise/field")&&!path.startsWith("/api/enterprise/field/");
+  }
+
   @Bean
   SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService) throws Exception {
-    http.csrf(csrf->csrf.ignoringRequestMatchers("/api/**", "/login", "/logout"))
+    http.csrf(csrf->csrf.ignoringRequestMatchers(SecurityConfig::legacyApiCsrfExempt, new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/login"), new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/logout")))
       .authorizeHttpRequests(a->a
         .requestMatchers("/", "/index.html", "/account.html", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")

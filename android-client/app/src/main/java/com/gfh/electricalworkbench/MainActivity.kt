@@ -538,7 +538,9 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
             StatCard("Plan", if (session.tier == "TIER_4") "Business" else session.tier.replace('_',' '), Modifier.weight(1f))
             StatCard("Features", session.featureCount.toString(), Modifier.weight(1f))
         }
+        BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
+            OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("Field operations & project assignments (online)") }
             OutlinedButton(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Text("Manage Business Team")
             }
@@ -617,7 +619,7 @@ private fun ProfileScreen(session: Session, onOpenWeb: (String) -> Unit, onLogou
             ProfileLine("Subscription", if (session.tier == "TIER_4") "Business / Enterprise" else session.tier.replace('_', ' '))
             ProfileLine("Sign-in method", session.loginProvider.ifBlank { "LOCAL" })
         }
-        BusinessMembershipCard(session.username, session.password)
+        BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
             Button(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Business, null)
