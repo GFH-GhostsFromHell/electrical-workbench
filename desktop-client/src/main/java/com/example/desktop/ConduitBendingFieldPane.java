@@ -72,7 +72,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
             if(!"Custom".equals(bender.getValue())&&!bender.getValue().equals(required)){
                 answer.setText("Saved calibration is for "+BenderCalibrationPane.profileDescription()+", but selected bender is "+bender.getValue()+". Select matching conduit or Custom after verifying the actual shoe.");return;
             }
-            takeup.setText(String.format(Locale.ROOT,"%.4f",value));
+            takeup.setText(bendEntry(value,units.getValue().equals("Inches")));
             calculate();
             answer.setText("Loaded "+BenderCalibrationPane.profileDescription()+". Confirm exact shoe, conduit and measurement datums.\n\n"+answer.getText());
         });
@@ -113,7 +113,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
         units.setOnAction(e->{
             boolean inch=units.getValue().equals("Inches");double factor=inch?1/25.4:25.4;
             for(TextField t:List.of(rise,roll,distance,stub,takeup,width,center,correction)){
-                try{t.setText(String.format(Locale.ROOT,"%.3f",Double.parseDouble(t.getText())*factor));}catch(Exception ignored){}
+                try{t.setText(bendEntry(parseBendLength(t.getText(),!inch)*factor,inch));}catch(Exception ignored){}
             }
             if(inch){ tapeMarks.getItems().setAll("Exact","1/16 in","1/8 in","1/4 in");tapeMarks.setValue("1/16 in"); }
             else { tapeMarks.getItems().setAll("Exact","1 mm","5 mm");tapeMarks.setValue("1 mm"); }
@@ -175,6 +175,7 @@ public final class ConduitBendingFieldPane extends BorderPane {
                  .append("A / first pencil line FROM START END: ").append(measure(first)).append("\n")
                  .append("B / second pencil line FROM START END: ").append(measure(second)).append("\n");
                 if(lateral>0)s.append("Rotate bending plane away from vertical by: ").append(dec(Math.toDegrees(Math.atan2(lateral,vertical)))).append("°\n");
+                s.append("\nBox offsets: measure actual centreline rise, not the knockout size. 3/8–1/2 in is a common starting point; verify on scrap.\n");
                 s.append("\nFIELD STEPS\n1. Hook your measuring tape over the chosen START END of the straight conduit and measure ").append(measure(first)).append(" to draw pencil line A.\n")
                  .append("2. Measure ").append(measure(second)).append(" from that SAME START END to draw pencil line B, not from A. The A-to-B spacing is ").append(measure(spacing)).append(".\n")
                  .append("3. With the hook facing away from the second mark as in the Klein offset method, align ARROW to A and bend ").append(a).append("° with steady foot pressure.\n")
@@ -298,14 +299,27 @@ public final class ConduitBendingFieldPane extends BorderPane {
         return (x<0?"-":"")+amount+" in";
     }
     private static int gcd(int a,int b){while(b!=0){int t=a%b;a=b;b=t;}return a==0?1:a;}
-    private static double signed(TextField t,String label){
-        try{double x=Double.parseDouble(t.getText().trim());if(Double.isFinite(x))return x;}catch(Exception ignored){}
+    static double parseBendLength(String raw,boolean inches){
+        String s=raw.trim().replace("″","").replace("\"","").replace("−","-").trim();
+        for(var e:Map.of("¼","1/4","½","1/2","¾","3/4","⅛","1/8","⅜","3/8","⅝","5/8","⅞","7/8").entrySet())s=s.replace(e.getKey()," "+e.getValue());
+        s=s.trim().replaceAll("\\s*/\\s*","/");
+        try{double n=Double.parseDouble(s);if(Double.isFinite(n))return n;}catch(NumberFormatException ignored){}
+        var m=java.util.regex.Pattern.compile("^([+-]?)(?:(\\d+)[ -]+)?(\\d+)/(\\d+)$").matcher(s);
+        if(inches&&m.matches()){double d=Double.parseDouble(m.group(4));if(d>0){double n=((m.group(2)==null?0:Double.parseDouble(m.group(2)))+Double.parseDouble(m.group(3))/d)*("-".equals(m.group(1))?-1:1);if(Double.isFinite(n))return n;}}
+        throw new IllegalArgumentException("Invalid measurement; use 5/8 or 27 1/2 in inch mode.");
+    }
+    static String bendEntry(double x,boolean inch){
+        if(inch&&Double.isFinite(x)&&Math.abs(x)<1000000)for(int d:new int[]{2,4,8,16,32,64}){long ticks=Math.round(Math.abs(x)*d);if(Math.abs(Math.abs(x)*d-ticks)<1e-8){long w=ticks/d,p=ticks%d;return (x<0?"-":"")+(p==0?Long.toString(w):(w>0?w+" ":"")+p+"/"+d);}}
+        return String.format(Locale.ROOT,"%.6f",x).replaceFirst("\\.?0+$","");
+    }
+    private double signed(TextField t,String label){
+        try{double x=parseBendLength(t.getText(),units.getValue().equals("Inches"));if(Double.isFinite(x))return x;}catch(Exception ignored){}
         throw new IllegalArgumentException(label+" must be a finite number.");
     }
     private static String dec(double x){return String.format(Locale.CANADA,"%.3f",x);}
-    private static double positive(TextField t,String label){double x=nonNegative(t,label);if(x==0)throw new IllegalArgumentException("Enter "+label+" greater than zero.");return x;}
-    private static double nonNegative(TextField t,String label){
-        try{double x=Double.parseDouble(t.getText().trim());if(Double.isFinite(x)&&x>=0)return x;}catch(Exception ignored){}
+    private double positive(TextField t,String label){double x=nonNegative(t,label);if(x==0)throw new IllegalArgumentException("Enter "+label+" greater than zero.");return x;}
+    private double nonNegative(TextField t,String label){
+        try{double x=parseBendLength(t.getText(),units.getValue().equals("Inches"));if(Double.isFinite(x)&&x>=0)return x;}catch(Exception ignored){}
         throw new IllegalArgumentException(label+" must be zero or greater.");
     }
     private static TextField field(String s){TextField f=new TextField(s);f.setStyle("-fx-background-color:white;-fx-border-color:#cbd5e1;-fx-padding:8 10;");return f;}
