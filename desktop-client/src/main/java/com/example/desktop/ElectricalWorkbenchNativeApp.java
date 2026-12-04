@@ -445,7 +445,11 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         return root;
     }
 
-    private Node buildSafety(){return new SafetyPane(json,currentUsername);}
+    private Node buildSafety(){
+        Button tools=new Button("Working at Heights & Safety Tools · Online");
+        tools.setOnAction(e->openFieldPage("/health-safety.html"));
+        Node existing=new SafetyPane(json,currentUsername);VBox wrapper=new VBox(10,tools,existing);VBox.setVgrow(existing,Priority.ALWAYS);return wrapper;
+    }
     private Node buildPlatform(String area){return new ElectricianPlatformPane(json,currentUsername,area);}
 
     private Node buildNews() {

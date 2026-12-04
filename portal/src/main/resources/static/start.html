@@ -41,7 +41,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
 <section class="panel">
 <label for="query">Find an electrical tool</label><input id="query" type="search" placeholder="Try busbar, welder, transformer, hospital service or offset bend" autocomplete="off">
 <div class="filters" role="group" aria-label="Task category">
-<button type="button" class="filter" data-category="all" aria-pressed="true">All tools</button>
+<button type="button" class="filter" data-category="safety" aria-pressed="false">Health &amp; Safety</button><button type="button" class="filter" data-category="all" aria-pressed="true">All tools</button>
 <button type="button" class="filter" data-category="installation" aria-pressed="false">Installation & fabrication</button>
 <button type="button" class="filter" data-category="calculations" aria-pressed="false">Calculations</button>
 <button type="button" class="filter" data-category="engineering" aria-pressed="false">Engineering & controls</button>
@@ -70,7 +70,7 @@ footer{font-size:12px;color:#496174;margin-top:24px;line-height:1.5}
  // Collapse aliases even in search results; existing favourite and recent IDs still resolve.
  var canonicalAliases=window.EWBToolAliases||{};
  var legacyCalculatorIds=new Set(['conductor-drop','service-demand','transformer','motor','motor-drive-select','refrigeration','grounding','fire-pump','neutral','fire-alarm','advanced-code','cec-sections']);
- var featured=['conduit-marks','calc-voltage','calc-service','calc-motors','pull-box','strut-rack','fault','projects'];
+ var featured=['conduit-marks','calc-voltage','calc-service','calc-motors','pull-box','strut-rack','health-safety','projects'];
  var filters=Array.from(document.querySelectorAll('button.filter'));
  function el(name,cls,txt){var n=document.createElement(name);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
  function link(item,txt){var a=el('a',null,txt||item.name);a.href=item.path;a.addEventListener('click',function(){store.visit(item.id);});return a;}

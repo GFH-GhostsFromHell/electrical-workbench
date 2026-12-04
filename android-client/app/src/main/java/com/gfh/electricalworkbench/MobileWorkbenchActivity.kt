@@ -514,7 +514,10 @@ private fun MobileShell(
                         },
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
-                    MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
+                    MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools · Online") }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
+                    }
                     MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
