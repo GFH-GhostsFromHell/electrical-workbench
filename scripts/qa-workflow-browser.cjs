@@ -489,6 +489,28 @@ const server = http.createServer((req, res) => {
       if(width===1280)await take('conduit-bender-stable-desktop.png');
     }
     await page.setViewportSize({width:390,height:860});
+    await page.locator('#runCreate').waitFor({state:'visible'});
+    await page.waitForFunction(()=>!document.getElementById('runCreate').disabled);
+    await page.locator('#runName').fill('QA conduit run');
+    await page.locator('#runCreate').click();
+    assert.equal(await page.locator('#mbStock').inputValue(),'120');
+    await page.locator('#mbStart').fill('18 1/2');await page.locator('#runFractionButtons button').filter({hasText:'⅜″'}).click();assert.equal(await page.locator('#mbRise').inputValue(),'3/8');await page.locator('#mbAngle').selectOption('10');
+    await page.locator('#mbAddButton').click();
+    assert.equal(await page.locator('#mbSteps .advanced-mark').count(),2);
+    await page.locator('#runSave').click();
+    await page.locator('#runAddPiece').click();
+    assert.equal(await page.locator('#mbSteps .advanced-mark').count(),0);
+    await page.locator('#mbStock').fill('72 1/2');
+    await page.locator('#runSave').click();
+    assert.match(await page.locator('#runTotals').innerText(),/2 pieces.*192 1\/2/);
+    await page.reload();await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.waitForFunction(()=>!document.getElementById('runOpen').disabled);
+    await page.locator('#runSelect').selectOption({label:'QA conduit run · 2 pieces'});
+    await page.locator('#runOpen').click();
+    assert.equal(await page.locator('#mbSteps .advanced-mark').count(),2);
+    await page.getByRole('button',{name:'Open piece 2',exact:true}).click();
+    assert.equal(await page.locator('#mbStock').inputValue(),'72 1/2');
+    page.once('dialog',dialog=>dialog.accept());await page.locator('#runDelete').click();
     await goto('/electrician-calculator.html');
     await page.locator('[data-mode="tape"]').click();
     await page.locator('#measureA').fill('6 ft 2 3/8 in');
