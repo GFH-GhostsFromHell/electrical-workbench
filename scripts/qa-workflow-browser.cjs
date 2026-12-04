@@ -494,7 +494,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#runName').fill('QA conduit run');
     await page.locator('#runCreate').click();
     assert.equal(await page.locator('#mbStock').inputValue(),'120');
-    await page.locator('#mbStart').fill('18 1/2');await page.locator('#mbRise').fill('3/8');await page.locator('#mbAngle').selectOption('10');
+    await page.locator('#mbStart').fill('18 1/2');await page.locator('#runFractionButtons button').filter({hasText:'⅜″'}).click();assert.equal(await page.locator('#mbRise').inputValue(),'3/8');await page.locator('#mbAngle').selectOption('10');
     await page.locator('#mbAddButton').click();
     assert.equal(await page.locator('#mbSteps .advanced-mark').count(),2);
     await page.locator('#runSave').click();
