@@ -4,7 +4,7 @@
 const NAME='ew-field-suite-static-v19';
 const ASSETS=['/electrician-calculator.html','/field-suite.html','/troubleshooting-kb.html','/bend-calcs.html','/bend-view-3d.js','/bender-calibration.html','/pull-box-calcs.html','/account-sync.js','/conduit-fill.html','/circuit-visual.html','/workbench-theme.js','/workbench-themes.css','/readable-daylight.css'];
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(NAME).then(cache=>Promise.all(ASSETS.map(path=>cache.add(path).catch(()=>null)))).then(()=>self.skipWaiting()));
+ event.waitUntil(caches.open(NAME).then(cache=>Promise.all(ASSETS.map(path=>fetch(path,{credentials:'same-origin',cache:'reload'}).then(response=>{if(response.ok&&!response.redirected&&new URL(response.url).pathname===path)return cache.put(path,response)}).catch(()=>null)))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('ew-field-suite-static-')&&key!==NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
  const url=new URL(req.url);
  if(url.origin!==self.location.origin||!ASSETS.includes(url.pathname))return;
  event.respondWith(fetch(req).then(response=>{
-  if(response.ok&&response.type==='basic'){
+  if(response.ok&&response.type==='basic'&&!response.redirected&&new URL(response.url).pathname===url.pathname){
    const clone=response.clone();
    caches.open(NAME).then(cache=>cache.put(req,clone)).catch(()=>{});
   }

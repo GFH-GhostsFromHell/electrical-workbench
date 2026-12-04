@@ -346,7 +346,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("🤖 Ask ChatGPT","Connect your ChatGPT account and use an eligible ChatGPT plan in a native JavaFX chat workspace",()->setWorkspace(AskChatGptView.create(currentUsername))),
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
         );
-        Set<String> represented=Set.of("calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
+        Set<String> represented=Set.of("electrician-calculator","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
         try(var stream=getClass().getResourceAsStream("/visual-tools/tool-directory.json")){
             if(stream!=null)for(JsonNode task:json.readTree(stream)){
                 if(represented.contains(task.path("id").asText()))continue;
