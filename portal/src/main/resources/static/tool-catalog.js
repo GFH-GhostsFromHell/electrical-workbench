@@ -1,5 +1,6 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
+{"id":"receptacle-installation","name":"Receptacle Installation Planner","description":"Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.","category":"installation","keywords":"receptacle outlet socket hallway kitchen bedroom living room floor plan wall counter island peninsula","path":"/receptacle-planner.html","steps":["Enter measured wall lengths and exclusions.","Review candidate outlet spacing and placement.","Export the planning record and confirm code and circuit protection."]},
 {"id":"electrician-calculator","name":"Electrician's Calculator","description":"Offline feet-inch-fraction arithmetic, electrical quick formulas, saved calculations and history.","category":"calculations","keywords":"calculator fractions tape measure feet inches math ohms law power transformer resistance history memory offline","path":"/electrician-calculator.html","steps":["Choose calculator, tape measures or electrical formulas.","Enter measurements and verify units.","Save or reopen your calculation locally."]},
   {
     "id": "conduit-marks",
