@@ -106,7 +106,7 @@ struct NativeChatGPTWorkspaceView: View {
                             .foregroundStyle(WorkbenchStyle.muted)
                     }
 
-                    Link(destination: URL(string: "https://remote-javafx-portal.onrender.com/chatgpt.html")!) {
+                    Link(destination: PortalEndpoint.url(for: "/chatgpt.html")) {
                         Label("Connect or manage ChatGPT on portal", systemImage: "arrow.up.right.square")
                             .frame(maxWidth: .infinity, minHeight: 42)
                     }

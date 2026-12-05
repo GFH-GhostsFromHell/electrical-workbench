@@ -24,10 +24,7 @@ final class IOSUpdateMonitor: ObservableObject {
         lastCheck = Date()
         defer { checking = false }
         let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
-        guard let endpoint = URL(string: "https://remote-javafx-portal.onrender.com/ios-release.json") else {
-            message = "No release feed configured."
-            return
-        }
+        let endpoint = PortalEndpoint.url(for: "/ios-release.json")
         do {
             var request = URLRequest(url: endpoint)
             request.cachePolicy = .reloadIgnoringLocalCacheData

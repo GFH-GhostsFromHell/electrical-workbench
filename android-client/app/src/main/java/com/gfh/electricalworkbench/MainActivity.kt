@@ -92,7 +92,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
-private const val PORTAL_BASE_URL = "https://remote-javafx-portal.onrender.com"
+private const val PORTAL_BASE_URL = BuildConfig.PORTAL_ORIGIN
 
 private val Navy get() = EWColors.background
 private val Navy2 get() = EWColors.raised

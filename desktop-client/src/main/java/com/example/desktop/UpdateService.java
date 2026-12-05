@@ -18,7 +18,6 @@ import java.time.Instant;
 import java.util.HexFormat;
 
 public final class UpdateService {
-    private static final String DEFAULT_PORTAL = "https://remote-javafx-portal.onrender.com";
     private static final String GITHUB_RELEASES_API = "https://api.github.com/repos/GFH-GhostsFromHell/electrical-workbench/releases?per_page=40";
     private static final String DESKTOP_ASSET = "RemoteJavaFXClient-Setup.msi";
 
@@ -63,7 +62,7 @@ public final class UpdateService {
     }
 
     private UpdateInfo checkViaPortal(String channel) throws Exception {
-        String portal = System.getProperty("app.portalBaseUrl", DEFAULT_PORTAL).replaceAll("/+$", "");
+        String portal = System.getProperty("app.portalBaseUrl", PortalClient.configuredBaseUrl()).replaceAll("/+$", "");
         URI endpoint = URI.create(portal + "/api/public/releases/desktop?channel=" + channel);
 
         HttpRequest request = HttpRequest.newBuilder(endpoint)

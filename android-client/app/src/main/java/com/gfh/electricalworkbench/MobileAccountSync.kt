@@ -16,7 +16,7 @@ import java.util.UUID
  * The server owns revisions and returns conflicts instead of accepting stale overwrites.
  */
 internal object MobileAccountSync {
-    private const val ROOT = "https://remote-javafx-portal.onrender.com"
+    private const val ROOT = BuildConfig.PORTAL_ORIGIN
     private val buckets = listOf(
         "projects","materials","nameplates","commissioning","inspections",
         "hours","credentials","quizHistory","unsafeConditions","rubberGloves",
