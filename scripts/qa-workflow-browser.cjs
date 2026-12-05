@@ -526,6 +526,26 @@ const server = http.createServer((req, res) => {
     await checkNoOverflow('Electrician calculator @390px');
     // Disable network while keeping the page loaded; calculation and local saves must still work.
     await context.setOffline(true);try{await page.locator('[data-mode="electrical"]').click();await page.locator('#formula').selectOption('ohmI');await page.locator('#formulaInput0').fill('120');await page.locator('#formulaInput1').fill('12');await page.locator('#electricalCalc').click();assert.equal(await page.locator('#result').innerText(),'10 A');}finally{await context.setOffline(false)}
+    await goto('/receptacle-planner.html');
+    await page.locator('#receptacle-form button[type="submit"],#receptacle-form button.primary').click();
+    assert.match(await page.locator('#room-count').innerText(),/6 preliminary locations/);
+    await page.locator('#room-view').selectOption('3d');
+    assert.ok(await page.locator('#room-drawing line').count()>0);
+    await page.locator('[name="kind"]').selectOption('hall');
+    await page.locator('[name="length"]').fill('10');
+    await page.locator('[name="width"]').fill('1.2');
+    await page.locator('#receptacle-form button.primary').click();
+    assert.match(await page.locator('#room-count').innerText(),/2 preliminary locations/);
+    await checkNoOverflow('Receptacle planner mobile');
+    await goto('/overhead-layout.html');
+    await page.locator('#mast button').click();
+    assert.match(await page.locator('#mast-result').innerText(),/Guying check: unknown/);
+    await page.locator('#mast [name="span"]').fill('31');
+    await page.locator('#mast button').click();
+    assert.match(await page.locator('#mast-result').innerText(),/Guying check: required/);
+    await page.locator('#mast-view').selectOption('3d');
+    assert.ok(await page.locator('#mast-drawing line').count()>0);
+    await checkNoOverflow('Service mast planner mobile');
     await goto('/field-suite.html#bend');
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');
