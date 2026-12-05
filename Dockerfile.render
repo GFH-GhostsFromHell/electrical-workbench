@@ -6,6 +6,7 @@ COPY portal/ /workspace/
 RUN chmod +x mvnw && ./mvnw -Pprod -DskipTests clean package
 
 FROM eclipse-temurin:21-jre
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /workspace/target/*.jar /app/app.jar
 ENV SERVER_PORT=10000

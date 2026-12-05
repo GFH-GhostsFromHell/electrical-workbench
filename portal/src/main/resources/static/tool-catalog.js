@@ -1,5 +1,6 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
+  {"id":"worker-timesheets","name":"My Timesheets & Pay Review","description":"Photograph a timesheet, review worked and apprenticeship hours, compare pay and explicitly share hours with your employer.","category":"projects","keywords":"timesheet payroll overtime pay wages apprentice hours photo OCR trade records employer evidence","path":"/worker-timesheets.html","steps":["Photograph or enter a weekly timesheet.","Review hours and compare expected base earnings with payroll.","Save privately or export a reviewed employer summary."]},
   {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
