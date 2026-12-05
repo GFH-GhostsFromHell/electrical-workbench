@@ -42,6 +42,11 @@ final class ConduitBendReferencePane extends ScrollPane {
         page.getChildren().add(card("Three-bend saddle · field marks versus geometry",
             notice("For a 45° centre bend (22.5° side bends), traditional centre-notch / outside-arrow field layouts commonly use a 2.5 × rise spacing factor. The mathematical bend-centre spacing factor is approximately 2.613 × rise. These use DIFFERENT reference marks."),
             notice("For a 30° centre bend (15° outside), a traditional field factor is approximately 3.8, while geometric centre-to-centre spacing is approximately 3.864. Other angles require shoe calibration; do not use centre distances directly as arrow positions.")));
+        page.getChildren().add(card("Klein hand-bender markings",
+            notice("ARROW: stub-ups, regular and box offsets, outer saddle bends. STAR: back of a 90° bend."),
+            notice("60°  ·  45°  ·  30°  →  HOOK"),
+            notice("Three-point saddle centre rim notches: 30° nearest hook (half-circle), 15° outside bends; 45° middle notch by triangle, 22.5° outside; 60° farthest from hook, 30° outside."),
+            notice("Source: Klein Tools Conduit Bender Guide, pages 1 and 10. Match your actual head. Notch identification does not validate pencil-mark spacing or bend sequence. Follow the manufacturer and verify on scrap.")));
         TextArea sheet=new TextArea(
             "FIELD BENDING QUICK SHEET\n\n"+
             "REFERENCE END: mark a fixed datum at the conduit end; measure and label every mark before bending.\n\n"+
@@ -58,7 +63,7 @@ final class ConduitBendReferencePane extends ScrollPane {
             "COMMON MARKS:\n"+
             "ARROW → stub-ups and many offset/outer saddle bends.\n"+
             "STAR ★ back-of-90 for back-to-back and some reverse methods.\n"+
-            "CENTRE / SADDLE NOTCH → centre of a three-point saddle where provided.\n"+
+            "CENTRE / SADDLE NOTCH → Klein: 30° nearest hook, 45° middle, 60° farthest. Outer bends are half the centre angle. Confirm matching head and manufacturer layout.\n"+
             "DEGREE SCALE → check desired bend angle after springback.\n\n"+
             "JOB-SITE CHECKS: wear PPE, correct shoe size, no flattened/kinked conduit, adequate straight lead and stub minimum, verify pull-point/bend limits and manufacturer radius. Confirm the direction of the bend before stepping on the bender.\n"
         );sheet.setEditable(false);sheet.setWrapText(true);sheet.setPrefRowCount(20);
