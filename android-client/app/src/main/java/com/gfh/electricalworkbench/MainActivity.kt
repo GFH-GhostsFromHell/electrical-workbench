@@ -187,6 +187,10 @@ private fun WorkbenchApp() {
     }
 
     val activeSession = session!!
+    if (webPath == "/electrician-calculator.html") {
+        OfflineElectricianCalculator { webPath = null }
+        return
+    }
     if (webPath != null) {
         AuthenticatedWebScreen(
             session = activeSession,
@@ -527,6 +531,7 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
         ElectricalCard {
             Text("COMMON WORKFLOWS", color = ElectricCyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
             Spacer(Modifier.height(9.dp))
+            OutlinedButton(onClick = { onOpenWeb("/electrician-calculator.html") }, modifier = Modifier.fillMaxWidth()) { Text("Electrician’s calculator · offline") }
             OutlinedButton(onClick = { onOpenWeb("/bend-calcs.html") }, modifier = Modifier.fillMaxWidth()) { Text("Conduit bends & tape marks") }
             OutlinedButton(onClick = { onOpenWeb("/start.html?category=calculations") }, modifier = Modifier.fillMaxWidth()) { Text("Find an electrical calculator") }
             OutlinedButton(onClick = { context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true)) }, modifier = Modifier.fillMaxWidth()) { Text("Troubleshoot equipment") }
@@ -923,4 +928,29 @@ private object PortalApi {
 
 private fun mainThread(block: () -> Unit) {
     Handler(Looper.getMainLooper()).post(block)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OfflineElectricianCalculator(onClose: () -> Unit) {
+    val context = LocalContext.current
+    BackHandler { onClose() }
+    val web = remember {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.blockNetworkLoads = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+            }
+            val html = context.assets.open("electrician-calculator.html").bufferedReader().use { it.readText() }
+            loadDataWithBaseURL("https://offline-calculator.workbench.invalid/", html, "text/html", "UTF-8", null)
+        }
+    }
+    DisposableEffect(web) { onDispose { web.stopLoading(); web.destroy() } }
+    Scaffold(topBar = { TopAppBar(title={Text("Electrician’s calculator")},navigationIcon={IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,contentDescription="Back")}}) }) { padding ->
+        AndroidView(factory={web},modifier=Modifier.fillMaxSize().padding(padding))
+    }
 }

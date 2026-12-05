@@ -1,0 +1,8 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../../main/resources/static/electrician-calculator.html'),'utf8');
+const core=html.split('// PURE_CALCULATOR_START')[1].split('// PURE_CALCULATOR_END')[0];
+const m=vm.runInNewContext(core+'\n({arithmetic,inches,fraction,tape,electrical})');
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' != '+b);
+test('arithmetic precedence and safe rejection',()=>{close(m.arithmetic('(3+5)*2^2'),32);close(m.arithmetic('-2^2'),-4);close(m.arithmetic('2^3^2'),512);close(m.arithmetic('1/8 + 3/8'),.5);assert.throws(()=>m.arithmetic('1/0'));assert.throws(()=>m.arithmetic('alert(1)'));assert.throws(()=>m.arithmetic('2 3'))});
+test('tape measures, metric, negative, rounding carry',()=>{close(m.inches("6 ft 2 3/8 in"),74.375);close(m.inches("27 1/2"),27.5);close(m.inches('¾'),.75);close(m.inches('3048 mm'),120);close(m.inches("-1′ 2½″"),-14.5);assert.equal(m.fraction(11.99,16,true),'1′ 0″');assert.throws(()=>m.inches('3/0'));close(m.tape('add','10 ft','3/8',16).value,120.375);close(m.tape('divide','3/4','2',16).value,.375);close(m.tape('diagonal','3','4',16).value,5)});
+test('electrical formulas and validation',()=>{assert.equal(m.electrical('ohmI',['120','12']).result,'10 A');assert.equal(m.electrical('ac3',['600','100','0.8']).result,'83.138438763 kW');assert.equal(m.electrical('parallel',['10','10']).result,'5 Ω');assert.equal(m.electrical('vd1',['10','50','2','120']).result,'2 V');assert.throws(()=>m.electrical('ac3',['600','100','1.1']));assert.throws(()=>m.electrical('tx1',['75','0']))});

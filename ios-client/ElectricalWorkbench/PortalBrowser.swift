@@ -186,7 +186,7 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        if ["/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html"].contains(path),
+        if ["/electrician-calculator.html", "/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html"].contains(path),
            let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
         } else {
@@ -243,7 +243,7 @@ struct PortalWebView: UIViewRepresentable {
             }
 
             if url.isFileURL {
-                if ["bend-calcs.html", "bender-calibration.html", "conduit-fill.html", "pull-box-calcs.html"].contains(url.lastPathComponent),
+                if ["electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "conduit-fill.html", "pull-box-calcs.html"].contains(url.lastPathComponent),
                    let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
                    local.standardizedFileURL.path == url.standardizedFileURL.path {
                     decisionHandler(.allow)

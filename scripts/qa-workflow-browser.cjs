@@ -511,6 +511,21 @@ const server = http.createServer((req, res) => {
     await page.getByRole('button',{name:'Open piece 2',exact:true}).click();
     assert.equal(await page.locator('#mbStock').inputValue(),'72 1/2');
     page.once('dialog',dialog=>dialog.accept());await page.locator('#runDelete').click();
+    await goto('/electrician-calculator.html');
+    await page.locator('[data-mode="tape"]').click();
+    await page.locator('#measureA').fill('6 ft 2 3/8 in');
+    await page.locator('#measureB').fill('3/8');
+    await page.locator('#tapeCalc').click();
+    assert.equal(await page.locator('#result').innerText(),'6′ 2 3/4″');
+    await page.locator('#title').fill('QA tape calculation');await page.locator('#save').click();
+    await page.locator('#savedTab').click();assert.match(await page.locator('#records').innerText(),/QA tape calculation/);
+    await page.reload();await page.locator('#savedTab').click();assert.match(await page.locator('#records').innerText(),/QA tape calculation/);
+    await page.locator('#historyTab').click();page.once('dialog',d=>d.accept());await page.locator('#clear').click();
+    await page.locator('#savedTab').click();assert.match(await page.locator('#records').innerText(),/QA tape calculation/);
+    await page.locator('#records button').filter({hasText:'Open'}).click();assert.equal(await page.locator('#measureA').inputValue(),'6 ft 2 3/8 in');
+    await checkNoOverflow('Electrician calculator @390px');
+    // Disable network while keeping the page loaded; calculation and local saves must still work.
+    await context.setOffline(true);try{await page.locator('[data-mode="electrical"]').click();await page.locator('#formula').selectOption('ohmI');await page.locator('#formulaInput0').fill('120');await page.locator('#formulaInput1').fill('12');await page.locator('#electricalCalc').click();assert.equal(await page.locator('#result').innerText(),'10 A');}finally{await context.setOffline(false)}
     await goto('/field-suite.html#bend');
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');
