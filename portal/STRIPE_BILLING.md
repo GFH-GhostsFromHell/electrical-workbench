@@ -1,10 +1,14 @@
-# Electrical Workbench Stripe sandbox
+# Electrical Workbench Stripe billing
 
 | Plan | Price |
 | --- | --- |
 | Tier 1 | Free |
 | Tier 2 | CAD $9.99 per month |
 | Tier 3 | CAD $19.99 per month |
+
+## Production web checkout
+
+Live billing requires an activated Stripe account and separate live prices, signing secret and API key. Create the recurring CAD prices and set up the live Customer Portal before enabling checkout. Register the live webhook at `https://remote-javafx-portal.onrender.com/api/public/stripe/webhook` for the subscription events listed below. Store live credentials and price IDs in the production Render service environment. Use the production origin in `APP_BASE_URL` and set `STRIPE_SANDBOX_ENABLED=false`. Set `STRIPE_LIVE_ENABLED=true` only when the live settings are ready. The production service accepts live credentials and live events only, and the sandbox service accepts test credentials and test events only. Set `STRIPE_LIVE_ENABLED=false` to disable billing endpoints in production. If live subscriptions already exist, coordinate any webhook pause so changes are reconciled before reopening checkout.
 
 ## Isolation and configuration
 

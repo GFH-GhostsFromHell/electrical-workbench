@@ -39,6 +39,22 @@ class TierCheckoutServiceTest {
   }
 
   @Test
+  void requiresLiveModeOnTheProductionServiceAndRejectsSandboxEvents() throws Exception {
+    when(db.queryForObject("select current_schema", String.class)).thenReturn("public");
+    assertFalse(liveService("sk_test_fixture", false, "srv-dbj3eoc9v7es73916h1g").configured("TIER_2"));
+    assertFalse(liveService("sk_live_fixture", true, "srv-dbj3eoc9v7es73916h1g").configured("TIER_2"));
+    assertFalse(liveService("sk_live_fixture", false, "other-service").configured("TIER_2"));
+    TierCheckoutService live = liveService("sk_live_fixture", false, "srv-dbj3eoc9v7es73916h1g");
+    assertTrue(live.configured("TIER_2"));
+    String testEvent = event(false);
+    assertThrows(IllegalArgumentException.class, () -> live.handleWebhook(testEvent, sign(testEvent)));
+    String liveEvent = event(true);
+    assertDoesNotThrow(() -> live.handleWebhook(liveEvent, sign(liveEvent)));
+    when(db.queryForObject("select current_schema", String.class)).thenReturn(SANDBOX_SCHEMA);
+    assertFalse(liveService("sk_live_fixture", false, "srv-dbj3eoc9v7es73916h1g").configured("TIER_2"));
+  }
+
+  @Test
   void validatesMonthlyCadPricesAndRejectsOtherTerms() {
     Price price = new Price();
     price.setActive(true);
@@ -49,15 +65,19 @@ class TierCheckoutServiceTest {
     recurring.setInterval("month");
     recurring.setIntervalCount(1L);
     price.setRecurring(recurring);
-    assertDoesNotThrow(() -> TierCheckoutService.validatePrice(price, "TIER_2"));
-    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3"));
+    assertDoesNotThrow(() -> TierCheckoutService.validatePrice(price, "TIER_2", false));
+    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3", false));
     price.setUnitAmount(1999L);
-    assertDoesNotThrow(() -> TierCheckoutService.validatePrice(price, "TIER_3"));
+    assertDoesNotThrow(() -> TierCheckoutService.validatePrice(price, "TIER_3", false));
+    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3", true));
+    price.setLivemode(true);
+    assertDoesNotThrow(() -> TierCheckoutService.validatePrice(price, "TIER_3", true));
+    price.setLivemode(false);
     price.setCurrency("usd");
-    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3"));
+    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3", false));
     price.setCurrency("cad");
     recurring.setIntervalCount(2L);
-    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3"));
+    assertThrows(IllegalStateException.class, () -> TierCheckoutService.validatePrice(price, "TIER_3", false));
   }
 
   @Test
@@ -87,7 +107,7 @@ class TierCheckoutServiceTest {
     sandbox.update("insert into client_account values ('tester','TIER_1','TIER_1')");
     TierCheckoutService service = new TierCheckoutService(sandbox, mock(ClientAccountStore.class),
         "sk_test_fixture", SIGNING_SECRET, "price_tier2", "price_tier3",
-        "https://sandbox.example.invalid", false, true, "", "bpc_fixture");
+        "https://sandbox.example.invalid", false, true, false, "", "bpc_fixture");
     // Exercise entitlement writes with a database and signed event. Stripe's API is stubbed.
     StripeClient stripe = mock(StripeClient.class, RETURNS_DEEP_STUBS);
     ReflectionTestUtils.setField(service, "stripe", stripe);
@@ -146,7 +166,13 @@ class TierCheckoutServiceTest {
   private TierCheckoutService service(String key, boolean enabled, String renderService) {
     return new TierCheckoutService(db, mock(ClientAccountStore.class), key, SIGNING_SECRET,
         "price_tier2", "price_tier3", "https://sandbox.example.invalid", false,
-        enabled, renderService, "bpc_fixture");
+        enabled, false, renderService, "bpc_fixture");
+  }
+
+  private TierCheckoutService liveService(String key, boolean sandboxEnabled, String serviceId) {
+    return new TierCheckoutService(db, mock(ClientAccountStore.class), key, SIGNING_SECRET,
+        "price_tier2", "price_tier3", "https://remote-javafx-portal.onrender.com", false,
+        sandboxEnabled, true, serviceId, "bpc_fixture");
   }
 
   private static String event(boolean live) {

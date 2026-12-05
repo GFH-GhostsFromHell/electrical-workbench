@@ -29,6 +29,11 @@ public class TierCheckoutService {
   private final String baseUrl;
   private final boolean automaticTax;
   private final String portalConfiguration;
+  private static final String PRODUCTION_SERVICE = "srv-dbj3eoc9v7es73916h1g";
+  private static final String PRODUCTION_ORIGIN = "https://remote-javafx-portal.onrender.com";
+  private static final String SANDBOX_SCHEMA = "electrical_workbench_sandbox";
+  private final boolean live;
+  private final String applicationTag;
   private final ObjectMapper json = new ObjectMapper();
 
   public TierCheckoutService(
@@ -41,17 +46,23 @@ public class TierCheckoutService {
       @Value("${APP_BASE_URL:https://remote-javafx-portal.onrender.com}") String baseUrl,
       @Value("${STRIPE_AUTOMATIC_TAX:false}") boolean automaticTax,
       @Value("${STRIPE_SANDBOX_ENABLED:false}") boolean sandboxEnabled,
+      @Value("${STRIPE_LIVE_ENABLED:false}") boolean liveEnabled,
       @Value("${RENDER_SERVICE_ID:}") String renderServiceId,
       @Value("${STRIPE_PORTAL_CONFIGURATION_ID:}") String portalConfiguration) {
     this.db = db;
     this.accounts = accounts;
     String key = clean(secretKey);
     this.baseUrl = clean(baseUrl).replaceAll("/+$", "");
-    this.stripe = sandboxEnabled && (key.startsWith("sk_test_") || key.startsWith("rk_test_"))
-        && !"srv-dbj3eoc9v7es73916h1g".equals(renderServiceId)
-        && !"remote-javafx-portal.onrender.com".equalsIgnoreCase(java.net.URI.create(this.baseUrl).getHost())
-        && "electrical_workbench_sandbox".equals(db.queryForObject("select current_schema", String.class))
-        ? new StripeClient(key) : null;
+    boolean productionService = PRODUCTION_SERVICE.equals(renderServiceId);
+    boolean productionOrigin = PRODUCTION_ORIGIN.equals(this.baseUrl);
+    boolean liveRequested = liveEnabled && !sandboxEnabled && productionService && productionOrigin
+        && (key.startsWith("sk_live_") || key.startsWith("rk_live_"));
+    boolean sandboxRequested = sandboxEnabled && !liveEnabled && !productionService && !productionOrigin
+        && (key.startsWith("sk_test_") || key.startsWith("rk_test_"));
+    String schema = liveRequested || sandboxRequested ? db.queryForObject("select current_schema", String.class) : null;
+    this.live = liveRequested && schema != null && !schema.isBlank() && !SANDBOX_SCHEMA.equals(schema);
+    this.stripe = live || (sandboxRequested && SANDBOX_SCHEMA.equals(schema)) ? new StripeClient(key) : null;
+    this.applicationTag = live ? "electrical-workbench-live" : "electrical-workbench-sandbox";
     this.webhookSecret = clean(webhookSecret);
     this.tier2PriceId = clean(tier2PriceId);
     this.tier3PriceId = clean(tier3PriceId);
@@ -132,7 +143,7 @@ public class TierCheckoutService {
         }
       }
       Price configuredPrice = stripe.v1().prices().retrieve(price);
-      validatePrice(configuredPrice, t);
+      validatePrice(configuredPrice, t, live);
       com.stripe.param.checkout.SessionCreateParams.Builder builder = com.stripe.param.checkout.SessionCreateParams.builder()
           .setMode(com.stripe.param.checkout.SessionCreateParams.Mode.SUBSCRIPTION)
           .setSuccessUrl(baseUrl + "/portal.html?billing=success&session_id={CHECKOUT_SESSION_ID}")
@@ -146,7 +157,7 @@ public class TierCheckoutService {
               .build())
           .setSubscriptionData(com.stripe.param.checkout.SessionCreateParams.SubscriptionData.builder()
               .putMetadata("username", username)
-              .putMetadata("application", "electrical-workbench-sandbox")
+              .putMetadata("application", applicationTag)
               .build());
 
       if (automaticTax) {
@@ -188,18 +199,18 @@ public class TierCheckoutService {
   public void handleWebhook(String payload, String stripeSignature) throws Exception {
     if (!webhookConfigured()) throw new IllegalStateException("Stripe webhook verification is not configured.");
     Event event = Webhook.constructEvent(payload, stripeSignature, webhookSecret);
-    if (!Boolean.FALSE.equals(event.getLivemode())) throw new IllegalArgumentException("Expected a Stripe sandbox event.");
+    if (!Boolean.valueOf(live).equals(event.getLivemode())) throw new IllegalArgumentException("Stripe event mode does not match the deployment.");
     if (!List.of("customer.subscription.created", "customer.subscription.updated",
         "customer.subscription.deleted").contains(event.getType())) return;
 
     // Use the signed snapshot only to identify the account and subscription. Fetch current state
     // so old events, including events emitted in the same second, cannot restore old entitlements.
     var object = json.readTree(payload).path("data").path("object");
-    if (!"electrical-workbench-sandbox".equals(object.path("metadata").path("application").asText())) return;
+    if (!applicationTag.equals(object.path("metadata").path("application").asText())) return;
     String username = object.path("metadata").path("username").asText();
     String subscriptionId = object.path("id").asText();
     if (username.isBlank() || !subscriptionId.startsWith("sub_")) {
-      throw new IllegalArgumentException("Missing sandbox subscription identity.");
+      throw new IllegalArgumentException("Missing Stripe subscription identity.");
     }
 
     if (!lockAccount(username)) return;
@@ -207,9 +218,9 @@ public class TierCheckoutService {
     if (seen != null && seen > 0) return;
 
     Subscription subscription = stripe.v1().subscriptions().retrieve(subscriptionId);
-    if (!Boolean.FALSE.equals(subscription.getLivemode())
+    if (!Boolean.valueOf(live).equals(subscription.getLivemode())
         || !username.equals(metadata(subscription.getMetadata(), "username"))
-        || !"electrical-workbench-sandbox".equals(metadata(subscription.getMetadata(), "application"))) {
+        || !applicationTag.equals(metadata(subscription.getMetadata(), "application"))) {
       throw new IllegalArgumentException("Stripe subscription does not match the account.");
     }
     BillingState previous = billingState(username);
@@ -228,13 +239,13 @@ public class TierCheckoutService {
         event.getId(), event.getType(), Timestamp.from(Instant.now()));
   }
 
-  static void validatePrice(Price price, String tier) {
+  static void validatePrice(Price price, String tier, boolean live) {
     long expectedAmount = "TIER_2".equals(tier) ? 999 : 1999;
-    if (!Boolean.FALSE.equals(price.getLivemode()) || !Boolean.TRUE.equals(price.getActive())
+    if (!Boolean.valueOf(live).equals(price.getLivemode()) || !Boolean.TRUE.equals(price.getActive())
         || !"cad".equals(price.getCurrency()) || !Long.valueOf(expectedAmount).equals(price.getUnitAmount())
         || price.getRecurring() == null || !"month".equals(price.getRecurring().getInterval())
         || !Long.valueOf(1L).equals(price.getRecurring().getIntervalCount())) {
-      throw new IllegalStateException("Stripe price does not match the sandbox subscription plan.");
+      throw new IllegalStateException("Stripe price does not match the configured subscription plan.");
     }
   }
 
