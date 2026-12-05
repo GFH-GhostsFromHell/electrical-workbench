@@ -1,5 +1,6 @@
 /* Shared task catalog for web navigation. Keep stable IDs in other clients. */
 (function(g){'use strict';const base=[
+  {"id":"wire-connector-selector","name":"Wire Connector Selector","description":"Compare documented twist-on wire nuts, winged, push-in and lever splices by gauge, conductor type and voltage.","category":"installation","keywords":"wire nut marrette marette splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail","path":"/wire-connector-selector.html","steps":["Tap a gauge and conductor type for each wire.","Review exact documented combinations and required voltage.","Verify the actual connector markings and manufacturer instructions."]},
   {
     "id": "conduit-marks",
     "name": "Conduit Bender · Field Marks",
