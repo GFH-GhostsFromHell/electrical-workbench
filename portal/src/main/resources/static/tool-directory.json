@@ -1,5 +1,31 @@
 [
   {
+    "id": "service-mast",
+    "name": "Service Mast Installation Planner",
+    "description": "Plan Ontario service mast heights, supports, guying, 2D/3D diagrams and preliminary material takeoff.",
+    "category": "installation",
+    "keywords": "service mast weatherhead service entrance overhead meter roof flashing clamp support guy wire utility OESC 6-118 specification 28",
+    "path": "/service-mast-planner.html",
+    "steps": [
+      "Enter measured installation geometry and utility-approved layout details.",
+      "Review guying triggers, support geometry and 2D/3D schematic.",
+      "Export the preliminary material list and confirm utility and code requirements."
+    ]
+  },
+  {
+    "id": "overhead-line-layout",
+    "name": "Overhead Line Layout",
+    "description": "Calculate pole spans, deflection, guy geometry and phase separation for overhead distribution planning.",
+    "category": "installation",
+    "keywords": "overhead distribution powerline pole span angle guy anchor phase spacing",
+    "path": "/overhead-layout.html",
+    "steps": [
+      "Enter measured pole coordinates and phase separation.",
+      "Calculate span, deflection and guy geometry.",
+      "Review utility clearance and structural requirements."
+    ]
+  },
+  {
     "id": "receptacle-installation",
     "name": "Receptacle Installation Planner",
     "description": "Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.",
