@@ -161,7 +161,7 @@ public final class DesktopAccountAccess {
         PasswordField password = password("Password");
         PasswordField confirm = password("Confirm password");
         ComboBox<String> tier = new ComboBox<>();
-        tier.getItems().addAll("Tier 1 · Free", "Tier 2", "Tier 3");
+        tier.getItems().addAll("Tier 1 · Free", "Tier 2 · CAD $9.99/month", "Tier 3 · CAD $19.99/month");
         tier.setValue("Tier 1 · Free");
         tier.setMaxWidth(Double.MAX_VALUE);
         Label status = statusLabel();

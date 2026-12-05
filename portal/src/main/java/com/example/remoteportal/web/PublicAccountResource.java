@@ -145,7 +145,7 @@ public class PublicAccountResource {
     }
   }
 
-  @PostMapping("/api/profile/checkout/{tier}")
+  @PostMapping(value = "/api/profile/checkout/{tier}", headers = "X-Workbench-Billing=1")
   public Map<String,Object> profileCheckout(Principal principal, @PathVariable String tier) {
     try {
       String normalized = TierCheckoutService.normalize(tier);
@@ -159,7 +159,7 @@ public class PublicAccountResource {
     }
   }
 
-  @PostMapping("/api/profile/billing-portal")
+  @PostMapping(value = "/api/profile/billing-portal", headers = "X-Workbench-Billing=1")
   public Map<String,Object> billingPortal(Principal principal) {
     try {
       return Map.of("url", checkout.createBillingPortalSession(principal.getName()));

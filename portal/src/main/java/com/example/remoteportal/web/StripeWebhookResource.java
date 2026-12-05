@@ -25,10 +25,12 @@ public class StripeWebhookResource {
     try {
       billing.handleWebhook(payload, signature);
       return Map.of("received", true);
+    } catch (com.stripe.exception.SignatureVerificationException | IllegalArgumentException ex) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Stripe event");
     } catch (IllegalStateException ex) {
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     } catch (Exception ex) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stripe webhook verification or processing failed");
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Stripe webhook processing failed");
     }
   }
 }
