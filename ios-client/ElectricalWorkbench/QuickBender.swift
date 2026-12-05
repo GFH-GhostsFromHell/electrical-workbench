@@ -136,6 +136,27 @@ struct QuickBenderView: View {
                 }
 
                 section {
+                    DisclosureGroup("Bender markings · arrow, star and notches") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Arrow: stub-ups, regular and box offsets, outside saddle bends.")
+                            Text("Star: back of a 90° bend.")
+                            Text("Klein three-point saddle centre rim notches")
+                                .font(.subheadline.weight(.semibold))
+                            Text("60°  ·  45°  ·  30°  →  HOOK")
+                                .font(.subheadline.monospaced().weight(.bold))
+                            Text("30°: nearest hook (half-circle); 15° outside bends.\n45°: middle notch by triangle; 22.5° outside bends.\n60°: farthest from hook; 30° outside bends.")
+                            Text("Match the actual Klein head. Other shoes may differ. Notch identification does not validate spacing or a bend sequence; follow the manufacturer and test on scrap.")
+                                .foregroundStyle(WorkbenchStyle.muted)
+                            if let url = URL(string: "https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page=10") {
+                                Link("Klein guide · pages 1 and 10", destination: url)
+                            }
+                        }
+                        .font(.caption)
+                        .padding(.top, 6)
+                    }
+                }
+
+                section {
                     bendInputFields
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(datum)
