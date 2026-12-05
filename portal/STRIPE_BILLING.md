@@ -10,7 +10,7 @@
 
 Use a separate application origin and an empty PostgreSQL schema named `electrical_workbench_sandbox`, with a database role restricted to that schema. Set PostgreSQL's search path to that schema only, for example with the JDBC `currentSchema` parameter. Use synthetic accounts and keep production account data, mail, OAuth configuration and secrets out of this environment. The production Render service and its public hostname are explicitly blocked from running sandbox billing. A local sandbox plus Stripe CLI forwarding can exercise the flow without another paid Render service.
 
-In Stripe Sandbox, create or reuse two active CAD prices with interval `month`, interval count 1 and unit amounts 999 and 1999. In the same sandbox, configure a Customer Portal with invoice history, payment method updates, end-of-period cancellation and switching between the two prices. Set and verify the desired proration behavior before testing plan changes. Use the portal configuration ID when requesting a new session.
+In Stripe Sandbox, create or reuse two active CAD prices with interval `month`, interval count 1 and unit amounts 999 and 1999. In the same sandbox, configure a Customer Portal with invoice history, payment method updates, end-of-period cancellation and switching between the two prices. The configured sandbox portal uses immediate upgrades with prorated charges invoiced immediately, end-of-period downgrades and end-of-period cancellations. Checkout uses the dashboard default portal configuration unless an explicit sandbox configuration ID is supplied.
 
 Set these variables on the isolated deployment only. Enter secrets in Render's environment settings or a local secret store.
 
@@ -22,7 +22,7 @@ Set these variables on the isolated deployment only. Enter secrets in Render's e
 | `STRIPE_WEBHOOK_SECRET` | Sandbox endpoint or Stripe CLI signing secret |
 | `TIER_2_STRIPE_PRICE_ID` | Sandbox CAD 999 monthly price |
 | `TIER_3_STRIPE_PRICE_ID` | Sandbox CAD 1999 monthly price |
-| `STRIPE_PORTAL_CONFIGURATION_ID` | Sandbox Customer Portal configuration |
+| `STRIPE_PORTAL_CONFIGURATION_ID` | Optional override for the dashboard default Customer Portal configuration |
 | `STRIPE_AUTOMATIC_TAX` | Defaults to `false` |
 
 ## Webhook and verification

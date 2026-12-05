@@ -89,7 +89,7 @@ public class TierCheckoutService {
     result.put("hasSubscription", !state.subscriptionId().isBlank() && !isTerminalStatus(state.status()));
     result.put("subscriptionStatus", state.status());
     result.put("subscriptionTier", state.tier());
-    result.put("billingPortalAvailable", stripe != null && !portalConfiguration.isBlank() && !state.customerId().isBlank());
+    result.put("billingPortalAvailable", webhookConfigured() && !state.customerId().isBlank());
     return result;
   }
 
@@ -97,7 +97,7 @@ public class TierCheckoutService {
     String t = normalize(tier);
     if ("TIER_1".equals(t)) return true;
     return webhookConfigured() && !tier2PriceId.isBlank() && !tier3PriceId.isBlank()
-        && !tier2PriceId.equals(tier3PriceId) && !portalConfiguration.isBlank();
+        && !tier2PriceId.equals(tier3PriceId);
   }
 
   public boolean webhookConfigured() {
@@ -168,16 +168,15 @@ public class TierCheckoutService {
   }
 
   public String createBillingPortalSession(String username) {
-    if (stripe == null || portalConfiguration.isBlank()) throw new IllegalStateException("Stripe billing portal is not configured.");
+    if (!webhookConfigured()) throw new IllegalStateException("Stripe billing portal is not configured.");
     BillingState state = billingState(username);
     if (state.customerId().isBlank()) throw new IllegalStateException("This account does not have a Stripe billing profile yet.");
     try {
-      SessionCreateParams params = SessionCreateParams.builder()
-          .setConfiguration(portalConfiguration)
+      SessionCreateParams.Builder params = SessionCreateParams.builder()
           .setCustomer(state.customerId())
-          .setReturnUrl(baseUrl + "/portal.html?billing=return")
-          .build();
-      com.stripe.model.billingportal.Session session = stripe.v1().billingPortal().sessions().create(params);
+          .setReturnUrl(baseUrl + "/portal.html?billing=return");
+      if (!portalConfiguration.isBlank()) params.setConfiguration(portalConfiguration);
+      com.stripe.model.billingportal.Session session = stripe.v1().billingPortal().sessions().create(params.build());
       if (session.getUrl() == null || session.getUrl().isBlank()) throw new IllegalStateException("Stripe did not return a billing portal URL.");
       return session.getUrl();
     } catch (Exception ex) {
