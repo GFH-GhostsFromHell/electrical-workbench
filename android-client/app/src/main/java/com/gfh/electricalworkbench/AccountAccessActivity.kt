@@ -10,7 +10,7 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 
-private const val ACCOUNT_PORTAL_BASE = "https://remote-javafx-portal.onrender.com"
+private const val ACCOUNT_PORTAL_BASE = BuildConfig.PORTAL_ORIGIN
 
 class AccountAccessActivity : ComponentActivity() {
     private lateinit var webView: WebView

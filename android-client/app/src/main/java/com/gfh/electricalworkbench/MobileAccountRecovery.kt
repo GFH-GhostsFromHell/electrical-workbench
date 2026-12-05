@@ -24,7 +24,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
 
-private const val ACCOUNT_RECOVERY_BASE_URL = "https://remote-javafx-portal.onrender.com"
+private const val ACCOUNT_RECOVERY_BASE_URL = BuildConfig.PORTAL_ORIGIN
 
 private enum class RecoveryDialog { USERNAME, PASSWORD }
 

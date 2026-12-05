@@ -40,7 +40,25 @@ Use the sandbox origin with `POST /api/public/stripe/webhook`. Subscribe to `cus
 | Invalid signature or live-mode event | Webhook rejects the event |
 | Production route and account | Sandbox checkout stays disabled and sandbox accounts cannot affect production entitlements |
 
-Refresh the account in web, Android, iOS and Windows after each tier change. Test both the visible controls and the protected server operations, then verify sign-out, offline behavior and reconnect. Mobile sandbox builds need an isolated API origin for their account, feature and webview requests. Current Android and iOS builds contain production origins. Windows includes both an environment-configurable portal client and a fixed registration origin.
+Refresh the account in web, Android, iOS and Windows after each tier change. Test both the visible controls and the protected server operations, then verify sign-out, offline behavior and reconnect. Use synthetic credentials on each client. Mobile debug sandbox builds use separate app identifiers and require a trusted HTTPS sandbox origin. Production mobile builds use the production origin.
+
+| Client | Sandbox setup |
+| --- | --- |
+| Web | Open the sandbox origin and sign in as the synthetic test customer. |
+| Android | Run Gradle `assembleDebug -PsandboxPortalOrigin=https://sandbox.example.com` and install the debug APK with the `.sandbox` application ID. |
+| iOS | Build Debug with an identifier ending in `.sandbox` and set `WORKBENCH_SANDBOX_HOST` to the HTTPS host (without the scheme) in the build settings or the Xcode scheme's launch environment. |
+| Windows | Set `PORTAL_URL` to the isolated application origin before launching the desktop app. Use a separate Windows profile if testing with remembered credentials. |
+
+## Local smoke testing
+
+Sign in to Stripe CLI with access to the correct sandbox. Run:
+
+```sh
+stripe listen --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted \
+  --forward-to http://localhost:8080/api/public/stripe/webhook
+```
+
+Use the listener's signing secret and the sandbox API key in your local environment, along with the two Price IDs and new sandbox admin/customer passwords. Run `bash scripts/run-stripe-sandbox.sh` with Java 21 and Maven installed. It starts a loopback-only portal with an in-memory database, separate from any configured production datasource. Sign in as `stripe-sandbox-tester` with the supplied sandbox customer password. The local database resets after the process exits. Use a single local run for each sequence of Checkout and portal tests. Mobile device testing also needs a reachable trusted HTTPS origin.
 
 ## Store distribution
 

@@ -32,7 +32,7 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
-private const val ENTERPRISE_PORTAL_BASE = "https://remote-javafx-portal.onrender.com"
+private const val ENTERPRISE_PORTAL_BASE = BuildConfig.PORTAL_ORIGIN
 
 @Composable
 internal fun EnterpriseMobileScreen(

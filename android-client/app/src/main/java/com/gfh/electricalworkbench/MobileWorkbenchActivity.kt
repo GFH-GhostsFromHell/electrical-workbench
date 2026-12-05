@@ -101,7 +101,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
-private const val MOBILE_PORTAL_URL = "https://remote-javafx-portal.onrender.com"
+private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised

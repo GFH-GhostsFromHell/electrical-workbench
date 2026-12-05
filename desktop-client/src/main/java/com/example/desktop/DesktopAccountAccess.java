@@ -28,7 +28,7 @@ import java.util.Map;
  * Elsewhere (for example Profile) it falls back to a themed JavaFX window.
  */
 public final class DesktopAccountAccess {
-    private static final String BASE = "https://remote-javafx-portal.onrender.com";
+    private static final String BASE = PortalClient.configuredBaseUrl();
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(30))
         .followRedirects(HttpClient.Redirect.NORMAL)

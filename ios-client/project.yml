@@ -42,6 +42,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench
         PRODUCT_NAME: ElectricalWorkbench
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
         INFOPLIST_KEY_CFBundleDisplayName: Electrical Workbench
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
