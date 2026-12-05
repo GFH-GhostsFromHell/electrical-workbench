@@ -26,7 +26,7 @@ if($('mast')){
  c.line([0,0,v.meter],[0,0,v.head],'#536d7d',9);
  c.poly([[-.21,0,v.meter-.45],[.21,0,v.meter-.45],[.21,0,v.meter],[-.21,0,v.meter]],'#e8edf2');
  c.dot([0,0,v.meter-.22],'#59788e');c.text([0,0,v.meter],'Meter entry',15,8);
- for(const [key,label] of [['lower','Lower support'],['upper','Upper support']]){c.line([-.2,0,v[key]],[.2,0,v[key]],'#19364d',7);c.text([0,0,v[key]],label,15,4)}
+ for(const [key,label] of [['lower','Lower support'],['middle','Intermediate support'],['upper','Upper support']]){c.line([-.2,0,v[key]],[.2,0,v[key]],'#19364d',7);c.text([0,0,v[key]],label,15,4)}
  c.line([-.25,0,v.roof],[.25,0,v.roof],'#b97716',5);c.text([-.9,0,v.roof],'Roof',0,-8);
  c.dot([0,0,v.attachment]);c.text([0,0,v.attachment],'Attachment '+v.attachment+' m',12,12);
  c.line([0,0,v.head],[.13,0,v.head+.02],'#18384a',8);c.text([0,0,v.head],'Head '+v.head+' m',12,-10);
@@ -36,9 +36,8 @@ if($('mast')){
  }
  f.addEventListener('input',()=>{mastRecord=null;$('mast-visual').hidden=true;out.textContent='Recalculate after changing inputs.'});
  f.addEventListener('submit',e=>{e.preventDefault();try{
- const d=new FormData(f),v={};for(const k of ['roof','upper','lower','attachment','head','meter','span','offset','amps','supports','guys'])v[k]=numeric(d,k);v.tension=d.get('tension')===''?null:numeric(d,'tension');v.utility=String(d.get('utility')||'');v.substrate=d.get('substrate');v.job=d.get('job');
- const r=M.mast(v),old=window.OverheadLayoutMath.mastGuying(v.span,v.attachment-v.upper,v.tension);
- if(old!==r.guy&&Math.abs(v.attachment-v.upper-1.5)>1e-8)throw Error('Guying check mismatch; review inputs.');
+ const d=new FormData(f),v={};for(const k of ['roof','upper','middle','lower','attachment','head','meter','span','offset','amps','supports','guys'])v[k]=numeric(d,k);v.tension=d.get('tension')===''?null:numeric(d,'tension');v.utility=String(d.get('utility')||'');v.substrate=d.get('substrate');v.job=d.get('job');
+ const r=M.mast(v);
  if(v.substrate==='Fascia')r.findings.push(v.job==='new'?'New fascia attachment not permitted under ESA Bulletin 6-9-4.':'Existing fascia retention requires structural condition and utility acceptance review.');if(['Brick veneer','Unknown'].includes(v.substrate))r.findings.push('Attachment substrate not verified as structural.');if(!v.utility.trim())r.findings.push('Utility-approved service layout reference missing.');
  const rows=[['Service mast / raceway','1 route, '+r.raceway.toFixed(3)+' m geometric vertical length','Approved assembly; actual cut, hubs and allowances TBD'],['Weatherhead / service head','1','Approved for service mast'],['Roof flashing / seal','1','Roof and mast compatibility'],['Attachment assembly','1','Approved clevis / spool / grip system'],['Support assemblies',v.supports,'Entered from layout; fastening and backing TBD'],['Guy assemblies',v.guys,'Entered quantity; confirm requirement and structural anchorage'],['Meter base',1,v.amps+' A entered; confirm approved utility model'],['Consumer service conductors','TBD','Sizing, tails, routing and termination allowances'],['Grounding / bonding and fittings','TBD','Review Section 10 and approved service equipment']];
  mastRecord={schema:'ewb.mast-plan.v1',status:'PLANNING_ONLY',inputs:v,result:r,materials:rows,source:'Ontario 2024 amendments 6-112, 6-116, 6-118, Specification 28; ESA 6-9-4'};
@@ -47,7 +46,7 @@ if($('mast')){
  }catch(err){mastRecord=null;$('mast-visual').hidden=true;out.textContent=err.message}});
  $('mast-view').onchange=drawMast;$('mast-rotation').oninput=drawMast;$('mast-export').onclick=()=>{if(mastRecord)download('mast-planning-record.json',mastRecord)};$('mast-print').onclick=print;
 }
-let roomRecord=null,photoUrl=null;
+let roomRecord=null,photoUrl=null,photoMarks=[];
 if($('receptacle-form')){
  const f=$('receptacle-form'),status=$('room-status');
  function options(){const k=f.elements.kind.value;$('wallInputs').hidden=k==='hall';$('kitchenInputs').hidden=k!=='kitchen'}
@@ -73,8 +72,11 @@ if($('receptacle-form')){
  table($('room-schedule'),['Mark','Wall','Distance from wall start (m)','Use','Height (m)'],schedule);table($('room-materials'),['Item','Planning quantity','Review'],materials);if(extras.length){const p=el('p',extras.map(x=>x[0]+': '+x[1]).join(' · '));$('room-materials').prepend(p)}
  $('room-result').hidden=false;status.textContent=kind==='hall'?'Conservative unobstructed cord path estimate: '+layout.worstPathM.toFixed(3)+' m. Verify actual paths.':'Candidate positions generated; review all excluded areas, actual wall continuity and legal mounting points.';drawRoom();
  }catch(err){roomRecord=null;$('room-result').hidden=true;status.textContent=err.message}});
- $('room-view').onchange=drawRoom;$('room-rotation').oninput=drawRoom;$('room-export').onclick=()=>{if(roomRecord)download('receptacle-plan.json',roomRecord)};$('room-print').onclick=print;
- $('room-photo').onchange=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;$('room-photo-preview').hidden=true;const f=$('room-photo').files[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8000000){status.textContent='Choose JPEG, PNG or WebP under 8 MB.';return}photoUrl=URL.createObjectURL(f);$('room-photo-preview').src=photoUrl;$('room-photo-preview').hidden=false};
- $('room-photo-clear').onclick=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;$('room-photo-preview').removeAttribute('src');$('room-photo-preview').hidden=true;$('room-photo').value=''};
+ $('room-view').onchange=drawRoom;$('room-rotation').oninput=drawRoom;$('room-export').onclick=()=>{if(roomRecord)download('receptacle-plan.json',{...roomRecord,photoReferenceMarkers:photoMarks.map(p=>({...p})),photoReferenceNote:'Normalized visual positions only; no photo embedded, no inferred scale or geometry.'})};$('room-print').onclick=print;
+ $('room-photo').onchange=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;$('photo-wrap').hidden=true;photoMarks=[];drawPhotoMarks();const f=$('room-photo').files[0];if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8000000){status.textContent='Choose JPEG, PNG or WebP under 8 MB.';return}photoUrl=URL.createObjectURL(f);$('room-photo-preview').src=photoUrl;$('photo-wrap').hidden=false};
+ function drawPhotoMarks(){const box=$('photo-marks');box.replaceChildren();for(const m of photoMarks){const pin=el('span',m.label);Object.assign(pin.style,{position:'absolute',left:(m.x*100)+'%',top:(m.y*100)+'%',transform:'translate(-50%,-50%)',color:'#fff',background:'#006d65',padding:'3px 5px',border:'2px solid white',borderRadius:'6px',fontSize:'12px',fontWeight:'bold',whiteSpace:'nowrap'});box.append(pin)}}
+ $('room-photo-preview').onclick=e=>{if(!photoUrl||photoMarks.length>=100)return;const box=e.currentTarget.getBoundingClientRect();if(!box.width||!box.height)return;const label=$('photo-label').value.trim()||'R'+(photoMarks.length+1);photoMarks.push({label,x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height});$('photo-label').value='';drawPhotoMarks()};
+ $('photo-undo').onclick=()=>{photoMarks.pop();drawPhotoMarks()};
+ $('room-photo-clear').onclick=()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null;$('room-photo-preview').removeAttribute('src');$('photo-wrap').hidden=true;photoMarks=[];drawPhotoMarks();$('room-photo').value=''};
 }
 })();

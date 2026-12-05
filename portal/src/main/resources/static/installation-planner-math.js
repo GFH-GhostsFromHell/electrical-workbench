@@ -35,19 +35,20 @@ function hallway(length,width){
 }
 function island(long,short,fixed){num(long,'continuous long dimension',0,20);num(short,'continuous short dimension',0,20);if(short>long)throw Error('Enter long dimension first');return fixed&&long>=.6&&short>=.3?1:0}
 function mast(v){
- for(const k of ['roof','upper','lower','attachment','head','meter','span','offset'])num(v[k],k,0,100);
+ for(const k of ['roof','upper','middle','lower','attachment','head','meter','span','offset'])num(v[k],k,0,100);
  num(v.amps,'service rating',1,2000);whole(v.supports,'support assemblies',50);whole(v.guys,'guy assemblies',50);
- if(!(v.head>v.attachment&&v.attachment>=v.upper&&v.upper>v.lower&&v.lower>v.meter&&v.roof>=v.upper&&v.head>v.roof))throw Error('Check heights: head above roof and attachment; upper support below roof; lower support above meter entry.');
+ if(!(v.head>v.attachment&&v.attachment>=v.upper&&v.upper>v.middle&&v.middle>v.lower&&v.lower>v.meter&&v.roof>=v.upper&&v.head>v.roof))throw Error('Check heights: head above roof and attachment; upper support below roof; lower support above meter entry.');
  if(v.tension!==null)num(v.tension,'weather-loaded tension',0,10000);
  const headRise=round(v.head-v.attachment),clamp=round(v.attachment-v.upper),exposed=round(v.head-v.roof),supportGap=round(v.upper-v.lower),raceway=round(v.head-v.meter);
- const guy=v.span>30||v.attachment-v.upper>1.5+1e-9||v.tension!==null&&v.tension>270?'required':v.tension===null?'unknown':'below-triggers';
+ const overhead=typeof module!=='undefined'&&module.exports?require('./overhead-layout-math.js'):root.OverheadLayoutMath;
+ const guy=overhead.mastGuying(v.span,Number((v.attachment-v.upper).toFixed(9)),v.tension);
  const findings=[];
- if(headRise<.15||headRise>.3||v.offset>.6)findings.push('Review service-head emergence location (Ontario 6-116).');
+ if(v.head-v.attachment<.15-1e-9||v.head-v.attachment>.3+1e-9||v.offset>.6)findings.push('Review service-head emergence location (Ontario 6-116).');
  if(v.attachment-v.roof<1-1e-9)findings.push('Review attachment height above roof penetration against Specification 28.');
- if(supportGap<.9)findings.push('Review support spacing against Specification 28 drawing; intermediate clamp arrangement requires manual review.');
+ if(v.upper-v.middle>.25+1e-9||v.middle-v.lower<.9-1e-9)findings.push('Review intermediate and lower support spacing against Specification 28 drawing.');
  if(guy==='required'&&v.guys===0)findings.push('Guying trigger exceeded but no guy assembly entered.');
  if(guy==='unknown')findings.push('Weather-loaded tension is unknown; confirm with utility.');
- if(v.supports<2)findings.push('Confirm full support arrangement against Specification 28.');
+ if(v.supports<3)findings.push('Confirm full support arrangement against Specification 28.');
  return {headRise,clamp,exposed,supportGap,raceway,guy,findings};
 }
 const api={segments,coverage,room,hallway,island,mast};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.InstallationPlannerMath=api;
