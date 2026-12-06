@@ -116,6 +116,20 @@ for(const token of ['data-box-exit="true"','boxInsertion','boxMarkCorrection','E
 }
 console.log('Box exit geometry: 2 inch default, insertion, signed shoe correction, metric conversion and run transfer verified');
 console.log('Offset geometry: inch/mm parity, six angles, short-reference rejection and screenshot examples verified');
+// Mark-out overview and individual measurement strips use the same tape-zero datum.
+const markStart=stableBender.indexOf('function markOverview(');
+const markEnd=stableBender.indexOf('function result(label',markStart);
+if(markStart<0||markEnd<0)throw Error('Clear mark-out rendering missing');
+const markRender=vm.runInNewContext(stableBender.slice(markStart,markEnd)+';({markOverview,markMeasureStrip})',{L:x=>x+' in'});
+const overview=markRender.markOverview([{name:'A',position:2},{name:'B',position:4.1595}],4.1595,false);
+if(!overview.includes('TAPE ZERO')||!overview.includes('>A</text>')||!overview.includes('>B</text>'))throw Error('Mark overview missing pencil labels or tape zero');
+const closeMarks=markRender.markOverview([{name:'A',position:2},{name:'B',position:2.01}],120,true);
+if(!closeMarks.includes('close marks shown as ticks')||closeMarks.includes('>A</text>'))throw Error('Crowded mark labels must not overlap');
+const strip=markRender.markMeasureStrip('B','4.1595 in');
+if(!strip.includes('MARK B')||!strip.includes('4.1595 in')||!strip.includes('ZERO'))throw Error('Individual mark ruler missing reference');
+for(const token of ['data-mark=','mark-order','mark-action','hookFaceBadge(ref[4])','clear-multi-mark']){
+ if(!stableBender.includes(token))throw Error('Missing mark-out clarity feature '+token);
+}
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;
