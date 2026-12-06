@@ -135,7 +135,14 @@ const shoeStart=stableBender.indexOf('function shoeSetupIllustration('),shoeEnd=
 if(shoeStart<0||shoeEnd<0)throw Error('Missing shoe setup illustrations');
 const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSetupIllustration,offsetBendProgress})');
 const firstShoe=shoeArt.shoeSetupIllustration('A','left','ARROW','floor-bend',10);
-const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10);
+const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10,true);
+for(const [art,pose,transform] of [[firstShoe,'floor','translate(220 238) scale(1 1)'],[secondShoe,'air','translate(220 104) scale(1 -1)']]){
+ for(const token of ['data-shoe-pose="'+pose+'"',transform,'data-cradle-contact="true"','data-pencil-line="true"','data-shoe-alignment="arrow"','data-conduit-path="true"','FLOOR']){
+  if(!art.includes(token))throw Error('Missing seated shoe geometry: '+token);
+ }
+}
+if(!secondShoe.includes('First bend already made'))throw Error('Return bend must show the previous bend');
+if(shoeArt.shoeSetupIllustration('C','left','ARROW','move bender',22.5).includes('<svg'))throw Error('Do not invent unspecified handle pose');
 if(!firstShoe.includes('HANDLE UP')||!firstShoe.includes('ARROW · MARK A')||!secondShoe.includes('HANDLE DOWN')||!secondShoe.includes('ARROW · MARK B'))throw Error('Incorrect visual bend setup');
 if(!shoeArt.shoeSetupIllustration('C','right','ARROW','air-bend',22.5).includes('HOOK →'))throw Error('Right hook illustration missing');
 if(shoeArt.shoeSetupIllustration('A','other','ARROW','floor-bend',10).includes('<svg'))throw Error('Unsupported shoe must not receive setup illustration');
