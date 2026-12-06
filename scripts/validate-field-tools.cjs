@@ -130,6 +130,19 @@ if(!strip.includes('MARK B')||!strip.includes('4.1595 in')||!strip.includes('ZER
 for(const token of ['data-mark=','mark-order','mark-action','hookFaceBadge(ref[4])','clear-multi-mark']){
  if(!stableBender.includes(token))throw Error('Missing mark-out clarity feature '+token);
 }
+// Shoe artwork reflects the existing sequence, never invents unsupported tool setup.
+const shoeStart=stableBender.indexOf('function shoeSetupIllustration('),shoeEnd=stableBender.indexOf('function decorateBendMarks()',shoeStart);
+if(shoeStart<0||shoeEnd<0)throw Error('Missing shoe setup illustrations');
+const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSetupIllustration,offsetBendProgress})');
+const firstShoe=shoeArt.shoeSetupIllustration('A','left','ARROW','floor-bend',10);
+const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10);
+if(!firstShoe.includes('HANDLE UP')||!firstShoe.includes('ARROW · MARK A')||!secondShoe.includes('HANDLE DOWN')||!secondShoe.includes('ARROW · MARK B'))throw Error('Incorrect visual bend setup');
+if(!shoeArt.shoeSetupIllustration('C','right','ARROW','air-bend',22.5).includes('HOOK →'))throw Error('Right hook illustration missing');
+if(shoeArt.shoeSetupIllustration('A','other','ARROW','floor-bend',10).includes('<svg'))throw Error('Unsupported shoe must not receive setup illustration');
+for(const mark of ['A','B'])for(const angle of [10,15,22.5,30,45,60]){
+ const progress=shoeArt.offsetBendProgress(mark,angle);
+ if(!progress.includes('Before')||!progress.includes('After')||progress.includes('NaN'))throw Error('Missing offset progress artwork');
+}
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;
