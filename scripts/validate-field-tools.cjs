@@ -91,8 +91,16 @@ for(const angle of [10,15,22.5,30,45,60]){
  const far=offsetMath(0.375,2,angle,true);
  close(far.B-far.sh,2);
 }
-for(const token of ['offset:[1.625,2]','offset:[40,50.8]','data-offset-target="box"','data-offset-target="obstruction"','name="offsetTarget"','function setOffsetTarget(value)','Far reference too short','Unrounded layout values']){
+for(const token of ['offset:[1.625,2]','offset:[40,50.8]','data-offset-target="box"','data-offset-target="obstruction"','function isBoxLayout()','Far reference too short','Unrounded layout values']){
  if(!stableBender.includes(token))throw Error('Offset default or reference regression: '+token);
+}
+for(const obsolete of ['name="offsetTarget"','setOffsetTarget(','offset-target-options']){
+ if(stableBender.includes(obsolete))throw Error('Redundant application selector returned: '+obsolete);
+}
+const boxModeSource=stableBender.slice(stableBender.indexOf('function isBoxLayout()'),stableBender.indexOf('function syncOffsetApplication()'));
+for(const [current,boxOffsetMode,expected] of [['offsetNear',true,true],['offsetNear',false,false],['offsetFar',false,false],['stub',true,false]]){
+ const actual=vm.runInNewContext(boxModeSource+';isBoxLayout()', {current,boxOffsetMode});
+ if(actual!==expected)throw Error('Incorrect dedicated box mode routing');
 }
 const boxMath=vm.runInNewContext(offsetSource+';boxOffsetGeometry');
 const boxDefault=boxMath(0.375,2,10);
