@@ -131,22 +131,29 @@ for(const token of ['data-mark=','mark-order','mark-action','hookFaceBadge(ref[4
  if(!stableBender.includes(token))throw Error('Missing mark-out clarity feature '+token);
 }
 // Shoe artwork reflects the existing sequence, never invents unsupported tool setup.
-const shoeStart=stableBender.indexOf('function shoeSetupIllustration('),shoeEnd=stableBender.indexOf('function decorateBendMarks()',shoeStart);
+const shoeStart=stableBender.indexOf('function shoeSceneGeometry('),shoeEnd=stableBender.indexOf('function decorateBendMarks()',shoeStart);
 if(shoeStart<0||shoeEnd<0)throw Error('Missing shoe setup illustrations');
-const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSetupIllustration,offsetBendProgress})');
+const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSceneGeometry,shoeSceneSvg,shoeSetupIllustration,offsetBendProgress})');
 const firstShoe=shoeArt.shoeSetupIllustration('A','left','ARROW','floor-bend',10);
 const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10,true);
-for(const [art,pose,transform] of [[firstShoe,'floor','translate(240 306) rotate(0) scale(1 1)'],[secondShoe,'air','translate(275 180) rotate(-10) scale(1 -1)']]){
- for(const token of ['data-shoe-pose="'+pose+'"',transform,'data-cradle-contact="true"','data-pencil-line="true"','data-shoe-alignment="arrow"','data-conduit-path="true"','FLOOR']){
-  if(!art.includes(token))throw Error('Missing seated shoe geometry: '+token);
+for(const [art,pose] of [[firstShoe,'floor'],[secondShoe,'air']]){
+ for(const token of ['data-shoe-pose="'+pose+'"','data-cradle-contact="true"','data-pencil-line="true"','data-shoe-alignment="arrow"','data-part="cradle"','data-part="hook"','data-part="handle"','data-part="conduit"','shoe-alignment-inset','3D view','Side view']){
+  if(!art.includes(token))throw Error('Missing 3D tool component: '+token);
  }
 }
-if(!firstShoe.includes('shoe-alignment-inset')||!secondShoe.includes('shoe-alignment-inset'))throw Error('Missing alignment close-up');
+for(const a of [10,15,22.5,30,45,60])for(const side of ['left','right'])for(const air of [false,true]){
+ const model=shoeArt.shoeSceneGeometry(side,air,a,air);
+ if(model.faces.length<100||model.faces.some(f=>f.p.some(p=>p.some(n=>!Number.isFinite(n)))))throw Error('Invalid mesh coordinates');
+ if(air&&Math.abs(model.angle-a)>1e-9)throw Error('Return tangent angle incorrect');
+ if(air&&model.handleEnd[2]<model.floor-1e-6)throw Error('Handle below floor');
+ for(const view of [-65,0,30,65]){const svg=shoeArt.shoeSceneSvg(side,air,a,air,view);if(/NaN|Infinity/.test(svg)||!svg.includes('data-part="heel"'))throw Error('Invalid 3D projection');}
+}
 if(!secondShoe.includes('First bend already made'))throw Error('Return bend must show the previous bend');
 if(shoeArt.shoeSetupIllustration('C','left','ARROW','move bender',22.5).includes('<svg'))throw Error('Do not invent unspecified handle pose');
 if(!firstShoe.includes('HANDLE UP')||!firstShoe.includes('ARROW · MARK A')||!secondShoe.includes('HANDLE DOWN')||!secondShoe.includes('ARROW · MARK B'))throw Error('Incorrect visual bend setup');
 if(!shoeArt.shoeSetupIllustration('C','right','ARROW','air-bend',22.5).includes('HOOK →'))throw Error('Right hook illustration missing');
 if(shoeArt.shoeSetupIllustration('A','other','ARROW','floor-bend',10).includes('<svg'))throw Error('Unsupported shoe must not receive setup illustration');
+if(shoeArt.shoeSetupIllustration('B','left','45° CENTRE NOTCH','floor-bend',45).includes('<svg'))throw Error('Generic arrow model must not invent notch geometry');
 for(const mark of ['A','B'])for(const angle of [10,15,22.5,30,45,60]){
  const progress=shoeArt.offsetBendProgress(mark,angle);
  if(!progress.includes('Before')||!progress.includes('After')||progress.includes('NaN'))throw Error('Missing offset progress artwork');
