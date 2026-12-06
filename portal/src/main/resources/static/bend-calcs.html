@@ -176,6 +176,26 @@ html body #toolBody .offset-drawing #diagram{margin:8px 0!important}
 @media(max-width:480px){html body #toolBody .diagram-editor{padding:7px!important}.box-rise-buttons{gap:4px}.box-rise-heading{font-size:12px}.box-rise-heading span{font-size:11px}html body #toolBody .offset-drawing #diagram svg.offset-blueprint .blueprint-caption{font-size:17px!important}}
 .box-rise-presets[hidden]{display:none!important}
 .box-connector-fields[hidden]{display:none!important}.box-connector-fields details{border:1px solid #c1cfda;border-radius:9px;background:#fff;padding:8px 10px;color:#344b5e}.box-connector-fields summary{cursor:pointer;font-size:12px;font-weight:750}.box-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.box-connector-fields p{font-size:11px;line-height:1.45;margin:6px 0 0}@media(max-width:480px){.box-extra-grid{grid-template-columns:minmax(0,1fr)}}
+/* Legible mark-out diagrams, independent of the global theme. */
+.clear-markout .mark-intro{font-size:14px;line-height:1.5;margin:0 0 10px;color:var(--ewb-text,#dceaf5)}
+.mark-overview{background:#f4f7fa;border:1px solid #b9c9d6;border-radius:12px;padding:6px;color:#43596b}
+.mark-overview svg{display:block;width:100%;height:auto}
+.mark-overview p{font-size:12px;line-height:1.4;margin:2px 9px 5px;color:#43596b}
+html body #marks .marklegend{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body #marks .markitem{align-items:flex-start;min-width:0;padding:12px!important;border:1px solid #b9c9d6!important;background:#f7fafc!important;color:#213b50!important;border-radius:12px}
+html body #marks .markitem>b{flex:0 0 32px;min-width:32px;height:32px;font-size:17px;background:#155e75!important;color:#fff!important}
+html body #marks .markitem>div{flex:1;min-width:0}
+html body #marks .markitem small{color:#4e6579!important;font-size:11px;letter-spacing:.02em}
+html body #marks .markitem span{display:block;color:#163b53!important;font-size:clamp(22px,4vw,29px);line-height:1.15;font-weight:850}
+html body #marks .markitem .mark-order{display:block;color:#155e75!important;margin-bottom:5px;font-weight:850}
+.mark-measure-strip{display:block;width:100%;max-width:340px;height:auto;margin:7px 0}
+html body #marks .bendmarkdetail{font-size:13px;color:#1e4b62!important;font-weight:800}
+html body #marks .mark-action{margin:8px 0 0;font-size:13px;line-height:1.5;color:#30495c}
+html body #marks .hook-facing-badge,html body .clear-multi-mark .hook-facing-badge{display:block;font-size:13px!important;line-height:1.4;background:#e0f0f4!important;color:#144d60!important;border-color:#6b9eac!important;white-space:normal;overflow-wrap:anywhere}
+html body #marks .hook-facing-badge.unknown,html body .clear-multi-mark .hook-facing-badge.unknown{background:#f9eed9!important;color:#62451b!important;border-color:#c7a66d!important}
+.clear-multi-mark>div{min-width:0;flex:1}.multi-mark-distance{font-size:23px;font-weight:850;color:var(--ewb-text,#e8f5ff);margin:4px 0}.multi-mark-distance small{font-size:12px;font-weight:600}
+.clear-multi-mark .mark-measure-strip{background:#f4f7fa;border-radius:8px;padding:4px}
+@media(max-width:640px){html body #marks .marklegend{grid-template-columns:minmax(0,1fr)}.mark-overview p{font-size:11px}}
 </style>
 <link rel="stylesheet" href="readable-daylight.css?v=1">
 <link rel="stylesheet" href="workbench-themes.css">
@@ -388,7 +408,24 @@ function marks(labels){
     throw Error('BENDS TOO CLOSE: '+sorted[i-1][0]+' to '+sorted[i][0]+' is '+L(between)+', below your bender minimum '+L(gap)+'.');
   }
  }
-let min=Math.min(0,...entries.map(x=>x[1])),max=Math.max(...entries.map(x=>x[1]));if(max-min<1)max=min+1;return `<div class="markcard card"><h3>Marks on straight conduit</h3><div class="markbar"><div class="pipe"></div>${entries.map(([k,x])=>{let p=5+90*(x-min)/(max-min);return `<div class="tick" style="left:${p}%"><i>${k}</i></div>`}).join('')}</div><div class="marklegend">${entries.map(([k,x])=>`<div class="markitem"><b>${k}</b><div><small>FROM START END</small><br><span>${L(x)}</span></div></div>`).join('')}</div><div class="note">The pipe drawing is not to scale. Every card gives the distance to a pencil line from the same START END, not from the previous pencil line.</div></div>`}function result(label,value,cls=''){return `<div class="result ${cls}"><small>${label}</small><strong>${value}</strong></div>`}
+const separate=current==='parallel';
+ const rows=entries.map(([k,x])=>({name:k,position:x}));
+ return '<div class="markcard card clear-markout"><h3>'+ (separate?'Mark each separate conduit':'Mark the straight conduit')+'</h3><p class="mark-intro">'+(separate?'Each card is for a different conduit. Measure independently from that conduit’s own cut end.':'Put the measuring tape hook on the cut end labelled TAPE ZERO. Draw every pencil line from that same end before bending.')+'</p>'+
+ (separate?'':markOverview(rows,Math.max(...rows.map(m=>m.position),1),false))+
+ '<div class="marklegend">'+entries.map(([k,x])=>'<div class="markitem" data-mark="'+k+'"><b>'+k+'</b><div><small>FROM TAPE ZERO</small><br><span>'+L(x)+'</span></div></div>').join('')+'</div>'+
+ '<div class="note">'+(separate?'These are individual conduit stagger references, not successive bends.':'Distances are from the cut end, not from the previous mark. The overview is schematic; use the written dimensions.')+'</div></div>';
+}
+function markOverview(rows,length,fullStock){
+ const max=Math.max(length,1),pad=32,w=576,pos=x=>pad+Math.max(0,Math.min(1,x/max))*w;
+ const sorted=rows.slice().sort((a,b)=>a.position-b.position);
+ const labelSafe=sorted.length<=5&&sorted.every((m,i)=>i===0||pos(m.position)-pos(sorted[i-1].position)>40)&&sorted.every(m=>pos(m.position)>pad+20);
+ const ticks=sorted.map((m,i)=>'<g><path d="M'+pos(m.position)+' 43V76" stroke="#125e75" stroke-width="3"/>'+(labelSafe?'<rect x="'+(pos(m.position)-16)+'" y="23" width="32" height="21" rx="5" fill="#155e75"/><text x="'+pos(m.position)+'" y="38" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">'+m.name+'</text>':'')+'</g>').join('');
+ return '<div class="mark-overview"><svg viewBox="0 0 640 114" role="img" aria-label="Straight conduit overview, tape zero at left. Written mark distances are listed below."><rect x="12" y="9" width="616" height="96" rx="9" fill="#f4f7fa"/><path d="M32 59H608" stroke="#40596b" stroke-width="16" stroke-linecap="round"/><path d="M32 59H608" stroke="#bacad5" stroke-width="11" stroke-linecap="round"/><path d="M32 42V88" stroke="#a34d26" stroke-width="3"/>'+ticks+'<text x="32" y="18" fill="#97451f" font-size="12" font-weight="800">TAPE ZERO</text><text x="32" y="100" fill="#526678" font-size="12" font-weight="700">0</text><text x="608" y="100" text-anchor="end" fill="#526678" font-size="12" font-weight="700">'+(fullStock?'CUT END · '+L(length):'LAST MARK · '+L(Math.max(...rows.map(m=>m.position))))+'</text></svg><p>Overview '+(fullStock?'of cut stock':'through last mark')+' · '+(labelSafe?'letters identify pencil lines':'close marks shown as ticks; read the individual cards below')+'</p></div>';
+}
+function markMeasureStrip(name,distance){
+ return '<svg class="mark-measure-strip" viewBox="0 0 300 60" role="img" aria-label="Measure '+distance+' from tape zero to mark '+name+'"><path d="M15 19H285" stroke="#465c6d" stroke-width="12" stroke-linecap="round"/><path d="M15 19H285" stroke="#b9c8d2" stroke-width="8" stroke-linecap="round"/><path d="M15 7V46 M267 7V46" stroke="#a34d26" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M267 6V32" stroke="#155e75" stroke-width="3"/><path d="M15 39H267M21 35L15 39L21 43M261 35L267 39L261 43" stroke="#a34d26" stroke-width="1.5" fill="none"/><text x="15" y="56" font-size="10" fill="#97451f" font-weight="700">ZERO</text><text x="267" y="56" font-size="10" fill="#155e75" text-anchor="end" font-weight="800">MARK '+name+'</text></svg>';
+}
+function result(label,value,cls=''){return `<div class="result ${cls}"><small>${label}</small><strong>${value}</strong></div>`}
 function lineSvg(points,labels='',extra=''){return `<svg viewBox="0 0 700 360" role="img" aria-label="Conduit bend diagram"><defs><linearGradient id="pipeMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f7fbff"/><stop offset="24%" stop-color="#dbe4ea"/><stop offset="55%" stop-color="#9aa9b5"/><stop offset="78%" stop-color="#687985"/><stop offset="100%" stop-color="#4d5e69"/></linearGradient><filter id="pipeShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="8" dy="11" stdDeviation="7" flood-color="#1d2a34" flood-opacity=".30"/></filter></defs><rect width="700" height="360" rx="18" fill="#edf4e6"/><g opacity=".20" stroke="#6f8a81" stroke-width="1"><path d="M0 300L700 300M0 250L700 250M0 200L700 200M0 150L700 150M0 100L700 100"/><path d="M80 360L270 0M210 360L400 0M340 360L530 0M470 360L660 0"/></g><path d="${points}" fill="none" stroke="#43535e" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" filter="url(#pipeShadow)"/><path d="${points}" fill="none" stroke="url(#pipeMetal)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><path d="${points}" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -4)"/>${extra}${labels}</svg>`}function offsetSvg(o,spacing,shrink,isRoll=false){
  const far=current==='offsetFar', a=150, base=170, h=Math.min(104,240*Math.tan(rad(angle))), run=h/Math.tan(rad(angle)), b=a+run, high=base-h, ref=far?b:a;
  const ar=40, ax=a+ar*Math.cos(rad(angle)), ay=base-ar*Math.sin(rad(angle));
@@ -640,21 +677,17 @@ function bendReference(currentBend,mark,index){
  return ref;
 }
 function decorateBendMarks(){
- const names=Array.from(document.querySelectorAll('#marks .markitem b')).map(x=>x.textContent.trim());
- const ticks=document.querySelectorAll('#marks .tick'),cards=document.querySelectorAll('#marks .markitem');
- names.forEach((mark,i)=>{
-  const ref=bendReference(current,mark,i),tick=ticks[i],card=cards[i];
-  if(tick){
-   const label=tick.querySelector('i');if(label)label.textContent=ref[0];
-   tick.setAttribute('data-orient',ref[3]);tick.title='Bend '+ref[0]+' · mark '+mark+' · '+ref[1]+' · '+ref[2];
-  }
-  if(card){
-   const badge=card.querySelector('b');if(badge)badge.textContent=ref[0];
-   const div=card.querySelector('div');
-   if(div){
-    const detail=document.createElement('div');detail.className='bendmarkdetail';detail.textContent='Mark '+mark+' · align '+ref[1];div.appendChild(detail);
-   }
-  }
+ const cards=Array.from(document.querySelectorAll('#marks .markitem[data-mark]'));
+ cards.forEach((card,i)=>{
+  const mark=card.dataset.mark,ref=bendReference(current,mark,i),div=card.querySelector('div'),distance=div.querySelector('span').textContent;
+  const separate=current==='parallel',planning=['segment90','parallel'].includes(current)||ref[4]==='none';
+  card.dataset.bendOrder=String(ref[0]);
+  card.querySelector('b').textContent=mark;
+  const title=document.createElement('small');title.className='mark-order';title.textContent=separate?'CONDUIT '+ref[0]:planning?'LAYOUT '+ref[0]:'BEND '+ref[0];div.prepend(title);
+  if(!separate)div.insertAdjacentHTML('beforeend',markMeasureStrip(mark,distance));
+  const detail=document.createElement('div');detail.className='bendmarkdetail';detail.textContent='Align: '+ref[1];div.appendChild(detail);
+  div.insertAdjacentHTML('beforeend',hookFaceBadge(ref[4]));
+  const action=document.createElement('p');action.className='mark-action';action.textContent=ref[2];div.appendChild(action);
  });
  const list=document.querySelector('#marks .marklegend');
  if(list&&current==='back2back')list.insertAdjacentHTML('beforeend','<div class="markitem"><b>2</b><div><strong>STAR · SECOND 90°</strong><div class="bendmarkdetail">Relative mark from BACK of first finished 90</div></div></div>');
@@ -1005,17 +1038,10 @@ function mbCompute(){
    canvas.innerHTML='';steps.innerHTML='<div class="warn">No fabrication plan issued. Change the dimensions or use a longer / separately joined installation if permitted.</div>';
    multiReport='CALCULATION NOT POSSIBLE\n'+message;mbFocusUpdate();refreshMultiBendView();return;
  }
- const scale=Math.max(stock,...all.map(m=>m.position),1)*1.06;
- let ticks='<div class="pipe"></div>';
- all.forEach(m=>{
-  const left=Math.max(5,Math.min(95,5+90*m.position/scale));
-  ticks+='<div class="tick" style="left:'+left+'%" data-orient="'+(bendShoeMethod==='other'?'SHOE GUIDE':m.face==='left'?'← HOOK':m.face==='right'?'HOOK →':m.face==='kick'?'FREE LEG':'PLAN')+'">'+
-    '<i>'+m.order+'</i></div>';
- });
- canvas.innerHTML='<div class="markbar">'+ticks+'</div><div class="note">START END = the end where you hooked the measuring tape. All straight-stock marks are measured from that same end. Numbered circles show bend order (not physical tape labels).</div>';
+ canvas.innerHTML='<div class="clear-markout"><p class="mark-intro">Measure every pencil line from the same cut end, labelled TAPE ZERO. The cards below are in bending order.</p>'+markOverview(all.map(m=>({name:String(m.order),position:m.position})),stock,true)+'</div>';
  const hookSetup=m=>bendShoeMethod==='other'&&['left','right'].includes(m.face)?'Use your shoe manufacturer’s hook and flip procedure':m.hook;
  steps.innerHTML=all.map(m=>
-  '<div class="advanced-mark"><b>'+m.order+'</b><div><strong>'+m.group+' · mark '+m.name+' · '+mbFormat(m.position)+' measured from START END</strong>'+
+  '<div class="advanced-mark clear-multi-mark"><b>'+m.order+'</b><div><strong>Bend '+m.order+' · '+m.group+' · mark '+m.name+'</strong><div class="multi-mark-distance">'+mbFormat(m.position)+' <small>from tape zero</small></div>'+markMeasureStrip(m.name,mbFormat(m.position))+
   '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
   mbFocusUpdate();
  multiPreviewData={ops:multiOps.map(o=>({...o})),stock};refreshMultiBendView();
