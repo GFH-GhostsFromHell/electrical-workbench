@@ -133,7 +133,7 @@ for(const token of ['data-mark=','mark-order','mark-action','hookFaceBadge(ref[4
 // Shoe artwork reflects the existing sequence, never invents unsupported tool setup.
 const shoeStart=stableBender.indexOf('function shoeSceneGeometry('),shoeEnd=stableBender.indexOf('function decorateBendMarks()',shoeStart);
 if(shoeStart<0||shoeEnd<0)throw Error('Missing shoe setup illustrations');
-const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSceneGeometry,shoeSceneSvg,shoeSetupIllustration,offsetBendProgress})');
+const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSceneGeometry,shoeSceneSvg,shoeSetupIllustration,offsetBendProgress,offsetMotionGeometry,offsetMotionSvg})');
 const firstShoe=shoeArt.shoeSetupIllustration('A','left','ARROW','floor-bend',10);
 const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10,true);
 for(const [art,pose] of [[firstShoe,'floor'],[secondShoe,'air']]){
@@ -154,6 +154,15 @@ if(!firstShoe.includes('HANDLE UP')||!firstShoe.includes('ARROW · MARK A')||!se
 if(!shoeArt.shoeSetupIllustration('C','right','ARROW','air-bend',22.5).includes('HOOK →'))throw Error('Right hook illustration missing');
 if(shoeArt.shoeSetupIllustration('A','other','ARROW','floor-bend',10).includes('<svg'))throw Error('Unsupported shoe must not receive setup illustration');
 if(shoeArt.shoeSetupIllustration('B','left','45° CENTRE NOTCH','floor-bend',45).includes('<svg'))throw Error('Generic arrow model must not invent notch geometry');
+if(!firstShoe.includes('Shoe close-up')||!shoeArt.shoeSceneSvg('left',false,10,false,45,true).includes('data-close="true"'))throw Error('Missing close-up view');
+for(const angle of [10,15,22.5,30,45,60]){
+ for(const mark of ['A','B'])for(const progress of [0,25,50,75,100]){
+  const g=shoeArt.offsetMotionGeometry(mark,angle,progress),len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(Math.abs(len(g.points[1],g.points[2])-100)>1e-8||Math.abs(len(g.points[2],g.points[3])-116)>1e-8)throw Error('Motion must preserve segment lengths');
+  if(!Number.isFinite(g.angle)||/NaN|Infinity/.test(shoeArt.offsetMotionSvg(mark,angle,progress)))throw Error('Invalid motion render');
+ }
+ if(Math.abs(shoeArt.offsetMotionGeometry('B',angle,100).tailAngle)>1e-8)throw Error('Return bend must finish parallel');
+}
 for(const mark of ['A','B'])for(const angle of [10,15,22.5,30,45,60]){
  const progress=shoeArt.offsetBendProgress(mark,angle);
  if(!progress.includes('Before')||!progress.includes('After')||progress.includes('NaN'))throw Error('Missing offset progress artwork');
