@@ -73,6 +73,28 @@ if(stableBender.includes('data-diagram-for')||stableBender.includes('Enter job m
 for(const token of ['data-angle-reference','data-distance-reference','id="orientation3d"','drawing-angle','offset-drawing']){
  if(!stableBender.includes(token)){console.error('Missing offset diagram control/reference: '+token);failed=true;}
 }
+// Exercise the exact production offset math, not a duplicate implementation.
+const offsetSource=stableBender.slice(stableBender.indexOf('function offsetGeometry('),stableBender.indexOf('function calcOffset()'));
+const offsetMath=vm.runInNewContext(offsetSource+';offsetGeometry');
+const close=(actual,expected)=>{if(Math.abs(actual-expected)>1e-8)throw Error('Offset regression: '+actual+' != '+expected)};
+let offset=offsetMath(0.375,2,10,false);
+close(offset.S,2.159538931178863);close(offset.sh,0.032808248822221504);close(offset.A,2.0328082488222217);close(offset.B,4.192347180001084);
+offset=offsetMath(1.625,27.5,30,true);
+close(offset.S,3.25);close(offset.sh,0.4354174377005744);close(offset.B,27.935417437700574);
+if(offsetMath(1.625,2,30,true).A>=0)throw Error('Impossible far reference was not identified');
+offset=offsetMath(0.375,2,15,true);
+if(offset.A<=0)throw Error('Default far reference is impossible');
+for(const angle of [10,15,22.5,30,45,60]){
+ const i=offsetMath(0.375,2,angle,false),m=offsetMath(9.525,50.8,angle,false);
+ for(const key of ['A','B','S','sh','minRef'])close(m[key],i[key]*25.4);
+ close(i.B-i.A,i.S);
+ const far=offsetMath(0.375,2,angle,true);
+ close(far.B-far.sh,2);
+}
+for(const token of ['offset:[1.625,2]','offset:[40,50.8]','xEnd=548','Far reference too short','Unrounded layout values']){
+ if(!stableBender.includes(token))throw Error('Offset default or reference regression: '+token);
+}
+console.log('Offset geometry: inch/mm parity, six angles, short-reference rejection and screenshot examples verified');
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;
