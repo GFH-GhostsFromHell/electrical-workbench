@@ -91,7 +91,7 @@ for(const angle of [10,15,22.5,30,45,60]){
  const far=offsetMath(0.375,2,angle,true);
  close(far.B-far.sh,2);
 }
-for(const token of ['offset:[1.625,2]','offset:[40,50.8]','xEnd=548','Far reference too short','Unrounded layout values']){
+for(const token of ['offset:[1.625,2]','offset:[40,50.8]','data-offset-target="box"','data-offset-target="obstruction"','name="offsetTarget"','function setOffsetTarget(value)','Far reference too short','Unrounded layout values']){
  if(!stableBender.includes(token))throw Error('Offset default or reference regression: '+token);
 }
 console.log('Offset geometry: inch/mm parity, six angles, short-reference rejection and screenshot examples verified');
