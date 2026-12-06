@@ -94,6 +94,19 @@ for(const angle of [10,15,22.5,30,45,60]){
 for(const token of ['offset:[1.625,2]','offset:[40,50.8]','data-offset-target="box"','data-offset-target="obstruction"','name="offsetTarget"','function setOffsetTarget(value)','Far reference too short','Unrounded layout values']){
  if(!stableBender.includes(token))throw Error('Offset default or reference regression: '+token);
 }
+const boxMath=vm.runInNewContext(offsetSource+';boxOffsetGeometry');
+const boxDefault=boxMath(0.375,2,10);
+close(boxDefault.A,2);close(boxDefault.B,4.159538931178863);close(boxDefault.sh,0.032808248822221504);
+const boxInsertion=boxMath(0.375,2,10,0.5);
+close(boxInsertion.A,2.5);close(boxInsertion.B,4.659538931178863);
+const calibratedBox=boxMath(0.375,2,10,0.5,-0.125);
+close(calibratedBox.A,2.375);close(calibratedBox.B-calibratedBox.A,boxDefault.S);
+const metricBox=boxMath(9.525,50.8,10,12.7,-3.175);
+for(const key of ['A','B','S','sh','idealNear','idealFar'])close(metricBox[key],calibratedBox[key]*25.4);
+for(const token of ['data-box-exit="true"','boxInsertion','boxMarkCorrection','Exposed straight length leaving connector','selectedOffsetGeometry(h,dist).A','Estimated mark A']){
+ if(!stableBender.includes(token))throw Error('Box exit regression: '+token);
+}
+console.log('Box exit geometry: 2 inch default, insertion, signed shoe correction, metric conversion and run transfer verified');
 console.log('Offset geometry: inch/mm parity, six angles, short-reference rejection and screenshot examples verified');
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
