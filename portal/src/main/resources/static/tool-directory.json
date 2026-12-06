@@ -637,6 +637,21 @@
     ]
   },
   {
+    "id": "calc-existing-service-capacity",
+    "name": "Existing Service & Panel Capacity",
+    "description": "Assess additional residential loads using historical utility demand or a full dwelling recalculation.",
+    "category": "calculations",
+    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 Services & Equipment calculator",
+    "path": "/existing-service-capacity.html",
+    "primaryLabel": "Check existing service capacity",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
     "id": "calc-service",
     "name": "Service demand / occupancy",
     "description": "Residential, apartment, hotel, school, hospital and industrial demand.",
