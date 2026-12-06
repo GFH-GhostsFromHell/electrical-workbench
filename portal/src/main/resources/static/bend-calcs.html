@@ -678,15 +678,46 @@ function bendReference(currentBend,mark,index){
  return ref;
 }
 // Local, responsive technical illustrations: no remote images or assumed shoe dimensions.
-function shoeSetupIllustration(mark,side,alignment,instruction,degree){
+function shoeSetupIllustration(mark,side,alignment,instruction,degree,offset=false){
  if(!['left','right'].includes(side))return '<div class="shoe-visual-unavailable">Shoe setup is not established for this tool or bend. Follow the manufacturer’s instructions.</div>';
- const down=/handle DOWN|air.?bend/i.test(instruction),up=/floor.?bend|no flip for first|first 90|FIRST 90/i.test(instruction),handle=down?'HANDLE DOWN':up?'HANDLE UP':'CHECK HANDLE POSITION';
- const reflection=side==='right'?'translate(520 0) scale(-1 1)':'',vertical=down?'translate(0 254) scale(1 -1)':'';
- const hookX=side==='left'?164:356,handleX=side==='left'?330:190,hy=down?222:32;
+ const down=/handle DOWN|air.?bend/i.test(instruction),up=!down&&/floor.?bend|no flip for first|first 90|FIRST 90/i.test(instruction);
  const safe=String(mark).replace(/[^A-Za-z0-9 -]/g,''),align=alignment.includes('NOTCH')?'CENTRE NOTCH':alignment.includes('STAR')?'STAR':'ARROW';
+ if(!down&&!up)return '<div class="shoe-visual-unavailable">'+(side==='left'?'Hook toward start end.':'Hook toward other end.')+' Check handle position in the manufacturer’s guide; no pose is shown for this step.</div>';
+ // Coordinate origin is the selected pencil line at the conduit centreline.
+ // The cradle touches the top of the tube for floor bending; flipping the
+ // complete head places the cradle below the tube for air bending.
+ const x=side==='left'?220:380,y=down?104:238,sign=side==='left'?1:-1,vertical=down?-1:1;
+ const pose=down?'HANDLE DOWN':'HANDLE UP';
  const degreeText=Number.isFinite(degree)&&degree>0?degree+'°':'See bend instructions';
- const tool='<g transform="'+reflection+'"><g transform="'+vertical+'"><path d="M268 102L319 27" stroke="#263c4b" stroke-width="25" stroke-linecap="round"/><path d="M268 102L319 27" stroke="#6f8798" stroke-width="17" stroke-linecap="round"/><path d="M306 47L319 27" stroke="#1f3545" stroke-width="23" stroke-linecap="round"/><path d="M183 127Q177 88 211 74Q250 59 290 82Q318 98 330 126L312 132Q300 105 275 95Q233 74 205 103L201 128Z" fill="#667f92" stroke="#2d485a" stroke-width="3"/><path d="M202 112Q232 78 272 91Q296 100 306 120" stroke="#c1d1da" stroke-width="4" fill="none"/><path d="M191 125Q177 130 170 121L166 108Q165 101 177 99L188 103" fill="none" stroke="#2d485a" stroke-width="13" stroke-linecap="round"/><path d="M205 83L194 67H245L255 76" fill="#344e60" stroke="#263c4b" stroke-width="2"/><path d="M215 106L218 95M230 99L231 88M245 98V86M260 100L263 89M275 106L279 96" stroke="#e1edf2" stroke-width="2.5"/><path d="M253 111L260 124L267 111Z" fill="#f2b04e" stroke="#8f501b" stroke-width="1.5"/><circle cx="272" cy="98" r="5" fill="#334c5c" stroke="#c6d5de" stroke-width="2"/></g></g>';
- return '<figure class="shoe-setup"><figcaption><strong>Position the bender</strong><span>'+degreeText+'</span></figcaption><svg viewBox="0 0 520 254" role="img" aria-label="Schematic shoe reference at mark '+safe+', hook '+side+', '+handle.toLowerCase()+'."><rect width="520" height="254" rx="10" fill="#f6f9fb"/><path d="M18 127H502" stroke="#486171" stroke-width="19" stroke-linecap="round"/><path d="M18 127H502" stroke="#aebfca" stroke-width="14" stroke-linecap="round"/><path d="M18 123H502" stroke="#eaf0f4" stroke-width="3" stroke-linecap="round"/>'+tool+'<path d="M260 116V138" stroke="#b95b24" stroke-width="4"/><path d="M260 138V'+(down?87:178)+'H'+(down?353:360)+'" stroke="#a34d26" stroke-width="2" fill="none" stroke-dasharray="4 3"/><rect x="'+(down?350:357)+'" y="'+(down?67:167)+'" width="146" height="39" rx="6" fill="#fff4df" stroke="#d29b53"/><text x="'+(down?423:430)+'" y="'+(down?82:182)+'" fill="#854819" font-size="13" font-weight="800" text-anchor="middle">'+align+' · MARK '+safe+'</text><text x="'+(down?423:430)+'" y="'+(down?97:197)+'" fill="#854819" font-size="11" text-anchor="middle">Match your actual shoe</text><path d="M'+hookX+' '+(down?153:101)+'L'+(side==='left'?88:432)+' '+(down?180:74)+'" stroke="#146a62" stroke-width="2" fill="none"/><rect x="'+(side==='left'?14:396)+'" y="'+(down?180:43)+'" width="110" height="29" rx="5" fill="#e1f0ee" stroke="#8db4ad"/><text x="'+(side==='left'?69:451)+'" y="'+(down?199:62)+'" text-anchor="middle" fill="#14594f" font-size="13" font-weight="800">'+(side==='left'?'← HOOK':'HOOK →')+'</text><text x="'+handleX+'" y="'+(down?245:16)+'" fill="#344e60" font-size="13" font-weight="800" text-anchor="middle">'+handle+'</text><text x="18" y="145" fill="#516b7c" font-size="11" font-weight="700">START END ←</text></svg><div class="shoe-setup-caption">Local setup schematic · hook direction is relative to the original tape-zero end. For unspecified handle orientation, the drawing indicates hook facing only. The shoe profile and alignment indicator are illustrative, not a manufacturer-specific scale drawing.</div></figure>';
+ const prior=offset&&down&&safe==='B';
+ const firstRun=Math.min(94,46/Math.tan(Math.min(89,Math.max(1,degree))*Math.PI/180)),priorLift=firstRun*Math.tan(Math.min(89,Math.max(1,degree))*Math.PI/180);
+ const pipe=prior?'M-192 '+(-priorLift)+' H'+(-firstRun-33)+' Q'+(-firstRun-24)+' '+(-priorLift)+' '+(-firstRun-15)+' '+(-priorLift*.82)+' L-15 0 H'+(600-x-28):'M'+(28-x)+' 0 H'+(572-x);
+ // The pipe's previous bend belongs in the local shoe frame (not reflected vertically).
+ const stock=side==='right'?'M-192 0H352':pipe;
+ const pipeGroup='<g transform="translate('+x+' '+y+') scale('+sign+' 1)"><path data-conduit-path="true" d="'+stock+'" stroke="#354e60" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="'+stock+'" stroke="#aebfc9" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="'+stock+'" stroke="#e6edf1" stroke-width="2.8" fill="none" stroke-linecap="round" transform="translate(0 -3)"/></g>';
+ const tool='<g data-shoe-pose="'+(down?'air':'floor')+'" transform="translate('+x+' '+y+') scale('+sign+' '+vertical+')">'+
+ // Handle behind the cast head, long enough to read as a hand bender.
+ '<path d="M78 -55L136 -208" stroke="#773c13" stroke-width="19" stroke-linecap="round"/><path d="M78 -55L136 -208" stroke="#df7928" stroke-width="15" stroke-linecap="round"/><path d="M82 -56L140 -207" stroke="#ffa556" stroke-width="3" stroke-linecap="round"/><path d="M128 -187L136 -208" stroke="#293e49" stroke-width="19" stroke-linecap="round"/>'+
+ // Cast head, sweeping asymmetrical curved channel and open ribbed web.
+ '<path d="M-33 -6Q-44 -18 -38 -35L-25 -40Q-18 -24 -9 -15L8 -13Q46 -13 77 -33Q105 -50 127 -87L151 -83Q162 -72 150 -59L130 -39Q114 -25 104 -11L115 10L103 19L88 5Q81 -8 70 -22Q40 -5 4 -3L-12 -3Q-23 14 -38 9L-45 2L-37 -3Z M28 -22Q57 -26 78 -46L89 -61Q74 -65 58 -52L25 -34Q19 -29 28 -22Z" fill="#465c6c" fill-rule="evenodd" stroke="#243b4a" stroke-width="2.6" stroke-linejoin="round"/>'+
+ '<path d="M0 -11Q47 -12 78 -34Q105 -52 125 -82" stroke="#92a8b5" stroke-width="4" fill="none" stroke-linecap="round"/>'+
+ // Actual contact lip and hook around the tube at the selected tangent.
+ '<path data-cradle-contact="true" d="M-31 5L-35 1Q-36 -7 -27 -12L-6 -10L0 -8" stroke="#243b4a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+ '<path d="M-28 3L-30 -1Q-30 -6 -23 -8L-6 -8" stroke="#91a5b1" stroke-width="2.4" stroke-linecap="round" fill="none"/>'+
+ '<path d="M72 -53L89 -45L84 -31L66 -38Z" fill="#253d4e" stroke="#9eafb8" stroke-width="1.4"/>'+
+ '<path d="M111 -76L147 -77M119 -70L151 -70M119 -64L146 -64" stroke="#a7bac6" stroke-width="2" stroke-linecap="round"/>'+
+ '<path d="M35 -18L32 -26M51 -23L47 -32M66 -30L61 -39M81 -40L75 -49M94 -51L87 -59" stroke="#d6e0e5" stroke-width="1.8"/>'+
+ // Arrow tip is on the selected axial plane, adjacent to the tube.
+ (align==='ARROW'?'<path data-shoe-alignment="arrow" d="M0 -8L-7 -22L-2 -20L-2 -32H2V-20L7 -22Z" fill="#f5be69" stroke="#78441d" stroke-width="1.2"/>':'<path data-shoe-alignment="schematic" d="M0 -8V-21" stroke="#f5be69" stroke-width="3" stroke-dasharray="3 2"/>')+'</g>';
+ const floorY=down?322:247;
+ const hookX=x-34*sign,hookY=y-4*vertical,hookLabelX=side==='left'?70:530;
+ const markLabelX=side==='left'?292:308,markLabelY=down?43:282;
+ const handleX=x+136*sign,handleY=y-208*vertical;
+ return '<figure class="shoe-setup shoe-setup-v2"><figcaption><strong>'+(down?'Return / air-bend setup':'Floor-bend setup')+'</strong><span>'+degreeText+'</span></figcaption><svg viewBox="0 0 600 346" role="img" aria-label="'+pose+', hook '+side+', '+align+' at mark '+safe+'. Schematic local view."><rect width="600" height="346" rx="12" fill="#f6f9fb"/><path d="M22 '+floorY+'H578" stroke="#97a7b2" stroke-width="1.5"/><path d="M22 '+(floorY+5)+'H578" stroke="#c4cfd7" stroke-width="1" stroke-dasharray="3 5"/><text x="25" y="'+(floorY+16)+'" fill="#637887" font-size="11" font-weight="700">FLOOR</text>'+pipeGroup+tool+
+ '<path data-pencil-line="true" d="M'+x+' '+(y-8)+'V'+(y+8)+'" stroke="#b75a24" stroke-width="3.5"/><path d="M'+x+' '+(y+(down?-12:12))+' L'+x+' '+(markLabelY-7)+' H'+(markLabelX-3)+'" stroke="#a34d26" stroke-width="1.7" stroke-dasharray="4 3" fill="none"/><rect x="'+(markLabelX-4)+'" y="'+(markLabelY-19)+'" width="224" height="36" rx="6" fill="#fff3df" stroke="#c79553"/><text x="'+(markLabelX+7)+'" y="'+(markLabelY+3)+'" fill="#854819" font-size="15" font-weight="800">'+align+' · MARK '+safe+'</text>'+
+ '<path d="M'+hookX+' '+hookY+' L'+hookLabelX+' '+(down?158:187)+'" stroke="#176b60" stroke-width="1.7" fill="none"/><rect x="'+(hookLabelX-55)+'" y="'+(down?158:158)+'" width="110" height="30" rx="6" fill="#e3f0ed" stroke="#8db4ad"/><text x="'+hookLabelX+'" y="178" text-anchor="middle" fill="#14594f" font-size="14" font-weight="800">'+(side==='left'?'← HOOK':'HOOK →')+'</text>'+
+ '<text x="'+(side==='left'?Math.min(520,handleX+29):Math.max(80,handleX-29))+'" y="'+(down?310:43)+'" text-anchor="middle" fill="#344e60" font-size="14" font-weight="800">'+pose+'</text><text x="24" y="'+(down?26:219)+'" fill="#516b7c" font-size="12" font-weight="800">← START END</text>'+
+ (prior?'<text x="28" y="75" fill="#526678" font-size="12" font-weight="700">First bend already made</text>':'')+'</svg><div class="shoe-setup-caption">Illustrative local setup, not a scale drawing. Seat the tube in the hook/cradle; line up the actual shoe reference with the pencil mark. '+(down?'Keep the handle end supported on the floor.':'Keep the tube supported on the floor.')+' <a href="https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page=8" target="_blank" rel="noopener noreferrer">Klein offset guide</a>.</div></figure>';
 }
 function offsetBendProgress(mark,degree){
  if(!['A','B'].includes(mark)||!Number.isFinite(degree)||degree<=0||degree>=90)return '';
@@ -709,7 +740,7 @@ function decorateBendMarks(){
   const detail=document.createElement('div');detail.className='bendmarkdetail';detail.textContent='Align: '+ref[1];div.appendChild(detail);
   div.insertAdjacentHTML('beforeend',hookFaceBadge(ref[4]));
   const offset=['offsetFar','offsetNear','rollFar','rollNear'].includes(current),saddle=['saddle3','round'].includes(current),degree=offset||['saddle4','rect','square'].includes(current)?angle:saddle?(mark==='B'?Number(document.getElementById('centerAngle')?.value):Number(document.getElementById('centerAngle')?.value)/2):['stub','kick90','back2back'].includes(current)?90:0;
-  if(!planning){div.insertAdjacentHTML('beforeend',shoeSetupIllustration(mark,ref[4],ref[1],ref[2],degree));if(offset&&['left','right'].includes(ref[4]))div.insertAdjacentHTML('beforeend',offsetBendProgress(mark,degree));}
+  if(!planning){div.insertAdjacentHTML('beforeend',shoeSetupIllustration(mark,ref[4],ref[1],ref[2],degree,offset));if(offset&&['left','right'].includes(ref[4]))div.insertAdjacentHTML('beforeend',offsetBendProgress(mark,degree));}
   const action=document.createElement('p');action.className='mark-action';action.textContent=ref[2];div.appendChild(action);
  });
  const list=document.querySelector('#marks .marklegend');
@@ -1066,7 +1097,7 @@ function mbCompute(){
  const hookSetup=m=>bendShoeMethod==='other'&&['left','right'].includes(m.face)?'Use your shoe manufacturer’s hook and flip procedure':m.hook;
  steps.innerHTML=all.map(m=>
   '<div class="advanced-mark clear-multi-mark"><b>'+m.order+'</b><div><strong>Bend '+m.order+' · '+m.group+' · mark '+m.name+'</strong><div class="multi-mark-distance">'+mbFormat(m.position)+' <small>from tape zero</small></div>'+markMeasureStrip(m.name,mbFormat(m.position))+
-  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+shoeSetupIllustration(m.name,bendShoeMethod==='other'?'other':m.face,m.align,m.hook+' '+m.action,m.degree)+(['Two-bend offset','Rolling offset'].includes(m.kind)&&bendShoeMethod==='klein'?offsetBendProgress(m.name,m.degree):'')+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
+  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+shoeSetupIllustration(m.name,bendShoeMethod==='other'?'other':m.face,m.align,m.hook+' '+m.action,m.degree,['Two-bend offset','Rolling offset'].includes(m.kind))+(['Two-bend offset','Rolling offset'].includes(m.kind)&&bendShoeMethod==='klein'?offsetBendProgress(m.name,m.degree):'')+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
   mbFocusUpdate();
  multiPreviewData={ops:multiOps.map(o=>({...o})),stock};refreshMultiBendView();
  warnings.textContent=issues.length?'CHECK LAYOUT: '+issues.join(' • '):
