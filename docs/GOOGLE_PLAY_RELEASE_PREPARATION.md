@@ -32,3 +32,7 @@ Testing policy: https://support.google.com/googleplay/android-developer/answer/1
 Release guide: https://support.google.com/googleplay/android-developer/answer/9859348
 
 No store listing, signing enrollment, test-track submission, or production approval is asserted by this document.
+
+## Consumption-only candidate progress (2026-12-07)
+The initial bundle CI run 47868529821 passed unit tests and produced a signed candidate artifact. Subsequent changes add a bundled password-account creation/recovery UI that always requests Tier 1, ignores checkout responses and allows only the six account API routes. Main workspace Play WebViews are limited to six bundled calculator pages; unreviewed hosted worksheets and the profile/billing portal are temporarily unavailable in this candidate. Existing native sign-in and server-provided entitlements are retained. This is a restricted test candidate, not full feature parity or a verified policy-compliant release. Review other native activities, API redirects, error text, account flows and external intents; restore cloud functionality using audited payment-free routes. No Google Play Billing implementation is claimed. Direct APK and web Stripe flows are unchanged.
+A Play-specific launcher icon has been added. Actual Android screenshots, privacy policy/data inventory, account deletion pathway, reviewer credentials, signing enrollment and Play Console declarations remain outstanding. A new CI run must pass after these changes; do not upload the earlier candidate (it contains the previous account flow).
