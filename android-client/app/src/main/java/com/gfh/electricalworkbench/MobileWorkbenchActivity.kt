@@ -103,6 +103,7 @@ import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
+internal const val PLAY_RECORDS_PATH = "/play-native-records"
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html")
@@ -315,7 +316,8 @@ private fun FullMobileWorkbench() {
 
     val active = session!!
     if (webPath != null) {
-        if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
+        if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
+        else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
         else MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
         return
     }
@@ -340,7 +342,8 @@ private fun FullMobileWorkbench() {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html") webPath = path
+            } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
+            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -699,7 +702,7 @@ private fun MobileProfile(
                 Text("Review / share sync conflict backups")
             }
             Button(onClick = { onOpenWeb("/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
-                Text("Open shared project records")
+                Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved account records" else "Open shared project records")
             }
         }
         if (BuildConfig.PLAY_DISTRIBUTION) {

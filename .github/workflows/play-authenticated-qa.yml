@@ -8,6 +8,8 @@ on:
       - 'scripts/test-play-authenticated.py'
       - 'android-client/app/src/playQa/**'
       - 'android-client/app/build.gradle.kts'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/Play*.kt'
 permissions:
   contents: read
 concurrency:
