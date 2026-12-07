@@ -15,6 +15,14 @@ class PlayUnifiedEntitlementTest {
         assertEquals("TIER_1",ClientAccountStore.effectiveTier("TIER_1","TIER_4",future,now));
         assertEquals("TIER_2",ClientAccountStore.effectiveTier("TIER_2",null,null,now));
     }
+    @Test void threeProvidersPreserveHighestUnexpiredEntitlement(){
+        Instant now=Instant.now();
+        Timestamp future=Timestamp.from(now.plusSeconds(60)),past=Timestamp.from(now.minusSeconds(1));
+        assertEquals("TIER_3",ClientAccountStore.effectiveTier("TIER_1","TIER_2",future,"TIER_3",future,now));
+        assertEquals("TIER_2",ClientAccountStore.effectiveTier("TIER_1","TIER_2",future,"TIER_3",past,now));
+        assertEquals("TIER_4",ClientAccountStore.effectiveTier("TIER_4","TIER_2",future,"TIER_3",future,now));
+        assertEquals("TIER_3",ClientAccountStore.effectiveTier("TIER_3",null,null,"TIER_2",future,now));
+    }
     @Test void sandboxConfigurationFailsClosed(){
         assertTrue(PlayBillingSandboxService.sandboxAllowed("https://sandbox.example.com","srv-sandbox","electrical_workbench_sandbox"));
         assertFalse(PlayBillingSandboxService.sandboxAllowed("https://remote-javafx-portal.onrender.com","srv-sandbox","electrical_workbench_sandbox"));

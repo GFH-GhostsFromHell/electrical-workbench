@@ -41,6 +41,9 @@ public class ClientAccountStore {
     db.execute("alter table client_account add column if not exists play_granted_tier varchar(20)");
     db.execute("alter table client_account add column if not exists play_grant_until timestamp");
     db.execute("alter table client_account add column if not exists play_purchase_reserved boolean default false not null");
+    db.execute("alter table client_account add column if not exists apple_granted_tier varchar(20)");
+    db.execute("alter table client_account add column if not exists apple_grant_until timestamp");
+    db.execute("alter table client_account add column if not exists apple_purchase_reserved boolean default false not null");
     db.execute("alter table client_account add column if not exists auth_provider varchar(32) default 'PASSWORD'");
     db.execute("alter table client_account add column if not exists google_subject varchar(255)");
     db.execute("alter table client_account add column if not exists email_verified boolean default false");
@@ -179,14 +182,14 @@ public class ClientAccountStore {
   }
 
   public Map<String,Object> get(String username) {
-    return db.query("select username,display_name,email,enabled,subscription_tier,avatar_data,auth_provider,play_granted_tier,play_grant_until from client_account where lower(username)=lower(?)", rs -> {
+    return db.query("select username,display_name,email,enabled,subscription_tier,avatar_data,auth_provider,play_granted_tier,play_grant_until,apple_granted_tier,apple_grant_until from client_account where lower(username)=lower(?)", rs -> {
       if (!rs.next()) throw new UsernameNotFoundException(username);
       Map<String,Object> m = new LinkedHashMap<>();
       m.put("username", rs.getString("username"));
       m.put("displayName", rs.getString("display_name"));
       m.put("email", rs.getString("email"));
       m.put("enabled", rs.getBoolean("enabled"));
-      m.put("subscriptionTier", effectiveTier(rs.getString("subscription_tier"),rs.getString("play_granted_tier"),rs.getTimestamp("play_grant_until"),java.time.Instant.now()));
+      m.put("subscriptionTier", effectiveTier(rs.getString("subscription_tier"),rs.getString("play_granted_tier"),rs.getTimestamp("play_grant_until"),rs.getString("apple_granted_tier"),rs.getTimestamp("apple_grant_until"),java.time.Instant.now()));
       m.put("avatarData", rs.getString("avatar_data"));
       m.put("authProvider", rs.getString("auth_provider"));
       return m;
@@ -194,10 +197,14 @@ public class ClientAccountStore {
   }
 
   public String tier(String username) {
-    List<String> rows = db.query("select subscription_tier,play_granted_tier,play_grant_until from client_account where lower(username)=lower(?)",
-        (rs,row) -> effectiveTier(rs.getString(1),rs.getString(2),rs.getTimestamp(3),java.time.Instant.now()), username);
+    List<String> rows = db.query("select subscription_tier,play_granted_tier,play_grant_until,apple_granted_tier,apple_grant_until from client_account where lower(username)=lower(?)",
+        (rs,row) -> effectiveTier(rs.getString(1),rs.getString(2),rs.getTimestamp(3),rs.getString(4),rs.getTimestamp(5),java.time.Instant.now()), username);
     if (rows.isEmpty() || rows.getFirst() == null || rows.getFirst().isBlank()) return "TIER_1";
     return rows.getFirst();
+  }
+
+  static String effectiveTier(String base,String play,java.sql.Timestamp playUntil,String apple,java.sql.Timestamp appleUntil,java.time.Instant now) {
+    return effectiveTier(effectiveTier(base,play,playUntil,now),apple,appleUntil,now);
   }
 
   static String effectiveTier(String base,String play,java.sql.Timestamp until,java.time.Instant now) {

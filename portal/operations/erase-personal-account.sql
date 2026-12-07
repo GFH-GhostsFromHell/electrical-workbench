@@ -37,6 +37,13 @@ BEGIN
   SELECT * INTO STRICT target FROM client_account WHERE username=u FOR UPDATE;
   PERFORM 1 FROM account_deletion_request WHERE username=u FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No authenticated request for this account.'; END IF;
+  IF coalesce(target.apple_purchase_reserved,false) OR target.apple_granted_tier IS NOT NULL OR target.apple_grant_until IS NOT NULL
+    THEN RAISE EXCEPTION 'Apple billing requires provider and retention reconciliation before erasure.'; END IF;
+  IF to_regclass('apple_subscription_ledger') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM apple_subscription_ledger WHERE username=u) THEN
+      RAISE EXCEPTION 'Apple subscription history requires provider review.';
+    END IF;
+  END IF;
   has_play := coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL;
   play_approved := approval IN ('VERIFIED_TERMINAL_PLAY','VERIFIED_TERMINAL_STRIPE_AND_PLAY');
   IF target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL

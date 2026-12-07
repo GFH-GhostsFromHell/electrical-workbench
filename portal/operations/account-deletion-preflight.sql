@@ -25,6 +25,7 @@ SELECT 'matching account' AS review,count(*) AS records FROM target
 UNION ALL SELECT 'authenticated deletion request',count(*) FROM account_deletion_request WHERE username=:'username'
 UNION ALL SELECT 'unresolved Stripe provider profile',count(*) FROM target WHERE stripe_customer_id IS NOT NULL OR stripe_subscription_id IS NOT NULL OR stripe_checkout_session_id IS NOT NULL
 UNION ALL SELECT 'unresolved Play purchase',count(*) FROM target WHERE play_purchase_reserved OR play_granted_tier IS NOT NULL
+UNION ALL SELECT 'unresolved Apple purchase',count(*) FROM target WHERE apple_purchase_reserved OR apple_granted_tier IS NOT NULL OR apple_grant_until IS NOT NULL
 UNION ALL SELECT 'linked identity provider',count(*) FROM target WHERE auth_provider IS DISTINCT FROM 'PASSWORD' OR google_subject IS NOT NULL
 UNION ALL SELECT 'linked ChatGPT connection',count(*) FROM chatgpt_web_connection WHERE lower(username)=lower(:'username')
 UNION ALL SELECT 'non-free base tier',count(*) FROM target WHERE subscription_tier IS DISTINCT FROM 'TIER_1'

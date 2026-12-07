@@ -26,7 +26,17 @@ public final class AppleSandboxVerifier {
                 throw new IllegalArgumentException("Invalid signed transaction");
             var submitted=signed.verifyAndDecodeTransaction(jws);
             ApplePurchasePolicy.identity(submitted,expectedAccount,group,Environment.SANDBOX);
-            var response=api.getAllSubscriptionStatuses(submitted.getOriginalTransactionId(),null);
+            return refresh(submitted.getOriginalTransactionId(),expectedAccount);
+        } catch(Exception failed) {
+            throw new IllegalStateException("Apple subscription verification unavailable");
+        }
+    }
+
+    /** Fresh server status, usable without persisting the original signed receipt. */
+    public ApplePurchasePolicy.Verified refresh(String originalId,UUID expectedAccount) {
+        try {
+            if(!ApplePurchasePolicy.validId(originalId)||expectedAccount==null)throw new IllegalArgumentException();
+            var response=api.getAllSubscriptionStatuses(originalId,null);
             if(response==null||response.getEnvironment()!=Environment.SANDBOX||
                !ApplePurchasePolicy.BUNDLE.equals(response.getBundleId())||response.getData()==null)
                 throw new IllegalArgumentException("Unexpected Apple status response");
@@ -34,9 +44,9 @@ public final class AppleSandboxVerifier {
             for(var subscription:response.getData()){
                 if(!group.equals(subscription.getSubscriptionGroupIdentifier())||subscription.getLastTransactions()==null)continue;
                 for(var latest:subscription.getLastTransactions()){
-                    if(!submitted.getOriginalTransactionId().equals(latest.getOriginalTransactionId()))continue;
+                    if(!originalId.equals(latest.getOriginalTransactionId()))continue;
                     var current=signed.verifyAndDecodeTransaction(latest.getSignedTransactionInfo());
-                    if(!submitted.getOriginalTransactionId().equals(current.getOriginalTransactionId()))
+                    if(!originalId.equals(current.getOriginalTransactionId()))
                         throw new IllegalArgumentException("Apple transaction lineage mismatch");
                     matches.add(ApplePurchasePolicy.evaluate(current,expectedAccount,group,Environment.SANDBOX,latest.getStatus(),Instant.now()));
                 }
@@ -47,5 +57,17 @@ public final class AppleSandboxVerifier {
             // Do not propagate raw JWS, credentials or provider responses.
             throw new IllegalStateException("Apple subscription verification unavailable");
         }
+    }
+    public record Notice(String originalId,UUID account){}
+    public Notice notification(String jws) {
+        try {
+            if(jws==null||jws.length()>131072)throw new IllegalArgumentException();
+            var payload=signed.verifyAndDecodeNotification(jws);
+            var data=payload.getData();
+            if(data==null||data.getSignedTransactionInfo()==null)return null;
+            var txn=signed.verifyAndDecodeTransaction(data.getSignedTransactionInfo());
+            ApplePurchasePolicy.identity(txn,txn.getAppAccountToken(),group,Environment.SANDBOX);
+            return new Notice(txn.getOriginalTransactionId(),txn.getAppAccountToken());
+        } catch(Exception rejected){throw new IllegalArgumentException("Invalid Apple notification");}
     }
 }

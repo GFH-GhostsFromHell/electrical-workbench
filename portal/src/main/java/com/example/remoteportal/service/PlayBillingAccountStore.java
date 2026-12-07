@@ -18,7 +18,7 @@ import java.util.UUID;
  * can settle later. A trusted provider reconciliation must resolve them.
  */
 public final class PlayBillingAccountStore {
-    public enum Provider { PLAY, STRIPE }
+    public enum Provider { PLAY, STRIPE, APPLE }
     public record Reservation(String accountId, Provider provider, UUID attemptId) {}
     private record Account(String username, boolean enabled, String tier, String stripeSubscription,
                            String stripeStatus, String stripeCheckout) {}
