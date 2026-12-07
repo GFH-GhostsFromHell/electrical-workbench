@@ -1,0 +1,34 @@
+# Google Play first-release preparation
+
+Status: **candidate only; not authorized for production upload until gates below pass.**
+Package: com.gfh.electricalworkbench. Free download, Tools category (proposed). API target 36, minimum 26.
+
+## Build
+Use the Build Google Play candidate workflow on the release preparation branch. It runs Android unit tests and bundles the dedicated playRelease build type. The artifact is explicitly named signed or unsigned; an unsigned artifact cannot be uploaded. The direct APK workflow is unchanged. Do not distribute this candidate as a replacement for the direct APK until signing compatibility is checked.
+The Play build disables the startup/periodic APK updater and removes REQUEST_INSTALL_PACKAGES using a manifest overlay. Verify the final bundle manifest using bundletool, test cold launch, returning/offline users, and settings on a real device. Confirm no other APK installation path exists.
+The workflow uses existing Android signing secrets if configured. Confirm the chosen upload key and Play App Signing certificate before first upload; decide whether to import the existing app-signing key or use Google's generated key (which may prevent in-place migration of sideloaded installations). Use increasing version codes for subsequent Play releases. Never commit the keystore or passwords.
+
+## Payment policy — release blocker
+Existing app account WebViews can expose Stripe registration and paid upgrade flows. Do not upload as a production-ready build. Implement either Play Billing with server-validated purchase tokens, subscription lifecycle/RTDN, account entitlement synchronization, restore and cancellation handling; or a consumption-only Play edition with no external payment links, purchasing or steering in any native, embedded, redirected or offline content. Verify every navigation route, signup and account management flow and existing subscriber access. Preserve Stripe web billing and direct APK behavior. Do not claim Play Billing implemented until end-to-end tests pass.
+Official policy: https://support.google.com/googleplay/android-developer/answer/9858738
+FAQ: https://support.google.com/googleplay/android-developer/answer/10281818
+
+## Draft listing
+Name: Electrical Workbench
+Short description: Electrical calculators, conduit bending, field tools and project worksheets.
+Full description:
+Electrical Workbench brings practical electrical calculation and installation worksheets together in one place for electricians, apprentices and electrical technologists. Review conduit bend markings, pull-box sizing, voltage drop, motor and transformer calculations, industrial field arithmetic and troubleshooting references. Save supported worksheets and project records, and access selected native calculators offline. Some features require an account and internet access; feature coverage varies by account and platform.
+Designed around Canadian electrical practice, the app is an informational tool, not a substitute for the official electrical code, equipment instructions, qualified design, inspection or safe work procedures. Results and assumptions must be independently checked. Not officially code-certified or endorsed by a regulator.
+
+## Play Console requirements (verify actual account)
+- Create app, default language English (Canada) if offered, free download, app category Tools (proposed).
+- Prepare actual Android screenshots and original 512 x 512 store icon and 1024 x 500 feature graphic. Do not use desktop screenshots as Android screenshots.
+- Confirm verified support contact, privacy policy URL and an accessible account deletion URL; ensure both in-app and web deletion routes satisfy policy.
+- Complete Data safety from an actual data-flow audit including authentication, email, stored project records, uploads, diagnostics, backups, security and retention/deletion; do not guess declarations. Complete ads, audience, content rating and app access declarations. Provide a non-production review account without personal or customer data.
+- Confirm app signing, upload a signed AAB to internal testing only after validating build and compliance. Test on supported Android devices.
+- If personal developer account was created after 13 November 2023, run a closed test with at least 12 testers continuously opted in for 14 days before applying for production access.
+- Review Play policy, app quality, testing results and safety limitations before submitting production release.
+Testing policy: https://support.google.com/googleplay/android-developer/answer/14151465
+Release guide: https://support.google.com/googleplay/android-developer/answer/9859348
+
+No store listing, signing enrollment, test-track submission, or production approval is asserted by this document.
