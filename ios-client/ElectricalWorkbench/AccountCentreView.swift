@@ -115,6 +115,14 @@ struct AccountCentreView: View {
                 }
             }
 
+            if AppStorePolicy.enabled {
+                Section("Account access") {
+                    NavigationLink("Register or recover account") { NativeStoreAccountAccess() }
+                    NavigationLink("Business membership") { EnterpriseTeamView() }
+                    Text("Existing account permissions are verified by the server. This edition does not sell subscriptions.").font(.footnote)
+                }
+                StoreDeletionSection()
+            } else {
             Section {
                 NavigationLink {
                     PortalScreen(title: "Cloud portal", path: "/portal.html")
@@ -141,6 +149,7 @@ struct AccountCentreView: View {
                     .foregroundStyle(WorkbenchStyle.muted)
             } header: {
                 Text("Account & subscription")
+            }
             }
 
             Section("Appearance") {

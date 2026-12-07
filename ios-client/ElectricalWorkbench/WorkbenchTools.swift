@@ -73,7 +73,12 @@ struct WorkbenchTools: View {
             }
         }
         var seen=Set<String>()
-        return (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
+        let candidates = (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
+        if AppStorePolicy.enabled {
+            let nativeIDs: Set<String> = ["conduit-marks","bender-calibrate","fabrication","pull-box","conductor-drop","electrical-offline","relay","fault","jobsite","saved","quiz","safety"]
+            return candidates.filter { nativeIDs.contains($0.id) || $0.path.map(AppStorePolicy.allowsWorksheet) == true }
+        }
+        return candidates
     }
 
     private var prefix: String { "ewb.ios.toolShortcuts.v1." + account.username }

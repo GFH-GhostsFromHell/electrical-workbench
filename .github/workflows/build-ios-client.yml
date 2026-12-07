@@ -2,7 +2,7 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality]
+    branches: [main, development/functionality, release/apple-app-store-preparation]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
@@ -54,6 +54,7 @@ jobs:
       - name: Select Xcode
         run: |
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | awk -F. '$1 >= 26 {good=1} END {exit !good}'
       - name: Validate iOS study bank and release manifest
         run: node ../scripts/validate-ios-parity.cjs
       - name: Test native offline electrical arithmetic
@@ -78,24 +79,31 @@ jobs:
           "$RUNNER_TEMP/industrial-field-tests"
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate --spec project.yml
+      - name: Generate Xcode project and icon
+        run: |
+          python3 ../scripts/generate-ios-app-icon.py
+          plutil -lint ElectricalWorkbench/PrivacyInfo.xcprivacy
+          xcodegen generate --spec project.yml
       - name: Compile unsigned iOS Simulator app
         run: |
           set -o pipefail
           xcodebuild \
             -project ElectricalWorkbench.xcodeproj \
             -scheme ElectricalWorkbench \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath .build \
             CODE_SIGNING_ALLOWED=NO \
             build | tee .build-log.txt
+      - name: Check store candidate resources
+        run: |
+          test -f .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app/PrivacyInfo.xcprivacy
+          /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppStore' .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app/Info.plist | grep -Ei 'yes|true|1'
       - name: Zip Simulator app
         run: |
           ditto -c -k --keepParent \
-            .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app \
+            .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app \
             .build/ElectricalWorkbench-iOS-Simulator.zip
       - name: Upload Simulator build
         uses: actions/upload-artifact@v4

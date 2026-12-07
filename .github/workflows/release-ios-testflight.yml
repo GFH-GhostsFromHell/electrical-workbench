@@ -45,8 +45,13 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate iOS Xcode project
-        run: xcodegen generate --spec project.yml
+      - name: Generate iOS Xcode project and icon
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | awk -F. '$1 >= 26 {good=1} END {exit !good}'
+          python3 ../scripts/generate-ios-app-icon.py
+          plutil -lint ElectricalWorkbench/PrivacyInfo.xcprivacy
+          xcodegen generate --spec project.yml
 
       - name: Import Apple Distribution certificate
         uses: Apple-Actions/import-codesign-certs@v7
@@ -88,6 +93,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/ewb-ios/ElectricalWorkbench.xcarchive" \
+            CURRENT_PROJECT_VERSION="$((1000 + GITHUB_RUN_NUMBER))" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/ewb-ios/AuthKey_$APPSTORE_API_KEY_ID.p8" \
@@ -109,6 +115,14 @@ jobs:
             -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
           test -f .signed/export/ElectricalWorkbench.ipa
 
+      - name: Verify signed archive
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/ewb-ios/ElectricalWorkbench.xcarchive/Products/Applications/ElectricalWorkbench.app"
+          codesign --verify --deep --strict "$app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" | grep -x 'ca.gfh.electricalworkbench'
+          /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppStore' "$app/Info.plist" | grep -Ei 'yes|true|1'
       - name: Save signed IPA artifact
         uses: actions/upload-artifact@v4
         with:
@@ -126,3 +140,6 @@ jobs:
           api-key-id: ${{ vars.APPSTORE_API_KEY_ID }}
           api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
           wait-for-processing: 'false'
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ewb-ios"

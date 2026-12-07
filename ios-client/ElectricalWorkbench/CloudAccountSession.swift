@@ -82,7 +82,8 @@ enum PortalAPI {
         username: String,
         password: String,
         method: String = "GET",
-        json: Data? = nil
+        json: Data? = nil,
+        headers: [String: String] = [:]
     ) async throws -> Data {
         guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("://") else {
             throw CloudError.unexpectedResponse
@@ -93,6 +94,7 @@ enum PortalAPI {
         let basic = Data("\(username):\(password)".utf8).base64EncodedString()
         request.setValue("Basic \(basic)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        for (key,value) in headers { request.setValue(value, forHTTPHeaderField: key) }
         if let json {
             request.httpBody = json
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -280,7 +282,17 @@ final class CloudAccountSession: ObservableObject {
                                            password: password, method: method, json: json)
     }
 
+    func deletionRequest(submit: Bool) async throws -> String {
+        guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        let token = generation
+        let data = try await PortalAPI.request(path: "/api/profile/account-deletion-request", username: identity.username, password: password, method: submit ? "POST" : "GET", headers: ["X-Workbench-Deletion":"1"])
+        guard generation == token, let result = try JSONSerialization.jsonObject(with: data) as? [String:Any], let requested = result["requested"] as? Bool else { throw CloudError.unexpectedResponse }
+        if submit && !requested { throw CloudError.unexpectedResponse }
+        return result["message"] as? String ?? (requested ? "Deletion request recorded; processing is pending." : "No pending deletion request.")
+    }
+
     private func establishWebSession(username: String, password: String) async throws {
+        if AppStorePolicy.enabled { return }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .always
         configuration.httpShouldSetCookies = true
@@ -372,7 +384,8 @@ struct CloudSignInView: View {
                         .disabled(account.busy)
 
                         NavigationLink("Create account, verify email, or reset password") {
-                            PortalScreen(title: "Account recovery", path: "/account.html")
+                            if AppStorePolicy.enabled { NativeStoreAccountAccess() }
+                            else { PortalScreen(title: "Account recovery", path: "/account.html") }
                         }
                         .font(.subheadline)
                     }
