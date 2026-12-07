@@ -102,6 +102,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
+private val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -335,7 +336,8 @@ private fun FullMobileWorkbench() {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else webPath = path
+            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS) webPath = path
+            else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
             RememberedMobileSession.clear(context)
@@ -692,7 +694,7 @@ private fun MobileProfile(
                 Text(if (checkingUpdates) "Checking…" else "Check for updates now")
             }
         }
-        Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) {
+        if (!BuildConfig.PLAY_DISTRIBUTION) Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Person, null)
             Spacer(Modifier.width(8.dp))
             Text("Profile, subscription & billing")
@@ -714,7 +716,7 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
     val assetOrigin = "https://appassets.androidplatform.net"
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
@@ -777,6 +779,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
+                                    if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != "appassets.androidplatform.net" || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != "appassets.androidplatform.net") return null
                                     val file = uri.path.orEmpty().removePrefix("/")
                                     val mime = when (file.substringAfterLast('.')) {
@@ -792,6 +795,10 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
 
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
+                                    if (BuildConfig.PLAY_DISTRIBUTION) {
+                                        val uri = request?.url ?: return true
+                                        return uri.scheme != "https" || uri.host != "appassets.androidplatform.net" || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
+                                    }
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
                                         if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")) return false
