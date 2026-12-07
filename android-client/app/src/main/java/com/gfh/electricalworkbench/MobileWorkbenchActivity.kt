@@ -102,6 +102,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
+internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html")
@@ -338,7 +339,7 @@ private fun FullMobileWorkbench() {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS) webPath = path
+            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -751,6 +752,8 @@ private fun MobileProfile(
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
     val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
+    val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
+    var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
     val assetHost = remember(session.username) {
         if (BuildConfig.PLAY_DISTRIBUTION) {
             val digest = java.security.MessageDigest.getInstance("SHA-256").digest(session.username.toByteArray(Charsets.UTF_8))
@@ -767,7 +770,16 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     DisposableEffect(path, session.username) {
         if (!offlineBender && !hasUsableInternet(context)) {
             error = "This cloud tool requires internet. Return to the tools list to use local calculators."
-        } else if (!offlineBender) Thread {
+        } else if (engineering) Thread {
+            try {
+                val html = MobilePortalApi.authorizedGet(PLAY_ENGINEERING_PATH, session.username, session.password, "text/html")
+                mobileMainThread { engineeringPage = html }
+            } catch (ex: MobileAuthenticationRejected) {
+                mobileMainThread { error = "This account does not have access to Engineering Power Systems." }
+            } catch (ex: Exception) {
+                mobileMainThread { error = "Unable to load Engineering Power Systems. Check your connection and retry." }
+            }
+        }.start() else if (!offlineBender) Thread {
             try {
                 val sessionCookie = MobilePortalApi.webSession(session.username, session.password)
                 mobileMainThread { cookie = sessionCookie }
@@ -795,7 +807,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                     Text(error.orEmpty(), color = MobileMuted)
                     OutlinedButton(onClick = onClose) { Text("Return to app") }
                 }
-                cookie == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                cookie == null && engineeringPage == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = MobileCyan)
                     Text("Opening secure workspace…", color = MobileMuted)
                 }
@@ -809,6 +821,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 // Use each page's authored colours, not algorithmic inversion.
                                 settings.setAlgorithmicDarkeningAllowed(false)
                             }
+                            settings.blockNetworkLoads = engineering
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
@@ -839,6 +852,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
 
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
+                                    if (engineering) return true
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
                                         return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
@@ -863,7 +877,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         }
                     }
                     DisposableEffect(webView) {
-                        if (offlineBender) {
+                        if (engineering) {
+                            webView.loadDataWithBaseURL(null, engineeringPage!!, "text/html", "UTF-8", null)
+                        } else if (offlineBender) {
                             webView.loadUrl(assetOrigin + path)
                         } else {
                             CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
@@ -904,14 +920,14 @@ private object MobilePortalApi {
         return try { connection.responseCode == 200 } finally { connection.disconnect() }
     }
 
-    fun authorizedGet(path: String, username: String, password: String): String {
+    fun authorizedGet(path: String, username: String, password: String, accept: String = "application/json"): String {
         val connection = URL(MOBILE_PORTAL_URL + path).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.connectTimeout = 30_000
         connection.readTimeout = 120_000
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("Authorization", basic(username, password))
-        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Accept", accept)
         return read(connection)
     }
 
