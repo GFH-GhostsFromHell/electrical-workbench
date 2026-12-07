@@ -26,6 +26,23 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
+val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
+    from(rootProject.file("../portal/src/main/resources/static")) {
+        include(
+            "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
+            "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
+            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
+            "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
+            "termination-torque.html", "termination-torque.js", "existing-service-capacity.html",
+            "industrial-commissioning.html", "industrial-commissioning-math.js",
+            "overhead-layout.html", "overhead-layout.js", "overhead-layout-math.js",
+            "project-calculation-records.js", "calculation-results.css"
+        )
+    }
+    into(layout.buildDirectory.dir("generated/playWorksheetAssets"))
+}
+tasks.matching { it.name == "prePlayReleaseBuild" }.configureEach { dependsOn(playWorksheetAssets) }
+
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
 android {
@@ -75,6 +92,8 @@ android {
             buildConfigField("String", "UPDATE_CHANNEL", "\"play\"")
         }
     }
+
+    sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets"))
 
     buildFeatures {
         compose = true

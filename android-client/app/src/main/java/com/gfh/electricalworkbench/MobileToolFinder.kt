@@ -181,7 +181,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.weight(1f)){
-                    MWHubCard(task.title,task.detail+(if(task.offline)"" else " · Internet required")){open(task)}
+                    val bundled = BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS
+                    val detail = if (bundled) task.detail.removeSuffix(" (online)") else task.detail
+                    MWHubCard(task.title,detail+(if(task.offline || bundled)"" else " · Internet required")){open(task)}
                 }
                 OutlinedButton(onClick={
                     favourites=if(favourites.contains(task.id))favourites-task.id else favourites+task.id

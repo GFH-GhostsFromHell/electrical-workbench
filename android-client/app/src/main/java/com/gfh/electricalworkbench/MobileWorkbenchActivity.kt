@@ -102,7 +102,9 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
-private val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html")
+internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
+    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -749,7 +751,14 @@ private fun MobileProfile(
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
     val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
-    val assetOrigin = "https://appassets.androidplatform.net"
+    val assetHost = remember(session.username) {
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(session.username.toByteArray(Charsets.UTF_8))
+            val label = digest.take(20).joinToString("") { "%02x".format(it) }
+            "u-$label.appassets.androidplatform.net"
+        } else "appassets.androidplatform.net"
+    }
+    val assetOrigin = "https://$assetHost"
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -811,9 +820,12 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
-                                    if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != "appassets.androidplatform.net" || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
-                                    if (!offlineBender || uri.host != "appassets.androidplatform.net") return null
+                                    if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
+                                    if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
+                                    if (BuildConfig.PLAY_DISTRIBUTION && file.endsWith(".html") && uri.path !in PLAY_LOCAL_WEB_PATHS) {
+                                        return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
+                                    }
                                     val mime = when (file.substringAfterLast('.')) {
                                         "html" -> "text/html"
                                         "css" -> "text/css"
@@ -829,7 +841,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     val url = request?.url?.toString() ?: return false
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
-                                        return uri.scheme != "https" || uri.host != "appassets.androidplatform.net" || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
+                                        return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
                                     }
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
