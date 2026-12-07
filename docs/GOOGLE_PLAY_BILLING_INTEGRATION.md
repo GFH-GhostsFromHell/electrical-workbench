@@ -17,3 +17,6 @@ References:
 https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2
 https://developer.android.com/google/play/billing/integrate
 https://developer.android.com/google/play/billing/security
+
+## Account binding and provider reservation foundation
+`PlayBillingAccountStore` now implements transaction-scoped, account-row-locked generation of stable opaque 256-bit account identifiers, and one new-purchase reservation per account. An identical attempt can be retried, competing attempts are rejected, and existing paid/enterprise entitlements or unresolved Stripe checkout state fail closed. H2 tests cover account separation, concurrency, retries and cascading deletion of the staged records. The class is deliberately not registered as a runtime bean; neither Stripe nor Play calls it yet. It is not a live duplicate-payment prevention guarantee. Release/expiration of reservations requires trusted provider reconciliation and is not implemented. Never activate until both provider entry points use the same transactional protocol, test databases pass, and token storage/entitlement reconciliation are complete.
