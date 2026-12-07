@@ -93,7 +93,7 @@ android {
         }
     }
 
-    sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets"))
+    sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
 
     buildFeatures {
         compose = true
