@@ -36,3 +36,17 @@ The Android remembered session includes a username, password and cached entitlem
 The optional ChatGPT connection stores provider tokens encrypted on Android and the portal has a separate connection table. Verify enabled integrations and provider revocation before completing Data safety. Registration and recovery use an SMTP provider. Credential audit code purges events older than 180 days, which does not establish a retention duration for other records or backups.
 
 The seeded customer can be recreated at portal startup by ClientAccountStore if its row is missing. Google OIDC can create accounts on first sign-in. AccountSyncResource keys writes by authenticated principal and does not itself check that the customer row still exists. An erasure implementation must account for bootstrap, stale sessions, pending verification records and synchronized writes, including writes concurrent with deletion. A database row deletion alone cannot fulfil an erasure request.
+
+### Operator processing for standalone personal accounts
+
+The support mailbox is brynflewelling91@gmail.com. Verify control of the registered address and the authenticated queue entry, record the user's confirmation in the restricted support case and check for any legal hold. Tell the customer which device-local copies require their action. Handle linked providers, paid accounts, enterprise data, other people's work and pending retention decisions through individual review.
+
+For a verified standalone Tier 1 password account with no shared or provider obligations, the PostgreSQL maintenance operation is in `portal/operations/erase-personal-account.sql`. Use a maintenance window with all portal instances stopped and drained. The script rejects concurrent database clients, the configured seed and admin names, ambiguous case collisions, absent requests and known shared or provider relationships. Verify the actual database, schema, deployment seed username and administrator name. Supply credentials through the operator's protected database configuration.
+
+    psql -X -v ON_ERROR_STOP=1 -v username="$CONFIRMED_USERNAME" \
+      -v seed_username="$DEPLOYED_SEED_USERNAME" -v admin_username="$DEPLOYED_ADMIN_USERNAME" \
+      -f portal/operations/erase-personal-account.sql
+
+The transaction removes the account, authentication/profile data, owned cloud records, recovery codes, device records, uploaded credentials and request. The resulting receipt holds a random identifier, completion timestamp and a digest of the retired username. Database guards prevent reinsertion of the old username or synchronized records under it. The digest is pseudonymous personal data. Define its retention and protect it when reconciling restores. Record the receipt only after a successful commit. Restore service, check authentication rejection, notify the verified requester of completion, and document any remaining backup or provider exceptions in the support case. A support operator must perform the notification.
+
+A disposable PostgreSQL 16.2 database and a local portal instance exercised authenticated HTTP request intake, refusal while the live portal held connections, a subscription hold with rollback, private-account erasure, isolation of another user's project, receipt creation and rejection of a stale case-variant sync insert. The operation has not been run on customer data. Confirm operational retention, backup reconciliation and recovery, and procedures for paid and shared records before enabling routine production processing.

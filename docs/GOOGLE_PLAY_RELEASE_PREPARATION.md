@@ -68,3 +68,11 @@ Test the Play-managed Android build, offline field worksheets, engineering works
 - Verify all native, WebView and external navigation, server and offline tier gates, authenticated project synchronization, cloud credentials, bulletin feed, offline operation, cross-platform entitlement refresh, accessibility, orientation and screen sizes.
 - Reconcile calculator limitations with the CEC verification register and confirm rights to distribute reference content. No regulator certification is claimed.
 - Verify agreement and export declarations, signing certificate choice, upload certificate, support, Data safety, app access, ads, target audience, content rating, territories, reviewer account, internal track and pre-launch results. Verify account-specific production access, any closed testing obligations and actual tester participation before submission.
+
+### Verified portal deployment and signing
+
+PR #69 deployed the privacy policy, public deletion request instructions and entitlement-checked engineering route. On December 7, the production build endpoint returned commit 37365c856d9c57d97f9e88fe5b8f6ab4af8c6a2e. Both /privacy.html and /account-deletion.html returned HTTP 200 without authentication and displayed the owner-confirmed support email. The operator erasure procedure and its remaining limits are recorded in the privacy and deletion review.
+
+The Play upload certificate from the signed build for commit 510d08e8 and the certificate verified on direct Android release 0.1.377 both have SHA-256 fingerprint 4405e31c41447fc7d24c0abcf9981b8b739010bc53f0747109750f617f195044. Google has not yet enrolled an app-signing key for this app. Recheck the actual Play app-signing certificate and test an in-place upgrade before promising migration.
+
+The existing icon is a 512 × 512 PNG and the feature graphic is a 1024 × 500 PNG. Emulator screenshots show the actual account-access and sign-in screens at phone and tablet sizes. Authenticated field-work screenshots remain outstanding.
