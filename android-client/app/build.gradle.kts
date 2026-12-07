@@ -128,10 +128,6 @@ android {
         res.srcDir("src/playRelease/res")
     }
 
-    for (variant in listOf("debug","release") + if (enablePlayQa) listOf("playQa") else emptyList()) {
-        sourceSets.getByName(variant).java.srcDir("src/nonPlayBilling/java")
-    }
-
     sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
 
     buildFeatures {
