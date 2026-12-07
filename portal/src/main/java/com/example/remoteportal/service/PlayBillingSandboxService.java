@@ -52,7 +52,7 @@ public class PlayBillingSandboxService {
         try{
             var uri=java.net.URI.create(origin);
             return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost()!=null && uri.getRawUserInfo()==null
-              && !"remote-javafx-portal.onrender.com".equalsIgnoreCase(uri.getHost())
+              && !uri.getHost().endsWith(".") && !"remote-javafx-portal.onrender.com".equalsIgnoreCase(uri.getHost())
               && serviceId!=null && !serviceId.isBlank() && !"srv-dbj3eoc9v7es73916h1g".equals(serviceId)
               && "electrical_workbench_sandbox".equals(schema);
         }catch(RuntimeException invalid){return false;}
@@ -67,6 +67,8 @@ public class PlayBillingSandboxService {
         String canonical=canonical(user);
         return tx.execute(status->{
             lock(canonical);
+            if(Boolean.TRUE.equals(db.queryForObject("select apple_purchase_reserved from client_account where username=?",Boolean.class,canonical)))
+                throw new IllegalStateException("Apple billing requires reconciliation");
             Integer pending=db.queryForObject("select count(*) from account_deletion_request where username=?",Integer.class,canonical);
             if(pending!=null&&pending>0)throw new IllegalStateException("Account deletion is pending");
             var reservation=bindings.reserveNewPurchase(canonical,PlayBillingAccountStore.Provider.PLAY,attempt);

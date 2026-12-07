@@ -1,7 +1,7 @@
 name: Verify guarded account erasure
 on:
   push:
-    branches: [release/google-play-preparation]
+    branches: [release/google-play-preparation, release/apple-app-store-preparation]
     paths:
       - 'portal/operations/**'
       - 'scripts/test-account-erasure-postgres.sh'

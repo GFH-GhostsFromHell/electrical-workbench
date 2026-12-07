@@ -97,10 +97,10 @@ jobs:
       - name: Archive signed iPhone app
         run: |
           set -euo pipefail
-          extra=()
+          extra=("WORKBENCH_APPLE_BILLING_SANDBOX=NO" "WORKBENCH_DISPLAY_NAME=Electrical Workbench")
           if [ "$APPLE_BILLING_TEST" = true ]; then
-            python3 -c 'import os,re; h=os.environ["APPLE_BILLING_TEST_HOST"]; assert re.fullmatch(r"[A-Za-z0-9.-]+",h) and h.lower()!="remote-javafx-portal.onrender.com"'
-            extra+=("WORKBENCH_APPLE_BILLING_SANDBOX=YES" "WORKBENCH_SANDBOX_HOST=$APPLE_BILLING_TEST_HOST" "WORKBENCH_DISPLAY_NAME=Electrical Workbench TEST")
+            python3 -c 'import os,re; h=os.environ["APPLE_BILLING_TEST_HOST"]; assert re.fullmatch(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+",h) and h.lower()!="remote-javafx-portal.onrender.com"'
+            extra=("WORKBENCH_APPLE_BILLING_SANDBOX=YES" "WORKBENCH_SANDBOX_HOST=$APPLE_BILLING_TEST_HOST" "WORKBENCH_DISPLAY_NAME=Electrical Workbench TEST")
           fi
           xcodebuild \
             -project ElectricalWorkbench.xcodeproj \

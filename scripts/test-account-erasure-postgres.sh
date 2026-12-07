@@ -9,12 +9,13 @@ erase(){ local name="$1"; shift; psql_test -v username="$name" -v seed_username=
 refuse(){ local name="$1"; shift; if erase "$name" "$@" > /tmp/ewb-delete-refusal.txt 2>&1; then echo "Unsafe erasure unexpectedly succeeded"; exit 1; fi; expect "select count(*) from client_account where username='$name'" 1; }
 psql_test <<'SQL'
 INSERT INTO client_account(username,display_name,password_hash,enabled,subscription_tier,auth_provider)
- SELECT n,n,'fixture-only',true,'TIER_1','PASSWORD' FROM unnest(ARRAY['free-fixture','stripe-terminal','stripe-active','play-terminal','play-active','play-abandoned','enterprise-fixture','other-fixture']) n;
+ SELECT n,n,'fixture-only',true,'TIER_1','PASSWORD' FROM unnest(ARRAY['free-fixture','stripe-terminal','stripe-active','play-terminal','play-active','play-abandoned','apple-fixture','enterprise-fixture','other-fixture']) n;
 INSERT INTO account_deletion_request(username,requested_at)
  SELECT username,now() FROM client_account WHERE username LIKE '%-fixture' OR username LIKE 'stripe-%' OR username LIKE 'play-%';
 UPDATE client_account SET stripe_customer_id='cus_fixture',stripe_subscription_id='sub_terminal',stripe_subscription_status='canceled' WHERE username='stripe-terminal';
 UPDATE client_account SET stripe_customer_id='cus_fixture2',stripe_subscription_id='sub_active',stripe_subscription_status='active' WHERE username='stripe-active';
 UPDATE client_account SET play_purchase_reserved=true WHERE username LIKE 'play-%';
+UPDATE client_account SET apple_purchase_reserved=true WHERE username='apple-fixture';
 INSERT INTO enterprise_member(member_username,owner_username,assigned_tier,prior_tier,added_at,updated_at)
  VALUES ('enterprise-fixture','other-fixture','TIER_2','TIER_1',now(),now());
 INSERT INTO account_sync_record(username,bucket,record_id,revision,payload,deleted,updated_at) VALUES
@@ -37,6 +38,7 @@ refuse stripe-active -v provider_approval=VERIFIED_TERMINAL_STRIPE
 refuse play-terminal
 refuse play-active -v provider_approval=VERIFIED_TERMINAL_PLAY
 refuse play-abandoned -v provider_approval=VERIFIED_TERMINAL_PLAY
+refuse apple-fixture -v provider_approval=VERIFIED_TERMINAL_STRIPE_AND_PLAY
 psql_test -c "update play_subscription_ledger set verified_at=now()-interval '2 hours' where account_id=repeat('a',64)"
 refuse play-terminal -v provider_approval=VERIFIED_TERMINAL_PLAY
 psql_test -c "update play_subscription_ledger set verified_at=now() where account_id=repeat('a',64)"

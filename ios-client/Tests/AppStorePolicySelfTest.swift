@@ -7,7 +7,7 @@ import Foundation
         precondition(AppStorePolicy.enabled)
         #endif
         precondition(AppStorePolicy.validBillingHost("sandbox.example.com") != nil)
-        for bad in ["remote-javafx-portal.onrender.com","evil.example.com/checkout","user@host.example","host.example?query=1","host.example:81",""] {
+        for bad in ["remote-javafx-portal.onrender.com","REMOTE-JAVAFX-PORTAL.ONRENDER.COM.","remote-javafx-portal.onrender.com.","evil.example.com/checkout","user@host.example","host.example?query=1","host.example:81",""] {
             precondition(AppStorePolicy.validBillingHost(bad) == nil)
         }
         for path in ["/bend-calcs.html","/pull-box-calcs.html","/circuit-visual.html"] {

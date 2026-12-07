@@ -17,7 +17,8 @@ enum AppStorePolicy {
         return enabled && ((value as? Bool) == true || (value as? String)?.uppercased() == "YES")
     }
     static func validBillingHost(_ host: String) -> URL? {
-        guard let url = URL(string: "https://" + host),
+        guard host.range(of: "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", options: .regularExpression) != nil,
+              let url = URL(string: "https://" + host),
               let p = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let h = p.host, !h.isEmpty, h.lowercased() != "remote-javafx-portal.onrender.com",
               p.user == nil, p.password == nil, p.path.isEmpty, p.query == nil, p.fragment == nil,

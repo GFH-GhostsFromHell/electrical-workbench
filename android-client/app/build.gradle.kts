@@ -13,7 +13,7 @@ val sandboxPortalOrigin = providers.gradleProperty("sandboxPortalOrigin").orNull
 sandboxPortalOrigin?.let { origin ->
     val uri = URI.create(origin)
     require(uri.scheme == "https" && uri.host != null &&
-        !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
         uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
         uri.rawQuery == null && uri.rawFragment == null) {
         "sandboxPortalOrigin must be a separate HTTPS origin"
@@ -23,7 +23,7 @@ val playBillingSandboxOrigin = providers.gradleProperty("playBillingSandboxOrigi
 playBillingSandboxOrigin?.let { origin ->
     val uri = URI.create(origin)
     require(uri.scheme == "https" && uri.host != null &&
-        !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
         uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
         uri.rawQuery == null && uri.rawFragment == null) {
         "playBillingSandboxOrigin must be a separate HTTPS origin"
