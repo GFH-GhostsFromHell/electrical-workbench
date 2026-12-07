@@ -1,17 +1,24 @@
 -- Run with psql -X -v ON_ERROR_STOP=1 and the three parameters described in the release guide.
 -- The operator verifies ownership, stops portal instances and resolves external obligations first.
+-- Optional provider_approval=VERIFIED_TERMINAL_STRIPE permits a previously paid standalone password account
+-- ONLY after reviewing provider records and documenting cancellation/checkout/retention evidence.
+\if :{?provider_approval}
+\else
+  \set provider_approval NOT_APPROVED
+\endif
 BEGIN;
 SET LOCAL lock_timeout = '3s';
 CREATE TEMP TABLE deletion_input ON COMMIT DROP AS
-  SELECT :'username'::text AS username, :'seed_username'::text AS seed_username, :'admin_username'::text AS admin_username;
+  SELECT :'username'::text AS username, :'seed_username'::text AS seed_username, :'admin_username'::text AS admin_username, :'provider_approval'::text AS provider_approval;
 
 DO $guard$
 DECLARE
   u text;
   target client_account%ROWTYPE;
   other_clients integer;
+  approval text;
 BEGIN
-  SELECT username INTO STRICT u FROM deletion_input;
+  SELECT username,provider_approval INTO STRICT u,approval FROM deletion_input;
   IF EXISTS (SELECT 1 FROM deletion_input WHERE lower(u) IN (lower(seed_username),lower(admin_username))
              OR trim(seed_username)='' OR trim(admin_username)='') THEN
     RAISE EXCEPTION 'Reserved identity. Review the deployment configuration before processing.';
@@ -28,10 +35,24 @@ BEGIN
   IF coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL
     THEN RAISE EXCEPTION 'Play subscription/reservation requires provider reconciliation before erasure.'; END IF;
   IF target.auth_provider IS DISTINCT FROM 'PASSWORD' OR target.google_subject IS NOT NULL
-    OR target.stripe_customer_id IS NOT NULL OR target.stripe_subscription_id IS NOT NULL
-    OR target.stripe_checkout_session_id IS NOT NULL OR target.subscription_tier IS DISTINCT FROM 'TIER_1'
+    OR target.subscription_tier IS DISTINCT FROM 'TIER_1'
     OR EXISTS (SELECT FROM chatgpt_web_connection WHERE lower(username)=lower(u))
     THEN RAISE EXCEPTION 'Provider, subscription or entitlement review required.'; END IF;
+  IF target.stripe_customer_id IS NOT NULL OR target.stripe_subscription_id IS NOT NULL OR target.stripe_checkout_session_id IS NOT NULL THEN
+    IF approval IS DISTINCT FROM 'VERIFIED_TERMINAL_STRIPE' OR
+       (target.stripe_subscription_id IS NOT NULL AND coalesce(target.stripe_subscription_status,'') NOT IN ('canceled','incomplete_expired'))
+       THEN RAISE EXCEPTION 'Stripe subscription or checkout requires verified terminal provider approval.'; END IF;
+  END IF;
+  IF to_regclass('billing_purchase_reservation') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u) THEN
+      RAISE EXCEPTION 'Unresolved purchase reservation requires provider reconciliation.';
+    END IF;
+  END IF;
+  IF to_regclass('play_subscription_ledger') IS NOT NULL THEN
+    IF EXISTS (SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id WHERE b.username=u) THEN
+      RAISE EXCEPTION 'Play ledger history requires provider and retention review.';
+    END IF;
+  END IF;
 
   IF EXISTS (SELECT FROM enterprise_account WHERE lower(owner_username)=lower(u))
     OR EXISTS (SELECT FROM enterprise_member WHERE lower(u) IN (lower(owner_username),lower(member_username)))
