@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Electrical Workbench</title>
+<style>
+:root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:#0f172a;background:#07111f;--blue:#1d4ed8;--cyan:#0e7490;--line:#dbe5ee;--muted:#64748b}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 12% 18%,#0e749055,transparent 30%),radial-gradient(circle at 88% 82%,#1d4ed844,transparent 34%),linear-gradient(135deg,#030712,#07111f 48%,#0b2239);padding:24px}.shell{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;color:white;padding:10px 4px 22px}.top a{color:#dff8ff;text-decoration:none;border:1px solid #67e8f933;border-radius:9px;padding:8px 11px}.brand{font-weight:850;letter-spacing:.04em}.panel{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 28px 80px #0008}.hero{padding:28px 32px;background:linear-gradient(135deg,#07111f,#0b2743 62%,#0e7490);color:white}.hero .eyebrow{color:#67e8f9;font-size:11px;font-weight:850;letter-spacing:.12em}.hero h1{margin:7px 0 8px;font-size:31px}.hero p{margin:0;color:#cbd5e1;line-height:1.55}.tabs{display:flex;flex-wrap:wrap;gap:8px;padding:18px 24px;border-bottom:1px solid var(--line);background:#f8fafc}.tabs button{border:1px solid #cbd5e1;background:white;color:#334155;border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer}.tabs button.active{background:linear-gradient(90deg,var(--blue),var(--cyan));color:white;border-color:transparent}.body{padding:26px}.pane{display:none}.pane.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff;box-shadow:0 7px 20px #0f172a08}.card h2{margin-top:0}.field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:800;margin-bottom:6px}.field input,.field select{width:100%;padding:11px 12px;border:1px solid #c7d3e0;border-radius:10px;font:inherit}.field input:focus,.field select:focus{outline:3px solid #22d3ee20;border-color:#0e7490}.btn{border:0;border-radius:10px;padding:11px 15px;background:linear-gradient(90deg,var(--blue),var(--cyan));color:white;font-weight:850;cursor:pointer;text-decoration:none;display:inline-block}.btn.secondary{background:#334155}.btn.ghost{background:#edf6fb;color:#0f4c81;border:1px solid #c7d9e8}.status{margin-top:12px;min-height:21px;font-size:14px;line-height:1.5}.field input.invalid{border-color:#dc2626;box-shadow:0 0 0 3px #fecaca66}.actionhelp{display:none;margin-top:10px;padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;font-size:13px;line-height:1.5}.actionhelp a{font-weight:800;color:#1d4ed8}.good{color:#15803d}.bad{color:#b91c1c}.muted{color:var(--muted);line-height:1.5}.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.tier{border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;background:#fff}.tier.selected{border:2px solid #0e7490;background:#f0fbff}.tier h3{margin:0 0 7px}.tier small{display:block;color:#64748b;line-height:1.45}.badge{display:inline-block;margin-top:9px;padding:5px 9px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:11px;font-weight:850}.notice{padding:13px 14px;border-radius:11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;margin:0 0 16px;display:none}.successbox{padding:15px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;margin-top:14px;display:none}.code{letter-spacing:.25em;font-weight:850;text-align:center;font-size:20px}.checkout{margin-top:12px;display:none}.foot{padding:18px 24px;border-top:1px solid var(--line);background:#f8fafc;color:#64748b;font-size:12px}@media(max-width:760px){body{padding:12px}.grid,.tiers{grid-template-columns:1fr}.body{padding:18px}.hero{padding:24px}.top{align-items:flex-start;gap:12px}.hero h1{font-size:26px}}
+</style>
+
+</head>
+<body>
+<div class="shell">
+  <div class="top"><div class="brand">⚡ ELECTRICAL WORKBENCH</div><span>Return to the app to sign in</span></div>
+  <div class="panel">
+    <div class="hero"><div class="eyebrow">ACCOUNT ACCESS</div><h1>Create or recover your Electrical Workbench account</h1><p>Create a free account with email verification, or recover your username or password.</p></div>
+    <div class="tabs">
+      <button class="active" data-tab="signup" onclick="showTab('signup',this)">Create account</button>
+      <button data-tab="verify" onclick="showTab('verify',this)">Verify email</button>
+      <button data-tab="forgot-password" onclick="showTab('forgot-password',this)">Forgot password</button>
+      <button data-tab="forgot-username" onclick="showTab('forgot-username',this)">Forgot username</button>
+    </div>
+    <div class="body">
+      <div id="mailNotice" class="notice">Account registration and email recovery are temporarily unavailable.</div>
+
+      <section id="pane-signup" class="pane active">
+        <div class="grid">
+          <div class="card">
+            <h2>Create account</h2>
+            <p class="muted">Create a free account to access the core tools.</p>
+            <div class="field"><label>Username</label><input id="signupUsername" autocomplete="username" placeholder="3–40 letters, numbers, dot, dash or underscore"></div>
+            <div class="field"><label>Display name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div>
+            <div class="field"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="field"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
+            <div class="field"><label>Confirm password</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8"></div>
+            <button id="signupButton" class="btn" onclick="startRegistration()">Send verification code</button>
+            <div id="signupStatus" class="status" role="status" aria-live="polite"></div><div id="signupHelp" class="actionhelp" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pane-verify" class="pane">
+        <div class="card" style="max-width:620px;margin:auto">
+          <h2>Verify your email</h2>
+          <p class="muted">Enter the username you registered and the 6-digit code sent to your email. Codes expire after 15 minutes.</p>
+          <div class="field"><label>Username</label><input id="verifyUsername" autocomplete="username"></div>
+          <div class="field"><label>Verification code</label><input id="verifyCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div>
+          <button class="btn" onclick="verifyRegistration()">Verify account</button> <button class="btn ghost" onclick="resendRegistration()">Resend verification code</button>
+          <p class="muted" style="font-size:12px">If the code never arrived, you can resend using the same signup details. Check spam and Mailjet delivery activity as well.</p>
+          <div id="verifyStatus" class="status" role="status" aria-live="polite"></div>
+          <div id="verifySuccess" class="successbox"><b>Account verified.</b><div class="muted" style="margin-top:6px">Return to the app to sign in.</div></div>
+        </div>
+      </section>
+
+      <section id="pane-forgot-password" class="pane">
+        <div class="grid">
+          <div class="card"><h2>Request reset code</h2><p class="muted">Enter your username or email. If it matches a password account, a reset code will be sent to its email. A valid reset code can also finish an unverified signup. Codes expire in 15 minutes.</p><div class="field"><label>Username or email</label><input id="resetAccount" autocomplete="username"></div><button class="btn" onclick="startPasswordReset()">Send reset code</button><div id="resetStartStatus" class="status"></div></div>
+          <div class="card"><h2>Set new password</h2><div class="field"><label>Username or email</label><input id="resetUsername" autocomplete="username"></div><div class="field"><label>6-digit reset code</label><input id="resetCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><div class="field"><label>New password</label><input id="resetPassword" type="password" minlength="8" autocomplete="new-password"></div><button class="btn" onclick="finishPasswordReset()">Reset password</button><div id="resetFinishStatus" class="status" role="status" aria-live="polite"></div></div>
+        </div>
+      </section>
+
+      <section id="pane-forgot-username" class="pane">
+        <div class="card" style="max-width:620px;margin:auto"><h2>Recover username</h2><p class="muted">Enter the email address on your account. If it matches an enabled account, the username will be sent to that email.</p><div class="field"><label>Email</label><input id="forgotEmail" type="email" autocomplete="email"></div><button class="btn" onclick="forgotUsername()">Send username reminder</button><div id="forgotStatus" class="status"></div></div>
+      </section>
+    </div>
+    <div class="foot">Verification and recovery responses are designed not to reveal whether an unrelated account exists.</div>
+  </div>
+</div>
+<script>
+let accountOptions={emailConfigured:false};
+
+function status(id,msg,ok=true){const e=document.getElementById(id);e.textContent=msg;e.className='status '+(ok?'good':'bad')}
+async function api(url,opt={}){
+  let r;
+  try{r=await fetch(url,opt)}catch(e){throw new Error('Cannot reach Electrical Workbench. Check your internet connection and retry.')}
+  const ct=r.headers.get('content-type')||'';
+  let data;
+  try{data=ct.includes('json')?await r.json():await r.text()}catch(e){data=null}
+  if(!r.ok){
+    const safeMessage=typeof data==='object'&&data!==null?(data.message||data.detail||data.error):typeof data==='string'&&!/<[a-z][\s>]/i.test(data)&&data.length<300?data.trim():'';
+    let message=safeMessage||({
+      400:'Please check your details and try again.',
+      409:'An account with those details already exists.',
+      429:'Too many requests. Please try again later.',
+      502:'The email provider could not send the message. Check Mailjet or try again.',
+      503:'The account service is temporarily unavailable. Try again later.'
+    }[r.status]||('The request failed (HTTP '+r.status+'). Please try again.'));
+    const error=new Error(message);
+    error.status=r.status;
+    error.code=typeof data==='object'&&data!==null?data.code:null;
+    error.field=typeof data==='object'&&data!==null?data.field:null;
+    throw error;
+  }
+  return data;
+}
+function signupError(error){
+  const username=signupUsername,email=signupEmail,password=signupPassword;
+  [username,email,password].forEach(el=>el.classList.remove('invalid'));
+  signupHelp.style.display='none';
+  signupHelp.textContent='';
+  const code=error?.code||'';
+  let guidance='',recover=false;
+  if(code==='USERNAME_IN_USE'){username.classList.add('invalid');guidance='Try a different username. If you already created an account, recover it instead.';recover=true}
+  else if(code==='EMAIL_IN_USE'){email.classList.add('invalid');guidance='This email is associated with an account. You can recover it without registering again.';recover=true}
+  else if(code==='INVALID_USERNAME'){username.classList.add('invalid');guidance='Username: 3–40 characters, using letters, numbers, periods, hyphens, or underscores.'}
+  else if(code==='INVALID_EMAIL'){email.classList.add('invalid');guidance='Check the email spelling and format.'}
+  else if(code==='INVALID_PASSWORD'||code==='PASSWORD_MISMATCH'){password.classList.add('invalid');guidance='Check your password and confirmation. The password needs at least 8 characters.'}
+  else if(code==='EMAIL_DELIVERY_FAILED'||error?.status===502){guidance='Your account may have been saved, but the email service could not send the code. Check your inbox and Mailjet activity, then request a new code.'}
+  else if(code==='REGISTRATION_DATABASE_ERROR'||error?.status===503){guidance='The server could not save your registration. Please retry after the service is available.'}
+  if(guidance){
+    signupHelp.textContent=guidance+' ';
+    if(recover){const a=document.createElement('button');a.type='button';a.textContent='Reset password';a.onclick=()=>showTab('forgot-password');signupHelp.appendChild(a)}
+    signupHelp.style.display='block';
+  }
+}
+function post(body){return{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}}
+function showTab(name,button){document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));document.getElementById('pane-'+name).classList.add('active');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(button)button.classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
+async function loadOptions(){try{const options=await api('/api/public/account-options');accountOptions={emailConfigured:Boolean(options.emailConfigured)};if(!accountOptions.emailConfigured){mailNotice.style.display='block';signupButton.disabled=true}}catch(e){mailNotice.style.display='block';mailNotice.textContent='Account services could not be loaded.';signupButton.disabled=true}}
+let registrationInFlight=false;
+async function startRegistration(){
+  if(registrationInFlight)return false;
+  registrationInFlight=true;
+  const button=document.getElementById('signupButton');
+  button.disabled=true;
+  button.textContent='Sending code…';
+  status('signupStatus','Contacting the server to send your verification code…');
+  try{
+    [signupUsername,signupEmail,signupPassword].forEach(el=>el.classList.remove('invalid'));
+    signupHelp.style.display='none';signupHelp.textContent='';
+    const username=signupUsername.value.trim();
+    const email=signupEmail.value.trim();
+    if(!/^[A-Za-z0-9._-]{3,40}$/.test(username)){const e=new Error('Choose a username with 3–40 characters: letters, numbers, periods, hyphens or underscores.');e.code='INVALID_USERNAME';throw e}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){const e=new Error('Enter a valid email address, such as name@example.com.');e.code='INVALID_EMAIL';throw e}
+    if(signupPassword.value.length<8){const e=new Error('Password must be at least 8 characters.');e.code='INVALID_PASSWORD';throw e}
+    if(signupPassword.value!==signupPassword2.value){const e=new Error('Your passwords do not match. Re-enter the confirmation password.');e.code='PASSWORD_MISMATCH';throw e}
+    const r=await api('/api/public/register/start',post({username:signupUsername.value,displayName:signupName.value,email:signupEmail.value,password:signupPassword.value,requestedTier:'TIER_1'}));
+    verifyUsername.value=r.username||signupUsername.value;
+    const message='Verification code sent to '+(r.email||'your email')+'. Use the most recently received code; it expires in 15 minutes.';
+    status('signupStatus',message);
+    showTab('verify',document.querySelector('[data-tab=verify]'));
+    status('verifyStatus',message);
+    return true;
+  }catch(e){
+    const message=e&&e.message?e.message:'Could not send a verification code. Please try again.';
+    status('signupStatus',message,false);
+    signupError(e);
+    if(document.getElementById('pane-verify').classList.contains('active'))status('verifyStatus',message,false);
+    return false;
+  }finally{
+    registrationInFlight=false;
+    button.disabled=!accountOptions.emailConfigured;
+    button.textContent='Send verification code';
+  }
+}
+async function resendRegistration(){if(!signupUsername.value||!signupEmail.value||!signupPassword.value){showTab('signup',document.querySelector('[data-tab=signup]'));status('signupStatus','Enter the same username, email, and password, then request a new code.',false);return}const sent=await startRegistration();if(sent)status('verifyStatus','A fresh code has been requested. Check your inbox and spam.')}
+async function verifyRegistration(){try{const r=await api('/api/public/register/verify',post({username:verifyUsername.value,code:verifyCode.value}));status('verifyStatus','Email verified successfully.');verifySuccess.style.display='block';}catch(e){status('verifyStatus',e.message,false)}}
+async function forgotUsername(){try{const r=await api('/api/public/recovery/username',post({email:forgotEmail.value}));status('forgotStatus',r.message||'If that email matches an account, a reminder has been sent.')}catch(e){status('forgotStatus',e.message,false)}}
+async function startPasswordReset(){try{const r=await api('/api/public/recovery/password/start',post({account:resetAccount.value}));status('resetStartStatus',r.message||'If an account matches, a reset code has been sent.');if(resetAccount.value)resetUsername.value=resetAccount.value}catch(e){status('resetStartStatus',e.message,false)}}
+async function finishPasswordReset(){try{const r=await api('/api/public/recovery/password/complete',post({username:resetUsername.value,code:resetCode.value,newPassword:resetPassword.value}));status('resetFinishStatus',r.message||'Password reset.');resetCode.value='';resetPassword.value=''}catch(e){status('resetFinishStatus',e.message,false)}}
+const initial='__PLAY_ACCOUNT_TAB__';if(['signup','verify','forgot-password','forgot-username'].includes(initial))showTab(initial,document.querySelector(`[data-tab="${initial}"]`));loadOptions();
+</script>
+</body></html>
