@@ -141,6 +141,22 @@ public class PlayBillingSandboxService {
 
     private record Grant(String tier,Instant expiry,Instant checked){}
     private static Instant min(Instant a,Instant b){return a.isBefore(b)?a:b;}
+    @Scheduled(fixedDelay=21600000,initialDelay=180000)
+    public void refundBackfill(){
+        try{
+            publisher.scanVoidedOrders((token,order)->{
+                String account=ledger.knownAccount(token);
+                if(account!=null){
+                    ledger.recordFullVoid(account,token,order);
+                    recompute(account,false);
+                }
+            });
+        }catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+        catch(Exception failed){
+            // Do not log exception details (they could contain provider identifiers).
+            org.slf4j.LoggerFactory.getLogger(PlayBillingSandboxService.class).warn("Sandbox Play voided-order backfill did not complete; next scheduled scan will retry.");
+        }
+    }
     @Scheduled(fixedDelayString="${PLAY_BILLING_POLL_MS:300000}",initialDelay=60000)
     public void poll(){
         // A bounded poll covers renewal/expiry/hold/revocation for known tokens.
