@@ -30,6 +30,9 @@ jobs:
         with:
           ref: main
 
+      - name: Test read-only production verification
+        run: node --test scripts/verify-live-portal.test.cjs
+
       - name: Check latest main commit and production health
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
