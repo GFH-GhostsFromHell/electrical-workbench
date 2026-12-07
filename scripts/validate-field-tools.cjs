@@ -58,7 +58,7 @@ for(const token of ["BendView3D.single(","BendView3D.multi(","BendView3D.mount("
 for(const token of ['pointerdown','pointermove','pointercancel','canvas','function orient(','function single(','function multi(']){
  if(!viewer.includes(token)){console.error('3D viewer regression: '+token);failed=true}
 }
-for(const token of ['id="beginnersStart"','beginnerStartDiagram()','START END','Measuring tape hook','FROM TAPE ZERO','Walk me through it','function measureNote()']){
+for(const token of ['id="beginnersStart"','beginnerStartDiagram()','START END','Measuring tape hook','FROM START END','Walk me through it','function measureNote()']){
  if(!stableBender.includes(token)){console.error('Beginner field guide regression: '+token);failed=true}
 }
 if(stableBender.includes('Tape ZERO at the marked left end')){
