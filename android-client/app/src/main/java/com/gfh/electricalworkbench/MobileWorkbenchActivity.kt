@@ -641,6 +641,32 @@ private fun MobileProfile(
     onReviewUpdate: () -> Unit
 ) {
     val context = LocalContext.current
+    val deletionScope = rememberCoroutineScope()
+    var confirmDeletion by remember(session.username) { mutableStateOf(false) }
+    var deletionBusy by remember(session.username) { mutableStateOf(false) }
+    var deletionStatus by remember(session.username) { mutableStateOf("") }
+    if (confirmDeletion) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDeletion = false },
+            title = { Text("Request account deletion?") },
+            text = { Text("This submits a request to delete your account and associated server data. It does not immediately delete records or cancel a subscription. Save records you wish to keep before submitting.") },
+            confirmButton = {
+                Button(onClick = {
+                    confirmDeletion = false
+                    deletionBusy = true
+                    deletionStatus = "Submitting request…"
+                    deletionScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { MobilePortalApi.requestAccountDeletion(session.username, session.password) }
+                        }
+                        deletionStatus = if (result.isSuccess) "Deletion request recorded. Processing is pending." else "Request not recorded. Check your connection and sign-in, then retry."
+                        deletionBusy = false
+                    }
+                }) { Text("Submit request") }
+            },
+            dismissButton = { OutlinedButton(onClick = { confirmDeletion = false }) { Text("Cancel") } }
+        )
+    }
     MWPage("Profile & Settings", "Electrical Workbench account and app session.") {
         MWCard("Account") {
             Text(connectionStatus, color = MWMuted)
@@ -704,6 +730,12 @@ private fun MobileProfile(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Account security & recovery")
+        }
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            OutlinedButton(onClick = { confirmDeletion = true }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Request account deletion")
+            }
+            if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
@@ -869,6 +901,18 @@ private object MobilePortalApi {
         connection.setRequestProperty("Authorization", basic(username, password))
         connection.setRequestProperty("Accept", "application/json")
         return read(connection)
+    }
+
+    fun requestAccountDeletion(username: String, password: String) {
+        val connection = URL("$MOBILE_PORTAL_URL/api/profile/account-deletion-request").openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 90_000
+        connection.setRequestProperty("Authorization", basic(username, password))
+        connection.setRequestProperty("X-Workbench-Deletion", "1")
+        connection.setRequestProperty("Accept", "application/json")
+        require(JSONObject(read(connection)).optBoolean("requested")) { "Request was not recorded" }
     }
 
     fun webSession(username: String, password: String): String {
