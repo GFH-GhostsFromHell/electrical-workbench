@@ -1,0 +1,58 @@
+package com.example.remoteportal.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.auth.oauth2.GoogleCredentials;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Read-only server-to-server verifier. No controller, billing UI or entitlement mutation.
+ * Construct only in an isolated billing integration environment with scoped credentials.
+ */
+public final class PlayPublisherVerifier {
+    private static final String ROOT="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
+        +PlayPurchasePolicy.PACKAGE+"/purchases/subscriptionsv2/tokens/";
+    private final GoogleCredentials credentials;
+    private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+        .followRedirects(HttpClient.Redirect.NEVER).build();
+    private final ObjectMapper json=new ObjectMapper();
+
+    public PlayPublisherVerifier(GoogleCredentials credentials) {
+        this.credentials=credentials.createScoped(List.of("https://www.googleapis.com/auth/androidpublisher"));
+    }
+
+    public static PlayPublisherVerifier fromApplicationDefaultCredentials() throws IOException {
+        return new PlayPublisherVerifier(GoogleCredentials.getApplicationDefault());
+    }
+
+    public PlayPurchasePolicy.Verified verify(String token,String expectedAccountId,boolean allowTestPurchase)
+        throws IOException,InterruptedException {
+        // Only accept a single opaque URL path segment, never arbitrary URLs.
+        if (token==null || !token.matches("[A-Za-z0-9._~-]{10,4096}"))
+            throw new IllegalArgumentException("Invalid purchase token");
+        credentials.refreshIfExpired();
+        if (credentials.getAccessToken()==null) throw new IOException("Publisher authentication unavailable");
+        HttpRequest request=HttpRequest.newBuilder(URI.create(ROOT+token))
+            .timeout(Duration.ofSeconds(20))
+            .header("Authorization","Bearer "+credentials.getAccessToken().getTokenValue())
+            .header("Accept","application/json").GET().build();
+        HttpResponse<java.io.InputStream> response;
+        try { response=http.send(request,HttpResponse.BodyHandlers.ofInputStream()); }
+        catch(IOException failure) { throw new IOException("Publisher verification request failed"); }
+        try (var stream=response.body()) {
+            if(response.statusCode()!=200) throw new IOException("Publisher verification HTTP "+response.statusCode());
+            byte[] bytes=stream.readNBytes(262145);
+            if(bytes.length>262144) throw new IOException("Publisher response exceeds size limit");
+            JsonNode payload;
+            try { payload=json.readTree(bytes); } catch(IOException malformed) { throw new IOException("Malformed publisher response"); }
+            return PlayPurchasePolicy.verify(payload,expectedAccountId,allowTestPurchase,Instant.now());
+        }
+    }
+}
