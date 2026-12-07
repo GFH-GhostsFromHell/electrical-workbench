@@ -19,6 +19,7 @@ sandboxPortalOrigin?.let { origin ->
         "sandboxPortalOrigin must be a separate HTTPS origin"
     }
 }
+val playDistribution = providers.gradleProperty("playDistribution").map { it.toBooleanStrict() }.orElse(false)
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
@@ -40,6 +41,8 @@ android {
         versionCode = releaseVersionCode.get().toInt()
         versionName = releaseVersionName.get()
         buildConfigField("String", "PORTAL_ORIGIN", "\"$productionPortalOrigin\"")
+        buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.get().toString())
+        manifestPlaceholders["installerPermissionNode"] = if (playDistribution.get()) "remove" else "merge"
         buildConfigField("String", "UPDATE_CHANNEL", "\"${updateChannel.get()}\"")
     }
 
