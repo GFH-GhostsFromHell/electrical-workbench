@@ -32,7 +32,7 @@ def find(label, attempts=30):
             if any((node.get(k) or "") == label for k in ("text", "content-desc")):
                 return node
         time.sleep(1)
-    raise RuntimeError("Missing expected UI: " + label)
+    # Do not print UI hierarchies: they may contain the disposable credentials.\n    raise RuntimeError("Missing expected UI: " + label)
 
 
 def tap(node):
@@ -73,10 +73,25 @@ if len(fields) != 2:
     raise RuntimeError("Expected exactly two native sign-in fields")
 tap(fields[0])
 adb("shell", "input", "text", os.environ["PLAY_QA_USER"])
-tap(find("Password"))
+# The keyboard resizes the scrollable Compose login form, sometimes hiding
+# Password from UIAutomator. Dismiss it and locate a fresh editable node.
+adb("shell", "input", "keyevent", "4")
+time.sleep(1)
+for _ in range(12):
+    password_fields = [n for n in nodes() if n.get("package") == PACKAGE
+                       and n.get("class") == "android.widget.EditText"
+                       and n.get("password") == "true"]
+    if len(password_fields) == 1:
+        break
+    adb("shell", "input", "swipe", "520", "1380", "520", "570", "350")
+    time.sleep(0.5)
+else:
+    raise RuntimeError("Password input not visible after dismissing keyboard")
+tap(password_fields[0])
 adb("shell", "input", "text", os.environ["PLAY_QA_PASSWORD"])
 adb("shell", "input", "keyevent", "4")
-tap(find("Sign in to Electrical Workbench"))
+time.sleep(1)
+tap(scroll_to("Sign in to Electrical Workbench"))
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("Bend conduit"))
