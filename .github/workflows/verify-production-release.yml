@@ -52,8 +52,16 @@ jobs:
           if node scripts/verify-live-portal.cjs \
                --base="$PRODUCTION_URL" --expected="$EXPECTED_SHA" \
                --mode=build-only --attempts=2 --delay-ms=3000; then
-            echo "::error::Production commit and public APIs match main, but the sign-in landing page is inaccessible. Check Spring Security, proxy/WAF and anonymous route permissions; do not redeploy identical code."
-            echo "Correct commit deployed; login page access failed. No redeploy attempted." >> "$GITHUB_STEP_SUMMARY"
+            # The deployment may have become current only during the build-only probe.
+            # Repeat the FULL check before attributing the earlier failure to sign-in.
+            if node scripts/verify-live-portal.cjs \
+                 --base="$PRODUCTION_URL" --expected="$EXPECTED_SHA" \
+                 --attempts=3 --delay-ms=5000; then
+              echo "Production became current during verification; public pages verified." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::error::Production was current during the build-only check, but a subsequent full check failed. Inspect its exact error; do not redeploy identical code automatically."
+            echo "Full check failed after build-only success. No redeploy attempted." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 
