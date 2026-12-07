@@ -72,7 +72,7 @@ let accountOptions={emailConfigured:false};
 function status(id,msg,ok=true){const e=document.getElementById(id);e.textContent=msg;e.className='status '+(ok?'good':'bad')}
 async function api(url,opt={}){
   let r;
-  try{r=await fetch(url,opt)}catch(e){throw new Error('Cannot reach Electrical Workbench. Check your internet connection and retry.')}
+  try{r=await fetch(url,{...opt,redirect:'error'})}catch(e){throw new Error('Cannot reach Electrical Workbench. Check your internet connection and retry.')}
   const ct=r.headers.get('content-type')||'';
   let data;
   try{data=ct.includes('json')?await r.json():await r.text()}catch(e){data=null}
@@ -82,7 +82,7 @@ async function api(url,opt={}){
       400:'Please check your details and try again.',
       409:'An account with those details already exists.',
       429:'Too many requests. Please try again later.',
-      502:'The email provider could not send the message. Check Mailjet or try again.',
+      502:'The verification email could not be sent. Please try again.',
       503:'The account service is temporarily unavailable. Try again later.'
     }[r.status]||('The request failed (HTTP '+r.status+'). Please try again.'));
     const error=new Error(message);

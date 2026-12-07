@@ -27,6 +27,7 @@ def verify(bundle, manifest, version_code):
     assert root.get("package") == "com.gfh.electricalworkbench", "Wrong package"
     assert root.get(android + "versionCode") == version_code, "Unexpected version code"
     assert int(root.find("uses-sdk").get(android + "targetSdkVersion")) >= 36
+    assert root.find("application").get(android + "allowBackup") == "false", "Play backup enabled"
     for element in root:
         if element.tag.startswith("uses-permission"):
             assert element.get(android + "name") not in {

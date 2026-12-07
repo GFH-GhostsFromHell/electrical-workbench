@@ -36,3 +36,35 @@ No store listing, signing enrollment, test-track submission, or production appro
 ## Consumption-only candidate progress (2026-12-07)
 The initial bundle CI run 47868529821 passed unit tests and produced a signed candidate artifact. Subsequent changes add a bundled password-account creation/recovery UI that always requests Tier 1, ignores checkout responses and allows only the six account API routes. Main workspace Play WebViews are limited to six bundled calculator pages; unreviewed hosted worksheets and the profile/billing portal are temporarily unavailable in this candidate. Existing native sign-in and server-provided entitlements are retained. This is a restricted test candidate, not full feature parity or a verified policy-compliant release. Review other native activities, API redirects, error text, account flows and external intents; restore cloud functionality using audited payment-free routes. No Google Play Billing implementation is claimed. Direct APK and web Stripe flows are unchanged.
 A Play-specific launcher icon has been added. Actual Android screenshots, privacy policy/data inventory, account deletion pathway, reviewer credentials, signing enrollment and Play Console declarations remain outstanding. A new CI run must pass after these changes; do not upload the earlier candidate (it contains the previous account flow).
+
+## Release verification update, December 7, 2026
+
+The Play Console showed the BAF Consulting personal account's first-app form. Google reported the package name available. English (Canada), App and Free were available. The app creation form requires a developer-policy declaration, Play App Signing terms and a US export certification. No app or testing track has been created.
+
+The Play candidate packages fourteen local worksheet pages and their static dependencies, including burial depth, strut racks, motor and drive selection, overhead layouts, termination torque, receptacle planning, existing residential service capacity and industrial commissioning. Local WebView storage is scoped by signed-in username. The hosted engineering worksheet has a separate route that enforces the existing account feature and removes links to the web portal. Deploy and test the route before including it in a Play release. Project saves that require the hosted API still require integration and verification in local worksheets.
+
+The workflow verifies the actual AAB's package, version code, target SDK, installer permissions and worksheet scripts and styles. Its version code is 377 plus its workflow run number. Compare the direct APK version code and both signing certificates again at each release. The pipeline also exercises cold start and sign-in navigation on an emulator and exports actual images when that job succeeds. Exercise authenticated tools, offline access, restore and synchronization on physical devices and verify screenshots before listing publication.
+
+### English (Canada) listing copy
+
+**Short description**
+Electrical calculators, conduit bending, field tools and project worksheets.
+
+**Full description**
+Plan conduit bends, lay out pull boxes and work through electrical calculations on the job. Electrical Workbench brings field worksheets together for electricians, apprentices and electrical technologists working in Canadian electrical practice.
+
+Use bend marks and 3D views to plan conduit offsets. Review voltage drop, transformer loading and motor starter options. Explore burial layouts, strut racks and receptacle layouts. Selected worksheets work offline after sign-in. Cloud features require internet access and depend on your account.
+
+Review inputs, equipment ratings and assumptions before using a result. Code references are starting points for checking the applicable code edition and provincial amendments. Confirm installation decisions against the official code, manufacturer instructions and applicable inspection requirements. Calculator verification varies by worksheet.
+
+**Release notes for internal testing**
+Test the Play-managed Android build, offline field worksheets, engineering workspace access and account registration and recovery. Existing account entitlements apply. In-app subscription purchases are unavailable in this candidate.
+
+### Outstanding evidence for production
+
+- Confirm actual public support address, processors, data retention, backup expiry, enterprise shared-record treatment and code-content licensing. The production service returned HTTP 401 to signed-out requests to /privacy.html and /account-deletion.html on December 7.
+- Complete deletion processing and notifications, session invalidation and stale sync tests. The request queue covers intake only.
+- For subscriptions, the Play candidate uses existing entitlements. Play products, token verification, acknowledgement, RTDN, restoration, subscription transitions and protection against simultaneous Stripe and Play purchases still require implementation and end-to-end provider tests.
+- Verify all native, WebView and external navigation, server and offline tier gates, authenticated project synchronization, cloud credentials, bulletin feed, offline operation, cross-platform entitlement refresh, accessibility, orientation and screen sizes.
+- Reconcile calculator limitations with the CEC verification register and confirm rights to distribute reference content. No regulator certification is claimed.
+- Verify agreement and export declarations, signing certificate choice, upload certificate, support, Data safety, app access, ads, target audience, content rating, territories, reviewer account, internal track and pre-launch results. Verify account-specific production access, any closed testing obligations and actual tester participation before submission.

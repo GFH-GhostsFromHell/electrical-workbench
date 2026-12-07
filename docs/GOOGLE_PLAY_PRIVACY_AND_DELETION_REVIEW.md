@@ -28,3 +28,11 @@ Android Profile & Settings includes explicit request confirmation; authenticated
 7. Complete Play Console Data safety form and reviewer access using the verified findings; do not submit draft assumptions.
 
 Official references: https://support.google.com/googleplay/android-developer/answer/13327111 and https://support.google.com/googleplay/android-developer/answer/10144311 .
+
+### Source and deployment findings, December 7, 2026
+
+The Android remembered session includes a username, password and cached entitlement information encrypted with AES-GCM using an Android Keystore key. The ciphertext is written under noBackupFilesDir. Worksheet histories and native project data have separate local storage. The Play manifest disables platform backup and excludes app storage from device transfers. Explicit sign-out clears remembered authentication. Verify revocation on reconnect and account separation for every per-device store.
+
+The optional ChatGPT connection stores provider tokens encrypted on Android and the portal has a separate connection table. Verify enabled integrations and provider revocation before completing Data safety. Registration and recovery use an SMTP provider. Credential audit code purges events older than 180 days, which does not establish a retention duration for other records or backups.
+
+The seeded customer can be recreated at portal startup by ClientAccountStore if its row is missing. Google OIDC can create accounts on first sign-in. AccountSyncResource keys writes by authenticated principal and does not itself check that the customer row still exists. An erasure implementation must account for bootstrap, stale sessions, pending verification records and synchronized writes, including writes concurrent with deletion. A database row deletion alone cannot fulfil an erasure request.
