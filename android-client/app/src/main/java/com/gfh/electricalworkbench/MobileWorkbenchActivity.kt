@@ -160,6 +160,7 @@ private fun FullMobileWorkbench() {
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
 
     fun checkUpdates(force: Boolean) {
+        if (BuildConfig.PLAY_DISTRIBUTION) return
         if (session == null || updateChecking) return
         if (!hasUsableInternet(context)) {
             updateStatus = "No internet · installed tools remain available."
@@ -198,7 +199,7 @@ private fun FullMobileWorkbench() {
     // and upon returning to the app if the last check is due.
     val latestUpdateCheck by rememberUpdatedState(newValue = { checkUpdates(false) })
     LaunchedEffect(session?.username, lifecycleOwner) {
-        if (session == null) return@LaunchedEffect
+        if (BuildConfig.PLAY_DISTRIBUTION || session == null) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 latestUpdateCheck()
@@ -325,7 +326,7 @@ private fun FullMobileWorkbench() {
         showUpdateBanner = availableUpdate?.version != dismissedUpdateVersion,
         onCheckUpdates = { checkUpdates(true) },
         onReviewUpdate = {
-            context.startActivity(Intent(context, UpdateGateActivity::class.java)
+            if (!BuildConfig.PLAY_DISTRIBUTION) context.startActivity(Intent(context, UpdateGateActivity::class.java)
                 .putExtra(UPDATE_FROM_WORKSPACE, true))
         },
         onDismissUpdate = { dismissedUpdateVersion = availableUpdate?.version },
@@ -669,7 +670,11 @@ private fun MobileProfile(
                 Text("Open shared project records")
             }
         }
-        MWCard("Android app updates") {
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            MWCard("Android app updates") {
+                Text("Installed: v${BuildConfig.VERSION_NAME}. Updates are managed by Google Play.", color = MWText, fontSize = 13.sp)
+            }
+        } else MWCard("Android app updates") {
             Text("Installed: v${BuildConfig.VERSION_NAME} · ${BuildConfig.UPDATE_CHANNEL} channel",
                 color = MWText, fontSize = 13.sp)
             Text(updateStatus, color = if (availableUpdate != null) MobileGood else MWMuted,
