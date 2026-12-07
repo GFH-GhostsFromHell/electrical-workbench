@@ -23,6 +23,8 @@ public final class PlaySubscriptionLedger {
     }
     public void initialize() {
         db.execute("create table if not exists play_subscription_ledger (token_fingerprint varchar(64) primary key, account_id varchar(64) not null references billing_account_binding(account_id) on delete cascade, token_envelope text not null, product_id varchar(80) not null, subscription_state varchar(80) not null, expires_at timestamp not null, acknowledged boolean not null, test_purchase boolean not null, verified_at timestamp not null)");
+        db.execute("alter table play_subscription_ledger add column if not exists order_fingerprint varchar(64)");
+        db.execute("create table if not exists play_voided_order (token_fingerprint varchar(64) not null, order_fingerprint varchar(64) not null, account_id varchar(64) not null references billing_account_binding(account_id) on delete cascade, primary key(token_fingerprint,order_fingerprint))");
         db.execute("create index if not exists play_ledger_account on play_subscription_ledger(account_id)");
         db.execute("create table if not exists play_token_replacement (old_fingerprint varchar(64) primary key, account_id varchar(64) not null references billing_account_binding(account_id) on delete cascade, new_fingerprint varchar(64) not null)");
     }
@@ -59,21 +61,43 @@ public final class PlaySubscriptionLedger {
                 if(prior.isEmpty())db.update("insert into play_token_replacement(old_fingerprint,account_id,new_fingerprint) values(?,?,?)",old,accountId,sealed.fingerprint());
                 else if(!prior.getFirst().equals(List.of(accountId,sealed.fingerprint())))throw new IllegalStateException("Conflicting purchase replacement");
             }
+            String order=observed.successfulOrderId()==null||observed.successfulOrderId().isBlank()?null:cipher.fingerprint(observed.successfulOrderId());
+            boolean voided=order!=null && Boolean.TRUE.equals(db.queryForObject("select count(*)>0 from play_voided_order where token_fingerprint=? and order_fingerprint=?",Boolean.class,sealed.fingerprint(),order));
+            String state=voided?"EWB_ORDER_VOIDED":observed.state();
             // Test and production must be separated by credentials, keys and database.
             if(owners.isEmpty()){
-                db.update("insert into play_subscription_ledger(token_fingerprint,account_id,token_envelope,product_id,subscription_state,expires_at,acknowledged,test_purchase,verified_at) values(?,?,?,?,?,?,?,?,?)",
-                    sealed.fingerprint(),accountId,sealed.envelope(),observed.productId(),observed.state(),Timestamp.from(observed.expiry()),observed.acknowledged(),observed.testPurchase(),Timestamp.from(now));
+                db.update("insert into play_subscription_ledger(token_fingerprint,account_id,token_envelope,product_id,subscription_state,expires_at,acknowledged,test_purchase,verified_at,order_fingerprint) values(?,?,?,?,?,?,?,?,?,?)",
+                    sealed.fingerprint(),accountId,sealed.envelope(),observed.productId(),state,Timestamp.from(observed.expiry()),observed.acknowledged(),observed.testPurchase(),Timestamp.from(now),order);
             }else{
-                db.update("update play_subscription_ledger set token_envelope=?,product_id=?,subscription_state=?,expires_at=?,acknowledged=?,verified_at=? where token_fingerprint=? and account_id=?",
-                    sealed.envelope(),observed.productId(),observed.state(),Timestamp.from(observed.expiry()),observed.acknowledged(),Timestamp.from(now),sealed.fingerprint(),accountId);
+                db.update("update play_subscription_ledger set token_envelope=?,product_id=?,subscription_state=?,expires_at=?,acknowledged=?,verified_at=?,order_fingerprint=? where token_fingerprint=? and account_id=?",
+                    sealed.envelope(),observed.productId(),state,Timestamp.from(observed.expiry()),observed.acknowledged(),Timestamp.from(now),order,sealed.fingerprint(),accountId);
             }
-            return snapshot(observed.productId(),observed.state(),observed.expiry(),observed.acknowledged(),observed.testPurchase(),now);
+            return snapshot(observed.productId(),state,observed.expiry(),observed.acknowledged(),observed.testPurchase(),now);
         });
     }
     public List<Snapshot> snapshots(String accountId,Instant now) {
         if(now==null)throw new IllegalArgumentException("Missing clock");
         return db.query("select product_id,subscription_state,expires_at,acknowledged,test_purchase from play_subscription_ledger p where account_id=? and test_purchase=? and not exists (select 1 from play_token_replacement r where r.old_fingerprint=p.token_fingerprint) order by verified_at desc",
             (rs,n)->snapshot(rs.getString(1),rs.getString(2),rs.getTimestamp(3).toInstant(),rs.getBoolean(4),rs.getBoolean(5),now),accountId,testDomain);
+    }
+    public String knownAccount(String token){
+        var owners=db.query("select account_id from play_subscription_ledger where token_fingerprint=? and test_purchase=?",
+            (rs,n)->rs.getString(1),cipher.fingerprint(token),testDomain);
+        return owners.isEmpty()?null:owners.getFirst();
+    }
+    public boolean superseded(String token){
+        return Boolean.TRUE.equals(db.queryForObject("select count(*)>0 from play_token_replacement where old_fingerprint=?",Boolean.class,cipher.fingerprint(token)));
+    }
+    /** Accept only a full void from authenticated Google push or Publisher API. */
+    public void recordFullVoid(String accountId,String token,String orderId){
+        String fingerprint=cipher.fingerprint(token),order=cipher.fingerprint(orderId);
+        tx.executeWithoutResult(status->{
+            var owner=db.query("select account_id from billing_account_binding where account_id=? for update",(rs,n)->rs.getString(1),accountId);
+            if(owner.size()!=1 || !accountId.equals(knownAccount(token)))throw new IllegalStateException("Unknown purchase");
+            if(!Boolean.TRUE.equals(db.queryForObject("select count(*)>0 from play_voided_order where token_fingerprint=? and order_fingerprint=?",Boolean.class,fingerprint,order)))
+                db.update("insert into play_voided_order(token_fingerprint,order_fingerprint,account_id) values(?,?,?)",fingerprint,order,accountId);
+            db.update("update play_subscription_ledger set subscription_state='EWB_ORDER_VOIDED' where token_fingerprint=? and order_fingerprint=? and account_id=?",fingerprint,order,accountId);
+        });
     }
     /** Bounded internal polling; tokens never leave the backend or appear in logs. */
     public record Due(String accountId,String token) {}

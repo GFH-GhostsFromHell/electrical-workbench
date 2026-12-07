@@ -29,6 +29,19 @@ class PlaySubscriptionLedgerTest {
     private PlayPurchasePolicy.Verified state(String state,boolean ack,boolean test){
         return new PlayPurchasePolicy.Verified("ewb_tier2_monthly","TIER_2","SUBSCRIPTION_STATE_"+state,Instant.now().plusSeconds(3600),true,ack,test);
     }
+    @Test void fullVoidAppliesToSpecificRenewalOrderOnly(){
+        String old="GPA.1234-5678-9012-34567",next="GPA.1234-5678-9012-34567..1";
+        PlaySubscriptionLedger.TrustedVerifier first=(t,a,test)->new PlayPurchasePolicy.Verified("ewb_tier2_monthly","TIER_2","SUBSCRIPTION_STATE_ACTIVE",Instant.now().plusSeconds(3600),true,true,true,"",old);
+        PlaySubscriptionLedger.TrustedVerifier renewed=(t,a,test)->new PlayPurchasePolicy.Verified("ewb_tier2_monthly","TIER_2","SUBSCRIPTION_STATE_ACTIVE",Instant.now().plusSeconds(3600),true,true,true,"",next);
+        assertTrue(ledger.reconcile(alice,token,first).currentlyEligible());
+        ledger.recordFullVoid(alice,token,old);
+        ledger.recordFullVoid(alice,token,old);
+        assertFalse(ledger.reconcile(alice,token,first).currentlyEligible());
+        assertTrue(ledger.reconcile(alice,token,renewed).currentlyEligible());
+        ledger.recordFullVoid(alice,token,old);
+        assertTrue(ledger.snapshots(alice,Instant.now()).getFirst().currentlyEligible());
+        assertThrows(IllegalStateException.class,()->ledger.recordFullVoid(bob,token,next));
+    }
     @Test void encryptsTokensRejectsSecondOwnerAndTracksLifecycle(){
         var initial=ledger.reconcile(alice,token,(t,a,test)->state("ACTIVE",false,true));
         assertFalse(initial.currentlyEligible());

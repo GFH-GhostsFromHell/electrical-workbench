@@ -13,7 +13,10 @@ public final class PlayPurchasePolicy {
     private static final Set<String> ENTITLED = Set.of("SUBSCRIPTION_STATE_ACTIVE","SUBSCRIPTION_STATE_IN_GRACE_PERIOD","SUBSCRIPTION_STATE_CANCELED");
     private static final Set<String> KNOWN = Set.of("SUBSCRIPTION_STATE_ACTIVE","SUBSCRIPTION_STATE_IN_GRACE_PERIOD","SUBSCRIPTION_STATE_CANCELED",
         "SUBSCRIPTION_STATE_PENDING","SUBSCRIPTION_STATE_ON_HOLD","SUBSCRIPTION_STATE_PAUSED","SUBSCRIPTION_STATE_EXPIRED","SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED");
-    public record Verified(String productId,String tier,String state,Instant expiry,boolean entitled,boolean acknowledged,boolean testPurchase,String linkedToken) {
+    public record Verified(String productId,String tier,String state,Instant expiry,boolean entitled,boolean acknowledged,boolean testPurchase,String linkedToken,String successfulOrderId) {
+        public Verified(String productId,String tier,String state,Instant expiry,boolean entitled,boolean acknowledged,boolean testPurchase,String linkedToken) {
+            this(productId,tier,state,expiry,entitled,acknowledged,testPurchase,linkedToken,"");
+        }
         public Verified(String productId,String tier,String state,Instant expiry,boolean entitled,boolean acknowledged,boolean testPurchase) {
             this(productId,tier,state,expiry,entitled,acknowledged,testPurchase,"");
         }
@@ -47,7 +50,9 @@ public final class PlayPurchasePolicy {
             throw new IllegalArgumentException("Unknown acknowledgement state");
         String linked=response.path("linkedPurchaseToken").asText("");
         if(!linked.isEmpty() && !linked.matches("[A-Za-z0-9._~-]{10,4096}"))throw new IllegalArgumentException("Invalid linked purchase token");
+        String order=line.path("latestSuccessfulOrderId").asText("");
+        if(!order.isEmpty() && !order.matches("[A-Za-z0-9._~-]{10,200}"))throw new IllegalArgumentException("Invalid provider order");
         return new Verified(product,tier,state,expiry,ENTITLED.contains(state)&&expiry.isAfter(now),
-            "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED".equals(ack),test,linked);
+            "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED".equals(ack),test,linked,order);
     }
 }

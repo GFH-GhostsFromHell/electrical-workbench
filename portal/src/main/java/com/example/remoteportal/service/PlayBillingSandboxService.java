@@ -45,6 +45,7 @@ public class PlayBillingSandboxService {
         if(!sandboxAllowed(origin,serviceId,db.queryForObject("select current_schema",String.class)))
             throw new IllegalStateException("Play billing requires a dedicated non-production sandbox");
         bindings.initialize();ledger.initialize();
+        db.execute("create table if not exists play_rtdn_receipt (message_id varchar(160) primary key, processed_at timestamp not null)");
         publisher=PlayPublisherVerifier.fromApplicationDefaultCredentials();
     }
     static boolean sandboxAllowed(String origin,String serviceId,String schema){
@@ -119,6 +120,25 @@ public class PlayBillingSandboxService {
             return selected!=null;
         }));
     }
+    /** Triggered by the separately authenticated Pub/Sub receiver. Never trust event state as an entitlement. */
+    public void notification(String messageId,PlayNotification notice){
+        if(Boolean.TRUE.equals(db.queryForObject("select count(*)>0 from play_rtdn_receipt where message_id=?",Boolean.class,messageId)))return;
+        if(notice.kind()!=PlayNotification.Kind.TEST && notice.kind()!=PlayNotification.Kind.IGNORED){
+            String account=ledger.knownAccount(notice.token());
+            // The sandbox processes only purchases already registered to a verified test account.
+            // An unseen purchase is recovered through the Android restore flow.
+            if(account!=null){
+                if(notice.kind()==PlayNotification.Kind.FULL_VOID){
+                    ledger.recordFullVoid(account,notice.token(),notice.orderId());
+                    recompute(account,false);
+                }
+                if(!ledger.superseded(notice.token()))reconcile(account,notice.token());
+            }
+        }
+        try{db.update("insert into play_rtdn_receipt(message_id,processed_at) values(?,?)",messageId,Timestamp.from(Instant.now()));}
+        catch(org.springframework.dao.DuplicateKeyException replay){/* Concurrent retry was already recorded. */}
+    }
+
     private record Grant(String tier,Instant expiry,Instant checked){}
     private static Instant min(Instant a,Instant b){return a.isBefore(b)?a:b;}
     @Scheduled(fixedDelayString="${PLAY_BILLING_POLL_MS:300000}",initialDelay=60000)
