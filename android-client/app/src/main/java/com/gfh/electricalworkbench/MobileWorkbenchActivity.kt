@@ -315,7 +315,8 @@ private fun FullMobileWorkbench() {
 
     val active = session!!
     if (webPath != null) {
-        MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
+        if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
+        else MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
         return
     }
 
@@ -339,7 +340,7 @@ private fun FullMobileWorkbench() {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH) webPath = path
+            } else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html") webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
