@@ -3,7 +3,10 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
     <application
         android:allowBackup="false"
-        tools:replace="android:allowBackup"
+        tools:replace="android:allowBackup,android:label"
+        android:label="${playAppLabel}"
         android:dataExtractionRules="@xml/play_data_extraction"
-        android:icon="@drawable/ew_play_icon" android:roundIcon="@drawable/ew_play_icon" />
+        android:icon="@drawable/ew_play_icon" android:roundIcon="@drawable/ew_play_icon">
+        <meta-data android:name="com.gfh.electricalworkbench.PLAY_BILLING_SANDBOX" android:value="${playBillingSandbox}" />
+    </application>
 </manifest>

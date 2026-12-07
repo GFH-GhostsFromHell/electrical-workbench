@@ -21,13 +21,18 @@ class Resources(HTMLParser):
             self.paths.add(attrs["href"])
 
 
-def verify(bundle, manifest, version_code):
+def verify(bundle, manifest, version_code, sandbox=False):
     android = "{http://schemas.android.com/apk/res/android}"
     root = ET.parse(manifest).getroot()
     assert root.get("package") == "com.gfh.electricalworkbench", "Wrong package"
     assert root.get(android + "versionCode") == version_code, "Unexpected version code"
     assert int(root.find("uses-sdk").get(android + "targetSdkVersion")) >= 36
-    assert root.find("application").get(android + "allowBackup") == "false", "Play backup enabled"
+    app = root.find("application")
+    assert app.get(android + "allowBackup") == "false", "Play backup enabled"
+    markers = [n for n in app.findall("meta-data") if n.get(android + "name") == "com.gfh.electricalworkbench.PLAY_BILLING_SANDBOX"]
+    assert len(markers) == 1, "Missing billing environment marker"
+    assert markers[0].get(android + "value") == ("true" if sandbox else "false"), "Wrong billing environment"
+    assert app.get(android + "label") == ("Electrical Workbench TEST" if sandbox else "Electrical Workbench"), "Wrong application label"
     for element in root:
         if element.tag.startswith("uses-permission"):
             assert element.get(android + "name") not in {
@@ -54,5 +59,6 @@ if __name__ == "__main__":
     parser.add_argument("bundle")
     parser.add_argument("manifest")
     parser.add_argument("version_code")
+    parser.add_argument("--sandbox", action="store_true")
     args = parser.parse_args()
-    verify(args.bundle, args.manifest, args.version_code)
+    verify(args.bundle, args.manifest, args.version_code, args.sandbox)

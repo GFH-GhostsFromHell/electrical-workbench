@@ -102,9 +102,13 @@ android {
             matchingFallbacks += listOf("release")
             buildConfigField("boolean", "PLAY_DISTRIBUTION", "true")
             buildConfigField("String", "UPDATE_CHANNEL", "\"play\"")
+            manifestPlaceholders["playBillingSandbox"] = "false"
+            manifestPlaceholders["playAppLabel"] = "Electrical Workbench"
             playBillingSandboxOrigin?.let { origin ->
                 buildConfigField("String", "PORTAL_ORIGIN", "\"$origin\"")
                 buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "true")
+                manifestPlaceholders["playBillingSandbox"] = "true"
+                manifestPlaceholders["playAppLabel"] = "Electrical Workbench TEST"
                 buildConfigField("String", "UPDATE_CHANNEL", "\"play-billing-sandbox\"")
             }
         }

@@ -17,6 +17,15 @@ on:
       - 'scripts/verify-play-bundle.py'
       - '.github/workflows/build-google-play.yml'
   workflow_dispatch:
+    inputs:
+      billing_sandbox:
+        description: Build a signed INTERNAL LICENSE-TESTING ONLY bundle, never for production
+        type: boolean
+        default: false
+      sandbox_origin:
+        description: Separate HTTPS test portal origin (required for billing sandbox)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -65,6 +74,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_BILLING_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.billing_sandbox }}
+          PLAY_BILLING_TEST_ORIGIN: ${{ inputs.sandbox_origin }}
         run: |
           set -euo pipefail
           trap 'rm -f app/play-upload.keystore' EXIT
@@ -77,25 +88,36 @@ jobs:
           fi
           # Codes 1–377 were already used by the direct Android pipeline.
           PLAY_VERSION_CODE=$((377 + GITHUB_RUN_NUMBER))
-          gradle :app:bundlePlayRelease -PreleaseVersionName="0.1.${PLAY_VERSION_CODE}" -PreleaseVersionCode="${PLAY_VERSION_CODE}" --stacktrace
+          extra=()
+          verify_extra=()
+          artifact_kind=candidate
+          if [ "$PLAY_BILLING_TEST" = true ]; then
+            test "$SIGNING" = signed || { echo "A license-testing bundle requires the configured upload key"; exit 1; }
+            test -n "$PLAY_BILLING_TEST_ORIGIN" || { echo "A separate test portal origin is required"; exit 1; }
+            extra+=("-PplayBillingSandboxOrigin=$PLAY_BILLING_TEST_ORIGIN")
+            verify_extra+=(--sandbox)
+            artifact_kind=INTERNAL-LICENSE-TEST-ONLY
+          fi
+          gradle :app:bundlePlayRelease -PreleaseVersionName="0.1.${PLAY_VERSION_CODE}" -PreleaseVersionCode="${PLAY_VERSION_CODE}" "${extra[@]}" --stacktrace
           mkdir -p play-artifact
-          cp app/build/outputs/bundle/playRelease/*.aab "play-artifact/ElectricalWorkbench-Play-${SIGNING}.aab"
+          bundle="play-artifact/ElectricalWorkbench-Play-${artifact_kind}-${SIGNING}.aab"
+          cp app/build/outputs/bundle/playRelease/*.aab "$bundle"
           if [ "$SIGNING" = signed ]; then
-            jarsigner -verify "play-artifact/ElectricalWorkbench-Play-signed.aab" | tee /tmp/play-signature.txt
+            jarsigner -verify "$bundle" | tee /tmp/play-signature.txt
             grep -qi 'jar verified' /tmp/play-signature.txt
           fi
-          bundle="play-artifact/ElectricalWorkbench-Play-${SIGNING}.aab"
           curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --status
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$bundle"
           java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$bundle" --module=base > "$RUNNER_TEMP/play-manifest.xml"
-          python3 ../scripts/verify-play-bundle.py "$bundle" "$RUNNER_TEMP/play-manifest.xml" "$PLAY_VERSION_CODE"
+          python3 ../scripts/verify-play-bundle.py "$bundle" "$RUNNER_TEMP/play-manifest.xml" "$PLAY_VERSION_CODE" "${verify_extra[@]}"
           (cd play-artifact && sha256sum *.aab > SHA256SUMS)
           echo "PLAY_SIGNING=$SIGNING" >> "$GITHUB_ENV"
-          echo "Candidate only: payment compliance and Play Console declarations require review." >> "$GITHUB_STEP_SUMMARY"
+          echo "PLAY_ARTIFACT_KIND=$artifact_kind" >> "$GITHUB_ENV"
+          echo "Build type: $artifact_kind. Never promote a license-test bundle to production. Payment compliance and Play Console declarations require review." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: ElectricalWorkbench-Play-candidate-${{ env.PLAY_SIGNING }}
+          name: ElectricalWorkbench-Play-${{ env.PLAY_ARTIFACT_KIND }}-${{ env.PLAY_SIGNING }}
           path: android-client/play-artifact/
           if-no-files-found: error
   android-screens:
