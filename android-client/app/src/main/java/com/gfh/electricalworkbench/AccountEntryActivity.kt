@@ -131,7 +131,7 @@ class AccountEntryActivity : ComponentActivity() {
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Text("Tier selection is available during registration. Paid tiers only activate after confirmed checkout.", color = muted, fontSize = 12.sp)
+                Text(if (BuildConfig.PLAY_DISTRIBUTION) "Create a free account or sign in to access your existing account." else "Tier selection is available during registration. Paid tiers only activate after confirmed checkout.", color = muted, fontSize = 12.sp)
             }
         }
     }
