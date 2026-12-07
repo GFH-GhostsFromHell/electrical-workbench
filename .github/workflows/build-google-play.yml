@@ -1,0 +1,163 @@
+name: Build Google Play candidate
+
+on:
+  push:
+    branches: [release/google-play-preparation]
+    paths:
+      - 'android-client/**'
+      - 'portal/**'
+      - 'scripts/verify-play-bundle.py'
+      - 'scripts/capture-play-screens.py'
+      - '.github/workflows/build-google-play.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-client/**'
+      - 'portal/**'
+      - 'scripts/verify-play-bundle.py'
+      - '.github/workflows/build-google-play.yml'
+  workflow_dispatch:
+    inputs:
+      billing_sandbox:
+        description: Build a signed INTERNAL LICENSE-TESTING ONLY bundle, never for production
+        type: boolean
+        default: false
+      sandbox_origin:
+        description: Separate HTTPS test portal origin (required for billing sandbox)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref rather than spending runner minutes
+# building a candidate that has already been replaced by a newer revision.
+concurrency:
+  group: play-candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal-account-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B -f portal/pom.xml test
+  play-bundle:
+    needs: portal-account-tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-client
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Run Android unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Build Play candidate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PLAY_BILLING_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.billing_sandbox }}
+          PLAY_BILLING_TEST_ORIGIN: ${{ inputs.sandbox_origin }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f app/play-upload.keystore' EXIT
+          SIGNING=unsigned
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/play-upload.keystore
+            chmod 600 app/play-upload.keystore
+            export ANDROID_KEYSTORE_PATH="$PWD/app/play-upload.keystore"
+            SIGNING=signed
+          fi
+          # Codes 1–377 were already used by the direct Android pipeline.
+          PLAY_VERSION_CODE=$((377 + GITHUB_RUN_NUMBER))
+          extra=()
+          verify_extra=()
+          artifact_kind=candidate
+          if [ "$PLAY_BILLING_TEST" = true ]; then
+            test "$SIGNING" = signed || { echo "A license-testing bundle requires the configured upload key"; exit 1; }
+            test -n "$PLAY_BILLING_TEST_ORIGIN" || { echo "A separate test portal origin is required"; exit 1; }
+            extra+=("-PplayBillingSandboxOrigin=$PLAY_BILLING_TEST_ORIGIN")
+            verify_extra+=(--sandbox)
+            artifact_kind=INTERNAL-LICENSE-TEST-ONLY
+          fi
+          gradle :app:bundlePlayRelease -PreleaseVersionName="0.1.${PLAY_VERSION_CODE}" -PreleaseVersionCode="${PLAY_VERSION_CODE}" "${extra[@]}" --stacktrace
+          mkdir -p play-artifact
+          bundle="play-artifact/ElectricalWorkbench-Play-${artifact_kind}-${SIGNING}.aab"
+          cp app/build/outputs/bundle/playRelease/*.aab "$bundle"
+          if [ "$SIGNING" = signed ]; then
+            jarsigner -verify "$bundle" | tee /tmp/play-signature.txt
+            grep -qi 'jar verified' /tmp/play-signature.txt
+          fi
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --status
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$bundle"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$bundle" --module=base > "$RUNNER_TEMP/play-manifest.xml"
+          python3 ../scripts/verify-play-bundle.py "$bundle" "$RUNNER_TEMP/play-manifest.xml" "$PLAY_VERSION_CODE" "${verify_extra[@]}"
+          (cd play-artifact && sha256sum *.aab > SHA256SUMS)
+          echo "PLAY_SIGNING=$SIGNING" >> "$GITHUB_ENV"
+          echo "PLAY_ARTIFACT_KIND=$artifact_kind" >> "$GITHUB_ENV"
+          echo "Build type: $artifact_kind. Never promote a license-test bundle to production. Payment compliance and Play Console declarations require review." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-Play-${{ env.PLAY_ARTIFACT_KIND }}-${{ env.PLAY_SIGNING }}
+          path: android-client/play-artifact/
+          if-no-files-found: error
+  android-screens:
+    needs: play-bundle
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ElectricalWorkbench-Play-candidate-*
+          path: candidate
+          merge-multiple: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare emulator install from the candidate
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum --check SHA256SUMS)
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$RUNNER_TEMP/bundletool.jar"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --status
+          EMULATOR_KEY_PASSWORD="$(openssl rand -hex 24)"
+          export EMULATOR_KEY_PASSWORD
+          keytool -genkeypair -keystore "$RUNNER_TEMP/emulator.p12" -storetype PKCS12 -alias emulator -keyalg RSA -validity 2 -dname "CN=Disposable Emulator" -storepass:env EMULATOR_KEY_PASSWORD
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --ks="$RUNNER_TEMP/emulator.p12" --ks-key-alias=emulator --ks-pass="pass:$EMULATOR_KEY_PASSWORD" --bundle="$(ls candidate/*.aab)" --output="$RUNNER_TEMP/test.apks" --mode=universal
+          unzip -p "$RUNNER_TEMP/test.apks" universal.apk > "$RUNNER_TEMP/test.apk"
+          sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install "$RUNNER_TEMP/test.apk"
+            python3 scripts/capture-play-screens.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-Play-Android-screens
+          path: play-screens/*.png
+          if-no-files-found: error
