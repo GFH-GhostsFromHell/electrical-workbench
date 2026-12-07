@@ -40,7 +40,8 @@ targets:
     info:
       path: GeneratedInfo.plist
       properties:
-        CFBundleDisplayName: Electrical Workbench
+        CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
+        WorkbenchAppleBillingSandbox: $(WORKBENCH_APPLE_BILLING_SANDBOX)
         WorkbenchAppStore: $(WORKBENCH_APP_STORE)
         WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
         UILaunchScreen: {}
@@ -52,7 +53,9 @@ targets:
         PRODUCT_NAME: ElectricalWorkbench
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
-        INFOPLIST_KEY_CFBundleDisplayName: Electrical Workbench
+        INFOPLIST_KEY_CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
+        WORKBENCH_DISPLAY_NAME: Electrical Workbench
+        WORKBENCH_APPLE_BILLING_SANDBOX: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         TARGETED_DEVICE_FAMILY: '1,2'

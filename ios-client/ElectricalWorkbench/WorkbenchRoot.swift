@@ -66,6 +66,7 @@ struct WorkbenchRoot: View {
                 }
             }
         }
+        .task(id:account.username) { await AppleStorePurchases.listen(account:account) }
         .task {
             while !Task.isCancelled {
                 await account.refresh()

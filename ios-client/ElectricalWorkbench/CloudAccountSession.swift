@@ -24,7 +24,7 @@ private struct RememberedIOSSession: Codable {
 private enum IOSSessionVault {
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "com.electricalworkbench.remembered-session.v1",
+        kSecAttrService as String: AppStorePolicy.billingSandbox ? "com.electricalworkbench.apple-billing-test-session.v1" : "com.electricalworkbench.remembered-session.v1",
         kSecAttrAccount as String: "active-account",
         kSecAttrSynchronizable as String: false
     ]
@@ -289,6 +289,19 @@ final class CloudAccountSession: ObservableObject {
         }
         return try await PortalAPI.request(path: path, username: identity.username,
                                            password: password, method: method, json: json)
+    }
+
+    func appleBilling(_ path: String, body: [String:String]? = nil) async throws -> [String:Any] {
+        guard AppStorePolicy.billingSandbox, ["options","reserve","verify"].contains(path),
+              let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        let token = generation
+        let json = try body.map { try JSONSerialization.data(withJSONObject:$0) }
+        let data = try await PortalAPI.request(path:"/api/client/apple-billing/" + path, username:identity.username,
+            password:password, method:body == nil ? "GET" : "POST", json:json, headers:["X-Workbench-Apple":"1"])
+        guard generation == token, !Task.isCancelled, data.count <= 65536,
+              let result = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+              result["testOnly"] as? Bool == true else { throw CloudError.unexpectedResponse }
+        return result
     }
 
     func deletionRequest(submit: Bool) async throws -> String {

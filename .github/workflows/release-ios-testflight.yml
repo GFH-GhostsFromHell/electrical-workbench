@@ -9,6 +9,14 @@ on:
         required: true
         type: boolean
         default: false
+      billing_sandbox:
+        description: Restricted internal Apple payment-test build only
+        type: boolean
+        default: false
+      sandbox_host:
+        description: Separate HTTPS sandbox hostname, without scheme or path
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -22,6 +30,8 @@ jobs:
       APPSTORE_ISSUER_ID: ${{ vars.APPSTORE_ISSUER_ID }}
       APPSTORE_API_KEY_ID: ${{ vars.APPSTORE_API_KEY_ID }}
       APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+      APPLE_BILLING_TEST: ${{ inputs.billing_sandbox }}
+      APPLE_BILLING_TEST_HOST: ${{ inputs.sandbox_host }}
     defaults:
       run:
         working-directory: ios-client
@@ -87,6 +97,11 @@ jobs:
       - name: Archive signed iPhone app
         run: |
           set -euo pipefail
+          extra=()
+          if [ "$APPLE_BILLING_TEST" = true ]; then
+            python3 -c 'import os,re; h=os.environ["APPLE_BILLING_TEST_HOST"]; assert re.fullmatch(r"[A-Za-z0-9.-]+",h) and h.lower()!="remote-javafx-portal.onrender.com"'
+            extra+=("WORKBENCH_APPLE_BILLING_SANDBOX=YES" "WORKBENCH_SANDBOX_HOST=$APPLE_BILLING_TEST_HOST" "WORKBENCH_DISPLAY_NAME=Electrical Workbench TEST")
+          fi
           xcodebuild \
             -project ElectricalWorkbench.xcodeproj \
             -scheme ElectricalWorkbench \
@@ -94,7 +109,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/ewb-ios/ElectricalWorkbench.xcarchive" \
             CURRENT_PROJECT_VERSION="$((1000 + GITHUB_RUN_NUMBER))" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" "${extra[@]}" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/ewb-ios/AuthKey_$APPSTORE_API_KEY_ID.p8" \
             -authenticationKeyID "$APPSTORE_API_KEY_ID" \
@@ -123,6 +138,54 @@ jobs:
           test -f "$app/PrivacyInfo.xcprivacy"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" | grep -x 'ca.gfh.electricalworkbench'
           /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppStore' "$app/Info.plist" | grep -Ei 'yes|true|1'
+          if [ "$APPLE_BILLING_TEST" = true ]; then
+            /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppleBillingSandbox' "$app/Info.plist" | grep -Ei '^yes$|^true$|^1
+      - name: Save signed IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-iOS-${{ inputs.billing_sandbox && 'INTERNAL-TEST-ONLY' || 'Candidate' }}-Signed-IPA
+          path: ios-client/.signed/export/ElectricalWorkbench.ipa
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload to TestFlight only when requested
+        if: ${{ inputs.upload_testflight }}
+        uses: Apple-Actions/upload-testflight-build@v5
+        with:
+          app-path: ios-client/.signed/export/ElectricalWorkbench.ipa
+          issuer-id: ${{ vars.APPSTORE_ISSUER_ID }}
+          api-key-id: ${{ vars.APPSTORE_API_KEY_ID }}
+          api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          wait-for-processing: 'false'
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ewb-ios"
+
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist" | grep -Fx 'Electrical Workbench TEST'
+          else
+            /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppleBillingSandbox' "$app/Info.plist" | grep -Ei '^no$|^false$|^0
+      - name: Save signed IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-iOS-Signed-IPA
+          path: ios-client/.signed/export/ElectricalWorkbench.ipa
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload to TestFlight only when requested
+        if: ${{ inputs.upload_testflight }}
+        uses: Apple-Actions/upload-testflight-build@v5
+        with:
+          app-path: ios-client/.signed/export/ElectricalWorkbench.ipa
+          issuer-id: ${{ vars.APPSTORE_ISSUER_ID }}
+          api-key-id: ${{ vars.APPSTORE_API_KEY_ID }}
+          api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          wait-for-processing: 'false'
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ewb-ios"
+
+          fi
       - name: Save signed IPA artifact
         uses: actions/upload-artifact@v4
         with:

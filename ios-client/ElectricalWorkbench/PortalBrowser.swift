@@ -7,6 +7,13 @@ enum PortalEndpoint {
     private static let production = URL(string: "https://remote-javafx-portal.onrender.com")!
 
     static let root: URL = {
+        if AppStorePolicy.billingSandbox {
+            guard let host = Bundle.main.object(forInfoDictionaryKey: "WorkbenchSandboxHost") as? String,
+                  let url = AppStorePolicy.validBillingHost(host) else {
+                preconditionFailure("Configure a separate Apple billing sandbox host.")
+            }
+            return url
+        }
         #if DEBUG
         if Bundle.main.bundleIdentifier?.hasSuffix(".sandbox") == true {
             let configuredHost = Bundle.main.object(forInfoDictionaryKey: "WorkbenchSandboxHost") as? String
