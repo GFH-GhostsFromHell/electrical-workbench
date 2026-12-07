@@ -47,8 +47,15 @@ async function smoke(base,expected){
   const html=await home.text();
   if(!/Electrical Workbench|Remote JavaFX|electrical/i.test(html))
     throw Error('Public sign-in landing page is not the expected application');
-  // Pages requiring login are intentionally not probed with anonymous secrets.
-  return {...verified,staticLanding:'OK'};
+  for(const [route,marker] of [['/privacy.html',/privacy/i],['/account-deletion.html',/delet/i]]){
+    const page=await get(base+route,14000,'text/html');
+    if(!/text\/html/i.test(page.headers.get('content-type')||'') || !marker.test(await page.text()))
+      throw Error('Public policy page did not return expected HTML: '+route);
+  }
+  // Check protected routes without credentials: success here would be a regression.
+  const protectedPage=await fetch(base+'/api/admin/account-deletion-requests',{redirect:'manual',signal:AbortSignal.timeout(14000),headers:{Accept:'application/json'}});
+  if(![401,403].includes(protectedPage.status))throw Error('Unexpected anonymous deletion queue HTTP '+protectedPage.status);
+  return {...verified,staticLanding:'OK',privacy:'OK',accountDeletion:'OK',adminQueue:'protected'};
 }
 async function waitFor(base,expected,attempts=9,delayMs=20000,mode='full'){
   if(!Number.isInteger(attempts)||attempts<1||attempts>50)throw Error('Invalid max attempts.');
