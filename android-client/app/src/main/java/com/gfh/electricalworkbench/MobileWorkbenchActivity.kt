@@ -727,6 +727,7 @@ private fun MobileProfile(
                 Text(if (checkingUpdates) "Checking…" else "Check for updates now")
             }
         }
+        if (BuildConfig.PLAY_DISTRIBUTION) PlayBillingPanel(session)
         if (!BuildConfig.PLAY_DISTRIBUTION) Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Person, null)
             Spacer(Modifier.width(8.dp))
