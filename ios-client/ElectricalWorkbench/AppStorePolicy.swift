@@ -2,9 +2,15 @@ import Foundation
 
 enum AppStorePolicy {
     static var enabled: Bool {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "WorkbenchAppStore")
-        if let flag = raw as? Bool { return flag }
-        return (raw as? String)?.uppercased() == "YES"
+        #if EWB_APP_STORE
+        return true
+        #elseif DEBUG
+        return false
+        #else
+        // Never expose the unrestricted development portal in a non-debug build,
+        // even if a generated Info.plist setting is missing.
+        return true
+        #endif
     }
     static let bundledPaths: Set<String> = [
         "/electrician-calculator.html", "/bend-calcs.html", "/bender-calibration.html",

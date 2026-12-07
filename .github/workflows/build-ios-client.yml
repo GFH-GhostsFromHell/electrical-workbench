@@ -81,6 +81,8 @@ jobs:
         run: |
           swiftc ElectricalWorkbench/AppStorePolicy.swift Tests/AppStorePolicySelfTest.swift -o "$RUNNER_TEMP/store-policy-tests"
           "$RUNNER_TEMP/store-policy-tests"
+          swiftc -D DEBUG ElectricalWorkbench/AppStorePolicy.swift Tests/AppStorePolicySelfTest.swift -o "$RUNNER_TEMP/store-debug-policy-tests"
+          "$RUNNER_TEMP/store-debug-policy-tests"
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project and icon

@@ -37,6 +37,15 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/account-sync.js
         buildPhase: resources
+    info:
+      path: GeneratedInfo.plist
+      properties:
+        CFBundleDisplayName: Electrical Workbench
+        WorkbenchAppStore: $(WORKBENCH_APP_STORE)
+        WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench
@@ -59,6 +68,7 @@ targets:
       configs:
         Release:
           WORKBENCH_APP_STORE: YES
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) EWB_APP_STORE
 schemes:
   ElectricalWorkbench:
     build:

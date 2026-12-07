@@ -1,6 +1,11 @@
 import Foundation
 @main struct AppStorePolicySelfTest {
     static func main() {
+        #if DEBUG
+        precondition(!AppStorePolicy.enabled)
+        #else
+        precondition(AppStorePolicy.enabled)
+        #endif
         for path in ["/bend-calcs.html","/pull-box-calcs.html","/circuit-visual.html"] {
             precondition(AppStorePolicy.allowsWorksheet(path))
         }
