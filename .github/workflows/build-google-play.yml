@@ -1,0 +1,68 @@
+name: Build Google Play candidate
+
+on:
+  push:
+    branches: [release/google-play-preparation]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android-client/**'
+      - 'portal/src/main/resources/static/**'
+      - '.github/workflows/build-google-play.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play-bundle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-client
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Run Android unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+      - name: Build Play candidate
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f app/play-upload.keystore' EXIT
+          SIGNING=unsigned
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASSWORD:-}" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/play-upload.keystore
+            chmod 600 app/play-upload.keystore
+            export ANDROID_KEYSTORE_PATH="$PWD/app/play-upload.keystore"
+            SIGNING=signed
+          fi
+          gradle :app:bundlePlayRelease -PreleaseVersionName="0.1.${GITHUB_RUN_NUMBER}" -PreleaseVersionCode="${GITHUB_RUN_NUMBER}" --stacktrace
+          mkdir -p play-artifact
+          cp app/build/outputs/bundle/playRelease/*.aab "play-artifact/ElectricalWorkbench-Play-${SIGNING}.aab"
+          if [ "$SIGNING" = signed ]; then
+            jarsigner -verify "play-artifact/ElectricalWorkbench-Play-signed.aab" | tee /tmp/play-signature.txt
+            grep -qi 'jar verified' /tmp/play-signature.txt
+          fi
+          (cd play-artifact && sha256sum *.aab > SHA256SUMS)
+          echo "PLAY_SIGNING=$SIGNING" >> "$GITHUB_ENV"
+          echo "Candidate only: payment compliance and Play Console declarations require review." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-Play-candidate-${{ env.PLAY_SIGNING }}
+          path: android-client/play-artifact/
+          if-no-files-found: error
