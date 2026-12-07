@@ -19,6 +19,7 @@ sandboxPortalOrigin?.let { origin ->
         "sandboxPortalOrigin must be a separate HTTPS origin"
     }
 }
+val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get() == "true"
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
@@ -41,7 +42,7 @@ val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
     }
     into(layout.buildDirectory.dir("generated/playWorksheetAssets"))
 }
-tasks.matching { it.name == "prePlayReleaseBuild" }.configureEach { dependsOn(playWorksheetAssets) }
+tasks.matching { it.name == "prePlayReleaseBuild" || it.name == "prePlayQaBuild" }.configureEach { dependsOn(playWorksheetAssets) }
 
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
@@ -91,6 +92,23 @@ android {
             buildConfigField("boolean", "PLAY_DISTRIBUTION", "true")
             buildConfigField("String", "UPDATE_CHANNEL", "\"play\"")
         }
+        // Opt-in QA only: separate app ID, debug signing, isolated loopback backend.
+        // Never publish this variant or use it with customer accounts.
+        if (enablePlayQa) create("playQa") {
+            initWith(getByName("playRelease"))
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".playqa"
+            matchingFallbacks += listOf("debug", "release")
+            buildConfigField("String", "PORTAL_ORIGIN", "\"http://127.0.0.1:18080\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"play-qa\"")
+        }
+    }
+
+    if (enablePlayQa) sourceSets.getByName("playQa") {
+        assets.srcDir("src/playRelease/assets")
+        assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
+        res.srcDir("src/playRelease/res")
     }
 
     sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
