@@ -3,6 +3,12 @@ name: Build Google Play candidate
 on:
   push:
     branches: [release/google-play-preparation]
+    paths:
+      - 'android-client/**'
+      - 'portal/**'
+      - 'scripts/verify-play-bundle.py'
+      - 'scripts/capture-play-screens.py'
+      - '.github/workflows/build-google-play.yml'
   pull_request:
     branches: [main]
     paths:
@@ -14,6 +20,12 @@ on:
 
 permissions:
   contents: read
+
+# Cancel superseded runs on the same ref rather than spending runner minutes
+# building a candidate that has already been replaced by a newer revision.
+concurrency:
+  group: play-candidate-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   portal-account-tests:

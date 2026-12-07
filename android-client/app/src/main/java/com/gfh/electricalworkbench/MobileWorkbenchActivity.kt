@@ -666,7 +666,7 @@ private fun MobileProfile(
                         val result = withContext(Dispatchers.IO) {
                             runCatching { MobilePortalApi.requestAccountDeletion(session.username, session.password) }
                         }
-                        deletionStatus = if (result.isSuccess) "Deletion request recorded. Processing is pending." else "Request not recorded. Check your connection and sign-in, then retry."
+                        deletionStatus = result.getOrElse { "Request not recorded. Check your connection and sign-in, then retry." }
                         deletionBusy = false
                     }
                 }) { Text("Submit request") }
@@ -744,6 +744,19 @@ private fun MobileProfile(
             }
             OutlinedButton(onClick = { confirmDeletion = true }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
                 Text("Request account deletion")
+            }
+            OutlinedButton(onClick = {
+                deletionBusy = true
+                deletionStatus = "Checking request status…"
+                deletionScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { MobilePortalApi.accountDeletionStatus(session.username, session.password) }
+                    }
+                    deletionStatus = result.getOrElse { "Unable to check request status. Retry online or contact support." }
+                    deletionBusy = false
+                }
+            }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Check deletion request status")
             }
             if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
@@ -938,7 +951,7 @@ private object MobilePortalApi {
         return read(connection)
     }
 
-    fun requestAccountDeletion(username: String, password: String) {
+    fun requestAccountDeletion(username: String, password: String): String {
         val connection = URL("$MOBILE_PORTAL_URL/api/profile/account-deletion-request").openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
         connection.instanceFollowRedirects = false
@@ -947,7 +960,15 @@ private object MobilePortalApi {
         connection.setRequestProperty("Authorization", basic(username, password))
         connection.setRequestProperty("X-Workbench-Deletion", "1")
         connection.setRequestProperty("Accept", "application/json")
-        require(JSONObject(read(connection)).optBoolean("requested")) { "Request was not recorded" }
+        val response = JSONObject(read(connection))
+        require(response.optBoolean("requested")) { "Request was not recorded" }
+        return playDeletionStatusMessage(true, response.optString("stage"))
+    }
+
+    fun accountDeletionStatus(username: String, password: String): String {
+        val response = JSONObject(authorizedGet("/api/profile/account-deletion-request", username, password))
+        require(response.has("requested")) { "Unrecognized account deletion response" }
+        return playDeletionStatusMessage(response.optBoolean("requested"), response.optString("stage"))
     }
 
     fun webSession(username: String, password: String): String {
