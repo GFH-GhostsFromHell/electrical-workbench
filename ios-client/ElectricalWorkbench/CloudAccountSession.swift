@@ -74,7 +74,15 @@ enum CloudError: LocalizedError {
     }
 }
 
+final class StoreNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 enum PortalAPI {
+    static let storeSession = URLSession(configuration: .ephemeral, delegate: StoreNoRedirectDelegate(), delegateQueue: nil)
+
     static let base = PortalEndpoint.root
 
     static func request(
@@ -100,7 +108,8 @@ enum PortalAPI {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let session = AppStorePolicy.enabled ? storeSession : URLSession.shared
+            let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw CloudError.unexpectedResponse
             }

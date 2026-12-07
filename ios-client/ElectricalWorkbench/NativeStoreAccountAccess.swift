@@ -51,7 +51,7 @@ struct NativeStoreAccountAccess: View {
             request.setValue("application/json",forHTTPHeaderField:"Accept")
             request.setValue("application/json",forHTTPHeaderField:"Content-Type")
             request.httpBody=try JSONSerialization.data(withJSONObject:body)
-            let (data,response)=try await URLSession.shared.data(for:request)
+            let (data,response)=try await PortalAPI.storeSession.data(for:request)
             guard let http=response as? HTTPURLResponse, PortalEndpoint.isTrusted(http.url ?? PortalEndpoint.root) else { throw CloudError.unexpectedResponse }
             guard (200..<300).contains(http.statusCode) else { status="Request could not be completed (HTTP \(http.statusCode)). Check the details and try again."; return }
             guard (try JSONSerialization.jsonObject(with:data)) is [String:Any] else { throw CloudError.unexpectedResponse }

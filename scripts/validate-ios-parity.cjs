@@ -46,7 +46,7 @@ if (!rootUI.includes('PortalScreen(title: "Conduit Bender", path: "/bend-calcs.h
 }
 const pullRoute='PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html")';
 if(!rootUI.includes(pullRoute)||!navigation.includes(pullRoute)||
- !fs.readFileSync(path.join(ios,'PortalBrowser.swift'),'utf8').includes('"/pull-box-calcs.html"')||
+ !fs.readFileSync(path.join(ios,'AppStorePolicy.swift'),'utf8').includes('"/pull-box-calcs.html"') || !fs.readFileSync(path.join(ios,'PortalBrowser.swift'),'utf8').includes('AppStorePolicy.allowsWorksheet(path)')||
  !fs.readFileSync(path.join(ios,'..','project.yml'),'utf8').includes('static/pull-box-calcs.html')){
  throw new Error('The iOS pull box must use the bundled shared worksheet.');
 }
