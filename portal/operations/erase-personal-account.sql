@@ -2,6 +2,9 @@
 -- The operator verifies ownership, stops portal instances and resolves external obligations first.
 -- Optional provider_approval=VERIFIED_TERMINAL_STRIPE permits a previously paid standalone password account
 -- ONLY after reviewing provider records and documenting cancellation/checkout/retention evidence.
+-- VERIFIED_TERMINAL_PLAY or VERIFIED_TERMINAL_STRIPE_AND_PLAY requires fresh terminal Play
+-- ledger entries, no remaining Play grant, and documented provider/retention review.
+-- Never use these flags solely to bypass a hold.
 \if :{?provider_approval}
 \else
   \set provider_approval NOT_APPROVED
@@ -17,6 +20,8 @@ DECLARE
   target client_account%ROWTYPE;
   other_clients integer;
   approval text;
+  has_play boolean;
+  play_approved boolean;
 BEGIN
   SELECT username,provider_approval INTO STRICT u,approval FROM deletion_input;
   IF EXISTS (SELECT 1 FROM deletion_input WHERE lower(u) IN (lower(seed_username),lower(admin_username))
@@ -32,25 +37,42 @@ BEGIN
   SELECT * INTO STRICT target FROM client_account WHERE username=u FOR UPDATE;
   PERFORM 1 FROM account_deletion_request WHERE username=u FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No authenticated request for this account.'; END IF;
-  IF coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL
-    THEN RAISE EXCEPTION 'Play subscription/reservation requires provider reconciliation before erasure.'; END IF;
+  has_play := coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL;
+  play_approved := approval IN ('VERIFIED_TERMINAL_PLAY','VERIFIED_TERMINAL_STRIPE_AND_PLAY');
+  IF target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL
+    THEN RAISE EXCEPTION 'Play entitlement remains; provider reconciliation required.'; END IF;
   IF target.auth_provider IS DISTINCT FROM 'PASSWORD' OR target.google_subject IS NOT NULL
     OR target.subscription_tier IS DISTINCT FROM 'TIER_1'
     OR EXISTS (SELECT FROM chatgpt_web_connection WHERE lower(username)=lower(u))
     THEN RAISE EXCEPTION 'Provider, subscription or entitlement review required.'; END IF;
   IF target.stripe_customer_id IS NOT NULL OR target.stripe_subscription_id IS NOT NULL OR target.stripe_checkout_session_id IS NOT NULL THEN
-    IF approval IS DISTINCT FROM 'VERIFIED_TERMINAL_STRIPE' OR
+    IF approval NOT IN ('VERIFIED_TERMINAL_STRIPE','VERIFIED_TERMINAL_STRIPE_AND_PLAY') OR
        (target.stripe_subscription_id IS NOT NULL AND coalesce(target.stripe_subscription_status,'') NOT IN ('canceled','incomplete_expired'))
        THEN RAISE EXCEPTION 'Stripe subscription or checkout requires verified terminal provider approval.'; END IF;
   END IF;
   IF to_regclass('billing_purchase_reservation') IS NOT NULL THEN
-    IF EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u) THEN
-      RAISE EXCEPTION 'Unresolved purchase reservation requires provider reconciliation.';
+    IF EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u AND provider<>'PLAY') THEN
+      RAISE EXCEPTION 'Unresolved non-Play reservation requires provider reconciliation.';
     END IF;
+    has_play := has_play OR EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u);
   END IF;
   IF to_regclass('play_subscription_ledger') IS NOT NULL THEN
-    IF EXISTS (SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id WHERE b.username=u) THEN
-      RAISE EXCEPTION 'Play ledger history requires provider and retention review.';
+    has_play := has_play OR EXISTS (SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id WHERE b.username=u);
+  END IF;
+  IF has_play THEN
+    IF NOT play_approved OR to_regclass('play_subscription_ledger') IS NULL OR to_regclass('play_token_replacement') IS NULL THEN
+      RAISE EXCEPTION 'Play billing requires verified terminal provider approval.';
+    END IF;
+    IF NOT EXISTS (
+      SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id
+       WHERE b.username=u AND NOT EXISTS (SELECT FROM play_token_replacement r WHERE r.old_fingerprint=p.token_fingerprint)
+    ) OR EXISTS (
+      SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id
+       WHERE b.username=u AND NOT EXISTS (SELECT FROM play_token_replacement r WHERE r.old_fingerprint=p.token_fingerprint)
+       AND (p.subscription_state NOT IN ('SUBSCRIPTION_STATE_EXPIRED','SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED')
+            OR p.expires_at>now() OR p.verified_at<now()-interval '1 hour')
+    ) THEN
+      RAISE EXCEPTION 'Missing, stale or nonterminal Play purchase evidence.';
     END IF;
   END IF;
 
