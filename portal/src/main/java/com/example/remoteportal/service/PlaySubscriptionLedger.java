@@ -75,6 +75,13 @@ public final class PlaySubscriptionLedger {
         return db.query("select product_id,subscription_state,expires_at,acknowledged,test_purchase from play_subscription_ledger p where account_id=? and test_purchase=? and not exists (select 1 from play_token_replacement r where r.old_fingerprint=p.token_fingerprint) order by verified_at desc",
             (rs,n)->snapshot(rs.getString(1),rs.getString(2),rs.getTimestamp(3).toInstant(),rs.getBoolean(4),rs.getBoolean(5),now),accountId,testDomain);
     }
+    /** Bounded internal polling; tokens never leave the backend or appear in logs. */
+    public record Due(String accountId,String token) {}
+    public List<Due> due(Instant before,int limit){
+        if(limit<1 || limit>100)throw new IllegalArgumentException("Invalid batch size");
+        return db.query("select account_id,token_fingerprint,token_envelope from play_subscription_ledger p where verified_at<=? and test_purchase=? and not exists (select 1 from play_token_replacement r where r.old_fingerprint=p.token_fingerprint) order by verified_at limit ?",
+          (rs,n)->new Due(rs.getString(1),cipher.open(rs.getString(1),new PlayTokenCipher.Sealed(rs.getString(2),rs.getString(3)))),Timestamp.from(before),testDomain,limit);
+    }
     private static Snapshot snapshot(String product,String state,Instant expiry,boolean ack,boolean test,Instant now) {
         boolean eligible=ack && expiry.isAfter(now) && List.of("SUBSCRIPTION_STATE_ACTIVE","SUBSCRIPTION_STATE_IN_GRACE_PERIOD","SUBSCRIPTION_STATE_CANCELED").contains(state);
         return new Snapshot(product,state,expiry,ack,test,eligible);

@@ -32,7 +32,8 @@ def find(label, attempts=30):
             if any((node.get(k) or "") == label for k in ("text", "content-desc")):
                 return node
         time.sleep(1)
-    # Do not print UI hierarchies: they may contain the disposable credentials.\n    raise RuntimeError("Missing expected UI: " + label)
+    # Do not print UI hierarchies: they may contain the disposable credentials.
+    raise RuntimeError("Missing expected UI: " + label)
 
 
 def tap(node):

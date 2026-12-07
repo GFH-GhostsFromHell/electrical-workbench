@@ -25,6 +25,8 @@ BEGIN
   SELECT * INTO STRICT target FROM client_account WHERE username=u FOR UPDATE;
   PERFORM 1 FROM account_deletion_request WHERE username=u FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No authenticated request for this account.'; END IF;
+  IF coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL
+    THEN RAISE EXCEPTION 'Play subscription/reservation requires provider reconciliation before erasure.'; END IF;
   IF target.auth_provider IS DISTINCT FROM 'PASSWORD' OR target.google_subject IS NOT NULL
     OR target.stripe_customer_id IS NOT NULL OR target.stripe_subscription_id IS NOT NULL
     OR target.stripe_checkout_session_id IS NOT NULL OR target.subscription_tier IS DISTINCT FROM 'TIER_1'
