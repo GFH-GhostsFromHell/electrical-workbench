@@ -48,7 +48,12 @@ public final class AppleSandboxVerifier {
                     var current=signed.verifyAndDecodeTransaction(latest.getSignedTransactionInfo());
                     if(!originalId.equals(current.getOriginalTransactionId()))
                         throw new IllegalArgumentException("Apple transaction lineage mismatch");
-                    matches.add(ApplePurchasePolicy.evaluate(current,expectedAccount,group,Environment.SANDBOX,latest.getStatus(),Instant.now()));
+                    JWSRenewalInfoDecodedPayload renewal=null;
+                    if(latest.getStatus()==Status.BILLING_GRACE_PERIOD){
+                        if(latest.getSignedRenewalInfo()==null)throw new IllegalArgumentException("Missing signed renewal information");
+                        renewal=signed.verifyAndDecodeRenewalInfo(latest.getSignedRenewalInfo());
+                    }
+                    matches.add(ApplePurchasePolicy.evaluate(current,expectedAccount,group,Environment.SANDBOX,latest.getStatus(),renewal,Instant.now()));
                 }
             }
             if(matches.size()!=1)throw new IllegalArgumentException("Current subscription not uniquely verified");

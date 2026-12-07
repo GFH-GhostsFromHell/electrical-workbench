@@ -22,6 +22,8 @@ DECLARE
   approval text;
   has_play boolean;
   play_approved boolean;
+  has_apple boolean;
+  apple_approved boolean;
 BEGIN
   SELECT username,provider_approval INTO STRICT u,approval FROM deletion_input;
   IF EXISTS (SELECT 1 FROM deletion_input WHERE lower(u) IN (lower(seed_username),lower(admin_username))
@@ -37,15 +39,28 @@ BEGIN
   SELECT * INTO STRICT target FROM client_account WHERE username=u FOR UPDATE;
   PERFORM 1 FROM account_deletion_request WHERE username=u FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'No authenticated request for this account.'; END IF;
-  IF coalesce(target.apple_purchase_reserved,false) OR target.apple_granted_tier IS NOT NULL OR target.apple_grant_until IS NOT NULL
-    THEN RAISE EXCEPTION 'Apple billing requires provider and retention reconciliation before erasure.'; END IF;
+  has_apple := coalesce(target.apple_purchase_reserved,false);
+  apple_approved := approval IN ('VERIFIED_TERMINAL_APPLE','VERIFIED_TERMINAL_STRIPE_AND_APPLE','VERIFIED_TERMINAL_PLAY_AND_APPLE','VERIFIED_TERMINAL_ALL');
+  IF target.apple_granted_tier IS NOT NULL OR target.apple_grant_until IS NOT NULL
+    THEN RAISE EXCEPTION 'Apple entitlement remains; provider reconciliation required.'; END IF;
   IF to_regclass('apple_subscription_ledger') IS NOT NULL THEN
-    IF EXISTS (SELECT FROM apple_subscription_ledger WHERE username=u) THEN
-      RAISE EXCEPTION 'Apple subscription history requires provider review.';
+    has_apple := has_apple OR EXISTS (SELECT FROM apple_subscription_ledger WHERE username=u);
+  END IF;
+  IF to_regclass('billing_purchase_reservation') IS NOT NULL THEN
+    has_apple := has_apple OR EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u AND provider='APPLE');
+  END IF;
+  IF has_apple THEN
+    IF NOT apple_approved OR to_regclass('apple_subscription_ledger') IS NULL THEN
+      RAISE EXCEPTION 'Apple billing requires verified terminal provider approval.';
+    END IF;
+    IF NOT EXISTS (SELECT FROM apple_subscription_ledger WHERE username=u)
+       OR EXISTS (SELECT FROM apple_subscription_ledger WHERE username=u AND
+         (eligible OR provider_state NOT IN ('EXPIRED','REVOKED') OR expires_at>now() OR verified_at<now()-interval '1 hour')) THEN
+      RAISE EXCEPTION 'Missing, stale or nonterminal Apple purchase evidence.';
     END IF;
   END IF;
   has_play := coalesce(target.play_purchase_reserved,false) OR target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL;
-  play_approved := approval IN ('VERIFIED_TERMINAL_PLAY','VERIFIED_TERMINAL_STRIPE_AND_PLAY');
+  play_approved := approval IN ('VERIFIED_TERMINAL_PLAY','VERIFIED_TERMINAL_STRIPE_AND_PLAY','VERIFIED_TERMINAL_PLAY_AND_APPLE','VERIFIED_TERMINAL_ALL');
   IF target.play_granted_tier IS NOT NULL OR target.play_grant_until IS NOT NULL
     THEN RAISE EXCEPTION 'Play entitlement remains; provider reconciliation required.'; END IF;
   IF target.auth_provider IS DISTINCT FROM 'PASSWORD' OR target.google_subject IS NOT NULL
@@ -53,15 +68,15 @@ BEGIN
     OR EXISTS (SELECT FROM chatgpt_web_connection WHERE lower(username)=lower(u))
     THEN RAISE EXCEPTION 'Provider, subscription or entitlement review required.'; END IF;
   IF target.stripe_customer_id IS NOT NULL OR target.stripe_subscription_id IS NOT NULL OR target.stripe_checkout_session_id IS NOT NULL THEN
-    IF approval NOT IN ('VERIFIED_TERMINAL_STRIPE','VERIFIED_TERMINAL_STRIPE_AND_PLAY') OR
+    IF approval NOT IN ('VERIFIED_TERMINAL_STRIPE','VERIFIED_TERMINAL_STRIPE_AND_PLAY','VERIFIED_TERMINAL_STRIPE_AND_APPLE','VERIFIED_TERMINAL_ALL') OR
        (target.stripe_subscription_id IS NOT NULL AND coalesce(target.stripe_subscription_status,'') NOT IN ('canceled','incomplete_expired'))
        THEN RAISE EXCEPTION 'Stripe subscription or checkout requires verified terminal provider approval.'; END IF;
   END IF;
   IF to_regclass('billing_purchase_reservation') IS NOT NULL THEN
-    IF EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u AND provider<>'PLAY') THEN
+    IF EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u AND provider NOT IN ('PLAY','APPLE')) THEN
       RAISE EXCEPTION 'Unresolved non-Play reservation requires provider reconciliation.';
     END IF;
-    has_play := has_play OR EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u);
+    has_play := has_play OR EXISTS (SELECT FROM billing_purchase_reservation WHERE username=u AND provider='PLAY');
   END IF;
   IF to_regclass('play_subscription_ledger') IS NOT NULL THEN
     has_play := has_play OR EXISTS (SELECT FROM play_subscription_ledger p JOIN billing_account_binding b ON b.account_id=p.account_id WHERE b.username=u);

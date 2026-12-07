@@ -19,6 +19,7 @@ public final class AppleBillingLedger {
     public void initialize(){
         bindings.initialize();
         db.execute("create table if not exists apple_subscription_ledger (original_id varchar(40) primary key,username varchar(255) not null references billing_account_binding(username) on delete cascade,transaction_id varchar(40) not null,tier varchar(20) not null,expires_at timestamp not null,eligible boolean not null,verified_at timestamp not null)");
+        db.execute("alter table apple_subscription_ledger add column if not exists provider_state varchar(40) not null default 'UNCLASSIFIED'");
         db.execute("create index if not exists apple_ledger_owner on apple_subscription_ledger(username)");
     }
     public UUID accountToken(String username){
@@ -58,10 +59,10 @@ public final class AppleBillingLedger {
             if(!owners.isEmpty()&&!username.equals(owners.getFirst()))throw new IllegalStateException("Subscription belongs to another account");
             Instant now=Instant.now();
             boolean eligible=verified.entitled()&&verified.expiresAt().isAfter(now);
-            if(owners.isEmpty())db.update("insert into apple_subscription_ledger(original_id,username,transaction_id,tier,expires_at,eligible,verified_at) values(?,?,?,?,?,?,?)",
-                verified.originalTransactionId(),username,verified.transactionId(),verified.tier(),Timestamp.from(verified.expiresAt()),eligible,Timestamp.from(now));
-            else db.update("update apple_subscription_ledger set transaction_id=?,tier=?,expires_at=?,eligible=?,verified_at=? where original_id=? and username=?",
-                verified.transactionId(),verified.tier(),Timestamp.from(verified.expiresAt()),eligible,Timestamp.from(now),verified.originalTransactionId(),username);
+            if(owners.isEmpty())db.update("insert into apple_subscription_ledger(original_id,username,transaction_id,tier,expires_at,eligible,verified_at,provider_state) values(?,?,?,?,?,?,?,?)",
+                verified.originalTransactionId(),username,verified.transactionId(),verified.tier(),Timestamp.from(verified.expiresAt()),eligible,Timestamp.from(now),verified.providerState());
+            else db.update("update apple_subscription_ledger set transaction_id=?,tier=?,expires_at=?,eligible=?,verified_at=?,provider_state=? where original_id=? and username=?",
+                verified.transactionId(),verified.tier(),Timestamp.from(verified.expiresAt()),eligible,Timestamp.from(now),verified.providerState(),verified.originalTransactionId(),username);
             var grants=db.query("select tier,expires_at,verified_at from apple_subscription_ledger where username=? and eligible=true and expires_at>? and verified_at>?",
                 (rs,n)->new Grant(rs.getString(1),rs.getTimestamp(2).toInstant(),rs.getTimestamp(3).toInstant()),username,Timestamp.from(now),Timestamp.from(now.minus(24,ChronoUnit.HOURS)));
             Grant best=grants.stream().max(Comparator.comparingInt((Grant g)->ClientAccountStore.TIERS.indexOf(g.tier())).thenComparing(Grant::until)).orElse(null);

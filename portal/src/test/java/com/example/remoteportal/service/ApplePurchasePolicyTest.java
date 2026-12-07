@@ -34,6 +34,20 @@ class ApplePurchasePolicyTest {
         d=fixture();d.setIsUpgraded(true);assertFalse(evaluate(d,Status.ACTIVE).entitled());
         d=fixture();d.setExpiresDate(NOW.minusSeconds(1).toEpochMilli());assertFalse(evaluate(d,Status.ACTIVE).entitled());
     }
+    @Test void graceRequiresMatchingSignedRenewalAndFutureExpiry(){
+        var d=fixture();d.setExpiresDate(NOW.minusSeconds(60).toEpochMilli());
+        var r=new JWSRenewalInfoDecodedPayload();
+        r.setEnvironment(Environment.SANDBOX);
+        r.setOriginalTransactionId(d.getOriginalTransactionId());
+        r.setProductId(d.getProductId());
+        r.setSignedDate(NOW.minusSeconds(10).toEpochMilli());
+        r.setGracePeriodExpiresDate(NOW.plusSeconds(600).toEpochMilli());
+        var grace=ApplePurchasePolicy.evaluate(d,ACCOUNT,"fixture-group",Environment.SANDBOX,Status.BILLING_GRACE_PERIOD,r,NOW);
+        assertTrue(grace.entitled());assertEquals(NOW.plusSeconds(600),grace.expiresAt());
+        r.setOriginalTransactionId("999");assertFalse(ApplePurchasePolicy.evaluate(d,ACCOUNT,"fixture-group",Environment.SANDBOX,Status.BILLING_GRACE_PERIOD,r,NOW).entitled());
+        r.setOriginalTransactionId(d.getOriginalTransactionId());r.setGracePeriodExpiresDate(NOW.minusSeconds(1).toEpochMilli());
+        assertFalse(ApplePurchasePolicy.evaluate(d,ACCOUNT,"fixture-group",Environment.SANDBOX,Status.BILLING_GRACE_PERIOD,r,NOW).entitled());
+    }
     @Test void rejectsWrongAccountEnvironmentProductAndFamilyShare(){
         var d=fixture();d.setAppAccountToken(UUID.randomUUID());assertThrows(IllegalArgumentException.class,()->evaluate(d,Status.ACTIVE));
         var env=fixture();env.setEnvironment(Environment.PRODUCTION);assertThrows(IllegalArgumentException.class,()->evaluate(env,Status.ACTIVE));
