@@ -24,6 +24,7 @@ public final class PlaySubscriptionLedger {
     public void initialize() {
         db.execute("create table if not exists play_subscription_ledger (token_fingerprint varchar(64) primary key, account_id varchar(64) not null references billing_account_binding(account_id) on delete cascade, token_envelope text not null, product_id varchar(80) not null, subscription_state varchar(80) not null, expires_at timestamp not null, acknowledged boolean not null, test_purchase boolean not null, verified_at timestamp not null)");
         db.execute("create index if not exists play_ledger_account on play_subscription_ledger(account_id)");
+        db.execute("create table if not exists play_token_replacement (old_fingerprint varchar(64) primary key, account_id varchar(64) not null references billing_account_binding(account_id) on delete cascade, new_fingerprint varchar(64) not null)");
     }
     @FunctionalInterface public interface TrustedVerifier {
         PlayPurchasePolicy.Verified verify(String token,String accountId,boolean allowTest) throws Exception;
@@ -36,6 +37,8 @@ public final class PlaySubscriptionLedger {
         return tx.execute(status -> {
             var bindings=db.query("select account_id from billing_account_binding where account_id=? for update",(rs,n)->rs.getString(1),accountId);
             if(bindings.size()!=1) throw new IllegalArgumentException("Unknown billing account");
+            var replaced=db.query("select account_id from play_token_replacement where old_fingerprint=?",(rs,n)->rs.getString(1),sealed.fingerprint());
+            if(!replaced.isEmpty())throw new IllegalStateException("Purchase token was superseded");
             var owners=db.query("select account_id from play_subscription_ledger where token_fingerprint=?",(rs,n)->rs.getString(1),sealed.fingerprint());
             if(!owners.isEmpty() && !accountId.equals(owners.getFirst())) throw new IllegalStateException("Purchase belongs to a different account");
             PlayPurchasePolicy.Verified observed;
@@ -46,6 +49,16 @@ public final class PlaySubscriptionLedger {
                !PlayPurchasePolicy.TIERS.containsKey(observed.productId()))
                 throw new IllegalStateException("Unexpected provider response");
             Instant now=Instant.now();
+            if(observed.entitled() && observed.expiry().isAfter(now) && observed.linkedToken()!=null && !observed.linkedToken().isBlank()){
+                String old=cipher.fingerprint(observed.linkedToken());
+                if(old.equals(sealed.fingerprint()))throw new IllegalStateException("Invalid purchase replacement");
+                var oldOwners=db.query("select account_id from play_subscription_ledger where token_fingerprint=?",(rs,n)->rs.getString(1),old);
+                if(!oldOwners.isEmpty() && !accountId.equals(oldOwners.getFirst()))throw new IllegalStateException("Linked purchase belongs to a different account");
+                var prior=db.query("select account_id,new_fingerprint from play_token_replacement where old_fingerprint=?",
+                    (rs,n)->List.of(rs.getString(1),rs.getString(2)),old);
+                if(prior.isEmpty())db.update("insert into play_token_replacement(old_fingerprint,account_id,new_fingerprint) values(?,?,?)",old,accountId,sealed.fingerprint());
+                else if(!prior.getFirst().equals(List.of(accountId,sealed.fingerprint())))throw new IllegalStateException("Conflicting purchase replacement");
+            }
             // Test and production must be separated by credentials, keys and database.
             if(owners.isEmpty()){
                 db.update("insert into play_subscription_ledger(token_fingerprint,account_id,token_envelope,product_id,subscription_state,expires_at,acknowledged,test_purchase,verified_at) values(?,?,?,?,?,?,?,?,?)",
@@ -59,7 +72,7 @@ public final class PlaySubscriptionLedger {
     }
     public List<Snapshot> snapshots(String accountId,Instant now) {
         if(now==null)throw new IllegalArgumentException("Missing clock");
-        return db.query("select product_id,subscription_state,expires_at,acknowledged,test_purchase from play_subscription_ledger where account_id=? and test_purchase=? order by verified_at desc",
+        return db.query("select product_id,subscription_state,expires_at,acknowledged,test_purchase from play_subscription_ledger p where account_id=? and test_purchase=? and not exists (select 1 from play_token_replacement r where r.old_fingerprint=p.token_fingerprint) order by verified_at desc",
             (rs,n)->snapshot(rs.getString(1),rs.getString(2),rs.getTimestamp(3).toInstant(),rs.getBoolean(4),rs.getBoolean(5),now),accountId,testDomain);
     }
     private static Snapshot snapshot(String product,String state,Instant expiry,boolean ack,boolean test,Instant now) {

@@ -13,7 +13,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Read-only server-to-server verifier. No controller, billing UI or entitlement mutation.
+ * Server-to-server verifier and acknowledgement transport. No controller, billing UI or entitlement mutation.
  * Construct only in an isolated billing integration environment with scoped credentials.
  */
 public final class PlayPublisherVerifier {
@@ -30,6 +30,28 @@ public final class PlayPublisherVerifier {
 
     public static PlayPublisherVerifier fromApplicationDefaultCredentials() throws IOException {
         return new PlayPublisherVerifier(GoogleCredentials.getApplicationDefault());
+    }
+
+    /** Only a coordinator that has durably granted the verified purchase may call this. */
+    void acknowledgeVerified(String token,String expectedAccountId,boolean testDomain)
+        throws IOException,InterruptedException {
+        var observed=verify(token,expectedAccountId,testDomain);
+        if(observed.testPurchase()!=testDomain || !observed.entitled())
+            throw new IllegalStateException("Purchase is not eligible for acknowledgement");
+        if(observed.acknowledged())return;
+        String endpoint="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
+            +PlayPurchasePolicy.PACKAGE+"/purchases/subscriptions/"+observed.productId()+"/tokens/"+token+":acknowledge";
+        credentials.refreshIfExpired();
+        if(credentials.getAccessToken()==null)throw new IOException("Publisher authentication unavailable");
+        HttpRequest request=HttpRequest.newBuilder(URI.create(endpoint))
+            .timeout(Duration.ofSeconds(20))
+            .header("Authorization","Bearer "+credentials.getAccessToken().getTokenValue())
+            .header("Content-Type","application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+        int code;
+        try {code=http.send(request,HttpResponse.BodyHandlers.discarding()).statusCode();}
+        catch(IOException failure){throw new IOException("Publisher acknowledgement request failed");}
+        if(code<200 || code>=300)throw new IOException("Publisher acknowledgement HTTP "+code);
     }
 
     public PlayPurchasePolicy.Verified verify(String token,String expectedAccountId,boolean allowTestPurchase)
