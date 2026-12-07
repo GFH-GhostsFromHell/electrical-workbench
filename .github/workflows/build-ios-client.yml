@@ -17,6 +17,8 @@ on:
       - 'portal/src/main/resources/static/bender-calibration.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'scripts/prepare-ios-worksheets.py'
+      - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main]
@@ -34,6 +36,8 @@ on:
       - 'portal/src/main/resources/static/bender-calibration.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'scripts/prepare-ios-worksheets.py'
+      - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
 
@@ -87,6 +91,7 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project and icon
         run: |
+          python3 ../scripts/prepare-ios-worksheets.py
           python3 ../scripts/generate-ios-app-icon.py
           plutil -lint ElectricalWorkbench/PrivacyInfo.xcprivacy
           xcodegen generate --spec project.yml

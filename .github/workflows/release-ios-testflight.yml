@@ -59,6 +59,7 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version | awk -F. '$1 >= 26 {good=1} END {exit !good}'
+          python3 ../scripts/prepare-ios-worksheets.py
           python3 ../scripts/generate-ios-app-icon.py
           plutil -lint ElectricalWorkbench/PrivacyInfo.xcprivacy
           xcodegen generate --spec project.yml

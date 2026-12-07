@@ -13,29 +13,77 @@ targets:
     deploymentTarget: '17.0'
     sources:
       - path: ElectricalWorkbench
-      - path: ../portal/src/main/resources/static/electrician-calculator.html
+      - path: GeneratedWorksheets/electrician-calculator.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/circuit-visual.html
+      - path: GeneratedWorksheets/circuit-visual.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/pull-box-calcs.html
+      - path: GeneratedWorksheets/pull-box-calcs.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/conduit-fill.html
+      - path: GeneratedWorksheets/conduit-fill.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bend-calcs.html
+      - path: GeneratedWorksheets/bend-calcs.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bender-calibration.html
+      - path: GeneratedWorksheets/bender-calibration.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bend-view-3d.js
+      - path: GeneratedWorksheets/burial-depth.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/workbench-theme.js
+      - path: GeneratedWorksheets/strut-rack-builder.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/workbench-themes.css
+      - path: GeneratedWorksheets/motor-starter-selector.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/readable-daylight.css
+      - path: GeneratedWorksheets/receptacle-planner.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/tool-directory.json
+      - path: GeneratedWorksheets/termination-torque.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/account-sync.js
+      - path: GeneratedWorksheets/existing-service-capacity.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/industrial-commissioning.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/bend-view-3d.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/workbench-theme.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/workbench-themes.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/readable-daylight.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/tool-directory.json
+        buildPhase: resources
+      - path: GeneratedWorksheets/account-sync.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/burial-depth.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/burial-depth-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/underground-appendix.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/strut-rack-builder.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/strut-rack-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/motor-drive-selector.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/equipment-visual.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-planner-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-planner-view.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/termination-torque.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/industrial-commissioning-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/project-calculation-records.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calculation-results.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/offline-worksheet-manifest.json
         buildPhase: resources
     info:
       path: GeneratedInfo.plist

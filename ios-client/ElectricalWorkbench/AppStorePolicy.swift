@@ -26,8 +26,20 @@ enum AppStorePolicy {
         return url
     }
     static let bundledPaths: Set<String> = [
-        "/electrician-calculator.html", "/bend-calcs.html", "/bender-calibration.html",
-        "/conduit-fill.html", "/pull-box-calcs.html", "/circuit-visual.html"
+        "/electrician-calculator.html",
+        "/circuit-visual.html",
+        "/pull-box-calcs.html",
+        "/conduit-fill.html",
+        "/bend-calcs.html",
+        "/bender-calibration.html",
+        "/burial-depth.html",
+        "/strut-rack-builder.html",
+        "/motor-starter-selector.html",
+        "/receptacle-planner.html",
+        "/termination-torque.html",
+        "/existing-service-capacity.html",
+        "/industrial-commissioning.html",
+        "/overhead-layout.html"
     ]
     static func allowsWorksheet(_ path: String) -> Bool {
         bundledPaths.contains(path)

@@ -2,6 +2,7 @@
 """Fail-closed verification of App Store and sandbox build markers."""
 import argparse
 import plistlib
+import json
 from pathlib import Path
 
 def verify(app, sandbox):
@@ -24,9 +25,11 @@ def verify(app, sandbox):
         raise SystemExit("Privacy manifest missing no-tracking declaration")
     if not (app / "Assets.car").is_file():
         raise SystemExit("Compiled app asset catalog missing")
-    for worksheet in ("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html"):
-        if not (app / worksheet).is_file():
-            raise SystemExit("Bundled worksheet missing: " + worksheet)
+    manifest=json.loads((app / "offline-worksheet-manifest.json").read_text())
+    if len(manifest["pages"])!=14: raise SystemExit("Incorrect offline worksheet count")
+    for name in manifest["pages"]+manifest["assets"]:
+        if Path(name).name!=name or not (app / name).is_file():
+            raise SystemExit("Bundled worksheet resource missing: "+name)
     print("iOS candidate resources verified, billing sandbox:", sandbox)
 
 if __name__ == "__main__":

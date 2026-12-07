@@ -57,6 +57,7 @@ Requires a Mac with current Xcode and [XcodeGen](https://github.com/yonaskolb/Xc
 
 ```sh
 brew install xcodegen
+python3 scripts/prepare-ios-worksheets.py
 python3 scripts/generate-ios-app-icon.py
 cd ios-client
 xcodegen generate

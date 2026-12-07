@@ -149,6 +149,18 @@ struct PortalScreen: View {
 struct PortalWebView: UIViewRepresentable {
     let path: String
     @ObservedObject var model: PortalBrowserModel
+    @EnvironmentObject private var account: CloudAccountSession
+
+    @MainActor private func worksheetStore() -> WKWebsiteDataStore {
+        guard AppStorePolicy.enabled else { return .default() }
+        guard !account.username.isEmpty else { return .nonPersistent() }
+        // Separate offline worksheet state across signed-in profiles and environments.
+        let key = "ewb.ios.worksheetStore.v1." + PortalEndpoint.root.absoluteString + ":" + account.username
+        let stored = UserDefaults.standard.string(forKey: key).flatMap(UUID.init(uuidString:))
+        let id = stored ?? UUID()
+        if stored == nil { UserDefaults.standard.set(id.uuidString, forKey: key) }
+        return WKWebsiteDataStore(forIdentifier: id)
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(model: model)
@@ -156,7 +168,7 @@ struct PortalWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        config.websiteDataStore = worksheetStore()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
 
@@ -222,7 +234,10 @@ struct PortalWebView: UIViewRepresentable {
         if AppStorePolicy.allowsWorksheet(path),
            let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
-        } else if !AppStorePolicy.enabled {
+        } else if AppStorePolicy.enabled {
+            model.loading = false
+            model.errorMessage = "Bundled worksheet is missing. Update the application."
+        } else {
             browser.load(URLRequest(url: PortalEndpoint.url(for: path),
                                 cachePolicy: .useProtocolCachePolicy,
                                 timeoutInterval: 30))
