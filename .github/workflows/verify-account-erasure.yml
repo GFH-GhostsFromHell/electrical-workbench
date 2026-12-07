@@ -54,7 +54,9 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:18080/api/public/client-health >/dev/null 2>&1; then
+            # The HTTP listener can become available before ApplicationRunner
+            # finishes creating the device security tables. Require the real schema.
+            if curl -fsS http://127.0.0.1:18080/api/public/client-health >/dev/null 2>&1 &&               [ "$(docker exec -i '${{ job.services.postgres.id }}' psql -X -At -U deletion_test -d deletion_test -c "select count(*) from information_schema.tables where table_schema='public' and table_name in ('device_security_status','device_security_chat','device_security_recovery_requests','device_security_escrow','device_security_escrow_release')")" = 5 ]; then
               kill "$pid"
               wait "$pid" || true
               exit 0

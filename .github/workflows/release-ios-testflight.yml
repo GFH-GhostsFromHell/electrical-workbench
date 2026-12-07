@@ -135,61 +135,13 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/ewb-ios/ElectricalWorkbench.xcarchive/Products/Applications/ElectricalWorkbench.app"
           codesign --verify --deep --strict "$app"
-          test -f "$app/PrivacyInfo.xcprivacy"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" | grep -x 'ca.gfh.electricalworkbench'
-          /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppStore' "$app/Info.plist" | grep -Ei 'yes|true|1'
-          if [ "$APPLE_BILLING_TEST" = true ]; then
-            /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppleBillingSandbox' "$app/Info.plist" | grep -Ei '^yes$|^true$|^1
+          flags=()
+          if [ "$APPLE_BILLING_TEST" = true ]; then flags+=(--sandbox); fi
+          python3 ../scripts/verify-ios-candidate.py "$app" "${flags[@]}"
       - name: Save signed IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: ElectricalWorkbench-iOS-${{ inputs.billing_sandbox && 'INTERNAL-TEST-ONLY' || 'Candidate' }}-Signed-IPA
-          path: ios-client/.signed/export/ElectricalWorkbench.ipa
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload to TestFlight only when requested
-        if: ${{ inputs.upload_testflight }}
-        uses: Apple-Actions/upload-testflight-build@v5
-        with:
-          app-path: ios-client/.signed/export/ElectricalWorkbench.ipa
-          issuer-id: ${{ vars.APPSTORE_ISSUER_ID }}
-          api-key-id: ${{ vars.APPSTORE_API_KEY_ID }}
-          api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
-          wait-for-processing: 'false'
-      - name: Remove temporary signing material
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/ewb-ios"
-
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist" | grep -Fx 'Electrical Workbench TEST'
-          else
-            /usr/libexec/PlistBuddy -c 'Print :WorkbenchAppleBillingSandbox' "$app/Info.plist" | grep -Ei '^no$|^false$|^0
-      - name: Save signed IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ElectricalWorkbench-iOS-Signed-IPA
-          path: ios-client/.signed/export/ElectricalWorkbench.ipa
-          retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload to TestFlight only when requested
-        if: ${{ inputs.upload_testflight }}
-        uses: Apple-Actions/upload-testflight-build@v5
-        with:
-          app-path: ios-client/.signed/export/ElectricalWorkbench.ipa
-          issuer-id: ${{ vars.APPSTORE_ISSUER_ID }}
-          api-key-id: ${{ vars.APPSTORE_API_KEY_ID }}
-          api-private-key: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
-          wait-for-processing: 'false'
-      - name: Remove temporary signing material
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/ewb-ios"
-
-          fi
-      - name: Save signed IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ElectricalWorkbench-iOS-Signed-IPA
           path: ios-client/.signed/export/ElectricalWorkbench.ipa
           retention-days: 7
           if-no-files-found: error
