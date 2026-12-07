@@ -85,7 +85,7 @@ private val nativeTasks = listOf(
 internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     onOpenMore:(MoreArea)->Unit,onOpenSafety:()->Unit) {
     val context=LocalContext.current
-    val allTasks=remember(context){sharedDirectory(context)}
+    val allTasks=remember(context){sharedDirectory(context).filter { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it.destination) }}
     val preferences=remember(username) {
         context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
     }
@@ -100,6 +100,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
+        if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
         when(task.destination) {
@@ -107,7 +108,8 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
             "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
             "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
-            "native:power"->context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
+            "native:power"->if (BuildConfig.PLAY_DISTRIBUTION) onOpenWeb(PLAY_ENGINEERING_PATH)
+                else context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
             "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             "native:field"->onOpenMore(MoreArea.FIELD)
             "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
@@ -140,7 +142,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
     val recentlyUsed=if(compact)recent.firstNotNullOfOrNull{id->allTasks.find{it.id==id}} else null
 
-    MWPage("Find a tool","Local tools work without a connection; cloud-only tools require internet.") {
+    MWPage("Find a tool",if (BuildConfig.PLAY_DISTRIBUTION) "Available Play tools. Some cloud worksheets are not yet supported in this edition." else "Local tools work without a connection; cloud-only tools require internet.") {
         Text("1 · Choose job   →   2 · Enter values   →   3 · Verify   →   4 · Save",
             color=MWMuted,fontSize=12.sp,lineHeight=18.sp)
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
@@ -181,7 +183,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.weight(1f)){
-                    MWHubCard(task.title,task.detail+(if(task.offline)"" else " · Internet required")){open(task)}
+                    val bundled = BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS
+                    val detail = if (bundled) task.detail.removeSuffix(" (online)") else task.detail
+                    MWHubCard(task.title,detail+(if(task.offline || bundled)"" else " · Internet required")){open(task)}
                 }
                 OutlinedButton(onClick={
                     favourites=if(favourites.contains(task.id))favourites-task.id else favourites+task.id
@@ -210,6 +214,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
 }
 
 /** Canonical catalog entries use the existing native destination wherever available. */
+internal fun isPlayTaskAvailable(destination: String): Boolean =
+    destination.startsWith("native:") || destination in PLAY_LOCAL_WEB_PATHS ||
+        destination in setOf("/news.html", PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
     val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
     val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference")

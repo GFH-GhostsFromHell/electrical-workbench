@@ -1,0 +1,136 @@
+"""Exercise Play UI against a disposable local portal, never customer accounts."""
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+
+PACKAGE = "com.gfh.electricalworkbench.playqa"
+ACTIVITY = PACKAGE + "/com.gfh.electricalworkbench.UpdateGateActivity"
+OUT = Path("play-qa-evidence")
+OUT.mkdir(exist_ok=True)
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", *args], timeout=45)
+
+
+def nodes():
+    adb("shell", "uiautomator", "dump", "/sdcard/playqa.xml")
+    return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/playqa.xml")).iter("node"))
+
+
+def find(label, attempts=30):
+    for _ in range(attempts):
+        for node in nodes():
+            if node.get("package") != PACKAGE:
+                continue
+            if any((node.get(k) or "") == label for k in ("text", "content-desc")):
+                return node
+        time.sleep(1)
+    # Do not print UI hierarchies: they may contain the disposable credentials.
+    raise RuntimeError("Missing expected UI: " + label)
+
+
+def tap(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+    adb("shell", "input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+
+
+def capture(name):
+    data = adb("exec-out", "screencap", "-p")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise RuntimeError("Screenshot is not PNG")
+    (OUT / (name + ".png")).write_bytes(data)
+
+
+def scroll_to(label):
+    for _ in range(8):
+        try:
+            return find(label, attempts=1)
+        except RuntimeError:
+            adb("shell", "input", "swipe", "500", "1550", "500", "360", "450")
+            time.sleep(0.6)
+    raise RuntimeError("Could not scroll to " + label)
+
+
+def launch():
+    adb("shell", "am", "force-stop", PACKAGE)
+    adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+
+
+adb("shell", "wm", "size", "1080x1920")
+adb("shell", "wm", "density", "420")
+launch()
+tap(find("Sign in"))
+find("Password")
+fields = [n for n in nodes() if n.get("package") == PACKAGE
+          and n.get("class") == "android.widget.EditText"]
+if len(fields) != 2:
+    raise RuntimeError("Expected exactly two native sign-in fields")
+tap(fields[0])
+adb("shell", "input", "text", os.environ["PLAY_QA_USER"])
+# The keyboard resizes the scrollable Compose login form, sometimes hiding
+# Password from UIAutomator. Dismiss it and locate a fresh editable node.
+adb("shell", "input", "keyevent", "4")
+time.sleep(1)
+for _ in range(12):
+    password_fields = [n for n in nodes() if n.get("package") == PACKAGE
+                       and n.get("class") == "android.widget.EditText"
+                       and n.get("password") == "true"]
+    if len(password_fields) == 1:
+        break
+    adb("shell", "input", "swipe", "520", "1380", "520", "570", "350")
+    time.sleep(0.5)
+else:
+    raise RuntimeError("Password input not visible after dismissing keyboard")
+tap(password_fields[0])
+adb("shell", "input", "text", os.environ["PLAY_QA_PASSWORD"])
+adb("shell", "input", "keyevent", "4")
+time.sleep(1)
+tap(scroll_to("Sign in to Electrical Workbench"))
+find("Ready for the job?")
+capture("authenticated-home")
+tap(find("Bend conduit"))
+find("Conduit bending, step by step.")
+capture("conduit-worksheet")
+adb("shell", "input", "keyevent", "4")
+find("Ready for the job?")
+
+# Remove the sole route to the disposable server; restart and exercise the
+# locally stored session and worksheet without access to the account API.
+adb("reverse", "--remove", "tcp:18080")
+launch()
+find("Ready for the job?")
+tap(find("Bend conduit"))
+find("Conduit bending, step by step.")
+capture("offline-worksheet")
+adb("shell", "input", "keyevent", "4")
+adb("reverse", "tcp:18080", "tcp:18080")
+find("Ready for the job?")
+tap(find("Profile"))
+tap(scroll_to("Request account deletion"))
+find("Request account deletion?")
+tap(find("Submit request"))
+find("Deletion request recorded. Processing is pending.")
+capture("deletion-request-recorded")
+
+# Verify actual persistence via the isolated admin endpoint. No customer
+# credentials or provider tokens exist in this job.
+pair = os.environ["PLAY_QA_ADMIN"] + ":" + os.environ["PLAY_QA_ADMIN_PASSWORD"]
+header = "Basic " + base64.b64encode(pair.encode()).decode()
+request = urllib.request.Request(
+    "http://127.0.0.1:18080/api/admin/account-deletion-requests",
+    headers={"Authorization": header, "Accept": "application/json"},
+)
+with urllib.request.urlopen(request, timeout=10) as response:
+    rows = json.load(response)
+if len(rows) != 1 or rows[0].get("username", rows[0].get("USERNAME")) != os.environ["PLAY_QA_USER"]:
+    raise RuntimeError("Deletion request not persisted for disposable account")
+tap(scroll_to("Sign out"))
+find("Sign in to Electrical Workbench")
+print("Authenticated Play UI, bundled worksheet, offline restart, deletion intake and sign-out passed against disposable data.")

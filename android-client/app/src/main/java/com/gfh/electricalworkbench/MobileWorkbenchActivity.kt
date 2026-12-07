@@ -102,6 +102,11 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
+internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
+internal const val PLAY_RECORDS_PATH = "/play-native-records"
+internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
+    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -160,6 +165,7 @@ private fun FullMobileWorkbench() {
     var dismissedUpdateVersion by remember { mutableStateOf<String?>(null) }
 
     fun checkUpdates(force: Boolean) {
+        if (BuildConfig.PLAY_DISTRIBUTION) return
         if (session == null || updateChecking) return
         if (!hasUsableInternet(context)) {
             updateStatus = "No internet · installed tools remain available."
@@ -198,7 +204,7 @@ private fun FullMobileWorkbench() {
     // and upon returning to the app if the last check is due.
     val latestUpdateCheck by rememberUpdatedState(newValue = { checkUpdates(false) })
     LaunchedEffect(session?.username, lifecycleOwner) {
-        if (session == null) return@LaunchedEffect
+        if (BuildConfig.PLAY_DISTRIBUTION || session == null) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
                 latestUpdateCheck()
@@ -310,7 +316,9 @@ private fun FullMobileWorkbench() {
 
     val active = session!!
     if (webPath != null) {
-        MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
+        if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
+        else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
+        else MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
         return
     }
 
@@ -325,7 +333,7 @@ private fun FullMobileWorkbench() {
         showUpdateBanner = availableUpdate?.version != dismissedUpdateVersion,
         onCheckUpdates = { checkUpdates(true) },
         onReviewUpdate = {
-            context.startActivity(Intent(context, UpdateGateActivity::class.java)
+            if (!BuildConfig.PLAY_DISTRIBUTION) context.startActivity(Intent(context, UpdateGateActivity::class.java)
                 .putExtra(UPDATE_FROM_WORKSPACE, true))
         },
         onDismissUpdate = { dismissedUpdateVersion = availableUpdate?.version },
@@ -334,7 +342,9 @@ private fun FullMobileWorkbench() {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else webPath = path
+            } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
+            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
             RememberedMobileSession.clear(context)
@@ -638,6 +648,32 @@ private fun MobileProfile(
     onReviewUpdate: () -> Unit
 ) {
     val context = LocalContext.current
+    val deletionScope = rememberCoroutineScope()
+    var confirmDeletion by remember(session.username) { mutableStateOf(false) }
+    var deletionBusy by remember(session.username) { mutableStateOf(false) }
+    var deletionStatus by remember(session.username) { mutableStateOf("") }
+    if (confirmDeletion) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDeletion = false },
+            title = { Text("Request account deletion?") },
+            text = { Text("This submits a request to delete your account and associated server data. It does not immediately delete records or cancel a subscription. Save records you wish to keep before submitting.") },
+            confirmButton = {
+                Button(onClick = {
+                    confirmDeletion = false
+                    deletionBusy = true
+                    deletionStatus = "Submitting request…"
+                    deletionScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { MobilePortalApi.requestAccountDeletion(session.username, session.password) }
+                        }
+                        deletionStatus = result.getOrElse { "Request not recorded. Check your connection and sign-in, then retry." }
+                        deletionBusy = false
+                    }
+                }) { Text("Submit request") }
+            },
+            dismissButton = { OutlinedButton(onClick = { confirmDeletion = false }) { Text("Cancel") } }
+        )
+    }
     MWPage("Profile & Settings", "Electrical Workbench account and app session.") {
         MWCard("Account") {
             Text(connectionStatus, color = MWMuted)
@@ -666,10 +702,14 @@ private fun MobileProfile(
                 Text("Review / share sync conflict backups")
             }
             Button(onClick = { onOpenWeb("/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
-                Text("Open shared project records")
+                Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved account records" else "Open shared project records")
             }
         }
-        MWCard("Android app updates") {
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            MWCard("Android app updates") {
+                Text("Installed: v${BuildConfig.VERSION_NAME}. Updates are managed by Google Play.", color = MWText, fontSize = 13.sp)
+            }
+        } else MWCard("Android app updates") {
             Text("Installed: v${BuildConfig.VERSION_NAME} · ${BuildConfig.UPDATE_CHANNEL} channel",
                 color = MWText, fontSize = 13.sp)
             Text(updateStatus, color = if (availableUpdate != null) MobileGood else MWMuted,
@@ -687,7 +727,8 @@ private fun MobileProfile(
                 Text(if (checkingUpdates) "Checking…" else "Check for updates now")
             }
         }
-        Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) {
+        if (BuildConfig.PLAY_DISTRIBUTION) PlayBillingPanel(session)
+        if (!BuildConfig.PLAY_DISTRIBUTION) Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Person, null)
             Spacer(Modifier.width(8.dp))
             Text("Profile, subscription & billing")
@@ -697,6 +738,28 @@ private fun MobileProfile(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Account security & recovery")
+        }
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            OutlinedButton(onClick = { openExternal(context, "$MOBILE_PORTAL_URL/privacy.html") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Privacy policy")
+            }
+            OutlinedButton(onClick = { confirmDeletion = true }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Request account deletion")
+            }
+            OutlinedButton(onClick = {
+                deletionBusy = true
+                deletionStatus = "Checking request status…"
+                deletionScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { MobilePortalApi.accountDeletionStatus(session.username, session.password) }
+                    }
+                    deletionStatus = result.getOrElse { "Unable to check request status. Retry online or contact support." }
+                    deletionBusy = false
+                }
+            }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
+                Text("Check deletion request status")
+            }
+            if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
@@ -709,8 +772,17 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
-    val assetOrigin = "https://appassets.androidplatform.net"
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
+    val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
+    var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
+    val assetHost = remember(session.username) {
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(session.username.toByteArray(Charsets.UTF_8))
+            val label = digest.take(20).joinToString("") { "%02x".format(it) }
+            "u-$label.appassets.androidplatform.net"
+        } else "appassets.androidplatform.net"
+    }
+    val assetOrigin = "https://$assetHost"
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -719,7 +791,16 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     DisposableEffect(path, session.username) {
         if (!offlineBender && !hasUsableInternet(context)) {
             error = "This cloud tool requires internet. Return to the tools list to use local calculators."
-        } else if (!offlineBender) Thread {
+        } else if (engineering) Thread {
+            try {
+                val html = MobilePortalApi.authorizedGet(PLAY_ENGINEERING_PATH, session.username, session.password, "text/html")
+                mobileMainThread { engineeringPage = html }
+            } catch (ex: MobileAuthenticationRejected) {
+                mobileMainThread { error = "This account does not have access to Engineering Power Systems." }
+            } catch (ex: Exception) {
+                mobileMainThread { error = "Unable to load Engineering Power Systems. Check your connection and retry." }
+            }
+        }.start() else if (!offlineBender) Thread {
             try {
                 val sessionCookie = MobilePortalApi.webSession(session.username, session.password)
                 mobileMainThread { cookie = sessionCookie }
@@ -747,7 +828,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                     Text(error.orEmpty(), color = MobileMuted)
                     OutlinedButton(onClick = onClose) { Text("Return to app") }
                 }
-                cookie == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                cookie == null && engineeringPage == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = MobileCyan)
                     Text("Opening secure workspace…", color = MobileMuted)
                 }
@@ -761,6 +842,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 // Use each page's authored colours, not algorithmic inversion.
                                 settings.setAlgorithmicDarkeningAllowed(false)
                             }
+                            settings.blockNetworkLoads = engineering
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
@@ -772,8 +854,12 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
-                                    if (!offlineBender || uri.host != "appassets.androidplatform.net") return null
+                                    if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
+                                    if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
+                                    if (BuildConfig.PLAY_DISTRIBUTION && file.endsWith(".html") && uri.path !in PLAY_LOCAL_WEB_PATHS) {
+                                        return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
+                                    }
                                     val mime = when (file.substringAfterLast('.')) {
                                         "html" -> "text/html"
                                         "css" -> "text/css"
@@ -787,6 +873,11 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
 
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
+                                    if (engineering) return true
+                                    if (BuildConfig.PLAY_DISTRIBUTION) {
+                                        val uri = request?.url ?: return true
+                                        return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
+                                    }
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
                                         if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")) return false
@@ -807,7 +898,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         }
                     }
                     DisposableEffect(webView) {
-                        if (offlineBender) {
+                        if (engineering) {
+                            webView.loadDataWithBaseURL(null, engineeringPage!!, "text/html", "UTF-8", null)
+                        } else if (offlineBender) {
                             webView.loadUrl(assetOrigin + path)
                         } else {
                             CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
@@ -848,15 +941,35 @@ private object MobilePortalApi {
         return try { connection.responseCode == 200 } finally { connection.disconnect() }
     }
 
-    fun authorizedGet(path: String, username: String, password: String): String {
+    fun authorizedGet(path: String, username: String, password: String, accept: String = "application/json"): String {
         val connection = URL(MOBILE_PORTAL_URL + path).openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
         connection.connectTimeout = 30_000
         connection.readTimeout = 120_000
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("Authorization", basic(username, password))
-        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty("Accept", accept)
         return read(connection)
+    }
+
+    fun requestAccountDeletion(username: String, password: String): String {
+        val connection = URL("$MOBILE_PORTAL_URL/api/profile/account-deletion-request").openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.instanceFollowRedirects = false
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 90_000
+        connection.setRequestProperty("Authorization", basic(username, password))
+        connection.setRequestProperty("X-Workbench-Deletion", "1")
+        connection.setRequestProperty("Accept", "application/json")
+        val response = JSONObject(read(connection))
+        require(response.optBoolean("requested")) { "Request was not recorded" }
+        return playDeletionStatusMessage(true, response.optString("stage"))
+    }
+
+    fun accountDeletionStatus(username: String, password: String): String {
+        val response = JSONObject(authorizedGet("/api/profile/account-deletion-request", username, password))
+        require(response.has("requested")) { "Unrecognized account deletion response" }
+        return playDeletionStatusMessage(response.optBoolean("requested"), response.optString("stage"))
     }
 
     fun webSession(username: String, password: String): String {
