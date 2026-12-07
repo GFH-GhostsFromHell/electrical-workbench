@@ -735,6 +735,9 @@ private fun MobileProfile(
             Text("Account security & recovery")
         }
         if (BuildConfig.PLAY_DISTRIBUTION) {
+            OutlinedButton(onClick = { openExternal(context, "$MOBILE_PORTAL_URL/privacy.html") }, modifier = Modifier.fillMaxWidth()) {
+                Text("Privacy policy")
+            }
             OutlinedButton(onClick = { confirmDeletion = true }, enabled = !deletionBusy, modifier = Modifier.fillMaxWidth()) {
                 Text("Request account deletion")
             }

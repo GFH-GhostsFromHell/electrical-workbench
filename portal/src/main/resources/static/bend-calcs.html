@@ -417,7 +417,7 @@ const separate=current==='parallel';
  const rows=entries.map(([k,x])=>({name:k,position:x}));
  return '<div class="markcard card clear-markout"><h3>'+ (separate?'Mark each separate conduit':'Mark the straight conduit')+'</h3><p class="mark-intro">'+(separate?'Each card is for a different conduit. Measure independently from that conduit’s own cut end.':'Put the measuring tape hook on the cut end labelled TAPE ZERO. Draw every pencil line from that same end before bending.')+'</p>'+
  (separate?'':markOverview(rows,Math.max(...rows.map(m=>m.position),1),false))+
- '<div class="marklegend">'+entries.map(([k,x])=>'<div class="markitem" data-mark="'+k+'"><b>'+k+'</b><div><small>FROM TAPE ZERO</small><br><span>'+L(x)+'</span></div></div>').join('')+'</div>'+
+ '<div class="marklegend">'+entries.map(([k,x])=>'<div class="markitem" data-mark="'+k+'"><b>'+k+'</b><div><small>FROM START END</small><br><span>'+L(x)+'</span></div></div>').join('')+'</div>'+
  '<div class="note">'+(separate?'These are individual conduit stagger references, not successive bends.':'Distances are from the cut end, not from the previous mark. The overview is schematic; use the written dimensions.')+'</div></div>';
 }
 function markOverview(rows,length,fullStock){
