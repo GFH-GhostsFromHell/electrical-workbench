@@ -31,9 +31,14 @@ public class AccountDeletionRequestResource {
   @PostMapping(value="/api/profile/account-deletion-request", headers="X-Workbench-Deletion=1")
   public Map<String,Object> request(Principal principal) {
     if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-    String username = principal.getName();
-    if (accounts.get(username).isEmpty())
+    String username;
+    try {
+      Map<String,Object> account = accounts.get(principal.getName());
+      if (!Boolean.TRUE.equals(account.get("enabled"))) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+      username = (String) account.get("username");
+    } catch (org.springframework.security.core.userdetails.UsernameNotFoundException missing) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This request requires a customer account.");
+    }
     try {
       db.update("insert into account_deletion_request (username, requested_at) values (?, ?)", username, Timestamp.from(Instant.now()));
     } catch (org.springframework.dao.DuplicateKeyException alreadyRequested) {
