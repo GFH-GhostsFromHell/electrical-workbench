@@ -444,7 +444,7 @@ const server = http.createServer((req, res) => {
     // Multi-bend mark math stays intact; only the step presentation changes.
     await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
     await visible('#multiScreen.screen.active');
-    await page.locator('#mbMarkCanvas .tick').first().waitFor({state:'visible'});
+    await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
     assert.ok(multiCount>=2,'Working multi-bend example produces numbered marks');
     const multiMarks=await page.locator('#mbMarkCanvas').innerText();
