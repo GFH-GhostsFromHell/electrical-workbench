@@ -14,10 +14,24 @@ UPLOAD = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/app
 SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
 
-def checked(response):
-    # Never print request headers or provider response bodies.
+def checked(response, operation):
+    # Never print request headers, URLs, identifiers or raw provider response bodies.
     if not 200 <= response.status_code < 300:
-        raise RuntimeError(f"Google Play API rejected request (HTTP {response.status_code}). Check API access and Publishing overview.")
+        allowed = {"SERVICE_DISABLED", "API_DISABLED", "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+                   "IAM_PERMISSION_DENIED", "PERMISSION_DENIED", "USER_PROJECT_DENIED",
+                   "CONSUMER_INVALID", "permissionDenied", "forbidden", "accessNotConfigured",
+                   "insufficientPermissions", "quotaExceeded", "dailyLimitExceeded"}
+        reasons = set()
+        try:
+            error = response.json().get("error", {})
+            for item in error.get("errors", []) + error.get("details", []):
+                reason = item.get("reason")
+                if isinstance(reason, str) and reason in allowed:
+                    reasons.add(reason)
+        except (ValueError, TypeError, AttributeError):
+            pass
+        hint = ", ".join(sorted(reasons)) or "no recognized reason"
+        raise RuntimeError(f"Google Play API rejected {operation} (HTTP {response.status_code}; {hint}). Check API access and Publishing overview.")
     return response.json() if response.content else {}
 
 
@@ -40,12 +54,12 @@ def check_tracks(tracks, version):
 def publish(session, bundle, version):
     if not 0 < version <= 2100000000 or bundle.name != "ElectricalWorkbench-Play-candidate-signed.aab":
         raise RuntimeError("Refusing unexpected bundle or version.")
-    edit = checked(session.post(BASE + "/edits", json={}, timeout=30))["id"]
+    edit = checked(session.post(BASE + "/edits", json={}, timeout=30), "create edit")["id"]
     url = BASE + "/edits/" + edit
     committing = False
     committed = False
     try:
-        tracks = checked(session.get(url + "/tracks", timeout=30)).get("tracks", [])
+        tracks = checked(session.get(url + "/tracks", timeout=30), "list tracks").get("tracks", [])
         if not check_tracks(tracks, version):
             print(f"Version {version} is already on internal testing; no change.")
             return
@@ -54,7 +68,7 @@ def publish(session, bundle, version):
             uploaded = checked(session.post(
                 UPLOAD + "/edits/" + edit + "/bundles",
                 params={"uploadType": "media"}, data=f,
-                headers={"Content-Type": "application/octet-stream"}, timeout=300))
+                headers={"Content-Type": "application/octet-stream"}, timeout=300), "upload bundle")
         if int(uploaded["versionCode"]) != version or uploaded.get("sha256", "").lower() != digest:
             raise RuntimeError("Google returned an unexpected version or bundle checksum.")
         release = {"track": TRACK, "releases": [{
@@ -62,10 +76,10 @@ def publish(session, bundle, version):
             "status": "completed", "releaseNotes": [{"language": "en-CA",
             "text": "Internal testing update. Please report any issues with calculations, usability or performance."}]
         }]}
-        checked(session.put(url + "/tracks/" + TRACK, json=release, timeout=30))
-        checked(session.post(url + ":validate", timeout=30))
+        checked(session.put(url + "/tracks/" + TRACK, json=release, timeout=30), "update internal track")
+        checked(session.post(url + ":validate", timeout=30), "validate edit")
         committing = True
-        checked(session.post(url + ":commit", timeout=60))
+        checked(session.post(url + ":commit", timeout=60), "commit edit")
         committed = True
         print(f"Google Play accepted version {version} on internal testing. Check Console for distribution/review status.")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
