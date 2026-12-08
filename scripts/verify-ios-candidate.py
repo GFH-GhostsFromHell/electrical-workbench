@@ -13,6 +13,24 @@ def verify(app, sandbox):
         allowed = ("yes", "true", "1") if expected else ("no", "false", "0")
         if not isinstance(value, (bool, str, int)) or str(value).lower() not in allowed:
             raise SystemExit("Missing or incorrect build flag: " + key)
+    # Validate the actual exported plist (including device-specific overrides).
+    required = {
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+    }
+    key = "UISupportedInterfaceOrientations"
+    for name, expected in (
+        (key, required),
+        (key + "~ipad", required),
+        (key + "~iphone", required - {"UIInterfaceOrientationPortraitUpsideDown"}),
+    ):
+        values = info.get(name)
+        if (not isinstance(values, list)
+                or not all(isinstance(value, str) for value in values)
+                or set(values) != expected or len(values) != len(expected)):
+            raise SystemExit("Missing or incorrect supported orientations: " + name)
     boolean("WorkbenchAppStore", True)
     boolean("WorkbenchAppleBillingSandbox", sandbox)
     if info.get("CFBundleIdentifier") != "ca.gfh.electricalworkbench":
