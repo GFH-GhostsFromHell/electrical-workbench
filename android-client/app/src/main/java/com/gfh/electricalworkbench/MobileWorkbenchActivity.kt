@@ -119,10 +119,20 @@ private val MobileMuted get() = EWColors.muted
 private val MobileGood get() = EWColors.good
 
 class MobileWorkbenchActivity : ComponentActivity() {
+    private var playUpdates: PlayUpdateController? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EWColors.load(this)
-        setContent { MobileWorkbenchTheme { FullMobileWorkbench() } }
+        // The normal Play variant alone checks Play updates. APK and test-sandbox behavior stays intact.
+        if (BuildConfig.PLAY_DISTRIBUTION && BuildConfig.UPDATE_CHANNEL == "play") {
+            playUpdates = PlayUpdateController(this).also { lifecycle.addObserver(it) }
+        }
+        setContent {
+            MobileWorkbenchTheme {
+                FullMobileWorkbench(onPlayUpdateCheck = { playUpdates?.check(manual = true) })
+            }
+        }
     }
 }
 
@@ -144,7 +154,7 @@ private fun MobileWorkbenchTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun FullMobileWorkbench() {
+private fun FullMobileWorkbench(onPlayUpdateCheck: () -> Unit) {
     val context = LocalContext.current
     val restored = remember { RememberedMobileSession.restore(context) }
     var session by remember { mutableStateOf<MobileSession?>(restored) }
@@ -331,7 +341,7 @@ private fun FullMobileWorkbench() {
         updateChecking = updateChecking,
         updateStatus = updateStatus,
         showUpdateBanner = availableUpdate?.version != dismissedUpdateVersion,
-        onCheckUpdates = { checkUpdates(true) },
+        onCheckUpdates = { if (BuildConfig.PLAY_DISTRIBUTION) onPlayUpdateCheck() else checkUpdates(true) },
         onReviewUpdate = {
             if (!BuildConfig.PLAY_DISTRIBUTION) context.startActivity(Intent(context, UpdateGateActivity::class.java)
                 .putExtra(UPDATE_FROM_WORKSPACE, true))
@@ -708,6 +718,12 @@ private fun MobileProfile(
         if (BuildConfig.PLAY_DISTRIBUTION) {
             MWCard("Android app updates") {
                 Text("Installed: v${BuildConfig.VERSION_NAME}. Updates are managed by Google Play.", color = MWText, fontSize = 13.sp)
+                if (BuildConfig.UPDATE_CHANNEL == "play") {
+                    Text("Available updates can download while you work. Restart only when ready.", color = MWMuted, fontSize = 13.sp)
+                    OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) {
+                        Text("Check for updates now")
+                    }
+                }
             }
         } else MWCard("Android app updates") {
             Text("Installed: v${BuildConfig.VERSION_NAME} · ${BuildConfig.UPDATE_CHANNEL} channel",
