@@ -22,4 +22,13 @@ class PlayUpdatePromptTest {
         assertTrue(shouldOfferPlayUpdate(472, 472, last, last + 1000, true))
         assertTrue(shouldOfferPlayUpdate(472, 472, last, last - 1000, false))
     }
+
+    @Test fun downloadPercentHandlesUnknownSizeAndClampsOverrun() {
+        org.junit.Assert.assertNull(playDownloadPercent(0, 0))
+        org.junit.Assert.assertNull(playDownloadPercent(-1, 100))
+        org.junit.Assert.assertEquals(0, playDownloadPercent(0, 100))
+        org.junit.Assert.assertEquals(25, playDownloadPercent(25, 100))
+        org.junit.Assert.assertEquals(100, playDownloadPercent(100, 100))
+        org.junit.Assert.assertEquals(100, playDownloadPercent(101, 100))
+    }
 }
