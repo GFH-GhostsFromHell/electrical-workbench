@@ -2,11 +2,13 @@ name: Build Google Play candidate
 
 on:
   push:
-    branches: [release/google-play-preparation, release/apple-app-store-preparation]
+    branches: [main, release/google-play-preparation, release/apple-app-store-preparation]
     paths:
       - 'android-client/**'
       - 'portal/**'
       - 'scripts/verify-play-bundle.py'
+      - 'scripts/publish-play-internal.py'
+      - 'scripts/test-publish-play-internal.py'
       - 'scripts/capture-play-screens.py'
       - '.github/workflows/build-google-play.yml'
   pull_request:
@@ -15,9 +17,15 @@ on:
       - 'android-client/**'
       - 'portal/**'
       - 'scripts/verify-play-bundle.py'
+      - 'scripts/publish-play-internal.py'
+      - 'scripts/test-publish-play-internal.py'
       - '.github/workflows/build-google-play.yml'
   workflow_dispatch:
     inputs:
+      publish_internal:
+        description: Publish the verified normal signed bundle to internal testing only (requires setup)
+        type: boolean
+        default: false
       billing_sandbox:
         description: Build a signed INTERNAL LICENSE-TESTING ONLY bundle, never for production
         type: boolean
@@ -41,6 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Test internal publishing safety gates (no credentials)
+        run: python3 scripts/test-publish-play-internal.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -122,7 +132,7 @@ jobs:
           if-no-files-found: error
   android-screens:
     needs: play-bundle
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_internal && !inputs.billing_sandbox)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -161,3 +171,47 @@ jobs:
           name: ElectricalWorkbench-Play-Android-screens
           path: play-screens/*.png
           if-no-files-found: error
+
+  publish-internal:
+    needs: [portal-account-tests, play-bundle, android-screens]
+    # Only trusted main releases; no PR, sandbox bundle, or production promotion.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.PLAY_AUTO_PUBLISH_INTERNAL == 'true' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish_internal && !inputs.billing_sandbox))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: google-play-internal
+    concurrency:
+      group: google-play-internal-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElectricalWorkbench-Play-candidate-signed
+          path: candidate
+      - name: Verify artifact hash and upload certificate
+        env:
+          EXPECTED_UPLOAD_CERT_SHA256: '4405e31c41447fc7d24c0abcf9981b8b739010bc53f0747109750f617f195044'
+        run: |
+          set -euo pipefail
+          (cd candidate && sha256sum --check SHA256SUMS)
+          test -f candidate/ElectricalWorkbench-Play-candidate-signed.aab
+          bundle=candidate/ElectricalWorkbench-Play-candidate-signed.aab
+          jarsigner -verify "$bundle" | tee "$RUNNER_TEMP/play-publish-signature.txt"
+          grep -qi 'jar verified' "$RUNNER_TEMP/play-publish-signature.txt"
+          actual="$(LC_ALL=C keytool -printcert -jarfile "$bundle" | awk '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          test "$actual" = "$EXPECTED_UPLOAD_CERT_SHA256"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install publishing API dependencies
+        run: python -m pip install 'google-auth==2.40.3' 'requests==2.32.5'
+      - name: Publish verified bundle to internal testing
+        env:
+          PLAY_PUBLISHER_CREDENTIALS_JSON: ${{ secrets.PLAY_PUBLISHER_CREDENTIALS_JSON }}
+        run: |
+          set -euo pipefail
+          python scripts/publish-play-internal.py candidate/ElectricalWorkbench-Play-candidate-signed.aab "$((377 + GITHUB_RUN_NUMBER))"
