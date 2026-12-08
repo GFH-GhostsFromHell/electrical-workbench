@@ -152,6 +152,8 @@ android {
 dependencies {
     add("playReleaseImplementation", "com.android.billingclient:billing:8.3.0")
     implementation("com.google.android.play:app-update:2.1.0")
+    // Play app-update transitively pulls an old Fragment library; Activity Result requires 1.3+.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
