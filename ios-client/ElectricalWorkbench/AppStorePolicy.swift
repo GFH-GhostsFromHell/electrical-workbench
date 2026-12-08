@@ -38,6 +38,7 @@ enum AppStorePolicy {
         "/receptacle-planner.html",
         "/termination-torque.html",
         "/existing-service-capacity.html",
+        "/panel-load-balancing.html",
         "/industrial-commissioning.html",
         "/overhead-layout.html"
     ]
