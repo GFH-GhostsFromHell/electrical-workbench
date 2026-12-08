@@ -2,7 +2,7 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation]
+    branches: [main, development/functionality, release/apple-app-store-preparation, development/ios-next-release]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
@@ -90,6 +90,7 @@ on:
       - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
