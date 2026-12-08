@@ -19,6 +19,16 @@ def verify(app, sandbox):
         raise SystemExit("Incorrect bundle identifier")
     if info.get("CFBundleDisplayName") != ("Electrical Workbench TEST" if sandbox else "Electrical Workbench"):
         raise SystemExit("Incorrect display name")
+    orientations = {
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+    }
+    for key in ("UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"):
+        value = info.get(key)
+        if not isinstance(value, list) or len(value) != len(orientations) or not all(isinstance(item, str) for item in value) or set(value) != orientations:
+            raise SystemExit("Missing or incorrect supported orientations: " + key)
     with (app / "PrivacyInfo.xcprivacy").open("rb") as f:
         privacy = plistlib.load(f)
     if privacy.get("NSPrivacyTracking") is not False:
