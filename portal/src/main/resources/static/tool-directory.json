@@ -652,6 +652,21 @@
     ]
   },
   {
+    "id": "calc-panel-load-balancing",
+    "name": "Panel Schedule & Load Balancing",
+    "description": "Visual 120/240 V breaker layout, L1/L2 current estimates, continuous-load screens, neutral estimate and kVA/kW capacity comparison.",
+    "category": "calculations",
+    "keywords": "panel schedule circuit directory load balancing split phase L1 L2 tandem breaker two pole neutral current service capacity kVA kW power factor Services & Equipment calculator",
+    "path": "/panel-load-balancing.html",
+    "primaryLabel": "Plan panel and balance loads",
+    "alternatives": [],
+    "steps": [
+      "Confirm physical panel spaces and bus arrangement.",
+      "Enter breaker positions and electrical input loads.",
+      "Review line estimates and export the schedule."
+    ]
+  },
+  {
     "id": "calc-service",
     "name": "Service demand / occupancy",
     "description": "Residential, apartment, hotel, school, hospital and industrial demand.",
