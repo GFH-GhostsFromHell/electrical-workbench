@@ -16,7 +16,7 @@ test('one unique task entry per calculator family',()=>{
  assert.ok(topics.every(t=>Array.isArray(t.alternatives)));
 });
 test('every internal deep link maps to an actual worksheet',()=>{
- const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html']);
+ const extra=new Set(['/existing-service-capacity.html','/panel-load-balancing.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html']);
  for(const task of topics)for(const l of [task.primary,...task.alternatives]){
   const {pathname,params}=info(l.url);
   if(pathname==='/guided-calculators.html'){
@@ -33,7 +33,10 @@ test('every internal deep link maps to an actual worksheet',()=>{
     const labelCount=[...match[1].matchAll(/'[^']*'/g)].length;
     const tab=params.tab===undefined?0:Number(params.tab);
     assert.ok(Number.isInteger(tab)&&tab>=0&&tab<labelCount,task.id+' CEC tab '+s+'/'+tab);
-  }else assert.ok(extra.has(pathname),task.id+' unexpected destination '+pathname);
+  }else {
+    assert.ok(extra.has(pathname),task.id+' unexpected destination '+pathname);
+    assert.ok(fs.statSync(path.join(staticDir,pathname.slice(1))).isFile(),task.id+' missing standalone worksheet '+pathname);
+  }
  }
 });
 test('corrected Section 4 labels match all five actual worksheets',()=>{
