@@ -151,6 +151,7 @@ android {
 
 dependencies {
     add("playReleaseImplementation", "com.android.billingclient:billing:8.3.0")
+    implementation("com.google.android.play:app-update:2.1.0")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
