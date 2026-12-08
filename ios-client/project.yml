@@ -36,6 +36,7 @@ targets:
       - path: GeneratedWorksheets/termination-torque.html
         buildPhase: resources
       - path: GeneratedWorksheets/existing-service-capacity.html
+      - path: GeneratedWorksheets/panel-load-balancing.html
         buildPhase: resources
       - path: GeneratedWorksheets/industrial-commissioning.html
         buildPhase: resources
