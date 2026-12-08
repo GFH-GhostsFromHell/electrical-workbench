@@ -174,9 +174,9 @@ jobs:
 
   publish-internal:
     needs: [portal-account-tests, play-bundle, android-screens]
-    # Only trusted main releases; no PR, sandbox bundle, or production promotion.
+    # Only trusted main/combined release branch; no PR, sandbox or production promotion.
     if: >-
-      github.ref == 'refs/heads/main' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/apple-app-store-preparation') &&
       vars.PLAY_AUTO_PUBLISH_INTERNAL == 'true' &&
       (github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.publish_internal && !inputs.billing_sandbox))
