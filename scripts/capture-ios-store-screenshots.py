@@ -84,7 +84,9 @@ def main():
                 sim("terminate", udid, BUNDLE, check=False)
                 sim("launch", udid, BUNDLE, "--ewb-capture", screen)
                 time.sleep(8 if screen in ("bender", "panel", "industrial") else 4)
-                # A second launch with terminate-running-process validates the process can launch.
+                # First-boot Apple Intelligence notifications appeared during the final worksheet.
+                if screen == "industrial":
+                    time.sleep(30)
                 # Screen content still needs visual review before store upload.
                 entry = snap(udid, folder, screen, sizes)
                 entry.update(device=name, screen=screen)
