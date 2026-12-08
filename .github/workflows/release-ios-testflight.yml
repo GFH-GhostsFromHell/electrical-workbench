@@ -150,9 +150,11 @@ jobs:
           ditto -x -k .signed/export/ElectricalWorkbench.ipa "$RUNNER_TEMP/ewb-ios/exported"
           app="$RUNNER_TEMP/ewb-ios/exported/Payload/ElectricalWorkbench.app"
           codesign --verify --deep --strict "$app"
-          flags=()
-          if [ "$APPLE_BILLING_TEST" = true ]; then flags+=(--sandbox); fi
-          python3 ../scripts/verify-ios-candidate.py "$app" "${flags[@]}"
+          if [ "$APPLE_BILLING_TEST" = true ]; then
+            python3 ../scripts/verify-ios-candidate.py "$app" --sandbox
+          else
+            python3 ../scripts/verify-ios-candidate.py "$app"
+          fi
       - name: Save signed IPA artifact
         uses: actions/upload-artifact@v4
         with:
