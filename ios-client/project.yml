@@ -130,7 +130,7 @@ targets:
         INFOPLIST_KEY_WorkbenchAppStore: $(WORKBENCH_APP_STORE)
         WORKBENCH_APP_STORE: NO
         CURRENT_PROJECT_VERSION: 4
-        MARKETING_VERSION: 0.4.0
+        MARKETING_VERSION: 0.4.1
         ENABLE_USER_SCRIPT_SANDBOXING: YES
       configs:
         Release:

@@ -1,7 +1,9 @@
 name: Sign and Release iOS to TestFlight
 
-# Manual only. No signing or release occurs from regular pushes.
+# Manual builds remain available. Tagged beta uploads require explicit repository opt-in.
 on:
+  push:
+    tags: ['ios-beta-v*']
   workflow_dispatch:
     inputs:
       upload_testflight:
@@ -21,8 +23,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ewb-ios-distribution
+  cancel-in-progress: false
+
 jobs:
+  preflight:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && vars.IOS_AUTO_PUBLISH_TESTFLIGHT == 'true') }}
+    uses: ./.github/workflows/build-ios-client.yml
   signed-iphone-ipa:
+    needs: preflight
     runs-on: macos-latest
     timeout-minutes: 60
     env:
@@ -30,14 +40,23 @@ jobs:
       APPSTORE_ISSUER_ID: ${{ vars.APPSTORE_ISSUER_ID }}
       APPSTORE_API_KEY_ID: ${{ vars.APPSTORE_API_KEY_ID }}
       APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
-      APPLE_BILLING_TEST: ${{ inputs.billing_sandbox }}
-      APPLE_BILLING_TEST_HOST: ${{ inputs.sandbox_host }}
+      APPLE_BILLING_TEST: ${{ inputs.billing_sandbox || 'false' }}
+      APPLE_BILLING_TEST_HOST: ${{ inputs.sandbox_host || '' }}
     defaults:
       run:
         working-directory: ios-client
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify automatic beta release tag
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          python3 -c 'import os,re,pathlib; tag=os.environ["GITHUB_REF_NAME"]; m=re.fullmatch(r"ios-beta-v(\d+\.\d+\.\d+)",tag); assert m,"Invalid release tag"; v=re.search(r"(?m)^\s*MARKETING_VERSION:\s*[\x27\x22]?([\d.]+)[\x27\x22]?\s*$",pathlib.Path("project.yml").read_text()); assert v and v.group(1)==m.group(1),"Tag and marketing version must match"'
 
       - name: Check Apple account secrets are configured
         env:
@@ -164,7 +183,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to TestFlight only when requested
-        if: ${{ inputs.upload_testflight }}
+        if: ${{ inputs.upload_testflight || (github.event_name == 'push' && vars.IOS_AUTO_PUBLISH_TESTFLIGHT == 'true') }}
         uses: Apple-Actions/upload-testflight-build@v5
         with:
           app-path: ios-client/.signed/export/ElectricalWorkbench.ipa

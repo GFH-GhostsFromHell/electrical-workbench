@@ -81,6 +81,7 @@ struct WorkbenchRoot: View {
                 Task {
                     await account.refresh(force: true)
                     await AccountRecordSync.shared.syncIfDue(account: account)
+                    await updates.checkIfDue()
                 }
             }
         }
