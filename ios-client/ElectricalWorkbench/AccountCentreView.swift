@@ -216,6 +216,9 @@ struct AccountCentreView: View {
             }
 
             Section("Help & limitations") {
+                Link(destination: PortalEndpoint.url(for: "/support.html")) {
+                    Label("Support, feedback & bug reports", systemImage: "questionmark.circle")
+                }
                 NavigationLink {
                     PortalScreen(title: "Troubleshooting KB", path: "/troubleshooting-kb.html")
                 } label: {
