@@ -10,7 +10,7 @@ import shutil
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/"portal/src/main/resources/static"
 OUT=ROOT/"ios-client/GeneratedWorksheets"
-PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","industrial-commissioning.html","overhead-layout.html"]
+PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html"]
 ASSETS=["bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css"]
 
 class References(HTMLParser):
