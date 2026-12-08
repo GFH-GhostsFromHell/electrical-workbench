@@ -173,7 +173,13 @@ internal class PlayUpdateController(private val activity: ComponentActivity) : D
                     checking = false
                     if (!foreground() || revision != requestRevision) return@addOnSuccessListener
                     val version = info.availableVersionCode().takeIf { it > BuildConfig.VERSION_CODE } ?: ui.version
-                    if (applyInstallStatus(info.installStatus(), info.bytesDownloaded(), info.totalBytesToDownload(), version)) return@addOnSuccessListener
+                    val status = info.installStatus()
+                    // Failed/canceled attempts may still have a valid new update available.
+                    // Retry with this freshly obtained AppUpdateInfo instead of getting stuck in the old status.
+                    val retryable = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                        status in setOf(InstallStatus.FAILED, InstallStatus.CANCELED)
+                    if (!retryable && applyInstallStatus(status, info.bytesDownloaded(), info.totalBytesToDownload(), version))
+                        return@addOnSuccessListener
                     when {
                         info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
                             info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> {
@@ -183,8 +189,12 @@ internal class PlayUpdateController(private val activity: ComponentActivity) : D
                             publish(PlayUpdateStage.AVAILABLE, "A new version is available from Google Play.", v, banner = visible)
                             if (startDownload) launchDownload(info)
                         }
-                        info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE ->
-                            publish(PlayUpdateStage.STORE_ONLY, "An update is available. Open Google Play to install it.", version, banner = true)
+                        info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE -> {
+                            val v = info.availableVersionCode()
+                            val visible = shouldOfferPlayUpdate(v, prefs.getInt("version", -1),
+                                prefs.getLong("shown_at", 0L), System.currentTimeMillis(), manual)
+                            publish(PlayUpdateStage.STORE_ONLY, "An update is available. Open Google Play to install it.", v, banner = visible)
+                        }
                         info.updateAvailability() == UpdateAvailability.UPDATE_NOT_AVAILABLE ->
                             publish(PlayUpdateStage.CURRENT, "No newer version is offered to this Play account.", version = null)
                         else -> publish(PlayUpdateStage.ERROR, "Google Play could not confirm availability. Check the store.", version = null)
