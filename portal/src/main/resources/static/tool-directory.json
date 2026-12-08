@@ -641,7 +641,7 @@
     "name": "Existing Service & Panel Capacity",
     "description": "Assess additional residential loads using historical utility demand or a full dwelling recalculation. Includes meter demand measurement, timed meter cycles or pulses, kW and estimated line current.",
     "category": "calculations",
-    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 Services & Equipment calculator meter demand smart meter current instantaneous load Kh pulse stopwatch kWh",
+    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 meter demand smart meter current instantaneous load Kh pulse stopwatch kWh Services & Equipment calculator",
     "path": "/existing-service-capacity.html",
     "primaryLabel": "Check existing service capacity",
     "alternatives": [],
@@ -661,9 +661,9 @@
     "primaryLabel": "Plan panel and balance loads",
     "alternatives": [],
     "steps": [
-      "Confirm physical panel spaces and bus arrangement.",
-      "Enter breaker positions and electrical input loads.",
-      "Review line estimates and export the schedule."
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
     ]
   },
   {
