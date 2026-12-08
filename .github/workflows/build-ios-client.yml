@@ -2,38 +2,92 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality]
+    branches: [main, development/functionality, release/apple-app-store-preparation]
     paths:
       - 'ios-client/**'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/tool-directory.json'
       - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/bend-calcs.html'
+      - 'portal/src/main/resources/static/bend-view-3d.js'
+      - 'portal/src/main/resources/static/bender-calibration.html'
+      - 'portal/src/main/resources/static/burial-depth-math.js'
+      - 'portal/src/main/resources/static/burial-depth.html'
+      - 'portal/src/main/resources/static/burial-depth.js'
+      - 'portal/src/main/resources/static/calculation-results.css'
       - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/electrician-calculator.html'
+      - 'portal/src/main/resources/static/equipment-visual.js'
+      - 'portal/src/main/resources/static/existing-service-capacity.html'
+      - 'portal/src/main/resources/static/industrial-commissioning-math.js'
+      - 'portal/src/main/resources/static/industrial-commissioning.html'
+      - 'portal/src/main/resources/static/installation-planner-math.js'
+      - 'portal/src/main/resources/static/installation-planner-view.js'
+      - 'portal/src/main/resources/static/motor-drive-selector.js'
+      - 'portal/src/main/resources/static/motor-starter-selector.html'
+      - 'portal/src/main/resources/static/overhead-layout-math.js'
+      - 'portal/src/main/resources/static/overhead-layout.html'
+      - 'portal/src/main/resources/static/overhead-layout.js'
+      - 'portal/src/main/resources/static/project-calculation-records.js'
+      - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/readable-daylight.css'
+      - 'portal/src/main/resources/static/receptacle-planner.html'
+      - 'portal/src/main/resources/static/strut-rack-builder.html'
+      - 'portal/src/main/resources/static/strut-rack-builder.js'
+      - 'portal/src/main/resources/static/strut-rack-math.js'
+      - 'portal/src/main/resources/static/termination-torque.html'
+      - 'portal/src/main/resources/static/termination-torque.js'
+      - 'portal/src/main/resources/static/tool-directory.json'
+      - 'portal/src/main/resources/static/underground-appendix.js'
       - 'portal/src/main/resources/static/workbench-theme.js'
       - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'scripts/generate-ios-app-icon.py'
+      - 'scripts/prepare-ios-worksheets.py'
+      - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main]
     paths:
       - 'ios-client/**'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/tool-directory.json'
       - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/bend-calcs.html'
+      - 'portal/src/main/resources/static/bend-view-3d.js'
+      - 'portal/src/main/resources/static/bender-calibration.html'
+      - 'portal/src/main/resources/static/burial-depth-math.js'
+      - 'portal/src/main/resources/static/burial-depth.html'
+      - 'portal/src/main/resources/static/burial-depth.js'
+      - 'portal/src/main/resources/static/calculation-results.css'
       - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/electrician-calculator.html'
+      - 'portal/src/main/resources/static/equipment-visual.js'
+      - 'portal/src/main/resources/static/existing-service-capacity.html'
+      - 'portal/src/main/resources/static/industrial-commissioning-math.js'
+      - 'portal/src/main/resources/static/industrial-commissioning.html'
+      - 'portal/src/main/resources/static/installation-planner-math.js'
+      - 'portal/src/main/resources/static/installation-planner-view.js'
+      - 'portal/src/main/resources/static/motor-drive-selector.js'
+      - 'portal/src/main/resources/static/motor-starter-selector.html'
+      - 'portal/src/main/resources/static/overhead-layout-math.js'
+      - 'portal/src/main/resources/static/overhead-layout.html'
+      - 'portal/src/main/resources/static/overhead-layout.js'
+      - 'portal/src/main/resources/static/project-calculation-records.js'
+      - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/readable-daylight.css'
+      - 'portal/src/main/resources/static/receptacle-planner.html'
+      - 'portal/src/main/resources/static/strut-rack-builder.html'
+      - 'portal/src/main/resources/static/strut-rack-builder.js'
+      - 'portal/src/main/resources/static/strut-rack-math.js'
+      - 'portal/src/main/resources/static/termination-torque.html'
+      - 'portal/src/main/resources/static/termination-torque.js'
+      - 'portal/src/main/resources/static/tool-directory.json'
+      - 'portal/src/main/resources/static/underground-appendix.js'
       - 'portal/src/main/resources/static/workbench-theme.js'
       - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'scripts/generate-ios-app-icon.py'
+      - 'scripts/prepare-ios-worksheets.py'
+      - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
 
@@ -54,6 +108,7 @@ jobs:
       - name: Select Xcode
         run: |
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | awk -F. '$1 >= 26 {good=1} END {exit !good}'
       - name: Validate iOS study bank and release manifest
         run: node ../scripts/validate-ios-parity.cjs
       - name: Test native offline electrical arithmetic
@@ -76,26 +131,38 @@ jobs:
         run: |
           swiftc ElectricalWorkbench/IndustrialFieldMath.swift Tests/IndustrialFieldMathSelfTest.swift -o "$RUNNER_TEMP/industrial-field-tests"
           "$RUNNER_TEMP/industrial-field-tests"
+      - name: Test App Store worksheet navigation policy
+        run: |
+          swiftc ElectricalWorkbench/AppStorePolicy.swift Tests/AppStorePolicySelfTest.swift -o "$RUNNER_TEMP/store-policy-tests"
+          "$RUNNER_TEMP/store-policy-tests"
+          swiftc -D DEBUG ElectricalWorkbench/AppStorePolicy.swift Tests/AppStorePolicySelfTest.swift -o "$RUNNER_TEMP/store-debug-policy-tests"
+          "$RUNNER_TEMP/store-debug-policy-tests"
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate --spec project.yml
+      - name: Generate Xcode project and icon
+        run: |
+          python3 ../scripts/prepare-ios-worksheets.py
+          python3 ../scripts/generate-ios-app-icon.py
+          plutil -lint ElectricalWorkbench/PrivacyInfo.xcprivacy
+          xcodegen generate --spec project.yml
       - name: Compile unsigned iOS Simulator app
         run: |
           set -o pipefail
           xcodebuild \
             -project ElectricalWorkbench.xcodeproj \
             -scheme ElectricalWorkbench \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath .build \
             CODE_SIGNING_ALLOWED=NO \
             build | tee .build-log.txt
+      - name: Check store candidate resources
+        run: python3 ../scripts/verify-ios-candidate.py .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app
       - name: Zip Simulator app
         run: |
           ditto -c -k --keepParent \
-            .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app \
+            .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app \
             .build/ElectricalWorkbench-iOS-Simulator.zip
       - name: Upload Simulator build
         uses: actions/upload-artifact@v4

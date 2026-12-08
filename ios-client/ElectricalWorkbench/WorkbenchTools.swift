@@ -22,6 +22,9 @@ struct WorkbenchTools: View {
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
     private let nativeTools: [ElectricalTool] = [
+        .init(id: "overhead-layout", name: "Overhead Layout & Service Mast", description: "Overhead spans, clearances and service mast planning", category: "Installation", terms: "overhead pole mast guys service spacing", icon: "point.3.connected.trianglepath.dotted", path: "/overhead-layout.html"),
+        .init(id: "calc-panel-load-balancing", name: "Panel Schedule & Load Balancing", description: "Visual split-phase panel and connected load estimates", category: "Calculations", terms: "panel schedule breaker tandem neutral L1 L2 kVA kW power factor service capacity", icon: "square.grid.2x2", path: "/panel-load-balancing.html"),
+        .init(id: "industrial-commissioning", name: "Industrial Commissioning Worksheet", description: "Field verification and commissioning calculations", category: "Testing & Commissioning", terms: "relay CT PT instrument loop commissioning", icon: "checkmark.seal", path: "/industrial-commissioning.html"),
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "electrician-calculator", name: "Electrician’s Calculator", description: "Offline fractional measurements, formulas and history", category: "Calculations", terms: "feet inches fractions math calculator tape history", icon: "plus.forwardslash.minus", path: "/electrician-calculator.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
@@ -73,7 +76,12 @@ struct WorkbenchTools: View {
             }
         }
         var seen=Set<String>()
-        return (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
+        let candidates = (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
+        if AppStorePolicy.enabled {
+            let nativeIDs: Set<String> = ["conduit-marks","bender-calibrate","fabrication","pull-box","conductor-drop","electrical-offline","relay","fault","jobsite","saved","quiz","safety"]
+            return candidates.filter { nativeIDs.contains($0.id) || $0.path.map(AppStorePolicy.allowsWorksheet) == true }
+        }
+        return candidates
     }
 
     private var prefix: String { "ewb.ios.toolShortcuts.v1." + account.username }

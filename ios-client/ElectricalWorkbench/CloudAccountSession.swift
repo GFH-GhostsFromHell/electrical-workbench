@@ -24,7 +24,7 @@ private struct RememberedIOSSession: Codable {
 private enum IOSSessionVault {
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "com.electricalworkbench.remembered-session.v1",
+        kSecAttrService as String: AppStorePolicy.billingSandbox ? "com.electricalworkbench.apple-billing-test-session.v1" : "com.electricalworkbench.remembered-session.v1",
         kSecAttrAccount as String: "active-account",
         kSecAttrSynchronizable as String: false
     ]
@@ -74,7 +74,15 @@ enum CloudError: LocalizedError {
     }
 }
 
+final class StoreNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 enum PortalAPI {
+    static let storeSession = URLSession(configuration: .ephemeral, delegate: StoreNoRedirectDelegate(), delegateQueue: nil)
+
     static let base = PortalEndpoint.root
 
     static func request(
@@ -82,7 +90,8 @@ enum PortalAPI {
         username: String,
         password: String,
         method: String = "GET",
-        json: Data? = nil
+        json: Data? = nil,
+        headers: [String: String] = [:]
     ) async throws -> Data {
         guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("://") else {
             throw CloudError.unexpectedResponse
@@ -93,12 +102,14 @@ enum PortalAPI {
         let basic = Data("\(username):\(password)".utf8).base64EncodedString()
         request.setValue("Basic \(basic)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        for (key,value) in headers { request.setValue(value, forHTTPHeaderField: key) }
         if let json {
             request.httpBody = json
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let session = AppStorePolicy.enabled ? storeSession : URLSession.shared
+            let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw CloudError.unexpectedResponse
             }
@@ -280,7 +291,30 @@ final class CloudAccountSession: ObservableObject {
                                            password: password, method: method, json: json)
     }
 
+    func appleBilling(_ path: String, body: [String:String]? = nil) async throws -> [String:Any] {
+        guard AppStorePolicy.billingSandbox, ["options","reserve","verify"].contains(path),
+              let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        let token = generation
+        let json = try body.map { try JSONSerialization.data(withJSONObject:$0) }
+        let data = try await PortalAPI.request(path:"/api/client/apple-billing/" + path, username:identity.username,
+            password:password, method:body == nil ? "GET" : "POST", json:json, headers:["X-Workbench-Apple":"1"])
+        guard generation == token, !Task.isCancelled, data.count <= 65536,
+              let result = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+              result["testOnly"] as? Bool == true else { throw CloudError.unexpectedResponse }
+        return result
+    }
+
+    func deletionRequest(submit: Bool) async throws -> String {
+        guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        let token = generation
+        let data = try await PortalAPI.request(path: "/api/profile/account-deletion-request", username: identity.username, password: password, method: submit ? "POST" : "GET", headers: ["X-Workbench-Deletion":"1"])
+        guard generation == token, let result = try JSONSerialization.jsonObject(with: data) as? [String:Any], let requested = result["requested"] as? Bool else { throw CloudError.unexpectedResponse }
+        if submit && !requested { throw CloudError.unexpectedResponse }
+        return result["message"] as? String ?? (requested ? "Deletion request recorded; processing is pending." : "No pending deletion request.")
+    }
+
     private func establishWebSession(username: String, password: String) async throws {
+        if AppStorePolicy.enabled { return }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .always
         configuration.httpShouldSetCookies = true
@@ -372,7 +406,8 @@ struct CloudSignInView: View {
                         .disabled(account.busy)
 
                         NavigationLink("Create account, verify email, or reset password") {
-                            PortalScreen(title: "Account recovery", path: "/account.html")
+                            if AppStorePolicy.enabled { NativeStoreAccountAccess() }
+                            else { PortalScreen(title: "Account recovery", path: "/account.html") }
                         }
                         .font(.subheadline)
                     }

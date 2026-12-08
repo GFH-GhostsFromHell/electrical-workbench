@@ -7,6 +7,13 @@ enum PortalEndpoint {
     private static let production = URL(string: "https://remote-javafx-portal.onrender.com")!
 
     static let root: URL = {
+        if AppStorePolicy.billingSandbox {
+            guard let host = Bundle.main.object(forInfoDictionaryKey: "WorkbenchSandboxHost") as? String,
+                  let url = AppStorePolicy.validBillingHost(host) else {
+                preconditionFailure("Configure a separate Apple billing sandbox host.")
+            }
+            return url
+        }
         #if DEBUG
         if Bundle.main.bundleIdentifier?.hasSuffix(".sandbox") == true {
             let configuredHost = Bundle.main.object(forInfoDictionaryKey: "WorkbenchSandboxHost") as? String
@@ -103,8 +110,12 @@ struct PortalScreen: View {
                 .background(WorkbenchStyle.surface)
             }
 
-            PortalWebView(path: path, model: browser)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if AppStorePolicy.enabled && !AppStorePolicy.allowsWorksheet(path) {
+                ContentUnavailableView("Cloud worksheet unavailable in this edition", systemImage: "wrench.and.screwdriver", description: Text("Use the native and bundled worksheets in Find a Tool."))
+            } else {
+                PortalWebView(path: path, model: browser)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
 
             HStack(spacing: 18) {
                 Button { browser.back() } label: {
@@ -138,6 +149,18 @@ struct PortalScreen: View {
 struct PortalWebView: UIViewRepresentable {
     let path: String
     @ObservedObject var model: PortalBrowserModel
+    @EnvironmentObject private var account: CloudAccountSession
+
+    @MainActor private func worksheetStore() -> WKWebsiteDataStore {
+        guard AppStorePolicy.enabled else { return .default() }
+        guard !account.username.isEmpty else { return .nonPersistent() }
+        // Separate offline worksheet state across signed-in profiles and environments.
+        let key = "ewb.ios.worksheetStore.v1." + PortalEndpoint.root.absoluteString + ":" + account.username
+        let stored = UserDefaults.standard.string(forKey: key).flatMap(UUID.init(uuidString:))
+        let id = stored ?? UUID()
+        if stored == nil { UserDefaults.standard.set(id.uuidString, forKey: key) }
+        return WKWebsiteDataStore(forIdentifier: id)
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(model: model)
@@ -145,7 +168,7 @@ struct PortalWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        config.websiteDataStore = worksheetStore()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.allowsInlineMediaPlayback = true
 
@@ -208,9 +231,12 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        if ["/electrician-calculator.html", "/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html"].contains(path),
+        if AppStorePolicy.allowsWorksheet(path),
            let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
+        } else if AppStorePolicy.enabled {
+            model.loading = false
+            model.errorMessage = "Bundled worksheet is missing. Update the application."
         } else {
             browser.load(URLRequest(url: PortalEndpoint.url(for: path),
                                 cachePolicy: .useProtocolCachePolicy,
@@ -264,14 +290,18 @@ struct PortalWebView: UIViewRepresentable {
                 return
             }
 
+            if AppStorePolicy.enabled && !url.isFileURL && url.scheme != "about" {
+                decisionHandler(.cancel)
+                return
+            }
             if url.isFileURL {
-                if ["electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "conduit-fill.html", "pull-box-calcs.html"].contains(url.lastPathComponent),
+                if AppStorePolicy.allowsWorksheet("/" + url.lastPathComponent),
                    let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
                    local.standardizedFileURL.path == url.standardizedFileURL.path {
                     decisionHandler(.allow)
                 } else {
                     decisionHandler(.cancel)
-                    UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent))
+                    if !AppStorePolicy.enabled { UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent)) }
                 }
             } else if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
                 decisionHandler(.allow)
@@ -287,6 +317,7 @@ struct PortalWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for navigationAction: WKNavigationAction,
                      windowFeatures: WKWindowFeatures) -> WKWebView? {
+            if AppStorePolicy.enabled { return nil }
             if navigationAction.targetFrame == nil,
                let url = navigationAction.request.url {
                 if PortalEndpoint.isTrusted(url) {

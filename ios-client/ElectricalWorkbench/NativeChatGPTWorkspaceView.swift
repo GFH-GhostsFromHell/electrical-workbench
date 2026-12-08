@@ -106,11 +106,12 @@ struct NativeChatGPTWorkspaceView: View {
                             .foregroundStyle(WorkbenchStyle.muted)
                     }
 
-                    Link(destination: PortalEndpoint.url(for: "/chatgpt.html")) {
+                    if !AppStorePolicy.enabled { Link(destination: PortalEndpoint.url(for: "/chatgpt.html")) {
                         Label("Connect or manage ChatGPT on portal", systemImage: "arrow.up.right.square")
                             .frame(maxWidth: .infinity, minHeight: 42)
                     }
                     .buttonStyle(.bordered)
+                    }
 
                     Text("OAuth connection opens in the browser. Sign in to the same Electrical Workbench username on the portal, complete any authorized ChatGPT consent, then return and tap Refresh. Hosted plan usage may not be enabled on this server.")
                         .font(.caption)

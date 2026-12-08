@@ -122,6 +122,10 @@ public class TierCheckoutService {
     if (!configured(t)) throw new IllegalStateException("Stripe checkout is not configured for " + t.replace('_', ' ') + ".");
 
     if (!lockAccount(username)) throw new IllegalStateException("Stripe checkout requires a verified account.");
+    // Same account-row lock as Play reservation. A pending or historical Play
+    // purchase must be reconciled before opening another provider checkout.
+    if (Boolean.TRUE.equals(db.queryForObject("select (play_purchase_reserved or apple_purchase_reserved) from client_account where lower(username)=lower(?)", Boolean.class, username)))
+      throw new IllegalStateException("A mobile store purchase requires reconciliation before starting a Stripe checkout.");
     BillingState billing = billingState(username);
     if (!billing.subscriptionId().isBlank() && !isTerminalStatus(billing.status())) {
       return createBillingPortalSession(username);

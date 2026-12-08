@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Package shared offline worksheets for WKWebView file URLs; keep hosted originals unchanged."""
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
+from html.parser import HTMLParser
+import shutil
+
+ROOT=Path(__file__).resolve().parents[1]
+SOURCE=ROOT/"portal/src/main/resources/static"
+OUT=ROOT/"ios-client/GeneratedWorksheets"
+PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html"]
+ASSETS=["bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css"]
+
+class References(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.assets=[]
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs)
+        if tag=="script" and a.get("src"): self.assets.append(a["src"])
+        if tag=="link" and a.get("href") and "stylesheet" in a.get("rel","").lower(): self.assets.append(a["href"])
+
+def dependencies(text):
+    parser=References()
+    parser.feed(text)
+    return parser.assets
+
+# Match only script and link attributes, not arbitrary JavaScript strings.
+TAG=re.compile(r"<(?:script|link)\b[^>]*>",re.I)
+ATTR=re.compile(r"""(\b(?:src|href)\s*=\s*)(["'])([^"']+)\2""",re.I)
+def localize(tag):
+    def replace(m):
+        value=m[3]
+        u=urlsplit(value)
+        if not u.scheme and not u.netloc and u.path.lstrip("/") in ASSETS:
+            # No cache-busting query is needed for immutable bundled files.
+            value=u.path.lstrip("/")
+        return m[1]+m[2]+value+m[2]
+    return ATTR.sub(replace,tag[0])
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    for name in ASSETS:
+        shutil.copyfile(SOURCE/name,OUT/name)
+    for name in PAGES:
+        html=TAG.sub(localize,(SOURCE/name).read_text(encoding="utf-8"))
+        # The packaged worksheet must never send entered project data to a remote endpoint.
+        policy="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'"
+        html,n=re.subn(r"(<head\b[^>]*>)",lambda m:m[0]+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">',html,count=1,flags=re.I)
+        if n!=1: raise SystemExit("Missing document head: "+name)
+        for ref in dependencies(html):
+            if ref not in ASSETS: raise SystemExit(name+": missing or nonlocal dependency "+ref)
+        (OUT/name).write_text(html,encoding="utf-8")
+    (OUT/"offline-worksheet-manifest.json").write_text(json.dumps({"pages":PAGES,"assets":ASSETS},indent=2),encoding="utf-8")
+    print("Packaged",len(PAGES),"offline worksheets and",len(ASSETS),"local resources")
+
+if __name__=="__main__": main()

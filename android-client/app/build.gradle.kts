@@ -13,12 +13,23 @@ val sandboxPortalOrigin = providers.gradleProperty("sandboxPortalOrigin").orNull
 sandboxPortalOrigin?.let { origin ->
     val uri = URI.create(origin)
     require(uri.scheme == "https" && uri.host != null &&
-        !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
         uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
         uri.rawQuery == null && uri.rawFragment == null) {
         "sandboxPortalOrigin must be a separate HTTPS origin"
     }
 }
+val playBillingSandboxOrigin = providers.gradleProperty("playBillingSandboxOrigin").orNull?.trimEnd('/')
+playBillingSandboxOrigin?.let { origin ->
+    val uri = URI.create(origin)
+    require(uri.scheme == "https" && uri.host != null &&
+        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
+        uri.rawQuery == null && uri.rawFragment == null) {
+        "playBillingSandboxOrigin must be a separate HTTPS origin"
+    }
+}
+val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get() == "true"
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
@@ -26,6 +37,23 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
+val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
+    from(rootProject.file("../portal/src/main/resources/static")) {
+        include(
+            "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
+            "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
+            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
+            "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
+            "termination-torque.html", "termination-torque.js", "existing-service-capacity.html", "panel-load-balancing.html",
+            "industrial-commissioning.html", "industrial-commissioning-math.js",
+            "overhead-layout.html", "overhead-layout.js", "overhead-layout-math.js",
+            "project-calculation-records.js", "calculation-results.css"
+        )
+    }
+    into(layout.buildDirectory.dir("generated/playWorksheetAssets"))
+}
+tasks.matching { it.name == "prePlayReleaseBuild" || it.name == "prePlayQaBuild" }.configureEach { dependsOn(playWorksheetAssets) }
+
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
 android {
@@ -40,6 +68,8 @@ android {
         versionCode = releaseVersionCode.get().toInt()
         versionName = releaseVersionName.get()
         buildConfigField("String", "PORTAL_ORIGIN", "\"$productionPortalOrigin\"")
+        buildConfigField("boolean", "PLAY_DISTRIBUTION", "false")
+        buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "false")
         buildConfigField("String", "UPDATE_CHANNEL", "\"${updateChannel.get()}\"")
     }
 
@@ -67,7 +97,42 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        create("playRelease") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "PLAY_DISTRIBUTION", "true")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"play\"")
+            manifestPlaceholders["playBillingSandbox"] = "false"
+            manifestPlaceholders["playAppLabel"] = "Electrical Workbench"
+            playBillingSandboxOrigin?.let { origin ->
+                buildConfigField("String", "PORTAL_ORIGIN", "\"$origin\"")
+                buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "true")
+                manifestPlaceholders["playBillingSandbox"] = "true"
+                manifestPlaceholders["playAppLabel"] = "Electrical Workbench TEST"
+                buildConfigField("String", "UPDATE_CHANNEL", "\"play-billing-sandbox\"")
+            }
+        }
+        // Opt-in QA only: separate app ID, debug signing, isolated loopback backend.
+        // Never publish this variant or use it with customer accounts.
+        if (enablePlayQa) create("playQa") {
+            initWith(getByName("playRelease"))
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".playqa"
+            matchingFallbacks += listOf("debug", "release")
+            buildConfigField("String", "PORTAL_ORIGIN", "\"http://127.0.0.1:18080\"")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"play-qa\"")
+            buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "false")
+        }
     }
+
+    if (enablePlayQa) sourceSets.getByName("playQa") {
+        assets.srcDir("src/playRelease/assets")
+        assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
+        res.srcDir("src/playRelease/res")
+    }
+
+    sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
 
     buildFeatures {
         compose = true
@@ -85,6 +150,10 @@ android {
 }
 
 dependencies {
+    add("playReleaseImplementation", "com.android.billingclient:billing:8.3.0")
+    implementation("com.google.android.play:app-update:2.1.0")
+    // Play app-update transitively pulls an old Fragment library; Activity Result requires 1.3+.
+    implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.material3:material3:1.4.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")

@@ -66,6 +66,9 @@ struct WorkbenchRoot: View {
                 }
             }
         }
+        .task(id:account.username + (account.isOffline ? ":offline" : ":online")) {
+            if !account.isOffline { await AppleStorePurchases.listen(account:account) }
+        }
         .task {
             while !Task.isCancelled {
                 await account.refresh()

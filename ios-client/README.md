@@ -57,6 +57,8 @@ Requires a Mac with current Xcode and [XcodeGen](https://github.com/yonaskolb/Xc
 
 ```sh
 brew install xcodegen
+python3 scripts/prepare-ios-worksheets.py
+python3 scripts/generate-ios-app-icon.py
 cd ios-client
 xcodegen generate
 open ElectricalWorkbench.xcodeproj
@@ -95,3 +97,6 @@ The iOS app fetches \`/ios-release.json\` from the HTTPS portal on startup, when
 5. Verify real-device physical conduit bends with the exact manufacturer shoe against controlled scrap tests; review Canadian Electrical Code rules independently.
 
 This repository contains an **iOS feature-access implementation**, not a promise of complete offline native parity with every Android/Windows function or an App Store-approved commercial release.
+
+## App Store candidate
+See [Apple App Store preparation](../docs/APPLE_APP_STORE_PREPARATION.md). Release builds use a restricted App Store edition with native free account access and deletion. Debug builds retain web navigation. The generated icon is required before XcodeGen. Actual StoreKit billing, real-device QA, signing, App Store privacy questionnaire and submission remain outstanding.

@@ -1,0 +1,62 @@
+name: Capture iOS App Store screenshots
+
+on:
+  push:
+    branches: [release/apple-app-store-preparation]
+    paths:
+      - '.github/workflows/capture-ios-store-screenshots.yml'
+      - 'scripts/capture-ios-store-screenshots.py'
+      - 'scripts/prepare-ios-screenshot-harness.py'
+      - 'scripts/audit-ios-export-encryption.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-client
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Prepare bundled worksheets and app project
+        run: |
+          python3 ../scripts/prepare-ios-worksheets.py
+          python3 ../scripts/generate-ios-app-icon.py
+          xcodegen generate --spec project.yml
+      - name: Compile original unsigned App Store simulator app
+        run: |
+          xcodebuild -project ElectricalWorkbench.xcodeproj -scheme ElectricalWorkbench -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .store-original CODE_SIGNING_ALLOWED=NO build
+          python3 ../scripts/verify-ios-candidate.py .store-original/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app
+      - name: Inventory encryption in unmodified app
+        run: |
+          mkdir -p ../ios-export-audit
+          python3 ../scripts/audit-ios-export-encryption.py .store-original/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app > ../ios-export-audit/encryption-inventory.txt
+      - name: Upload encryption inventory for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: iOS-export-encryption-inventory
+          path: ios-export-audit/encryption-inventory.txt
+          retention-days: 30
+          if-no-files-found: error
+      - name: Build disposable capture-only simulator app
+        run: |
+          python3 ../scripts/prepare-ios-screenshot-harness.py
+          xcodebuild -project ElectricalWorkbench.xcodeproj -scheme ElectricalWorkbench -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .store-capture CODE_SIGNING_ALLOWED=NO build
+      - name: Capture genuine app views at native device resolutions
+        run: python3 ../scripts/capture-ios-store-screenshots.py .store-capture/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app
+      - name: Upload screenshots for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-AppStore-iPhone-iPad-screenshots
+          path: ios-store-screenshots/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Restore original source
+        if: always()
+        run: git restore -- ElectricalWorkbench/ElectricalWorkbenchApp.swift

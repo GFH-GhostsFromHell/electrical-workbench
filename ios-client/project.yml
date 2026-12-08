@@ -13,46 +13,129 @@ targets:
     deploymentTarget: '17.0'
     sources:
       - path: ElectricalWorkbench
-      - path: ../portal/src/main/resources/static/electrician-calculator.html
+      - path: GeneratedWorksheets/electrician-calculator.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/circuit-visual.html
+      - path: GeneratedWorksheets/circuit-visual.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/pull-box-calcs.html
+      - path: GeneratedWorksheets/pull-box-calcs.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/conduit-fill.html
+      - path: GeneratedWorksheets/conduit-fill.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bend-calcs.html
+      - path: GeneratedWorksheets/bend-calcs.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bender-calibration.html
+      - path: GeneratedWorksheets/bender-calibration.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/bend-view-3d.js
+      - path: GeneratedWorksheets/burial-depth.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/workbench-theme.js
+      - path: GeneratedWorksheets/strut-rack-builder.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/workbench-themes.css
+      - path: GeneratedWorksheets/motor-starter-selector.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/readable-daylight.css
+      - path: GeneratedWorksheets/receptacle-planner.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/tool-directory.json
+      - path: GeneratedWorksheets/termination-torque.html
         buildPhase: resources
-      - path: ../portal/src/main/resources/static/account-sync.js
+      - path: GeneratedWorksheets/existing-service-capacity.html
+      - path: GeneratedWorksheets/panel-load-balancing.html
         buildPhase: resources
+      - path: GeneratedWorksheets/industrial-commissioning.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/bend-view-3d.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/workbench-theme.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/workbench-themes.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/readable-daylight.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/tool-directory.json
+        buildPhase: resources
+      - path: GeneratedWorksheets/account-sync.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/burial-depth.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/burial-depth-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/underground-appendix.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/strut-rack-builder.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/strut-rack-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/motor-drive-selector.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/equipment-visual.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-planner-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-planner-view.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/termination-torque.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/industrial-commissioning-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/overhead-layout-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/project-calculation-records.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calculation-results.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/offline-worksheet-manifest.json
+        buildPhase: resources
+    info:
+      path: GeneratedInfo.plist
+      properties:
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
+        WorkbenchAppleBillingSandbox: $(WORKBENCH_APPLE_BILLING_SANDBOX)
+        WorkbenchAppStore: $(WORKBENCH_APP_STORE)
+        WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~iphone:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench
         PRODUCT_NAME: ElectricalWorkbench
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
-        INFOPLIST_KEY_CFBundleDisplayName: Electrical Workbench
+        INFOPLIST_KEY_CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
+        WORKBENCH_DISPLAY_NAME: Electrical Workbench
+        WORKBENCH_APPLE_BILLING_SANDBOX: NO
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_EMIT_LOC_STRINGS: YES
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_WorkbenchAppStore: $(WORKBENCH_APP_STORE)
+        WORKBENCH_APP_STORE: NO
         CURRENT_PROJECT_VERSION: 4
         MARKETING_VERSION: 0.4.0
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+      configs:
+        Release:
+          WORKBENCH_APP_STORE: YES
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) EWB_APP_STORE
 schemes:
   ElectricalWorkbench:
     build:
