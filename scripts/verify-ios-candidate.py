@@ -26,7 +26,17 @@ def verify(app, sandbox):
     if not (app / "Assets.car").is_file():
         raise SystemExit("Compiled app asset catalog missing")
     manifest=json.loads((app / "offline-worksheet-manifest.json").read_text())
-    if len(manifest["pages"])!=14: raise SystemExit("Incorrect offline worksheet count")
+    # Validate the exact declared resources, not a hard-coded worksheet count.
+    # Import the packaging contract without executing its main() routine.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "ios_worksheet_contract", Path(__file__).with_name("prepare-ios-worksheets.py"))
+    contract = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(contract)
+    for key, expected in (("pages", contract.PAGES), ("assets", contract.ASSETS)):
+        actual = manifest.get(key)
+        if not isinstance(actual, list) or actual != expected or len(set(actual)) != len(actual):
+            raise SystemExit("Incorrect offline worksheet manifest: " + key)
     for name in manifest["pages"]+manifest["assets"]:
         if Path(name).name!=name or not (app / name).is_file():
             raise SystemExit("Bundled worksheet resource missing: "+name)
