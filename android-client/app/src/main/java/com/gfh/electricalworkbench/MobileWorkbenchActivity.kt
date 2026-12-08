@@ -51,6 +51,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -130,7 +131,7 @@ class MobileWorkbenchActivity : ComponentActivity() {
         }
         setContent {
             MobileWorkbenchTheme {
-                FullMobileWorkbench(onPlayUpdateCheck = { playUpdates?.check(manual = true) })
+                FullMobileWorkbench(playUpdates = playUpdates)
             }
         }
     }
@@ -154,7 +155,7 @@ private fun MobileWorkbenchTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun FullMobileWorkbench(onPlayUpdateCheck: () -> Unit) {
+private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     val context = LocalContext.current
     val restored = remember { RememberedMobileSession.restore(context) }
     var session by remember { mutableStateOf<MobileSession?>(restored) }
@@ -341,7 +342,8 @@ private fun FullMobileWorkbench(onPlayUpdateCheck: () -> Unit) {
         updateChecking = updateChecking,
         updateStatus = updateStatus,
         showUpdateBanner = availableUpdate?.version != dismissedUpdateVersion,
-        onCheckUpdates = { if (BuildConfig.PLAY_DISTRIBUTION) onPlayUpdateCheck() else checkUpdates(true) },
+        playUpdates = playUpdates,
+        onCheckUpdates = { if (BuildConfig.PLAY_DISTRIBUTION) playUpdates?.check(manual = true) else checkUpdates(true) },
         onReviewUpdate = {
             if (!BuildConfig.PLAY_DISTRIBUTION) context.startActivity(Intent(context, UpdateGateActivity::class.java)
                 .putExtra(UPDATE_FROM_WORKSPACE, true))
@@ -480,6 +482,7 @@ private fun MobileShell(
     updateChecking: Boolean,
     updateStatus: String,
     showUpdateBanner: Boolean,
+    playUpdates: PlayUpdateController?,
     onCheckUpdates: () -> Unit,
     onReviewUpdate: () -> Unit,
     onDismissUpdate: () -> Unit,
@@ -517,6 +520,9 @@ private fun MobileShell(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (playUpdates?.ui?.showBanner == true && selected != MobileTab.Profile) {
+                PlayUpdateNotice(playUpdates, compact = true)
+            }
             if (availableUpdate != null && showUpdateBanner) {
                 MobileUpdateBanner(availableUpdate, onReviewUpdate, onDismissUpdate)
             }
@@ -539,9 +545,70 @@ private fun MobileShell(
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
-                        updateChecking, updateStatus, onCheckUpdates, onReviewUpdate
+                        updateChecking, updateStatus, onCheckUpdates, onReviewUpdate, playUpdates
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayUpdateNotice(controller: PlayUpdateController, compact: Boolean) {
+    val state = controller.ui
+    val title = when (state.stage) {
+        PlayUpdateStage.AVAILABLE, PlayUpdateStage.STORE_ONLY -> "Update available"
+        PlayUpdateStage.PENDING -> "Preparing update"
+        PlayUpdateStage.DOWNLOADING -> "Downloading update"
+        PlayUpdateStage.READY -> "Update ready to install"
+        PlayUpdateStage.INSTALLING -> "Installing update"
+        PlayUpdateStage.CHECKING -> "Checking for updates"
+        PlayUpdateStage.CURRENT -> "You're up to date"
+        PlayUpdateStage.ERROR -> "Update check unavailable"
+        PlayUpdateStage.IDLE -> "Google Play updates"
+    }
+    Column(
+        modifier = if (compact) Modifier.fillMaxWidth().background(EWColors.raised)
+            .padding(horizontal = 14.dp, vertical = 10.dp) else Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, modifier = Modifier.weight(1f), color = if (state.stage == PlayUpdateStage.ERROR) MobileAmber else MobileText,
+                fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            if (state.version != null) Text("Build ${state.version}", color = MobileMuted, fontSize = 12.sp)
+        }
+        Text(state.message, color = MobileMuted, fontSize = 12.sp)
+        if (state.stage == PlayUpdateStage.DOWNLOADING && state.percent != null) {
+            LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("${state.percent}%", color = MobileCyan, fontSize = 12.sp)
+        } else if (state.stage in setOf(PlayUpdateStage.DOWNLOADING, PlayUpdateStage.PENDING,
+                PlayUpdateStage.CHECKING, PlayUpdateStage.INSTALLING)) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        when (state.stage) {
+            PlayUpdateStage.AVAILABLE, PlayUpdateStage.STORE_ONLY -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (state.stage == PlayUpdateStage.AVAILABLE) controller.requestDownload() else controller.openStore()
+                }, modifier = Modifier.weight(1f)) {
+                    Text(if (state.stage == PlayUpdateStage.AVAILABLE) "Update" else "Open Play Store")
+                }
+                if (compact) OutlinedButton(onClick = controller::snooze, modifier = Modifier.weight(1f)) {
+                    Text("Later")
+                }
+            }
+            PlayUpdateStage.READY -> Button(onClick = controller::requestRestart, modifier = Modifier.fillMaxWidth()) {
+                Text("Restart & install")
+            }
+            else -> Unit
+        }
+        if (!compact) {
+            OutlinedButton(onClick = { controller.check(manual = true) },
+                enabled = state.stage !in setOf(PlayUpdateStage.CHECKING, PlayUpdateStage.INSTALLING),
+                modifier = Modifier.fillMaxWidth()) {
+                Text("Check for updates")
+            }
+            OutlinedButton(onClick = controller::openStore, modifier = Modifier.fillMaxWidth()) {
+                Text("Open Google Play")
             }
         }
     }
@@ -655,7 +722,8 @@ private fun MobileProfile(
     checkingUpdates: Boolean,
     updateStatus: String,
     onCheckUpdates: () -> Unit,
-    onReviewUpdate: () -> Unit
+    onReviewUpdate: () -> Unit,
+    playUpdates: PlayUpdateController?
 ) {
     val context = LocalContext.current
     val deletionScope = rememberCoroutineScope()
@@ -717,12 +785,11 @@ private fun MobileProfile(
         }
         if (BuildConfig.PLAY_DISTRIBUTION) {
             MWCard("Android app updates") {
-                Text("Installed: v${BuildConfig.VERSION_NAME}. Updates are managed by Google Play.", color = MWText, fontSize = 13.sp)
-                if (BuildConfig.UPDATE_CHANNEL == "play") {
-                    Text("Available updates can download while you work. Restart only when ready.", color = MWMuted, fontSize = 13.sp)
-                    OutlinedButton(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth()) {
-                        Text("Check for updates now")
-                    }
+                Text("Installed: v${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}", color = MWText, fontSize = 13.sp)
+                if (playUpdates != null) {
+                    PlayUpdateNotice(playUpdates, compact = false)
+                } else {
+                    Text("Updates are managed by Google Play.", color = MWMuted, fontSize = 13.sp)
                 }
             }
         } else MWCard("Android app updates") {
