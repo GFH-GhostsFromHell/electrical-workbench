@@ -78,7 +78,7 @@ def main():
             sim("bootstatus", udid, "-b")
             sim("status_bar", udid, "override", "--time", "9:41", "--dataNetwork", "wifi",
                 "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active",
-                "--cellularBars", "4", "--batteryState", "unplugged", "--batteryLevel", "100")
+                "--cellularBars", "4", "--batteryState", "discharging", "--batteryLevel", "100")
             sim("install", udid, str(app))
             for screen in SCREENS:
                 sim("terminate", udid, BUNDLE, check=False)
