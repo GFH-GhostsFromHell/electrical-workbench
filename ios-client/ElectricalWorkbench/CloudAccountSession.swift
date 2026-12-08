@@ -414,6 +414,9 @@ struct CloudSignInView: View {
                     .padding(16)
                     .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 16))
 
+                    Link(destination: PortalEndpoint.url(for: "/support.html")) {
+                        Label("Need help? Contact support", systemImage: "questionmark.circle")
+                    }
                     Text("Sign in online once. Your sign-in is stored in this device's Keychain for automatic offline access. Cloud features require verification. Sign out on shared devices.")
                         .font(.footnote)
                         .foregroundStyle(WorkbenchStyle.muted)
