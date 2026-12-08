@@ -89,6 +89,7 @@ targets:
     info:
       path: GeneratedInfo.plist
       properties:
+        ITSAppUsesNonExemptEncryption: false
         CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
         WorkbenchAppleBillingSandbox: $(WORKBENCH_APPLE_BILLING_SANDBOX)
         WorkbenchAppStore: $(WORKBENCH_APP_STORE)
