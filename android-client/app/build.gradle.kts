@@ -44,7 +44,7 @@ val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
             "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
             "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
             "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
-            "termination-torque.html", "termination-torque.js", "existing-service-capacity.html",
+            "termination-torque.html", "termination-torque.js", "existing-service-capacity.html", "panel-load-balancing.html",
             "industrial-commissioning.html", "industrial-commissioning-math.js",
             "overhead-layout.html", "overhead-layout.js", "overhead-layout-math.js",
             "project-calculation-records.js", "calculation-results.css"
