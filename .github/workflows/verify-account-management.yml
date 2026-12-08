@@ -1,0 +1,29 @@
+name: Verify Account Management
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/src/main/resources/static/account-management.*'
+      - 'portal/src/main/resources/static/portal.html'
+      - 'portal/src/main/java/com/example/remoteportal/**'
+      - 'portal/src/test/js/account-management.test.cjs'
+      - '.github/workflows/verify-account-management.yml'
+  push:
+    branches: [development/account-management-centres]
+    paths:
+      - 'portal/src/main/resources/static/account-management.*'
+      - 'portal/src/test/js/account-management.test.cjs'
+      - '.github/workflows/verify-account-management.yml'
+permissions:
+  contents: read
+jobs:
+  account-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check portal/src/main/resources/static/account-management.js
+      - run: node --test portal/src/test/js/account-management.test.cjs
