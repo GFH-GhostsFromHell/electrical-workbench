@@ -58,33 +58,38 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 @media(max-width:520px){#fabCard .fab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#fabCard .fab-hole{padding:7px}#fabCard .actions button{flex:1 1 100%}}
 </style>
 <link rel="stylesheet" href="readable-daylight.css?v=1"><link rel="stylesheet" href="workbench-themes.css">
-</head><body>
+<style>
+.field-brief{margin:5px 0 8px;font-size:13px}.field-help summary,.field-visual summary,.field-fab>summary{cursor:pointer;font-weight:800;min-height:28px;padding:6px 0}.field-results{scroll-margin-top:12px}.field-fab #fabCard{margin-top:12px}.field-checks h3{margin:0 0 6px}.field-results .warn{margin:8px 0;font-size:12px}.field-results .metrics .metric strong{overflow-wrap:anywhere}.field-results .metrics .metric small{font-size:11px}
+@media(max-width:760px){html body .field-results .metrics{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px}.field-results .metric{padding:7px!important;min-width:0}.field-results .metric strong{font-size:clamp(15px,4vw,20px)}html body main .card{padding:11px;margin:7px 0}html body main>.grid{gap:5px}.field-brief{font-size:12px}.field-checks .warn{font-size:12px}.field-results h2{font-size:17px;margin:0 0 8px}}
+@media print{main>details:not(#fieldFab),#fieldFab>summary,.field-checks{display:none!important}#fieldFab{border:0!important;padding:0!important;background:white!important}}
+</style></head><body>
 <header><b>⚡ Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
-<main><h1>Size a pull box in the field.</h1>
-<p>Choose the pull arrangement, add every conduit by entry wall, and read the minimum dimensions with worked formulas. The worksheet follows the applicable geometry in CEC 2024 Rule 12-3036 for insulated conductors No. 4 AWG or larger.</p>
+<main><h1>Size a pull box</h1>
+<p class="field-brief">CEC 2024 Rule 12-3036 · Insulated conductors No. 4 AWG or larger. Enter every raceway.</p>
 <div class="grid"><section class="card">
-<h2>1. Select the pull</h2><div class="row">
+<h2>1 · Select pull</h2><div class="row">
 <div class="field"><label for="mode">Pull arrangement</label><select id="mode" onchange="preset()">
 <option>Straight pull</option><option>Angle pull</option><option>U pull</option><option>Mixed straight + angle/U</option><option>Back-wall entry to cover</option><option>Junction / splice review</option></select></div>
 <div class="field"><label for="unit">Working units</label><select id="unit" onchange="fabChangeUnits();calculate()"><option value="mm">Millimetres</option><option value="in">Inches</option></select></div></div>
 <p>Conduit sizes are Canadian trade-size designations (mm), not actual measured conduit outside diameters.</p>
-<h2>2. Add entries</h2><p>Choose row and column positions. Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p><div class="entry-editor"><div class="field"><label for="wall">Entry / marking wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
+<h2>2 · Add entries</h2><details class="field-help"><summary>How to enter rows and columns</summary><p>Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p></details><div class="entry-editor"><div class="field"><label for="wall">Entry / marking wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
 <div class="field"><label for="trade">Raceway trade size</label><select id="trade"><option>16</option><option>21</option><option>27</option><option>35</option><option>41</option><option selected>53</option><option>63</option><option>78</option><option>91</option><option>103</option><option>129</option><option>155</option></select></div>
 <div class="field"><label for="entryRow">Row / level</label><input id="entryRow" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><div class="field"><label for="entryCol">Column / position</label><input id="entryCol" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><button onclick="addEntry()">+ Add entry</button></div><div id="layoutStatus" role="status"></div><div id="entries" class="entries"></div>
 <div class="field"><label for="od">Largest insulated conductor outside diameter, mm (needed for back-wall entry)</label><input id="od" type="number" min="0.1" step="0.1" value="20" oninput="calculate()"></div>
-<div class="actions" style="margin-top:12px"><button onclick="calculate()">Calculate dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
+<div class="actions" style="margin-top:12px"><button onclick="calculate();document.getElementById('fieldResults').scrollIntoView({block:'start'})">Show dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
 </section>
-<section class="card"><h2>Visual arrangement</h2><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p>Select a wall to see its rows and columns. Both previews are schematic, not a hole-size or physical-fit check.</p>
-<h3>Important field checks</h3>
-<div class="warn">Check the edge-to-edge separation for entries containing the same insulated conductor (six times the larger entry trade size). Confirm room for bushings, locknuts, conductor bend radius, supports and pulling access. A minimum from this rule is not automatically a complete box specification.</div>
-</section></div>
-<section class="card"><h2>3. Worked dimensions</h2>
+<section class="card field-results" id="fieldResults"><h2>3 · Minimum inside dimensions</h2>
 <div class="metrics"><div class="metric"><small>Left ↔ right (inside)</small><strong id="x">—</strong></div>
 <div class="metric"><small>Top ↔ bottom (inside)</small><strong id="y">—</strong></div>
 <div class="metric"><small>Back → removable cover</small><strong id="z">—</strong></div></div>
-<h3>How it was calculated</h3><div id="worked" aria-live="polite"></div>
+<p class="warn">Not set is not zero. Other code and physical-fit constraints may apply. For junctions and splices, verify Rule 12-3034 and usable wiring space; this is not a complete box specification.</p><details class="field-help" id="workedDetails"><summary>Calculation details &amp; checks</summary><div id="worked" aria-live="polite"></div></details>
 </section>
-<section class="card" id="fabCard"><h2>4. Mark &amp; punch the box</h2>
+</div>
+<details class="card field-visual"><summary>2D / 3D visual arrangement</summary><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p>Select a wall to see its rows and columns. Both previews are schematic, not a hole-size or physical-fit check.</p>
+</details><section class="card field-checks"><h3>Important field checks</h3>
+<div class="warn">Check the edge-to-edge separation for entries containing the same insulated conductor (six times the larger entry trade size). Confirm room for bushings, locknuts, conductor bend radius, supports and pulling access. A minimum from this rule is not automatically a complete box specification.</div>
+</section>
+<details class="card field-fab" id="fieldFab"><summary>Mark &amp; punch the box · fabrication worksheet</summary><section id="fabCard">
 <p>Automatically estimates knockout size, fitting space, grid pitch and a preliminary box body from your conduit entries. No dimensions are required to start. Verify the actual enclosure and fittings before punching.</p>
 <div class="fab-context"><strong id="fabContext"></strong> <button class="secondary" type="button" onclick="by('wall').scrollIntoView({block:'center'});by('wall').focus()">Change wall / units above</button></div>
 <p id="fabEstimate" role="status" style="color:inherit;font-weight:700"></p>
@@ -109,7 +114,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <h3>Field marking and punching procedure</h3><ol class="fab-steps" id="fabSteps"></ol>
 <div class="actions"><button onclick="fabCopy()">Copy all wall marking schedules</button><button class="secondary" onclick="fabPrint()">Print marking worksheet</button></div><div class="actions"><button type="button" id="pullBoxPrepareRecord" onclick="preparePullBoxRecord()">Save calculation and marking plan to project</button></div><div id="pullBoxRecordHost"></div><pre id="fabPrintSchedule"></pre>
 <p class="foot">Layout checks only assess the entered circular envelopes against the selected grid and margins. They do not confirm enclosure rating, actual obstructions, conductor pair separation, internal Code dimensions, or suitability of the punch.</p>
-</section>
+</section></details>
 <p class="foot">CEC 2024 Rule 12-3036(2)(a) (back to removable cover), (b) (straight pulls), and (c) (angle/U pulls). If all insulated conductors are smaller than No. 4 AWG, assess applicable box-fill requirements instead. Verify the installed provincial code edition and AHJ requirements.</p>
 </main><script>
 var items=[];
@@ -187,7 +192,7 @@ function calculate(){
  if(!items.length)log=['Add a conduit entry to start.'];
  log.push('Dimensions shown as Not set are not zero; other constraints and sufficient physical fit still apply.');
  by('x').textContent=calcText(x);by('y').textContent=calcText(y);by('z').textContent=calcText(z);
- log.push('Rows and columns describe physical placement; the CEC same-wall calculation includes all relevant entries on that wall. Verify actual fitting clearances and conductor routing independently.');by('worked').textContent=log.join('\n\n');dimensions={x:x,y:y,z:z};draw3d();fabRender();
+ log.push('Rows and columns describe physical placement; the CEC same-wall calculation includes all relevant entries on that wall. Verify actual fitting clearances and conductor routing independently.');by('worked').textContent=log.join('\n\n');var review=document.getElementById('workedDetails');if(review&&(!items.length||(!Number.isFinite(x)&&!Number.isFinite(y)&&!Number.isFinite(z))||t==='Junction / splice review'||((t==='Back-wall entry to cover'||groups.Back.length)&&!Number.isFinite(z))))review.open=true;dimensions={x:x,y:y,z:z};draw3d();fabRender();
 }
 function copyResults(){
  var text='Pull box · CEC 2024 Rule 12-3036\n'+items.map(function(e){return e.wall+' '+e.trade+' mm trade · R'+e.row+' C'+e.col}).join('\n')+'\nLeft-right: '+by('x').textContent+'\nTop-bottom: '+by('y').textContent+'\nBack-cover: '+by('z').textContent+'\n\n'+by('worked').textContent;

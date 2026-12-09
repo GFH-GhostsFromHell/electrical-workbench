@@ -1,0 +1,23 @@
+name: Verify Field Edition
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/src/main/resources/static/**'
+      - 'portal/src/test/js/field-edition.test.cjs'
+      - '.github/workflows/verify-field-edition.yml'
+  push:
+    branches: [development/field-edition-0.5.0]
+permissions:
+  contents: read
+jobs:
+  field-ui-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Field Edition navigation and preserved worksheet controls
+        run: node --test portal/src/test/js/field-edition.test.cjs portal/src/test/js/calculator-navigation.test.cjs
