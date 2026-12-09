@@ -17,6 +17,8 @@ on:
       - 'portal/src/main/resources/static/start.html'
       - 'portal/src/main/resources/static/portal.html'
       - 'portal/src/test/js/calculator-navigation.test.cjs'
+      - 'portal/src/main/resources/static/wire-connector-selector.*'
+      - 'portal/src/test/js/wire-connector-selector.test.cjs'
       - '.github/workflows/verify-calculator-navigation.yml'
   pull_request:
     paths:
@@ -35,6 +37,8 @@ on:
       - 'portal/src/main/resources/static/start.html'
       - 'portal/src/main/resources/static/portal.html'
       - 'portal/src/test/js/calculator-navigation.test.cjs'
+      - 'portal/src/main/resources/static/wire-connector-selector.*'
+      - 'portal/src/test/js/wire-connector-selector.test.cjs'
       - '.github/workflows/verify-calculator-navigation.yml'
 permissions:
   contents: read
@@ -51,5 +55,6 @@ jobs:
           node --check portal/src/main/resources/static/calculator-topics.js
           node --check portal/src/main/resources/static/calculator-center.js
           node --check portal/src/main/resources/static/tool-catalog.js
+          node --check portal/src/main/resources/static/wire-connector-selector.js
       - name: Verify link mappings and discoverability
-        run: node --test portal/src/test/js/calculator-navigation.test.cjs portal/src/test/js/electrician-calculator.test.cjs portal/src/test/js/installation-planner-math.test.cjs
+        run: node --test portal/src/test/js/calculator-navigation.test.cjs portal/src/test/js/electrician-calculator.test.cjs portal/src/test/js/installation-planner-math.test.cjs portal/src/test/js/wire-connector-selector.test.cjs

@@ -22,6 +22,7 @@ struct WorkbenchTools: View {
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
     private let nativeTools: [ElectricalTool] = [
+        .init(id: "wire-connector-selector", name: "Wire Nut & Connector Sizing", description: "Testing preview: compare wire nuts, Marrettes and lever splices", category: "Installation", terms: "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", icon: "bolt.horizontal", path: "/wire-connector-selector.html"),
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "electrician-calculator", name: "Electrician’s Calculator", description: "Offline fractional measurements, formulas and history", category: "Calculations", terms: "feet inches fractions math calculator tape history", icon: "plus.forwardslash.minus", path: "/electrician-calculator.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
