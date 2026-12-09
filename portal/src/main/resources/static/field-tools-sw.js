@@ -1,8 +1,8 @@
 'use strict';
 /* Offline cache for public static Field Suite worksheets only.
    Never cache authenticated API responses, user photos, account pages, or credentials. */
-const NAME='ew-field-suite-static-v19';
-const ASSETS=['/electrician-calculator.html','/field-suite.html','/troubleshooting-kb.html','/bend-calcs.html','/bend-view-3d.js','/bender-calibration.html','/pull-box-calcs.html','/account-sync.js','/conduit-fill.html','/circuit-visual.html','/workbench-theme.js','/workbench-themes.css','/readable-daylight.css'];
+const NAME='ew-field-suite-static-v23';
+const ASSETS=['/wire-connector-selector.html','/wire-connector-selector.js','/electrician-calculator.html','/field-suite.html','/troubleshooting-kb.html','/bend-calcs.html','/bend-view-3d.js','/bender-calibration.html','/pull-box-calcs.html','/account-sync.js','/conduit-fill.html','/circuit-visual.html','/workbench-theme.js','/workbench-themes.css','/readable-daylight.css'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(NAME).then(cache=>Promise.all(ASSETS.map(path=>fetch(path,{credentials:'same-origin',cache:'reload'}).then(response=>{if(response.ok&&!response.redirected&&new URL(response.url).pathname===path)return cache.put(path,response)}).catch(()=>null)))).then(()=>self.skipWaiting()));
 });

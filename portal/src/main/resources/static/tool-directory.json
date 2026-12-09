@@ -1,5 +1,18 @@
 [
   {
+    "id": "wire-connector-selector",
+    "name": "Wire Nut & Connector Sizing",
+    "description": "Testing preview: compare catalog wire nuts, winged, push-in and lever splices. Verify manufacturer instructions before use.",
+    "category": "installation",
+    "keywords": "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail",
+    "path": "/wire-connector-selector.html",
+    "steps": [
+      "Tap a gauge and conductor type for each wire.",
+      "Review candidate combinations and voltage.",
+      "Verify the actual connector markings and manufacturer instructions; testing preview only."
+    ]
+  },
+  {
     "id": "receptacle-installation",
     "name": "Receptacle Installation Planner",
     "description": "Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.",
