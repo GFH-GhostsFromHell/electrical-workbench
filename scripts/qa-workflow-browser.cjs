@@ -538,7 +538,8 @@ const server = http.createServer((req, res) => {
     await page.locator('#receptacle-form button.primary').click();
     assert.match(await page.locator('#room-count').innerText(),/2 preliminary locations/);
     await checkNoOverflow('Receptacle planner mobile');
-    await goto('/overhead-layout.html');
+    await goto('/service-mast-planner.html');
+    assert.equal(await page.locator('#layout').count(),0);
     await page.locator('#mast button').click();
     assert.match(await page.locator('#mast-result').innerText(),/Guying check: unknown/);
     await page.locator('#mast [name="span"]').fill('31');
@@ -547,6 +548,13 @@ const server = http.createServer((req, res) => {
     await page.locator('#mast-view').selectOption('3d');
     assert.ok(await page.locator('#mast-drawing line').count()>0);
     await checkNoOverflow('Service mast planner mobile');
+    await goto('/overhead-layout.html');
+    assert.equal(await page.locator('#mast').count(),0);
+    assert.equal(await page.locator('a[href="/service-mast-planner.html"]').count(),1);
+    await page.locator('#layout button').click();
+    assert.match(await page.locator('#layout-result').innerText(),/Horizontal spans:/);
+    assert.equal(await page.locator('#pole-plan').isVisible(),true);
+    await checkNoOverflow('Overhead distribution planner mobile');
     await goto('/field-suite.html#bend');
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');
