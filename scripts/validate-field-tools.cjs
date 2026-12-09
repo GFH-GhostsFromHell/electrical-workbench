@@ -73,6 +73,100 @@ if(stableBender.includes('data-diagram-for')||stableBender.includes('Enter job m
 for(const token of ['data-angle-reference','data-distance-reference','id="orientation3d"','drawing-angle','offset-drawing']){
  if(!stableBender.includes(token)){console.error('Missing offset diagram control/reference: '+token);failed=true;}
 }
+// Exercise the exact production offset math, not a duplicate implementation.
+const offsetSource=stableBender.slice(stableBender.indexOf('function offsetGeometry('),stableBender.indexOf('function calcOffset()'));
+const offsetMath=vm.runInNewContext(offsetSource+';offsetGeometry');
+const close=(actual,expected)=>{if(Math.abs(actual-expected)>1e-8)throw Error('Offset regression: '+actual+' != '+expected)};
+let offset=offsetMath(0.375,2,10,false);
+close(offset.S,2.159538931178863);close(offset.sh,0.032808248822221504);close(offset.A,2.0328082488222217);close(offset.B,4.192347180001084);
+offset=offsetMath(1.625,27.5,30,true);
+close(offset.S,3.25);close(offset.sh,0.4354174377005744);close(offset.B,27.935417437700574);
+if(offsetMath(1.625,2,30,true).A>=0)throw Error('Impossible far reference was not identified');
+offset=offsetMath(0.375,2,15,true);
+if(offset.A<=0)throw Error('Default far reference is impossible');
+for(const angle of [10,15,22.5,30,45,60]){
+ const i=offsetMath(0.375,2,angle,false),m=offsetMath(9.525,50.8,angle,false);
+ for(const key of ['A','B','S','sh','minRef'])close(m[key],i[key]*25.4);
+ close(i.B-i.A,i.S);
+ const far=offsetMath(0.375,2,angle,true);
+ close(far.B-far.sh,2);
+}
+for(const token of ['offset:[1.625,2]','offset:[40,50.8]','data-offset-target="box"','data-offset-target="obstruction"','function isBoxLayout()','Far reference too short','Unrounded layout values']){
+ if(!stableBender.includes(token))throw Error('Offset default or reference regression: '+token);
+}
+for(const obsolete of ['name="offsetTarget"','setOffsetTarget(','offset-target-options']){
+ if(stableBender.includes(obsolete))throw Error('Redundant application selector returned: '+obsolete);
+}
+const boxModeSource=stableBender.slice(stableBender.indexOf('function isBoxLayout()'),stableBender.indexOf('function syncOffsetApplication()'));
+for(const [current,boxOffsetMode,expected] of [['offsetNear',true,true],['offsetNear',false,false],['offsetFar',false,false],['stub',true,false]]){
+ const actual=vm.runInNewContext(boxModeSource+';isBoxLayout()', {current,boxOffsetMode});
+ if(actual!==expected)throw Error('Incorrect dedicated box mode routing');
+}
+const boxMath=vm.runInNewContext(offsetSource+';boxOffsetGeometry');
+const boxDefault=boxMath(0.375,2,10);
+close(boxDefault.A,2);close(boxDefault.B,4.159538931178863);close(boxDefault.sh,0.032808248822221504);
+const boxInsertion=boxMath(0.375,2,10,0.5);
+close(boxInsertion.A,2.5);close(boxInsertion.B,4.659538931178863);
+const calibratedBox=boxMath(0.375,2,10,0.5,-0.125);
+close(calibratedBox.A,2.375);close(calibratedBox.B-calibratedBox.A,boxDefault.S);
+const metricBox=boxMath(9.525,50.8,10,12.7,-3.175);
+for(const key of ['A','B','S','sh','idealNear','idealFar'])close(metricBox[key],calibratedBox[key]*25.4);
+for(const token of ['data-box-exit="true"','boxInsertion','boxMarkCorrection','Exposed straight length leaving connector','selectedOffsetGeometry(h,dist).A','Estimated mark A']){
+ if(!stableBender.includes(token))throw Error('Box exit regression: '+token);
+}
+console.log('Box exit geometry: 2 inch default, insertion, signed shoe correction, metric conversion and run transfer verified');
+console.log('Offset geometry: inch/mm parity, six angles, short-reference rejection and screenshot examples verified');
+// Mark-out overview and individual measurement strips use the same tape-zero datum.
+const markStart=stableBender.indexOf('function markOverview(');
+const markEnd=stableBender.indexOf('function result(label',markStart);
+if(markStart<0||markEnd<0)throw Error('Clear mark-out rendering missing');
+const markRender=vm.runInNewContext(stableBender.slice(markStart,markEnd)+';({markOverview,markMeasureStrip})',{L:x=>x+' in'});
+const overview=markRender.markOverview([{name:'A',position:2},{name:'B',position:4.1595}],4.1595,false);
+if(!overview.includes('TAPE ZERO')||!overview.includes('>A</text>')||!overview.includes('>B</text>'))throw Error('Mark overview missing pencil labels or tape zero');
+const closeMarks=markRender.markOverview([{name:'A',position:2},{name:'B',position:2.01}],120,true);
+if(!closeMarks.includes('close marks shown as ticks')||closeMarks.includes('>A</text>'))throw Error('Crowded mark labels must not overlap');
+const strip=markRender.markMeasureStrip('B','4.1595 in');
+if(!strip.includes('MARK B')||!strip.includes('4.1595 in')||!strip.includes('ZERO'))throw Error('Individual mark ruler missing reference');
+for(const token of ['data-mark=','mark-order','mark-action','hookFaceBadge(ref[4])','clear-multi-mark']){
+ if(!stableBender.includes(token))throw Error('Missing mark-out clarity feature '+token);
+}
+// Shoe artwork reflects the existing sequence, never invents unsupported tool setup.
+const shoeStart=stableBender.indexOf('function shoeSceneGeometry('),shoeEnd=stableBender.indexOf('function decorateBendMarks()',shoeStart);
+if(shoeStart<0||shoeEnd<0)throw Error('Missing shoe setup illustrations');
+const shoeArt=vm.runInNewContext(stableBender.slice(shoeStart,shoeEnd)+';({shoeSceneGeometry,shoeSceneSvg,shoeSetupIllustration,offsetBendProgress,offsetMotionGeometry,offsetMotionSvg})');
+const firstShoe=shoeArt.shoeSetupIllustration('A','left','ARROW','floor-bend',10);
+const secondShoe=shoeArt.shoeSetupIllustration('B','left','ARROW','FLIP handle DOWN; air-bend',10,true);
+for(const [art,pose] of [[firstShoe,'floor'],[secondShoe,'air']]){
+ for(const token of ['data-shoe-pose="'+pose+'"','data-cradle-contact="true"','data-pencil-line="true"','data-shoe-alignment="arrow"','data-part="cradle"','data-part="hook"','data-part="handle"','data-part="conduit"','shoe-alignment-inset','3D view','Side view']){
+  if(!art.includes(token))throw Error('Missing 3D tool component: '+token);
+ }
+}
+for(const a of [10,15,22.5,30,45,60])for(const side of ['left','right'])for(const air of [false,true]){
+ const model=shoeArt.shoeSceneGeometry(side,air,a,air);
+ if(model.faces.length<100||model.faces.some(f=>f.p.some(p=>p.some(n=>!Number.isFinite(n)))))throw Error('Invalid mesh coordinates');
+ if(air&&Math.abs(model.angle-a)>1e-9)throw Error('Return tangent angle incorrect');
+ if(air&&model.handleEnd[2]<model.floor-1e-6)throw Error('Handle below floor');
+ for(const view of [-65,0,30,65]){const svg=shoeArt.shoeSceneSvg(side,air,a,air,view);if(/NaN|Infinity/.test(svg)||!svg.includes('data-part="heel"'))throw Error('Invalid 3D projection');}
+}
+if(!secondShoe.includes('First bend already made'))throw Error('Return bend must show the previous bend');
+if(shoeArt.shoeSetupIllustration('C','left','ARROW','move bender',22.5).includes('<svg'))throw Error('Do not invent unspecified handle pose');
+if(!firstShoe.includes('HANDLE UP')||!firstShoe.includes('ARROW · MARK A')||!secondShoe.includes('HANDLE DOWN')||!secondShoe.includes('ARROW · MARK B'))throw Error('Incorrect visual bend setup');
+if(!shoeArt.shoeSetupIllustration('C','right','ARROW','air-bend',22.5).includes('HOOK →'))throw Error('Right hook illustration missing');
+if(shoeArt.shoeSetupIllustration('A','other','ARROW','floor-bend',10).includes('<svg'))throw Error('Unsupported shoe must not receive setup illustration');
+if(shoeArt.shoeSetupIllustration('B','left','45° CENTRE NOTCH','floor-bend',45).includes('<svg'))throw Error('Generic arrow model must not invent notch geometry');
+if(!firstShoe.includes('Shoe close-up')||!shoeArt.shoeSceneSvg('left',false,10,false,45,true).includes('data-close="true"'))throw Error('Missing close-up view');
+for(const angle of [10,15,22.5,30,45,60]){
+ for(const mark of ['A','B'])for(const progress of [0,25,50,75,100]){
+  const g=shoeArt.offsetMotionGeometry(mark,angle,progress),len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  if(Math.abs(len(g.points[1],g.points[2])-100)>1e-8||Math.abs(len(g.points[2],g.points[3])-116)>1e-8)throw Error('Motion must preserve segment lengths');
+  if(!Number.isFinite(g.angle)||/NaN|Infinity/.test(shoeArt.offsetMotionSvg(mark,angle,progress)))throw Error('Invalid motion render');
+ }
+ if(Math.abs(shoeArt.offsetMotionGeometry('B',angle,100).tailAngle)>1e-8)throw Error('Return bend must finish parallel');
+}
+for(const mark of ['A','B'])for(const angle of [10,15,22.5,30,45,60]){
+ const progress=shoeArt.offsetBendProgress(mark,angle);
+ if(!progress.includes('Before')||!progress.includes('After')||progress.includes('NaN'))throw Error('Missing offset progress artwork');
+}
 console.log('Stable bender: math, calibrated marks, 2D/3D viewer and beginner measurement guide validated');
 const kb=fs.readFileSync(path.join(root,'troubleshooting-kb.html'),'utf8');
 const procedures=[...kb.matchAll(/\btopic\('[a-z0-9-]+'/g)].length;

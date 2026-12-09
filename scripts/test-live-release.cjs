@@ -33,6 +33,12 @@ const server=http.createServer((req,res)=>{
    if(blockedHome){res.writeHead(401);res.end('Unauthorized');return;}
    res.setHeader('Content-Type',badHome?'text/plain':'text/html');
    res.end('<title>Electrical Workbench</title>');
+ }else if(endpoint==='/privacy.html'||endpoint==='/account-deletion.html'){
+   if(!(req.headers.accept||'').includes('text/html')){res.writeHead(406);res.end();return;}
+   res.setHeader('Content-Type','text/html');
+   res.end(endpoint==='/privacy.html'?'<title>Privacy policy</title>':'<title>Account deletion</title>');
+ }else if(endpoint==='/api/admin/account-deletion-requests'){
+   res.writeHead(401);res.end();
  }else{res.writeHead(404);res.end();}
 });
 server.listen(0,'127.0.0.1',async()=>{
@@ -41,6 +47,9 @@ server.listen(0,'127.0.0.1',async()=>{
    const ok=await smoke(url,sha);
    assert.equal(ok.commit,sha);
    assert.equal(ok.staticLanding,'OK');
+   assert.equal(ok.privacy,'OK');
+   assert.equal(ok.accountDeletion,'OK');
+   assert.equal(ok.adminQueue,'protected');
    badHealth=true;
    await assert.rejects(()=>smoke(url,sha),/not UP/);
    badHealth=false;blockedHome=true;

@@ -1,6 +1,11 @@
 name: Verify Live Production Release
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/verify-live-portal*'
+      - '.github/workflows/verify-production-release.yml'
   workflow_run:
     workflows: [ "Build Web Portal" ]
     types: [ completed ]
@@ -13,15 +18,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-release-watch
+  group: ${{ github.event_name == 'pull_request' && format('production-verification-pr-{0}', github.event.pull_request.number) || 'production-release-watch' }}
   cancel-in-progress: true
 
 jobs:
+  test-verification:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/verify-live-portal.test.cjs
   verify-production:
     if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
@@ -29,6 +44,9 @@ jobs:
         uses: actions/checkout@v5
         with:
           ref: main
+
+      - name: Test read-only production verification
+        run: node --test scripts/verify-live-portal.test.cjs
 
       - name: Check latest main commit and production health
         env:
@@ -52,8 +70,16 @@ jobs:
           if node scripts/verify-live-portal.cjs \
                --base="$PRODUCTION_URL" --expected="$EXPECTED_SHA" \
                --mode=build-only --attempts=2 --delay-ms=3000; then
-            echo "::error::Production commit and public APIs match main, but the sign-in landing page is inaccessible. Check Spring Security, proxy/WAF and anonymous route permissions; do not redeploy identical code."
-            echo "Correct commit deployed; login page access failed. No redeploy attempted." >> "$GITHUB_STEP_SUMMARY"
+            # The deployment may have become current only during the build-only probe.
+            # Repeat the FULL check before attributing the earlier failure to sign-in.
+            if node scripts/verify-live-portal.cjs \
+                 --base="$PRODUCTION_URL" --expected="$EXPECTED_SHA" \
+                 --attempts=3 --delay-ms=5000; then
+              echo "Production became current during verification; public pages verified." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::error::Production was current during the build-only check, but a subsequent full check failed. Inspect its exact error; do not redeploy identical code automatically."
+            echo "Full check failed after build-only success. No redeploy attempted." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
 

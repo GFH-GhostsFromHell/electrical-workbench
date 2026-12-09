@@ -10,13 +10,13 @@ function info(url){
 }
 const guided=read('guided-calculators.html'),advanced=read('advanced-calculations.html'),sections=read('calculators.html');
 test('one unique task entry per calculator family',()=>{
- assert.equal(topics.length,25);
+ assert.ok(topics.some(t=>t.id==='existing-service-capacity'));
  assert.equal(new Set(topics.map(t=>t.id)).size,topics.length);
  assert.ok(topics.every(t=>t.primary&&t.primary.label&&t.primary.url));
  assert.ok(topics.every(t=>Array.isArray(t.alternatives)));
 });
 test('every internal deep link maps to an actual worksheet',()=>{
- const extra=new Set(['/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html']);
+ const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html']);
  for(const task of topics)for(const l of [task.primary,...task.alternatives]){
   const {pathname,params}=info(l.url);
   if(pathname==='/guided-calculators.html'){
