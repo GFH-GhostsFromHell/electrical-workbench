@@ -454,6 +454,21 @@
     ]
   },
   {
+    "id": "calc-soil-resistivity",
+    "name": "Earth & Soil Resistivity",
+    "description": "Wenner four-point soil resistivity, inverse formulas and two-direction survey graphs.",
+    "category": "calculations",
+    "keywords": "earth ground grounding soil resistivity wenner four probe fluke 1625 test Conductors & Wiring calculator",
+    "path": "/soil-resistivity.html",
+    "primaryLabel": "Earth & soil resistivity survey",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
     "id": "calc-grounding",
     "name": "Grounding and bonding",
     "description": "Select grounding or bonding path and verify electrode or conductor geometry.",
