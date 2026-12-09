@@ -1,0 +1,110 @@
+'use strict';
+const AccountDashboard = (() => {
+  const TIERS=['TIER_1','TIER_2','TIER_3','TIER_4'];
+  function summarize(rows) {
+    const counts={total:rows.length,enabled:0,disabled:0,TIER_1:0,TIER_2:0,TIER_3:0,TIER_4:0};
+    for(const r of rows){counts[r.enabled===true?'enabled':'disabled']++;if(TIERS.includes(r.subscriptionTier))counts[r.subscriptionTier]++;}
+    return counts;
+  }
+  function filter(rows,query,tier,state) {
+    const q=String(query||'').trim().toLowerCase();
+    return rows.filter(r=>(!tier||r.subscriptionTier===tier)&&(!state||(state==='enabled'?r.enabled===true:r.enabled!==true))&&
+      (!q||[r.username,r.displayName,r.email,r.roleLabel].some(v=>String(v||'').toLowerCase().includes(q))));
+  }
+  function mode(search) {return new URLSearchParams(search).get('scope')==='admin'?'admin':'enterprise';}
+  return {summarize,filter,mode};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=AccountDashboard;
+if(typeof document!=='undefined')(() => {
+  const $=id=>document.getElementById(id);
+  const admin=AccountDashboard.mode(location.search)==='admin';
+  let rows=[],editing=null,busy=false,ready=false;
+  const tierName=t=>String(t||'Unknown').replace('_',' ');
+  function text(id,value){$(id).textContent=value;}
+  function status(msg,error=false){text('status',msg);$('status').classList.toggle('error',error);}
+  function element(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value??'');return el;}
+  async function api(path,method='GET',body) {
+    const options={method,credentials:'same-origin',cache:'no-store',redirect:'manual',headers:{Accept:'application/json'}};
+    if(body!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+    const r=await fetch(path,options);
+    if(r.status===401||r.status===403||r.type==='opaqueredirect')throw Error('Access denied. Sign in with the appropriate account.');
+    if(!r.ok)throw Error('Request failed (HTTP '+r.status+'). No success has been confirmed.');
+    return r.json();
+  }
+  function metric(label,value){const box=element('div');box.className='card';const number=element('div',value);number.className='metric';const caption=element('div',label);caption.className='muted';box.append(number,caption);$('metrics').append(box);}
+  function render(){
+    $('metrics').replaceChildren();const c=AccountDashboard.summarize(rows);
+    metric(admin?'Customer accounts':'Managed workers',c.total);metric('Enabled',c.enabled);metric('Disabled',c.disabled);
+    metric('Tier 1',c.TIER_1);metric('Tier 2',c.TIER_2);metric('Tier 3',c.TIER_3);if(admin)metric('Enterprise owners',c.TIER_4);
+    renderRows();
+  }
+  function renderRows(){
+    const found=AccountDashboard.filter(rows,$('search').value,$('tierFilter').value,$('stateFilter').value);
+    text('resultCount',found.length+' of '+rows.length+' accounts');$('roster').replaceChildren();
+    for(const r of found){
+      const tr=element('tr'),account=element('td'),name=element('strong',r.displayName||r.username),user=element('div',r.username);user.className='muted';account.append(name,user);
+      const control=element('td'),edit=element('button','Manage');edit.type='button';edit.addEventListener('click',()=>open(r));control.append(edit);
+      tr.append(account,element('td',r.email||'—'),element('td',tierName(r.subscriptionTier)),element('td',admin?r.authProvider||'—':r.roleLabel||'—'),element('td',r.enabled===true?'Enabled':'Disabled'),control);$('roster').append(tr);
+    }
+    if(!found.length){const tr=element('tr'),td=element('td','No matching accounts.');td.colSpan=6;tr.append(td);$('roster').append(tr);}
+  }
+  async function refresh(){
+    ready=false;$('dashboard').hidden=true;status('Loading account data…');
+    try{
+      if(admin){
+        const data=await api('/api/admin/users');if(!Array.isArray(data))throw Error('Unexpected account response.');rows=data;
+        $('deletionSection').hidden=false;$('deletions').replaceChildren(element('li','Loading requests…'));
+      }else{
+        const data=await api('/api/enterprise');if(!Array.isArray(data.members))throw Error('Unexpected enterprise response.');rows=data.members;
+        $('businessName').value=data.businessName||'';text('subtitle','Business owner · '+(data.ownerUsername||''));$('business').hidden=false;
+        $('fieldLink').hidden=true;
+        try{const context=await api('/api/enterprise/field/context');if(context.manager===true)$('fieldLink').hidden=false;}catch(e){/* Field module is optional. */}
+      }
+      render();ready=true;$('dashboard').hidden=false;status('Account data loaded.');
+      if(admin){try{const pending=await api('/api/admin/account-deletion-requests');if(!Array.isArray(pending))throw Error();$('deletions').replaceChildren();for(const item of pending)$('deletions').append(element('li',String(item.username||'Unknown account')+' · '+String(item.requested_at||item.REQUESTED_AT||'Date not supplied')));if(!pending.length)$('deletions').append(element('li','No pending requests.'));}catch(e){$('deletions').replaceChildren(element('li','Deletion request list unavailable. Check existing admin intake.'));}}
+    }catch(e){rows=[];status(e.message,true);}
+  }
+  function open(r){
+    if(!ready||busy)return;editing=r;const existing=Boolean(r);
+    $('editForm').reset();$('username').readOnly=existing;$('username').value=r?.username||'';$('username').maxLength=existing?255:40;
+    $('displayName').value=r?.displayName||'';$('email').value=r?.email||'';$('tier').value=r?.subscriptionTier||'TIER_1';$('roleLabel').value=r?.roleLabel||'';$('enabled').value=String(r?.enabled!==false);
+    $('password').required=admin&&!existing;$('consentField').hidden=admin||existing;$('consent').required=!admin&&!existing;$('remove').hidden=admin||!existing;
+    text('editorTitle',existing?'Manage '+r.username:admin?'Create customer account':'Add an existing worker account');
+    text('editNote',admin?'Account changes affect sign-in and entitlements, not provider subscription charges. Verify billing before changing paid tiers or resetting a password.':existing?'Changing a seat tier changes the worker’s managed entitlement. Removing membership returns the account to its prior tier; it does not delete the worker’s personal account.':'Use the exact username of an existing account. The worker must agree before being added. Existing personal subscriptions may need to be resolved first.');
+    $('editor').hidden=false;$('editor').scrollIntoView({block:'start'});$('username').focus();
+  }
+  async function mutate(action){
+    if(!ready||busy)return;busy=true;$('save').disabled=true;$('remove').disabled=true;$('refresh').disabled=true;$('newAccount').disabled=true;
+    try{await action();$('editor').hidden=true;editing=null;await refresh();if(ready)status('Change saved.');}
+    catch(e){status(e.message+' Refresh to check whether a partial change occurred.',true);}
+    finally{busy=false;$('save').disabled=false;$('remove').disabled=false;$('refresh').disabled=false;$('newAccount').disabled=false;$('password').value='';}
+  }
+  $('editForm').addEventListener('submit',e=>{
+    e.preventDefault();if(!ready||busy)return;
+    const username=$('username').value.trim(),tier=$('tier').value,roleLabel=$('roleLabel').value.trim();
+    if(!editing&&!/^[A-Za-z0-9._-]{3,40}$/.test(username)){status('Use a username with 3–40 letters, numbers, periods, underscores or hyphens.',true);return;}
+    if(!admin&&!editing&&!$('consent').checked)return;
+    if(!confirm('Save these account changes for '+username+'?'))return;
+    const original=editing;
+    mutate(async()=>{
+      if(admin)await api('/api/admin/users/'+encodeURIComponent(username),'PUT',{displayName:$('displayName').value.trim(),email:$('email').value.trim(),password:$('password').value,enabled:$('enabled').value==='true',subscriptionTier:tier});
+      else if(!original)await api('/api/enterprise/members','POST',{username,subscriptionTier:tier,roleLabel});
+      else{
+        const base='/api/enterprise/members/'+encodeURIComponent(original.username);
+        if(tier!==original.subscriptionTier)await api(base+'/tier','PUT',{subscriptionTier:tier});
+        if(roleLabel!==(original.roleLabel||''))await api(base+'/role','PUT',{roleLabel});
+      }
+    });
+  });
+  $('remove').addEventListener('click',()=>{if(admin||!editing||!ready||busy)return;const username=editing.username;if(confirm('Remove '+username+' from this business? Their personal account will not be deleted.'))mutate(()=>api('/api/enterprise/members/'+encodeURIComponent(username),'DELETE'));});
+  $('businessForm').addEventListener('submit',e=>{e.preventDefault();if(!admin&&ready&&!busy)mutate(()=>api('/api/enterprise','PUT',{businessName:$('businessName').value.trim()}));});
+  $('cancel').addEventListener('click',()=>{if(!busy){$('editor').hidden=true;$('password').value='';editing=null;}});
+  $('newAccount').addEventListener('click',()=>open(null));$('refresh').addEventListener('click',()=>{if(!busy){$('editor').hidden=true;refresh();}});
+  ['search','tierFilter','stateFilter'].forEach(id=>$(id).addEventListener('input',()=>{if(ready)renderRows();}));
+  text('title',admin?'Platform administration':'Enterprise workforce');
+  text('subtitle',admin?'Restricted to authorized Electrical Workbench platform administrators.':'Restricted to verified Tier 4 business owners.');
+  text('rosterTitle',admin?'Customer account directory':'Worker directory');text('newAccount',admin?'Create account':'Add worker');text('roleHeading',admin?'Sign-in provider':'Job title');
+  text('operationsText',admin?'Support requests currently arrive in the support mailbox; ratings, refund requests and issue metrics are not yet stored in this dashboard.':'Manage company seats and worker roles. Project access and assignments use the separate field operations module when available.');
+  for(const id of ['nameField','emailField','enabledField','passwordField','tier4Filter','tier4Edit'])$(id).hidden=!admin;$('tier4Edit').disabled=!admin;$('tier4Filter').disabled=!admin;$('roleField').hidden=admin;
+  refresh();
+})();
