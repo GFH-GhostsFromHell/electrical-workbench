@@ -12,11 +12,7 @@ function onCalculate(id, calculate) {
     }
   });
 }
-onCalculate('mast', (n, data) => ({
-  required: 'Guying is required under the entered Rule 6-118 conditions.',
-  unknown: 'Enter weather-loaded tension to evaluate the remaining trigger.',
-  'below-triggers': 'Entered conditions do not exceed the Rule 6-118 guying triggers.'
-})[math.mastGuying(n('span'), n('clamp'), data.get('tension') === '' ? null : n('tension'))]);
+// Mast planning is handled by installation-planner-view.js; preserve distribution layout below.
 const plan = document.getElementById('pole-plan');
 document.getElementById('layout').addEventListener('input', () => {
   plan.setAttribute('hidden', '');

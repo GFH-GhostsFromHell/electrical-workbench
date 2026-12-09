@@ -32,7 +32,7 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
-private const val ENTERPRISE_PORTAL_BASE = "https://remote-javafx-portal.onrender.com"
+private const val ENTERPRISE_PORTAL_BASE = BuildConfig.PORTAL_ORIGIN
 
 @Composable
 internal fun EnterpriseMobileScreen(
@@ -132,7 +132,7 @@ private fun EnterpriseStat(label: String, value: String, modifier: Modifier = Mo
 }
 
 @Composable
-internal fun BusinessMembershipCard(username: String, password: String) {
+internal fun BusinessMembershipCard(username: String, password: String, onOpenWeb: ((String) -> Unit)? = null) {
     var membership by remember(username) { mutableStateOf<JSONObject?>(null) }
 
     DisposableEffect(username, password) {
@@ -153,6 +153,9 @@ internal fun BusinessMembershipCard(username: String, password: String) {
         Text("Assigned seat: ${tierName(data.optString("assignedTier", "TIER_1"))}", color = MWMuted)
         val role = data.optString("roleLabel", "").trim()
         if (role.isNotBlank()) Text("Role: $role", color = MWMuted)
+        if (onOpenWeb != null) {
+            androidx.compose.material3.OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("My assignments & field operations (online)") }
+        }
         Text(
             "Your subscription level is managed by the business account while you remain on its team roster.",
             color = MWMuted,

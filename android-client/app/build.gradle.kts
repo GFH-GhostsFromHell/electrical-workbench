@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -6,10 +8,21 @@ plugins {
 val releaseVersionName = providers.gradleProperty("releaseVersionName").orElse("0.1.0")
 val releaseVersionCode = providers.gradleProperty("releaseVersionCode").orElse("1")
 val updateChannel = providers.gradleProperty("updateChannel").orElse("development")
+val productionPortalOrigin = "https://remote-javafx-portal.onrender.com"
+val sandboxPortalOrigin = providers.gradleProperty("sandboxPortalOrigin").orNull?.trimEnd('/')
+sandboxPortalOrigin?.let { origin ->
+    val uri = URI.create(origin)
+    require(uri.scheme == "https" && uri.host != null &&
+        !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
+        uri.rawQuery == null && uri.rawFragment == null) {
+        "sandboxPortalOrigin must be a separate HTTPS origin"
+    }
+}
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
+        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
@@ -26,6 +39,7 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode.get().toInt()
         versionName = releaseVersionName.get()
+        buildConfigField("String", "PORTAL_ORIGIN", "\"$productionPortalOrigin\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"${updateChannel.get()}\"")
     }
 
@@ -41,6 +55,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            sandboxPortalOrigin?.let { origin ->
+                applicationIdSuffix = ".sandbox"
+                buildConfigField("String", "PORTAL_ORIGIN", "\"$origin\"")
+            }
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (!androidKeystorePath.isNullOrBlank()) {

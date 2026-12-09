@@ -8,3 +8,5 @@
 - Polaris IPL4-3: reference-only; product page heading/specifications and narrative differ (#12 versus #14); older catalogs also differ on torque. Current 2025 family instructions linked. No numeric torque recommendation made.
 - ABB terminal, lug and split bolt references and WAGO ferrule link exact product pages. No inferred tool/die, voltage, current, strand class, main/tap or approval. Range screening is not compatibility approval. Larger than #1 AWG not modeled by the AWG filter; references with unknown range remain searchable without gauge.
 - Pending: expanded manufacturer models and all applicable tool/die charts, larger conductor sizes, insulation diameter and receiving-terminal matching, product images, field/QA and release. User must verify manufacturer instructions and local requirements.
+
+2026-12-09: Renamed to Wire Nut & Connector Sizing for software testing only. Catalog audit and field-use release approval remain outstanding.

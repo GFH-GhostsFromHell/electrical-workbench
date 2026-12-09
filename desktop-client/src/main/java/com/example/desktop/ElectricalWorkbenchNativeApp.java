@@ -300,13 +300,15 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         JsonNode account=currentBootstrap.path("user");String name=account.path("displayName").asText(account.path("username").asText("user"));String rawTier=account.path("subscriptionTier").asText("TIER_1");String tier="TIER_4".equals(rawTier)?"BUSINESS / ENTERPRISE":rawTier.replace('_',' ');
         VBox page=new VBox(18);Label hello=new Label("Welcome, "+name);hello.setStyle("-fx-font-size:26px;-fx-font-weight:bold;-fx-text-fill:#0f172a;");Label tierLabel=new Label(tier);tierLabel.setStyle("-fx-background-color:#cffafe;-fx-text-fill:#155e75;-fx-background-radius:999;-fx-padding:5 9;-fx-font-weight:bold;");HBox head=new HBox(12,hello,tierLabel);head.setAlignment(Pos.CENTER_LEFT);
         Label note=new Label("Start with one job. Choose from common tasks, or search for a specialist tool. Enter values → verify the result → save or export. Native tools work offline where indicated.");note.setWrapText(true);note.setStyle("-fx-text-fill:#64748b;-fx-font-size:14px;");
+        Button fieldOperations=new Button("Enterprise field operations & assignments (online)");fieldOperations.setStyle(PRIMARY);fieldOperations.setVisible(isEnterpriseOwner());fieldOperations.setManaged(isEnterpriseOwner());fieldOperations.setOnAction(e->openFieldPage("/field-operations.html"));
         Label managedNotice=new Label();managedNotice.setWrapText(true);managedNotice.setVisible(false);managedNotice.setManaged(false);managedNotice.setStyle("-fx-background-color:#ecfeff;-fx-border-color:#a5f3fc;-fx-border-radius:10;-fx-background-radius:10;-fx-padding:10 12;-fx-text-fill:#155e75;-fx-font-weight:bold;");
         CompletableFuture.supplyAsync(()->{try{return portal.enterpriseMembership(currentUsername,currentPassword);}catch(Exception ex){return null;}}).thenAccept(body->Platform.runLater(()->{
             if(body==null)return;
-            try{JsonNode membership=json.readTree(body);if(!membership.path("managed").asBoolean(false))return;String businessName=membership.path("businessName").asText(membership.path("ownerUsername").asText("Business account"));String assigned=membership.path("assignedTier").asText("TIER_1").replace('_',' ');String role=membership.path("roleLabel").asText("");managedNotice.setText("🏢 Business-managed account · "+businessName+" · "+assigned+(role.isBlank()?"":" · "+role));managedNotice.setVisible(true);managedNotice.setManaged(true);}catch(Exception ignored){}
+            try{JsonNode membership=json.readTree(body);if(!membership.path("managed").asBoolean(false))return;String businessName=membership.path("businessName").asText(membership.path("ownerUsername").asText("Business account"));String assigned=membership.path("assignedTier").asText("TIER_1").replace('_',' ');String role=membership.path("roleLabel").asText("");managedNotice.setText("🏢 Business-managed account · "+businessName+" · "+assigned+(role.isBlank()?"":" · "+role));managedNotice.setVisible(true);managedNotice.setManaged(true);fieldOperations.setVisible(true);fieldOperations.setManaged(true);}catch(Exception ignored){}
         }));
         TilePane tiles=new TilePane();tiles.setHgap(12);tiles.setVgap(12);tiles.setPrefColumns(2);
         tiles.getChildren().addAll(
+            tile("Electrician’s Calculator","Offline fractional measurements, electrical formulas and history",()->setWorkspace(buildLocalElectricianCalculator())),
             tile("Size a Circuit","Conductor ampacity, voltage drop and 2D/3D review",()->setWorkspace(new CircuitReviewPane(json,currentUsername))),
             tile("Electrical Formula & Design Tools","Integrated design, transformer loads, derating and detailed formulas",()->setWorkspace(buildCalculators())),
             tile("⚙ Motor Starter & Drive Selector","Choose DOL, wye-delta, soft starter, VFD, capacitor-start or DC controls with nameplate and duty checks",()->openFieldPage("/motor-starter-selector.html")),
@@ -315,10 +317,10 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("✓ Testing & Equipment Records","Nameplates, commissioning and inspection records",()->setWorkspace(buildPlatform("Field"))),
              tile("▣ Pull Box Dimensions","Multi-row entries, worked dimensions and rotatable 3D",()->setWorkspace(new PullBoxSizingPane())),
              tile("◉ Conduit & Box Fill","Conduit sizing with 2D cross-section, rotatable 3D and mixed conductor areas",()->setWorkspace(new FillCalculatorPane())),
+             tile("Wire Nut & Connector Sizing","Testing preview: compare wire nuts, Marrettes and lever splices (online)",()->openFieldPage("/wire-connector-selector.html")),
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
              tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),
              tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list (online)",()->openFieldPage("/strut-rack-builder.html")),
-             tile("Wire Connector Selector","Compare wire nuts, winged, lever and push-in splices (online)",()->openFieldPage("/wire-connector-selector.html")),
              tile("🛠 Equipment Troubleshooting","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->{
                  VBox diagnostics=new VBox(8);
                  Button reference=new Button("Detailed reference (internet required)");
@@ -345,7 +347,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("🤖 Ask ChatGPT","Connect your ChatGPT account and use an eligible ChatGPT plan in a native JavaFX chat workspace",()->setWorkspace(AskChatGptView.create(currentUsername))),
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
         );
-        Set<String> represented=Set.of("wire-connector-selector","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
+        Set<String> represented=Set.of("wire-connector-selector","electrician-calculator","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
         try(var stream=getClass().getResourceAsStream("/visual-tools/tool-directory.json")){
             if(stream!=null)for(JsonNode task:json.readTree(stream)){
                 if(represented.contains(task.path("id").asText()))continue;
@@ -411,10 +413,11 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         taskSteps.setStyle("-fx-font-size:13px;-fx-text-fill:#075985;-fx-font-weight:bold;");
         Label toolNote=new Label("Common jobs are shown first. Search or choose All tools to see more tasks. Your favourites and recent tasks stay on this Windows device.");
         toolNote.setStyle("-fx-font-size:12px;-fx-text-fill:#64748b;");toolNote.setWrapText(true);
-        page.getChildren().addAll(head,note,managedNotice,taskSteps,finder,tiles,toolNote,new TitledPane("About local and cloud records",info));ScrollPane scroll=new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");return scroll;
+        page.getChildren().addAll(head,note,managedNotice,fieldOperations,taskSteps,finder,tiles,toolNote,new TitledPane("About local and cloud records",info));ScrollPane scroll=new ScrollPane(page);scroll.setFitToWidth(true);scroll.setStyle("-fx-background:transparent;-fx-background-color:transparent;");return scroll;
     }
 
     private void openFieldPage(String path) {
+        if(path.equals("/electrician-calculator.html")){setWorkspace(buildLocalElectricianCalculator());return;}
         if (!cloudVerified) {
             if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
             new Alert(Alert.AlertType.INFORMATION,"This cloud tool requires an internet connection. Local tools are available from Home.").show();
@@ -425,6 +428,22 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         } catch (Exception e) {
             new Alert(Alert.AlertType.ERROR, "Unable to open Field Suite page: "+e.getMessage()).showAndWait();
         }
+    }
+
+    private Node buildLocalElectricianCalculator(){
+        try {
+            var folder=java.nio.file.Path.of(System.getProperty("user.home"),".electrical-workbench","offline-calculator");
+            java.nio.file.Files.createDirectories(folder);
+            var file=folder.resolve("electrician-calculator.html");
+            try(var in=getClass().getResourceAsStream("/visual-tools/electrician-calculator.html")){
+                if(in==null)throw new java.io.IOException("Bundled calculator missing");
+                java.nio.file.Files.copy(in,file,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            WebView web=new WebView();
+            var engine=web.getEngine();engine.setUserDataDirectory(folder.resolve("web-data").toFile());
+            engine.load(file.toUri().toString());
+            return web;
+        }catch(Exception e){return new Label("Offline calculator unavailable: "+e.getMessage());}
     }
 
     private Node buildCalculators(){return new NativeCalculatorPane(portal,json,currentUsername,currentPassword);}

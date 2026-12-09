@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 
-private const val ENGINEERING_PORTAL_URL = "https://remote-javafx-portal.onrender.com"
+private const val ENGINEERING_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 
 class EngineeringPowerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

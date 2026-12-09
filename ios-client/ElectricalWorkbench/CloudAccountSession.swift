@@ -262,7 +262,7 @@ final class CloudAccountSession: ObservableObject {
         let cookies = await withCheckedContinuation { continuation in
             store.getAllCookies { continuation.resume(returning: $0) }
         }
-        for cookie in cookies where cookie.domain.contains("remote-javafx-portal.onrender.com") {
+        for cookie in cookies where PortalEndpoint.ownsCookieDomain(cookie.domain) {
             await withCheckedContinuation { continuation in
                 store.delete(cookie) { continuation.resume() }
             }
@@ -298,7 +298,7 @@ final class CloudAccountSession: ObservableObject {
         guard let http = response as? HTTPURLResponse,
               (200..<400).contains(http.statusCode) else { throw CloudError.invalidCredentials }
         let cookies = configuration.httpCookieStorage?.cookies?.filter {
-            $0.domain.contains("remote-javafx-portal.onrender.com")
+            PortalEndpoint.ownsCookieDomain($0.domain)
         } ?? []
         guard !cookies.isEmpty else { throw CloudError.unexpectedResponse }
         for cookie in cookies {

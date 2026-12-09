@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Enterprise single-line designer — engineering preview</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui}body{margin:0 auto;max-width:1200px;padding:16px}button,input,select{font:inherit;padding:8px;max-width:100%}button{cursor:pointer}fieldset{border:1px solid #888;border-radius:8px;margin:12px 0}label{display:grid;gap:4px;font-size:.85rem}header,section{margin-bottom:18px}.tools,.fields{display:flex;gap:10px;flex-wrap:wrap}.fields label{flex:1 1 150px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}svg{width:100%;height:auto;min-height:220px;color:inherit}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}#status{font-weight:bold}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border-bottom:1px solid #888;padding:6px;text-align:left} .scroll{overflow:auto}@media(max-width:700px){.layout{grid-template-columns:1fr}}
+</style>
+<header><h1>Electrical System Designer</h1><p>Enterprise engineering preview · radial single-line networks · advisory arithmetic only. Not approved for construction, protection coordination or arc flash. No automatic CEC sizes are certified.</p></header>
+<div class="tools"><button id="example">Industrial example</button><button id="faultExample">Fault-current example</button><button id="add">Add component</button><button id="remove">Remove selected leaf</button><button id="export">Export project JSON</button><label>Import project JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+<p id="status" role="status"></p>
+<div class="layout"><section><h2>Single-line layout</h2><div id="diagram" class="scroll"></div><label>Select component<select id="selected"></select></label></section><section><h2>Component properties</h2><div id="properties"></div></section></div>
+<section><h2>Calculated results</h2><div class="scroll" id="results"></div><h3>Calculation trace and limitations</h3><pre id="trace"></pre></section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const kinds=['source','transformer','bus','feeder','motor','load','protection'];
+const f=(v)=>Number.isFinite(v)?v.toFixed(2):'—';
+const num=(v,name,min=0)=>{if(v===null||v===undefined||String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<min)throw Error(name+' invalid');return Number(v)};
+const positive=(v,name)=>num(v,name,0.000001);
+const factor=p=>p===3?Math.sqrt(3):1;
+const amp=(k,v,p)=>1000*k/(factor(p)*v);
+const kva=(a,v,p)=>factor(p)*a*v/1000;
+const n=(id,parent,type,label,extra={})=>({id,parent,type,label,...extra});
+const industrial=()=>[
+n('utility',null,'source','16 kV utility',{voltage:16000,phase:3}),
+n('tx1','utility','transformer','TX1',{voltage:600,phase:3,kva:750,z:2.5,infinite:true}),
+n('b','tx1','feeder','b · PVC',{length:150,runs:2}),
+n('main','b','bus','600 V main'),
+n('other','main','load','Other loads',{amps:300}),
+n('c','main','feeder','c · transformer feeder',{length:0,runs:1}),
+n('tx2','c','transformer','TX2',{voltage:600,phase:3,kva:150,z:2.5,infinite:true}),
+n('h','tx2','feeder','h · steel',{length:120,runs:1}),
+n('m1','h','motor','M1 · 50 hp',{amps:52,duty:1.25,sf:1.14,oc:3,continuous:true}),
+n('m2','h','motor','M2 · 25 hp',{amps:27,duty:1.2,sf:1.15,oc:1.5,continuous:false}),
+n('m3','h','motor','M3 · 60 hp',{amps:62,duty:1.4,sf:1,oc:1.75,continuous:false}),
+n('tx3','c','transformer','TX3',{voltage:240,phase:1,kva:75,z:2.5,infinite:true}),
+n('m4','tx3','motor','M4 · 5 hp',{amps:28,duty:1.25,sf:1.2,oc:2.5,continuous:true}),
+n('panel','tx3','load','200 A panel',{amps:200})];
+const faults=()=>[n('s',null,'source','600 V supply',{voltage:600,phase:3}),n('t','s','transformer','300 kVA',{voltage:480,phase:3,kva:300,z:1.2,infinite:true}),n('f1','t','feeder','Fault 1',{length:30,runs:1,c:22965}),n('f2','f1','feeder','Fault 2',{length:40,runs:1,c:14410}),n('t2','f1','transformer','75 kVA',{voltage:240,phase:1,kva:75,z:1.6,infinite:true}),n('f3','t2','feeder','Fault 3 (C interpolated)',{length:10,runs:1,c:21208.333333})];
+function calculate(nodes){
+if(!Array.isArray(nodes)||!nodes.length||nodes.length>200)throw Error('Use 1–200 components');
+const by=new Map(),children=new Map(),out=new Map(),notes=[];
+for(const a of nodes){if(!a||typeof a.id!=='string'||!a.id||by.has(a.id)||!kinds.includes(a.type))throw Error('Invalid or duplicate component');by.set(a.id,a);children.set(a.id,[])}
+const roots=nodes.filter(a=>a.parent===null);if(roots.length!==1||roots[0].type!=='source')throw Error('Exactly one root source required');
+for(const a of nodes){if(a.parent!==null){if(!by.has(a.parent)||a.type==='source')throw Error('Invalid parent or extra source');children.get(a.parent).push(a)}}
+const seen=new Set();
+function visit(a,parent){if(seen.has(a.id))throw Error('Cycle detected');seen.add(a.id);
+let v=parent?.v,p=parent?.p,isc=parent?.isc??null,detail=[];
+if(a.type==='source'||a.type==='transformer'){
+v=positive(a.voltage,a.label+' voltage');p=Number(a.phase);if(![1,3].includes(p))throw Error('Phase must be 1 or 3');
+if(a.type==='source'){isc=a.fault==null||a.fault===''?null:positive(a.fault,'Source fault A')}
+else {const k=positive(a.kva,'Transformer kVA'),z=positive(a.z,'Impedance %');if(z>=100)throw Error('Impedance must be less than 100%');const primaryPhase=p===1?1:parent.p;if(p===3&&parent.p!==3)throw Error('Cannot feed 3-phase transformer from 1-phase source');const pri=amp(k,parent.v,primaryPhase),sec=amp(k,v,p);detail.push('Rated primary '+f(pri)+' A; rated secondary '+f(sec)+' A; line voltage ratio '+f(parent.v/v)+'; provisional 125% conductor bases '+f(pri*1.25)+' / '+f(sec*1.25)+' A');isc=a.infinite===true?sec*100/z:null;if(isc===null)notes.push(a.label+': finite-source transformer impedance combination not implemented');else detail.push('Infinite primary fault = '+f(sec)+' × 100 / '+z);}
+}
+if(a.type==='feeder'){const L=num(a.length??0,'Length'),runs=positive(a.runs??1,'Parallel runs');if(!Number.isInteger(runs))throw Error('Runs must be integer');if(L>0){if(isc!==null&&a.c!=null&&a.c!==''){const C=positive(a.c,'C constant'),q=(p===3?Math.sqrt(3):2)*L*isc/(C*runs*v);isc=isc/(1+q);detail.push('Point-to-point f='+f(q)+'; Iout=Iin/(1+f)');}else{isc=null;notes.push(a.label+': enter sourced C to estimate downstream fault');}}}
+if(['motor','load'].includes(a.type)&&children.get(a.id).length)throw Error('Loads and motors must be leaves');
+const result={id:a.id,label:String(a.label??a.id),v,p,isc,detail,k:0};out.set(a.id,result);
+let subtotal=0;for(const child of children.get(a.id))subtotal+=visit(child,result);
+if(a.type==='motor'||a.type==='load'){const i=positive(a.amps,'Load current');subtotal=kva(i,v,p);if(a.type==='motor'){const duty=positive(a.duty,'Duty factor'),sf=positive(a.sf,'Service factor'),oc=positive(a.oc,'OCPD factor');detail.push('Branch ampacity '+f(i*duty)+' A; provisional overload '+f(i*(sf>=1.15?1.25:1.15))+' A; branch OCPD ceiling '+f(i*oc)+' A (user-supplied multipliers, verify nameplate and code).')}}
+result.k=subtotal;result.i=amp(subtotal,v,p);
+if(a.type==='transformer'&&subtotal>Number(a.kva))notes.push(a.label+': connected apparent load exceeds rating');
+const kids=children.get(a.id);
+if(kids.some(c=>c.type==='transformer'&&Number(c.phase)!==p))notes.push(a.label+': mixed-phase branch; aggregate kVA is not a valid phase-current sizing result');
+if(kids.length&&kids.every(c=>c.type==='motor')){let con=0,largest=0,maxOc=0,highestBranch=-1,sum=0;for(const m of kids){let i=Number(m.amps);sum+=i;const branch=i*Number(m.oc);if(branch>highestBranch||(branch===highestBranch&&branch-i>maxOc)){highestBranch=branch;maxOc=branch-i;}if(m.continuous===true){con+=i;largest=Math.max(largest,i)}else con+=i*Number(m.duty)}detail.push('Motor-only feeder ampacity '+f(con+largest*.25)+' A; ordinary OCPD ceiling '+f(sum+maxOc)+' A (all operating; largest permitted branch OCPD basis).')}
+return subtotal;
+}
+visit(roots[0],null);if(seen.size!==nodes.length)throw Error('Disconnected component or cycle');return {out,children,roots,notes};
+}
+let nodes=industrial(),selected='tx1';
+const fields={source:[['voltage','Voltage V'],['phase','Phase 1 or 3'],['fault','Known source fault A (optional)']],transformer:[['voltage','Secondary V'],['phase','Secondary phase 1 or 3'],['kva','Rating kVA'],['z','Impedance %'],['infinite','Assume infinite primary (study only)','bool']],feeder:[['length','Length ft'],['runs','Parallel sets'],['c','Sourced C (ft/Ω)']],motor:[['amps','FLC A'],['duty','Conductor multiplier'],['sf','Service factor'],['oc','OCPD multiplier'],['continuous','Continuous duty','bool']],load:[['amps','Connected load A']],bus:[],protection:[]};
+function el(tag,txt){const a=document.createElement(tag);if(txt!==undefined)a.textContent=txt;return a}
+function properties(){const a=nodes.find(x=>x.id===selected);$('selected').replaceChildren(...nodes.map(x=>{const o=el('option',x.label);o.value=x.id;o.selected=x.id===selected;return o}));const box=$('properties');box.replaceChildren();if(!a)return;
+const wrap=el('fieldset');wrap.className='fields';box.append(wrap);
+function input(key,title,type){const l=el('label',title);const i=el('input');i.type=type==='bool'?'checkbox':key==='label'?'text':'number';if(i.type==='checkbox')i.checked=a[key]===true;else {i.value=a[key]??'';i.step='any'}i.onchange=()=>{a[key]=i.type==='checkbox'?i.checked:i.type==='number'?(i.value===''?null:Number(i.value)):i.value;render()};l.append(i);wrap.append(l)}
+input('label','Label');if(a.parent!==null){const l=el('label','Component type'),s=el('select');for(const k of kinds.filter(k=>k!=='source')){const o=el('option',k);o.selected=k===a.type;s.append(o)}s.onchange=()=>{a.type=s.value;render()};l.append(s);wrap.append(l);const pl=el('label','Upstream component'),ps=el('select');for(const x of nodes.filter(x=>x.id!==a.id&&!['motor','load'].includes(x.type))){const o=el('option',x.label);o.value=x.id;o.selected=x.id===a.parent;ps.append(o)}ps.onchange=()=>{a.parent=ps.value;render()};pl.append(ps);wrap.append(pl)}
+for(const [k,t,b] of fields[a.type])input(k,t,b)}
+function render(){properties();$('diagram').replaceChildren();$('results').replaceChildren();$('trace').textContent='';try{const r=calculate(nodes);$('status').textContent='Advisory calculation · '+nodes.length+' components';const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),coords=new Map();let row=0,depthMax=0;function layout(a,d){depthMax=Math.max(depthMax,d);coords.set(a.id,[20+d*180,25+row++*55]);for(const c of r.children.get(a.id))layout(c,d+1)}layout(r.roots[0],0);svg.setAttribute('viewBox','0 0 '+(depthMax*180+180)+' '+(row*55+15));function shape(t,attrs,txt){const e=document.createElementNS(ns,t);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt!==undefined)e.textContent=txt;svg.append(e);return e}
+for(const a of nodes){const [x,y]=coords.get(a.id);if(a.parent!==null){const [px,py]=coords.get(a.parent);shape('path',{d:'M'+(px+75)+' '+(py+15)+' H'+(x-10)+' V'+(y+15)+' H'+x,stroke:'currentColor',fill:'none'})}}
+for(const a of nodes){const [x,y]=coords.get(a.id);const g=shape('rect',{x,y,width:155,height:35,rx:5,fill:a.id===selected?'#146c83':'none',stroke:'currentColor'});g.onclick=()=>{selected=a.id;render()};const t=shape('text',{x:x+5,y:y+14,'font-size':11,fill:a.id===selected?'white':'currentColor'},String(a.label).slice(0,25));t.onclick=g.onclick;shape('text',{x:x+5,y:y+28,'font-size':9,fill:a.id===selected?'white':'currentColor'},a.type+' · '+r.out.get(a.id).v+' V').onclick=g.onclick}
+$('diagram').append(svg);const table=el('table'),head=el('tr');['Component','V / phase','Connected kVA','Equivalent A*','Fault A (estimate)'].forEach(t=>head.append(el('th',t)));table.append(head);for(const a of nodes){const o=r.out.get(a.id),tr=el('tr');[o.label,o.v+' / '+o.p,f(o.k),f(o.i),f(o.isc)].forEach(t=>tr.append(el('td',t)));table.append(tr)}$('results').append(table);$('trace').textContent='* Balanced equivalent current only; NOT phase-resolved or code demand.\n'+[...r.notes,...Array.from(r.out.values()).flatMap(o=>o.detail.map(t=>o.label+': '+t))].join('\n');}catch(e){$('status').textContent=e.message}}
+$('selected').onchange=e=>{selected=e.target.value;render()};$('example').onclick=()=>{nodes=industrial();selected='tx1';render()};$('faultExample').onclick=()=>{nodes=faults();selected='f1';render()};$('add').onclick=()=>{const a=nodes.find(x=>x.id===selected);if(!a||['motor','load'].includes(a.type)){ $('status').textContent='Select an upstream component first';return;}const id='n'+crypto.randomUUID();nodes.push(n(id,a.id,'load','New load',{amps:10}));selected=id;render()};$('remove').onclick=()=>{const a=nodes.find(x=>x.id===selected);if(!a||a.parent===null||nodes.some(x=>x.parent===a.id)){$('status').textContent='Only non-root leaves may be removed';return}nodes=nodes.filter(x=>x!==a);selected=a.parent;render()};
+$('export').onclick=()=>{try{const r=calculate(nodes);const blob=new Blob([JSON.stringify({schema:1,verification:'UNVERIFIED_ADVISORY',nodes,results:[...r.out.values()],warnings:r.notes},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download='single-line-project.json';a.click();URL.revokeObjectURL(u)}catch(e){$('status').textContent=e.message}};
+$('import').onchange=async e=>{try{const file=e.target.files[0];if(!file||file.size>1000000)throw Error('Choose project under 1 MB');const p=JSON.parse(await file.text());if(p.schema!==1)throw Error('Unsupported schema');calculate(p.nodes);nodes=p.nodes;selected=nodes[0].id;render()}catch(err){$('status').textContent=err.message}};
+function selfTest(){const close=(a,b)=>{if(!Number.isFinite(a)||Math.abs(a-b)>.05)throw Error('Fixture mismatch '+a+' vs '+b)};let r=calculate(faults());close(r.out.get('f1').isc,26337.13);close(r.out.get('f2').isc,20839.54);close(r.out.get('f3').isc,18139.18);r=calculate(industrial());close(r.out.get('tx1').isc,28867.51);close(r.out.get('tx2').isc,5773.50);close(r.out.get('tx3').isc,12500);if(!r.out.get('h').detail.some(x=>x.includes('184.20')&&x.includes('245.00')))throw Error('Motor feeder fixture mismatch');let rejected=false;try{calculate([{id:'x',type:'source',parent:null,voltage:600,phase:3},{id:'y',type:'load',parent:'z',amps:1}])}catch(e){rejected=true}if(!rejected)throw Error('Missing parent accepted');return true}
+try{selfTest();render()}catch(e){$('status').textContent='Regression check failed: '+e.message;document.querySelectorAll('button').forEach(b=>b.disabled=true)}
+</script></html>

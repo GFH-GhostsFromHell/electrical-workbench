@@ -20,6 +20,30 @@ private enum BendUnits: String, CaseIterable, Identifiable {
     var stock: Double { self == .mm ? 3048 : 120 }
 }
 
+private func bendLength(_ raw: String, inches: Bool) -> Double? {
+    var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "″", with: "").replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "−", with: "-")
+    for (glyph, fraction) in ["¼":"1/4","½":"1/2","¾":"3/4","⅛":"1/8","⅜":"3/8","⅝":"5/8","⅞":"7/8"] { s = s.replacingOccurrences(of: glyph, with: " " + fraction) }
+    s = s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"\s*/\s*"#, with: "/", options: .regularExpression)
+    if let n = Double(s), n.isFinite { return n }
+    guard inches, let re = try? NSRegularExpression(pattern: #"^([+-]?)(?:(\d+)[ -]+)?(\d+)/(\d+)$"#), let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in:s)) else { return nil }
+    func part(_ n:Int)->String { guard let range=Range(m.range(at:n),in:s) else{return ""};return String(s[range]) }
+    guard let p=Double(part(3)),let d=Double(part(4)),d>0 else{return nil}
+    let value=((Double(part(2)) ?? 0)+p/d)*(part(1)=="-" ? -1 : 1)
+    return value.isFinite ? value : nil
+}
+private func bendEntry(_ value: Double, inches: Bool) -> String {
+    if inches && value.isFinite && abs(value)<1000000 {
+        for d in [2,4,8,16,32,64] {
+            let ticks=Int((abs(value)*Double(d)).rounded())
+            if abs(abs(value)*Double(d)-Double(ticks))<1e-8 {
+                let w=ticks/d,p=ticks%d
+                return (value<0 ? "-" : "")+(p==0 ? String(w) : (w>0 ? "\(w) " : "")+"\(p)/\(d)")
+            }
+        }
+    }
+    return String(format:"%.6f",value).replacingOccurrences(of:#"\.?0+$"#,with:"",options:.regularExpression)
+}
+
 private struct PencilMark: Identifiable {
     let id: String
     let distance: Double
@@ -108,6 +132,27 @@ struct QuickBenderView: View {
                         }
                         .pickerStyle(.segmented)
                         .frame(maxWidth: 180)
+                    }
+                }
+
+                section {
+                    DisclosureGroup("Bender markings · arrow, star and notches") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Arrow: stub-ups, regular and box offsets, outside saddle bends.")
+                            Text("Star: back of a 90° bend.")
+                            Text("Klein three-point saddle centre rim notches")
+                                .font(.subheadline.weight(.semibold))
+                            Text("60°  ·  45°  ·  30°  →  HOOK")
+                                .font(.subheadline.monospaced().weight(.bold))
+                            Text("30°: nearest hook (half-circle); 15° outside bends.\n45°: middle notch by triangle; 22.5° outside bends.\n60°: farthest from hook; 30° outside bends.")
+                            Text("Match the actual Klein head. Other shoes may differ. Notch identification does not validate spacing or a bend sequence; follow the manufacturer and test on scrap.")
+                                .foregroundStyle(WorkbenchStyle.muted)
+                            if let url = URL(string: "https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page=10") {
+                                Link("Klein guide · pages 1 and 10", destination: url)
+                            }
+                        }
+                        .font(.caption)
+                        .padding(.top, 6)
                     }
                 }
 
@@ -226,7 +271,7 @@ struct QuickBenderView: View {
                               help: "Use a value confirmed by the shoe maker or a safe, measured test. Blank means NOT VERIFIED.")
                         if savedMinMarkGapMm > 0 {
                             Button {
-                                minimumGap = String(format: "%.3f", savedMinMarkGapMm / (units == .mm ? 1 : 25.4))
+                                minimumGap = bendEntry(savedMinMarkGapMm / (units == .mm ? 1 : 25.4), inches: units == .inches)
                             } label: {
                                 Text("Use measured spacing · \(savedName) (\(savedSize) \(savedMaterial))")
                             }
@@ -260,8 +305,8 @@ struct QuickBenderView: View {
             guard oldValue != newValue else { return }
             let factor: Double = newValue == .mm ? 25.4 : (1 / 25.4)
             for converted in [$rise, $roll, $distance, $finishedStub, $deduct, $minimumGap, $width, $centre] {
-                if let value = Double(converted.wrappedValue), value.isFinite {
-                    converted.wrappedValue = String(format: "%.3f", value * factor)
+                if let value = bendLength(converted.wrappedValue, inches: oldValue == .inches) {
+                    converted.wrappedValue = bendEntry(value * factor, inches: newValue == .inches)
                 }
             }
         }
@@ -284,7 +329,7 @@ struct QuickBenderView: View {
                         if savedDeductMm > 0 {
                             Button {
                                 let converter = units == .mm ? 1.0 : 25.4
-                                deduct = String(format: "%.3f", savedDeductMm / converter)
+                                deduct = bendEntry(savedDeductMm / converter, inches: units == .inches)
                             } label: {
                                 Text("Use measured deduct · \(savedName)")
                                     .lineLimit(2)
@@ -308,6 +353,7 @@ struct QuickBenderView: View {
                         entry(mode == .kicked90 ? "Kick rise (\(units.rawValue))" : "Centreline rise (\(units.rawValue))",
                               id: "rise", value: $rise,
                               help: "Measure perpendicular to the original conduit run, including clearance.")
+                        if mode == .offset { Text("Box offset: measure actual centreline rise, not knockout size. 3/8–1/2 in is a common starting point; verify on scrap.").font(.caption).foregroundStyle(WorkbenchStyle.muted) }
                         if mode == .rolling {
                             entry("Sideways roll (\(units.rawValue))", id: "roll", value: $roll,
                                   help: "Horizontal shift, NOT diagonal distance.")
@@ -367,8 +413,8 @@ struct QuickBenderView: View {
             Text(label)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(WorkbenchStyle.text)
-            TextField("Enter measurement", text: value)
-                .keyboardType(.decimalPad)
+            TextField(units == .inches ? "5/8 or 27 1/2" : "Enter measurement", text: value)
+                .keyboardType(units == .inches ? .default : .decimalPad)
                 .textContentType(.none)
                 .focused($focusedInput, equals: id)
                 .font(.body.monospacedDigit())
@@ -470,7 +516,7 @@ struct QuickBenderView: View {
     }
 
     private func positive(_ input: String, label: String) throws -> Double {
-        guard let value = Double(input), value.isFinite, value > 0 else {
+        guard let value = bendLength(input, inches: units == .inches), value > 0 else {
             throw FieldError.invalid("Enter a positive \(label).")
         }
         return value

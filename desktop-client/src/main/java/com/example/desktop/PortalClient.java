@@ -7,13 +7,18 @@ import java.time.Duration;
 import java.util.Base64;
 
 public final class PortalClient {
+    private static final String DEFAULT_PORTAL = "https://remote-javafx-portal.onrender.com";
     private final String baseUrl;
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(30))
         .build();
 
     public PortalClient() {
-        this.baseUrl = System.getenv().getOrDefault("PORTAL_URL", "https://remote-javafx-portal.onrender.com").replaceAll("/$", "");
+        this.baseUrl = configuredBaseUrl();
+    }
+
+    static String configuredBaseUrl() {
+        return System.getenv().getOrDefault("PORTAL_URL", DEFAULT_PORTAL).replaceAll("/+$", "");
     }
 
     public String baseUrl() { return baseUrl; }

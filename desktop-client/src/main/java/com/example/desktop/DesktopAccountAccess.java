@@ -28,7 +28,7 @@ import java.util.Map;
  * Elsewhere (for example Profile) it falls back to a themed JavaFX window.
  */
 public final class DesktopAccountAccess {
-    private static final String BASE = "https://remote-javafx-portal.onrender.com";
+    private static final String BASE = PortalClient.configuredBaseUrl();
     private static final HttpClient HTTP = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(30))
         .followRedirects(HttpClient.Redirect.NORMAL)
@@ -161,7 +161,7 @@ public final class DesktopAccountAccess {
         PasswordField password = password("Password");
         PasswordField confirm = password("Confirm password");
         ComboBox<String> tier = new ComboBox<>();
-        tier.getItems().addAll("Tier 1 · Free", "Tier 2", "Tier 3");
+        tier.getItems().addAll("Tier 1 · Free", "Tier 2 · CAD $9.99/month", "Tier 3 · CAD $19.99/month");
         tier.setValue("Tier 1 · Free");
         tier.setMaxWidth(Double.MAX_VALUE);
         Label status = statusLabel();

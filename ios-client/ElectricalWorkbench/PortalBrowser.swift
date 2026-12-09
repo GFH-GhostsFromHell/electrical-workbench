@@ -4,7 +4,29 @@ import UIKit
 
 /// The same HTTPS site and WebKit cookie store are used by every cloud tool screen.
 enum PortalEndpoint {
-    static let root = URL(string: "https://remote-javafx-portal.onrender.com")!
+    private static let production = URL(string: "https://remote-javafx-portal.onrender.com")!
+
+    static let root: URL = {
+        #if DEBUG
+        if Bundle.main.bundleIdentifier?.hasSuffix(".sandbox") == true {
+            let configuredHost = Bundle.main.object(forInfoDictionaryKey: "WorkbenchSandboxHost") as? String
+            guard let host = ProcessInfo.processInfo.environment["WORKBENCH_SANDBOX_HOST"] ?? configuredHost,
+                  let url = URL(string: "https://" + host),
+                  let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                  let hostname = parts.host, hostname.lowercased() != production.host,
+                  parts.user == nil, parts.password == nil, parts.path.isEmpty,
+                  parts.query == nil, parts.fragment == nil else {
+                preconditionFailure("Configure WORKBENCH_SANDBOX_HOST for the sandbox bundle.")
+            }
+            return url
+        }
+        #endif
+        return production
+    }()
+
+    static func ownsCookieDomain(_ domain: String) -> Bool {
+        domain.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased() == root.host
+    }
 
     static func url(for path: String) -> URL {
         // Never use a user-supplied remote URL for authenticated tools.
@@ -17,7 +39,7 @@ enum PortalEndpoint {
     }
 
     static func isTrusted(_ url: URL) -> Bool {
-        url.scheme == "https" && url.host == root.host
+        url.scheme == "https" && url.host == root.host && (url.port ?? 443) == (root.port ?? 443)
     }
 }
 
@@ -186,7 +208,7 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        if ["/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html"].contains(path),
+        if ["/electrician-calculator.html", "/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html"].contains(path),
            let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
         } else {
@@ -243,7 +265,7 @@ struct PortalWebView: UIViewRepresentable {
             }
 
             if url.isFileURL {
-                if ["bend-calcs.html", "bender-calibration.html", "conduit-fill.html", "pull-box-calcs.html"].contains(url.lastPathComponent),
+                if ["electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "conduit-fill.html", "pull-box-calcs.html"].contains(url.lastPathComponent),
                    let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
                    local.standardizedFileURL.path == url.standardizedFileURL.path {
                     decisionHandler(.allow)

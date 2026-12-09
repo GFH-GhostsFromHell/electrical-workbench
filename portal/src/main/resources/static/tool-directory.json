@@ -1,15 +1,41 @@
 [
   {
     "id": "wire-connector-selector",
-    "name": "Wire Connector Selector",
-    "description": "Compare documented twist-on wire nuts, winged, push-in and lever splices by gauge, conductor type and voltage.",
+    "name": "Wire Nut & Connector Sizing",
+    "description": "Testing preview: compare catalog wire nuts, winged, push-in and lever splices. Verify manufacturer instructions before use.",
     "category": "installation",
-    "keywords": "wire nut marrette marette splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail",
+    "keywords": "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail",
     "path": "/wire-connector-selector.html",
     "steps": [
       "Tap a gauge and conductor type for each wire.",
-      "Review exact documented combinations and required voltage.",
-      "Verify the actual connector markings and manufacturer instructions."
+      "Review candidate combinations and voltage.",
+      "Verify the actual connector markings and manufacturer instructions; testing preview only."
+    ]
+  },
+  {
+    "id": "receptacle-installation",
+    "name": "Receptacle Installation Planner",
+    "description": "Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.",
+    "category": "installation",
+    "keywords": "receptacle outlet socket hallway kitchen bedroom living room floor plan wall counter island peninsula",
+    "path": "/receptacle-planner.html",
+    "steps": [
+      "Enter measured wall lengths and exclusions.",
+      "Review candidate outlet spacing and placement.",
+      "Export the planning record and confirm code and circuit protection."
+    ]
+  },
+  {
+    "id": "electrician-calculator",
+    "name": "Electrician's Calculator",
+    "description": "Offline feet-inch-fraction arithmetic, electrical quick formulas, saved calculations and history.",
+    "category": "calculations",
+    "keywords": "calculator fractions tape measure feet inches math ohms law power transformer resistance history memory offline",
+    "path": "/electrician-calculator.html",
+    "steps": [
+      "Choose calculator, tape measures or electrical formulas.",
+      "Enter measurements and verify units.",
+      "Save or reopen your calculation locally."
     ]
   },
   {
@@ -616,6 +642,21 @@
     "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator",
     "path": "/motor-starter-selector.html",
     "primaryLabel": "Motor drive selector",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-existing-service-capacity",
+    "name": "Existing Service & Panel Capacity",
+    "description": "Assess additional residential loads using historical utility demand or a full dwelling recalculation.",
+    "category": "calculations",
+    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 Services & Equipment calculator",
+    "path": "/existing-service-capacity.html",
+    "primaryLabel": "Check existing service capacity",
     "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",

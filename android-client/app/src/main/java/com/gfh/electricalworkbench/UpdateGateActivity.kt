@@ -62,7 +62,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val UPDATE_BASE_URL = "https://remote-javafx-portal.onrender.com"
+private const val UPDATE_BASE_URL = BuildConfig.PORTAL_ORIGIN
 private const val PREFS_NAME = "electrical_workbench_updates"
 private const val PREF_PENDING_DOWNLOAD = "pending_download_id"
 internal const val UPDATE_FROM_WORKSPACE = "update_from_workspace"

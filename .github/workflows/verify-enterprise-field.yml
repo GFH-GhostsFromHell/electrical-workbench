@@ -1,0 +1,54 @@
+name: Verify Enterprise Field Operations
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/**'
+      - 'scripts/qa-enterprise-field.cjs'
+      - '.github/workflows/verify-enterprise-field.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  enterprise-field:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ewb_field_ci
+          POSTGRES_USER: ewb_ci
+          POSTGRES_PASSWORD: ewb_ci_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ewb_ci -d ewb_field_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Install local OCR test runtime
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+      - name: Field operations on PostgreSQL
+        env:
+          EWB_TEST_LOCAL_OCR: "true"
+          EWB_FIELD_TEST_POSTGRES_URL: jdbc:postgresql://127.0.0.1:5432/ewb_field_ci
+          EWB_FIELD_TEST_POSTGRES_USER: ewb_ci
+          EWB_FIELD_TEST_POSTGRES_PASSWORD: ewb_ci_test_only
+        run: mvn -B -f portal/pom.xml -Dtest=FieldOperationsServiceTest,EnterpriseFieldCsrfTest,EnterpriseFieldBetaGateTest,FieldNameplateOcrTest,EnterpriseFieldRequestFilterTest test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0
+      - name: Verify enterprise web workflows
+        run: |
+          set -e
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          node scripts/qa-enterprise-field.cjs

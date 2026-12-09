@@ -267,9 +267,27 @@ private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):
         }
     }
 }
+private fun bendLength(raw:String,inches:Boolean):Double? {
+    var s=raw.trim().replace("″","").replace("\"","").replace("−","-").trim()
+    for((glyph,fraction) in mapOf("¼" to "1/4","½" to "1/2","¾" to "3/4","⅛" to "1/8","⅜" to "3/8","⅝" to "5/8","⅞" to "7/8")) s=s.replace(glyph," $fraction")
+    s=s.trim().replace(Regex("\\s*/\\s*"),"/")
+    s.toDoubleOrNull()?.takeIf{it.isFinite()}?.let{return it}
+    if(!inches)return null
+    val m=Regex("^([+-]?)(?:(\\d+)[ -]+)?(\\d+)/(\\d+)$").matchEntire(s)?:return null
+    val d=m.groupValues[4].toDoubleOrNull()?:return null
+    if(d<=0)return null
+    return (((m.groupValues[2].toDoubleOrNull()?:0.0)+(m.groupValues[3].toDoubleOrNull()?:return null)/d)*if(m.groupValues[1]=="-") -1 else 1).takeIf{it.isFinite()}
+}
+private fun bendEntry(value:Double,inches:Boolean):String {
+    if(inches && value.isFinite() && abs(value)<1000000) for(d in listOf(2,4,8,16,32,64)){
+        val ticks=round(abs(value)*d).toLong()
+        if(abs(abs(value)*d-ticks)<1e-8){val w=ticks/d;val p=ticks%d;return (if(value<0)"-" else "")+if(p==0L)w.toString() else (if(w>0)"$w " else "")+"$p/$d"}
+    }
+    return String.format(Locale.ROOT,"%.6f",value).trimEnd('0').trimEnd('.')
+}
 @Composable private fun BendMeasureField(label:String,detail:String,value:String,change:(String)->Unit) {
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(2.dp)) {
-        NumberInput(label,value,change)
+        OutlinedTextField(value=value,onValueChange=change,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=if(label.contains("(in)")) KeyboardType.Text else KeyboardType.Decimal),placeholder={Text(if(label.contains("(in)")) "5/8 or 27 1/2" else "mm")})
         Text(detail,color=EWColors.muted,fontSize=11.sp,lineHeight=14.sp,maxLines=1)
     }
 }
@@ -301,7 +319,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     FieldDropdown("Input units",units,listOf("mm","in")){next->
         if(next!=units){
             val factor=if(next=="in")1/25.4 else 25.4
-            fun cv(s:String)=s.toDoubleOrNull()?.let{String.format(Locale.ROOT,"%.3f",it*factor)}?:s
+            fun cv(s:String)=bendLength(s,units=="in")?.let{bendEntry(it*factor,next=="in")}?:s
             rise=cv(rise);roll=cv(roll);distance=cv(distance);stub=cv(stub);takeup=cv(takeup);width=cv(width);centre=cv(centre);minimumShoeGap=cv(minimumShoeGap);units=next
             precision=if(next=="in")"1/16 in" else "1 mm"
         }
@@ -312,6 +330,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
         BendMeasureField("Rise / lift ("+units+")",
             if(bend=="Kicked 90°") "Required kick rise, measured perpendicular to the existing run."
             else "Required CENTRELINE rise, measured perpendicular to the original run.",rise){rise=it}
+    if(bend=="Offset") Text("Box offset: 3/8–1/2 in is a common starting rise, not the knockout size. Measure connector and conduit centrelines; check the relaxed bend on scrap.",color=EWColors.muted,fontSize=12.sp)
     if(bend=="Rolling offset") BendMeasureField("Sideways roll ("+units+")","Horizontal sideways shift; do not enter the diagonal.",roll){roll=it}
     if(bend in listOf("Offset","Rolling offset","Four-point saddle"))
         BendMeasureField("Distance from tape 0 ("+units+")",
@@ -323,7 +342,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
          OutlinedButton(onClick={
              val saved=LocalBenderCalibration.measured(context,"deduct",units)
              if(saved==null) result="No saved shoe deduct. Open Bender Calibration, measure a 90° test stub and save it."
-             else {takeup=String.format(Locale.ROOT,"%.4f",saved);result="Loaded "+LocalBenderCalibration.description(context)+". Confirm this is the same physical bender and conduit."}
+             else {takeup=bendEntry(saved,units=="in");result="Loaded "+LocalBenderCalibration.description(context)+". Confirm this is the same physical bender and conduit."}
          },modifier=Modifier.fillMaxWidth()) { Text("Use saved bender calibration") }
     }
     if(bend=="Three-point saddle") BendMeasureField("Obstacle CENTRE from tape 0 ("+units+")","Measure along the straight run to the obstruction centre.",centre){centre=it}
@@ -346,7 +365,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
         if (bend in listOf("Offset","Rolling offset"))
             FieldDropdown("Obstacle reference",offsetReference,listOf("Near bend critical","Far bend critical")) { offsetReference=it }
         if (bend in listOf("Offset","Rolling offset","Three-point saddle","Four-point saddle")) {
-            NumberInput("Verified minimum spacing for YOUR bender ("+units+")",minimumShoeGap) { minimumShoeGap=it }
+            BendMeasureField("Verified minimum spacing for YOUR bender ("+units+")","Optional measured shoe clearance",minimumShoeGap) { minimumShoeGap=it }
             Text("Unknown spacing means clearance NOT VERIFIED. Do not assume a tight bend fits.",style=MaterialTheme.typography.bodySmall)
         }
         if (bend in listOf("90° stub","Back-to-back 90s","Kicked 90°"))
@@ -355,10 +374,11 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     Button(onClick={
         result=runCatching{
             val gap=if(minimumShoeGap.isBlank())null
-                    else minimumShoeGap.toDoubleOrNull()?:error("Enter a valid shoe gap, or leave blank.")
-            bendMath(bend,units,angle.toDouble(),rise.toDoubleOrNull()?:0.0,roll.toDoubleOrNull()?:0.0,
-                     distance.toDoubleOrNull()?:0.0,stub.toDoubleOrNull()?:0.0,takeup.toDoubleOrNull()?:0.0,
-                     width.toDoubleOrNull()?:0.0,centre.toDoubleOrNull()?:0.0,offsetReference,saddleMethod,precision,gap)
+                    else bendLength(minimumShoeGap,units=="in")?:error("Enter a valid shoe gap, or leave blank.")
+            fun length(s:String):Double=if(s.isBlank())0.0 else bendLength(s,units=="in")?:error("Invalid dimension. Use 5/8 or 27 1/2 in inch mode.")
+            bendMath(bend,units,angle.toDouble(),length(rise),length(roll),
+                     length(distance),length(stub),length(takeup),
+                     length(width),length(centre),offsetReference,saddleMethod,precision,gap)
         }
             .getOrElse{"Check inputs: "+it.message}
     },modifier=Modifier.fillMaxWidth()){Text("Calculate tape marks")}

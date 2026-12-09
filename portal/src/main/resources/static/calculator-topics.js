@@ -44,6 +44,8 @@
     L('Power factor correction',C('s26',5)),[L('Capacitor bank installation',C('s26',4),'Use when sizing a bank rather than solving for power factor.')]);
   add('drives','Starter, VFD and soft starter','Motors & Protection','Compare DOL, wye-delta, soft starting and variable-frequency drives.','motor starter star delta ac dc vfd drive softstart',
     L('Motor drive selector','/motor-starter-selector.html'),[],false);
+  add('existing-service-capacity','Existing Service & Panel Capacity','Services & Equipment','Assess additional residential loads using historical utility demand or a full dwelling recalculation.','add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200',
+    L('Check existing service capacity','/existing-service-capacity.html'),[]);
   add('service','Service demand / occupancy','Services & Equipment','Residential, apartment, hotel, school, hospital and industrial demand.','dwelling apartments hotel school hospital section 8 commercial industrial',
     L('Guided service demand',G('service')),[L('Occupancy-specific demand (Section 8)',C('s8',0),'Use when the occupancy has dedicated demand factors or additional load rules.')],false);
   add('refrigeration','Refrigeration / HVAC compressors','Services & Equipment','RLA, LRA, MCA and MOCP worksheets for compressors and refrigeration equipment.','air conditioner compressor refrigeration hvac mca mocp',

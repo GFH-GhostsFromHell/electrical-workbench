@@ -22,9 +22,9 @@ public class PortalPageController {
   private static final String TIERS_BLOCK="<div id=\"tiers\" class=\"tier-row\"><div class=\"tier\" data-tier=\"TIER_1\"><h3>Tier 1</h3><div>Core tools</div></div><div class=\"tier\" data-tier=\"TIER_2\"><h3>Tier 2</h3><div>Expanded tools</div></div><div class=\"tier\" data-tier=\"TIER_3\"><h3>Tier 3</h3><div>Advanced tools</div></div></div>";
   private static final String BILLING_TIERS="""
 <div id="tiers" class="tier-row">
-  <div class="tier" data-tier="TIER_1"><h3>Tier 1</h3><div>Core tools</div><div style="margin-top:10px"><button id="buyTier1" class="btn ghost" disabled>Included / base tier</button></div></div>
-  <div class="tier" data-tier="TIER_2"><h3>Tier 2</h3><div>Expanded tools + Engineering Power Systems</div><div style="margin-top:10px"><button id="buyTier2" class="btn ghost" onclick="buyTier('TIER_2')">Subscribe / upgrade</button></div></div>
-  <div class="tier" data-tier="TIER_3"><h3>Tier 3</h3><div>Advanced analytics + full engineering mode</div><div style="margin-top:10px"><button id="buyTier3" class="btn ghost" onclick="buyTier('TIER_3')">Subscribe / upgrade</button></div></div>
+  <div class="tier" data-tier="TIER_1"><h3>Tier 1 · Free</h3><div>Core tools</div><div style="margin-top:10px"><button id="buyTier1" class="btn ghost" disabled>Included / base tier</button></div></div>
+  <div class="tier" data-tier="TIER_2"><h3>Tier 2 · CAD $9.99/month</h3><div>Expanded tools + Engineering Power Systems</div><div style="margin-top:10px"><button id="buyTier2" class="btn ghost" disabled onclick="buyTier('TIER_2')">Subscribe / upgrade</button></div></div>
+  <div class="tier" data-tier="TIER_3"><h3>Tier 3 · CAD $19.99/month</h3><div>Advanced analytics + full engineering mode</div><div style="margin-top:10px"><button id="buyTier3" class="btn ghost" disabled onclick="buyTier('TIER_3')">Subscribe / upgrade</button></div></div>
 </div>
 <div style="margin-top:12px"><button id="manageBilling" class="btn secondary" style="display:none" onclick="openBillingPortal()">Manage Stripe billing</button></div>
 <div id="billingStatus" class="status"></div>
@@ -41,7 +41,7 @@ async function loadBillingOptions(){
       if(!btn)return;
       const opt=(billingOptions.tiers||[]).find(x=>x.id===t);
       if(billingOptions.currentTier===t){btn.textContent='Current tier';btn.disabled=true;return;}
-      if(billingOptions.hasSubscription){btn.textContent='Change plan in billing portal';btn.disabled=false;return;}
+      if(billingOptions.hasSubscription && billingOptions.billingPortalAvailable){btn.textContent='Change plan in billing portal';btn.disabled=false;return;}
       if(!opt?.checkoutConfigured){btn.textContent='Stripe price not configured';btn.disabled=true;return;}
       btn.textContent='Subscribe to '+t.replace('_',' ');btn.disabled=false;
     });
@@ -57,14 +57,14 @@ async function buyTier(t){
   try{
     if(!billingOptions)await loadBillingOptions();
     if(billingOptions?.hasSubscription){await openBillingPortal();return;}
-    const r=await api('/api/profile/checkout/'+encodeURIComponent(t),{method:'POST'});
+    const r=await api('/api/profile/checkout/'+encodeURIComponent(t),{method:'POST',headers:{'X-Workbench-Billing':'1'}});
     if(!r.url)throw new Error('Stripe did not return a checkout URL.');
     location.href=r.url;
   }catch(e){setStatus('billingStatus',e.message||'Checkout could not be opened.',false)}
 }
 async function openBillingPortal(){
   try{
-    const r=await api('/api/profile/billing-portal',{method:'POST'});
+    const r=await api('/api/profile/billing-portal',{method:'POST',headers:{'X-Workbench-Billing':'1'}});
     if(!r.url)throw new Error('Stripe did not return a billing portal URL.');
     location.href=r.url;
   }catch(e){setStatus('billingStatus',e.message||'Billing portal could not be opened.',false)}

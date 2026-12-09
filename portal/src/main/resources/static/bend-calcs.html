@@ -156,6 +156,51 @@ body.bend-detail .top{display:none!important}
 .field-step-focus{border-left:4px solid #5eead4}
 .markitem small{color:#b5cfe0;font-weight:850}
 @media(max-width:560px){.starter-guide{padding:11px}.start-quick{padding:11px}.starter-guide ol{padding-left:19px}}
+/* Compact, high-contrast engineering drawing and one-tap offset presets. */
+html body #toolBody .diagram-editor{border:1px solid #a8b7c7!important;background:#f4f7fa!important;padding:12px!important;border-radius:16px!important}
+html body #toolBody .offset-drawing{max-width:840px!important}
+html body #toolBody .offset-drawing #diagram svg.offset-blueprint text{font-size:20px!important;font-weight:750!important;stroke:none!important}
+html body #toolBody .offset-drawing #diagram svg.offset-blueprint .blueprint-caption{font-size:15px!important;font-weight:650!important}
+html body #toolBody .offset-drawing #diagram svg.offset-blueprint .blueprint-value{font-size:20px!important;font-weight:800!important}
+html body #toolBody .offset-drawing .dimension-band{gap:9px 12px}
+html body #toolBody .offset-drawing .dimension-band :is(input,select){border-color:#8ca1b3!important;border-radius:10px!important;padding:8px 10px!important}
+.box-rise-presets{grid-column:1/-1;border:1px solid #d0dce6;border-radius:10px;background:#fff;padding:9px 10px;color:#263e53}
+.box-rise-heading{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:13px}
+.box-rise-heading span{font-size:12px;color:#215f4a;font-weight:700}
+.box-rise-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:7px 0}
+html body #toolBody .box-rise-buttons button{min-width:0;min-height:44px;padding:5px 2px!important;border:1px solid #b6c6d4!important;border-radius:8px!important;background:#edf3f8!important;color:#23415b!important;font-size:13px!important;font-weight:800;cursor:pointer}
+html body #toolBody .box-rise-buttons button[aria-pressed="true"]{background:#155e75!important;border-color:#155e75!important;color:#fff!important}
+.box-rise-presets p{font-size:11px;line-height:1.45;margin:3px 0;color:#435a6e}
+html body #toolBody .offset-drawing #diagram{margin:8px 0!important}
+#toolBody .bend-view-switch button{flex:1 1 0;max-width:200px}
+@media(max-width:480px){html body #toolBody .diagram-editor{padding:7px!important}.box-rise-buttons{gap:4px}.box-rise-heading{font-size:12px}.box-rise-heading span{font-size:11px}html body #toolBody .offset-drawing #diagram svg.offset-blueprint .blueprint-caption{font-size:17px!important}}
+.box-rise-presets[hidden]{display:none!important}
+.box-connector-fields[hidden]{display:none!important}.box-connector-fields details{border:1px solid #c1cfda;border-radius:9px;background:#fff;padding:8px 10px;color:#344b5e}.box-connector-fields summary{cursor:pointer;font-size:12px;font-weight:750}.box-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.box-connector-fields p{font-size:11px;line-height:1.45;margin:6px 0 0}@media(max-width:480px){.box-extra-grid{grid-template-columns:minmax(0,1fr)}}
+/* Legible mark-out diagrams, independent of the global theme. */
+.clear-markout .mark-intro{font-size:14px;line-height:1.5;margin:0 0 10px;color:var(--ewb-text,#dceaf5)}
+.mark-overview{background:#f4f7fa;border:1px solid #b9c9d6;border-radius:12px;padding:6px;color:#43596b}
+.mark-overview svg{display:block;width:100%;height:auto}
+.mark-overview p{font-size:12px;line-height:1.4;margin:2px 9px 5px;color:#43596b}
+html body #marks .marklegend{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body #marks .markitem{align-items:flex-start;min-width:0;padding:12px!important;border:1px solid #b9c9d6!important;background:#f7fafc!important;color:#213b50!important;border-radius:12px}
+html body #marks .markitem>b{flex:0 0 32px;min-width:32px;height:32px;font-size:17px;background:#155e75!important;color:#fff!important}
+html body #marks .markitem>div{flex:1;min-width:0}
+html body #marks .markitem small{color:#4e6579!important;font-size:11px;letter-spacing:.02em}
+html body #marks .markitem span{display:block;color:#163b53!important;font-size:clamp(22px,4vw,29px);line-height:1.15;font-weight:850}
+html body #marks .markitem .mark-order{display:block;color:#155e75!important;margin-bottom:5px;font-weight:850}
+.mark-measure-strip{display:block;width:100%;max-width:340px;height:auto;margin:7px 0}
+html body #marks .bendmarkdetail{font-size:13px;color:#1e4b62!important;font-weight:800}
+html body #marks .mark-action{margin:8px 0 0;font-size:13px;line-height:1.5;color:#30495c}
+html body #marks .hook-facing-badge,html body .clear-multi-mark .hook-facing-badge{display:block;font-size:13px!important;line-height:1.4;background:#e0f0f4!important;color:#144d60!important;border-color:#6b9eac!important;white-space:normal;overflow-wrap:anywhere}
+html body #marks .hook-facing-badge.unknown,html body .clear-multi-mark .hook-facing-badge.unknown{background:#f9eed9!important;color:#62451b!important;border-color:#c7a66d!important}
+.clear-multi-mark>div{min-width:0;flex:1}.multi-mark-distance{font-size:23px;font-weight:850;color:var(--ewb-text,#e8f5ff);margin:4px 0}.multi-mark-distance small{font-size:12px;font-weight:600}
+.clear-multi-mark .mark-measure-strip{background:#f4f7fa;border-radius:8px;padding:4px}
+@media(max-width:640px){html body #marks .marklegend{grid-template-columns:minmax(0,1fr)}.mark-overview p{font-size:11px}}
+.shoe-setup{margin:12px 0 0;min-width:0;border:1px solid #b9c9d6;border-radius:12px;overflow:hidden;background:#f6f9fb;color:#213b50}.shoe-setup figcaption{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid #d7e1e8;font-size:13px}.shoe-setup figcaption strong{color:#203e53!important}.shoe-setup figcaption span{font-size:17px!important;font-weight:850;color:#155e75!important}.shoe-setup svg{display:block;width:100%;height:auto}.shoe-setup-caption{font-size:11px;line-height:1.45;padding:5px 10px 10px;color:#405b6e}.shoe-visual-unavailable{margin-top:8px;padding:9px;border:1px dashed #c7a66d;border-radius:8px;background:#fff5e4;color:#68451f;font-size:12px}.bend-progress{margin-top:10px;color:#213b50;background:#f6f9fb;border:1px solid #c3d1db;border-radius:10px;padding:9px}.bend-progress-title{font-size:12px;font-weight:800;margin-bottom:7px}.bend-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.bend-progress-panel{background:#fff;border:1px solid #d2dde6;border-radius:7px;padding:5px;min-width:0}.bend-progress-panel strong{color:#385367!important;font-size:12px}.bend-progress-panel svg{display:block;width:100%;height:auto}.bend-progress p{font-size:11px;margin:7px 0 0;line-height:1.45;color:#435d70}html body #marks .marklegend{grid-template-columns:minmax(0,1fr)}html body #marks .markitem>div{max-width:800px}.shoe-setup{max-width:620px}.bend-progress{max-width:620px}
+.shoe-key{display:flex;gap:6px;flex-wrap:wrap;padding:9px 10px;background:#edf3f6;border-bottom:1px solid #cbd8e0}.shoe-key strong{display:block;padding:5px 8px;border-radius:5px;background:#fff;border:1px solid #a9bac6;color:#243e50!important;font-size:12px}.shoe-key .shoe-align-key{background:#fff1de;border-color:#cc995a;color:#81491e!important}.shoe-setup-v3 svg{max-height:390px}.shoe-setup-v3{max-width:720px}
+.shoe-setup-v4{max-width:780px}.shoe-stage{padding:4px 8px 0}.shoe-stage svg{display:block;width:100%;max-height:470px}.shoe-alignment-row{display:grid;grid-template-columns:minmax(140px,250px) minmax(0,1fr);align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #d3dfe7;background:#f0f5f8}.shoe-alignment-row strong{font-size:13px;color:#203e53!important}.shoe-alignment-row p{font-size:12px;line-height:1.5;color:#435d70;margin:4px 0}.shoe-alignment-inset{width:100%;height:auto}@media(max-width:520px){.shoe-alignment-row{grid-template-columns:minmax(0,1fr)}.shoe-alignment-inset{max-width:280px}.shoe-stage{padding:0}}
+.shoe-setup-v5{max-width:780px}.shoe-view-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #cbd8e0;background:#fff}.shoe-view-controls button{min-height:38px;padding:7px 12px!important;border:1px solid #9cb1bf!important;background:#eaf1f6!important;color:#23435a!important;border-radius:7px;font-size:12px!important;font-weight:750;cursor:pointer}.shoe-view-controls button[aria-pressed=true]{background:#155e75!important;border-color:#155e75!important;color:#fff!important}.shoe-view-controls label{display:flex!important;align-items:center;gap:7px;flex:1;min-width:150px;color:#40586b!important;font-size:12px!important}.shoe-view-controls .shoe-orbit{min-width:72px;width:100%;max-width:190px;height:24px!important;padding:0!important;accent-color:#155e75}.shoe-view-controls .shoe-orbit[hidden]{display:none!important}.shoe-setup-v5 .shoe-stage svg{max-height:420px}.shoe-setup-v5 .shoe-alignment-row svg{max-height:110px}
+.bend-motion-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:7px}.bend-motion-controls button{border:1px solid #a7bac8!important;border-radius:7px!important;padding:8px 12px!important;background:#fff!important;color:#26485e!important;font-weight:750!important}.bend-motion-controls button[aria-pressed=true]{background:#155e75!important;color:#fff!important}.bend-motion-controls label{display:flex!important;align-items:center;gap:7px;flex:1;min-width:150px;font-size:12px!important;color:#37566b!important}.bend-motion-range{max-width:180px;min-width:80px;width:100%;height:24px!important;accent-color:#155e75;padding:0!important}.bend-motion-stage svg{display:block;width:100%;height:auto}.bend-motion-value{font-variant-numeric:tabular-nums;color:#155e75!important;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="readable-daylight.css?v=1">
 <link rel="stylesheet" href="workbench-themes.css">
@@ -172,26 +217,27 @@ body.bend-detail .top{display:none!important}
 </section>
 <section id="toolScreen" class="screen"><div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle" id="toolTitle"></div><div class="field" style="min-width:125px;margin-left:auto"><label for="activeUnit">Units</label><select id="activeUnit" onchange="changeUnit(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div></div><div id="toolBody"></div></section>
 <section id="multiScreen" class="screen">
- <div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle">Advanced multi-bend · one pipe</div></div>
+ <div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle">Conduit runs · multiple bends</div></div>
+ <div class="card" id="runPlanner"><h3>Saved conduit runs</h3><p class="note">One run can contain many separate pieces. Each piece starts at its own tape zero, with a maximum straight cut length of 10 ft. Couplings do not reset the bend total between pull points.</p><label for="runName">Run name</label><input id="runName" maxlength="100" placeholder="Panel to junction box"><div class="advanced-actions"><button id="runCreate" type="button" disabled>New run</button><button id="runSave" type="button" disabled>Save current piece</button><button id="runExport" type="button" disabled>Download run JSON</button></div><label for="runSelect">Saved runs on this device</label><select id="runSelect"><option value="">Choose saved run</option></select><div class="advanced-actions"><button id="runOpen" type="button" disabled>Open run</button><button id="runDelete" type="button" disabled>Delete saved run</button></div><details><summary>Restore a run backup</summary><label for="runImportFile">Workbench run JSON</label><input id="runImportFile" type="file" accept=".json,application/json"><button id="runImport" type="button" disabled>Restore as a new run</button></details><div id="runPending" hidden><p id="runPendingText"></p><button id="runApplyOffset" type="button" disabled>Add prepared offset to this piece</button><button id="runCancelOffset" type="button">Cancel prepared offset</button></div><div id="runPieceControls" hidden><label for="runPieceName">Piece label</label><input id="runPieceName" maxlength="80" placeholder="Piece 1"><label for="runPieceSize">EMT trade size</label><select id="runPieceSize"><option>1/2 EMT</option><option selected>3/4 EMT</option><option>1 EMT</option><option>1-1/4 EMT</option><option>1-1/2 EMT</option><option>2 EMT</option><option>Other EMT</option></select><label style="display:flex;gap:8px;align-items:center"><input id="runPullPoint" type="checkbox" style="width:auto">Verified pull point after this piece (not an ordinary coupling)</label><div class="advanced-actions"><button id="runAddPiece" type="button">Save & add next piece</button><button id="runRemovePiece" type="button">Remove this piece</button></div><div id="runTotals" class="note"></div><div id="runPieces"></div></div><p id="runStatus" role="status">Loading account-scoped local saved runs…</p></div>
  <details class="start-quick"><summary>How to mark one stick</summary><p>Choose a START END and hook your tape there for every mark. For example, mark 15 in and 23 in from that same end. For back-to-back 90s, use the dedicated STAR calculator.</p></details>
  <div class="card">
   <h3>1 · Add a bend</h3>
   <details><summary>Stock length, units and bender spacing</summary><div class="inputs">
    <div class="field"><label for="mbUnits">Units</label><select id="mbUnits" onchange="mbUnitChange(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div>
-   <div class="field"><label for="mbStock">Actual EMT stock (maximum 10 ft)</label><input id="mbStock" type="number" step="any" value="120" oninput="mbCompute()"></div>
-   <div class="field"><label for="mbGap">Minimum mark spacing (optional)</label><input id="mbGap" type="number" step="any" placeholder="Verified shoe minimum" value="" oninput="mbCompute()"></div>
+   <div class="field"><label for="mbStock">Straight cut length for this piece (maximum 10 ft)</label><input id="mbStock" type="text" inputmode="text" onblur="normalizeBend(this)" step="any" value="120" oninput="mbCompute()"></div>
+   <div class="field"><label for="mbGap">Minimum mark spacing (optional)</label><input id="mbGap" type="text" inputmode="text" onblur="normalizeBend(this)" step="any" placeholder="Verified shoe minimum" value="" oninput="mbCompute()"></div>
   </div></details>
-  <div class="inputs">
+  <div class="note" id="runCutHint"></div><div class="inputs">
    <div class="field"><label>Bend operation</label><select id="mbKind" onchange="mbKindChange()"><option>Two-bend offset</option><option>Rolling offset</option><option>90° arrow mark</option><option>Single kick</option><option>Three-point saddle</option><option>Four-point saddle</option></select></div>
    <div class="field"><label>Direction / plane</label><select id="mbPlane"><option>Up</option><option>Down</option><option>Left</option><option>Right</option></select></div>
    <div class="field"><label>Angle</label><select id="mbAngle"><option>10</option><option>15</option><option>22.5</option><option selected>30</option><option>45</option><option>60</option></select></div>
-   <div class="field"><label>Tape mark from START END</label><input id="mbStart" type="number" min="0" step="any" value="15"></div>
-   <div class="field"><label>Rise or saddle height</label><input id="mbRise" type="number" min="0" step="any" value="4"></div>
-   <div class="field"><label>Horizontal roll</label><input id="mbRoll" type="number" min="0" step="any" value="4"></div>
-   <div class="field"><label>Obstacle width</label><input id="mbWidth" type="number" min="0" step="any" value="9"></div>
+   <div class="field"><label>Tape mark from START END</label><input id="mbStart" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="15"></div>
+   <div class="field"><label>Rise or saddle height</label><input id="mbRise" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="4"><div class="advanced-actions" id="runFractionButtons"><button type="button" onclick="setRunRise('1/4')">¼″</button><button type="button" onclick="setRunRise('3/8')">⅜″</button><button type="button" onclick="setRunRise('1/2')">½″</button><button type="button" onclick="setRunRise('5/8')">⅝″</button><button type="button" onclick="setRunRise('3/4')">¾″</button></div></div>
+   <div class="field"><label>Horizontal roll</label><input id="mbRoll" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="4"></div>
+   <div class="field"><label>Obstacle width</label><input id="mbWidth" type="text" inputmode="text" onblur="normalizeBend(this)" min="0" step="any" value="9"></div>
   </div>
   <div class="advanced-actions"><button class="primary" id="mbAddButton" onclick="mbAdd()">+ Add bend operation</button><button id="mbCancelEdit" type="button" onclick="mbCancelEdit()" hidden>Cancel edit</button><button onclick="mbExample()">Try offset + 90° example</button></div>
-  <p id="mbKindHint" class="note"></p>
+  <p id="mbKindHint" class="note"></p><details><summary>Estimate cut length from finished span (offset-only pieces)</summary><p class="note">Only for separate, non-overlapping offsets and rolling offsets with parallel end legs. Ideal geometry, not calibrated shoe allowance. Verify on scrap. For pieces with 90s, saddles or kicks, enter a measured/planned straight cut length instead.</p><label for="runSpan">Finished projected span in current units</label><input id="runSpan" type="text" placeholder="96 or 96 1/2"><button type="button" id="runEstimate">Estimate and apply cut length</button><p id="runEstimateResult" role="status"></p></details>
   <p id="mbEditorStatus" role="status" aria-live="polite"></p>
  </div>
  <div class="card" style="margin-top:12px"><h3>2 · Operations on this conduit</h3><div id="mbList" class="advanced-list"></div><button id="mbClearButton" onclick="mbClear()" hidden>Clear all bends</button></div>
@@ -218,6 +264,7 @@ Exact geometric multiplier = 1 / sin(angle). Exact geometric shrink approximatio
  <tr><td>1/2 in EMT</td><td>5 in / 127 mm</td></tr><tr><td>3/4 in EMT</td><td>6 in / 152 mm</td></tr><tr><td>1 in EMT</td><td>8 in / 203 mm</td></tr><tr><td>1-1/4 in EMT</td><td>11 in / 279 mm</td></tr></tbody></table></div>
  <p class="note">Confirm the number stamped on the EXACT shoe. This is not a universal deduct specification.</p></div>
  <div class="card" style="margin-top:12px"><h3>Bender quick-reference sheet</h3>
+ <div class="beginner-key"><strong>Klein hand-bender markings · match your actual shoe</strong><svg viewBox="0 0 340 108" role="img" aria-label="With hook on right, 60 degree rim notch, 45 degree middle notch, then 30 degree rim notch nearest hook" style="display:block;width:100%;max-width:400px;height:auto;margin:8px auto"><path d="M15 25 Q150 95 295 25 L324 12 L331 35 L307 55 Q281 69 254 77 Q249 67 243 80 L206 89 L202 81 L196 81 L192 91 L160 93 Q155 82 149 93 Q75 90 15 55Z" fill="#687783" stroke="#394957"/><g fill="currentColor" font-size="13" font-weight="bold" text-anchor="middle"><text x="125" y="14">60°</text><text x="200" y="14">45°</text><text x="268" y="14">30°</text><text x="310" y="88">HOOK</text></g><g stroke="currentColor" stroke-width="1.5" fill="none"><path d="M125 19 L154 86 M200 19 L200 81 M268 19 L249 70"/></g></svg><p><b>ARROW:</b> stub-up, regular/box offset, outer saddle bends. <b>STAR:</b> back of a 90°. <b>Degree scale:</b> bend angle, not the pencil-mark alignment reference.</p><p><b>Rim notches for the middle bend of a three-point saddle:</b> 30° nearest hook (15° outside bends); 45° middle, by triangle (22.5° outside); 60° farthest from hook (30° outside). The small half-circle ahead of the middle notch is the 30° reference.</p><p>These positions apply to the matching Klein head illustrated in its guide. Other heads differ. Notch identification does not validate mark spacing or a bend sequence; use manufacturer layout instructions and verify on scrap.</p><p><a href="https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page=10" target="_blank" rel="noopener noreferrer">Klein Tools guide · pages 1 and 10</a></p></div>
  <div id="quickSheetText" class="formula"></div>
  <div class="advanced-actions"><button onclick="copyQuickSheet()">Copy quick-reference sheet</button></div>
  <div class="refLinks"><a href="https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf" target="_blank" rel="noopener noreferrer">Klein Tools bending guide</a><a href="https://www.greenlee.com/us/en/844a" target="_blank" rel="noopener noreferrer">Greenlee hand bender reference</a></div></div>
@@ -226,6 +273,7 @@ Exact geometric multiplier = 1 / sin(angle). Exact geometric shrink approximatio
 </div>
 <link rel="stylesheet" href="/calculation-results.css?v=5"><script src="/project-calculation-records.js?v=3"></script><script src="bend-view-3d.js"></script>
 <script>
+let boxOffsetMode=false;
 let unit='in',current='offsetFar',angle=30,bendShoeMethod='klein',bendViewMode='2d',multiBendViewMode='2d',multiPreviewData=null;
 function setBendView(mode){bendViewMode=mode==='3d'?'3d':'2d';refreshBendView();}
 function refreshBendView(){
@@ -241,7 +289,7 @@ function refreshBendView(){
  const failed=!!document.getElementById('results')?.textContent.includes('CALCULATION NOT POSSIBLE');
  let model=!failed&&window.BendView3D?BendView3D.single(current,angle,unit,v):null;
  if(model&&window.BendView3D?.orient)model=BendView3D.orient(model,current,id=>document.getElementById(id)?.value);
- document.getElementById('bend3dNote').textContent=model?model.status:'No 3D preview available for these measurements. Correct the input or choose 2D.';
+ document.getElementById('bend3dNote').textContent=model?(model.status+(isBoxLayout()?' Box and insertion shown in 2D only; 3D conduit is schematic.':'')):'No 3D preview available for these measurements. Correct the input or choose 2D.';
  if(window.BendView3D)BendView3D.mount('bend3dCanvas',model);
 }
 function setMultiBendView(mode){multiBendViewMode=mode==='3d'?'3d':'2d';refreshMultiBendView();}
@@ -268,17 +316,28 @@ function setShoeMethod(next){
  if(document.getElementById('multiScreen').classList.contains('active'))mbCompute();
 }
 
-const tools=[['offsetFar','Offset · far bend critical','Two-bend offset with the far bend tied to an obstacle/reference.','offset'],['offsetNear','Offset · near bend critical','Two-bend offset with the near bend tied to an obstacle/reference.','offset'],['rollFar','Rolling offset · far bend','Rise + roll combined into a true offset.','roll'],['rollNear','Rolling offset · near bend','Rolling offset anchored from the near bend.','roll'],['saddle3','Three-bend saddle','Symmetrical saddle with a center bend twice the side-bend angle.','saddle3'],['saddle4','Four-bend saddle','Two equal offsets around a rectangular obstruction.','saddle4'],['parallel','Parallel bend','Stagger adjacent conduits so the bends remain parallel.','parallel'],['stub','90° stub-up','Desired stub minus the bender take-up/deduct.','stub'],['kick90','Kicked 90°','90° stub plus a controlled kick rise.','kick'],['segment90','Segmented 90°','Break a 90 into equal small bends around a target radius.','segment'],['back2back','Back-to-back 90s','Layout helper using your bender’s star/back-of-90 reference.','back'],['rect','Rectangle obstruction','Four-bend saddle preset for a rectangular obstruction.','rect'],['square','Square obstruction','Four-bend saddle preset with equal height/width.','rect'],['round','Round obstruction','Three-bend saddle preset using obstruction diameter + clearance.','round'],['gainCut','90° bend gain & cut length','Calibrate gain using scrap and calculate straight cut stock before bending.','stub']];
-const defaults={in:{offset:[1.625,27.5],roll:[11,0,24],s3:[5,25],s4:[3,9,14],stub:[10,5],kick:[10,5,3],segment:[12],parallel:[2],back:[10,5,18],round:[5,0,25],gain:[18,24,30,36,15,24]},mm:{offset:[40,700],roll:[280,0,610],s3:[125,635],s4:[75,225,355],stub:[250,125],kick:[250,125,75],segment:[300],parallel:[50],back:[250,125,450],round:[125,0,635],gain:[450,600,750,900,375,600]}};
+const tools=[['offsetBox','Box offset','Shallow two-bend offset into a box; quick rise presets.','offset'],['offsetFar','Obstruction offset · far bend critical','Finish the offset at the selected far reference.','offset'],['offsetNear','Obstruction offset · near bend critical','Start the offset at the selected near reference.','offset'],['rollFar','Rolling offset · far bend','Rise + roll combined into a true offset.','roll'],['rollNear','Rolling offset · near bend','Rolling offset anchored from the near bend.','roll'],['saddle3','Three-bend saddle','Symmetrical saddle with a center bend twice the side-bend angle.','saddle3'],['saddle4','Four-bend saddle','Two equal offsets around a rectangular obstruction.','saddle4'],['parallel','Parallel bend','Stagger adjacent conduits so the bends remain parallel.','parallel'],['stub','90° stub-up','Desired stub minus the bender take-up/deduct.','stub'],['kick90','Kicked 90°','90° stub plus a controlled kick rise.','kick'],['segment90','Segmented 90°','Break a 90 into equal small bends around a target radius.','segment'],['back2back','Back-to-back 90s','Layout helper using your bender’s star/back-of-90 reference.','back'],['rect','Rectangle obstruction','Four-bend saddle preset for a rectangular obstruction.','rect'],['square','Square obstruction','Four-bend saddle preset with equal height/width.','rect'],['round','Round obstruction','Three-bend saddle preset using obstruction diameter + clearance.','round'],['gainCut','90° bend gain & cut length','Calibrate gain using scrap and calculate straight cut stock before bending.','stub']];
+const defaults={in:{offset:[1.625,2],roll:[11,0,24],s3:[5,25],s4:[3,9,14],stub:[10,5],kick:[10,5,3],segment:[12],parallel:[2],back:[10,5,18],round:[5,0,25],gain:[18,24,30,36,15,24]},mm:{offset:[40,50.8],roll:[280,0,610],s3:[125,635],s4:[75,225,355],stub:[250,125],kick:[250,125,75],segment:[300],parallel:[50],back:[250,125,450],round:[125,0,635],gain:[450,600,750,900,375,600]}};
 function mini(kind){const stroke='#687783',hi='#23a86b';if(kind==='stub')return `<svg viewBox="0 0 80 50"><path d="M58 42H29Q19 42 19 31V7" fill="none" stroke="${stroke}" stroke-width="7"/><path d="M19 7v20" stroke="${hi}" stroke-width="2"/></svg>`;if(kind==='saddle3'||kind==='round')return `<svg viewBox="0 0 80 50"><path d="M3 38H22L40 13L58 38H77" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><circle cx="40" cy="34" r="8" fill="none" stroke="#9e8d58" stroke-width="2"/></svg>`;if(kind==='saddle4'||kind==='rect')return `<svg viewBox="0 0 80 50"><path d="M3 39H18L29 19H51L62 39H77" fill="none" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/><rect x="31" y="27" width="18" height="12" fill="#c7d7e4"/></svg>`;if(kind==='roll')return `<svg viewBox="0 0 80 50"><path d="M6 41L26 34L52 10L73 16" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M26 34L52 10" stroke="${hi}" stroke-width="2"/></svg>`;if(kind==='parallel')return `<svg viewBox="0 0 80 50"><path d="M4 39H19L39 14H76" fill="none" stroke="${stroke}" stroke-width="5"/><path d="M4 31H18L38 6H76" fill="none" stroke="#9ba8b3" stroke-width="5"/></svg>`;if(kind==='segment')return `<svg viewBox="0 0 80 50"><path d="M10 43C10 18 27 7 55 7H73" fill="none" stroke="${stroke}" stroke-width="5" stroke-dasharray="4 2"/></svg>`;if(kind==='kick')return `<svg viewBox="0 0 80 50"><path d="M13 7v23q0 9 10 9h17l19-12h16" fill="none" stroke="${stroke}" stroke-width="6"/></svg>`;if(kind==='back')return `<svg viewBox="0 0 80 50"><path d="M15 8v28h50V8" fill="none" stroke="${stroke}" stroke-width="6"/></svg>`;return `<svg viewBox="0 0 80 50"><path d="M3 39H20L43 12H77" fill="none" stroke="${stroke}" stroke-width="6"/><path d="M20 39L43 12" stroke="${hi}" stroke-width="2"/></svg>`}
 function renderMenu(){document.getElementById('unit').value=unit;document.getElementById('menu').innerHTML=tools.map(t=>`<button class="bendbtn" onclick="openTool('${t[0]}')"><div class="mini">${mini(t[3])}</div><div><strong>${t[1]}</strong><span>${t[2]}</span></div></button>`).join('')+
- '<button class="bendbtn" onclick="openMulti()"><div class="mini">'+mini('offset')+'</div><div><strong>Advanced · multiple bends on one pipe</strong><span>Add two or more bends, combine offsets/90s/saddles, number every mark and check clearance.</span></div></button>'+
+ '<button class="bendbtn" onclick="openMulti()"><div class="mini">'+mini('offset')+'</div><div><strong>Advanced · multiple bends on one pipe</strong><span>Save a named run with multiple cut-length pieces, offsets/90s/saddles and numbered marks.</span></div></button>'+
 '<button class="bendbtn" onclick="location.href=\'/bender-calibration.html\'"><div class="mini">'+mini('stub')+'</div><div><strong>Bender Calibration · SAVE YOUR SHOE</strong><span>Measure actual deduct and 90° gain; save a tool-specific profile and apply it to bend calculations.</span></div></button>'+
  '<button class="bendbtn" onclick="openReference()"><div class="mini">'+mini('stub')+'</div><div><strong>Multiplier chart & quick reference</strong><span>Angle multipliers, offset shrink, bender deducts, hook directions and field marking steps.</span></div></button>'}
 function showMenu(){document.body.classList.remove('bend-detail');document.getElementById('benderConfig').open=false;document.querySelectorAll('.screen').forEach(e=>e.classList.remove('active'));document.getElementById('menuScreen').classList.add('active');window.scrollTo(0,0)}
-function openTool(id){document.body.classList.add('bend-detail');bendViewMode='2d';fieldFocusMode=true;fieldFocusIndex=0;current=id;angle=id==='rollFar'||id==='rollNear'?45:(id==='saddle3'||id==='round'?45:30);document.getElementById('menuScreen').classList.remove('active');document.getElementById('toolScreen').classList.add('active');document.getElementById('toolTitle').textContent=tools.find(t=>t[0]===id)[1];document.getElementById('activeUnit').value=unit;renderTool();window.scrollTo(0,0)}
-function changeUnit(next){if(next===unit)return;const selects={};document.querySelectorAll('#toolBody select[id]').forEach(el=>selects[el.id]=el.value);const values={};document.querySelectorAll('#toolBody input[type=number]').forEach(el=>values[el.id]=el.value.trim()===''?null:Number(el.value));const factor=next==='mm'?25.4:1/25.4;unit=next;document.getElementById('unit').value=next;renderTool();Object.entries(selects).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});Object.entries(values).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v===null?'':(v*factor).toFixed(next==='mm'?1:3)});recalc()}
-function f(label,id,val,step='any'){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" step="${step}" value="${val}" oninput="recalc()"></div>`}function sel(label,id,opts,val,handler='recalc()'){return `<div class="field"><label for="${id}">${label}</label><select id="${id}" onchange="${handler}">${opts.map(x=>`<option ${String(x)===String(val)?'selected':''}>${x}</option>`).join('')}</select></div>`}function chips(list){return `<div class="wide"><label style="display:block;font-size:12px;font-weight:800;color:#bad0e4;margin-bottom:6px">Bend angle</label><div class="anglechips">${list.map(a=>`<button class="chip ${a===angle?'active':''}" type="button" data-angle="${a}" aria-pressed="${a===angle}" onclick="selectBendAngle(${a})">${a}°</button>`).join('')}</div></div>`}
+function openTool(id){document.body.classList.add('bend-detail');bendViewMode='2d';fieldFocusMode=true;fieldFocusIndex=0;boxOffsetMode=id==='offsetBox';current=boxOffsetMode?'offsetNear':id;angle=boxOffsetMode?10:id==='offsetFar'?15:id==='rollFar'||id==='rollNear'?45:(id==='saddle3'||id==='round'?45:30);document.getElementById('menuScreen').classList.remove('active');document.getElementById('toolScreen').classList.add('active');document.getElementById('toolTitle').textContent=tools.find(t=>t[0]===id)[1];document.getElementById('activeUnit').value=unit;renderTool();window.scrollTo(0,0)}
+function changeUnit(next){if(next===unit)return;const selects={};document.querySelectorAll('#toolBody select[id]').forEach(el=>selects[el.id]=el.value);const values={};document.querySelectorAll('#toolBody input[data-bend-length],#singleShoeGap').forEach(el=>{try{values[el.id]=el.value.trim()===''?null:parseBendLength(el.value)}catch(e){values[el.id]=null}});const factor=next==='mm'?25.4:1/25.4;unit=next;document.getElementById('unit').value=next;renderTool();Object.entries(selects).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value;});Object.entries(values).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v===null?'':bendEntry(Number((v*factor).toFixed(6)))});recalc()}
+function parseBendLength(raw,inches=unit==='in'){
+ let s=String(raw??'').trim().replace(/[″"]/g,'').replace(/−/g,'-').trim();if(!s)return 0;
+ const glyph={'¼':'1/4','½':'1/2','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
+ s=s.replace(/[¼½¾⅛⅜⅝⅞]/g,x=>' '+glyph[x]).trim().replace(/\s*\/\s*/g,'/');
+ if(/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)&&Number.isFinite(Number(s)))return Number(s);
+ const m=inches&&s.match(/^([+-]?)(?:(\d+)[ -]+)?(\d+)\/(\d+)$/);
+ if(m&&Number(m[4])>0){const n=(Number(m[2]||0)+Number(m[3])/Number(m[4]))*(m[1]==='-'?-1:1);if(Number.isFinite(n))return n}
+ throw Error('Invalid measurement. In inches use 5/8 or 27 1/2.');
+}
+function bendEntry(n){if(n===''||n===null)return '';if(unit!=='in'||!Number.isFinite(Number(n)))return String(n);n=Number(n);for(let d=2;d<=64;d*=2){let t=Math.round(Math.abs(n)*d);if(Math.abs(Math.abs(n)*d-t)<1e-8){let w=Math.floor(t/d),p=t%d;return (n<0?'-':'')+(p?(w?w+' ':'')+p+'/'+d:String(w))}}return String(Number(n.toFixed(6)))}
+function normalizeBend(el){if(unit==='in'&&el.value.trim())try{el.value=bendEntry(parseBendLength(el.value))}catch(e){}}
+function f(label,id,val,step='any'){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" data-bend-length type="${unit==='in'?'text':'number'}" inputmode="${unit==='in'?'text':'decimal'}" step="${step}" value="${bendEntry(val)}" placeholder="${unit==='in'?'5/8 or 27 1/2':'mm'}" onblur="normalizeBend(this)" oninput="recalc()"></div>`}function sel(label,id,opts,val,handler='recalc()'){return `<div class="field"><label for="${id}">${label}</label><select id="${id}" onchange="${handler}">${opts.map(x=>`<option ${String(x)===String(val)?'selected':''}>${x}</option>`).join('')}</select></div>`}function chips(list){return `<div class="wide"><label style="display:block;font-size:12px;font-weight:800;color:#bad0e4;margin-bottom:6px">Bend angle</label><div class="anglechips">${list.map(a=>`<button class="chip ${a===angle?'active':''}" type="button" data-angle="${a}" aria-pressed="${a===angle}" onclick="selectBendAngle(${a})">${a}°</button>`).join('')}</div></div>`}
 function selectBendAngle(value){
  angle=value;
  document.querySelectorAll('#toolBody .chip[data-angle]').forEach(button=>{
@@ -297,7 +356,7 @@ function mountDiagramInputs(){
  const short={off:'Offset / rise',dist:'Reference distance',rise:'Vertical rise',roll:'Horizontal roll',height:'Obstacle height',center:'Obstacle centre',stub:'Stub height',take:'Shoe deduct',width:'Obstacle width',radius:'Centreline radius',diam:'Obstacle diameter',clear:'Clearance',sep:'Conduit spacing',kick:'Kick rise',backdist:'Back-to-back distance',star:'Star correction',cutFirst:'First leg',cutSecond:'Second leg',cutSpan:'Back-to-back distance',cutGain:'Measured gain',testStock:'Test stock',testA:'Test first leg',testB:'Test second leg'};
  const sideRight=new Set(['off','rise','height','diam','radius']);
  for(const child of Array.from(original.children)){
-  const input=child.querySelector('input[type=number]');
+  const input=child.querySelector('input[data-bend-length]');
   if(input){
    const label=child.querySelector('label');label.title=label.textContent;label.textContent=(short[input.id]||label.textContent)+' ('+unit+')';
    if(sideRight.has(input.id))child.classList.add('dimension-right');
@@ -321,9 +380,22 @@ function mountDiagramInputs(){
   angleGroup.parentElement.remove();
   field.classList.add('drawing-angle');(offset?top:bottom).append(field);
  }
+ if(offset){
+  if(isBoxLayout()){
+  const presets=document.createElement('div');presets.className='box-rise-presets';
+  presets.innerHTML='<div class="box-rise-heading"><strong>Box offset · quick rise</strong><span>Typical starting range: '+(unit==='in'?'⅜–½″':'9.5–12.7 mm')+'</span></div><div class="box-rise-buttons">'+[0.25,0.375,0.5,0.625,0.75].map(n=>'<button type="button" data-rise="'+n+'" aria-pressed="false" onclick="setBoxRise('+n+')">'+(unit==='in'?frac(n)+'″':(Math.round(n*25.4*100)/100)+' mm')+'</button>').join('')+'</div><p>Measure actual connector minus straight conduit centreline height, including straps. Presets are not knockout sizes or code requirements. Verify shallow bends on scrap.</p>';
+  top.append(presets);
+  const extra=document.createElement('div');extra.id='boxConnectorFields';extra.className='field box-connector-fields drawing-dist';extra.innerHTML=`<details><summary>Connector insertion / shoe allowance (optional)</summary><div class="box-extra-grid">${f('Insertion depth from connector mouth to cut end ('+unit+')','boxInsertion',0)}${f('Measured first-mark correction ('+unit+')','boxMarkCorrection',0)}</div><p>Enter the actual insertion depth. Correction is signed: use a scrap test to find the difference between the desired exposed length and the first arrow mark after allowing for insertion. Zero means ideal geometry only.</p></details>`;bottom.append(extra);
+  }
+  syncOffsetApplication();
+ }
  top.hidden=!top.children.length;bottom.hidden=!bottom.children.length;source.hidden=!source.children.length;
 }
-function v(id){const x=parseFloat(document.getElementById(id)?.value);return Number.isFinite(x)?x:0}function rad(d){return d*Math.PI/180}function sin(d){return Math.sin(rad(d))}function tan(d){return Math.tan(rad(d))}function gcd(a,b){while(b){const t=b;b=a%b;a=t}return a||1}function frac(x){const neg=x<0?'−':'';x=Math.abs(x);let s=Math.round(x*16);let w=Math.floor(s/16),n=s%16;if(!n)return neg+w;let g=gcd(n,16);n/=g;let d=16/g;return neg+(w?`${w} `:'')+`${n}/${d}`}function L(x){return unit==='mm'?`${Math.round(x*10)/10} mm`:`${frac(x)}″`}function num(x){return Math.round(x*1000)/1000}
+function isBoxLayout(){return current==='offsetNear'&&boxOffsetMode;}
+function syncOffsetApplication(){const box=isBoxLayout(),presets=document.querySelector('#toolBody .box-rise-presets'),extra=document.getElementById('boxConnectorFields'),label=document.querySelector('label[for="dist"]');if(presets)presets.hidden=!box;if(extra){extra.hidden=!box;extra.querySelectorAll('input').forEach(i=>i.disabled=!box);}if(label)label.textContent=(box?'Exposed straight length leaving connector':'Tape zero to '+(current==='offsetFar'?'far':'near')+' reference')+' ('+unit+')';if(current.startsWith('offset'))document.getElementById('toolTitle').textContent=box?'Box offset · straight length from box':tools.find(t=>t[0]===current)[1];}
+function setBoxRise(inches){const input=document.getElementById('off');if(!input)return;input.value=bendEntry(unit==='in'?inches:inches*25.4);recalc();}
+function syncBoxRise(){let rise;try{rise=v('off')/(unit==='mm'?25.4:1)}catch(e){rise=NaN}document.querySelectorAll('#toolBody [data-rise]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(Number(b.dataset.rise)-rise)<0.0001)));}
+function v(id){return parseBendLength(document.getElementById(id)?.value)}function rad(d){return d*Math.PI/180}function sin(d){return Math.sin(rad(d))}function tan(d){return Math.tan(rad(d))}function gcd(a,b){while(b){const t=b;b=a%b;a=t}return a||1}function frac(x){const neg=x<0?'−':'';x=Math.abs(x);let s=Math.round(x*16);let w=Math.floor(s/16),n=s%16;if(!n)return neg+w;let g=gcd(n,16);n/=g;let d=16/g;return neg+(w?`${w} `:'')+`${n}/${d}`}function L(x){return unit==='mm'?`${Math.round(x*10)/10} mm`:`${frac(x)}″`}function num(x){return Math.round(x*1000)/1000}
 function marks(labels){
  const entries=Object.entries(labels).filter(([,x])=>Number.isFinite(x));if(!entries.length)return '';
  const stock=unit==='mm'?3048:120;
@@ -332,7 +404,7 @@ function marks(labels){
  const gapInput=document.getElementById('singleShoeGap');
  let gap=null;
  if(gapInput&&gapInput.value.trim()!==''){
-  gap=Number(gapInput.value);
+  gap=parseBendLength(gapInput.value);
   if(!Number.isFinite(gap)||gap<0)throw Error('Enter a valid nonnegative shoe mark gap.');
   const sorted=entries.slice().sort((a,b)=>a[1]-b[1]);
   for(let i=1;i<sorted.length;i++){
@@ -341,36 +413,79 @@ function marks(labels){
     throw Error('BENDS TOO CLOSE: '+sorted[i-1][0]+' to '+sorted[i][0]+' is '+L(between)+', below your bender minimum '+L(gap)+'.');
   }
  }
-let min=Math.min(0,...entries.map(x=>x[1])),max=Math.max(...entries.map(x=>x[1]));if(max-min<1)max=min+1;return `<div class="markcard card"><h3>Marks on straight conduit</h3><div class="markbar"><div class="pipe"></div>${entries.map(([k,x])=>{let p=5+90*(x-min)/(max-min);return `<div class="tick" style="left:${p}%"><i>${k}</i></div>`}).join('')}</div><div class="marklegend">${entries.map(([k,x])=>`<div class="markitem"><b>${k}</b><div><small>FROM START END</small><br><span>${L(x)}</span></div></div>`).join('')}</div><div class="note">The pipe drawing is not to scale. Every card gives the distance to a pencil line from the same START END, not from the previous pencil line.</div></div>`}function result(label,value,cls=''){return `<div class="result ${cls}"><small>${label}</small><strong>${value}</strong></div>`}
+const separate=current==='parallel';
+ const rows=entries.map(([k,x])=>({name:k,position:x}));
+ return '<div class="markcard card clear-markout"><h3>'+ (separate?'Mark each separate conduit':'Mark the straight conduit')+'</h3><p class="mark-intro">'+(separate?'Each card is for a different conduit. Measure independently from that conduit’s own cut end.':'Put the measuring tape hook on the cut end labelled TAPE ZERO. Draw every pencil line from that same end before bending.')+'</p>'+
+ (separate?'':markOverview(rows,Math.max(...rows.map(m=>m.position),1),false))+
+ '<div class="marklegend">'+entries.map(([k,x])=>'<div class="markitem" data-mark="'+k+'"><b>'+k+'</b><div><small>FROM START END</small><br><span>'+L(x)+'</span></div></div>').join('')+'</div>'+
+ '<div class="note">'+(separate?'These are individual conduit stagger references, not successive bends.':'Distances are from the cut end, not from the previous mark. The overview is schematic; use the written dimensions.')+'</div></div>';
+}
+function markOverview(rows,length,fullStock){
+ const max=Math.max(length,1),pad=32,w=576,pos=x=>pad+Math.max(0,Math.min(1,x/max))*w;
+ const sorted=rows.slice().sort((a,b)=>a.position-b.position);
+ const labelSafe=sorted.length<=5&&sorted.every((m,i)=>i===0||pos(m.position)-pos(sorted[i-1].position)>40)&&sorted.every(m=>pos(m.position)>pad+20);
+ const ticks=sorted.map((m,i)=>'<g><path d="M'+pos(m.position)+' 43V76" stroke="#125e75" stroke-width="3"/>'+(labelSafe?'<rect x="'+(pos(m.position)-16)+'" y="23" width="32" height="21" rx="5" fill="#155e75"/><text x="'+pos(m.position)+'" y="38" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">'+m.name+'</text>':'')+'</g>').join('');
+ return '<div class="mark-overview"><svg viewBox="0 0 640 114" role="img" aria-label="Straight conduit overview, tape zero at left. Written mark distances are listed below."><rect x="12" y="9" width="616" height="96" rx="9" fill="#f4f7fa"/><path d="M32 59H608" stroke="#40596b" stroke-width="16" stroke-linecap="round"/><path d="M32 59H608" stroke="#bacad5" stroke-width="11" stroke-linecap="round"/><path d="M32 42V88" stroke="#a34d26" stroke-width="3"/>'+ticks+'<text x="32" y="18" fill="#97451f" font-size="12" font-weight="800">TAPE ZERO</text><text x="32" y="100" fill="#526678" font-size="12" font-weight="700">0</text><text x="608" y="100" text-anchor="end" fill="#526678" font-size="12" font-weight="700">'+(fullStock?'CUT END · '+L(length):'LAST MARK · '+L(Math.max(...rows.map(m=>m.position))))+'</text></svg><p>Overview '+(fullStock?'of cut stock':'through last mark')+' · '+(labelSafe?'letters identify pencil lines':'close marks shown as ticks; read the individual cards below')+'</p></div>';
+}
+function markMeasureStrip(name,distance){
+ return '<svg class="mark-measure-strip" viewBox="0 0 300 60" role="img" aria-label="Measure '+distance+' from tape zero to mark '+name+'"><path d="M15 19H285" stroke="#465c6d" stroke-width="12" stroke-linecap="round"/><path d="M15 19H285" stroke="#b9c8d2" stroke-width="8" stroke-linecap="round"/><path d="M15 7V46 M267 7V46" stroke="#a34d26" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M267 6V32" stroke="#155e75" stroke-width="3"/><path d="M15 39H267M21 35L15 39L21 43M261 35L267 39L261 43" stroke="#a34d26" stroke-width="1.5" fill="none"/><text x="15" y="56" font-size="10" fill="#97451f" font-weight="700">ZERO</text><text x="267" y="56" font-size="10" fill="#155e75" text-anchor="end" font-weight="800">MARK '+name+'</text></svg>';
+}
+function result(label,value,cls=''){return `<div class="result ${cls}"><small>${label}</small><strong>${value}</strong></div>`}
 function lineSvg(points,labels='',extra=''){return `<svg viewBox="0 0 700 360" role="img" aria-label="Conduit bend diagram"><defs><linearGradient id="pipeMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f7fbff"/><stop offset="24%" stop-color="#dbe4ea"/><stop offset="55%" stop-color="#9aa9b5"/><stop offset="78%" stop-color="#687985"/><stop offset="100%" stop-color="#4d5e69"/></linearGradient><filter id="pipeShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="8" dy="11" stdDeviation="7" flood-color="#1d2a34" flood-opacity=".30"/></filter></defs><rect width="700" height="360" rx="18" fill="#edf4e6"/><g opacity=".20" stroke="#6f8a81" stroke-width="1"><path d="M0 300L700 300M0 250L700 250M0 200L700 200M0 150L700 150M0 100L700 100"/><path d="M80 360L270 0M210 360L400 0M340 360L530 0M470 360L660 0"/></g><path d="${points}" fill="none" stroke="#43535e" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" filter="url(#pipeShadow)"/><path d="${points}" fill="none" stroke="url(#pipeMetal)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><path d="${points}" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -4)"/>${extra}${labels}</svg>`}function offsetSvg(o,spacing,shrink,isRoll=false){
- const far=current==='offsetFar';
- const A=155, base=270, rise=Math.min(180,210*Math.tan(rad(angle))), run=rise/Math.tan(rad(angle)), B=A+run, high=base-rise, ref=far?B:A;
- const arcR=58, arcX=A+arcR*Math.cos(rad(angle)),arcY=base-arcR*Math.sin(rad(angle));
- const obstacle=far?'<rect x="'+B+'" y="'+(high+12)+'" width="'+(650-B)+'" height="'+Math.max(1,base-high-12)+'" rx="3" fill="#dce9f6" stroke="#74899c" stroke-width="2"/>':'<rect x="'+A+'" y="'+(base+12)+'" width="'+(650-A)+'" height="18" fill="#dce9f6" stroke="#74899c" stroke-width="2"/>';
- const refY=far?high:base;
- return `<svg viewBox="0 0 700 410" role="img" aria-label="Offset bend with angle, rise, spacing and ${far?'far':'near'} critical reference">
- <defs><marker id="offsetArrow" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="context-stroke"/></marker></defs>
- <rect width="700" height="410" fill="#edf4e6" rx="12"/>
- <text x="20" y="27" fill="#40576a" class="small-dimension-text">SCHEMATIC · NOT TO SCALE</text>
- <text x="20" y="59" fill="#087a48">Spacing ${L(spacing)}</text>
- ${obstacle}
- <path d="M35 ${base} H${A} L${B} ${high} H650" fill="none" stroke="#40505b" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M35 ${base} H${A} L${B} ${high} H650" fill="none" stroke="#b9c5ce" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M${A-18} ${base-20}L${B-18} ${high-20}" stroke="#078248" stroke-width="3" fill="none" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
- <text x="${A-40}" y="${base-37}" fill="#14263d">A</text><text x="${B+10}" y="${high-24}" fill="#14263d">B</text>
- <path d="M${A} ${base}H${A+90}" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="5 4"/>
- <path data-angle-reference="true" d="M${A+arcR} ${base} A${arcR} ${arcR} 0 0 0 ${arcX} ${arcY}" fill="none" stroke="#334155" stroke-width="3"/>
- <text x="${A+78}" y="${base-12}" fill="#14263d">${angle}°</text>
- <path d="M475 ${high}V${base}" fill="none" stroke="#075bc7" stroke-width="3" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
- <text x="490" y="${Math.max(92,(high+base)/2)}" fill="#075bc7">Rise ${L(o)}</text>
- <text x="490" y="316" fill="#40576a" class="small-dimension-text">${far?'Obstacle':'Near reference'}</text>
- <path d="M35 ${base}V345 M${ref} ${refY}V345" stroke="#b42329" fill="none" stroke-width="2" stroke-dasharray="6 5"/>
- <path data-distance-reference="${far?'far':'near'}" d="M35 333H${ref}" stroke="#b42329" fill="none" stroke-width="3" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
- <text x="35" y="306" fill="#334155" class="small-dimension-text">START</text>
- <text x="20" y="371" fill="#b42329" class="small-dimension-text">Distance to ${far?'B / obstacle':'A / reference'}: ${L(v('dist'))}</text>
- <text x="20" y="397" fill="#40576a" class="small-dimension-text">Shrink: ${L(shrink)}</text>
+ const far=current==='offsetFar', a=150, base=170, h=Math.min(104,240*Math.tan(rad(angle))), run=h/Math.tan(rad(angle)), b=a+run, high=base-h, ref=far?b:a;
+ const ar=40, ax=a+ar*Math.cos(rad(angle)), ay=base-ar*Math.sin(rad(angle));
+ const refY=far?high:base, xEnd=610;
+ const path='M30 '+base+' H'+a+' L'+b+' '+high+' H'+xEnd;
+ return `<svg class="offset-blueprint" viewBox="0 0 640 270" role="img" aria-label="Obstruction offset: rise ${L(o)}, angle ${angle} degrees, spacing ${L(spacing)}, reference ${L(v('dist'))}. Schematic not to scale.">
+ <defs>
+ <pattern id="offsetGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce5ed" stroke-width=".8"/></pattern>
+ <linearGradient id="offsetSteel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4ebf0"/><stop offset=".48" stop-color="#bac8d2"/><stop offset="1" stop-color="#8498a7"/></linearGradient>
+ <marker id="offsetArrow" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker>
+ </defs>
+ <rect width="640" height="270" rx="12" fill="#f8fafc"/>
+ <rect x="8" y="8" width="624" height="254" rx="8" fill="url(#offsetGrid)"/>
+ <text x="18" y="23" class="blueprint-caption" fill="#53677c">SIDE VIEW · SCHEMATIC</text>
+ <text x="622" y="23" text-anchor="end" class="blueprint-caption" fill="#53677c">NOT TO SCALE</text>
+ <g data-offset-target="obstruction"><defs><pattern id="offsetHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V8" stroke="#b6a690" stroke-width="2"/></pattern></defs><rect x="${b+8}" y="${high+15}" width="${614-b-8}" height="${Math.max(32,base+15-high)}" rx="2" fill="#e5ded2" stroke="#8e7e6a" stroke-width="1.5"/><rect x="${b+8}" y="${high+15}" width="${614-b-8}" height="${Math.max(32,base+15-high)}" fill="url(#offsetHatch)"/><text x="${(b+8+614)/2}" y="${Math.max(base+32,high+61)}" text-anchor="middle" class="blueprint-caption" fill="#69553f">OBSTRUCTION</text></g>
+ <path d="M30 ${base}H610 M${b} ${high}H493" stroke="#a2b2c0" stroke-dasharray="4 5" fill="none"/>
+ <path d="${path}" stroke="#394e5e" stroke-width="19" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+ <path d="${path}" stroke="url(#offsetSteel)" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+ <path d="${path}" stroke="#f7fafc" stroke-width="2" stroke-opacity=".8" stroke-linejoin="round" fill="none" transform="translate(0 -4)"/>
+ <path d="M${a} ${base}V${base-30} M${b} ${high}V${high-30}" stroke="#17784f" stroke-width="1.4" stroke-dasharray="4 3"/>
+ <path d="M${a} ${base-30}L${b} ${high-30}" stroke="#17784f" stroke-width="2" fill="none" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
+ <text x="${(a+b)/2}" y="43" text-anchor="middle" fill="#116a47" class="blueprint-value">Spacing ${L(spacing)}</text>
+ <circle cx="${a}" cy="${base}" r="4" fill="#14384c"/><circle cx="${b}" cy="${high}" r="4" fill="#14384c"/>
+ <text x="${a-14}" y="${base-10}" fill="#15394c" text-anchor="end">A</text><text x="${b+10}" y="${high-13}" fill="#15394c">B</text>
+ <path d="M${a} ${base}H${a+70}" stroke="#526678" stroke-width="1.5" stroke-dasharray="4 3"/>
+ <path data-angle-reference="true" d="M${a+ar} ${base} A${ar} ${ar} 0 0 0 ${ax} ${ay}" stroke="#526678" stroke-width="2" fill="none"/>
+ <text x="${a+49}" y="${base+22}" class="blueprint-caption" fill="#344b5e">${angle}°</text>
+ <path d="M445 ${high}H479 M445 ${base}H479" stroke="#1866ae" stroke-width="1.2"/>
+ <path d="M475 ${high}V${base}" stroke="#1866ae" stroke-width="2" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
+ <text x="485" y="${high-20}" text-anchor="middle" fill="#175e9f" class="blueprint-value">Rise ${L(o)}</text>
+ <path d="M30 ${base}V220 M${ref} ${refY}V220" stroke="#a34d26" stroke-width="1.3" stroke-dasharray="4 4"/>
+ <path data-distance-reference="${far?'far':'near'}" d="M30 215H${ref}" stroke="#a34d26" stroke-width="2" marker-start="url(#offsetArrow)" marker-end="url(#offsetArrow)"/>
+ <text x="30" y="199" fill="#526678" class="blueprint-caption">TAPE ZERO</text>
+ <text x="18" y="247" fill="#97451f" class="blueprint-value">${far?'Far':'Near'} reference: ${L(v('dist'))}</text>
+ <text x="622" y="247" text-anchor="end" fill="#526678" class="blueprint-caption">Shrink ${L(shrink)}</text>
  </svg>`;
-}function rollSvg(rise,roll,T,spacing){return lineSvg('M55 285 H205 L392 116 L650 142',`<text x="250" y="72" fill="#087a48">Spacing ${L(spacing)}</text><text x="485" y="105" fill="#075bc7">True offset ${L(T)}</text>`,`<g fill="none" stroke-width="3" stroke-dasharray="8 7"><line x1="392" y1="116" x2="392" y2="285" stroke="#0d68c7"/><line x1="392" y1="285" x2="520" y2="322" stroke="#8a4db0"/></g><text class="axis-label" x="405" y="205" fill="#075bc7">Rise ${L(rise)}</text><text class="axis-label" x="505" y="335" fill="#713f91">Roll ${L(roll)}</text>`)}function saddle3Svg(h,sp,shift){return lineSvg('M45 260 H190 L350 105 L510 260 H655',`<text x="70" y="318" fill="#d83939" font-size="25">Center reference</text><text x="120" y="90" fill="#15a05a" font-size="28">Spacing ${L(sp)}</text><text x="408" y="80" fill="#075bc7" font-size="27">Height ${L(h)}</text><text x="390" y="320" fill="#111" font-size="23">Center shift ${L(shift)}</text>`,`<line x1="350" y1="105" x2="350" y2="260" stroke="#075bc7" stroke-width="3"/>`)}function saddle4Svg(h,w,sp,sh){return lineSvg('M35 260 H150 L255 125 H445 L550 260 H665',`<text x="65" y="315" fill="#7444aa" font-size="24">Obstacle near face</text><text x="90" y="90" fill="#15a05a" font-size="26">Side spacing ${L(sp)}</text><text x="294" y="112" fill="#d83939" font-size="24">Width ${L(w)}</text><text x="474" y="315" fill="#111" font-size="22">Total shrink ${L(sh*2)}</text>`,`<rect x="270" y="165" width="160" height="95" fill="#cbd9e5" stroke="#6e7d88"/><line x1="255" y1="125" x2="255" y2="260" stroke="#075bc7" stroke-width="3"/>`)}function stubSvg(stub,take){return lineSvg('M245 70 V225 Q245 280 300 280 H640',`<text x="52" y="135" fill="#075bc7" font-size="28">Stub ${L(stub)}</text><text x="340" y="145" fill="#7444aa" font-size="27">Take-up / deduct ${L(take)}</text>`,`<line x1="185" y1="70" x2="185" y2="280" stroke="#075bc7" stroke-width="3"/>`)}
+}function boxExitSvg(o,spacing,shrink,straight,insertion){
+ const a=230, y=105, lift=Math.min(80,170*Math.tan(rad(angle))), b=a+lift/Math.tan(rad(angle)), low=y+lift, cut=82, mouth=108;
+ const pipe='M'+cut+' '+y+'H'+a+'L'+b+' '+low+'H610';
+ return `<svg class="offset-blueprint" data-box-exit="true" data-offset-target="box" viewBox="0 0 640 270" role="img" aria-label="Box on left, exposed straight length ${L(straight)}, insertion ${L(insertion)}, rise ${L(o)}, bend spacing ${L(spacing)}. Ideal schematic not to scale.">
+ <defs><pattern id="boxExitGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" stroke="#dce5ed" stroke-width=".8" fill="none"/></pattern><marker id="boxExitArrow" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
+ <rect width="640" height="270" rx="12" fill="#f8fafc"/><rect x="8" y="8" width="624" height="254" rx="8" fill="url(#boxExitGrid)"/>
+ <text x="18" y="22" class="blueprint-caption" fill="#53677c">BOX EXIT · SIDE VIEW</text><text x="622" y="22" text-anchor="end" class="blueprint-caption" fill="#53677c">NOT TO SCALE</text>
+ <rect x="22" y="65" width="64" height="84" rx="5" fill="#dce5ec" stroke="#70869a" stroke-width="2"/><text x="54" y="111" text-anchor="middle" class="blueprint-caption" fill="#344b5e">BOX</text>
+ <path d="${pipe}" stroke="#394e5e" stroke-width="19" stroke-linejoin="round" fill="none"/><path d="${pipe}" stroke="#bac8d2" stroke-width="14" stroke-linejoin="round" fill="none"/>
+ <rect x="86" y="92" width="22" height="26" rx="3" fill="#9bafbe" stroke="#526a7c"/><path d="M${cut} 95V115" stroke="#a34d26" stroke-width="2" stroke-dasharray="3 2"/>
+ <path d="M${mouth} 85V49M${a} 85V49M${mouth} 54H${a}" stroke="#17784f" stroke-width="1.8" fill="none"/><path d="M${mouth} 54H${a}" stroke="#17784f" stroke-width="2" marker-start="url(#boxExitArrow)" marker-end="url(#boxExitArrow)"/>
+ <text x="${(mouth+a)/2}" y="43" text-anchor="middle" fill="#116a47" class="blueprint-value">${L(straight)} straight</text>
+ <circle cx="${a}" cy="${y}" r="4" fill="#14384c"/><circle cx="${b}" cy="${low}" r="4" fill="#14384c"/><text x="${a-12}" y="${y-12}" text-anchor="end" fill="#15394c">A</text><text x="${b+12}" y="${low-12}" fill="#15394c">B</text>
+ <path d="M${a} ${y-29}L${b} ${low-29}" stroke="#17784f" stroke-width="2" marker-start="url(#boxExitArrow)" marker-end="url(#boxExitArrow)"/><text x="430" y="45" text-anchor="middle" fill="#116a47" class="blueprint-value">Spacing ${L(spacing)}</text>
+ <path d="M${a} ${y}H510" stroke="#9aaebd" stroke-dasharray="4 4"/><path d="M510 ${y}V${low}" stroke="#1866ae" stroke-width="2" marker-start="url(#boxExitArrow)" marker-end="url(#boxExitArrow)"/><text x="535" y="${y-12}" text-anchor="middle" fill="#175e9f" class="blueprint-value">Rise ${L(o)}</text>
+ <text x="${a+35}" y="${y+30}" fill="#344b5e" class="blueprint-caption">${angle}°</text><path d="M${cut} 149V205" stroke="#a34d26" stroke-dasharray="4 4"/><text x="22" y="222" fill="#97451f" class="blueprint-caption">TAPE ZERO · CUT END</text><text x="22" y="248" fill="#526678" class="blueprint-caption">Insertion ${L(insertion)} · schematic connector</text><text x="622" y="248" text-anchor="end" fill="#526678" class="blueprint-caption">Shrink ${L(shrink)}</text></svg>`;
+}
+function rollSvg(rise,roll,T,spacing){return lineSvg('M55 285 H205 L392 116 L650 142',`<text x="250" y="72" fill="#087a48">Spacing ${L(spacing)}</text><text x="485" y="105" fill="#075bc7">True offset ${L(T)}</text>`,`<g fill="none" stroke-width="3" stroke-dasharray="8 7"><line x1="392" y1="116" x2="392" y2="285" stroke="#0d68c7"/><line x1="392" y1="285" x2="520" y2="322" stroke="#8a4db0"/></g><text class="axis-label" x="405" y="205" fill="#075bc7">Rise ${L(rise)}</text><text class="axis-label" x="505" y="335" fill="#713f91">Roll ${L(roll)}</text>`)}function saddle3Svg(h,sp,shift){return lineSvg('M45 260 H190 L350 105 L510 260 H655',`<text x="70" y="318" fill="#d83939" font-size="25">Center reference</text><text x="120" y="90" fill="#15a05a" font-size="28">Spacing ${L(sp)}</text><text x="408" y="80" fill="#075bc7" font-size="27">Height ${L(h)}</text><text x="390" y="320" fill="#111" font-size="23">Center shift ${L(shift)}</text>`,`<line x1="350" y1="105" x2="350" y2="260" stroke="#075bc7" stroke-width="3"/>`)}function saddle4Svg(h,w,sp,sh){return lineSvg('M35 260 H150 L255 125 H445 L550 260 H665',`<text x="65" y="315" fill="#7444aa" font-size="24">Obstacle near face</text><text x="90" y="90" fill="#15a05a" font-size="26">Side spacing ${L(sp)}</text><text x="294" y="112" fill="#d83939" font-size="24">Width ${L(w)}</text><text x="474" y="315" fill="#111" font-size="22">Total shrink ${L(sh*2)}</text>`,`<rect x="270" y="165" width="160" height="95" fill="#cbd9e5" stroke="#6e7d88"/><line x1="255" y1="125" x2="255" y2="260" stroke="#075bc7" stroke-width="3"/>`)}function stubSvg(stub,take){return lineSvg('M245 70 V225 Q245 280 300 280 H640',`<text x="52" y="135" fill="#075bc7" font-size="28">Stub ${L(stub)}</text><text x="340" y="145" fill="#7444aa" font-size="27">Take-up / deduct ${L(take)}</text>`,`<line x1="185" y1="70" x2="185" y2="280" stroke="#075bc7" stroke-width="3"/>`)}
 
 function beginnerStartDiagram(){
  return '<svg viewBox="0 0 680 148" role="img" aria-label="Straight conduit with the start end on the left. A at 15 inches and B at 23 inches, both measured independently from the same starting end.">'+
@@ -405,7 +520,7 @@ function measureNote(){
   parallel:['Measure centre-to-centre distance between adjacent CONDUITS.','Use the same angle and bend plane for each run.','Each conduit has its own START END and pencil marks.'],
   gainCut:['Test a scrap with the same shoe and measure its original straight length.','Measure both FINISHED legs using matching back-of-bend references.','Gain = both finished legs minus original stock; enter gain before cut calculations.']
  };
- const steps=guide[current]||['Set a consistent tape-zero end.','Measure job dimensions first.','Check the physical bender shoe marks before bending.'];
+ const steps=isBoxLayout()?['Tape zero is the cut end that enters the box connector.','Measure exposed straight conduit from connector mouth to first bend. Enter insertion depth separately.','Use actual conduit centreline rise and check both marks on scrap.']:guide[current]||['Set a consistent tape-zero end.','Measure job dimensions first.','Check the physical bender shoe marks before bending.'];
  return '<div class="start-quick"><strong>FIRST: where do you put the measuring tape?</strong>'+
  '<p>Pick one end of the straight conduit and call it the <b>START END</b>. Hook the small metal tip of the measuring tape over that end. Draw pencil lines at the distances shown, all measured from this SAME end, not the previous mark. You do <b>not</b> stick tape onto the conduit.</p>'+
  '<div class="example">A = 15 in, B = 23 in means draw A at 15 in from START and B at 23 in from SAME START. Do not measure 23 in from A.</div></div>'+
@@ -423,12 +538,12 @@ function layout(inputs){
  return `<div class="bend-drawing-layout">
   <div><div class="bend-view-switch" role="group" aria-label="Conduit preview"><button id="bendView2d" aria-pressed="true" type="button" onclick="setBendView('2d')">2D · drawing</button><button id="bendView3d" aria-pressed="false" type="button" onclick="setBendView('3d')">3D · rotate</button></div><p class="dimension-hint">Adjust the dimensions around the drawing.</p><div class="diagram-editor" id="diagramEditor"><div class="dimension-band" id="dimensionTop"></div><div class="diagram" id="diagram"></div><div class="dimension-band" id="dimensionBottom"></div></div><div id="bend3dPanel" class="bend3d-panel" hidden><canvas id="bend3dCanvas">3D conduit model requires canvas support.</canvas><div class="bend3d-controls"><button onclick="BendView3D.adjust('bend3dCanvas','left')" aria-label="Rotate left">↶</button><button onclick="BendView3D.adjust('bend3dCanvas','right')" aria-label="Rotate right">↷</button><button onclick="BendView3D.adjust('bend3dCanvas','up')" aria-label="Tilt up">↑</button><button onclick="BendView3D.adjust('bend3dCanvas','down')" aria-label="Tilt down">↓</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomIn')" aria-label="Zoom in">＋</button><button onclick="BendView3D.adjust('bend3dCanvas','zoomOut')" aria-label="Zoom out">－</button><button onclick="BendView3D.adjust('bend3dCanvas','reset')">Reset</button></div><p id="bend3dNote" class="bend3d-note"></p></div><div id="orientation3d" hidden></div><button id="edit2dDimensions" type="button" onclick="setBendView('2d')" hidden>Edit dimensions · 2D drawing</button><div id="diagramSettings">${inputs}</div><div class="results" id="results"></div></div>
  </div>
- <div id="marks"></div><div class="card"><button type="button" id="bendPrepareRecord" onclick="prepareSingleBendRecord()">Save bending calculation to project</button><div id="bendRecordHost"></div></div>
+ <div id="marks"></div><div class="card">${current.startsWith('offset')?'<button type="button" id="offsetToRun" onclick="prepareOffsetForRun()">+ Add this offset to a run</button><p class="note" id="offsetTransferStatus"></p>':''}<button type="button" id="bendPrepareRecord" onclick="prepareSingleBendRecord()">Save bending calculation to project</button><div id="bendRecordHost"></div></div>
   <div class="card bend-help-stack">
    
    <details class="compact-help"><summary>Help measuring this bend</summary><div class="compact-help-body">${measureNote()}</div></details>
    <details class="compact-help"><summary>Stock limits and calculation details</summary><div class="compact-help-body">
-    <div class="bendfieldhelp"><p>Maximum stock: 120 in / 3,048 mm. Marks past stock will be rejected. Minimum shoe spacing depends on the actual bender.</p><div class="field"><label for="singleShoeGap">Minimum separation between marks (${unit}, optional)</label><input id="singleShoeGap" type="number" min="0" step="any" placeholder="Verified bender minimum" oninput="recalc()"></div></div>
+    <div class="bendfieldhelp"><p>Maximum stock: 120 in / 3,048 mm. Marks past stock will be rejected. Minimum shoe spacing depends on the actual bender.</p><div class="field"><label for="singleShoeGap">Minimum separation between marks (${unit}, optional)</label><input id="singleShoeGap" data-bend-length type="${unit==='in'?'text':'number'}" inputmode="${unit==='in'?'text':'decimal'}" onblur="normalizeBend(this)" min="0" step="any" placeholder="Verified bender minimum" oninput="recalc()"></div></div>
     <div class="formula" id="formula"></div><div class="note" id="note"></div>
    </div></details>
   </div>
@@ -439,7 +554,7 @@ function layout(inputs){
   <div id="fieldFocus" class="field-step-focus" hidden><strong id="fieldFocusCount"></strong><div id="fieldFocusHeading" style="margin-top:8px;font-weight:850;color:#a2f7ec"></div><p id="fieldFocusText"></p><div class="advanced-actions"><button type="button" id="fieldFocusPrevious" onclick="moveFieldFocus(-1)">← Previous</button><button type="button" id="fieldFocusNext" onclick="moveFieldFocus(1)">Next →</button></div></div>
   <ol id="stepList" style="line-height:1.75;padding-left:23px;margin:0"></ol><div class="warn" id="stepWarning" style="margin-top:12px"></div>
  </div></details>
- <details class="card compact-help"><summary>Additional bending reference</summary><div class="compact-help-body"><p id="benderHelp"></p></div></details>`
+ <details class="card compact-help"><summary>Additional bending reference</summary><div class="compact-help-body"><p id="benderHelp"></p><div class="beginner-key"><strong>Klein hand-bender markings · match your actual shoe</strong><svg viewBox="0 0 340 108" role="img" aria-label="With hook on right, 60 degree rim notch, 45 degree middle notch, then 30 degree rim notch nearest hook" style="display:block;width:100%;max-width:400px;height:auto;margin:8px auto"><path d="M15 25 Q150 95 295 25 L324 12 L331 35 L307 55 Q281 69 254 77 Q249 67 243 80 L206 89 L202 81 L196 81 L192 91 L160 93 Q155 82 149 93 Q75 90 15 55Z" fill="#687783" stroke="#394957"/><g fill="currentColor" font-size="13" font-weight="bold" text-anchor="middle"><text x="125" y="14">60°</text><text x="200" y="14">45°</text><text x="268" y="14">30°</text><text x="310" y="88">HOOK</text></g><g stroke="currentColor" stroke-width="1.5" fill="none"><path d="M125 19 L154 86 M200 19 L200 81 M268 19 L249 70"/></g></svg><p><b>ARROW:</b> stub-up, regular/box offset, outer saddle bends. <b>STAR:</b> back of a 90°. <b>Degree scale:</b> bend angle, not the pencil-mark alignment reference.</p><p><b>Rim notches for the middle bend of a three-point saddle:</b> 30° nearest hook (15° outside bends); 45° middle, by triangle (22.5° outside); 60° farthest from hook (30° outside). The small half-circle ahead of the middle notch is the 30° reference.</p><p>These positions apply to the matching Klein head illustrated in its guide. Other heads differ. Notch identification does not validate mark spacing or a bend sequence; use manufacturer layout instructions and verify on scrap.</p><p><a href="https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page=10" target="_blank" rel="noopener noreferrer">Klein Tools guide · pages 1 and 10</a></p></div></div></details>`
 }
 
 function applySavedCalibration(){
@@ -464,9 +579,9 @@ function addCalibrationBar(html){
  if(!['stub','kick90','back2back','gainCut'].includes(current))return html;
  return html+'<details class="card compact-help" style="margin-bottom:12px"><summary>Bender calibration</summary><div class="compact-help-body"><div class="advanced-actions"><button onclick="applySavedCalibration()">Use saved calibration</button><a href="bender-calibration.html">Measure / edit calibration</a></div><p class="note" id="calibrationNotice">Choose a measured profile saved in this browser. Values are never assumed automatically.</p></div></details>';
 }
-function renderTool(){let d=defaults[unit],html='';if(current==='offsetFar'||current==='offsetNear')html=layout(`<div class="inputs">${f('Offset / rise','off',d.offset[0])}${f('Distance to obstacle / critical reference','dist',d.offset[1])}${sel('Bend toward','offsetPlane',['Up','Down','Left','Right'],'Up')}${chips([10,22.5,30,45,60])}</div>`);else if(current==='rollFar'||current==='rollNear')html=layout(`<div class="inputs">${f('Vertical rise','rise',d.roll[0])}${f('Horizontal roll','roll',d.roll[1])}${f('Distance to obstacle / critical reference','dist',d.roll[2])}${sel('Vertical direction','rollVertical',['Up','Down'],'Up')}${sel('Sideways direction','rollSide',['Right','Left'],'Right')}${chips([22.5,30,45,60])}</div>`);else if(current==='saddle3')html=layout(`<div class="inputs">${f('Saddle height','height',d.s3[0])}${f('Obstacle center distance','center',d.s3[1])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${sel('Center bend angle','centerAngle',[30,45,60],45,'angle=parseFloat(this.value);recalc()')}${sel('Marking convention','saddleMethod',['Traditional centre-notch + outside arrows','Geometric bend centres (NOT shoe marks)'],'Traditional centre-notch + outside arrows')}</div>`);else if(current==='saddle4'||current==='rect'||current==='square'){let width=current==='square'?d.s4[0]:d.s4[1];html=layout(`<div class="inputs">${f('Obstacle height','height',d.s4[0])}${f(current==='square'?'Square width':'Obstacle width','width',width)}${f('Distance to near face','dist',d.s4[2])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${chips([15,22.5,30,45,60])}</div>`)}else if(current==='round')html=layout(`<div class="inputs">${f('Obstruction diameter','diam',d.round[0])}${f('Clearance over obstruction','clear',d.round[1])}${f('Obstruction center distance','center',d.round[2])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${sel('Center bend angle','centerAngle',[30,45,60],45,'angle=parseFloat(this.value);recalc()')}${sel('Marking convention','saddleMethod',['Traditional centre-notch + outside arrows','Geometric bend centres (NOT shoe marks)'],'Traditional centre-notch + outside arrows')}</div>`);else if(current==='stub')html=layout(`<div class="inputs">${sel('Conduit / common hand-bender starting point','size',['1/2 EMT','3/4 EMT','1 EMT','1-1/4 EMT','Custom'],'1/2 EMT','stubPreset(this.value)')}${f('Desired stub-up','stub',d.stub[0])}${f('Take-up / deduct (confirm on bender)','take',d.stub[1])}</div>`);else if(current==='kick90')html=layout(`<div class="inputs">${f('Desired 90° stub','stub',d.kick[0])}${f('90° take-up / deduct','take',d.kick[1])}${f('Kick rise','kick',d.kick[2])}${chips([10,15,22.5,30,45])}</div>`);else if(current==='segment90')html=layout(`<div class="inputs">${f('Target centerline radius','radius',d.segment[0])}${sel('Number of equal bends','segments',[3,4,5,6,8,9,10,12],6)}</div>`);else if(current==='parallel')html=layout(`<div class="inputs">${f('Center-to-center conduit spacing','sep',d.parallel[0])}${sel('Number of parallel conduits','count',[2,3,4,5,6,8,10],4)}${chips([10,15,22.5,30,45,60])}</div>`);else if(current==='back2back')html=layout(`<div class="inputs">${f('First stub height','stub',d.back[0])}${f('First 90 take-up / deduct','take',d.back[1])}${f('Desired back-to-back distance','backdist',d.back[2])}${f('Bender star/reference correction','star',0)}</div>`);else if(current==='gainCut')html=layout(`<div class="inputs">${sel('Bend arrangement','cutShape',['Single 90','Back-to-back 90s'],'Single 90')}${f('Finished first leg / stub','cutFirst',d.gain[0])}${f('Finished second leg / stub','cutSecond',d.gain[1])}${f('Back-to-back distance (two 90s only)','cutSpan',d.gain[2])}${f('MEASURED gain per 90 (required)','cutGain','')}<div class="wide"><button onclick="gainFromScrap()">Calculate gain from test piece below</button></div>${f('Straight test piece before bend','testStock',d.gain[3])}${f('First finished test leg','testA',d.gain[4])}${f('Second finished test leg','testB',d.gain[5])}</div>`);document.getElementById('toolBody').innerHTML=addCalibrationBar(html);mountDiagramInputs();recalc()}
-function stubPreset(x){let map=unit==='in'?{'1/2 EMT':5,'3/4 EMT':6,'1 EMT':8,'1-1/4 EMT':11}:{'1/2 EMT':127,'3/4 EMT':152,'1 EMT':203,'1-1/4 EMT':279};if(map[x]!=null)document.getElementById('take').value=map[x];recalc()}
-function recalc(){try{if(current.startsWith('offset'))calcOffset();else if(current.startsWith('roll'))calcRoll();else if(current==='saddle3')calcS3();else if(current==='round')calcRound();else if(['saddle4','rect','square'].includes(current))calcS4();else if(current==='stub')calcStub();else if(current==='kick90')calcKick();else if(current==='segment90')calcSegment();else if(current==='parallel')calcParallel();else if(current==='back2back')calcBack();else if(current==='gainCut')calcGainCut();  renderSteps();decorateBendMarks();refreshBendView();
+function renderTool(){let d=defaults[unit],html='';if(current==='offsetFar'||current==='offsetNear')html=layout(`<div class="inputs">${f('Offset / rise','off',(boxOffsetMode||current==='offsetFar')?(unit==='in'?0.375:9.525):d.offset[0])}${f('Distance to obstacle / critical reference','dist',d.offset[1])}${sel('Bend toward','offsetPlane',['Up','Down','Left','Right'],'Up')}${chips([10,15,22.5,30,45,60])}</div>`);else if(current==='rollFar'||current==='rollNear')html=layout(`<div class="inputs">${f('Vertical rise','rise',d.roll[0])}${f('Horizontal roll','roll',d.roll[1])}${f('Distance to obstacle / critical reference','dist',d.roll[2])}${sel('Vertical direction','rollVertical',['Up','Down'],'Up')}${sel('Sideways direction','rollSide',['Right','Left'],'Right')}${chips([22.5,30,45,60])}</div>`);else if(current==='saddle3')html=layout(`<div class="inputs">${f('Saddle height','height',d.s3[0])}${f('Obstacle center distance','center',d.s3[1])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${sel('Center bend angle','centerAngle',[30,45,60],45,'angle=parseFloat(this.value);recalc()')}${sel('Marking convention','saddleMethod',['Traditional centre-notch + outside arrows','Geometric bend centres (NOT shoe marks)'],'Traditional centre-notch + outside arrows')}</div>`);else if(current==='saddle4'||current==='rect'||current==='square'){let width=current==='square'?d.s4[0]:d.s4[1];html=layout(`<div class="inputs">${f('Obstacle height','height',d.s4[0])}${f(current==='square'?'Square width':'Obstacle width','width',width)}${f('Distance to near face','dist',d.s4[2])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${chips([15,22.5,30,45,60])}</div>`)}else if(current==='round')html=layout(`<div class="inputs">${f('Obstruction diameter','diam',d.round[0])}${f('Clearance over obstruction','clear',d.round[1])}${f('Obstruction center distance','center',d.round[2])}${sel('Bend around obstacle toward','saddlePlane',['Up','Down','Left','Right'],'Up')}${sel('Center bend angle','centerAngle',[30,45,60],45,'angle=parseFloat(this.value);recalc()')}${sel('Marking convention','saddleMethod',['Traditional centre-notch + outside arrows','Geometric bend centres (NOT shoe marks)'],'Traditional centre-notch + outside arrows')}</div>`);else if(current==='stub')html=layout(`<div class="inputs">${sel('Conduit / common hand-bender starting point','size',['1/2 EMT','3/4 EMT','1 EMT','1-1/4 EMT','Custom'],'1/2 EMT','stubPreset(this.value)')}${f('Desired stub-up','stub',d.stub[0])}${f('Take-up / deduct (confirm on bender)','take',d.stub[1])}</div>`);else if(current==='kick90')html=layout(`<div class="inputs">${f('Desired 90° stub','stub',d.kick[0])}${f('90° take-up / deduct','take',d.kick[1])}${f('Kick rise','kick',d.kick[2])}${chips([10,15,22.5,30,45])}</div>`);else if(current==='segment90')html=layout(`<div class="inputs">${f('Target centerline radius','radius',d.segment[0])}${sel('Number of equal bends','segments',[3,4,5,6,8,9,10,12],6)}</div>`);else if(current==='parallel')html=layout(`<div class="inputs">${f('Center-to-center conduit spacing','sep',d.parallel[0])}${sel('Number of parallel conduits','count',[2,3,4,5,6,8,10],4)}${chips([10,15,22.5,30,45,60])}</div>`);else if(current==='back2back')html=layout(`<div class="inputs">${f('First stub height','stub',d.back[0])}${f('First 90 take-up / deduct','take',d.back[1])}${f('Desired back-to-back distance','backdist',d.back[2])}${f('Bender star/reference correction','star',0)}</div>`);else if(current==='gainCut')html=layout(`<div class="inputs">${sel('Bend arrangement','cutShape',['Single 90','Back-to-back 90s'],'Single 90')}${f('Finished first leg / stub','cutFirst',d.gain[0])}${f('Finished second leg / stub','cutSecond',d.gain[1])}${f('Back-to-back distance (two 90s only)','cutSpan',d.gain[2])}${f('MEASURED gain per 90 (required)','cutGain','')}<div class="wide"><button onclick="gainFromScrap()">Calculate gain from test piece below</button></div>${f('Straight test piece before bend','testStock',d.gain[3])}${f('First finished test leg','testA',d.gain[4])}${f('Second finished test leg','testB',d.gain[5])}</div>`);document.getElementById('toolBody').innerHTML=addCalibrationBar(html);mountDiagramInputs();recalc()}
+function stubPreset(x){let map=unit==='in'?{'1/2 EMT':5,'3/4 EMT':6,'1 EMT':8,'1-1/4 EMT':11}:{'1/2 EMT':127,'3/4 EMT':152,'1 EMT':203,'1-1/4 EMT':279};if(map[x]!=null)document.getElementById('take').value=bendEntry(map[x]);recalc()}
+function recalc(){syncBoxRise();try{if(current.startsWith('offset'))calcOffset();else if(current.startsWith('roll'))calcRoll();else if(current==='saddle3')calcS3();else if(current==='round')calcRound();else if(['saddle4','rect','square'].includes(current))calcS4();else if(current==='stub')calcStub();else if(current==='kick90')calcKick();else if(current==='segment90')calcSegment();else if(current==='parallel')calcParallel();else if(current==='back2back')calcBack();else if(current==='gainCut')calcGainCut();  renderSteps();decorateBendMarks();refreshBendView();
  }catch(e){
   document.getElementById('results').innerHTML=result('CALCULATION NOT POSSIBLE',e.message,'amber');
   document.getElementById('marks').innerHTML='';
@@ -475,7 +590,10 @@ function recalc(){try{if(current.startsWith('offset'))calcOffset();else if(curre
   document.getElementById('stepWarning').textContent='CALCULATION NOT POSSIBLE: no field bend sequence issued.';refreshBendView();
   document.getElementById('note').textContent='No fabrication marks issued. Correct the stock limit, shoe spacing or dimensions.';
  }}
-function calcOffset(){let o=v('off'),D=v('dist'),S=o/sin(angle),sh=o*tan(angle/2),far=current==='offsetFar',A=far?D+sh-S:D+sh,B=A+S;document.getElementById('diagram').innerHTML=offsetSvg(o,S,sh,false);document.getElementById('results').innerHTML=result('Bend spacing',L(S),'green')+result('Total shrink',L(sh),'amber')+result('Mark A',L(A),'cyan')+result('Mark B',L(B),'cyan');document.getElementById('marks').innerHTML=marks({A,B});document.getElementById('formula').textContent=`spacing = offset ÷ sin(${angle}°) = ${num(S)}\nshrink = offset × tan(${angle/2}°) = ${num(sh)}\n${far?'far-critical: B = distance + shrink; A = B − spacing':'near-critical: A = distance + shrink; B = A + spacing'}`;document.getElementById('note').textContent='Use the distance convention shown by the selected critical-bend mode. Verify the actual bender arrow/tangent reference before bending.'}
+function offsetGeometry(o,D,degrees,far){if(!Number.isFinite(o)||!Number.isFinite(D)||!Number.isFinite(degrees)||o<=0||D<0||degrees<=0||degrees>=90)throw Error('Enter a positive centreline rise, nonnegative reference and valid bend angle.');const S=o/Math.sin(degrees*Math.PI/180),sh=o*Math.tan(degrees*Math.PI/360),minRef=S-sh,A=far?D-minRef:D+sh,B=A+S;return {S,sh,minRef,A,B};}
+function boxOffsetGeometry(o,straight,degrees,insertion=0,correction=0){if(![straight,insertion,correction].every(Number.isFinite)||straight<0||insertion<0)throw Error('Use nonnegative exposed length and insertion depth, and a valid signed shoe correction.');const g=offsetGeometry(o,straight,degrees,false),A=straight+insertion+correction;return {...g,A,B:A+g.S,idealNear:straight+insertion,idealFar:straight+insertion+g.minRef};}
+function selectedOffsetGeometry(o,D){return isBoxLayout()?boxOffsetGeometry(o,D,angle,v('boxInsertion'),v('boxMarkCorrection')):offsetGeometry(o,D,angle,current==='offsetFar');}
+function calcOffset(){let o=v('off'),D=v('dist');if(!document.getElementById('dist').value.trim())throw Error('Enter actual reference distance.');let box=isBoxLayout(),far=!box&&current==='offsetFar',{S,sh,minRef,A,B}=selectedOffsetGeometry(o,D);if(box&&A<0)throw Error('First mark is before the cut end. Check the measured shoe correction.');if(far&&A<-1e-8)throw Error('Far reference too short: geometry requires at least '+(unit==='in'?minRef.toFixed(3)+' in':minRef.toFixed(2)+' mm')+' before allowing for shoe and end clearance. Increase distance or adjust rise/angle.');A=Math.max(0,A);B=A+S;document.getElementById('diagram').innerHTML=(box?boxExitSvg(o,S,sh,D,v('boxInsertion')):offsetSvg(o,S,sh,false));document.getElementById('results').innerHTML=result('Bend spacing',L(S),'green')+result('Total shrink',L(sh),'amber')+result(box?'Estimated mark A':'Mark A',L(A),'cyan')+result(box?'Estimated mark B':'Mark B',L(B),'cyan')+`<div class="result wide offset-precision"><small>Unrounded layout values · ${unit}</small><span>Spacing ${S.toFixed(3)} · Shrink ${sh.toFixed(3)}<br>A ${A.toFixed(3)} · B ${B.toFixed(3)}</span><div class="note">${box?'Ideal layout, not guaranteed physical shoe marks. Confirm connector insertion, actual straight length, both bends and shoe clearance on scrap. ':''}Fractions are rounded independently to the nearest 1/16 in. Use full precision for layout; verify shoe clearance and actual relaxed angle.</div></div>`;document.getElementById('marks').innerHTML=marks({A,B});document.getElementById('formula').textContent=`spacing = offset ÷ sin(${angle}°) = ${num(S)}\nshrink = offset × tan(${angle/2}°) = ${num(sh)}\n${box?'box exit: A = exposed straight length + insertion + measured shoe correction; B = A + spacing (ideal estimate). No shrink added to A.':far?'far-critical: B = distance + shrink; A = B − spacing':'near-critical: A = distance + shrink; B = A + spacing'}`;document.getElementById('note').textContent=(box?'Measure the exposed straight length from the connector mouth to the start of the first curved bend. The diagram uses ideal corners. Marks are estimates unless checked with your actual shoe; measure insertion and calibrate the first-mark correction on scrap. Verify spacing, bend radius, springback and end clearance. Shrink applies to the overall length, not the first mark.':'Obstruction offset: measure the required conduit centreline rise, allowing for conduit outside diameter, support and clearance. The object is schematic; reference distance is to the selected critical bend, not necessarily the object edge. Near reference retains the existing field convention (reference + shrink). Verify actual shoe and bend clearance.')}
 function calcRoll(){let r=v('rise'),q=v('roll'),D=v('dist'),T=Math.hypot(r,q),S=T/sin(angle),sh=T*tan(angle/2),far=current==='rollFar',A=far?D+sh-S:D+sh,B=A+S;document.getElementById('diagram').innerHTML=rollSvg(r,q,T,S);document.getElementById('results').innerHTML=result('True rolling offset',L(T),'amber')+result('Bend spacing',L(S),'green')+result('Total shrink',L(sh))+result('A / B marks',`${L(A)} · ${L(B)}`,'cyan');document.getElementById('marks').innerHTML=marks({A,B});document.getElementById('formula').textContent=`true offset = √(rise² + roll²) = ${num(T)}\nspacing = true offset ÷ sin(${angle}°) = ${num(S)}\nshrink = true offset × tan(${angle/2}°) = ${num(sh)}`;document.getElementById('note').textContent='The roll and rise combine into one true offset. Rotate the bend plane to match the required roll after laying out the two marks.'}
 function calcS3(){let h=v('height'),C=v('center'),ca=parseFloat(document.getElementById('centerAngle').value),side=ca/2,method=document.getElementById('saddleMethod').value,traditional=method.startsWith('Traditional'),geom=1/sin(side),factor=traditional&&ca===45?2.5:traditional&&ca===30?3.8:geom,S=h*factor,shift=h*tan(side/2),B=C+shift,A=B-S,D=B+S;document.getElementById('diagram').innerHTML=saddle3Svg(h,S,shift);document.getElementById('results').innerHTML=result('Side bend angle',`${side}°`)+result('A↔B / B↔C spacing',L(S),'green')+result('Center shift',L(shift),'amber')+result('Total shrink',L(2*shift));document.getElementById('marks').innerHTML=marks({A,B,C:D});document.getElementById('formula').textContent=`side bend angle = ${side}°\nfield multiplier = ${num(factor)} (geometric = ${num(geom)})\nspacing = height × multiplier = ${num(S)}\ncentre shift = height × tan(${side/2}°) = ${num(shift)}\nA = B − spacing; C = B + spacing`;document.getElementById('note').textContent=traditional&&[30,45].includes(ca)?'Traditional field 2.5 / 3.8 factors assume matching centre-notch and outside-arrow benchmarks. Do not replace them with centre-to-centre geometric multipliers.':'WARNING: Bend-centre geometry ONLY — not actual physical bender arrow/notch marks. Calibrate your bender first.'}
 function calcRound(){let h=v('diam')+v('clear'),C=v('center'),ca=parseFloat(document.getElementById('centerAngle').value),side=ca/2,method=document.getElementById('saddleMethod').value,traditional=method.startsWith('Traditional'),geom=1/sin(side),factor=traditional&&ca===45?2.5:traditional&&ca===30?3.8:geom,S=h*factor,shift=h*tan(side/2),B=C+shift,A=B-S,D=B+S;document.getElementById('diagram').innerHTML=saddle3Svg(h,S,shift);document.getElementById('results').innerHTML=result('Saddle height used',L(h),'cyan')+result('Spacing each side',L(S),'green')+result('Center shift',L(shift),'amber')+result('Total shrink',L(2*shift));document.getElementById('marks').innerHTML=marks({A,B,C:D});document.getElementById('formula').textContent=`height = diameter + clearance = ${num(h)}\nside bend angle = ${side}°\nfield multiplier = ${num(factor)} (geometric = ${num(geom)})\nspacing = height × selected multiplier = ${num(S)}\ncentre shift = ${num(shift)}`;document.getElementById('note').textContent=(traditional&&[30,45].includes(ca)?'Traditional notch/outer-arrow marks: ':'GEOMETRIC BEND CENTRES ONLY; not verified bender marks. ')+'Verify conduit OD, shoe radius and real clearance over the round obstruction.'}
@@ -490,7 +608,7 @@ function calcBack(){let st=v('stub'),tk=v('take'),bd=v('backdist'),star=v('star'
 function gainFromScrap(){
  const stock=v('testStock'),a=v('testA'),b=v('testB'),gain=a+b-stock;
  if(!(stock>0&&a>0&&b>0&&gain>=0)){document.getElementById('note').textContent='Calibration requires positive stock and finished leg lengths with a nonnegative gain. Check the measurement datums.';return;}
- document.getElementById('cutGain').value=num(gain);
+ document.getElementById('cutGain').value=bendEntry(num(gain));
  recalc();
 }
 function calcGainCut(){
@@ -563,29 +681,140 @@ function bendReference(currentBend,mark,index){
  if(bendShoeMethod==='other'&&['left','right'].includes(ref[4]))ref=[ref[0],ref[1],'Follow your bender manufacturer’s ARROW/STAR/NOTCH, hook and flip method for this bend; do not copy the Klein-style setup.','OWN SHOE','other'];
  return ref;
 }
+// Local, responsive technical illustrations: no remote images or assumed shoe dimensions.
+// Lightweight extruded tool model. Dimensions are illustrative, not a certified tool model.
+function shoeSceneGeometry(side,air,degree,prior){
+ const rad=Math.PI/180,R=130,pipeR=8,angle=prior?Math.min(60,Math.max(1,Number(degree)||10)):0,c=Math.cos(angle*rad),sn=Math.sin(angle*rad),mirror=side==='right'?-1:1;
+ const faces=[],toolFaces=[],pipeFaces=[];
+ const add=(dest,p,color,part)=>dest.push({p,color,part});
+ const vadd=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,k)=>a.map(x=>x*k);
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const sub=(a,b)=>a.map((x,i)=>x-b[i]),norm=a=>mul(a,1/(Math.hypot(...a)||1));
+ function join(dest,rings,color,part,close=true){
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<rings[i].length;j++){const k=(j+1)%rings[i].length;add(dest,[rings[i][j],rings[i][k],rings[i+1][k],rings[i+1][j]],color,part);}
+  if(close){add(dest,rings[0].slice().reverse(),color,part);add(dest,rings[rings.length-1],color,part);}
+ }
+ function cylinder(dest,a,b,r,color,part,n=20){
+  const d=norm(sub(b,a)),u=norm(cross(d,Math.abs(d[1])>.9?[1,0,0]:[0,1,0])),v=cross(d,u);
+  const ring=p=>Array.from({length:n},(_,i)=>vadd(p,vadd(mul(u,r*Math.cos(i*2*Math.PI/n)),mul(v,r*Math.sin(i*2*Math.PI/n)))));
+  join(dest,[ring(a),ring(b)],color,part);
+ }
+ function extrude(poly,width,color,part){join(toolFaces,[-width/2,width/2].map(y=>poly.map(([x,z])=>[x,y,z])),color,part);}
+ // A genuine swept open U channel. Its internal radius surrounds the tube;
+ // it is not a painted line on the face of a flat casting.
+ const section=[[-12,-1],[-12,12],[-9,16],[9,16],[12,12],[12,-1],[8.5,-1],[8.5,4],[6,7],[0,9],[-6,7],[-8.5,4],[-8.5,-1]];
+ const sweep=Array.from({length:25},(_,i)=>i*72/24*rad).map(t=>section.map(([y,k])=>[(R-k)*Math.sin(t),y,R-(R-k)*Math.cos(t)]));
+ join(toolFaces,sweep,'#526b7d','cradle');
+ // Cast bridge, socket and two ribs leave a visible open web.
+ extrude([[2,13],[7,24],[60,57],[71,52],[58,39],[18,14]],17,'#354e60','web');
+ extrude([[56,42],[64,61],[114,108],[129,104],[111,87],[77,47]],18,'#405b6e','web');
+ extrude([[53,40],[67,52],[83,27],[73,20]],19,'#405a6b','rib');
+ // Heel / foot tread is opposite the hook.
+ extrude([[111,90],[124,94],[132,113],[144,119],[155,107],[151,96],[133,80]],31,'#354d5e','heel');
+ for(let i=0;i<4;i++)cylinder(toolFaces,[137+i*3,-15,108-i*3],[137+i*3,15,108-i*3],1.4,'#94a9b5','tread',6);
+ // Hook is a retaining lip around the end of the cradle, visibly wrapping the tube.
+ const hookSection=Array.from({length:13},(_,i)=>{const t=(-42+i*264/12)*rad;return [10.7*Math.cos(t),10.7*Math.sin(t)]});
+ const hookInner=Array.from({length:13},(_,i)=>{const t=(222-i*264/12)*rad;return [8.3*Math.cos(t),8.3*Math.sin(t)]});
+ const hook=hookSection.concat(hookInner);
+ join(toolFaces,[-17,-2].map(x=>hook.map(([y,z])=>[x,y,z])),'#2c4454','hook');
+ // Handle socket, shaft and grip are separate cylinders, all with thickness.
+ const socket=[64,0,49],tip=[-66,0,336],axis=norm(sub(tip,socket));
+ cylinder(toolFaces,socket,vadd(socket,mul(axis,22)),12,'#243c4c','socket');
+ cylinder(toolFaces,vadd(socket,mul(axis,15)),tip,8,'#e47b30','handle');
+ cylinder(toolFaces,vadd(tip,mul(axis,-48)),tip,9,'#293e4c','grip');
+ for(let i=0;i<8;i++){const a=vadd(tip,mul(axis,-5-i*5));cylinder(toolFaces,a,vadd(a,mul(axis,-1.2)),9.2,'#41515b','grip-rib',16);}
+ // Raised casting reference ribs and engraved-looking angle graduations.
+ for(let i=1;i<=7;i++){const t=i*10*rad;const x=(R-15)*Math.sin(t),z=R-(R-15)*Math.cos(t);for(const side of [-1,1])cylinder(toolFaces,[x,side*12,z],[x-4*Math.sin(t),side*12,z+4*Math.cos(t)],.85,'#c2ced5','graduation',6);}
+ extrude([[8,12],[17,13],[54,35],[53,39],[13,20]],20,'#526c7c','cast-rib');
+ const world=p=>{const xx=p[0],zz=air?-p[2]:p[2],yy=air?-p[1]:p[1];return [mirror*(xx*c-zz*sn),yy,xx*sn+zz*c];};
+ for(const f of toolFaces)add(faces,f.p.map(world),f.color,f.part);
+ // The local pipe tangent matches the shoe at the arrow plane. Show the prior
+ // rounded bend on the start-end side only, and no fabricated second bend.
+ const B=[0,0,0],A=[-112*c,0,-112*sn],end=[210*c,0,210*sn],before=[-280,0,prior?A[2]:0];
+ const points=prior?[before,[-112*c-16,0,A[2]],...Array.from({length:7},(_,i)=>{const t=i/6,inv=1-t,P=[-112*c-16,0,A[2]],Q=[A[0]+16*c,0,A[2]+16*sn];return P.map((x,j)=>inv*inv*x+2*inv*t*A[j]+t*t*Q[j]);}),B,end]:[before,B,end];
+ // Continuous tube rings prevent visible gaps at the rounded first bend.
+ const rings=points.filter((p,i)=>!i||Math.hypot(...sub(p,points[i-1]))>.001).map((p,i,arr)=>{
+  const d=norm(sub(arr[Math.min(arr.length-1,i+1)],arr[Math.max(0,i-1)])),u=[0,1,0],v=norm(cross(d,u));
+  return Array.from({length:24},(_,j)=>vadd(p,vadd(mul(u,pipeR*Math.cos(j*2*Math.PI/24)),mul(v,pipeR*Math.sin(j*2*Math.PI/24)))));
+ });
+ join(pipeFaces,rings,'#b1c3ce','conduit');
+ // Pencil mark is a short orange ring on the same axis as the selected shoe reference.
+ const markAxis=[c,0,sn],markA=mul(markAxis,-1.2),markB=mul(markAxis,1.2);
+ cylinder(pipeFaces,markA,markB,8.18,'#b95b23','pencil',14);
+ for(const f of pipeFaces)add(faces,f.p.map(([x,y,z])=>[mirror*x,y,z]),f.color,f.part);
+ const floor=Math.min(-pipeR,...faces.flatMap(f=>f.p.map(p=>p[2])));
+ return {faces,floor,air,angle,mark:[0,0,0],side,prior,hook:world([-12,0,0]),handleEnd:world(tip)};
+}
+function shoeSceneSvg(side,air,degree,prior,view=0,close=false){
+ const scene=shoeSceneGeometry(side,air,degree,prior),yaw=Number(view)||0,theta=yaw*Math.PI/180,pitch=yaw===0?0:.27,ct=Math.cos(theta),st=Math.sin(theta),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const project=([x,y,z])=>{const q=-x*st+y*ct;return [x*ct+y*st,z*cp-q*sp,q*cp+z*sp];};
+ const bounds=scene.faces.filter(f=>!close||!['handle','grip','grip-rib','conduit'].includes(f.part)).flatMap(f=>f.p.map(project)),xs=bounds.map(p=>p[0]),zs=bounds.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs,scene.floor*cp),maxZ=Math.max(...zs),scale=Math.min(604/Math.max(1,maxX-minX),316/Math.max(1,maxZ-minZ)),cx=340-(minX+maxX)*scale/2,cy=211+(minZ+maxZ)*scale/2;
+ const xy=p=>[cx+p[0]*scale,cy-p[1]*scale];
+ const shade=(hex,f)=>{const a=f.p[0],b=f.p[1],c=f.p[2],u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1,light=Math.abs((n[0]*-.23+n[1]*-.57+n[2]*.78)/len),metal=['conduit','cradle','hook','web','heel','socket','rib','cast-rib'].includes(f.part),k=.65+.43*light+(metal?.19*Math.pow(light,10):.05*Math.pow(light,8));return '#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join('');};
+ const ordered=scene.faces.map(f=>{const q=f.p.map(project);return {f,q,depth:q.reduce((a,p)=>a+p[2],0)/q.length};}).sort((a,b)=>b.depth-a.depth);
+ const art=ordered.map(({f,q})=>{const color=shade(f.color,f);return '<polygon points="'+q.map(p=>xy(p).map(x=>x.toFixed(1)).join(',')).join(' ')+'" fill="'+color+'" stroke="'+color+'" stroke-width=".65" stroke-linejoin="round" data-part="'+f.part+'"/>';}).join('');
+ const floorY=xy(project([0,0,scene.floor]))[1],mark=xy(project(scene.mark)),hook=xy(project(scene.hook)),handle=xy(project(scene.handleEnd));
+ const floor=yaw===0&&!close?'<path d="M26 '+floorY.toFixed(1)+'H654" stroke="#a5b5c0" stroke-width="1.5"/><text x="28" y="'+Math.min(391,floorY+15).toFixed(1)+'" fill="#536c7d" font-size="12">FLOOR</text>':'';
+ return '<svg viewBox="0 0 680 420" role="img" aria-label="Generic three-dimensional EMT hand bender, '+(air?'handle down':'handle up')+', hook '+side+'" data-shoe-pose="'+(air?'air':'floor')+'" data-angle="'+scene.angle+'" data-close="'+close+'"><rect width="680" height="420" rx="10" fill="#f4f7fa"/>'+floor+art+'<circle data-pencil-line="true" cx="'+mark[0].toFixed(1)+'" cy="'+mark[1].toFixed(1)+'" r="12" fill="none" stroke="#bd652f" stroke-width="2" stroke-dasharray="4 3"/><circle data-cradle-contact="true" cx="'+hook[0].toFixed(1)+'" cy="'+hook[1].toFixed(1)+'" r="3" fill="#e8bc72"/><text x="24" y="24" font-size="13" font-weight="700" fill="#3c5365">'+(close?'Shoe close-up':prior?'First bend already made · return setup':'Local tool setup')+'</text><text x="24" y="43" font-size="11" fill="#536c7d">← ORIGINAL TAPE ZERO</text></svg>';
+}
+function setShoeView(control,kind){
+ const figure=control.closest('.shoe-setup-v5');if(!figure)return;
+ const range=figure.querySelector('.shoe-orbit'),sideButton=figure.querySelector('[data-view="side"]'),orbitButton=figure.querySelector('[data-view="orbit"]'),detailButton=figure.querySelector('[data-view="detail"]');
+ let value=kind==='side'?0:kind==='orbit'?30:kind==='detail'?45:Number(range.value)||0;
+ const close=kind==='detail'||(kind==='slider'&&figure.dataset.close==='true');figure.dataset.close=String(close);
+ range.value=String(value);range.hidden=kind==='side';sideButton.setAttribute('aria-pressed',String(!close&&value===0));orbitButton.setAttribute('aria-pressed',String(!close&&value!==0));detailButton.setAttribute('aria-pressed',String(close));figure.querySelector('.shoe-stage').innerHTML=shoeSceneSvg(figure.dataset.side,figure.dataset.air==='true',Number(figure.dataset.degree),figure.dataset.prior==='true',value,close);
+}
+function shoeSetupIllustration(mark,side,alignment,instruction,degree,offset=false){
+ if(!['left','right'].includes(side))return '<div class="shoe-visual-unavailable">Shoe setup is not established for this tool or bend. Follow the manufacturer’s instructions.</div>';
+ const air=/handle DOWN|air.?bend/i.test(instruction),up=!air&&/floor.?bend|no flip for first|first 90|FIRST 90/i.test(instruction);
+ const safe=String(mark).replace(/[^A-Za-z0-9 -]/g,''),align=alignment.includes('NOTCH')?'CENTRE NOTCH':alignment.includes('STAR')?'STAR':'ARROW';
+ if(!air&&!up)return '<div class="shoe-visual-unavailable">'+(side==='left'?'Hook toward start end.':'Hook toward other end.')+' Check handle position in the manufacturer’s guide; no pose is shown for this step.</div>';
+ // Only show the physically modelled arrow alignment; notch and star positions
+ // differ across tools and are not inferred from this generic head.
+ if(align!=='ARROW')return '<div class="shoe-visual-unavailable">Align the actual '+align.toLowerCase()+' with mark '+safe+'. Refer to the manufacturer for the exact tool position; generic arrow model not shown.</div>';
+ const prior=offset&&air&&safe==='B',pose=air?'HANDLE DOWN':'HANDLE UP',a=Number.isFinite(degree)?degree:0;
+ const inset='<svg class="shoe-alignment-inset" viewBox="0 0 280 98" role="img" aria-label="Conceptual arrow alignment at mark '+safe+'"><rect x="8" y="6" width="264" height="86" rx="8" fill="#fff" stroke="#c4d3dc"/><path d="M24 54H256" stroke="#40596b" stroke-width="18" stroke-linecap="round"/><path d="M24 54H256" stroke="#b9c9d3" stroke-width="13" stroke-linecap="round"/><path d="M140 44V65" stroke="#b95b23" stroke-width="3"/><path d="M113 22H167L158 38H122Z" fill="#354d5d"/><path data-shoe-alignment="arrow" d="M140 28V43M134 37L140 43L146 37" stroke="#ec9f40" stroke-width="2.5" fill="none"/><text x="140" y="17" font-size="11" text-anchor="middle" fill="#354d5d" font-weight="700">SHOE ARROW</text><text x="140" y="83" font-size="12" text-anchor="middle" fill="#954918" font-weight="800">PENCIL MARK '+safe+'</text></svg>';
+ return '<figure class="shoe-setup shoe-setup-v5" data-side="'+side+'" data-air="'+air+'" data-degree="'+a+'" data-prior="'+prior+'"><figcaption><strong>'+(air?'Return / air-bend setup':'Floor-bend setup')+'</strong><span>'+a+'°</span></figcaption><div class="shoe-key"><strong>'+pose+'</strong><strong>'+(side==='left'?'← HOOK':'HOOK →')+'</strong><strong class="shoe-align-key">ARROW · MARK '+safe+'</strong></div><div class="shoe-view-controls"><button type="button" data-view="side" aria-pressed="false" onclick="setShoeView(this,\'side\')">Side view</button><button type="button" data-view="orbit" aria-pressed="true" onclick="setShoeView(this,\'orbit\')">3D view</button><button type="button" data-view="detail" aria-pressed="false" onclick="setShoeView(this,\'detail\')">Shoe close-up</button><label>Rotate tool <input class="shoe-orbit" type="range" min="-80" max="80" step="5" value="30" oninput="setShoeView(this,\'slider\')"></label></div><div class="shoe-stage">'+shoeSceneSvg(side,air,a,prior,30)+'</div><div class="shoe-alignment-row">'+inset+'<div><strong>Match the shoe arrow to the pencil line</strong><p>Orange ring shows the mark. Inspect the open cradle and retaining hook in the 3D view. The arrow inset is conceptual; use your actual shoe symbol.</p></div></div><div class="shoe-setup-caption">Generic 3D teaching model, not a manufacturer CAD model or clearance simulation. Side view shows the floor reference. Check your shoe size, hook, arrow and clearances before bending. <a href="https://data.kleintools.com/sites/all/product_assets/documents/instructions/klein/ConduitBenderGuide.pdf#page='+(air?8:7)+'" target="_blank" rel="noopener noreferrer">Manufacturer’s illustrated offset procedure</a>.</div></figure>';
+}
+// Motion preview uses fixed-length ideal centreline segments, not a shoe simulation.
+function offsetMotionGeometry(mark,degree,percent){
+ const t=Math.max(0,Math.min(1,Number(percent)/100||0)),a=degree*Math.PI/180,theta=mark==='A'?a*t:a,tail=mark==='A'?theta:a*(1-t),A=[76,0],B=[A[0]+100*Math.cos(theta),100*Math.sin(theta)],C=[B[0]+116*Math.cos(tail),B[1]+116*Math.sin(tail)];
+ return {points:[[0,0],A,B,C],active:mark==='A'?A:B,angle:degree*t,tailAngle:tail*180/Math.PI};
+}
+function offsetMotionSvg(mark,degree,percent){
+ const g=offsetMotionGeometry(mark,degree,percent),ymax=Math.max(216*Math.sin(degree*Math.PI/180),1),scale=Math.min(1,110/ymax),map=p=>[19+p[0]*scale,140-p[1]*scale],pts=g.points.map(map),active=map(g.active),path=pts.map((p,i)=>(i?'L':'M')+p.map(n=>n.toFixed(2)).join(' ')).join(' ');
+ return '<svg viewBox="0 0 340 174" role="img" aria-label="Ideal conduit shape at '+g.angle.toFixed(1)+' degrees" data-progress="'+percent+'"><rect width="340" height="174" rx="8" fill="#f7fafc"/><path d="M19 140H321" stroke="#b5c6d0" stroke-dasharray="4 4"/><path d="'+path+'" stroke="#354e60" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="'+path+'" stroke="#b8c9d3" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+active[0]+'" cy="'+active[1]+'" r="5" fill="#c46c2d" stroke="#fff" stroke-width="1.5"/><text x="'+active[0]+'" y="'+(active[1]-12)+'" text-anchor="middle" font-size="12" font-weight="800" fill="#864918">MARK '+mark+'</text><text x="19" y="161" font-size="11" font-weight="700" fill="#526678">TAPE ZERO</text><text x="321" y="20" text-anchor="end" font-size="13" font-weight="800" fill="#155e75">'+g.angle.toFixed(1)+'° of '+degree+'°</text></svg>';
+}
+function updateOffsetMotion(control,action){
+ const panel=control.closest('.bend-progress');if(!panel)return;const range=panel.querySelector('.bend-motion-range');if(action==='before')range.value='0';if(action==='after')range.value='100';const p=Number(range.value);panel.querySelector('.bend-motion-stage').innerHTML=offsetMotionSvg(panel.dataset.mark,Number(panel.dataset.degree),p);panel.querySelector('.bend-motion-value').textContent=p+'%';panel.querySelectorAll('[data-motion]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.motion==='before'&&p===0)||(b.dataset.motion==='after'&&p===100))));
+}
+function offsetBendProgress(mark,degree){
+ if(!['A','B'].includes(mark)||!Number.isFinite(degree)||degree<=0||degree>=90)return '';
+ return '<div class="bend-progress" data-mark="'+mark+'" data-degree="'+degree+'"><div class="bend-progress-title">Bend motion · selected bend plane</div><div class="bend-motion-controls"><button type="button" data-motion="before" aria-pressed="true" onclick="updateOffsetMotion(this,\'before\')">Before</button><button type="button" data-motion="after" aria-pressed="false" onclick="updateOffsetMotion(this,\'after\')">After</button><label>Progress <input class="bend-motion-range" type="range" min="0" max="100" step="5" value="0" oninput="updateOffsetMotion(this,\'slider\')"><strong class="bend-motion-value">0%</strong></label></div><div class="bend-motion-stage">'+offsetMotionSvg(mark,degree,0)+'</div><p>'+(mark==='A'?'Watch the first '+degree+'° bend form.':'Watch the equal opposite '+degree+'° return bend bring the legs back to parallel.')+' This is ideal centreline motion, not simulated tool force, actual bend radius or clearance. Follow the shoe setup above.</p></div>';
+}
 function decorateBendMarks(){
- const names=Array.from(document.querySelectorAll('#marks .markitem b')).map(x=>x.textContent.trim());
- const ticks=document.querySelectorAll('#marks .tick'),cards=document.querySelectorAll('#marks .markitem');
- names.forEach((mark,i)=>{
-  const ref=bendReference(current,mark,i),tick=ticks[i],card=cards[i];
-  if(tick){
-   const label=tick.querySelector('i');if(label)label.textContent=ref[0];
-   tick.setAttribute('data-orient',ref[3]);tick.title='Bend '+ref[0]+' · mark '+mark+' · '+ref[1]+' · '+ref[2];
-  }
-  if(card){
-   const badge=card.querySelector('b');if(badge)badge.textContent=ref[0];
-   const div=card.querySelector('div');
-   if(div){
-    const detail=document.createElement('div');detail.className='bendmarkdetail';detail.textContent='Mark '+mark+' · align '+ref[1];div.appendChild(detail);
-   }
-  }
+ const cards=Array.from(document.querySelectorAll('#marks .markitem[data-mark]'));
+ cards.forEach((card,i)=>{
+  const mark=card.dataset.mark,ref=bendReference(current,mark,i),div=card.querySelector('div'),distance=div.querySelector('span').textContent;
+  const separate=current==='parallel',planning=['segment90','parallel'].includes(current)||ref[4]==='none';
+  card.dataset.bendOrder=String(ref[0]);
+  card.querySelector('b').textContent=mark;
+  const title=document.createElement('small');title.className='mark-order';title.textContent=separate?'CONDUIT '+ref[0]:planning?'LAYOUT '+ref[0]:'BEND '+ref[0];div.prepend(title);
+  if(!separate)div.insertAdjacentHTML('beforeend',markMeasureStrip(mark,distance));
+  const detail=document.createElement('div');detail.className='bendmarkdetail';detail.textContent='Align: '+ref[1];div.appendChild(detail);
+  div.insertAdjacentHTML('beforeend',hookFaceBadge(ref[4]));
+  const offset=['offsetFar','offsetNear','rollFar','rollNear'].includes(current),saddle=['saddle3','round'].includes(current),degree=offset||['saddle4','rect','square'].includes(current)?angle:saddle?(mark==='B'?Number(document.getElementById('centerAngle')?.value):Number(document.getElementById('centerAngle')?.value)/2):['stub','kick90','back2back'].includes(current)?90:0;
+  if(!planning){div.insertAdjacentHTML('beforeend',shoeSetupIllustration(mark,ref[4],ref[1],ref[2],degree,offset));if(offset&&['left','right'].includes(ref[4]))div.insertAdjacentHTML('beforeend',offsetBendProgress(mark,degree));}
+  const action=document.createElement('p');action.className='mark-action';action.textContent=ref[2];div.appendChild(action);
  });
  const list=document.querySelector('#marks .marklegend');
+ if(list)cards.sort((a,b)=>Number(a.dataset.bendOrder)-Number(b.dataset.bendOrder)).forEach(c=>list.append(c));
  if(list&&current==='back2back')list.insertAdjacentHTML('beforeend','<div class="markitem"><b>2</b><div><strong>STAR · SECOND 90°</strong><div class="bendmarkdetail">Relative mark from BACK of first finished 90</div></div></div>');
  if(list&&current==='kick90')list.insertAdjacentHTML('beforeend','<div class="markitem"><b>2</b><div><strong>KICK · JOB REFERENCE</strong><div class="bendmarkdetail">Measure the kick position independently</div></div></div>');
  const help=document.getElementById('benderHelp');if(help)help.textContent=benderHelpText(current);
 }
 function benderHelpText(which){
+ if(isBoxLayout())return 'Box exit: tape zero is the cut end entering the connector. A is exposed straight length + insertion + optional measured shoe correction; B is A + ideal spacing. Do not add overall shrink to A. Verify actual shoe, bend radius and end clearance on scrap.';
  const common='\n\nSAFETY: Align only to marks on your exact shoe, maintain the intended bend plane, check take-up/deduct and springback, and test-fit before installation.';
  const details={
   offsetFar:'Two-bend offset: bend mark A first (ARROW, hook away from second mark for the documented Klein method). Flip and reposition the tool/conduit to return at B using ARROW. Both bends must be opposite and coplanar.',
@@ -621,11 +850,11 @@ function renderSteps(){
  const a=angle+'°';
  if(current==='offsetFar'||current==='offsetNear'){
   const plane=read('offsetPlane')||'Up';
-  put('1 · CHOOSE START END & BEND DIRECTION',datum+' Desired offset direction: '+plane.toUpperCase()+'. '+preflight);
-  put('2 · DRAW PENCIL LINES A AND B','From START END, draw pencil line A at '+mark('A')+'. Measure again from the SAME START END to draw line B at '+mark('B')+'. Do not add B to A. Confirm which bend is closest to the obstacle.');
+  put('1 · CHOOSE START END & BEND DIRECTION',(isBoxLayout()?'Tape zero is the cut end entering the box. Both estimated marks are measured from that end. Verify the exposed straight length and insertion with a scrap test.':datum)+' Desired offset direction: '+plane.toUpperCase()+'. '+preflight);
+  put('2 · DRAW PENCIL LINES A AND B','From START END, draw pencil line A at '+mark('A')+'. Measure again from the SAME START END to draw line B at '+mark('B')+'. Do not add B to A. '+(isBoxLayout()?' A is the bend closest to the box.':' Confirm which bend is closest to the obstacle.'));
   put('3 · BEND A FIRST',klein?'Shoe ARROW on A; HOOK LEFT, away from B and toward START END. Keep the pipe in the '+plane.toUpperCase()+' bending plane. Foot on heel; FLOOR-bend '+a+' toward the required offset.':instructions);
   put('4 · FLIP, THEN BEND B',klein?'Keep conduit and bender together; turn bender HANDLE DOWN and roll the conduit 180° in the shoe cradle. Slide until ARROW is on B; HOOK still LEFT in the original START END drawing. AIR-bend '+a+' to return the far straight section parallel to the first.':instructions);
-  put('5 · CHECK YOUR FINISHED BEND','Sight both ends: they must be parallel with no dogleg. Measure finished perpendicular offset, the critical obstacle reference, springback and clearances before fixing the conduit.');
+  put('5 · CHECK YOUR FINISHED BEND','Sight both ends: they must be parallel with no dogleg. Measure finished perpendicular offset, '+(isBoxLayout()?'exposed straight length from the connector mouth':'the critical obstacle reference')+', springback and clearances before fixing the conduit.');
  }else if(current==='rollFar'||current==='rollNear'){
   const rise=read('rollVertical')||'Up',side=read('rollSide')||'Right',phi=Math.atan2(v('roll'),v('rise'))*180/Math.PI;
   put('1 · CHOOSE START END','Hook your measuring tape onto your chosen START END. Measure vertical movement '+rise.toUpperCase()+' and horizontal roll '+side.toUpperCase()+' independently, not as a diagonal.');
@@ -740,7 +969,8 @@ function onlyScreen(name){
 function openMulti(){document.body.classList.add('bend-detail');
  onlyScreen('multiScreen');
  document.getElementById('mbUnits').value=unit;
- if(multiOps.length===0)mbExample();else mbCompute();
+ if(runActive){unit=runEditorUnit;document.getElementById('mbUnits').value=unit;mbRender()}else if(multiOps.length===0)mbExample();else mbCompute();
+ initRunPlanner();
  mbKindChange();
 }
 const quickSheet=[
@@ -754,7 +984,7 @@ const quickSheet=[
  'SEGMENTED 90: several small bends at equal angular steps; tangent/centre points and radius depend on shoe.',
  'BEND GAIN: scrap-bend calibration = finished leg A + finished leg B − original stock length. Precut stock = sum of finished dimensions − (number of 90s × measured gain). Gain is NOT the arrow deduct.',
  'PARALLEL RACK: the stagger per neighbouring conduit = centre-to-centre spacing × tan(half the selected offset bend angle). Shift both marks on the adjacent pipe.',
- 'BENDER MARKS: ARROW = stub and many offset bends; STAR = back-of-90; CENTRE/NOTCH = saddle centre where fitted.',
+ 'BENDER MARKS: ARROW = stub-ups, offsets (including box offsets) and outer saddle bends; STAR = back-of-90; Klein rim notches for a three-point saddle centre: 30° nearest hook, 45° middle, 60° farthest. Outside angles are half the centre angle. Verify matching shoe and manufacturer layout; these are not universal physical mark positions.',
  'FIELD CHECKS: maintain intended plane, correct shoe size, take-up, springback, suitable radius and total bend allowances; inspect for kinks and verify dimensions before install.'
 ].join('\n\n');
 function openReference(){
@@ -764,8 +994,9 @@ function openReference(){
 function copyQuickSheet(){
  navigator.clipboard.writeText(quickSheet).then(()=>alert('Bending quick sheet copied.')).catch(()=>alert('Clipboard unavailable; select the reference text and copy.'));
 }
-function mbNum(id){const val=Number(document.getElementById(id).value);if(!Number.isFinite(val)||val<0)throw Error('Invalid non-negative value: '+id);return val}
-function mbFormat(value){return (Math.round(value*100)/100).toLocaleString('en-CA')+' '+(unit==='in'?'in':'mm')}
+function mbNum(id){const val=parseBendLength(document.getElementById(id).value);if(!Number.isFinite(val)||val<0)throw Error('Invalid non-negative value: '+id);return val}
+function mbFormat(value){return L(value)}
+function setRunRise(value){runEl('mbRise').value=unit==='in'?value:bendEntry(parseBendLength(value,true)*25.4)}
 function mbKindChange(){
  const k=document.getElementById('mbKind').value;
  const inputs={mbRoll:k==='Rolling offset',mbWidth:k==='Four-point saddle',mbRise:!['90° arrow mark','Single kick'].includes(k),mbAngle:k!=='90° arrow mark'};
@@ -805,10 +1036,10 @@ function mbEdit(i){
  multiEditing=i;
  document.getElementById('mbKind').value=op.kind;
  document.getElementById('mbPlane').value=op.plane;
- document.getElementById('mbStart').value=op.pos;
- document.getElementById('mbRise').value=op.h;
- document.getElementById('mbRoll').value=op.r;
- document.getElementById('mbWidth').value=op.w;
+ document.getElementById('mbStart').value=bendEntry(op.pos);
+ document.getElementById('mbRise').value=bendEntry(op.h);
+ document.getElementById('mbRoll').value=bendEntry(op.r);
+ document.getElementById('mbWidth').value=bendEntry(op.w);
  document.getElementById('mbAngle').value=op.a;
  mbKindChange();
  document.getElementById('mbAngle').value=op.a;
@@ -842,12 +1073,12 @@ function mbExample(){
 function mbUnitChange(next){
  if(next===unit)return;
  const factor=next==='mm'?25.4:1/25.4;
+ const converted=[];
+ try{for(const id of ['mbStart','mbRise','mbRoll','mbWidth','mbStock','mbGap','runSpan']){const el=document.getElementById(id);converted.push([el,el.value.trim()===''?null:parseBendLength(el.value)*factor])}}catch(e){document.getElementById('mbUnits').value=unit;document.getElementById('mbEditorStatus').textContent=e.message;return}
  multiOps.forEach(o=>{o.pos*=factor;o.h*=factor;o.r*=factor;o.w*=factor});
- ['mbStart','mbRise','mbRoll','mbWidth','mbStock','mbGap'].forEach(id=>{
-  const input=document.getElementById(id),v=Number(input.value);
-  if(input.value.trim()!==''&&Number.isFinite(v))input.value=(v*factor).toFixed(next==='mm'?1:3);
- });
  unit=next;document.getElementById('unit').value=next;
+ for(const [el,v] of converted)el.value=v===null?'':bendEntry(v);
+ runEditorUnit=unit;
  mbRender();
 }
 function mbRender(){
@@ -903,12 +1134,14 @@ function mbCompute(){
      put(D,'D','ARROW · PAIRED OFFSET','D FOURTH · FLIP handle DOWN + ROLL conduit 180°; HOOK →','Level '+o.a+'° on original run','right');
      issues.push('Four-point setup uses two paired offsets, not a universal shoe-approved hook sequence. Confirm shoe access, arrow marks and bend direction on your own tool.');}break;
   }
-  sequence.forEach(m=>{m.order=all.length+1;all.push(m);
+  sequence.forEach(m=>{m.order=all.length+1;m.degree=o.kind==='90° arrow mark'?90:o.kind==='Three-point saddle'&&m.name!=='B'?o.a/2:o.a;m.kind=o.kind;all.push(m);
     if(m.position<0)hardIssues.push(m.group+' mark '+m.name+' is before START END.');
     if(m.position>stock)hardIssues.push('CALCULATION NOT POSSIBLE: '+m.group+' mark '+m.name+' at '+mbFormat(m.position)+' is beyond the '+mbFormat(stock)+' stock.');
     totalAngles+=o.kind==='90° arrow mark'?90:o.kind==='Three-point saddle'&&m.name!=='B'?o.a/2:o.a;
   });
  });
+ const ranges=ordered.map((o,i)=>{const marks=all.filter(m=>m.group==='G'+(i+1)).map(m=>m.position);return {start:Math.min(...marks),end:Math.max(...marks)}}).sort((a,b)=>a.start-b.start);
+ for(let i=1;i<ranges.length;i++)if(ranges[i].start<ranges[i-1].end-1e-6)hardIssues.push('Bend operation groups overlap; separate the operations on straight stock.');
  const spaced=all.slice().sort((a,b)=>a.position-b.position);
  for(let i=1;i<spaced.length;i++){
   const delta=spaced[i].position-spaced[i-1].position;
@@ -924,18 +1157,11 @@ function mbCompute(){
    canvas.innerHTML='';steps.innerHTML='<div class="warn">No fabrication plan issued. Change the dimensions or use a longer / separately joined installation if permitted.</div>';
    multiReport='CALCULATION NOT POSSIBLE\n'+message;mbFocusUpdate();refreshMultiBendView();return;
  }
- const scale=Math.max(stock,...all.map(m=>m.position),1)*1.06;
- let ticks='<div class="pipe"></div>';
- all.forEach(m=>{
-  const left=Math.max(5,Math.min(95,5+90*m.position/scale));
-  ticks+='<div class="tick" style="left:'+left+'%" data-orient="'+(bendShoeMethod==='other'?'SHOE GUIDE':m.face==='left'?'← HOOK':m.face==='right'?'HOOK →':m.face==='kick'?'FREE LEG':'PLAN')+'">'+
-    '<i>'+m.order+'</i></div>';
- });
- canvas.innerHTML='<div class="markbar">'+ticks+'</div><div class="note">START END = the end where you hooked the measuring tape. All straight-stock marks are measured from that same end. Numbered circles show bend order (not physical tape labels).</div>';
+ canvas.innerHTML='<div class="clear-markout"><p class="mark-intro">Measure every pencil line from the same cut end, labelled TAPE ZERO. The cards below are in bending order.</p>'+markOverview(all.map(m=>({name:String(m.order),position:m.position})),stock,true)+'</div>';
  const hookSetup=m=>bendShoeMethod==='other'&&['left','right'].includes(m.face)?'Use your shoe manufacturer’s hook and flip procedure':m.hook;
  steps.innerHTML=all.map(m=>
-  '<div class="advanced-mark"><b>'+m.order+'</b><div><strong>'+m.group+' · mark '+m.name+' · '+mbFormat(m.position)+' measured from START END</strong>'+
-  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
+  '<div class="advanced-mark clear-multi-mark"><b>'+m.order+'</b><div><strong>Bend '+m.order+' · '+m.group+' · mark '+m.name+'</strong><div class="multi-mark-distance">'+mbFormat(m.position)+' <small>from tape zero</small></div>'+markMeasureStrip(m.name,mbFormat(m.position))+
+  '<div class="bend-action">'+m.align+' | '+hookSetup(m)+'</div>'+hookFaceBadge(m.face)+shoeSetupIllustration(m.name,bendShoeMethod==='other'?'other':m.face,m.align,m.hook+' '+m.action,m.degree,['Two-bend offset','Rolling offset'].includes(m.kind))+(['Two-bend offset','Rolling offset'].includes(m.kind)&&bendShoeMethod==='klein'?offsetBendProgress(m.name,m.degree):'')+'<div style="margin-top:4px">'+m.action+'</div></div></div>').join('');
   mbFocusUpdate();
  multiPreviewData={ops:multiOps.map(o=>({...o})),stock};refreshMultiBendView();
  warnings.textContent=issues.length?'CHECK LAYOUT: '+issues.join(' • '):
@@ -948,7 +1174,7 @@ function mbCompute(){
 // or a reconstructed set of dimensions from the visual projection.
 function bendField(label,value){return {label,type:'recorded',value:typeof value==='object'?JSON.stringify(value):String(value)}}
 function singleBendFields(){
- const fields={tool:bendField('Bend type',current),unit:bendField('Units',unit),angle:bendField('Selected angle (degrees)',angle),shoe:bendField('Shoe method',bendShoeMethod)};
+ const fields={tool:bendField('Bend type',isBoxLayout()?'boxExit':current),application:bendField('Offset application',current.startsWith('offset')?(isBoxLayout()?'box':'obstruction'):'not applicable'),unit:bendField('Units',unit),angle:bendField('Selected angle (degrees)',angle),shoe:bendField('Shoe method',bendShoeMethod)};
  document.querySelectorAll('#toolBody input[id],#toolBody select[id]').forEach(input=>{
   if(input.disabled||input.closest('#bendRecordHost')||input.type==='range')return;
   const label=input.labels?.[0]||input.closest('.field')?.querySelector('label');
@@ -971,7 +1197,7 @@ function prepareSingleBendRecord(){
   const marks=Array.from(document.querySelectorAll('#marks .markitem')).map(el=>el.innerText);
   const steps=Array.from(document.querySelectorAll('#stepList li')).map(el=>el.textContent.trim());
   const raw=['CONDUIT BENDING WORKSHEET',bendText('toolTitle'),'Units: '+unit,'Shoe method: '+bendShoeMethod,'RESULTS',results,'MARKS',marks.join('\n'),'FORMULA',bendText('formula'),'GUIDED STEPS',steps.join('\n'),'NOTES',bendText('note'),warning].join('\n\n');
-  return {title:bendText('toolTitle'),raw,fields:singleBendFields(),evidence:{kind:'bendLayout',tool:current,unit,shoeMethod:bendShoeMethod,formula:bendText('formula'),marks,steps,warning,geometry,limitations:'Field planning only; verify actual shoe markings, radius, clearances and finished dimensions. Geometry is schematic, not a fabrication model.'}};
+  return {title:bendText('toolTitle'),raw,fields:singleBendFields(),evidence:{kind:'bendLayout',tool:isBoxLayout()?'boxExit':current,unit,shoeMethod:bendShoeMethod,formula:bendText('formula'),marks,steps,warning,geometry,limitations:'Field planning only; verify actual shoe markings, radius, clearances and finished dimensions. Geometry is schematic, not a fabrication model.'}};
  },singleBendFields);
 }
 function prepareMultiBendRecord(){
@@ -987,6 +1213,79 @@ function mbCopy(){
  if(!multiReport)return;
  navigator.clipboard.writeText(multiReport).then(()=>alert('Combined bend schedule copied.')).catch(()=>alert('Clipboard unavailable.'));
 }
+
+const runEl=id=>document.getElementById(id);
+const runKinds=['Two-bend offset','Rolling offset','90° arrow mark','Single kick','Three-point saddle','Four-point saddle'];
+const runSizes=['1/2 EMT','3/4 EMT','1 EMT','1-1/4 EMT','1-1/2 EMT','2 EMT','Other EMT'];
+let runKey=null,runInit=null,runLibrary=[],runActive=null,runPieceIndex=0,runEditorUnit=unit,pendingRunOffset=null;
+const runId=()=>crypto.randomUUID();
+const runSay=s=>runEl('runStatus').textContent=s;
+const runClone=o=>JSON.parse(JSON.stringify(o));
+function runValidatePiece(p){
+ if(!p||!['in','mm'].includes(p.unit)||!Number.isFinite(p.stock)||p.stock<=0||p.stock>(p.unit==='in'?120:3048)+1e-6||p.gap!==null&&(!Number.isFinite(p.gap)||p.gap<0)||typeof p.label!=='string'||!p.label.trim()||p.label.length>80||!runSizes.includes(p.size)||typeof p.pullAfter!=='boolean'||!Array.isArray(p.ops)||p.ops.length>12)throw Error('Invalid piece or cut length exceeds 10 ft.');
+ for(const o of p.ops){if(!o||!runKinds.includes(o.kind)||!['Up','Down','Left','Right'].includes(o.plane)||![10,15,22.5,30,45,60].includes(o.a)||!['pos','h','r','w'].every(k=>Number.isFinite(o[k])&&o[k]>=0)||o.pos<=0||(!['90° arrow mark','Single kick'].includes(o.kind)&&o.h<=0)||(o.kind==='Rolling offset'&&o.r<=0)||(o.kind==='Four-point saddle'&&o.w<=0))throw Error('Invalid saved bend operation.')}
+ return p;
+}
+function runValidate(r){if(!r||typeof r.id!=='string'||typeof r.name!=='string'||!r.name.trim()||r.name.length>100||!Array.isArray(r.pieces)||r.pieces.length<1||r.pieces.length>50)throw Error('Invalid run.');r.pieces.forEach(runValidatePiece);return r}
+function runNewPiece(n){return {label:'Piece '+n,size:runActive?.pieces[runPieceIndex]?.size||'3/4 EMT',unit,stock:unit==='in'?120:3048,gap:null,pullAfter:false,ops:[]}}
+function runCapture(){
+ if(multiEditing>=0)throw Error('Save or cancel the bend being edited first.');
+ const p=runValidatePiece({label:runEl('runPieceName').value.trim(),size:runEl('runPieceSize').value,unit,stock:mbNum('mbStock'),gap:runEl('mbGap').value.trim()?mbNum('mbGap'):null,pullAfter:runEl('runPullPoint').checked,ops:runClone(multiOps)});
+ mbCompute();if(p.ops.length&&!multiPreviewData)throw Error('Correct invalid bend marks before saving this piece.');
+ return p;
+}
+function runPersist(r){runValidate(r);const next=runLibrary.filter(x=>x.id!==r.id);next.unshift(runClone(r));if(next.length>30)throw Error('Maximum 30 saved runs; delete an unused run first.');localStorage.setItem(runKey,JSON.stringify(next));runLibrary=next}
+function runSaveCurrent(){if(!runActive)throw Error('Create or open a run first.');const next=runClone(runActive);next.name=runEl('runName').value.trim();next.pieces[runPieceIndex]=runCapture();runPersist(next);runActive=next;runRender();runSay('Saved '+next.name+' · '+next.pieces[runPieceIndex].label+' on this device.')}
+function runDiscardOK(){if(!runActive)return true;try{if(runEl('runName').value.trim()===runActive.name&&JSON.stringify(runCapture())===JSON.stringify(runActive.pieces[runPieceIndex]))return true}catch(e){}return confirm('Discard unsaved changes to the current piece? Save it first to keep them.')}
+function runLoadPiece(index){
+ runPieceIndex=index;const p=runActive.pieces[index];unit=p.unit;runEditorUnit=unit;runEl('unit').value=unit;runEl('mbUnits').value=unit;runEl('mbStock').value=bendEntry(p.stock);runEl('mbGap').value=p.gap===null?'':bendEntry(p.gap);runEl('runPieceName').value=p.label;runEl('runPieceSize').value=p.size;runEl('runPullPoint').checked=p.pullAfter;runEl('runSpan').value='';runEl('runEstimateResult').textContent='';multiOps.splice(0,multiOps.length,...runClone(p.ops));mbCancelEdit();mbFocusIndex=0;mbRender();runRender();
+}
+function runAngles(p){return p.ops.reduce((sum,o)=>sum+(o.kind==='90° arrow mark'?90:o.kind==='Single kick'?o.a:o.kind==='Four-point saddle'?4*o.a:2*o.a),0)}
+function runMarks(p){return p.ops.reduce((sum,o)=>sum+({'90° arrow mark':1,'Single kick':1,'Three-point saddle':3,'Four-point saddle':4}[o.kind]||2),0)}
+function runInches(p){return p.stock/(p.unit==='mm'?25.4:1)}
+function runRender(){
+ const select=runEl('runSelect'),chosen=runActive?.id||select.value;
+ select.replaceChildren(new Option('Choose saved run',''),...runLibrary.map(r=>new Option(r.name+' · '+r.pieces.length+' pieces',r.id)));select.value=chosen;
+ runEl('runPieceControls').hidden=!runActive;renderPendingOffset();runEl('runSave').disabled=!runActive;runEl('runExport').disabled=!runActive;
+ if(!runActive)return;
+ runEl('runName').value=runActive.name;
+ const total=runActive.pieces.reduce((s,p)=>s+runInches(p),0),marks=runActive.pieces.reduce((s,p)=>s+runMarks(p),0);
+ let segment=0,max=0;for(const p of runActive.pieces){segment+=runAngles(p);max=Math.max(max,segment);if(p.pullAfter)segment=0}
+ runEl('runTotals').textContent='Saved plan: '+runActive.pieces.length+' pieces · '+frac(total)+'″ total straight stock · '+marks+' bend marks · '+Math.round(max*100)/100+'° maximum planned bend sum between declared pull points. '+(max>360?'Over 360°: review pull-point placement before installation.':'Verify actual permitted bend sum and pull points.');
+ const list=runEl('runPieces');list.replaceChildren();
+ runActive.pieces.forEach((p,n)=>{const row=document.createElement('div');row.className='advanced-op';const info=document.createElement('div'),name=document.createElement('strong');name.textContent=p.label+(n===runPieceIndex?' · editing':'');const detail=document.createElement('small');detail.textContent=p.size+' · '+(p.unit==='in'?frac(p.stock)+'″':Math.round(p.stock*100)/100+' mm')+' cut · '+runMarks(p)+' marks · '+runAngles(p)+'°'+(p.pullAfter?' · pull point after':'');info.append(name,document.createElement('br'),detail);const b=document.createElement('button');b.type='button';b.textContent='Open piece '+(n+1);b.disabled=n===runPieceIndex;b.onclick=()=>{if(runDiscardOK())runLoadPiece(n)};row.append(info,b);list.append(row)});
+}
+async function initRunPlanner(){
+ if(runInit)return runInit;
+ runInit=(async()=>{try{const response=await fetch('/api/profile',{credentials:'same-origin',cache:'no-store'});if(!response.ok)throw Error('Sign in online to load saved runs.');const p=await response.json();if(typeof p.username!=='string'||!p.username.trim())throw Error('Account identity unavailable.');runKey='ewb.savedConduitRuns.v1.'+encodeURIComponent(p.username);const data=JSON.parse(localStorage.getItem(runKey)||'[]');if(!Array.isArray(data)||data.length>30)throw Error('Saved runs could not be read.');runLibrary=data.map(runValidate);for(const id of ['runCreate','runOpen','runDelete','runImport'])runEl(id).disabled=false;runRender();runSay('Saved locally for this signed-in account and browser; not cloud-synced. Export backups before clearing app data.')}catch(e){runKey=null;runSay(e.message+' The single-piece calculator remains available.')}})();return runInit;
+}
+function runAction(fn){return ()=>{try{fn()}catch(e){runSay(e.message)}}}
+runEl('runCreate').onclick=runAction(()=>{if(!runKey)throw Error('Sign in to save a run.');const name=runEl('runName').value.trim();if(!name)throw Error('Enter a run name.');if(!runDiscardOK())return;const r={id:runId(),name,pieces:[runNewPiece(1)]};runPersist(r);runActive=r;runLoadPiece(0);runSay('Created run. Add bends or set the cut length for Piece 1.');});
+runEl('runOpen').onclick=runAction(()=>{const r=runLibrary.find(x=>x.id===runEl('runSelect').value);if(!r)throw Error('Choose a saved run.');if(!runDiscardOK())return;runActive=runClone(r);runLoadPiece(0);runSay('Opened '+r.name);});
+runEl('runSave').onclick=runAction(runSaveCurrent);
+runEl('runAddPiece').onclick=runAction(()=>{if(!runActive||runActive.pieces.length>=50)throw Error('Maximum 50 pieces per run.');runSaveCurrent();const next=runClone(runActive);next.pieces.push(runNewPiece(next.pieces.length+1));runPersist(next);runActive=next;runLoadPiece(next.pieces.length-1);runSay('New piece: start measurements from its own zero.');});
+runEl('runRemovePiece').onclick=runAction(()=>{if(!runActive||runActive.pieces.length===1)throw Error('Keep at least one piece or delete the run.');if(!confirm('Remove this piece and its bends from the saved run?'))return;const next=runClone(runActive);next.pieces.splice(runPieceIndex,1);runPersist(next);runActive=next;runLoadPiece(Math.min(runPieceIndex,next.pieces.length-1));runSay('Piece removed.');});
+runEl('runDelete').onclick=runAction(()=>{const id=runEl('runSelect').value;if(!id)throw Error('Select a saved run to delete.');if(!confirm('Delete the selected saved run from this device?'))return;const next=runLibrary.filter(x=>x.id!==id);localStorage.setItem(runKey,JSON.stringify(next));runLibrary=next;if(runActive?.id===id){runActive=null;runEl('runName').value='';multiOps.splice(0);mbCancelEdit();mbRender()}runRender();runSay('Saved run deleted.');});
+runEl('runExport').onclick=runAction(()=>{runSaveCurrent();const blob=new Blob([JSON.stringify({schema:'ewb.conduit-run.v1',verification:'FIELD_PLANNING_ONLY',run:runActive},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='conduit-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function renderPendingOffset(){runEl('runPending').hidden=!pendingRunOffset;runEl('runApplyOffset').disabled=!pendingRunOffset||!runActive;if(pendingRunOffset)runEl('runPendingText').textContent='Prepared '+pendingRunOffset.a+'° offset. A = '+(pendingRunOffset.unit==='in'?frac(pendingRunOffset.pos)+'″':pendingRunOffset.pos.toFixed(2)+' mm')+' from this piece’s START END. Confirm this is the same tape-zero datum before adding.'}
+function prepareOffsetForRun(){try{
+ recalc();if(!current.startsWith('offset')||/CALCULATION NOT POSSIBLE/.test(bendText('results')))throw Error('Correct the offset dimensions first.');
+ const h=v('off'),dist=v('dist'),pos=selectedOffsetGeometry(h,dist).A;
+ if(!(h>0&&pos>0&&Number.isFinite(pos)))throw Error('Offset mark A must be after the START END.');
+ pendingRunOffset={kind:'Two-bend offset',pos,h,r:0,w:0,a:angle,plane:runEl('offsetPlane').value,unit};openMulti();renderPendingOffset();runSay('Choose or create a run and select the intended piece. Then add the prepared offset.');
+ }catch(e){runEl('offsetTransferStatus').textContent=e.message}}
+runEl('runCancelOffset').onclick=()=>{pendingRunOffset=null;renderPendingOffset()};
+runEl('runApplyOffset').onclick=runAction(()=>{if(!runActive||!pendingRunOffset)throw Error('Choose a run and prepared offset.');if(multiEditing>=0||multiOps.length>=12)throw Error('Finish the current edit or free an operation slot.');const {unit:source,...o}=pendingRunOffset,scale=source===unit?1:unit==='mm'?25.4:1/25.4;for(const k of ['pos','h','r','w'])o[k]*=scale;
+ multiOps.push(o);mbRender();if(!multiPreviewData){const why=bendText('mbWarnings');multiOps.pop();mbRender();throw Error('Offset not added: '+why)}
+ pendingRunOffset=null;renderPendingOffset();runSay('Offset added to current piece. Review the marks, then Save current piece.');});
+runEl('runImport').onclick=async()=>{try{
+ const f=runEl('runImportFile').files[0];if(!runKey||!f||f.size>1000000)throw Error('Select a Workbench JSON backup under 1 MB.');
+ const data=JSON.parse(await f.text());if(data.schema!=='ewb.conduit-run.v1')throw Error('Unsupported run backup.');
+ const source=runValidate(data.run);if(!runDiscardOK())return;
+ const restored={...runClone(source),id:runId(),name:(source.name.slice(0,88)+' (restored)').slice(0,100)};runPersist(restored);runActive=restored;runLoadPiece(0);runEl('runImportFile').value='';runSay('Restored as a new run. Recheck every piece before fabrication.');
+ }catch(e){runSay(e.message)}};
+runEl('runEstimate').onclick=()=>{const out=runEl('runEstimateResult');try{if(!multiOps.length||multiOps.some(o=>!['Two-bend offset','Rolling offset'].includes(o.kind)))throw Error('Only offset-only pieces are supported by this estimate.');const span=parseBendLength(runEl('runSpan').value);if(span<=0)throw Error('Enter a positive finished span.');const intervals=multiOps.map(o=>{const rise=o.kind==='Rolling offset'?Math.hypot(o.h,o.r):o.h;return {start:o.pos,end:o.pos+rise/sin(o.a),shrink:rise*tan(o.a/2)}}).sort((a,b)=>a.start-b.start);for(let i=1;i<intervals.length;i++)if(intervals[i].start<intervals[i-1].end)throw Error('Offset operations overlap.');const shrink=intervals.reduce((s,x)=>s+x.shrink,0),cut=span+shrink,limit=unit==='in'?120:3048;if(cut>limit+1e-6)throw Error('Estimated cut '+L(cut)+' exceeds 10 ft; split into separate pieces.');if(intervals.some(x=>x.end>cut))throw Error('A bend mark would fall beyond the estimated cut length.');runEl('mbStock').value=bendEntry(cut);mbCompute();out.textContent='Ideal estimated cut '+L(cut)+' · total geometric shrink '+L(shrink)+'. Verify actual shoe allowance before cutting.'}catch(e){out.textContent=e.message}};
+
 try{setShoeMethod(localStorage.getItem("ewb.bender.shoeMethod") || bendShoeMethod);}catch(e){setShoeMethod(bendShoeMethod);}
 renderMenu();
 document.querySelectorAll(".beginner-diagram-host").forEach(el=>el.innerHTML=beginnerStartDiagram());

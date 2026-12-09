@@ -92,7 +92,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
-private const val PORTAL_BASE_URL = "https://remote-javafx-portal.onrender.com"
+private const val PORTAL_BASE_URL = BuildConfig.PORTAL_ORIGIN
 
 private val Navy get() = EWColors.background
 private val Navy2 get() = EWColors.raised
@@ -187,6 +187,10 @@ private fun WorkbenchApp() {
     }
 
     val activeSession = session!!
+    if (webPath == "/electrician-calculator.html") {
+        OfflineElectricianCalculator { webPath = null }
+        return
+    }
     if (webPath != null) {
         AuthenticatedWebScreen(
             session = activeSession,
@@ -527,6 +531,7 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
         ElectricalCard {
             Text("COMMON WORKFLOWS", color = ElectricCyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
             Spacer(Modifier.height(9.dp))
+            OutlinedButton(onClick = { onOpenWeb("/electrician-calculator.html") }, modifier = Modifier.fillMaxWidth()) { Text("Electrician’s calculator · offline") }
             OutlinedButton(onClick = { onOpenWeb("/bend-calcs.html") }, modifier = Modifier.fillMaxWidth()) { Text("Conduit bends & tape marks") }
             OutlinedButton(onClick = { onOpenWeb("/start.html?category=calculations") }, modifier = Modifier.fillMaxWidth()) { Text("Find an electrical calculator") }
             OutlinedButton(onClick = { context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true)) }, modifier = Modifier.fillMaxWidth()) { Text("Troubleshoot equipment") }
@@ -538,7 +543,9 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
             StatCard("Plan", if (session.tier == "TIER_4") "Business" else session.tier.replace('_',' '), Modifier.weight(1f))
             StatCard("Features", session.featureCount.toString(), Modifier.weight(1f))
         }
+        BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
+            OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("Field operations & project assignments (online)") }
             OutlinedButton(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Text("Manage Business Team")
             }
@@ -617,7 +624,7 @@ private fun ProfileScreen(session: Session, onOpenWeb: (String) -> Unit, onLogou
             ProfileLine("Subscription", if (session.tier == "TIER_4") "Business / Enterprise" else session.tier.replace('_', ' '))
             ProfileLine("Sign-in method", session.loginProvider.ifBlank { "LOCAL" })
         }
-        BusinessMembershipCard(session.username, session.password)
+        BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
             Button(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Business, null)
@@ -921,4 +928,29 @@ private object PortalApi {
 
 private fun mainThread(block: () -> Unit) {
     Handler(Looper.getMainLooper()).post(block)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OfflineElectricianCalculator(onClose: () -> Unit) {
+    val context = LocalContext.current
+    BackHandler { onClose() }
+    val web = remember {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.blockNetworkLoads = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
+            }
+            val html = context.assets.open("electrician-calculator.html").bufferedReader().use { it.readText() }
+            loadDataWithBaseURL("https://offline-calculator.workbench.invalid/", html, "text/html", "UTF-8", null)
+        }
+    }
+    DisposableEffect(web) { onDispose { web.stopLoading(); web.destroy() } }
+    Scaffold(topBar = { TopAppBar(title={Text("Electrician’s calculator")},navigationIcon={IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,contentDescription="Back")}}) }) { padding ->
+        AndroidView(factory={web},modifier=Modifier.fillMaxSize().padding(padding))
+    }
 }

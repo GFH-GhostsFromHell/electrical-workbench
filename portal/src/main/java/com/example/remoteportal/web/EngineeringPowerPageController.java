@@ -32,6 +32,20 @@ public class EngineeringPowerPageController {
         .body(body);
   }
 
+  @GetMapping(value="/engineering-power/play", produces=MediaType.TEXT_HTML_VALUE)
+  @ResponseBody
+  public ResponseEntity<String> playEngineeringPower(Principal principal) {
+    var response = engineeringPower(principal);
+    if (!response.getStatusCode().is2xxSuccessful()) {
+      return ResponseEntity.status(response.getStatusCode()).build();
+    }
+    var document = org.jsoup.Jsoup.parse(response.getBody());
+    document.select("a, form, iframe, script[src], link, base").remove();
+    return ResponseEntity.ok().contentType(MediaType.TEXT_HTML)
+        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+        .body(document.outerHtml());
+  }
+
   private static String page(){
     try {
       ClassPathResource resource=new ClassPathResource("engineering/engineering-power.html");
