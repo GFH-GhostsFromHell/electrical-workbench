@@ -249,6 +249,21 @@ body .toplinks a{padding:5px 7px!important}
 #toolBody[data-field-page=details]>.bend-drawing-layout,#toolBody[data-field-page=details]>#marks,#toolBody[data-field-page=details]>#bendInstructions{display:none!important}
 #toolBody[data-field-page=marks] #bendInstructions{margin-top:8px}
 }
+</style><style id="field-first-preview">
+@media(max-width:760px){
+#fieldTabs button{font-size:12px;padding:4px;min-width:0}
+#toolBody[data-field-page=preview]>:not(.bend-drawing-layout){display:none!important}
+#toolBody[data-field-page=preview] :is(#diagramSettings,#results,#edit2dDimensions,.bend-view-switch){display:none!important}
+#toolBody[data-field-page=measure] .bend-view-switch{display:none!important}
+#toolBody[data-field-page=measure] .dimension-hint{display:none!important}
+#toolBody[data-field-page=measure] #diagram svg{max-height:190px!important}
+#toolBody[data-field-page=measure] .dimension-band{gap:5px!important}
+#toolBody[data-field-page=measure] .box-rise-presets{padding:5px!important}
+#toolBody[data-field-page=measure] .box-rise-buttons{margin:4px 0}
+#toolBody[data-field-page=preview] .bend3d-panel canvas{height:clamp(220px,48dvh,500px)}
+#toolBody[data-field-page=marks]{display:flex;flex-direction:column}
+#toolBody[data-field-page=marks] #bendInstructions{order:-1}
+}
 </style></head>
 <body>
 <header class="top"><div class="brand"><div class="bolt">ϟ</div><div><b>Conduit Bend Diagrams</b><span>ELECTRICAL WORKBENCH · FIELD MATH</span></div></div><div class="toplinks"><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a><a href="/calculators.html">CEC Calculators</a><a href="/pull-box-calcs.html">Pull Box Sizing</a><a href="/bender-calibration.html">Bender Calibration</a></div></header>
@@ -260,7 +275,7 @@ body .toplinks a{padding:5px 7px!important}
   <div class="toolbar"><div class="field"><label>Working units</label><select id="unit" onchange="unit=this.value;renderMenu()"><option value="in">Inches · nearest 1/16</option><option value="mm">Millimetres</option></select></div><div class="warn">Your actual bending tool controls the shoe markings, minimum bend radius and take-up (deduct). Use the matching size shoe, practise on scrap, and check the finished conduit before installation.</div></div>
   <div class="menu" id="menu"></div>
 </section>
-<section id="toolScreen" class="screen"><div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle" id="toolTitle"></div><div class="field" style="min-width:125px;margin-left:auto"><label for="activeUnit">Units</label><select id="activeUnit" onchange="changeUnit(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div></div><nav id="fieldTabs" aria-label="Bending workspace" role="group"><button type="button" data-field-page="measure" aria-pressed="true">Measure</button><button type="button" data-field-page="marks" aria-pressed="false">Marks & bend</button><button type="button" data-field-page="details" aria-pressed="false">Details</button></nav><div id="toolBody" data-field-page="measure"></div></section>
+<section id="toolScreen" class="screen"><div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle" id="toolTitle"></div><div class="field" style="min-width:125px;margin-left:auto"><label for="activeUnit">Units</label><select id="activeUnit" onchange="changeUnit(this.value)"><option value="in">Inches</option><option value="mm">Millimetres</option></select></div></div><nav id="fieldTabs" aria-label="Bending workspace" role="group"><button type="button" data-field-page="measure" aria-pressed="true">Measure</button><button type="button" data-field-page="marks" aria-pressed="false">Marks & bend</button><button type="button" data-field-page="preview" aria-pressed="false">3D</button><button type="button" data-field-page="details" aria-pressed="false">Details</button></nav><div id="toolBody" data-field-page="measure"></div></section>
 <section id="multiScreen" class="screen">
  <div class="backrow"><button class="back" onclick="showMenu()">← Bend list</button><div class="tooltitle">Conduit runs · multiple bends</div></div>
  <div class="card" id="runPlanner"><h3>Saved conduit runs</h3><p class="note">One run can contain many separate pieces. Each piece starts at its own tape zero, with a maximum straight cut length of 10 ft. Couplings do not reset the bend total between pull points.</p><label for="runName">Run name</label><input id="runName" maxlength="100" placeholder="Panel to junction box"><div class="advanced-actions"><button id="runCreate" type="button" disabled>New run</button><button id="runSave" type="button" disabled>Save current piece</button><button id="runExport" type="button" disabled>Download run JSON</button></div><label for="runSelect">Saved runs on this device</label><select id="runSelect"><option value="">Choose saved run</option></select><div class="advanced-actions"><button id="runOpen" type="button" disabled>Open run</button><button id="runDelete" type="button" disabled>Delete saved run</button></div><details><summary>Restore a run backup</summary><label for="runImportFile">Workbench run JSON</label><input id="runImportFile" type="file" accept=".json,application/json"><button id="runImport" type="button" disabled>Restore as a new run</button></details><div id="runPending" hidden><p id="runPendingText"></p><button id="runApplyOffset" type="button" disabled>Add prepared offset to this piece</button><button id="runCancelOffset" type="button">Cancel prepared offset</button></div><div id="runPieceControls" hidden><label for="runPieceName">Piece label</label><input id="runPieceName" maxlength="80" placeholder="Piece 1"><label for="runPieceSize">EMT trade size</label><select id="runPieceSize"><option>1/2 EMT</option><option selected>3/4 EMT</option><option>1 EMT</option><option>1-1/4 EMT</option><option>1-1/2 EMT</option><option>2 EMT</option><option>Other EMT</option></select><label style="display:flex;gap:8px;align-items:center"><input id="runPullPoint" type="checkbox" style="width:auto">Verified pull point after this piece (not an ordinary coupling)</label><div class="advanced-actions"><button id="runAddPiece" type="button">Save & add next piece</button><button id="runRemovePiece" type="button">Remove this piece</button></div><div id="runTotals" class="note"></div><div id="runPieces"></div></div><p id="runStatus" role="status">Loading account-scoped local saved runs…</p></div>
@@ -1337,6 +1352,7 @@ function selectFieldPage(page){
  body.dataset.fieldPage=page;
  document.querySelectorAll('#fieldTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fieldPage===page)));
  if(page==='marks'){const instructions=document.getElementById('bendInstructions');if(instructions)instructions.open=true;}
+ if(page==='preview'){setBendView('3d');}else if(page==='measure'){setBendView('2d');}
  window.scrollTo(0,0);
 }
 document.querySelectorAll('#fieldTabs button').forEach(b=>b.addEventListener('click',()=>selectFieldPage(b.dataset.fieldPage)));
