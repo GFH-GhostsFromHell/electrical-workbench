@@ -97,27 +97,16 @@ struct WorkbenchHome: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("ELECTRICAL WORKBENCH", systemImage: "bolt.fill")
-                        .font(.caption.weight(.heavy))
-                        .foregroundStyle(WorkbenchStyle.cyan)
-                    Text("What are you working on?")
-                        .font(.title2.bold())
-                        .foregroundStyle(WorkbenchStyle.text)
-                    Text("Choose one task. Enter measurements, check the result, then save or export. Specialist tools are in Find a Tool.")
-                        .font(.subheadline)
-                        .foregroundStyle(WorkbenchStyle.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+                Text("Quick tools")
+                    .font(.title2.bold())
+                    .foregroundStyle(WorkbenchStyle.text)
 
                 NavigationLink {
                     WorkbenchTools()
                 } label: {
                     HomeDestination(
                         icon: "magnifyingglass",
-                        title: "Find a Tool",
+                        title: "Search all tools",
                         detail: "One searchable directory for electrical, jobsite and study tasks",
                         emphasis: true
                     )
@@ -128,6 +117,7 @@ struct WorkbenchHome: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(WorkbenchStyle.muted)
 
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 NavigationLink {
                     PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
                 } label: {
@@ -165,10 +155,7 @@ struct WorkbenchHome: View {
                 }
                 .buttonStyle(.plain)
 
-                Text("1 · Find task   →   2 · Enter values   →   3 · Verify   →   4 · Save")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(WorkbenchStyle.muted)
-                    .padding(.top, 3)
+                }
                 Text("Code data and manufacturer requirements must be checked. Offline and cloud tools have different sync requirements.")
                     .font(.footnote)
                     .foregroundStyle(WorkbenchStyle.muted)
@@ -189,7 +176,7 @@ private struct HomeDestination: View {
     var emphasis = false
 
     var body: some View {
-        HStack(alignment: .center, spacing: 13) {
+        VStack(alignment: .leading, spacing: 6) {
             Image(systemName: icon)
                 .font(.title2)
                 .foregroundStyle(WorkbenchStyle.cyan)
@@ -198,18 +185,14 @@ private struct HomeDestination: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.headline).foregroundStyle(WorkbenchStyle.text)
                 Text(detail)
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundStyle(WorkbenchStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 4)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(WorkbenchStyle.cyan)
-                .accessibilityHidden(true)
+
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .background(emphasis ? WorkbenchStyle.surface : WorkbenchStyle.surface.opacity(0.8),
                     in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(WorkbenchStyle.border, lineWidth: 1))
