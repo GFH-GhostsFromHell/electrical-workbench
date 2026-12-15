@@ -143,7 +143,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
 
     MWPage("Tools","Local tools work offline; cloud tools require internet.") {
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
-            label={Text("Search tools")},
+            label={Text("Search tools by job or calculation")},
             placeholder={Text("Offset, motor fuse, voltage drop")},
             modifier=Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
