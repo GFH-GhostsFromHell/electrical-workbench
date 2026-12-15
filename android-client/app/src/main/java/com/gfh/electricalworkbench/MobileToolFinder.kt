@@ -135,17 +135,15 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("conduit-fill","conduit-marks","conductor-drop","pull-box","motor","fault","commission")
+    val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","strut-rack")
     val compact=query.isBlank()&&group=="All"&&!showAll
-    val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
+    val visibleTasks=if(compact)featured.mapNotNull{id->filtered.find{it.id==id && it.id !in favourites}} else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
     val recentlyUsed=if(compact)recent.firstNotNullOfOrNull{id->allTasks.find{it.id==id}} else null
 
-    MWPage("Find a tool","Local tools work without a connection; cloud-only tools require internet.") {
-        Text("1 · Choose job   →   2 · Enter values   →   3 · Verify   →   4 · Save",
-            color=MWMuted,fontSize=12.sp,lineHeight=18.sp)
+    MWPage("Tools","Local tools work offline; cloud tools require internet.") {
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
-            label={Text("Search tools by job or calculation")},
+            label={Text("Search tools")},
             placeholder={Text("Offset, motor fuse, voltage drop")},
             modifier=Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
@@ -178,7 +176,27 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if(visibleTasks.isEmpty())MWCard("No results"){
             Text("Try a shorter search or choose All categories.",color=MWMuted)
         }
-        visibleTasks.forEach{task->
+        if(compact){
+            visibleTasks.chunked(2).forEach{pair->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    pair.forEach{task->
+                        Column(Modifier.weight(1f)){
+                            Button(onClick={open(task)},modifier=Modifier.fillMaxWidth()){
+                                Text(task.title,fontSize=13.sp)
+                            }
+                            OutlinedButton(onClick={
+                                favourites=favourites+task.id
+                                preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
+                            },modifier=Modifier.fillMaxWidth().semantics{contentDescription="Add "+task.title+" to favourites"}){
+                                Text("☆ Favourite",fontSize=12.sp)
+                            }
+                            if(!task.offline)Text("Internet required",fontSize=11.sp,color=MWMuted)
+                        }
+                    }
+                    if(pair.size==1)Box(Modifier.weight(1f))
+                }
+            }
+        } else visibleTasks.forEach{task->
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.weight(1f)){
