@@ -264,6 +264,16 @@ body .toplinks a{padding:5px 7px!important}
 #toolBody[data-field-page=marks]{display:flex;flex-direction:column}
 #toolBody[data-field-page=marks] #bendInstructions{order:-1}
 }
+</style><style id="field-first-guide-navigation">
+@media(max-width:760px){
+#toolBody[data-field-page="marks"] #fieldFocus{padding:10px;gap:8px}
+#fieldFocusCount{font-size:13px;font-weight:700}
+#fieldFocusHeading{font-size:18px;line-height:1.25}
+#fieldFocusText{font-size:15px;line-height:1.45}
+#fieldFocusPrevious,#fieldFocusNext{min-height:48px;flex:1;font-size:15px}
+#fieldFocusToggle{min-height:44px}
+#toolBody[data-field-page="marks"] #stepWarning{font-size:13px;line-height:1.4}
+}
 </style></head>
 <body>
 <header class="top"><div class="brand"><div class="bolt">ϟ</div><div><b>Conduit Bend Diagrams</b><span>ELECTRICAL WORKBENCH · FIELD MATH</span></div></div><div class="toplinks"><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a><a href="/calculators.html">CEC Calculators</a><a href="/pull-box-calcs.html">Pull Box Sizing</a><a href="/bender-calibration.html">Bender Calibration</a></div></header>
@@ -998,6 +1008,8 @@ function fieldFocusUpdate(){
  document.getElementById('fieldFocusText').textContent=rows[fieldFocusIndex].querySelector('span')?.textContent||'';
  document.getElementById('fieldFocusPrevious').disabled=fieldFocusIndex===0;
  document.getElementById('fieldFocusNext').disabled=fieldFocusIndex===rows.length-1;
+ document.getElementById('fieldFocusNext').textContent=fieldFocusIndex===rows.length-1?'Final step':'Next step →';
+ document.getElementById('fieldFocusPrevious').textContent='← Back';
 }
 function toggleFieldFocus(){fieldFocusMode=!fieldFocusMode;fieldFocusIndex=0;fieldFocusUpdate()}
 function moveFieldFocus(delta){fieldFocusIndex=Math.max(0,fieldFocusIndex+delta);fieldFocusUpdate()}
