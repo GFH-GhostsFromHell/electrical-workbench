@@ -33,7 +33,7 @@ val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get(
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
+        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "bend-calcs.html", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json", "cable-tray-planner.html", "cable-tray-math.js", "cable-tray-planner.js")
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
