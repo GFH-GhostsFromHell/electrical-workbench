@@ -255,7 +255,7 @@ internal fun AskChatGptWorkspace(username: String) {
                 Text(if (active.sharingEnabled) "ChatGPT plan usage enabled" else "Identity connected · plan usage not enabled", color = if (active.sharingEnabled) MWGood else MWAmber, fontWeight = FontWeight.Bold)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { refreshModels() }, enabled = !busy && active.sharingEnabled, modifier = Modifier.fillMaxWidth()) { Text("Refresh models") }
-                    OutlinedButton(onClick = { openExternal(context, OPENAI_MANAGE_USAGE) }, modifier = Modifier.fillMaxWidth()) { Text("Manage usage") }
+                    if (!BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick = { openExternal(context, OPENAI_MANAGE_USAGE) }, modifier = Modifier.fillMaxWidth()) { Text("Manage usage") }
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { startSignIn(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Reconnect") }
@@ -744,7 +744,7 @@ private fun openAiError(code: Int, body: String): String {
 }
 
 private fun shareErrorMessage(code: String, message: String): String = when (code) {
-    "subscription_sharing_usage_limit_exceeded" -> "Your ChatGPT app usage limit has been reached. Open Manage usage to review or change the limit."
+    "subscription_sharing_usage_limit_exceeded" -> if (BuildConfig.PLAY_DISTRIBUTION) "Your ChatGPT app usage limit has been reached." else "Your ChatGPT app usage limit has been reached. Open Manage usage to review or change the limit."
     "subscription_sharing_usage_unavailable" -> "ChatGPT plan usage is currently unavailable for this account or app connection."
     else -> message.ifBlank { if (code.isBlank()) "ChatGPT request failed." else "ChatGPT request failed: $code" }
 }
