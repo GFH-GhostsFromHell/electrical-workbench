@@ -100,7 +100,9 @@ includes(start, '/workbench-flow.css', 'Readable styles are shared with task fin
 const androidHome = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MainActivity.kt');
 const iosHome = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift');
 for (const token of ['Find a tool for this job','COMMON WORKFLOWS','Resume saved work']) includes(androidHome, token, 'Android home workflow');
-includes(iosHome, 'title: "Find a Tool"', 'iOS home uses the canonical task finder');
+includes(iosHome, 'title: "Search all tools"', 'iOS home uses the canonical task finder');
+includes(iosHome, 'WorkbenchTools()', 'iOS home links to the searchable directory');
+includes(iosHome, 'LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]', 'iOS home retains compact two-column layout');
 assert.ok(!androidHome.includes('Mobile report history, saved calculations and usage statistics will appear here'), 'Remove unimplemented Android dashboard placeholders');
 assert.ok(!iosHome.includes('title: "Conduit Bends + 3D Preview"'), 'Alternate conduit view belongs in full catalog, not home');
 includes(read(root+'bend-instruction-lab.html'), 'location.replace("/bend-calcs.html")', 'Old bender links redirect without breaking bookmarks');

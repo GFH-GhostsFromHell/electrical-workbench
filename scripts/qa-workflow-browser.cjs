@@ -99,12 +99,12 @@ const server = http.createServer((req, res) => {
     await page.locator('input[value="daylight"][name="ewb-appearance"]').check();
     await page.locator('#ewb-theme-done').click();
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
-    assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
+    assert.equal(await page.locator('.task').count(),6,'Only six common tasks should show initially');
     await page.locator('#showAllTools').click();
     const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
     assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
+    assert.equal(await page.locator('.task').count(),6,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
     await visible('.task:has(h3:text-is("Service demand / occupancy"))');
