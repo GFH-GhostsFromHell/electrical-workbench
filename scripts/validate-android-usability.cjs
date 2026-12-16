@@ -57,7 +57,9 @@ for(const area of ['Study','Field','Projects & Saved Work','Career'])must(more,'
 must(safety,'MWSectionPicker("Safety"','No scrolling safety tabs');
 assert.ok(!more.includes('ScrollableTabRow(')&&!safety.includes('ScrollableTabRow('),'Remove horizontal section tab scrolling');
 must(finder,'Search tools by job or calculation','Task query');
-must(finder,'val featured=setOf(','Common tasks visible first');
+must(finder,'val featured=listOf(','Common tasks visible first in explicit field order');
+must(finder,'visibleTasks.chunked(2)','Compact two-column field tool grid');
+must(finder,'featured.mapNotNull','Preserve configured featured order');
 must(finder,'Show all ','Explicit expansion of rest of catalog');
 assert.ok(!finder.includes('FilterChip(selected=offlineOnly'),'Connectivity must not be a tool mode');
 assert.equal((finder.match(/MobileTask\("fault"/g)||[]).length,1,'One troubleshooting catalog entry');

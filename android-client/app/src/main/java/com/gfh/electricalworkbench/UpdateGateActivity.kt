@@ -92,6 +92,10 @@ class UpdateGateActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EWColors.load(this)
+        if (BuildConfig.PLAY_DISTRIBUTION) {
+            if (intent.getBooleanExtra(UPDATE_FROM_WORKSPACE, false)) finish() else openMainApp()
+            return
+        }
         // Returning users should enter the workspace without waiting for a network check.
         // The workspace already checks for updates periodically when connected.
         if (!intent.getBooleanExtra(UPDATE_FROM_WORKSPACE, false) &&
@@ -118,6 +122,7 @@ class UpdateGateActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (BuildConfig.PLAY_DISTRIBUTION) return
         val pendingId = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
             .getLong(PREF_PENDING_DOWNLOAD, -1L)
         if (pendingId > 0L && canInstallPackages()) {
@@ -138,6 +143,7 @@ class UpdateGateActivity : ComponentActivity() {
     }
 
     private fun enqueueUpdate(release: AndroidRelease) {
+        if (BuildConfig.PLAY_DISTRIBUTION) return
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         val fileName = "ElectricalWorkbench-${release.version}.apk"
         val request = DownloadManager.Request(Uri.parse(release.downloadUrl))
