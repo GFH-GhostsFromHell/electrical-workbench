@@ -47,7 +47,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
   #printSheet pre{font-size:7.5pt;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
   #printSheet .pdf-calculation{border:0.5pt solid #d3dce1;padding:8pt}
 }
-</style>
+[hidden]{display:none!important}</style>
 <link rel="stylesheet" href="/readable-daylight.css?v=1">
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
@@ -61,7 +61,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <nav><a href="/start.html?category=calculations">All tools</a><a href="/cec-reference-status.html">CEC data status</a><a href="/portal.html">Home</a></nav>
 <details><summary>Related calculation methods (optional)</summary><p><a href="/guided-calculators.html?tool=ampacity">Conductor table selection</a> · <a href="/guided-calculators.html?tool=d3">Solve for length, K or circular mils</a> · <a href="/guided-calculators.html?tool=conductor">Worked conductor selection example</a></p><p>These methods use separate verified inputs; they do not replace the circuit review or share its input state.</p></details>
 </header>
-<main>
+<main><section class="card" id="circuitAssistantOffer" hidden><h2>Suggested inputs</h2><p id="circuitAssistantText"></p><button id="circuitAssistantApply" type="button">Apply &amp; review</button> <button id="circuitAssistantIgnore" type="button">Ignore</button></section><section class="card" id="circuitAssistantReview" hidden><label><input id="circuitAssistantConfirmed" type="checkbox" style="width:auto;min-height:0"> I have reviewed all imported and remaining inputs.</label><p>Enter actual conductor, protection and correction data. Imported length is treated as one-way; verify it.</p></section>
 <div class="card"><h2>1. Circuit</h2>
 <p class="subtle">Quick system setup (only changes voltage and phase; all conductor figures still need verification)</p>
 <div class="quick-presets" role="group" aria-label="Common electrical system presets">
@@ -160,6 +160,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  el('calculate').addEventListener('click',()=>{
   const status=el('status'),out=el('result');
   try {
+   if(!el('circuitAssistantReview').hidden&&(!el('circuitAssistantConfirmed').checked||fields.some(id=>!el(id).value.trim())))throw Error('Complete all circuit inputs and confirm review before calculating.');
    const inputs=Object.fromEntries(fields.map(id=>[id,num(id)]));
    const r=CircuitReviewMath.circuitReview(inputs);
    const text=[
@@ -342,8 +343,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  }
  try{refreshArchive()}catch(e){archiveStatus.textContent=e.message}
  document.addEventListener('input',e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))el('circuitAssistantExplanation').textContent='Inputs changed. Review the circuit again for an updated explanation.'});
+ function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';}
+ for(const evt of ['input','change'])document.addEventListener(evt,e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))invalidateAssistantCircuit()});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-system-volts],#loadWorksheet'))invalidateAssistantCircuit()},true);
+ window.EWBApplyCircuitAssistantDraft=d=>{
+   if(!window.EWBAssistantDrafts?.valid('circuit',d))return false;
+   for(const id of fields)if(el(id).tagName==='INPUT')el(id).value='';
+   el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
+   el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;invalidateAssistantCircuit();return true;
+ };
  connectAccount();
 })();
 </script>
-</body>
+<script src="/electrical-assistant-design-drafts.js"></script></body>
 </html>

@@ -8,9 +8,12 @@ public interface ElectricalAssistantProvider {
     record Draft(String kind, double rise, String unit) {}
     record BoxDraft(int count, int awg) {}
     record FillDraft(int count,int awg,int tradeMm) {}
-    record Suggestion(String toolId, String reason, Draft draft, BoxDraft boxDraft, FillDraft fillDraft) {
-        public Suggestion(String toolId,String reason,Draft draft){this(toolId,reason,draft,null,null);}
-        public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft){this(toolId,reason,draft,boxDraft,null);}
+    record CircuitDraft(double voltage,double load,int phases,double lengthM) {}
+    record TransformerDraft(double kva,double primaryV,double secondaryV,int phases) {}
+    record Suggestion(String toolId, String reason, Draft draft, BoxDraft boxDraft, FillDraft fillDraft, CircuitDraft circuitDraft, TransformerDraft transformerDraft) {
+        public Suggestion(String toolId,String reason,Draft draft){this(toolId,reason,draft,null,null,null,null);}
+        public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft){this(toolId,reason,draft,boxDraft,null,null,null);}
+        public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft,FillDraft fillDraft){this(toolId,reason,draft,boxDraft,fillDraft,null,null);}
     }
     record Recommendation(String message, List<Suggestion> suggestions) {}
     Recommendation recommend(String request);

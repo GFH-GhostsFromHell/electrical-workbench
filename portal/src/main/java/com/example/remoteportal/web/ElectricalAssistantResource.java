@@ -24,7 +24,7 @@ public class ElectricalAssistantResource {
         "guided-workflows","/field-workflows.html");
     public ElectricalAssistantResource(ElectricalAssistantProvider provider){this.provider=provider;}
     public record Request(String task){}
-    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft,ElectricalAssistantProvider.FillDraft fillDraft){}
+    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft,ElectricalAssistantProvider.FillDraft fillDraft,ElectricalAssistantProvider.CircuitDraft circuitDraft,ElectricalAssistantProvider.TransformerDraft transformerDraft){}
     public record Response(String mode,String message,List<Link> suggestions){}
     @PostMapping(consumes="application/json",produces="application/json")
     public Response recommend(Principal principal,@RequestBody Request request){
@@ -33,8 +33,18 @@ public class ElectricalAssistantResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a task of 1–600 characters.");
         var answer=provider.recommend(request.task());
         var suggestions=answer.suggestions().stream().filter(s->PATHS.containsKey(s.toolId())).limit(4)
-            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s),safeFillDraft(s))).toList();
+            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s),safeFillDraft(s),safeCircuitDraft(s),safeTransformerDraft(s))).toList();
         return new Response("rules-preview",answer.message(),suggestions);
+    }
+    private static boolean positive(double n,double max){return Double.isFinite(n)&&n>0&&n<=max;}
+    private static boolean phase(int n){return n==1||n==3;}
+    private static ElectricalAssistantProvider.CircuitDraft safeCircuitDraft(ElectricalAssistantProvider.Suggestion s){
+        var d=s.circuitDraft();
+        return d!=null&&"calc-voltage".equals(s.toolId())&&positive(d.voltage(),1000)&&positive(d.load(),10000)&&phase(d.phases())&&positive(d.lengthM(),10000)?d:null;
+    }
+    private static ElectricalAssistantProvider.TransformerDraft safeTransformerDraft(ElectricalAssistantProvider.Suggestion s){
+        var d=s.transformerDraft();
+        return d!=null&&"calc-transformer".equals(s.toolId())&&positive(d.kva(),100000)&&positive(d.primaryV(),50000)&&positive(d.secondaryV(),50000)&&phase(d.phases())?d:null;
     }
     private static ElectricalAssistantProvider.FillDraft safeFillDraft(ElectricalAssistantProvider.Suggestion s){
         var d=s.fillDraft();
