@@ -14,4 +14,16 @@ class ElectricalAssistantResourceTest {
         assertEquals("/bend-calcs.html",response.suggestions().get(0).path());assertNull(response.suggestions().get(0).draft());
         assertThrows(org.springframework.web.server.ResponseStatusException.class,()->resource.recommend(null,new ElectricalAssistantResource.Request("test")));
     }
+    @Test void motorDraftRequiresCorrectToolAndValidNameplate(){
+        var valid=new ElectricalAssistantProvider.MotorDraft("ac_induction_3",575,15,10.0);
+        var invalid=new ElectricalAssistantProvider.MotorDraft("ac_induction_3",575,0,null);
+        ElectricalAssistantProvider provider=request->new ElectricalAssistantProvider.Recommendation("Review",List.of(
+          new ElectricalAssistantProvider.Suggestion("calc-drives","valid",null,null,null,null,null,valid),
+          new ElectricalAssistantProvider.Suggestion("calc-voltage","wrong tool",null,null,null,null,null,valid),
+          new ElectricalAssistantProvider.Suggestion("calc-drives","invalid",null,null,null,null,null,invalid)));
+        var response=new ElectricalAssistantResource(provider).recommend(()->"test",new ElectricalAssistantResource.Request("test"));
+        assertEquals(valid,response.suggestions().get(0).motorDraft());
+        assertNull(response.suggestions().get(1).motorDraft());
+        assertNull(response.suggestions().get(2).motorDraft());
+    }
 }

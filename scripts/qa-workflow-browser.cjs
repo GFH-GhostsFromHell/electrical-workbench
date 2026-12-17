@@ -306,6 +306,28 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#x_z').inputValue(),'');
     await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
     assert.ok((await page.locator('#o_xfmr').innerText()).includes('confirm review'));
+    await goto('/motor-starter-selector.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.motorDraft',JSON.stringify({family:'ac_induction_3',motorVolts:575,fla:15,hp:10,expires:Date.now()+300000})));
+    await goto('/motor-starter-selector.html?assistantDraft=1');
+    await visible('#motorAssistantOffer');
+    assert.equal(await page.locator('#volts').inputValue(),'600','Offer does not replace example before acceptance');
+    await page.locator('#motorAssistantApply').click();
+    assert.equal(await page.locator('#motorVolts').inputValue(),'575');
+    assert.equal(await page.locator('#fla').inputValue(),'15');
+    assert.equal(await page.locator('#hp').inputValue(),'10');
+    assert.equal(await page.locator('#volts').inputValue(),'');
+    assert.equal(await page.locator('#supply').inputValue(),'');
+    await page.locator('#calculate').click();
+    assert.ok((await page.locator('#errors').innerText()).includes('confirm review'));
+    const motorChoices={supply:'ac3',leads:'3',goal:'simple',load:'normal',installation:'standard',motorDuty:'continuous'};
+    for(const [id,value] of Object.entries(motorChoices))await page.locator('#'+id).selectOption(value);
+    for(const [id,value] of Object.entries({volts:'600',startsHour:'2',startSeconds:'8',deratingPct:'100'}))await page.locator('#'+id).fill(value);
+    await page.locator('#motorAssistantConfirmed').check();
+    await page.locator('#calculate').click();
+    await visible('#result');
+    await page.locator('#fla').fill('16');
+    assert.equal(await page.locator('#motorAssistantConfirmed').isChecked(),false);
+    assert.equal(await page.locator('#result').isVisible(),false);
     await goto('/box-fill.html');
     await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.boxDraft',JSON.stringify({count:6,awg:12,expires:Date.now()+300000})));
     await goto('/box-fill.html?assistantDraft=1');
@@ -818,6 +840,8 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#diagramAngle').selectOption('30');
     await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    await page.locator('#fieldTabs button[data-field-page="details"]').click();
+    await visible('#bendPrepareRecord');
     await page.locator('#bendPrepareRecord').click();
     const savedBend=await saveFieldSnapshot('bendRecordHost');
     assert.equal(savedBend.page,'/bend-calcs.html');
@@ -828,7 +852,9 @@ const server = http.createServer((req, res) => {
     // Prepare then change an actual measurement; the archived snapshot must not be posted.
     await page.locator('#bendPrepareRecord').click();
     await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    await page.locator('#fieldTabs button[data-field-page="measure"]').click();
     await page.locator('#off').fill('3');
+    await page.locator('#fieldTabs button[data-field-page="details"]').click();
     await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,11);
     assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));

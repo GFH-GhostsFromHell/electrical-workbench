@@ -42,7 +42,7 @@ val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
         include(
             "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
             "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
-            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
+            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js", "electrical-assistant-design-drafts.js",
             "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
             "termination-torque.html", "termination-torque.js", "existing-service-capacity.html",
             "industrial-commissioning.html", "industrial-commissioning-math.js",

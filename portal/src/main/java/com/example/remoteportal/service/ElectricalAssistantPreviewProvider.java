@@ -39,6 +39,14 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         double kva=Double.parseDouble(m.group(1)),pv=Double.parseDouble(m.group(3)),sv=Double.parseDouble(m.group(4));
         return positive(kva,100000)&&positive(pv,50000)&&positive(sv,50000)?new TransformerDraft(kva,pv,sv,Integer.parseInt(m.group(2))):null;
     }
+    // Exact induction nameplate only; motor voltage is not the incoming supply voltage.
+    private static final Pattern MOTOR=Pattern.compile("^(?:motor starter|vfd|soft starter) for (?:a )?3\\s*-?\\s*phase ac induction motor[, ]+"+DEC+"\\s*v\\s+nameplate[, ]+"+DEC+"\\s*a\\s+fla(?:[, ]+"+DEC+"\\s*hp)?\\.?$");
+    private static MotorDraft motorDraft(String s){
+        Matcher m=MOTOR.matcher(s);if(!m.matches())return null;
+        double v=Double.parseDouble(m.group(1)),a=Double.parseDouble(m.group(2));
+        Double hp=m.group(3)==null?null:Double.valueOf(m.group(3));
+        return positive(v,1000)&&positive(a,10000)&&(hp==null||positive(hp,100000))?new MotorDraft("ac_induction_3",v,a,hp):null;
+    }
     private static boolean has(String s,String regex){ return Pattern.compile(regex).matcher(s).find(); }
     private static Suggestion tool(String id,String reason){return new Suggestion(id,reason,null);}
     @Override public Recommendation recommend(String request){
@@ -67,7 +75,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
             if(has(s,"\\b(pull box|pull.box|angle pull|straight pull)\\b"))out.add(tool("pull-box","Enter the actual entry layout and trade sizes."));
             if(has(s,"\\b(voltage drop|ampacity|size a circuit|circuit sizing|conductor sizing)\\b"))out.add(new Suggestion("calc-voltage","Review load, conductor, protection and installation assumptions.",null,null,null,circuitDraft(s),null));
             if(has(s,"\\b(transformer|xfmr)\\b"))out.add(new Suggestion("calc-transformer","Enter the nameplate and verified design inputs.",null,null,null,null,transformerDraft(s)));
-            if(has(s,"\\b(vfd|soft starter|motor starter|variable frequency drive)\\b"))out.add(tool("calc-drives","Compare controller choices using verified motor data."));
+            if(has(s,"\\b(vfd|soft starter|motor starter|variable frequency drive)\\b"))out.add(new Suggestion("calc-drives","Compare controller choices using verified motor data.",null,null,null,null,null,motorDraft(s)));
             if(has(s,"\\b(service capacity|panel capacity|existing service)\\b"))out.add(tool("calc-existing-service-capacity","Review actual service and measured demand information."));
             if(plan)out.add(tool("guided-workflows","Optional planning checklist. Individual calculators remain available."));
         }

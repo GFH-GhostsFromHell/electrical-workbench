@@ -79,7 +79,8 @@ public final class OpenAiElectricalAssistantProvider implements ElectricalAssist
                 FillDraft fill=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::fillDraft).filter(Objects::nonNull).findFirst().orElse(null);
                 CircuitDraft circuit=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::circuitDraft).filter(Objects::nonNull).findFirst().orElse(null);
                 TransformerDraft transformer=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::transformerDraft).filter(Objects::nonNull).findFirst().orElse(null);
-                out.add(new Suggestion(key,TOOLS.get(key),draft,box,fill,circuit,transformer));
+                MotorDraft motor=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::motorDraft).filter(Objects::nonNull).findFirst().orElse(null);
+                out.add(new Suggestion(key,TOOLS.get(key),draft,box,fill,circuit,transformer,motor));
             }
             return new Recommendation(out.isEmpty()?"No matching tool. Try Quick Tools.":"Choose a tool and review the inputs.",List.copyOf(out));
         }catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException("AI request interrupted.");}

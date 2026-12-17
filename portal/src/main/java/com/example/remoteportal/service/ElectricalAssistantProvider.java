@@ -10,7 +10,9 @@ public interface ElectricalAssistantProvider {
     record FillDraft(int count,int awg,int tradeMm) {}
     record CircuitDraft(double voltage,double load,int phases,double lengthM) {}
     record TransformerDraft(double kva,double primaryV,double secondaryV,int phases) {}
-    record Suggestion(String toolId, String reason, Draft draft, BoxDraft boxDraft, FillDraft fillDraft, CircuitDraft circuitDraft, TransformerDraft transformerDraft) {
+    record MotorDraft(String family,double motorVolts,double fla,Double hp) {}
+    record Suggestion(String toolId, String reason, Draft draft, BoxDraft boxDraft, FillDraft fillDraft, CircuitDraft circuitDraft, TransformerDraft transformerDraft, MotorDraft motorDraft) {
+        public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft,FillDraft fillDraft,CircuitDraft circuitDraft,TransformerDraft transformerDraft){this(toolId,reason,draft,boxDraft,fillDraft,circuitDraft,transformerDraft,null);}
         public Suggestion(String toolId,String reason,Draft draft){this(toolId,reason,draft,null,null,null,null);}
         public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft){this(toolId,reason,draft,boxDraft,null,null,null);}
         public Suggestion(String toolId,String reason,Draft draft,BoxDraft boxDraft,FillDraft fillDraft){this(toolId,reason,draft,boxDraft,fillDraft,null,null);}
