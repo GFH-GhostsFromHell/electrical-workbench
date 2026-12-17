@@ -16,12 +16,14 @@ struct WorkbenchTools: View {
     @State private var category = "All tools"
     @State private var favourites: Set<String> = []
     @State private var recent: [String] = []
+    @State private var showAll = false
 
     private let categories = ["All tools", "Installation", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
     private let nativeTools: [ElectricalTool] = [
+        .init(id: "wire-connector-selector", name: "Wire Nut & Connector Sizing", description: "Testing preview: compare wire nuts, Marrettes and lever splices", category: "Installation", terms: "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", icon: "bolt.horizontal", path: "/wire-connector-selector.html"),
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "electrician-calculator", name: "Electrician’s Calculator", description: "Offline fractional measurements, formulas and history", category: "Calculations", terms: "feet inches fractions math calculator tape history", icon: "plus.forwardslash.minus", path: "/electrician-calculator.html"),
         .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
@@ -98,17 +100,41 @@ struct WorkbenchTools: View {
         recent.compactMap { id in tools.first { $0.id == id } }.filter { !favourites.contains($0.id) }.prefix(4).map { $0 }
     }
 
+    private var compact: Bool {
+        searchText.isEmpty && category == "All tools" && !showAll
+    }
+    private var quickTools: [ElectricalTool] {
+        ["conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","strut-rack"].compactMap { id in
+            tools.first { $0.id == id }
+        }
+    }
+
     var body: some View {
         List {
             Section {
-                Text("1 · Find the task   2 · Enter values   3 · Verify the result   4 · Save or export")
-                    .font(.subheadline.weight(.medium))
                 Picker("Tool category", selection: $category) {
                     ForEach(categories, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.menu)
             } header: {
-                Text("Start a workflow")
+                Text("Browse")
+            }
+            if compact {
+                Section("Quick tools") {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                        ForEach(quickTools) { tool in
+                            NavigationLink {
+                                destination(for: tool).onAppear { markOpened(tool.id) }
+                            } label: {
+                                VStack(spacing: 6) {
+                                    Image(systemName: tool.icon).foregroundStyle(WorkbenchStyle.cyan)
+                                    Text(tool.name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
+                                }.frame(maxWidth: .infinity, minHeight: 72)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    Button("Show all tools") { showAll = true }
+                }
             }
             if searchText.isEmpty && category == "All tools" {
                 Section("★ Favourites") {
@@ -116,12 +142,12 @@ struct WorkbenchTools: View {
                         Text("Tap the star beside a tool to pin it here.")
                             .foregroundStyle(WorkbenchStyle.muted)
                     } else {
-                        ForEach(pinned) { taskRow($0) }
+                        ForEach(compact ? Array(pinned.prefix(3)) : pinned) { taskRow($0) }
                     }
                 }
                 if !recentTools.isEmpty {
                     Section {
-                        ForEach(recentTools) { taskRow($0) }
+                        ForEach(compact ? Array(recentTools.prefix(1)) : recentTools) { taskRow($0) }
                         Button("Clear recent tools") {
                             recent = []
                             UserDefaults.standard.removeObject(forKey: prefix + ".recent")
@@ -129,12 +155,15 @@ struct WorkbenchTools: View {
                     } header: { Text("Recently opened") }
                 }
             }
+            if !compact {
             Section(searchText.isEmpty ? "All available tools" : "Search results") {
                 if matched.isEmpty {
                     Text("No matching tools. Try another word or select All tools.")
                 } else {
                     ForEach(matched.filter { tool in !searchText.isEmpty || category != "All tools" || (!favourites.contains(tool.id) && !recentTools.contains(where: { recentTool in recentTool.id == tool.id })) }) { tool in taskRow(tool) }
                 }
+            }
+            if searchText.isEmpty && category == "All tools" { Button("Show quick tools") { showAll = false } }
             }
             Section {
                 Text("Stars and recent-tool shortcuts are saved on this device for the current account. They do not synchronize project records. Confirm the applicable CEC/OESC and equipment data before field use.")
@@ -145,7 +174,7 @@ struct WorkbenchTools: View {
         .searchable(text: $searchText, prompt: "Motor fuse, offset bend, voltage drop")
         .scrollContentBackground(.hidden)
         .background(WorkbenchStyle.background)
-        .navigationTitle("Find a Tool")
+        .navigationTitle("Tools")
         .onAppear(perform: loadPreferences)
         .onChange(of: account.username) { _, _ in loadPreferences() }
     }

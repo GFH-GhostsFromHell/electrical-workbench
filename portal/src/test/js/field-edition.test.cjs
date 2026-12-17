@@ -26,8 +26,9 @@ test('bender warnings stay outside collapsed formula and walkthrough details',()
  assert.ok(html.includes('id="moreBendMenu"'));
  const layout=html.slice(html.indexOf('function layout(inputs)'),html.indexOf('function applySavedCalibration'));
  for(const id of ['marks','note','stepWarning','formula','stepList','bendInstructions'])assert.equal([...layout.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
- assert.ok(layout.indexOf('id="stepWarning"')<layout.indexOf('Stock limits and calculation details'));
- assert.ok(layout.includes('id="bendInstructions" open'));
+ assert.ok(html.includes('id="fieldMeasureWarning"'));
+ assert.ok(html.includes('syncFieldMeasureWarning()'));
+ assert.ok(html.includes('data-field-page="marks"'));
 });
 test('pull box prioritizes dimensions and does not hide essential checks',()=>{
  const html=read('pull-box-calcs.html');
@@ -43,3 +44,5 @@ test('circuit review preserves all required input and archive controls',()=>{
  assert.ok(html.includes('Before installation'));
  assert.ok(html.includes('class="card field-project"'));
 });
+
+test('box fill keeps inputs and previews reachable',()=>{const h=read('box-fill.html'),j=read('box-fill-field.js');for(const id of ['boxInputsTab','boxPreviewTab','catalogSearch','model','vol','ext','studs','hickeys','devices','deep','summary','view','usePreview'])assert.equal([...h.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);assert.ok(j.includes("setBoxPage('preview')"));assert.ok(h.includes('Unverified planning tool'));});

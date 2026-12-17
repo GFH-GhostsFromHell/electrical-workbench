@@ -99,12 +99,12 @@ const server = http.createServer((req, res) => {
     await page.locator('input[value="daylight"][name="ewb-appearance"]').check();
     await page.locator('#ewb-theme-done').click();
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
-    assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
+    assert.equal(await page.locator('.task').count(),6,'Only six common tasks should show initially');
     await page.locator('#showAllTools').click();
     const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
     assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
+    assert.equal(await page.locator('.task').count(),6,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
     await visible('.task:has(h3:text-is("Service demand / occupancy"))');
@@ -250,6 +250,7 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fabContext').innerText()).includes('Left wall'));
     assert.ok((await page.locator('#fabStatus').innerText()).includes('ESTIMATED'));
     assert.ok((await page.locator('#fabSchedule').innerText()).includes('61.5 mm'));
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await page.locator('#fabOverrides summary').click();
     await page.locator('#fabHoleDetails summary').click();
     await page.locator('#fabW').fill('500');
@@ -281,6 +282,7 @@ const server = http.createServer((req, res) => {
     await visible('#scene');
     await goto('/calculators.html?section=s12&tab=2');
     await page.waitForURL('**/pull-box-calcs.html');
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await visible('#fabCard');
     await goto('/calculators.html?section=s12&tab=1');
     await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
@@ -337,9 +339,11 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(()=>{const old=unit;unit='in';const value=bendEntry(0.625);unit=old;return value}),'5/8');
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
+    await page.locator('[data-field-page="marks"]').first().click();
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
+    await page.locator('button[data-field-page="details"]').click();
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
     const beginnerStart=await page.locator('#toolScreen .bend-help-stack .start-quick').innerText();
     assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
@@ -347,7 +351,8 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
     // Compact mark cards deliberately show dimensions and shoe alignment only.
     // Exercise the actual visible guided instructions rather than expecting duplicate text in the mark cards.
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
     await page.locator('#fieldFocusNext').click();
@@ -361,7 +366,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
 
-    await page.locator('#bendView3d').click();
+    await page.locator('button[data-field-page="preview"]').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
     assert.equal(await page.locator('#bendView3d').getAttribute('aria-pressed'),'true','3D toggle reports selection');
@@ -376,7 +381,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#offsetPlane').selectOption('Up');
     await page.locator('#bend3dPanel button[aria-label="Rotate left"]').click();
     await page.locator('#bend3dPanel button[aria-label="Zoom in"]').click();
-    await page.locator('#bendView2d').click();
+    await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
     assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
@@ -538,7 +543,8 @@ const server = http.createServer((req, res) => {
     await page.locator('#receptacle-form button.primary').click();
     assert.match(await page.locator('#room-count').innerText(),/2 preliminary locations/);
     await checkNoOverflow('Receptacle planner mobile');
-    await goto('/overhead-layout.html');
+    await goto('/service-mast-planner.html');
+    assert.equal(await page.locator('#layout').count(),0);
     await page.locator('#mast button').click();
     assert.match(await page.locator('#mast-result').innerText(),/Guying check: unknown/);
     await page.locator('#mast [name="span"]').fill('31');
@@ -547,6 +553,13 @@ const server = http.createServer((req, res) => {
     await page.locator('#mast-view').selectOption('3d');
     assert.ok(await page.locator('#mast-drawing line').count()>0);
     await checkNoOverflow('Service mast planner mobile');
+    await goto('/overhead-layout.html');
+    assert.equal(await page.locator('#mast').count(),0);
+    assert.equal(await page.locator('a[href="/service-mast-planner.html"]').count(),1);
+    await page.locator('#layout button').click();
+    assert.match(await page.locator('#layout-result').innerText(),/Horizontal spans:/);
+    assert.equal(await page.locator('#pole-plan').isVisible(),true);
+    await checkNoOverflow('Overhead distribution planner mobile');
     await goto('/field-suite.html#bend');
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');

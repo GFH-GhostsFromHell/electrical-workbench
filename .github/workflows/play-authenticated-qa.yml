@@ -1,0 +1,99 @@
+name: Play authenticated emulator QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/google-play-preparation, release/apple-app-store-preparation]
+    paths:
+      - '.github/workflows/play-authenticated-qa.yml'
+      - 'scripts/test-play-authenticated.py'
+      - 'android-client/app/src/playQa/**'
+      - 'android-client/app/build.gradle.kts'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/Play*.kt'
+      - 'portal/src/main/java/com/example/remoteportal/service/*Billing*.java'
+      - 'portal/src/main/java/com/example/remoteportal/service/ClientAccountStore.java'
+      - 'portal/pom.xml'
+permissions:
+  contents: read
+concurrency:
+  group: play-authenticated-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build isolated portal
+        run: mvn -B -f portal/pom.xml -DskipTests package
+      - name: Start disposable loopback portal
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CLIENT_USERNAME=playqa
+          export CLIENT_DISPLAY_NAME="Play QA"
+          export CLIENT_PASSWORD="$(openssl rand -hex 16)"
+          export ADMIN_USERNAME=playqa-admin
+          export ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "::add-mask::$CLIENT_PASSWORD"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          export SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080
+          export SPRING_DATASOURCE_URL='jdbc:h2:mem:playqa;DB_CLOSE_DELAY=-1'
+          export SPRING_DATASOURCE_USERNAME=sa SPRING_DATASOURCE_PASSWORD=''
+          export SPRING_DATASOURCE_DRIVER=org.h2.Driver
+          export APP_BASE_URL=http://127.0.0.1:18080
+          nohup java -jar portal/target/remote-portal-0.1.0.jar > "$RUNNER_TEMP/playqa-portal.log" 2>&1 < /dev/null &
+          echo "PLAY_QA_PID=$!" >> "$GITHUB_ENV"
+          echo "PLAY_QA_USER=$CLIENT_USERNAME" >> "$GITHUB_ENV"
+          echo "PLAY_QA_PASSWORD=$CLIENT_PASSWORD" >> "$GITHUB_ENV"
+          echo "PLAY_QA_ADMIN=$ADMIN_USERNAME" >> "$GITHUB_ENV"
+          echo "PLAY_QA_ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18080/api/public/client-health >/dev/null 2>&1; then
+              curl -fsS --user "$CLIENT_USERNAME:$CLIENT_PASSWORD" http://127.0.0.1:18080/api/client/bootstrap >/dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Disposable portal failed to start"
+          exit 1
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Assemble separate QA application
+        working-directory: android-client
+        run: gradle -PenablePlayQa=true :app:assemblePlayQa --stacktrace
+      - name: Enable emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb reverse tcp:18080 tcp:18080
+            adb install android-client/app/build/outputs/apk/playQa/*.apk
+            python3 scripts/test-play-authenticated.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-Play-QA-evidence
+          path: play-qa-evidence/*.png
+          if-no-files-found: error
+      - name: Stop disposable portal
+        if: always()
+        run: |
+          if [ -n "${PLAY_QA_PID:-}" ]; then kill "$PLAY_QA_PID" 2>/dev/null || true; fi
+          rm -f "$RUNNER_TEMP/playqa-portal.log"

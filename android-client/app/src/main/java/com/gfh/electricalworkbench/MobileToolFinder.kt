@@ -40,6 +40,7 @@ private data class MobileTask(
 )
 
 private val nativeTasks = listOf(
+    MobileTask("wire-connector-selector", "Wire Nut & Connector Sizing", "Testing preview: compare wire nuts, Marrettes and lever splices (online)", "Installation", "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", "/wire-connector-selector.html"),
     MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
     MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
@@ -50,7 +51,7 @@ private val nativeTasks = listOf(
     MobileTask("welder", "Welder Circuit Calculations", "Single / multiple welder duty-cycle sizing", "Calculations", "welder arc resistance feeder duty cycle", "/calculators.html?section=s42&tab=0"),
     MobileTask("capacitor", "Capacitor & Power Factor", "kVAR and capacitor bank calculations", "Calculations", "capacitor power factor pf correction kvar", "/calculators.html?section=s26&tab=5"),
     MobileTask("conduit-fill", "Conduit Fill & Sizing", "Mixed conductors, 2D cross-section and rotatable 3D", "Calculations", "conduit wire fill emt pvc raceway sizing", "/conduit-fill.html", true),
-    MobileTask("box-fill", "Box Fill", "Outlet and junction box volume worksheet", "Calculations", "box junction conductor volume", "/calculators.html?section=s12&tab=1"),
+    MobileTask("box-fill", "Box Fill · Testing Preview", "Mixed conductors, box catalog and 2D/3D", "Calculations", "box junction conductor volume hickey stud 1900 octagon part number", "/box-fill.html", true),
     MobileTask("heating", "Electric Heating", "Electric heater current and continuous-load review", "Calculations", "heater heating watts continuous hvac", "/advanced-calculations.html?tool=hvac"),
     MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
@@ -85,7 +86,7 @@ private val nativeTasks = listOf(
 internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     onOpenMore:(MoreArea)->Unit,onOpenSafety:()->Unit) {
     val context=LocalContext.current
-    val allTasks=remember(context){sharedDirectory(context)}
+    val allTasks=remember(context){sharedDirectory(context).filter { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it.destination) }}
     val preferences=remember(username) {
         context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
     }
@@ -100,6 +101,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
+        if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
         when(task.destination) {
@@ -107,7 +109,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
             "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
             "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
-            "native:power"->context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
+            "native:power"->if (BuildConfig.PLAY_DISTRIBUTION) onOpenWeb(PLAY_ENGINEERING_PATH) else context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
             "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             "native:field"->onOpenMore(MoreArea.FIELD)
             "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
@@ -134,15 +136,13 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=setOf("conduit-fill","conduit-marks","conductor-drop","pull-box","motor","fault","commission")
+    val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","box-fill","strut-rack")
     val compact=query.isBlank()&&group=="All"&&!showAll
-    val visibleTasks=if(compact)filtered.filter{it.id in featured && it.id !in favourites}.take(7) else filtered
+    val visibleTasks=if(compact)featured.mapNotNull{id->filtered.find{it.id==id && it.id !in favourites}} else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
     val recentlyUsed=if(compact)recent.firstNotNullOfOrNull{id->allTasks.find{it.id==id}} else null
 
-    MWPage("Find a tool","Local tools work without a connection; cloud-only tools require internet.") {
-        Text("1 · Choose job   →   2 · Enter values   →   3 · Verify   →   4 · Save",
-            color=MWMuted,fontSize=12.sp,lineHeight=18.sp)
+    MWPage("Tools","Local tools work offline; cloud tools require internet.") {
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
             label={Text("Search tools by job or calculation")},
             placeholder={Text("Offset, motor fuse, voltage drop")},
@@ -177,11 +177,31 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if(visibleTasks.isEmpty())MWCard("No results"){
             Text("Try a shorter search or choose All categories.",color=MWMuted)
         }
-        visibleTasks.forEach{task->
+        if(compact){
+            visibleTasks.chunked(2).forEach{pair->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    pair.forEach{task->
+                        Column(Modifier.weight(1f)){
+                            Button(onClick={open(task)},modifier=Modifier.fillMaxWidth()){
+                                Text(task.title,fontSize=13.sp)
+                            }
+                            OutlinedButton(onClick={
+                                favourites=favourites+task.id
+                                preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
+                            },modifier=Modifier.fillMaxWidth().semantics{contentDescription="Add "+task.title+" to favourites"}){
+                                Text("☆ Favourite",fontSize=12.sp)
+                            }
+                            if(!task.offline && !(BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS))Text("Internet required",fontSize=11.sp,color=MWMuted)
+                        }
+                    }
+                    if(pair.size==1)Box(Modifier.weight(1f))
+                }
+            }
+        } else visibleTasks.forEach{task->
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Column(Modifier.weight(1f)){
-                    MWHubCard(task.title,task.detail+(if(task.offline)"" else " · Internet required")){open(task)}
+                    MWHubCard(task.title,task.detail+(if(task.offline || (BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS))"" else " · Internet required")){open(task)}
                 }
                 OutlinedButton(onClick={
                     favourites=if(favourites.contains(task.id))favourites-task.id else favourites+task.id
@@ -210,6 +230,11 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
 }
 
 /** Canonical catalog entries use the existing native destination wherever available. */
+internal fun isPlayTaskAvailable(destination: String): Boolean =
+    destination.startsWith("native:") || destination in PLAY_LOCAL_WEB_PATHS ||
+        destination in setOf("/news.html", PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+
+
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
     val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
     val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference")

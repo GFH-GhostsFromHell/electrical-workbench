@@ -21,3 +21,6 @@ Develop from main on development/field-edition-0.5.0. Do not merge or deploy whi
 
 ## Merge gate
 Passing static, math, browser, native build and access-control checks; review genuine screenshots and representative field workflows; resolve PR conflicts and confirm deployment/test-track implications. Do not promote unverified work or interfere with the live testing environment.
+
+## December 17 integration
+Reconciled onto current main, preserving native offline worksheets, Google Play safety gates and the four-page bender. Box fill now has compact input/preview pages and collapsible catalogue, fittings and suggestions. Internal testing requested by owner; native parity, full browser QA and tier policy changes remain open. No change to safety rules or subscriptions.

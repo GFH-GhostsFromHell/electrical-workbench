@@ -12,23 +12,13 @@ a{color:#91d8ff} section{margin:1.25rem 0;padding:1.25rem;border:1px solid #5571
 form{display:grid;gap:.75rem} label{display:flex;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
 input{max-width:12rem;padding:.35rem} button{justify-self:start;padding:.5rem 1rem} output{display:block;margin-top:1rem;white-space:pre-line}
  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.fields label{display:grid;gap:4px}.fields input{max-width:none;width:100%;box-sizing:border-box}#mast-drawing{background:#edf3f7;border-radius:8px}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #55718c;overflow-wrap:anywhere}button{min-height:44px}#mast-materials{overflow-x:auto} [hidden]{display:none!important}</style>
-<script defer src="/overhead-layout-math.js"></script><script defer src="/installation-planner-math.js"></script><script defer src="/installation-planner-view.js"></script>
+<script defer src="/overhead-layout-math.js"></script>
 <script defer src="/overhead-layout.js"></script>
 </head>
 <body>
-<a href="/burial-depth.html">Underground Burial Depth</a>
-<h1>Service Mast & Overhead Line Layout</h1>
-<section>
-<h2>Ontario service mast</h2>
-<form id="mast">
-<label>Service span (m)<input name="span" type="number" min="0" step="any" required value="25"></label>
-<p>Upper clamp to attachment is calculated from the heights below.</p>
-<label>Weather-loaded tension (kgf), if known<input name="tension" type="number" min="0" step="any"></label>
-<details open><summary>Service mast installation dimensions</summary><div class="fields"><label>Roof penetration height (m)<input name="roof" type="number" min="0" step="any" value="3.2" required></label><label>Upper support height (m)<input name="upper" type="number" min="0" step="any" value="3" required></label><label>Intermediate support height (m)<input name="middle" type="number" min="0" step="any" value="2.8" required></label><label>Lower support height (m)<input name="lower" type="number" min="0" step="any" value="1.9" required></label><label>Service attachment height (m)<input name="attachment" type="number" min="0" step="any" value="4.3" required></label><label>Conductor emergence height (m)<input name="head" type="number" min="0" step="any" value="4.5" required></label><label>Meter top entry height (m)<input name="meter" type="number" min="0" step="any" value="1.6" required></label><label>Horizontal head to attachment (m)<input name="offset" type="number" min="0" step="any" value="0.1" required></label><label>Service rating (A) · entered, not sized<input name="amps" type="number" min="0" step="any" value="200" required></label><label>Support assemblies in approved layout<input name="supports" type="number" min="0" step="1" value="3" required></label><label>Guy assemblies in approved layout<input name="guys" type="number" min="0" step="1" value="0" required></label><label>Utility and approved layout reference<input name="utility" maxlength="160" placeholder="Utility / drawing number"></label><label>Attachment substrate<select name="substrate"><option>Structural member / approved mast</option><option>Fascia</option><option>Brick veneer</option><option>Unknown</option></select></label><label>Installation type<select name="job"><option value="new">New installation</option><option value="existing">Existing upgrade / repair</option></select></label></div></details><button>Calculate installation planning record</button>
-</form>
-<output id="mast-result" aria-live="polite"></output>
-<div id="mast-visual" hidden><h3>Service mast layout · schematic, not approved construction drawing</h3><label>View<select id="mast-view"><option value="2d">2D elevation</option><option value="3d">3D projection</option></select></label><label id="mast-rotation-label" hidden>Rotate 3D view<input id="mast-rotation" type="range" min="-65" max="65" value="30"></label><svg id="mast-drawing" viewBox="0 0 640 450" role="img" aria-label="Service mast installation geometry"></svg><h3>Preliminary material takeoff</h3><div id="mast-materials"></div><button id="mast-export" type="button">Download planning record JSON</button><button id="mast-print" type="button">Print</button></div><p><strong>Ontario scope:</strong> Rules 6-112, 6-116, 6-118 and Specification 28. <a href="https://esasafe.com/assets/files/esasafe/pdf/amendments/2024/2024-Ontario-Amendments-Final.pdf">2024 Ontario amendments</a> · <a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/06-09-4.pdf">ESA Bulletin 6-9-4</a>. Confirm actual utility drawing, clearances including sag, approved mast assembly, conductor sizing and structural loads. No live service work; utility isolation and inspection are required. This tool does not authorize connection or certify compliance.</p>
-</section>
+<nav aria-label="Installation tools"><a href="/start.html?category=installation">Installation tools</a> · <a href="/burial-depth.html">Underground Burial Depth</a></nav>
+<h1>Overhead Line Layout</h1>
+<p>For building service entrances, use the dedicated <a href="/service-mast-planner.html">Service Mast Installation Planner</a>.</p>
 <section>
 <h2>Distribution layout</h2>
 <form id="layout">

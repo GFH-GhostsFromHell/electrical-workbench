@@ -7,7 +7,7 @@ on:
       - 'portal/src/test/js/field-edition.test.cjs'
       - '.github/workflows/verify-field-edition.yml'
   push:
-    branches: [development/field-edition-0.5.0]
+    branches: [development/field-edition-0.5.0, main]
 permissions:
   contents: read
 jobs:

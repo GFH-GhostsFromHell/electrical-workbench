@@ -1,5 +1,44 @@
 [
   {
+    "id": "service-mast",
+    "name": "Service Mast Installation Planner",
+    "description": "Plan Ontario service mast heights, supports, guying, 2D/3D diagrams and preliminary material takeoff.",
+    "category": "installation",
+    "keywords": "service mast weatherhead service entrance overhead meter roof flashing clamp support guy wire utility OESC 6-118 specification 28",
+    "path": "/service-mast-planner.html",
+    "steps": [
+      "Enter measured installation geometry and utility-approved layout details.",
+      "Review guying triggers, support geometry and 2D/3D schematic.",
+      "Export the preliminary material list and confirm utility and code requirements."
+    ]
+  },
+  {
+    "id": "overhead-line-layout",
+    "name": "Overhead Line Layout",
+    "description": "Calculate pole spans, deflection, guy geometry and phase separation for overhead distribution planning.",
+    "category": "installation",
+    "keywords": "overhead distribution powerline pole span angle guy anchor phase spacing",
+    "path": "/overhead-layout.html",
+    "steps": [
+      "Enter measured pole coordinates and phase separation.",
+      "Calculate span, deflection and guy geometry.",
+      "Review utility clearance and structural requirements."
+    ]
+  },
+  {
+    "id": "wire-connector-selector",
+    "name": "Wire Nut & Connector Sizing",
+    "description": "Testing preview: compare catalog wire nuts, winged, push-in and lever splices. Verify manufacturer instructions before use.",
+    "category": "installation",
+    "keywords": "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail",
+    "path": "/wire-connector-selector.html",
+    "steps": [
+      "Tap a gauge and conductor type for each wire.",
+      "Review candidate combinations and voltage.",
+      "Verify the actual connector markings and manufacturer instructions; testing preview only."
+    ]
+  },
+  {
     "id": "receptacle-installation",
     "name": "Receptacle Installation Planner",
     "description": "Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.",
@@ -441,6 +480,21 @@
     ]
   },
   {
+    "id": "calc-soil-resistivity",
+    "name": "Earth & Soil Resistivity",
+    "description": "Wenner four-point soil resistivity, inverse formulas and two-direction survey graphs.",
+    "category": "calculations",
+    "keywords": "earth ground grounding soil resistivity wenner four probe fluke 1625 test Conductors & Wiring calculator",
+    "path": "/soil-resistivity.html",
+    "primaryLabel": "Earth & soil resistivity survey",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
     "id": "calc-grounding",
     "name": "Grounding and bonding",
     "description": "Select grounding or bonding path and verify electrode or conductor geometry.",
@@ -479,11 +533,11 @@
   {
     "id": "calc-box-fill",
     "name": "Outlet and junction box fill",
-    "description": "Calculate conductor volume and box-fill allowances.",
+    "description": "Mixed conductors, fixture studs, hickeys, devices, box models and 2D/3D preview.",
     "category": "calculations",
     "keywords": "junction box cubic volume conductor device fill Conductors & Wiring calculator",
-    "path": "/calculators.html?section=s12&tab=1",
-    "primaryLabel": "Box fill",
+    "path": "/box-fill.html",
+    "primaryLabel": "Size a Box",
     "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
