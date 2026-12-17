@@ -24,7 +24,7 @@ public class ElectricalAssistantResource {
         "guided-workflows","/field-workflows.html");
     public ElectricalAssistantResource(ElectricalAssistantProvider provider){this.provider=provider;}
     public record Request(String task){}
-    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft){}
+    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft,ElectricalAssistantProvider.FillDraft fillDraft){}
     public record Response(String mode,String message,List<Link> suggestions){}
     @PostMapping(consumes="application/json",produces="application/json")
     public Response recommend(Principal principal,@RequestBody Request request){
@@ -33,8 +33,12 @@ public class ElectricalAssistantResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a task of 1–600 characters.");
         var answer=provider.recommend(request.task());
         var suggestions=answer.suggestions().stream().filter(s->PATHS.containsKey(s.toolId())).limit(4)
-            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s))).toList();
+            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s),safeFillDraft(s))).toList();
         return new Response("rules-preview",answer.message(),suggestions);
+    }
+    private static ElectricalAssistantProvider.FillDraft safeFillDraft(ElectricalAssistantProvider.Suggestion s){
+        var d=s.fillDraft();
+        return d!=null&&"calc-conduit-fill".equals(s.toolId())&&d.count()>0&&d.count()<=200&&Set.of(6,8,10,12,14).contains(d.awg())&&Set.of(16,21,27,53).contains(d.tradeMm())?d:null;
     }
     private static ElectricalAssistantProvider.BoxDraft safeBoxDraft(ElectricalAssistantProvider.Suggestion s){
         var d=s.boxDraft();

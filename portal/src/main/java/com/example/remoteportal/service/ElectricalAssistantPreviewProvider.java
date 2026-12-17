@@ -16,6 +16,15 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         int count=Integer.parseInt(m.group(1));
         return count>0?new BoxDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3))):null;
     }
+    // Exact one-group EMT request; never infer insulation, raceway area or a fill percentage.
+    private static final Pattern FILL_GROUP=Pattern.compile("^(?:check |calculate )?(?:conduit|raceway) fill (?:with|for) (\\d{1,3})\\s+(?:#\\s*(6|8|10|12|14)|(6|8|10|12|14)\\s*awg)\\s+(?:wires?|conductors?) in (1/2|3/4|1|2)\\s*(?:-\\s*)?(?:inches|inch|in)\\s+emt\\.?$");
+    private static FillDraft fillDraft(String s){
+        Matcher m=FILL_GROUP.matcher(s);
+        if(!m.matches())return null;
+        int count=Integer.parseInt(m.group(1));
+        int trade=switch(m.group(4)){case "1/2"->16;case "3/4"->21;case "1"->27;case "2"->53;default->0;};
+        return count>=1&&count<=200&&trade>0?new FillDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3)),trade):null;
+    }
     private static boolean has(String s,String regex){ return Pattern.compile(regex).matcher(s).find(); }
     private static Suggestion tool(String id,String reason){return new Suggestion(id,reason,null);}
     @Override public Recommendation recommend(String request){
@@ -40,7 +49,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         }
         if(!onlyBend){
             if(has(s,"\\b(box fill|junction box|device box|hickeys?|fixture studs?)\\b")&&!boxOffset)out.add(new Suggestion("calc-box-fill","Review countable conductors, fittings and marked box volume.",null,boxDraft(s)));
-            if(has(s,"\\b(conduit fill|raceway fill|fill percentage|conduit siz(?:e|ing))\\b"))out.add(tool("calc-conduit-fill","Check conductor outside areas and raceway data."));
+            if(has(s,"\\b(conduit fill|raceway fill|fill percentage|conduit siz(?:e|ing))\\b"))out.add(new Suggestion("calc-conduit-fill","Check conductor outside areas and raceway data.",null,null,fillDraft(s)));
             if(has(s,"\\b(pull box|pull.box|angle pull|straight pull)\\b"))out.add(tool("pull-box","Enter the actual entry layout and trade sizes."));
             if(has(s,"\\b(voltage drop|ampacity|size a circuit|circuit sizing|conductor sizing)\\b"))out.add(tool("calc-voltage","Review load, conductor, protection and installation assumptions."));
             if(has(s,"\\b(transformer|xfmr)\\b"))out.add(tool("calc-transformer","Enter the nameplate and verified design inputs."));

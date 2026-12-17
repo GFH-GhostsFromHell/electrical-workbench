@@ -95,7 +95,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 </div><p class="note">K-factor voltage drop is an approximate resistive worksheet, not an AC impedance or full CEC Table D3 evaluation. Check total feeder-plus-branch drop independently.</p></details>
 <p class="subtle">The shown defaults are sample values, not a certified conductor size or table lookup.</p>
 </div>
-<button id="calculate" type="button">Review this circuit</button>
+<details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><button id="calculate" type="button">Review this circuit</button>
 <div class="card" aria-live="polite"><h2>3. Worked assessment</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <pre id="result">No conductor or device has been approved by this worksheet.</pre></div>
 <div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
@@ -187,6 +187,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
     'wiring method, circuit-specific protection and upstream VD.'
    ];
    out.textContent=text.join('\n');
+   el('circuitAssistantExplanation').textContent=[r.ampacityArithmeticFits?'Ampacity arithmetic fits entered inputs.':'Ampacity needs review.',r.voltageDropArithmeticFits?'Voltage drop is within the entered target.':'Voltage drop exceeds the entered target.',r.protectionScreenFits?'Protection arithmetic fits the entered bounds.':'Protection needs review.','Not a code approval.'].join(' ');
    latest={inputs:{...inputs,conductorDescription:el('conductorDescription').value,
      tableReference:el('tableReference').value},results:r,report:out.textContent};
    updateVisual();
@@ -194,6 +195,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
     ?'Arithmetic screens fit — NOT CODE VERIFIED':'One or more arithmetic screens need review — NOT CODE VERIFIED';
    status.style.color=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits?'#9af4bb':'#ffd889';
   }catch(err){
+   el('circuitAssistantExplanation').textContent='No valid screening result. Review inputs.';
    latest=null;updateVisual();
    status.textContent='Cannot calculate — check inputs';
    status.style.color='#ffd889';
@@ -339,6 +341,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
    }
  }
  try{refreshArchive()}catch(e){archiveStatus.textContent=e.message}
+ document.addEventListener('input',e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))el('circuitAssistantExplanation').textContent='Inputs changed. Review the circuit again for an updated explanation.'});
  connectAccount();
 })();
 </script>
