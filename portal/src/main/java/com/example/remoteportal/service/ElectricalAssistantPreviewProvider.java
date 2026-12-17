@@ -8,6 +8,14 @@ import java.util.regex.*;
 @Component
 public final class ElectricalAssistantPreviewProvider implements ElectricalAssistantProvider {
     private static final Pattern RISE = Pattern.compile("\\b(\\d{1,3}(?:\\.\\d{1,4})?)\\s*(?:-\\s*)?(inches|inch|in\\b|millimeters|millimetres|millimeter|millimetre|mm\\b|\")\\s*(?:-\\s*)?(?:box\\s+)?offset\\b");
+    // Deliberately narrow: exact single group only, no guessing mixed or partial counts.
+    private static final Pattern BOX_GROUP=Pattern.compile("^(?:check |calculate |size )?box fill (?:with|for) (\\d{1,3})\\s+(?:#\\s*(6|8|10|12|14)|(6|8|10|12|14)\\s*awg)\\s+(?:wires?|conductors?)\\.?$");
+    private static BoxDraft boxDraft(String s){
+        Matcher m=BOX_GROUP.matcher(s);
+        if(!m.matches())return null;
+        int count=Integer.parseInt(m.group(1));
+        return count>0?new BoxDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3))):null;
+    }
     private static boolean has(String s,String regex){ return Pattern.compile(regex).matcher(s).find(); }
     private static Suggestion tool(String id,String reason){return new Suggestion(id,reason,null);}
     @Override public Recommendation recommend(String request){
@@ -31,7 +39,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
             out.add(new Suggestion("conduit-marks","Open the existing bender and review actual measurements, angle and shoe calibration.",draft));
         }
         if(!onlyBend){
-            if(has(s,"\\b(box fill|junction box|device box|hickeys?|fixture studs?)\\b")&&!boxOffset)out.add(tool("calc-box-fill","Review countable conductors, fittings and marked box volume."));
+            if(has(s,"\\b(box fill|junction box|device box|hickeys?|fixture studs?)\\b")&&!boxOffset)out.add(new Suggestion("calc-box-fill","Review countable conductors, fittings and marked box volume.",null,boxDraft(s)));
             if(has(s,"\\b(conduit fill|raceway fill|fill percentage|conduit siz(?:e|ing))\\b"))out.add(tool("calc-conduit-fill","Check conductor outside areas and raceway data."));
             if(has(s,"\\b(pull box|pull.box|angle pull|straight pull)\\b"))out.add(tool("pull-box","Enter the actual entry layout and trade sizes."));
             if(has(s,"\\b(voltage drop|ampacity|size a circuit|circuit sizing|conductor sizing)\\b"))out.add(tool("calc-voltage","Review load, conductor, protection and installation assumptions."));

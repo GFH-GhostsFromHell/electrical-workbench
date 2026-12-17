@@ -387,6 +387,7 @@ const server = http.createServer((req, res) => {
     await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
+    await page.locator('button[data-field-page="marks"]').click();
     assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
     await page.locator('#toolScreen .back').click();
     await visible('#benderConfig');

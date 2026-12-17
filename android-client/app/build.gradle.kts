@@ -33,7 +33,7 @@ val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get(
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "box-fill.html", "box-fill-engine.js", "box-fill-field.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js", "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
+        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "box-fill.html", "box-fill-engine.js", "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js", "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }

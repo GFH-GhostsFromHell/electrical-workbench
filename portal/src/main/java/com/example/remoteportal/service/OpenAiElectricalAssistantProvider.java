@@ -75,7 +75,8 @@ public final class OpenAiElectricalAssistantProvider implements ElectricalAssist
                 if("guided-workflows".equals(key)&&local.suggestions().stream().noneMatch(s->key.equals(s.toolId())))continue;
                 if(!seen.add(key))continue;
                 Draft draft=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::draft).filter(Objects::nonNull).findFirst().orElse(null);
-                out.add(new Suggestion(key,TOOLS.get(key),draft));
+                BoxDraft box=local.suggestions().stream().filter(s->key.equals(s.toolId())).map(Suggestion::boxDraft).filter(Objects::nonNull).findFirst().orElse(null);
+                out.add(new Suggestion(key,TOOLS.get(key),draft,box));
             }
             return new Recommendation(out.isEmpty()?"No matching tool. Try Quick Tools.":"Choose a tool and review the inputs.",List.copyOf(out));
         }catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException("AI request interrupted.");}
