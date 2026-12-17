@@ -174,8 +174,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 }
             }
         }
-        if(compact) Button(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Plan a job · guided workflow")}
-        Text(if(compact)"Common tasks" else "Matching tools",color=MWText,
+        Text(if(compact)"Quick tools" else "Matching tools",color=MWText,
             fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         if(visibleTasks.isEmpty())MWCard("No results"){
             Text("Try a shorter search or choose All categories.",color=MWMuted)
@@ -223,6 +222,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             OutlinedButton(onClick={showAll=false},modifier=Modifier.fillMaxWidth()){
                 Text("Show common tasks only")
             }
+        if(query.isBlank()&&group=="All") OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text(visibleTasks.size.toString()+" of "+filtered.size+" tools · Shortcuts stay on this device.",
             color=MWMuted,fontSize=12.sp)
         if(!compact&&recent.isNotEmpty())

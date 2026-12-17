@@ -659,13 +659,16 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Plan a job", "Guided sequence of installation checks and calculators") { onOpenWeb("/field-workflows.html") }
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
             onOpenWeb("/bend-calcs.html")
         }
         MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review") {
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={onOpenWeb("/box-fill.html")},modifier=Modifier.weight(1f)){Text("Box fill")}
+            OutlinedButton(onClick={onOpenWeb("/conduit-fill.html")},modifier=Modifier.weight(1f)){Text("Conduit fill")}
         }
         MWHubCard("Troubleshoot equipment", "Fault checks and work orders") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
@@ -674,6 +677,7 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
+        OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             OutlinedButton(onClick={onOpenMore(MoreArea.PROJECTS)},modifier=Modifier.weight(1f)){
