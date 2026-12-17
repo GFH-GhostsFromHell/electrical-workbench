@@ -50,11 +50,14 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 </style>
 <link rel="stylesheet" href="/readable-daylight.css?v=1">
 <link rel="stylesheet" href="/workbench-themes.css">
-</head>
+<style>
+.field-project summary,.field-visual summary{margin:0;min-height:32px;align-content:center}.field-visual details{margin:0;border:0;padding:0}.field-project[open] summary{margin-bottom:12px}#calculate{scroll-margin-top:12px}
+@media(max-width:520px){html body header{padding:11px 10px}html body header h1{font-size:24px}html body header p{font-size:13px}html body header nav{margin-top:8px;gap:6px}html body header nav a{padding:8px 5px;font-size:12px;flex:1 1 0}html body main .card{padding:11px;margin-bottom:9px}html body main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body main .grid label{min-width:0;overflow-wrap:anywhere}html body main .grid input,html body main .grid select{min-width:0;padding:8px;font-size:16px}html body main .grid label:has(#designMultiplier),html body main .grid label:has(#conductorDescription),html body main .grid label:has(#worksheetNotes){grid-column:1/-1}html body .quick-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 10px}html body .quick-presets button{margin:0;min-height:44px}html body main .note{font-size:12px}html body main h2{font-size:17px;margin-bottom:8px}}
+</style></head>
 <body>
 <header><div class="subtle">ELECTRICAL WORKBENCH · FIELD WORKFLOW</div>
-<h1>Circuit + Conductor Review</h1>
-<p>One set of entries for load, conductor ampacity, voltage drop, and a conservative overcurrent-device arithmetic screen. Works in your browser after loading; no server calculation is required.</p>
+<h1>Size a circuit</h1>
+<p>Check load, ampacity, voltage drop and protection using verified inputs.</p>
 <nav><a href="/start.html?category=calculations">All tools</a><a href="/cec-reference-status.html">CEC data status</a><a href="/portal.html">Home</a></nav>
 <details><summary>Related calculation methods (optional)</summary><p><a href="/guided-calculators.html?tool=ampacity">Conductor table selection</a> · <a href="/guided-calculators.html?tool=d3">Solve for length, K or circular mils</a> · <a href="/guided-calculators.html?tool=conductor">Worked conductor selection example</a></p><p>These methods use separate verified inputs; they do not replace the circuit review or share its input state.</p></details>
 </header>
@@ -95,8 +98,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <button id="calculate" type="button">Review this circuit</button>
 <div class="card" aria-live="polite"><h2>3. Worked assessment</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <pre id="result">No conductor or device has been approved by this worksheet.</pre></div>
-<div class="card"><h2>Circuit visualization</h2><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
-<div class="card"><h2>4. Save worksheet to a project</h2>
+<div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
+<details class="card field-project"><summary>Save, export or reopen a project worksheet</summary>
 <p class="note">Every save creates a dated, immutable revision containing all inputs, numeric results, the worked explanation, and unverified Code assumptions. Signed-in records synchronize using your account design reports. Legacy local-only records remain separate until you explicitly import a backup. Export a backup before clearing browser data.</p>
 <p class="note warning" id="archiveAccount" aria-live="polite">Checking signed-in account…</p>
 <div class="grid">
@@ -124,7 +127,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <label>Restore project JSON backup (does not overwrite earlier revisions)
 <input type="file" id="importProjectFile" accept=".json,application/json"></label>
 <p class="note" id="archiveStatus" aria-live="polite">Preparing project archive…</p>
-</div>
+</details>
 <div class="card"><h2>Before installation</h2><p class="note">This calculator never certifies compliance or automatically picks an AWG size from unverified data. Confirm the Ontario Electrical Safety Code edition/amendments, actual terminal marking, conductor material and dimensions, CEC Table 1–4, Table 5A/5C, neutral count, wiring method, overcurrent protection, and upstream voltage drop. Any specialty circuit requires its own applicable Code path.</p></div>
 </main>
 <section id="printSheet" aria-hidden="true"></section>

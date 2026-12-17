@@ -38,7 +38,10 @@
 </style>
 <link rel="stylesheet" href="/workbench-flow.css">
 <link rel="stylesheet" href="/workbench-themes.css">
-</head>
+<style>
+.field-welcome{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.field-welcome h2{font-size:clamp(18px,4vw,24px);margin:0}.field-welcome span{font-size:11px;font-weight:800;color:var(--ewb-muted,#536779);white-space:nowrap}.field-account-summary,.field-more{margin:10px 0;border:1px solid var(--ewb-border,#cbdbe8);border-radius:10px;padding:10px;background:var(--ewb-surface,#fff)}.field-account-summary summary,.field-more summary{cursor:pointer;font-weight:700;min-height:28px}.field-account-summary .stats{margin:10px 0 0}.field-jobs-heading{font-size:16px;margin:12px 0 8px}.field-job-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.field-job{min-width:0;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;text-decoration:none;padding:9px 6px;border:1px solid var(--ewb-border,#cbdbe8);border-radius:12px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#102338);line-height:1.25}.field-job span{font-size:26px;line-height:1;color:var(--ewb-accent,#075985)}.field-job strong{font-size:13px;overflow-wrap:anywhere}.field-job:focus-visible{outline:3px solid #0891b2;outline-offset:2px}.field-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.field-caution{font-size:12px;margin:8px 0}
+@media(max-width:760px){.field-job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-job{min-height:74px}.tool-finder{padding:10px!important;margin:8px 0!important}.tool-finder h2{font-size:17px;margin:0 0 8px}.field-account-summary{margin:6px 0}.workbench-search-row{display:flex!important;gap:6px}.workbench-search-row input{min-width:0;flex:1}.workbench-search-row button{width:auto;flex:0 0 auto}.field-welcome{margin:0 0 5px}.field-more{margin:8px 0}}
+</style></head>
 <body>
 <div class="shell">
   <aside class="sidebar">
@@ -60,28 +63,23 @@
     <header class="topbar"><div><h1 id="pageTitle">Dashboard</h1><div id="who" class="muted" style="font-size:13px">Loading account…</div></div><div class="top-actions"><a href="/start.html">Find a tool</a></div></header>
     <main class="wrap">
       <section id="view-dashboard" class="view active">
-        <div class="hero">
-          <div><div class="eyebrow">ELECTRICAL WORKBENCH</div><h2 id="welcomeTitle">Welcome back</h2>
-          <p>One job at a time. Choose a task, enter measurements, review the result, then save your work.</p></div>
-          <a class="btn" href="/start.html">Find your tool</a>
-        </div>
-        <div class="stats">
-          <div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div>
-          <div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div>
-        </div>
+        <div class="field-welcome"><h2 id="welcomeTitle">Welcome back</h2><span>FIELD MODE</span></div>
+        <details class="field-account-summary"><summary>Account &amp; available features</summary>
+          <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>
+        </details>
         <section class="tool-finder" aria-label="Search by task">
           <h2>What are you working on?</h2>
-          <p class="muted">Search once by task. Each tool opens directly; related calculation methods remain grouped together.</p>
+          
           <form id="dashboardTaskSearch" action="/start.html" method="get" role="search">
-            <label for="toolFinderSearch">Search by job or calculation</label>
+            <label for="toolFinderSearch" class="field-sr-only">Search by job or calculation</label>
             <div class="workbench-search-row">
-              <input name="q" id="toolFinderSearch" type="search" autocomplete="off" placeholder="e.g. 3-bend saddle, transformer current, voltage drop">
+              <input name="q" id="toolFinderSearch" type="search" autocomplete="off" placeholder="Search tools…">
               <button class="btn" type="submit">Find tool</button>
             </div>
           </form>
         </section>
-        <div class="section-title"><h2>Start a common job</h2><a href="/start.html">Browse all jobs</a></div>
-        <div class="workflow-links" aria-label="Common jobs">
+        <h2 class="field-jobs-heading">Common jobs</h2><div class="field-job-grid" aria-label="Common field tools"><a class="field-job" href="/bend-calcs.html"><span aria-hidden="true">↪</span><strong>Bend conduit</strong></a><a class="field-job" href="/circuit-sizing.html"><span aria-hidden="true">ϟ</span><strong>Size a circuit</strong></a><a class="field-job" href="/pull-box-calcs.html"><span aria-hidden="true">□</span><strong>Size a pull box</strong></a><a class="field-job" href="/conduit-fill.html"><span aria-hidden="true">◎</span><strong>Conduit fill</strong></a><a class="field-job" href="/electrician-calculator.html"><span aria-hidden="true">±</span><strong>Electrician’s calculator</strong></a><a class="field-job" href="/existing-service-capacity.html"><span aria-hidden="true">▤</span><strong>Service capacity</strong></a><a class="field-job" href="/troubleshooting-kb.html"><span aria-hidden="true">⚙</span><strong>Troubleshoot</strong></a><a class="field-job" href="/field-suite.html#projects"><span aria-hidden="true">▣</span><strong>Projects & saved work</strong></a></div>
+        <details class="field-more"><summary>More tools, design &amp; reference</summary><div class="workflow-links" aria-label="More jobs">
           <a class="workflow-link" href="/bend-calcs.html"><strong>↪ Bend conduit</strong><span>Measurements → marks → verify shoe orientation</span></a>
           <a class="workflow-link" href="/strut-rack-builder.html"><strong>▤ Build a strut rack</strong><span>Enclosures → 3D frame → cut list and hardware</span></a>
           <a class="workflow-link" href="/burial-depth.html"><strong>↧ Plan underground burial</strong><span>Low / high voltage → cover → trench dimensions</span></a>
@@ -92,7 +90,8 @@
           <a class="workflow-link" href="/start.html?category=testing"><strong>✓ Testing &amp; commissioning</strong><span>Tests, nameplates and records</span></a>
           <a class="workflow-link" href="/field-suite.html#code"><strong>§ Code reference</strong><span>Rule starting points and related tools</span></a>
         </div>
-        <p class="muted workflow-steps">1. Choose task <span>→</span> 2. Enter values <span>→</span> 3. Verify result <span>→</span> 4. Save or export</p>
+        </details>
+        <p class="muted field-caution">Verify the applicable code, equipment ratings and site conditions before using results.</p>
         <details class="card workbench-shortcuts" aria-label="Your personal shortcuts">
           <summary>★ Favourites & recently used tools <span class="muted">Expand when needed</span></summary>
           <div class="grid">
