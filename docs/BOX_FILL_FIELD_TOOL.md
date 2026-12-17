@@ -3,3 +3,6 @@ CEC 2024 Rule 12-3034, Tables 22/23. Ontario amendment and licensed table verifi
 Catalog data: https://el-sales.ca.abb.com/retail/?part=1104-CRT (replace part with listed exact SKU for each); 1 in³ = 16.387064 mL. Manufacturer nominal dimensions used for schematic, not internal clearance. Model rotation is orthographic schematic. No native offline integration or project persistence in this iteration.
 Reference: https://esasafe.com/role/oesc/ ; https://voltdrop.app/ca/guides/box-fill-chart/ (provisional volume cross-check).
 Run node scripts/test-box-fill-field.js. Browser and native device QA remain required.
+
+## Catalogue lookup
+Local search supports common trade names, partial/normalized part numbers, dimensions and deep/shallow aliases. A search result previews an empty box independently from the active calculation; explicitly choose **Use this box in calculator** to change the calculation. Front, side and rotatable schematic views show nominal dimensions, not manufacturer-specific knockout layouts. Product links are external references; no live stock or manufacturer photo ingestion. Catalogue values remain subject to independent verification. Run `node scripts/test-box-catalog-search.js` for alias regression tests.
