@@ -57,6 +57,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Verify optional assistant draft behavior
+        run: node --test portal/src/test/js/electrical-assistant-draft.test.cjs
       - name: Validate static field tools and troubleshooting KB
         run: node scripts/validate-field-tools.cjs
       - name: Validate clear cross-platform tool names and quick links
