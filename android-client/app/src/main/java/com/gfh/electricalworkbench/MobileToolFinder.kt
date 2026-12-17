@@ -51,7 +51,7 @@ private val nativeTasks = listOf(
     MobileTask("welder", "Welder Circuit Calculations", "Single / multiple welder duty-cycle sizing", "Calculations", "welder arc resistance feeder duty cycle", "/calculators.html?section=s42&tab=0"),
     MobileTask("capacitor", "Capacitor & Power Factor", "kVAR and capacitor bank calculations", "Calculations", "capacitor power factor pf correction kvar", "/calculators.html?section=s26&tab=5"),
     MobileTask("conduit-fill", "Conduit Fill & Sizing", "Mixed conductors, 2D cross-section and rotatable 3D", "Calculations", "conduit wire fill emt pvc raceway sizing", "/conduit-fill.html", true),
-    MobileTask("box-fill", "Box Fill", "Outlet and junction box volume worksheet", "Calculations", "box junction conductor volume", "/calculators.html?section=s12&tab=1"),
+    MobileTask("box-fill", "Box Fill · Testing Preview", "Mixed conductors, box catalog and 2D/3D", "Calculations", "box junction conductor volume hickey stud 1900 octagon part number", "/box-fill.html", true),
     MobileTask("heating", "Electric Heating", "Electric heater current and continuous-load review", "Calculations", "heater heating watts continuous hvac", "/advanced-calculations.html?tool=hvac"),
     MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
@@ -136,7 +136,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
         .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
-    val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","strut-rack")
+    val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","box-fill","strut-rack")
     val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)featured.mapNotNull{id->filtered.find{it.id==id && it.id !in favourites}} else filtered
     val pinned=if(compact)favourites.mapNotNull{id->allTasks.find{it.id==id}}.take(3) else emptyList()
