@@ -55,6 +55,30 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         Double hp=m.group(3)==null?null:Double.valueOf(m.group(3));
         return positive(v,1000)&&positive(a,10000)&&(hp==null||positive(hp,100000))?new MotorDraft("ac_induction_3",v,a,hp):null;
     }
+    // Example: straight pull box: left R1 C1 53 mm trade; right R1 C1 53 mm trade.
+    private static final Pattern PULL=Pattern.compile("^(straight|angle|u|back-wall) pull box:\\s*(.+?)\\.?$");
+    private static final Pattern ENTRY=Pattern.compile("^(left|right|top|bottom|back)\\s+r(\\d{1,2})\\s+c(\\d{1,2})\\s+(\\d{1,3})\\s*mm\\s+trade$");
+    private static final Pattern CONDUCTOR_OD=Pattern.compile("^conductor od "+DEC+"\\s*mm$");
+    private static PullBoxDraft pullBoxDraft(String s){
+        Matcher m=PULL.matcher(s);if(!m.matches())return null;
+        String mode=m.group(1).equals("back-wall")?"back":m.group(1);
+        String[] parts=m.group(2).split("\\s*;\\s*",-1);
+        if(parts.length<1||parts.length>2)return null;
+        List<PullEntry> entries=new ArrayList<>();Double od=null;
+        for(String part:parts){
+            Matcher entry=ENTRY.matcher(part);
+            if(entry.matches()){
+                String wall=entry.group(1);
+                entries.add(new PullEntry(wall.substring(0,1).toUpperCase(Locale.ROOT)+wall.substring(1),Integer.parseInt(entry.group(2)),Integer.parseInt(entry.group(3)),Integer.parseInt(entry.group(4))));
+            }else{
+                Matcher diameter=CONDUCTOR_OD.matcher(part);
+                if(!"back".equals(mode)||od!=null||!diameter.matches())return null;
+                od=Double.valueOf(diameter.group(1));
+            }
+        }
+        var d=new PullBoxDraft(mode,List.copyOf(entries),od);
+        return ElectricalAssistantProvider.validPullBoxDraft(d)?d:null;
+    }
     private static boolean has(String s,String regex){ return Pattern.compile(regex).matcher(s).find(); }
     private static Suggestion tool(String id,String reason){return new Suggestion(id,reason,null);}
     @Override public Recommendation recommend(String request){
@@ -80,7 +104,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         if(!onlyBend){
             if(has(s,"\\b(box fill|junction box|device box|hickeys?|fixture studs?)\\b")&&!boxOffset)out.add(new Suggestion("calc-box-fill","Review countable conductors, fittings and marked box volume.",null,boxDraft(s)));
             if(has(s,"\\b(conduit fill|raceway fill|fill percentage|conduit siz(?:e|ing))\\b"))out.add(new Suggestion("calc-conduit-fill","Check conductor outside areas and raceway data.",null,null,fillDraft(s)));
-            if(has(s,"\\b(pull box|pull.box|angle pull|straight pull)\\b"))out.add(tool("pull-box","Enter the actual entry layout and trade sizes."));
+            if(has(s,"\\b(pull box|pull.box|angle pull|straight pull)\\b"))out.add(new Suggestion("pull-box","Review the actual entry walls, trade sizes, arrangement and conductor routing.",null,null,null,null,null,null,pullBoxDraft(s)));
             if(has(s,"\\b(voltage drop|ampacity|size a circuit|circuit sizing|conductor sizing)\\b"))out.add(new Suggestion("calc-voltage","Review load, conductor, protection and installation assumptions.",null,null,null,circuitDraft(s),null));
             if(has(s,"\\b(transformer|xfmr)\\b"))out.add(new Suggestion("calc-transformer","Enter the nameplate and verified design inputs.",null,null,null,null,transformerDraft(s)));
             if(has(s,"\\b(vfd|soft starter|motor starter|variable frequency drive)\\b"))out.add(new Suggestion("calc-drives","Compare controller choices using verified motor data.",null,null,null,null,null,motorDraft(s)));

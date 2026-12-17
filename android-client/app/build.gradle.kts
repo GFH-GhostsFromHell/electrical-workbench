@@ -33,7 +33,7 @@ val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get(
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "conduit-fill.html", "electrical-assistant-fill-draft.js", "electrical-assistant-wire-groups.js", "box-fill.html", "box-fill-engine.js", "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js", "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
+        include("electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "electrical-assistant-design-drafts.js", "conduit-fill.html", "electrical-assistant-fill-draft.js", "electrical-assistant-wire-groups.js", "box-fill.html", "box-fill-engine.js", "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js", "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json")
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
@@ -42,7 +42,7 @@ val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
         include(
             "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
             "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
-            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js", "electrical-assistant-design-drafts.js",
+            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
             "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
             "termination-torque.html", "termination-torque.js", "existing-service-capacity.html",
             "industrial-commissioning.html", "industrial-commissioning-math.js",

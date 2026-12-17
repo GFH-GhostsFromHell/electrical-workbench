@@ -40,4 +40,16 @@ class ElectricalAssistantResourceTest {
         assertEquals(valid,links.get(0).fillDraft());
         for(int i=1;i<links.size();i++)assertNull(links.get(i).fillDraft());
     }
+    @Test void pullBoxDraftValidatesArrangementAndTool(){
+        var a=new ElectricalAssistantProvider.PullEntry("Left",1,1,53);
+        var b=new ElectricalAssistantProvider.PullEntry("Right",1,1,41);
+        var good=new ElectricalAssistantProvider.PullBoxDraft("straight",List.of(a,b),null);
+        var bad=new ElectricalAssistantProvider.PullBoxDraft("u",List.of(a,b),null);
+        ElectricalAssistantProvider provider=request->new ElectricalAssistantProvider.Recommendation("Review",List.of(
+            new ElectricalAssistantProvider.Suggestion("pull-box","valid",null,null,null,null,null,null,good),
+            new ElectricalAssistantProvider.Suggestion("pull-box","invalid",null,null,null,null,null,null,bad),
+            new ElectricalAssistantProvider.Suggestion("calc-drives","wrong tool",null,null,null,null,null,null,good)));
+        var links=new ElectricalAssistantResource(provider).recommend(()->"test",new ElectricalAssistantResource.Request("test")).suggestions();
+        assertEquals(good,links.get(0).pullBoxDraft());assertNull(links.get(1).pullBoxDraft());assertNull(links.get(2).pullBoxDraft());
+    }
 }

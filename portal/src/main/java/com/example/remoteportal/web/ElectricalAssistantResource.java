@@ -24,7 +24,7 @@ public class ElectricalAssistantResource {
         "guided-workflows","/field-workflows.html");
     public ElectricalAssistantResource(ElectricalAssistantProvider provider){this.provider=provider;}
     public record Request(String task){}
-    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft,ElectricalAssistantProvider.FillDraft fillDraft,ElectricalAssistantProvider.CircuitDraft circuitDraft,ElectricalAssistantProvider.TransformerDraft transformerDraft,ElectricalAssistantProvider.MotorDraft motorDraft){}
+    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft,ElectricalAssistantProvider.BoxDraft boxDraft,ElectricalAssistantProvider.FillDraft fillDraft,ElectricalAssistantProvider.CircuitDraft circuitDraft,ElectricalAssistantProvider.TransformerDraft transformerDraft,ElectricalAssistantProvider.MotorDraft motorDraft,ElectricalAssistantProvider.PullBoxDraft pullBoxDraft){}
     public record Response(String mode,String message,List<Link> suggestions){}
     @PostMapping(consumes="application/json",produces="application/json")
     public Response recommend(Principal principal,@RequestBody Request request){
@@ -33,8 +33,11 @@ public class ElectricalAssistantResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a task of 1–600 characters.");
         var answer=provider.recommend(request.task());
         var suggestions=answer.suggestions().stream().filter(s->PATHS.containsKey(s.toolId())).limit(4)
-            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s),safeFillDraft(s),safeCircuitDraft(s),safeTransformerDraft(s),safeMotorDraft(s))).toList();
+            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s),safeBoxDraft(s),safeFillDraft(s),safeCircuitDraft(s),safeTransformerDraft(s),safeMotorDraft(s),safePullBoxDraft(s))).toList();
         return new Response("rules-preview",answer.message(),suggestions);
+    }
+    private static ElectricalAssistantProvider.PullBoxDraft safePullBoxDraft(ElectricalAssistantProvider.Suggestion s){
+        return "pull-box".equals(s.toolId())&&ElectricalAssistantProvider.validPullBoxDraft(s.pullBoxDraft())?s.pullBoxDraft():null;
     }
     private static boolean positive(double n,double max){return Double.isFinite(n)&&n>0&&n<=max;}
     private static boolean phase(int n){return n==1||n==3;}
