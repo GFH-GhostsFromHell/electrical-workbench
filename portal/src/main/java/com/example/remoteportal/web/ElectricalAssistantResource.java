@@ -1,0 +1,45 @@
+package com.example.remoteportal.web;
+
+import com.example.remoteportal.service.ElectricalAssistantProvider;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.security.Principal;
+import java.util.*;
+
+/** Authenticated preview only. No external inference, writes, or user-supplied URLs. */
+@RestController
+@RequestMapping("/api/chatgpt/assistant-preview")
+public class ElectricalAssistantResource {
+    private final ElectricalAssistantProvider provider;
+    private static final Map<String,String> PATHS=Map.of(
+        "conduit-marks","/bend-calcs.html",
+        "calc-box-fill","/box-fill.html",
+        "calc-conduit-fill","/conduit-fill.html",
+        "pull-box","/pull-box-calcs.html",
+        "calc-voltage","/circuit-sizing.html",
+        "calc-transformer","/guided-calculators.html?tool=xfmr",
+        "calc-drives","/motor-starter-selector.html",
+        "calc-existing-service-capacity","/existing-service-capacity.html",
+        "guided-workflows","/field-workflows.html");
+    public ElectricalAssistantResource(ElectricalAssistantProvider provider){this.provider=provider;}
+    public record Request(String task){}
+    public record Link(String toolId,String path,String reason,ElectricalAssistantProvider.Draft draft){}
+    public record Response(String mode,String message,List<Link> suggestions){}
+    @PostMapping(consumes="application/json",produces="application/json")
+    public Response recommend(Principal principal,@RequestBody Request request){
+        if(principal==null)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if(request==null||request.task()==null||request.task().isBlank()||request.task().length()>600)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter a task of 1–600 characters.");
+        var answer=provider.recommend(request.task());
+        var suggestions=answer.suggestions().stream().filter(s->PATHS.containsKey(s.toolId())).limit(4)
+            .map(s->new Link(s.toolId(),PATHS.get(s.toolId()),s.reason(),safeDraft(s))).toList();
+        return new Response("rules-preview",answer.message(),suggestions);
+    }
+    private static ElectricalAssistantProvider.Draft safeDraft(ElectricalAssistantProvider.Suggestion suggestion){
+        var d=suggestion.draft();
+        if(d==null||!"conduit-marks".equals(suggestion.toolId())||!"box-offset".equals(d.kind()))return null;
+        double max="mm".equals(d.unit())?3048:"in".equals(d.unit())?120:0;
+        return Double.isFinite(d.rise())&&d.rise()>0&&d.rise()<=max?d:null;
+    }
+}

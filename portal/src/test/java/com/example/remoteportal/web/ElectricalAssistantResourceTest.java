@@ -1,0 +1,17 @@
+package com.example.remoteportal.web;
+import com.example.remoteportal.service.ElectricalAssistantProvider;
+import org.junit.jupiter.api.Test;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.*;
+class ElectricalAssistantResourceTest {
+    @Test void rejectsUnknownToolsAndInvalidDrafts(){
+        ElectricalAssistantProvider provider=request->new ElectricalAssistantProvider.Recommendation("Review",List.of(
+          new ElectricalAssistantProvider.Suggestion("https://evil.invalid","unknown",null),
+          new ElectricalAssistantProvider.Suggestion("conduit-marks","valid tool",new ElectricalAssistantProvider.Draft("box-offset",-1,"in"))));
+        var resource=new ElectricalAssistantResource(provider);
+        var response=resource.recommend(()->"test",new ElectricalAssistantResource.Request("test"));
+        assertEquals("rules-preview",response.mode());assertEquals(1,response.suggestions().size());
+        assertEquals("/bend-calcs.html",response.suggestions().get(0).path());assertNull(response.suggestions().get(0).draft());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->resource.recommend(null,new ElectricalAssistantResource.Request("test")));
+    }
+}

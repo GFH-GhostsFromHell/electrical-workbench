@@ -9,10 +9,10 @@
 </style>
 <link rel="stylesheet" href="/readable-daylight.css?v=1">
 <link rel="stylesheet" href="/workbench-themes.css">
-</head>
+<style>#electricalAssistant{margin:0}#electricalAssistant textarea{min-height:76px;margin-top:6px}#assistantSuggestions{display:grid;gap:8px}.assistant-result{border:1px solid var(--ewb-border,#476279);border-radius:10px;padding:10px;background:var(--ewb-surface,#10263a)}.assistant-result p{margin:6px 0}.assistant-result a,.assistant-result button{min-height:44px}#legacyChatDetails>summary{cursor:pointer;padding:12px;color:var(--ewb-text,#eaf2f8)}@media(max-width:640px){#electricalAssistant{padding:12px}.wrap{padding-top:10px}}</style></head>
 <body>
 <header class="top"><a href="/portal.html">← Portal</a><div class="brand">⚡ Electrical Workbench · <span>Ask ChatGPT</span></div></header>
-<main class="wrap">
+<main class="wrap"><section class="card" id="electricalAssistant"><h2>Electrical Assistant</h2><p class="muted">Free local-rules preview · no live AI calls. Find the right calculator in plain language.</p><form id="assistantForm"><label for="assistantTask">What do you need to do?</label><textarea id="assistantTask" required maxlength="600" placeholder="I need a 2-inch box offset"></textarea><div class="actions"><button class="btn" type="submit" id="assistantFind">Find tools</button><a class="btn ghost" href="/start.html">Quick tools</a></div></form><p role="status" id="assistantStatus"></p><div id="assistantSuggestions"></div><p class="footnote">Suggestions are not calculations or code approval. No project data is sent to an AI provider. Enter only task details, not private information.</p></section><details id="legacyChatDetails" style="margin-top:12px"><summary>Existing ChatGPT account connection (optional)</summary>
   <section class="hero"><div class="eyebrow">CHATGPT · ELECTRICAL WORKBENCH</div><h1>Ask ChatGPT inside your workbench</h1><p>Connect your ChatGPT account, choose an available model, and ask questions without entering an OpenAI API key. The hosted portal keeps OAuth credentials on the server rather than in browser storage.</p></section>
 
   <div class="grid">
@@ -25,7 +25,7 @@
   <section id="modelCard" class="card" style="margin-top:16px;display:none"><h2>Model</h2><select id="model"></select><div class="actions"><button class="btn ghost" onclick="loadModels()">Refresh models</button></div></section>
 
   <section id="chat" class="chat"><div id="messages" class="messages"><div class="msg assistant"><span class="who">ChatGPT</span>Connected. Ask about electrical theory, study topics, troubleshooting, calculations, project planning, or another topic you would normally ask ChatGPT.</div></div><div class="composer"><textarea id="prompt" placeholder="Ask ChatGPT…"></textarea><div class="actions"><button class="btn ghost" onclick="clearChat()">Clear chat</button><button id="sendBtn" class="btn" onclick="send()">Send</button></div></div><div id="chatStatus" class="status"></div></section>
-</main>
+</details></main>
 <script>
 let statusData=null;let history=[];
 async function api(url,opt={}){const r=await fetch(url,opt);if(r.status===401){location.href='/';throw new Error('Not signed in')}let body=await r.text();if(!r.ok){let msg=body;try{const j=JSON.parse(body);msg=j.detail||j.message||body}catch(e){}throw new Error(msg||('HTTP '+r.status))}const ct=r.headers.get('content-type')||'';return ct.includes('json')&&body?JSON.parse(body):body}
@@ -40,4 +40,4 @@ async function send(){const text=prompt.value.trim(),modelId=model.value;if(!tex
 function clearChat(){history=[];messages.innerHTML='<div class="msg assistant"><span class="who">ChatGPT</span>Conversation cleared. Start a new question.</div>';chatStatus.textContent=''}
 prompt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});queryNotice();loadStatus();
 </script>
-</body></html>
+<script src="/electrical-assistant-preview.js"></script></body></html>
