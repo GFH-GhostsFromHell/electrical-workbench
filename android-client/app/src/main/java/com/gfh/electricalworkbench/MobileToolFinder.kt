@@ -3,6 +3,8 @@ package com.gfh.electricalworkbench
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -172,7 +174,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 }
             }
         }
-        Text(if(compact)"Common tasks" else "Matching tools",color=MWText,
+        Text(if(compact)"Quick tools" else "Matching tools",color=MWText,
             fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         if(visibleTasks.isEmpty())MWCard("No results"){
             Text("Try a shorter search or choose All categories.",color=MWMuted)
@@ -182,14 +184,16 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     pair.forEach{task->
                         Column(Modifier.weight(1f)){
-                            Button(onClick={open(task)},modifier=Modifier.fillMaxWidth()){
-                                Text(task.title,fontSize=13.sp)
-                            }
-                            OutlinedButton(onClick={
-                                favourites=favourites+task.id
-                                preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
-                            },modifier=Modifier.fillMaxWidth().semantics{contentDescription="Add "+task.title+" to favourites"}){
-                                Text("☆ Favourite",fontSize=12.sp)
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                                Button(onClick={open(task)},modifier=Modifier.weight(1f)){
+                                    Text(task.title,fontSize=13.sp)
+                                }
+                                OutlinedButton(onClick={
+                                    favourites=favourites+task.id
+                                    preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
+                                },modifier=Modifier.width(48.dp).semantics{contentDescription="Add "+task.title+" to favourites"},contentPadding=PaddingValues(0.dp)){
+                                    Text("☆",fontSize=19.sp)
+                                }
                             }
                             if(!task.offline && !(BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS))Text("Internet required",fontSize=11.sp,color=MWMuted)
                         }
@@ -218,6 +222,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             OutlinedButton(onClick={showAll=false},modifier=Modifier.fillMaxWidth()){
                 Text("Show common tasks only")
             }
+        if(query.isBlank()&&group=="All") OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text(visibleTasks.size.toString()+" of "+filtered.size+" tools · Shortcuts stay on this device.",
             color=MWMuted,fontSize=12.sp)
         if(!compact&&recent.isNotEmpty())

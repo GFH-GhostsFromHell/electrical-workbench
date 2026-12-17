@@ -41,7 +41,7 @@ button.filter{font-size:11px;line-height:1.15;padding:4px;min-height:44px;border
 section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
 #showAllTools{margin-top:6px} footer{margin-top:12px}
 }
-</style><style>.field-help{margin:6px 0 10px}.field-help summary{cursor:pointer;padding:6px 0;color:var(--ewb-text,#102338)}@media(max-width:590px){.task .star{min-width:44px;min-height:44px}.field-help{font-size:13px}}</style></head>
+</style><style>.field-help{margin:6px 0 10px}.field-help summary{cursor:pointer;padding:6px 0;color:var(--ewb-text,#102338)}@media(max-width:590px){.task .star{min-width:44px;min-height:44px}.field-help{font-size:13px}}</style><style>.field-flow-link{display:block;border:1px solid var(--ewb-border,#aabfd0);border-radius:8px;padding:10px;color:var(--ewb-text,#14283e);font-weight:700;text-decoration:none}</style></head>
 <body>
 <header><strong>⚡ Electrical Workbench</strong><nav><a href="/portal.html">Dashboard</a><a href="/account-records.html">Saved cloud records</a></nav></header>
 <main>
@@ -71,8 +71,8 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
 <div><h2>Recently opened</h2><ul id="recent"></ul><button id="clearRecent" class="secondary" type="button">Clear recent tools</button></div>
 </div></details>
 <section id="selectedTask" class="panel selected" hidden aria-live="polite"></section>
-<section aria-label="Available electrical tools"><h2>Choose your next step</h2><div id="catalog" class="cards"></div><button class="secondary" id="showAllTools" type="button">Show all tools</button><div id="none" hidden>No matching tools. Try a simpler task name or select All tools.</div></section>
-<footer>Favourites and recently opened tools use only task identifiers and are stored on this device, separately for each signed-in account. They are not cloud-synced. Electrical calculations remain advisory: confirm the applicable CEC/OESC edition, equipment ratings and site requirements.</footer>
+<section aria-label="Available electrical tools"><h2>Quick tools</h2><div id="catalog" class="cards"></div><button class="secondary" id="showAllTools" type="button">Show all tools</button><div id="none" hidden>No matching tools. Try a simpler task name or select All tools.</div></section>
+<p><a href="/field-workflows.html" class="field-flow-link">Guided workflows · optional installation checklists →</a></p><footer>Favourites and recently opened tools use only task identifiers and are stored on this device, separately for each signed-in account. They are not cloud-synced. Electrical calculations remain advisory: confirm the applicable CEC/OESC edition, equipment ratings and site requirements.</footer>
 </main>
 <script src="/calculator-topics.js"></script><script src="/tool-catalog.js"></script><script src="/tool-state.js"></script>
 <script>
@@ -129,7 +129,7 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
    return af-bf||ai-bi||a.name.localeCompare(b.name);
   });
   var compact=category==='all'&&!q.trim()&&!viewAll;
-  var display=compact?filtered.filter(function(task){return state.favourites.includes(task.id)||featured.includes(task.id);}).slice(0,8):filtered;
+  var display=compact?filtered.filter(function(task){return state.favourites.includes(task.id)||featured.includes(task.id);}).slice(0,6):filtered;
   display.forEach(function(item){
    shown++;
    var card=el('article','task'),heading=el('h3',null,item.name),desc=el('p',null,item.description);
