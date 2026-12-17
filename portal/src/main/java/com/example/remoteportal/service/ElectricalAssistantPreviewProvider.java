@@ -22,7 +22,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
             Draft draft=null;
             if(boxOffset){
                 Matcher m=RISE.matcher(s);
-                if(m.find()){
+                if(m.find()&&!has(s.substring(0,m.start()),"(?:[-/]|\\bto)\\s*$")){
                     double rise=Double.parseDouble(m.group(1));
                     String unit=m.group(2).startsWith("m")?"mm":"in";
                     if(rise>0&&rise<=(unit.equals("mm")?3048:120))draft=new Draft("box-offset",rise,unit);
