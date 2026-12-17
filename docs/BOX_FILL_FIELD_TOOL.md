@@ -6,3 +6,6 @@ Run node scripts/test-box-fill-field.js. Browser and native device QA remain req
 
 ## Catalogue lookup
 Local search supports common trade names, partial/normalized part numbers, dimensions and deep/shallow aliases. A search result previews an empty box independently from the active calculation; explicitly choose **Use this box in calculator** to change the calculation. Front, side and rotatable schematic views show nominal dimensions, not manufacturer-specific knockout layouts. Product links are external references; no live stock or manufacturer photo ingestion. Catalogue values remain subject to independent verification. Run `node scripts/test-box-catalog-search.js` for alias regression tests.
+
+## Android internal testing
+Bundled local HTML/JS and catalogue are available through the native tool finder after sign-in. The restricted Play WebView does not open external manufacturer pages; part numbers remain visible. Unverified planning-only warning is shown above inputs. This is not production or code certification.

@@ -533,11 +533,11 @@
   {
     "id": "calc-box-fill",
     "name": "Outlet and junction box fill",
-    "description": "Calculate conductor volume and box-fill allowances.",
+    "description": "Mixed conductors, fixture studs, hickeys, devices, box models and 2D/3D preview.",
     "category": "calculations",
     "keywords": "junction box cubic volume conductor device fill Conductors & Wiring calculator",
-    "path": "/calculators.html?section=s12&tab=1",
-    "primaryLabel": "Box fill",
+    "path": "/box-fill.html",
+    "primaryLabel": "Size a Box",
     "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
