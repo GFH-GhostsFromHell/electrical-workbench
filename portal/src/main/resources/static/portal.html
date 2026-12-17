@@ -41,7 +41,7 @@
 <style>
 .field-welcome{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.field-welcome h2{font-size:clamp(18px,4vw,24px);margin:0}.field-welcome span{font-size:11px;font-weight:800;color:var(--ewb-muted,#536779);white-space:nowrap}.field-account-summary,.field-more{margin:10px 0;border:1px solid var(--ewb-border,#cbdbe8);border-radius:10px;padding:10px;background:var(--ewb-surface,#fff)}.field-account-summary summary,.field-more summary{cursor:pointer;font-weight:700;min-height:28px}.field-account-summary .stats{margin:10px 0 0}.field-jobs-heading{font-size:16px;margin:12px 0 8px}.field-job-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.field-job{min-width:0;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;text-decoration:none;padding:9px 6px;border:1px solid var(--ewb-border,#cbdbe8);border-radius:12px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#102338);line-height:1.25}.field-job span{font-size:26px;line-height:1;color:var(--ewb-accent,#075985)}.field-job strong{font-size:13px;overflow-wrap:anywhere}.field-job:focus-visible{outline:3px solid #0891b2;outline-offset:2px}.field-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.field-caution{font-size:12px;margin:8px 0}
 @media(max-width:760px){.field-job-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-job{min-height:74px}.tool-finder{padding:10px!important;margin:8px 0!important}.tool-finder h2{font-size:17px;margin:0 0 8px}.field-account-summary{margin:6px 0}.workbench-search-row{display:flex!important;gap:6px}.workbench-search-row input{min-width:0;flex:1}.workbench-search-row button{width:auto;flex:0 0 auto}.field-welcome{margin:0 0 5px}.field-more{margin:8px 0}}
-</style></head>
+</style><style>.field-workflow-entry{display:flex;flex-direction:column;gap:3px;padding:12px;margin:8px 0;border:1px solid var(--ewb-border,#aabfd0);border-radius:10px;background:var(--ewb-accent,#145a7f);color:var(--ewb-accent-text,#fff)!important;text-decoration:none}.field-workflow-entry span{font-size:13px;color:inherit!important}</style></head>
 <body>
 <div class="shell">
   <aside class="sidebar">
@@ -68,7 +68,7 @@
           <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>
         </details>
         <section class="tool-finder" aria-label="Search by task">
-          <h2>What are you working on?</h2>
+          <h2>What are you working on?</h2><a href="/field-workflows.html" class="field-workflow-entry"><strong>Plan a job step by step</strong><span>Open the right calculators in sequence →</span></a>
           
           <form id="dashboardTaskSearch" action="/start.html" method="get" role="search">
             <label for="toolFinderSearch" class="field-sr-only">Search by job or calculation</label>

@@ -105,7 +105,7 @@ import java.util.Base64
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
-internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
+internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
@@ -659,6 +659,7 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
+        MWHubCard("Plan a job", "Guided sequence of installation checks and calculators") { onOpenWeb("/field-workflows.html") }
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
             onOpenWeb("/bend-calcs.html")
         }
@@ -855,7 +856,7 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/pull-box-calcs.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
     val assetHost = remember(session.username) {
@@ -963,7 +964,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     }
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
-                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/pull-box-calcs.html")) return false
+                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")) return false
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
                                         return true
                                     }

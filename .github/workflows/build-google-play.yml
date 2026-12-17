@@ -58,6 +58,9 @@ jobs:
           node scripts/test-box-fill-field.js
           node scripts/test-box-catalog-search.js
           node --check portal/src/main/resources/static/box-fill-field.js
+          node scripts/test-field-workflows.cjs
+          node --check portal/src/main/resources/static/field-workflow-ui.js
+          node --check portal/src/main/resources/static/field-workflow-return.js
           node --test portal/src/test/js/field-edition.test.cjs portal/src/test/js/calculator-navigation.test.cjs
       - name: Test internal publishing safety gates (no credentials)
         run: python3 scripts/test-publish-play-internal.py
