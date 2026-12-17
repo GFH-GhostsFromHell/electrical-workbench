@@ -10,19 +10,25 @@ class ElectricalAssistantPreviewProviderTest {
     @Test void optionalWorkflow(){assertEquals("guided-workflows",provider.recommend("plan a complete installation").suggestions().get(0).toolId());}
     @Test void missingOrOutOfRange(){assertNull(provider.recommend("200 inch box offset").suggestions().get(0).draft());assertNull(provider.recommend("box offset").suggestions().get(0).draft());assertThrows(IllegalArgumentException.class,()->provider.recommend(" "));assertThrows(IllegalArgumentException.class,()->provider.recommend("a".repeat(601)));}
     @Test void ambiguousRise(){assertNull(provider.recommend("1/2 inch box offset").suggestions().get(0).draft());assertNull(provider.recommend("-2 inch box offset").suggestions().get(0).draft());assertNull(provider.recommend("2 to 3 inch box offset").suggestions().get(0).draft());}
-    @Test void singleBoxGroupOnly(){
+    @Test void explicitMixedBoxGroups(){
         var d=provider.recommend("box fill with 6 #12 wires").suggestions().get(0).boxDraft();
-        assertEquals(6,d.count());assertEquals(12,d.awg());
-        assertEquals(14,provider.recommend("check box fill for 4 14 AWG conductors").suggestions().get(0).boxDraft().awg());
-        assertNull(provider.recommend("box fill with 6 #12 wires and 4 #14 wires").suggestions().get(0).boxDraft());
-        assertNull(provider.recommend("box fill with 0 #12 wires").suggestions().get(0).boxDraft());
+        assertEquals(java.util.List.of(new ElectricalAssistantProvider.WireGroup(6,12)),d.groups());
+        assertEquals(14,provider.recommend("check box fill for 4 14 AWG conductors").suggestions().get(0).boxDraft().groups().get(0).awg());
+        var mixed=provider.recommend("box fill with 6 #12 wires and 4 #14 wires").suggestions().get(0).boxDraft();
+        assertEquals(java.util.List.of(new ElectricalAssistantProvider.WireGroup(6,12),new ElectricalAssistantProvider.WireGroup(4,14)),mixed.groups());
+        var three=provider.recommend("box fill with 2 #6 wires, 4 #8 wires, and 6 #10 wires.").suggestions().get(0).boxDraft();
+        assertEquals(3,three.groups().size());
+        for(String invalid:java.util.List.of("box fill with 0 #12 wires","box fill with 6 #12 wires and some #14 wires","box fill with 6 #12 wires and 4 #12 wires","box fill with 999 #12 wires and 1 #14 wire","box fill with 6 #12 wires, and","box fill with 4 #12 wires and 3 #16 wires"))
+            assertNull(provider.recommend(invalid).suggestions().get(0).boxDraft(),invalid);
     }
-    @Test void exactEmtGroupOnly(){
+    @Test void explicitMixedEmtGroups(){
         var d=provider.recommend("conduit fill with 4 #12 wires in 3/4 inch EMT").suggestions().get(0).fillDraft();
-        assertEquals(4,d.count());assertEquals(12,d.awg());assertEquals(21,d.tradeMm());
-        assertNull(provider.recommend("conduit fill with 4 #12 wires and 2 #14 wires in 3/4 inch EMT").suggestions().get(0).fillDraft());
-        assertNull(provider.recommend("conduit fill with 201 #12 wires in 3/4 inch EMT").suggestions().get(0).fillDraft());
-        assertNull(provider.recommend("conduit fill with 4 #12 wires in 3/4 inch PVC").suggestions().get(0).fillDraft());
+        assertEquals(java.util.List.of(new ElectricalAssistantProvider.WireGroup(4,12)),d.groups());assertEquals(21,d.tradeMm());
+        var mixed=provider.recommend("conduit fill with 4 #12 wires and 2 #14 wires in 3/4 inch EMT").suggestions().get(0).fillDraft();
+        assertEquals(java.util.List.of(new ElectricalAssistantProvider.WireGroup(4,12),new ElectricalAssistantProvider.WireGroup(2,14)),mixed.groups());assertEquals(21,mixed.tradeMm());
+        assertNotNull(provider.recommend("conduit fill with 199 #12 wires and 1 #14 wire in 2 inch EMT").suggestions().get(0).fillDraft());
+        for(String invalid:java.util.List.of("conduit fill with 200 #12 wires and 1 #14 wire in 3/4 inch EMT","conduit fill with 201 #12 wires in 3/4 inch EMT","conduit fill with 4 #12 wires and 2 #12 wires in 3/4 inch EMT","conduit fill with 4 #12 wires in 3/4 inch PVC","conduit fill with 4 #12 wires and some #14 wires in 3/4 inch EMT"))
+            assertNull(provider.recommend(invalid).suggestions().get(0).fillDraft(),invalid);
     }
     @Test void circuitDraftUsesOneWayMeters(){
         var d=provider.recommend("size a circuit for 600 V, 3-phase, 40 A, 100 ft one-way").suggestions().get(0).circuitDraft();

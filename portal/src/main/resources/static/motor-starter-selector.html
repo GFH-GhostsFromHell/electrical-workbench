@@ -176,10 +176,13 @@ window.EWBApplyMotorAssistantDraft=d=>{
  form.reset();$('family').value=d.family;
  for(const id of ['supply','leads','goal','load','installation','motorDuty'])blankSelect(id);
  for(const id of ['volts','nameplateRpm','deltaVolts','lraMultiple','startsHour','startSeconds','candidateAmps','deratingPct'])$(id).value='';
- $('motorVolts').value=String(d.motorVolts);$('fla').value=String(d.fla);$('hp').value=d.hp==null?'':String(d.hp);
+ $('motorVolts').value=String(d.motorVolts);$('fla').value=String(d.fla);
  $('reversing').checked=false;$('braking').checked=false;
  assistantActive=true;$('motorAssistantConfirmed').checked=false;$('motorAssistantReview').hidden=false;$('reset').textContent='Reset to example';
- clearResult();refresh();$('motorVolts').focus();return true;
+ clearResult();refresh();
+ // Set optional numeric nameplate field after refreshing dependent controls.
+ const horsepower=form.elements.namedItem('hp');if(d.hp==null)horsepower.value='';else horsepower.valueAsNumber=d.hp;
+ $('motorVolts').focus();return true;
 };
 function invalidateDraft(e){if(!assistantActive)return;if(e.target.id==='motorAssistantConfirmed'){if(!e.target.checked)clearResult();return;}$('motorAssistantConfirmed').checked=false;clearResult();}
 form.addEventListener('input',invalidateDraft);form.addEventListener('change',invalidateDraft);

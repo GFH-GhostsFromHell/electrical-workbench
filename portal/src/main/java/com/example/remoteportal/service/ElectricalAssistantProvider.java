@@ -6,8 +6,13 @@ import java.util.List;
  * It must not execute a calculation, persist a project, or authorize an installation. */
 public interface ElectricalAssistantProvider {
     record Draft(String kind, double rise, String unit) {}
-    record BoxDraft(int count, int awg) {}
-    record FillDraft(int count,int awg,int tradeMm) {}
+    record WireGroup(int count,int awg) {}
+    record BoxDraft(List<WireGroup> groups) {
+        public BoxDraft(int count,int awg){this(List.of(new WireGroup(count,awg)));}
+    }
+    record FillDraft(List<WireGroup> groups,int tradeMm) {
+        public FillDraft(int count,int awg,int tradeMm){this(List.of(new WireGroup(count,awg)),tradeMm);}
+    }
     record CircuitDraft(double voltage,double load,int phases,double lengthM) {}
     record TransformerDraft(double kva,double primaryV,double secondaryV,int phases) {}
     record MotorDraft(String family,double motorVolts,double fla,Double hp) {}

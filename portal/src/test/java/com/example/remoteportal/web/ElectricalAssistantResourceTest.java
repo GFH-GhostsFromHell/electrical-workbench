@@ -26,4 +26,18 @@ class ElectricalAssistantResourceTest {
         assertNull(response.suggestions().get(1).motorDraft());
         assertNull(response.suggestions().get(2).motorDraft());
     }
+    @Test void mixedWireDraftsAreBoundedAndToolScoped(){
+        var groups=List.of(new ElectricalAssistantProvider.WireGroup(4,12),new ElectricalAssistantProvider.WireGroup(2,14));
+        var valid=new ElectricalAssistantProvider.FillDraft(groups,21);
+        var duplicate=new ElectricalAssistantProvider.FillDraft(List.of(new ElectricalAssistantProvider.WireGroup(4,12),new ElectricalAssistantProvider.WireGroup(2,12)),21);
+        var tooMany=new ElectricalAssistantProvider.FillDraft(List.of(new ElectricalAssistantProvider.WireGroup(200,12),new ElectricalAssistantProvider.WireGroup(1,14)),21);
+        ElectricalAssistantProvider provider=request->new ElectricalAssistantProvider.Recommendation("Review",List.of(
+          new ElectricalAssistantProvider.Suggestion("calc-conduit-fill","valid",null,null,valid),
+          new ElectricalAssistantProvider.Suggestion("calc-conduit-fill","duplicate",null,null,duplicate),
+          new ElectricalAssistantProvider.Suggestion("calc-conduit-fill","too many",null,null,tooMany),
+          new ElectricalAssistantProvider.Suggestion("calc-box-fill","wrong tool",null,null,valid)));
+        var links=new ElectricalAssistantResource(provider).recommend(()->"test",new ElectricalAssistantResource.Request("test")).suggestions();
+        assertEquals(valid,links.get(0).fillDraft());
+        for(int i=1;i<links.size();i++)assertNull(links.get(i).fillDraft());
+    }
 }

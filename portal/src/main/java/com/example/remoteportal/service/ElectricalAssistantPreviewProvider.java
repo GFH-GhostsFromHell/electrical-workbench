@@ -8,22 +8,30 @@ import java.util.regex.*;
 @Component
 public final class ElectricalAssistantPreviewProvider implements ElectricalAssistantProvider {
     private static final Pattern RISE = Pattern.compile("\\b(\\d{1,3}(?:\\.\\d{1,4})?)\\s*(?:-\\s*)?(inches|inch|in\\b|millimeters|millimetres|millimeter|millimetre|mm\\b|\")\\s*(?:-\\s*)?(?:box\\s+)?offset\\b");
-    // Deliberately narrow: exact single group only, no guessing mixed or partial counts.
-    private static final Pattern BOX_GROUP=Pattern.compile("^(?:check |calculate |size )?box fill (?:with|for) (\\d{1,3})\\s+(?:#\\s*(6|8|10|12|14)|(6|8|10|12|14)\\s*awg)\\s+(?:wires?|conductors?)\\.?$");
-    private static BoxDraft boxDraft(String s){
-        Matcher m=BOX_GROUP.matcher(s);
-        if(!m.matches())return null;
-        int count=Integer.parseInt(m.group(1));
-        return count>0?new BoxDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3))):null;
+    // Complete, explicit distinct groups only; never interpret partial counts or infer insulation/area.
+    private static final Pattern BOX_GROUP=Pattern.compile("^(?:check |calculate |size )?box fill (?:with|for) (.+?)\\.?$");
+    private static final Pattern FILL_GROUP=Pattern.compile("^(?:check |calculate )?(?:conduit|raceway) fill (?:with|for) (.+?) in (1/2|3/4|1|2)\\s*(?:-\\s*)?(?:inches|inch|in)\\s+emt\\.?$");
+    private static final Pattern WIRE_GROUP=Pattern.compile("^(\\d{1,3})\\s+(?:#\\s*(6|8|10|12|14)|(6|8|10|12|14)\\s*awg)\\s+(?:wires?|conductors?)$");
+    private static List<WireGroup> groups(String text,int maxTotal){
+        String[] parts=text.split("(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)",-1);
+        if(parts.length<1||parts.length>5)return null;
+        List<WireGroup> out=new ArrayList<>();Set<Integer> sizes=new HashSet<>();int total=0;
+        for(String part:parts){
+            Matcher m=WIRE_GROUP.matcher(part.trim());if(!m.matches())return null;
+            int count=Integer.parseInt(m.group(1)),awg=Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3));
+            if(count<1||!sizes.add(awg)||(total+=count)>maxTotal)return null;
+            out.add(new WireGroup(count,awg));
+        }
+        return List.copyOf(out);
     }
-    // Exact one-group EMT request; never infer insulation, raceway area or a fill percentage.
-    private static final Pattern FILL_GROUP=Pattern.compile("^(?:check |calculate )?(?:conduit|raceway) fill (?:with|for) (\\d{1,3})\\s+(?:#\\s*(6|8|10|12|14)|(6|8|10|12|14)\\s*awg)\\s+(?:wires?|conductors?) in (1/2|3/4|1|2)\\s*(?:-\\s*)?(?:inches|inch|in)\\s+emt\\.?$");
+    private static BoxDraft boxDraft(String s){
+        Matcher m=BOX_GROUP.matcher(s);if(!m.matches())return null;
+        var g=groups(m.group(1),999);return g==null?null:new BoxDraft(g);
+    }
     private static FillDraft fillDraft(String s){
-        Matcher m=FILL_GROUP.matcher(s);
-        if(!m.matches())return null;
-        int count=Integer.parseInt(m.group(1));
-        int trade=switch(m.group(4)){case "1/2"->16;case "3/4"->21;case "1"->27;case "2"->53;default->0;};
-        return count>=1&&count<=200&&trade>0?new FillDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3)),trade):null;
+        Matcher m=FILL_GROUP.matcher(s);if(!m.matches())return null;
+        int trade=switch(m.group(2)){case "1/2"->16;case "3/4"->21;case "1"->27;case "2"->53;default->0;};
+        var g=groups(m.group(1),200);return g!=null&&trade>0?new FillDraft(g,trade):null;
     }
     private static final String DEC="(\\d{1,6}(?:\\.\\d{1,3})?)";
     private static final Pattern CIRCUIT=Pattern.compile("^(?:size a circuit|circuit sizing|voltage drop) (?:for |with )?"+DEC+"\\s*v[, ]+([13])\\s*-?\\s*phase[, ]+"+DEC+"\\s*a[, ]+"+DEC+"\\s*(m|ft|feet)\\s+one[- ]way\\.?$");

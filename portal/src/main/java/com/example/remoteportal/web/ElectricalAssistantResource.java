@@ -50,13 +50,21 @@ public class ElectricalAssistantResource {
         var d=s.motorDraft();
         return d!=null&&"calc-drives".equals(s.toolId())&&"ac_induction_3".equals(d.family())&&positive(d.motorVolts(),1000)&&positive(d.fla(),10000)&&(d.hp()==null||positive(d.hp(),100000))?d:null;
     }
+    private static boolean safeGroups(List<ElectricalAssistantProvider.WireGroup> groups,int maxTotal){
+        if(groups==null||groups.isEmpty()||groups.size()>5)return false;
+        Set<Integer> sizes=new HashSet<>();int total=0;
+        for(var g:groups){
+            if(g==null||g.count()<=0||g.count()>maxTotal||!Set.of(6,8,10,12,14).contains(g.awg())||!sizes.add(g.awg())||(total+=g.count())>maxTotal)return false;
+        }
+        return true;
+    }
     private static ElectricalAssistantProvider.FillDraft safeFillDraft(ElectricalAssistantProvider.Suggestion s){
         var d=s.fillDraft();
-        return d!=null&&"calc-conduit-fill".equals(s.toolId())&&d.count()>0&&d.count()<=200&&Set.of(6,8,10,12,14).contains(d.awg())&&Set.of(16,21,27,53).contains(d.tradeMm())?d:null;
+        return d!=null&&"calc-conduit-fill".equals(s.toolId())&&Set.of(16,21,27,53).contains(d.tradeMm())&&safeGroups(d.groups(),200)?d:null;
     }
     private static ElectricalAssistantProvider.BoxDraft safeBoxDraft(ElectricalAssistantProvider.Suggestion s){
         var d=s.boxDraft();
-        return d!=null&&"calc-box-fill".equals(s.toolId())&&d.count()>0&&d.count()<=999&&Set.of(6,8,10,12,14).contains(d.awg())?d:null;
+        return d!=null&&"calc-box-fill".equals(s.toolId())&&safeGroups(d.groups(),999)?d:null;
     }
     private static ElectricalAssistantProvider.Draft safeDraft(ElectricalAssistantProvider.Suggestion suggestion){
         var d=suggestion.draft();
