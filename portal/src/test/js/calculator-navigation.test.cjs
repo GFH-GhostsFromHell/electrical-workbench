@@ -16,7 +16,7 @@ test('one unique task entry per calculator family',()=>{
  assert.ok(topics.every(t=>Array.isArray(t.alternatives)));
 });
 test('every internal deep link maps to an actual worksheet',()=>{
- const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html','/soil-resistivity.html']);
+ const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html','/box-fill.html','/soil-resistivity.html']);
  for(const task of topics)for(const l of [task.primary,...task.alternatives]){
   const {pathname,params}=info(l.url);
   if(pathname==='/guided-calculators.html'){
@@ -94,7 +94,12 @@ test('conduit fill finder exposes one canonical worksheet with manual areas',()=
  assert.equal(resolve('s12',0),'/conduit-fill.html');
  assert.equal(resolve('s12',2),'/pull-box-calcs.html');
  assert.equal(resolve('s12',3),'/bend-calcs.html');
- assert.equal(resolve('s12',1),null);
+ assert.equal(resolve('s12',1),'/box-fill.html');
+ const box=topics.find(t=>t.id==='box-fill');
+ assert.equal(box.primary.url,'/box-fill.html');
+ assert.equal(box.alternatives.length,0);
+ for(const id of ['catalogSearch','boxInputsTab','boxPreviewTab','view'])assert.ok(read('box-fill.html').includes('id="'+id+'"'));
+ assert.ok(!sections.includes('id="bf_vol"')&&!sections.includes('bf_allow'),'Legacy box fill inputs must be removed');
  assert.ok(sections.includes('location.replace(oldDestination)'));
  assert.ok(!sections.includes('Open Pull-Box Sizer'));
  const fill=read('conduit-fill.html');
