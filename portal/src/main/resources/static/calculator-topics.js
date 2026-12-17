@@ -27,8 +27,8 @@
     L('Guided grounding and bonding',G('ground')),[L('Rod, ground plate and ring geometry',A('ground')+'&focus=electrode','Calculate physical electrode dimensions and area; this is different from conductor sizing.')],false);
   add('conduit-fill','Conduit fill','Conductors & Wiring','Calculate raceway fill with editable areas, mixed conductors and 2D/3D visualization.','pipe pvc emt fill conductor count wiring raceway',
     L('Conduit fill & sizing','/conduit-fill.html'),[]);
-  add('box-fill','Outlet and junction box fill','Conductors & Wiring','Calculate conductor volume and box-fill allowances.','junction box cubic volume conductor device fill',
-    L('Box fill',C('s12',1)),[]);
+  add('box-fill','Outlet and junction box fill','Conductors & Wiring','Mixed conductors, fixture studs, hickeys, devices, box models and 2D/3D preview.','junction box cubic volume conductor device fill',
+    L('Size a Box','/box-fill.html'),[]);
   add('pull-box','Pull box dimensions','Conductors & Wiring','Straight, angle, U and back-wall pull dimensions.','12-3036 junction pull',
     L('Pull box sizing & marking','/pull-box-calcs.html'),[],false);
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',
