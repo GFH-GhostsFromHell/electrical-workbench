@@ -129,7 +129,7 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
    return af-bf||ai-bi||a.name.localeCompare(b.name);
   });
   var compact=category==='all'&&!q.trim()&&!viewAll;
-  var display=compact?filtered.filter(function(task){return state.favourites.includes(task.id)||featured.includes(task.id);}).slice(0,8):filtered;
+  var display=compact?filtered.filter(function(task){return state.favourites.includes(task.id)||featured.includes(task.id);}).slice(0,6):filtered;
   display.forEach(function(item){
    shown++;
    var card=el('article','task'),heading=el('h3',null,item.name),desc=el('p',null,item.description);
