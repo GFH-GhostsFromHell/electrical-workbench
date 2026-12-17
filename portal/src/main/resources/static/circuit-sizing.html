@@ -160,7 +160,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  el('calculate').addEventListener('click',()=>{
   const status=el('status'),out=el('result');
   try {
-   if(!el('circuitAssistantReview').hidden&&(!el('circuitAssistantConfirmed').checked||fields.some(id=>!el(id).value.trim())))throw Error('Complete all circuit inputs and confirm review before calculating.');
+   if(!el('circuitAssistantReview').hidden&&(!el('circuitAssistantConfirmed').checked||fields.some(id=>!el(id).value.trim())||!el('conductorDescription').value.trim()||!el('tableReference').value.trim()))throw Error('Complete all circuit inputs and confirm review before calculating.');
    const inputs=Object.fromEntries(fields.map(id=>[id,num(id)]));
    const r=CircuitReviewMath.circuitReview(inputs);
    const text=[
@@ -348,7 +348,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  document.addEventListener('click',e=>{if(e.target.closest('[data-system-volts],#loadWorksheet'))invalidateAssistantCircuit()},true);
  window.EWBApplyCircuitAssistantDraft=d=>{
    if(!window.EWBAssistantDrafts?.valid('circuit',d))return false;
-   for(const id of fields)if(el(id).tagName==='INPUT')el(id).value='';
+   for(const id of [...fields,'tableReference']){const node=el(id);if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===''))node.add(new Option('Select verified value',''),0);node.value='';}
    el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
    el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;invalidateAssistantCircuit();return true;
  };

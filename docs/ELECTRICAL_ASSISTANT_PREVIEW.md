@@ -26,3 +26,6 @@ Added optional in-tool explanation panels for bender, box fill, conduit fill and
 
 ## Circuit and transformer drafts
 Exact supported examples: "size a circuit for 600 V, 3-phase, 40 A, 100 ft" (treated as one-way; 30.48 m) and "75 kVA 3-phase transformer, 600 V to 208 V". Only explicitly matched values are proposed. Unrecognized/ambiguous language routes to the tool without a draft. User accepts once; remaining numeric design inputs are cleared and a review gate is required. Edits invalidate the review. Existing arithmetic engines are unchanged and remain not code-certified. Shared JS validation, provider allowlisting and tests added. Hosted web only; native and real-device parity remains pending. No paid inference or publication.
+
+### Follow-up input safety
+Circuit text must explicitly identify one-way distance; missing length direction produces a tool-only recommendation. On import, unspecified circuit dropdowns and conductor description are cleared, so example defaults cannot silently pass the review gate. Transformer bank arrangement must also be explicitly selected. Added browser fixtures for accepting both designs, clearing unspecified values and rejecting calculation before completion. No live provider or quota activation.

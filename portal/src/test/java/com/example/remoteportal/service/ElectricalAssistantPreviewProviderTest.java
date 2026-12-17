@@ -25,8 +25,9 @@ class ElectricalAssistantPreviewProviderTest {
         assertNull(provider.recommend("conduit fill with 4 #12 wires in 3/4 inch PVC").suggestions().get(0).fillDraft());
     }
     @Test void circuitDraftUsesOneWayMeters(){
-        var d=provider.recommend("size a circuit for 600 V, 3-phase, 40 A, 100 ft").suggestions().get(0).circuitDraft();
+        var d=provider.recommend("size a circuit for 600 V, 3-phase, 40 A, 100 ft one-way").suggestions().get(0).circuitDraft();
         assertEquals(600,d.voltage());assertEquals(40,d.load());assertEquals(3,d.phases());assertEquals(30.48,d.lengthM(),0.000001);
+        assertNull(provider.recommend("size a circuit for 600 V, 3-phase, 40 A, 100 ft").suggestions().get(0).circuitDraft());
         assertNull(provider.recommend("size a circuit for 600 V, 3-phase, 40 A, 100 ft round trip").suggestions().get(0).circuitDraft());
         assertNull(provider.recommend("size a circuit for 600 V, 3-phase, 40 A").suggestions().get(0).circuitDraft());
     }

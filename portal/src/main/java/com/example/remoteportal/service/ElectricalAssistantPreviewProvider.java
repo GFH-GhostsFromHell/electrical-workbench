@@ -26,7 +26,7 @@ public final class ElectricalAssistantPreviewProvider implements ElectricalAssis
         return count>=1&&count<=200&&trade>0?new FillDraft(count,Integer.parseInt(m.group(2)!=null?m.group(2):m.group(3)),trade):null;
     }
     private static final String DEC="(\\d{1,6}(?:\\.\\d{1,3})?)";
-    private static final Pattern CIRCUIT=Pattern.compile("^(?:size a circuit|circuit sizing|voltage drop) (?:for |with )?"+DEC+"\\s*v[, ]+([13])\\s*-?\\s*phase[, ]+"+DEC+"\\s*a[, ]+"+DEC+"\\s*(m|ft|feet)\\s*(?:one-way)?\\.?$");
+    private static final Pattern CIRCUIT=Pattern.compile("^(?:size a circuit|circuit sizing|voltage drop) (?:for |with )?"+DEC+"\\s*v[, ]+([13])\\s*-?\\s*phase[, ]+"+DEC+"\\s*a[, ]+"+DEC+"\\s*(m|ft|feet)\\s+one[- ]way\\.?$");
     private static final Pattern TRANSFORMER=Pattern.compile("^(?:size a |size |calculate )?"+DEC+"\\s*kva\\s+([13])\\s*-?\\s*phase\\s+transformer[, ]+"+DEC+"\\s*v\\s*(?:to|/)\\s*"+DEC+"\\s*v\\.?$");
     private static boolean positive(double n,double max){return Double.isFinite(n)&&n>0&&n<=max;}
     private static CircuitDraft circuitDraft(String s){
