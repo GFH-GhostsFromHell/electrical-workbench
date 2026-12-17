@@ -6,6 +6,7 @@ on:
     paths:
       - 'android-client/**'
       - 'portal/**'
+      - 'portal/src/test/js/**'
       - 'scripts/validate-android-usability.cjs'
       - 'scripts/verify-play-bundle.py'
       - 'scripts/publish-play-internal.py'
@@ -17,6 +18,7 @@ on:
     paths:
       - 'android-client/**'
       - 'portal/**'
+      - 'portal/src/test/js/**'
       - 'scripts/validate-android-usability.cjs'
       - 'scripts/verify-play-bundle.py'
       - 'scripts/publish-play-internal.py'
