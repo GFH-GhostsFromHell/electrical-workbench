@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.Json;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
@@ -26,9 +27,19 @@ public sealed class CloudEntry : IExternalDBApplication {
             var app = e.DesignAutomationData.RevitApp;
             scratch = app.NewProjectDocument(UnitSystem.Metric);
             var folder = Directory.GetCurrentDirectory();
-            RouteDrawing.Generate(scratch,Path.Combine(folder,"ewb-route.json"),folder);
+            string input = Path.Combine(folder,"ewb-route.json");
+            if (new FileInfo(input).Length > 1_000_000) throw new ArgumentException("Route input too large.");
+            using var payload = JsonDocument.Parse(File.ReadAllText(input));
+            bool native = payload.RootElement.TryGetProperty("nativeModel",out _);
+            if (native) {
+                NativeRoute.Generate(scratch,input,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                NativeRoute.Package(folder);
+            } else
+                RouteDrawing.Generate(scratch,input,folder);
             e.Succeeded = true;
-            Console.WriteLine("EWB concept PDF created.");
+            if (!native) Console.WriteLine("EWB concept PDF created.");
         } catch (Exception ex) {
             // Do not echo file contents, full paths or environment variables into reports.
             Console.WriteLine("EWB route generation failed: " + ex.GetType().Name);

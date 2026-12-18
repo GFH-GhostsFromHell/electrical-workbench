@@ -7,11 +7,13 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="RouteDrawing.cs;CloudEntry.cs" />
-    <Reference Include="RevitAPI"><HintPath>$(RevitApiDir)/RevitAPI.dll</HintPath><Private>false</Private></Reference>
+    <Compile Include="RouteDrawing.cs;CloudEntry.cs;NativeRoute.cs" />
+    <Reference Include="RevitAPI" Condition="'$(UseRevitReferencePackage)' != 'true'"><HintPath>$(RevitApiDir)/RevitAPI.dll</HintPath><Private>false</Private></Reference>
+    <!-- Compile-only reference package, as in Autodesk APS Revit cloud samples. -->
+    <PackageReference Include="Revit_All_Main_Versions_API_x64" Version="2025.0.0" Condition="'$(UseRevitReferencePackage)' == 'true'"><ExcludeAssets>runtime</ExcludeAssets></PackageReference>
     <PackageReference Include="Autodesk.Forge.DesignAutomation.Revit" Version="2025.0.1" />
   </ItemGroup>
-  <Target Name="RequireRevitApi" BeforeTargets="ResolveReferences" Condition="!Exists('$(RevitApiDir)/RevitAPI.dll')">
+  <Target Name="RequireRevitApi" BeforeTargets="ResolveReferences" Condition="'$(UseRevitReferencePackage)' != 'true' and !Exists('$(RevitApiDir)/RevitAPI.dll')">
     <Error Text="Specify -p:RevitApiDir with licensed Revit 2025 API assemblies." />
   </Target>
 </Project>

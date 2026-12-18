@@ -178,3 +178,76 @@ The fictional example uses six illustrative 3/4-in and four 1-in EMT sizes
 with 20 mm edge gap, 0.05 m keep-out clearance and user-entered stock/support
 assumptions: 438.4 mm bank, 187.00 m sharp centreline, 80 stock sticks, 50
 straight couplings, 157 estimated support clamps. All values are concept-only.
+
+## Native Revit model trial (draft, 2026-12-18 Toronto)
+
+The earlier smoke test verified a **drafting PDF**, not modeled conduit
+elements. This follow-up uses Revit's native `Conduit.Create` API with explicit
+trial nominal diameter and elevation, instead of implementing our own solid
+modeling or schedules. The fictional ten-conduit measured-grid hallway fixture
+is regenerated from the existing Java planner by its dependency-free test.
+
+The native contract adds a versioned `nativeModel` object to the existing draft:
+`syntheticOnly: true`, `elevationM`, `requireElbows`, and numbered pipe paths with
+explicit `nominalDiameterMm`. The PDF route lines must exactly match those paths.
+The initial fixture uses 19.05 mm and 25.4 mm trial nominal values at 2.7 m
+elevation, independent of the illustrative ODs used by the planner.
+The scratch project's default conduit type is **not a verified EMT family**.
+If Revit cannot create the requested size, it must fail rather than substitute
+a different size. The first fixture uses `requireElbows: false`: three native
+segments per conduit with open corners, no physical bends. Optional elbow
+creation through `NewElbowFitting` is deliberately strict; an absent or
+incompatible family or unconnected elbow is an error, not a silent fallback.
+Only the straight-only synthetic fixture is authorized by the operator script.
+
+Output bundle:
+- `electrical-route-native.rvt`: actual Revit project with the proposed straight
+  raceways and the original drafting view; not a verified installation model.
+- `electrical-route-concept.pdf`: the proven sharp-centreline drafting view,
+  not a model projection or representation of bend radii.
+- `native-quantities.json`: actual committed native segment IDs, type names,
+  diameters, straight centreline lengths, optional elbow IDs and open-corner
+  count; excludes fitting arc lengths, couplings, supports, stock waste,
+  terminations and model clearance verification.
+
+Compile with a local 2025 installation as above, or use the existing reference
+package approach from the Autodesk APS sample:
+
+```sh
+dotnet build integrations/revit/CloudRoute.csproj -c Release -p:UseRevitReferencePackage=true -o ewb-revit-build
+python3 integrations/revit/aps_probe.py bundle --build ewb-revit-build --output EwbNativeRoute.zip
+python3 integrations/revit/aps_probe.py activity --owner YOUR_APS_OWNER --native
+```
+
+The compile-only GitHub workflow builds/packages with pinned Revit 2025
+references, without any APS secrets, registration or work items. Do not use the
+old `smoke-artifacts/EwbRoute.zip` for native mode.
+
+After inspecting the compilation result and verifying current APS Free-only
+status and remaining allowance, explicitly authorize one synthetic trial.
+Use a separate private directory from the previous smoke trial:
+
+```sh
+cd integrations/revit
+export EWB_NATIVE_SMOKE=1
+export EWB_SMOKE_DIR="$(mktemp -d)"
+bash aps_smoke.sh register /private/path/EwbNativeRoute.zip
+bash aps_smoke.sh submit --confirmed-free-only examples/native-hallway-route.json
+bash aps_smoke.sh status
+```
+
+Distinct add-in/activity identifiers (`EwbNativeRoute`, `EwbNativeRouteZip`)
+preserve the already working PDF registration. No retries on ambiguous
+transport failure; the verifier checks the ZIP members and native report
+against the exact fixture without extracting untrusted paths. It does not
+open the RVT, inspect model geometry or prove that the reported values are
+safe. Verify in live Revit before claiming runtime success.
+
+Local Java regression: 90 assertions and both fixture byte comparisons.
+Python mocked tests exercise both PDF and native registration/submission
+contracts, ZIP verification, and duplicate-submission guard. These do not
+compile or run Revit. The actual native cloud work item is not yet executed;
+no live use, new charges, input drawings, portal navigation, store builds,
+or production deployment in this milestone. PDF import/scale and device
+recognition, compatible model template/family selection, bend geometry, clash
+evaluation, UI and all platform integration remain subsequent work.

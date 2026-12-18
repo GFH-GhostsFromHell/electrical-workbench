@@ -19,6 +19,15 @@ ACTIVITY=EwbRoutePdf
 ALIAS=dev
 ENGINE=Autodesk.Revit+2025
 OUT=electrical-route-concept.pdf
+OUTPUT_KEY=outputPdf
+MODE=pdf
+if [[ "${EWB_NATIVE_SMOKE:-0}" = 1 ]]; then
+  BUNDLE=EwbNativeRoute; ACTIVITY=EwbNativeRouteZip
+  OUT=electrical-route-native.zip; OUTPUT_KEY=outputZip; MODE=native
+fi
+if [[ -f "$DIR/mode" && "$(cat "$DIR/mode")" != "$MODE" ]]; then
+  echo "Smoke mode differs from registration; use a separate directory." >&2; exit 1
+fi
 scratch=$(mktemp -d "$DIR/private.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 die(){ printf '%s\n' "$*" >&2; exit 1; }
@@ -66,12 +75,14 @@ case "${1:-}" in
   echo "Upload add-in HTTP $code"; [[ "$code" =~ ^2[0-9][0-9]$ ]] || die "Upload failed."
   jq -n --arg id "$ALIAS" --argjson version "$version" '{id:$id,version:$version}' > "$scratch/alias.json"
   request 'Create add-in alias' POST "$DA/appbundles/$BUNDLE/aliases" "$scratch/alias-result.json" "$scratch/alias.json"
-  jq -n --arg id "$ACTIVITY" --arg engine "$ENGINE" --arg bundle "$bundle_id+$ALIAS" --arg command '$(engine.path)\revitcoreconsole.exe /al "$(appbundles[EwbRoute].path)"' '{id:$id,engine:$engine,appbundles:[$bundle],commandLine:[$command],parameters:{inputJson:{localName:"ewb-route.json",verb:"get",required:true,zip:false},outputPdf:{localName:"electrical-route-concept.pdf",verb:"put",required:true,zip:false}},description:"EWB synthetic 2D proposal"}' > "$scratch/activity.json"
+  command='$(engine.path)\revitcoreconsole.exe /al "$(appbundles['"$BUNDLE"'].path)"'
+  jq -n --arg id "$ACTIVITY" --arg engine "$ENGINE" --arg bundle "$bundle_id+$ALIAS" --arg command "$command" --arg key "$OUTPUT_KEY" --arg out "$OUT" '{id:$id,engine:$engine,appbundles:[$bundle],commandLine:[$command],parameters:{inputJson:{localName:"ewb-route.json",verb:"get",required:true,zip:false},($key):{localName:$out,verb:"put",required:true,zip:false}},description:"EWB synthetic concept"}' > "$scratch/activity.json"
   request 'Create activity' POST "$DA/activities" "$scratch/activity-result.json" "$scratch/activity.json"
   activity_id=$(jq -er '.id' "$scratch/activity-result.json"); safeid "$activity_id"
   version=$(jq -er '.version | select(type=="number" and . >= 1)' "$scratch/activity-result.json")
   jq -n --arg id "$ALIAS" --argjson version "$version" '{id:$id,version:$version}' > "$scratch/activity-alias.json"
   request 'Create activity alias' POST "$DA/activities/$ACTIVITY/aliases" "$scratch/activity-alias-result.json" "$scratch/activity-alias.json"
+  printf '%s\n' "$MODE" > "$DIR/mode"
   printf '%s\n' "$activity_id+$ALIAS" > "$DIR/activity-id"
   echo "Registered private prototype add-in and activity. No work item submitted."
   ;;
@@ -81,7 +92,13 @@ case "${1:-}" in
   activity_id=$(cat "$DIR/activity-id"); safeid "$activity_id"
   fixture="${3:?synthetic hallway fixture required}"
   [[ -f "$fixture" && $(wc -c < "$fixture") -le 8000 ]] || die "Fixture missing or too large."
-  jq -ce 'select(.units=="m" and (.lines|type)=="array")' "$fixture" > "$scratch/route.json"
+  if [[ "$MODE" = native ]]; then
+    [[ -f "$DIR/mode" ]] || die "Native mode registration required."
+    # Restrict operator trial to checked-in synthetic fixture; never send customer data.
+    cmp -s "$fixture" "$ROOT/examples/native-hallway-route.json" || die "Only the checked-in synthetic native fixture is allowed."
+    cp "$fixture" "$DIR/native-input.json"
+  fi
+  jq -ce --arg mode "$MODE" 'select(.units=="m" and (.lines|type)=="array" and (if $mode=="native" then .nativeModel.syntheticOnly==true else (has("nativeModel")|not) end))' "$fixture" > "$scratch/route.json"
   auth 'code:all bucket:create data:read data:write data:create'
   # Unique transient bucket: output expires after 24h; no other user data is read.
   bucket="ewb-route-smoke-$(date +%s)-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
@@ -89,7 +106,7 @@ case "${1:-}" in
   request 'Create transient output bucket' POST /oss/v2/buckets "$scratch/bucket-result.json" "$scratch/bucket.json"
   printf '%s\n' "$bucket" > "$DIR/bucket"
   # Work-item payload includes short-lived storage token, kept private and removed on exit.
-  EWB_STORAGE_TOKEN="$token" jq -n --arg activity "$activity_id" --rawfile input "$scratch/route.json" --arg url "urn:adsk.objects:os.object:$bucket/$OUT" '{activityId:$activity,limitProcessingTimeSec:180,arguments:{inputJson:{verb:"get",localName:"ewb-route.json",url:("data:application/json,"+$input)},outputPdf:{verb:"put",localName:"electrical-route-concept.pdf",url:$url,headers:{Authorization:("Bearer "+env.EWB_STORAGE_TOKEN)}}}}' > "$scratch/workitem.json"
+  EWB_STORAGE_TOKEN="$token" jq -n --arg activity "$activity_id" --rawfile input "$scratch/route.json" --arg url "urn:adsk.objects:os.object:$bucket/$OUT" --arg key "$OUTPUT_KEY" --arg out "$OUT" '{activityId:$activity,limitProcessingTimeSec:180,arguments:{inputJson:{verb:"get",localName:"ewb-route.json",url:("data:application/json,"+$input)},($key):{verb:"put",localName:$out,url:$url,headers:{Authorization:("Bearer "+env.EWB_STORAGE_TOKEN)}}}}' > "$scratch/workitem.json"
   # Mark before request: a transport failure may have created a job. Never auto-resubmit.
   touch "$DIR/submission-attempted"
   request 'Submit single standard work item' POST "$DA/workitems" "$scratch/job-result.json" "$scratch/workitem.json"
@@ -107,14 +124,18 @@ case "${1:-}" in
   [[ "$status" =~ ^[A-Za-z]+$ ]] || die "Unexpected work item status."
   echo "Revit job status: $status"
   if [[ "$status" = success ]]; then
-    request 'Get private PDF download URL' GET "/oss/v2/buckets/$bucket/objects/$OUT/signeds3download" "$scratch/download.json"
+    request 'Get private output download URL' GET "/oss/v2/buckets/$bucket/objects/$OUT/signeds3download" "$scratch/download.json"
     url=$(jq -er '.url' "$scratch/download.json"); s3_url "$url"
     printf '%s' "$url" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/download.cfg"
-    code=$(curl -q --config "$scratch/download.cfg" -sS --max-time 60 --proto '=https' -o "$scratch/result.pdf" -w '%{http_code}') || die "PDF download failed."
-    echo "PDF download HTTP $code"; [[ "$code" = 200 ]] || die "PDF download failed."
-    [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
+    code=$(curl -q --config "$scratch/download.cfg" -sS --max-time 60 --proto '=https' -o "$scratch/result.pdf" -w '%{http_code}') || die "Output download failed."
+    echo "Output download HTTP $code"; [[ "$code" = 200 ]] || die "Output download failed."
+    if [[ "$MODE" = native ]]; then
+      python3 "$ROOT/verify_native_package.py" "$scratch/result.pdf" "$DIR/native-input.json"
+    else
+      [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
+    fi
     cp "$scratch/result.pdf" "$DIR/$OUT"
-    printf 'Verified PDF magic; bytes: '; wc -c < "$DIR/$OUT"
+    printf 'Verified output; bytes: ' ; wc -c < "$DIR/$OUT"
     sha256sum "$DIR/$OUT" | cut -d ' ' -f 1
   else
     # Never print raw logs/signed URLs. Emit only our add-in's known diagnostic lines.
@@ -123,7 +144,7 @@ case "${1:-}" in
       if [[ "$report" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]]; then
         printf '%s' "$report" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/report.cfg"
         curl -q --config "$scratch/report.cfg" -fsS --max-time 30 --proto '=https' -o "$scratch/report.txt" || true
-        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.' "$scratch/report.txt" 2>/dev/null || true
+        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.' "$scratch/report.txt" 2>/dev/null || true
       fi
     fi
   fi
