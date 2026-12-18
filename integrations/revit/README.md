@@ -133,3 +133,48 @@ needed for this proof.
 Next: connect the measured-grid planner from PR #47 to the drafting payload,
 then implement individually spaced conduit banks and preliminary material
 estimates with field-confirmed constraints and regression tests.
+
+## Measured-grid conduit bank (draft, 2026-12-17 Toronto)
+
+The pure Java `RevitRouteDraftPlanner` reuses the measured-grid engine from PR #47
+(commit `60a59345faab5c0c632859250ed759c8f357f999`, planner and its original tests
+copied unchanged). PR #47's UI/catalog changes remain on its own branch.
+The adapter uses the full bank envelope to search, offsets individual orthogonal
+centrelines, and rejects shortened/reversed segments, out-of-bounds envelopes,
+wall/keep-out conflicts, self-intersection and inter-conduit spacing violations.
+It tries the existing shortest and fewest-corner candidates, not an exhaustive
+continuous-space optimization. An empty result is not permission to install.
+
+Inputs: confirmed grid, endpoints, orthogonal walls, keep-outs, clearance,
+conduit quantities, explicitly supplied outside diameters (not nominal trade
+size), edge-to-edge gap and each group's stock length, maximum preliminary
+support interval and maximum end-support distance. These are operator-provided
+planning assumptions, not CEC tables. The adapter recomputes the bank width
+rather than trusting request geometry's legacy raceway width. Output includes
+individual centreline segments, preliminary support coordinates and a per-size
+takeoff (sharp centreline length, per-straight stock pieces and straight
+couplings, one clamp per provisional individual support). No bend allowances,
+offcut reuse, rack/hardware, engineering or field safety approval. Supports are
+counted by straight segment; short legs and bends require physical verification.
+The exact Revit draft payload remains `{units,lines,labels}` and works with the
+existing drawing contract. It does not create physical Revit Conduit elements.
+
+`POST /api/installation-route/revit-draft` is an opt-in server endpoint only
+(`ewb.installation.revit-draft.enabled=true`, absent/false by default), gated to
+an enabled `TIER_4` subscription on every call. No automatic APS submission,
+no persistence, no ingestion of photos/PDFs, no navigation or release changes.
+The endpoint returns candidate drafts only; UI and cloud-job integration must
+be reviewed separately. Re-running after editing keep-outs recomputes the
+route/takeoff; a closed hallway safely returns no candidate.
+
+Local Java 21 test: `bash integrations/revit/test_measured_bank.sh`. The
+standalone test also regenerates and byte-compares the checked-in synthetic
+`examples/automatic-hallway-route.json`, and the Maven suite invokes the same
+checks. 90 assertions passed locally: mixed diameters, spacing, group schedule,
+lengths, stock/couplings, support intervals, wall and boundary rejection, narrow
+opening, 10-conduit hallway, and conflict/reroute. The Spring/MockMvc API contract
+tests are added but not executed locally (Maven/dependencies unavailable).
+The fictional example uses six illustrative 3/4-in and four 1-in EMT sizes
+with 20 mm edge gap, 0.05 m keep-out clearance and user-entered stock/support
+assumptions: 438.4 mm bank, 187.00 m sharp centreline, 80 stock sticks, 50
+straight couplings, 157 estimated support clamps. All values are concept-only.
