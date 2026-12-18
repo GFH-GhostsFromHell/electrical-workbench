@@ -351,6 +351,9 @@ const server = http.createServer((req, res) => {
     await page.locator('[data-field-page="marks"]').first().click();
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
+    const regularMarkContent=await page.locator('#marks').textContent();
+    const regularDimensions=await page.locator('#marks .markitem[data-mark] > div > span').allTextContents();
+    assert.equal(regularDimensions.length,2,'Offset produces both physical mark dimensions');
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
     await page.locator('button[data-field-page="details"]').click();
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
@@ -393,7 +396,10 @@ const server = http.createServer((req, res) => {
     await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
-    assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
+    // innerText changes whitespace when the marks tab is collapsed. Compare the
+    // underlying complete mark content, plus both displayed dimension values.
+    assert.equal(await page.locator('#marks').textContent(),regularMarkContent,'2D/3D mode and direction never change physical marks or instructions');
+    assert.deepEqual(await page.locator('#marks .markitem[data-mark] > div > span').allTextContents(),regularDimensions);
     await page.locator('#toolScreen .back').click();
     await visible('#benderConfig');
     assert.equal(await page.locator('#benderConfig').evaluate(el=>el.open),false,'Settings collapsed when returning');
@@ -412,7 +418,7 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
-    const farMarksBeforeGuidance=await page.locator('#marks').innerText();
+    const farMarksBeforeGuidance=await page.locator('#marks').textContent();
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
     assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
@@ -426,7 +432,7 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusText').innerText()).includes('START END'),'Step 2 explains measurements using START END');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
-    assert.equal(await page.locator('#marks').innerText(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.equal(await page.locator('#marks').textContent(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
@@ -461,19 +467,19 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
     assert.ok(multiCount>=2,'Working multi-bend example produces numbered marks');
-    const multiMarks=await page.locator('#mbMarkCanvas').innerText();
+    const multiMarks=await page.locator('#mbMarkCanvas').textContent();
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     assert.ok((await page.locator('#mb3dNote').innerText()).includes('SCHEMATIC ONLY'),'Advanced 3D states that the shape is not fabrication verified');
     assert.ok((await page.locator('#mb3dCanvas').evaluate(c=>c.width))>200,'Advanced 3D canvas renders');
     await page.locator('#mbView2d').click();
     await visible('#mb2dPanel');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Advanced switching preserves original stock marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Advanced switching preserves original stock marks');
     await visible('#mbFocusPanel');
     assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling by default');
     await page.locator('#mbFocusNext').click();
     assert.ok((await page.locator('#mbFocusCount').innerText()).includes('Bend 2 of'),'Next highlights the second bend');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     await page.locator('#multiScreen details:has(#mbStock) > summary').click();
