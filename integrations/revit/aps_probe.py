@@ -69,14 +69,18 @@ def discover(env=os.environ, send=request_json):
         path = "/da/us-east/v3/engines?" + urllib.parse.urlencode({"page":cursor})
     raise ProbeError("Too many engine pages.")
 
-def activity(owner, alias):
+def activity(owner, alias, native=False):
     if any(not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",v) for v in (owner,alias)):
         raise ProbeError("Provide a valid APS owner and alias.")
-    return {"id": ACTIVITY, "engine": ENGINE, "appbundles": [f"{owner}.{BUNDLE}+{alias}"],
-            "commandLine": [r'$(engine.path)\revitcoreconsole.exe /al "$(appbundles[EwbRoute].path)"'],
+    bundle = "EwbNativeRoute" if native else BUNDLE
+    activity_id = "EwbNativeRouteZip" if native else ACTIVITY
+    output_key = "outputZip" if native else "outputPdf"
+    output_name = "electrical-route-native.zip" if native else "electrical-route-concept.pdf"
+    return {"id": activity_id, "engine": ENGINE, "appbundles": [f"{owner}.{bundle}+{alias}"],
+            "commandLine": [rf'$(engine.path)\revitcoreconsole.exe /al "$(appbundles[{bundle}].path)"'],
             "parameters": {
                 "inputJson": {"localName":"ewb-route.json","verb":"get","required":True,"zip":False},
-                "outputPdf": {"localName":"electrical-route-concept.pdf","verb":"put","required":True,"zip":False},
+                output_key: {"localName":output_name,"verb":"put","required":True,"zip":False},
             }, "description":"Electrical Workbench synthetic 2D proposal"}
 
 def package(build, output):
@@ -104,6 +108,7 @@ def main():
     a = sub.add_parser("activity", help="Print offline activity definition.")
     a.add_argument("--owner", required=True)
     a.add_argument("--alias", default="dev")
+    a.add_argument("--native", action="store_true", help="Use isolated native model ZIP activity.")
     b = sub.add_parser("bundle", help="Package a previously built add-in.")
     b.add_argument("--build", required=True)
     b.add_argument("--output", required=True)
@@ -114,7 +119,7 @@ def main():
             print(json.dumps(result,indent=2))
             return 0 if result["prototypeEngineAvailable"] else 2
         if args.action == "activity":
-            print(json.dumps(activity(args.owner,args.alias),indent=2))
+            print(json.dumps(activity(args.owner,args.alias,args.native),indent=2))
         if args.action == "bundle":
             package(args.build,args.output)
             print("Bundle packaged (compilation and execution status not verified).")

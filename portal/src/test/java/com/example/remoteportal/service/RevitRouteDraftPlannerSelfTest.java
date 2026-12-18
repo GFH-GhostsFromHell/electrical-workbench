@@ -134,6 +134,22 @@ public final class RevitRouteDraftPlannerSelfTest {
     }
     public static void main(String[] args) throws Exception {
         var result=verify();
-        if(args.length==1)Files.writeString(Path.of(args[0]),json(result.options().getFirst().draft()));
+        if(args.length>=1)Files.writeString(Path.of(args[0]),json(result.options().getFirst().draft()));
+        if(args.length>=2) {
+            var option=result.options().getFirst();
+            var pipes=new ArrayList<String>();
+            for(Pipe p:option.pipes()) {
+                // Explicit trial nominal values, NOT a transformation from actual outside diameter.
+                double nominal=p.number()<=6 ? 19.05 : 25.4;
+                String points=p.points().stream().map(x->vector(List.of(x.x(),x.y())))
+                    .collect(java.util.stream.Collectors.joining(","));
+                pipes.add("{\"number\":"+p.number()+",\"label\":"+quote(p.label())+
+                    ",\"nominalDiameterMm\":"+nominal+",\"points\":["+points+"]}");
+            }
+            String draft=json(option.draft()).strip();
+            Files.writeString(Path.of(args[1]),draft.substring(0,draft.length()-1)+
+                ",\"nativeModel\":{\"schemaVersion\":1,\"syntheticOnly\":true,\"requireElbows\":false,\"elevationM\":2.7,\"pipes\":["+
+                String.join(",",pipes)+"]}}\n");
+        }
     }
 }

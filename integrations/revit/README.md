@@ -178,3 +178,87 @@ The fictional example uses six illustrative 3/4-in and four 1-in EMT sizes
 with 20 mm edge gap, 0.05 m keep-out clearance and user-entered stock/support
 assumptions: 438.4 mm bank, 187.00 m sharp centreline, 80 stock sticks, 50
 straight couplings, 157 estimated support clamps. All values are concept-only.
+
+## Native Revit model trial (draft, 2026-12-18 Toronto)
+
+The earlier smoke test verified a **drafting PDF**, not modeled conduit
+elements. This follow-up uses Revit's native `Conduit.Create` API with explicit
+trial nominal diameter and elevation, instead of implementing our own solid
+modeling or schedules. The fictional ten-conduit measured-grid hallway fixture
+is regenerated from the existing Java planner by its dependency-free test.
+
+The native contract adds a versioned `nativeModel` object to the existing draft:
+`syntheticOnly: true`, `elevationM`, `requireElbows`, and numbered pipe paths with
+explicit `nominalDiameterMm`. The PDF route lines must exactly match those paths.
+The initial fixture uses 19.05 mm and 25.4 mm trial nominal values at 2.7 m
+elevation, independent of the illustrative ODs used by the planner.
+The scratch project's default conduit type is **not a verified EMT family**.
+If Revit cannot create the requested size, it must fail rather than substitute
+a different size. The first fixture uses `requireElbows: false`: three native
+segments per conduit with open corners, no physical bends. Optional elbow
+creation through `NewElbowFitting` is deliberately strict; an absent or
+incompatible family or unconnected elbow is an error, not a silent fallback.
+Only the straight-only synthetic fixture is authorized by the operator script.
+
+Output bundle:
+- `electrical-route-native.rvt`: actual Revit project with the proposed straight
+  raceways and the original drafting view; not a verified installation model.
+- `electrical-route-concept.pdf`: the proven sharp-centreline drafting view,
+  not a model projection or representation of bend radii.
+- `native-quantities.json`: actual committed native segment IDs, type names,
+  diameters, straight centreline lengths, optional elbow IDs and open-corner
+  count; excludes fitting arc lengths, couplings, supports, stock waste,
+  terminations and model clearance verification.
+
+Compile with a local 2025 installation as above, or use the existing reference
+package approach from the Autodesk APS sample:
+
+```sh
+dotnet build integrations/revit/CloudRoute.csproj -c Release -p:UseRevitReferencePackage=true -o ewb-revit-build
+python3 integrations/revit/aps_probe.py bundle --build ewb-revit-build --output EwbNativeRoute.zip
+python3 integrations/revit/aps_probe.py activity --owner YOUR_APS_OWNER --native
+```
+
+The compile-only GitHub workflow builds/packages with pinned Revit 2025
+references, without any APS secrets, registration or work items. Do not use the
+old `smoke-artifacts/EwbRoute.zip` for native mode.
+
+After inspecting the compilation result and verifying current APS Free-only
+status and remaining allowance, explicitly authorize one synthetic trial.
+Use a separate private directory from the previous smoke trial:
+
+```sh
+cd integrations/revit
+export EWB_NATIVE_SMOKE=1
+export EWB_SMOKE_DIR="$(mktemp -d)"
+bash aps_smoke.sh register /private/path/EwbNativeRoute.zip
+bash aps_smoke.sh submit --confirmed-free-only examples/native-hallway-route.json
+bash aps_smoke.sh status
+```
+
+Distinct add-in/activity identifiers (`EwbNativeRoute`, `EwbNativeRouteZip`)
+preserve the already working PDF registration. No retries on ambiguous
+transport failure; the verifier checks the ZIP members and native report
+against the exact fixture without extracting untrusted paths. It does not
+open the RVT, inspect model geometry or prove that the reported values are
+safe. Verify in live Revit before claiming runtime success.
+
+Local Java regression: 90 assertions and both fixture byte comparisons.
+Python mocked tests exercise both PDF and native registration/submission
+contracts, ZIP verification, and duplicate-submission guard. These do not
+compile or run Revit. The actual native cloud work item is not yet executed;
+no live use, new charges, input drawings, portal navigation, store builds,
+or production deployment in this milestone. PDF import/scale and device
+recognition, compatible model template/family selection, bend geometry, clash
+evaluation, UI and all platform integration remain subsequent work.
+
+## Live native result — 2026-12-18 Toronto
+
+- GitHub Actions run 50238873059, source commit a838125fc1019d054c4f65ae37626ad579bfbe89: both compile-only and offline test jobs succeeded; compiled and packaged Revit 2025 add-in. SHA-256 of EwbNativeRoute.zip: 094e30b61d4dae16aba955504d4e52aafa0a6916c5640af94d7b78fdf389ad19.
+- Account API usage report displayed 25/25 included Revit minutes before submission (reporting may lag previous use). Registered isolated native appbundle/activity and aliases successfully. Exactly one synthetic capped standard work item submitted; status success, private ZIP downloaded HTTP 200. No additional paid offering or deployment.
+- APS timestamps: queue 06:21:44.866 UTC, instructions 06:21:45.316–06:22:12.497 UTC (27.181 s), finish 06:22:13.393 UTC (28.527 s queue to completion). This is one synthetic benchmark, not a billing meter or guaranteed latency.
+- ZIP 469,559 bytes, SHA-256 121fd85997b556f181f2ebc85943ba77595c1ec3ff040897e8ef18fd5be1020f. Java ZIP-member/size/CRC checks and PDF magic plus independent jq validation against the exact fixture passed. RVT 483,328 bytes (SHA-256 7833cd18a95017384b790e52f6d29b5f70ca946bf23560c12bd0b40b403df6af); PDF 42,285 bytes (SHA-256 f02d133525ca61cde2bc8f8544b442d772580f335906ab1f61aa002bdacea7f8); JSON 8,038 bytes (SHA-256 f6eb57a2afebcb1f8f98719c34df0801e5f86345a65faf25f8c14825c603bab8).
+- Native quantities: 10 modeled runs, 30 straight segments, 187 m actual committed Revit LocationCurve length, default type Conduit, six 19.05 mm runs (18 segments, 112.2 m), four 25.4 mm runs (12 segments, 74.8 m). Revit retained requested diameters within tolerance. Zero elbows and 20 intentionally open corners. No claims about actual EMT material family, support/clamp calculation of the native model, CEC, bends, clearance, or field constructability. The RVT was checked for archive integrity and the model-derived report, not independently reopened and visually inspected in desktop Revit.
+- The Render Java runtime lacked Python and did not have jq on PATH; reused the previous private smoke directory's jq 1.7.1 and verified through CheckZip.java/compiled class and verify-straight-native.jq rather than installing production packages. Added a guarded Java+jq fallback to the operator status script; no live resubmission. Model ZIP remains transient, not checked into Git or shipped to customers.
+
+Next: a controlled fitting-capable template for connected bends; scaled PDF import, device marking, then 2D/model-derived views, supports and human-reviewed material estimates. Do not merge or publish until authorized.
