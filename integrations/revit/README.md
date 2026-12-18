@@ -262,3 +262,43 @@ evaluation, UI and all platform integration remain subsequent work.
 - The Render Java runtime lacked Python and did not have jq on PATH; reused the previous private smoke directory's jq 1.7.1 and verified through CheckZip.java/compiled class and verify-straight-native.jq rather than installing production packages. Added a guarded Java+jq fallback to the operator status script; no live resubmission. Model ZIP remains transient, not checked into Git or shipped to customers.
 
 Next: a controlled fitting-capable template for connected bends; scaled PDF import, device marking, then 2D/model-derived views, supports and human-reviewed material estimates. Do not merge or publish until authorized.
+
+## Connected native bends — draft 2026-12-18 Toronto
+
+Separate trial activity and bundle: `EwbConnectedRouteZip`, `EwbConnectedRoute`.
+The checked-in fictional `examples/connected-elbow-route.json` contains two
+isolated L-shaped raceways, one 19.05 mm and one 25.4 mm nominal (trial sizes),
+each 8 m sharp centreline and one 90-degree corner. Revit must select a
+project conduit type with `IsWithFitting` and a configured default `Elbow`.
+The prototype reports the count of available conduit types, configured elbow
+types and fitting symbols. If none exists, it fails explicitly instead of
+using fictitious families or two disconnected straights.
+
+Each fitting must physically reference the two expected segment element IDs;
+the complete run must have exactly two open end connectors. Quantities are
+committed actual straight lengths after Revit trims them, and counts of
+fitting objects. Fitting connector chord is reported as a chord, **not** bend
+radius or arc length. No material-standard, clearance, manufacturer or CEC
+approval; PDF still shows sharp concept geometry.
+
+The same compile-only CI builds the isolated add-in. After checking the build
+and APS Free-only quota, one operator test may be submitted:
+
+```sh
+export EWB_CONNECTED_SMOKE=1
+export EWB_SMOKE_DIR="$(mktemp -d)"
+bash aps_smoke.sh register /private/path/EwbConnectedRoute.zip
+bash aps_smoke.sh submit --confirmed-free-only examples/connected-elbow-route.json
+bash aps_smoke.sh status
+```
+
+The exact fixture is required; no arbitrary files or user drawings. Render's
+Java/jq fallback verifies the new adjacency fields against the fixture.
+Mock tests cover the isolated activity, accepted straight and connected
+contracts, duplicate submission prohibition, wrong-mode fixture and deliberately
+wrong fitting adjacency. Runtime template availability and actual fitting
+creation remain unverified until a cloud work item finishes. If the blank
+metric template lacks compatible content, obtain a licensed Revit 2025
+electrical template/family from Autodesk or the owner before trying again.
+Do not fabricate custom fittings or silently fall back to disconnected model
+geometry.
