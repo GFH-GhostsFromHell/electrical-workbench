@@ -130,7 +130,18 @@ case "${1:-}" in
     code=$(curl -q --config "$scratch/download.cfg" -sS --max-time 60 --proto '=https' -o "$scratch/result.pdf" -w '%{http_code}') || die "Output download failed."
     echo "Output download HTTP $code"; [[ "$code" = 200 ]] || die "Output download failed."
     if [[ "$MODE" = native ]]; then
-      python3 "$ROOT/verify_native_package.py" "$scratch/result.pdf" "$DIR/native-input.json"
+      if command -v python3 >/dev/null; then
+        python3 "$ROOT/verify_native_package.py" "$scratch/result.pdf" "$DIR/native-input.json"
+      else
+        # Minimal Render JRE image: compiled test helper and independent jq straight-only verifier.
+        command -v java >/dev/null || die "Native verification requires Python or Java."
+        helper="$ROOT/smoke-artifacts/CheckZip.class"
+        [[ -f "$helper" ]] || die "Missing compiled verification helper."
+        [[ "$(sha256sum "$helper" | cut -d ' ' -f 1)" = 13e0cf19642b841ea17de0061e7d94a85637dae647850dcd3ceddea53b236746 ]] || die "Verification helper hash mismatch."
+        mkdir "$scratch/checked"
+        java -cp "$ROOT/smoke-artifacts" CheckZip "$scratch/result.pdf" "$scratch/checked"
+        jq -e --slurpfile fixture "$DIR/native-input.json" -f "$ROOT/verify-straight-native.jq" "$scratch/checked/native-quantities.json"
+      fi
     else
       [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
     fi

@@ -251,3 +251,14 @@ no live use, new charges, input drawings, portal navigation, store builds,
 or production deployment in this milestone. PDF import/scale and device
 recognition, compatible model template/family selection, bend geometry, clash
 evaluation, UI and all platform integration remain subsequent work.
+
+## Live native result — 2026-12-18 Toronto
+
+- GitHub Actions run 50238873059, source commit a838125fc1019d054c4f65ae37626ad579bfbe89: both compile-only and offline test jobs succeeded; compiled and packaged Revit 2025 add-in. SHA-256 of EwbNativeRoute.zip: 094e30b61d4dae16aba955504d4e52aafa0a6916c5640af94d7b78fdf389ad19.
+- Account API usage report displayed 25/25 included Revit minutes before submission (reporting may lag previous use). Registered isolated native appbundle/activity and aliases successfully. Exactly one synthetic capped standard work item submitted; status success, private ZIP downloaded HTTP 200. No additional paid offering or deployment.
+- APS timestamps: queue 06:21:44.866 UTC, instructions 06:21:45.316–06:22:12.497 UTC (27.181 s), finish 06:22:13.393 UTC (28.527 s queue to completion). This is one synthetic benchmark, not a billing meter or guaranteed latency.
+- ZIP 469,559 bytes, SHA-256 121fd85997b556f181f2ebc85943ba77595c1ec3ff040897e8ef18fd5be1020f. Java ZIP-member/size/CRC checks and PDF magic plus independent jq validation against the exact fixture passed. RVT 483,328 bytes (SHA-256 7833cd18a95017384b790e52f6d29b5f70ca946bf23560c12bd0b40b403df6af); PDF 42,285 bytes (SHA-256 f02d133525ca61cde2bc8f8544b442d772580f335906ab1f61aa002bdacea7f8); JSON 8,038 bytes (SHA-256 f6eb57a2afebcb1f8f98719c34df0801e5f86345a65faf25f8c14825c603bab8).
+- Native quantities: 10 modeled runs, 30 straight segments, 187 m actual committed Revit LocationCurve length, default type Conduit, six 19.05 mm runs (18 segments, 112.2 m), four 25.4 mm runs (12 segments, 74.8 m). Revit retained requested diameters within tolerance. Zero elbows and 20 intentionally open corners. No claims about actual EMT material family, support/clamp calculation of the native model, CEC, bends, clearance, or field constructability. The RVT was checked for archive integrity and the model-derived report, not independently reopened and visually inspected in desktop Revit.
+- The Render Java runtime lacked Python and did not have jq on PATH; reused the previous private smoke directory's jq 1.7.1 and verified through CheckZip.java/compiled class and verify-straight-native.jq rather than installing production packages. Added a guarded Java+jq fallback to the operator status script; no live resubmission. Model ZIP remains transient, not checked into Git or shipped to customers.
+
+Next: a controlled fitting-capable template for connected bends; scaled PDF import, device marking, then 2D/model-derived views, supports and human-reviewed material estimates. Do not merge or publish until authorized.
