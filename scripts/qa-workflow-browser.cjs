@@ -287,7 +287,13 @@ const server = http.createServer((req, res) => {
     await page.waitForURL('**/pull-box-calcs.html');
     if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await visible('#fabCard');
+    // The legacy box-fill deep link now opens the canonical box worksheet.
     await goto('/calculators.html?section=s12&tab=1');
+    await page.waitForURL('**/box-fill.html');
+    await visible('#boxInputs');
+    await visible('#summary');
+    // Exercise the section menu itself, not a direct link that has already redirected.
+    await goto('/calculators.html?section=s12');
     await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
     await page.waitForURL('**/conduit-fill.html');
     await visible('#scene');
