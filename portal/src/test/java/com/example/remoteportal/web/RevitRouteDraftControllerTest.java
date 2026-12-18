@@ -41,9 +41,9 @@ class RevitRouteDraftControllerTest {
     @Test void activeEnterpriseReceivesExistingRevitShapeWithoutCloudJob() throws Exception{
         mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
             .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
-            .andExpect(jsonPath("$.bankWidthM").value(closeTo(.075,1e-9)))
+            .andExpect(jsonPath("$.bankWidthM").value(closeTo(.075,1e-9), Double.class))
             .andExpect(jsonPath("$.options[0].pipes.length()").value(2))
-            .andExpect(jsonPath("$.options[0].takeoff.totalCentrelineM").value(closeTo(10.0,1e-9)))
+            .andExpect(jsonPath("$.options[0].takeoff.totalCentrelineM").value(closeTo(10.0,1e-9), Double.class))
             .andExpect(jsonPath("$.options[0].takeoff.bySize[0].conduitCount").value(2))
             .andExpect(jsonPath("$.options[0].draft.units").value("m"))
             .andExpect(jsonPath("$.options[0].draft.lines[0].a").isArray())
