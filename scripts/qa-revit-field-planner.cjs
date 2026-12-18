@@ -56,7 +56,7 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#resultDrawing polyline').count(),10);
   const save=page.waitForEvent('download');await page.locator('#export').click();assert.equal((await save).suggestedFilename(),'conduit-route-revit-draft.json');
   await page.locator('#samplePdf summary').click();
-  await page.locator('#sampleImage').evaluate(img=>img.decode());assert.ok(await page.locator('#sampleImage').evaluate(img=>img.naturalWidth>0));
+  await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   const pdf=page.waitForEvent('download');await page.locator('.download').click();const download=await pdf;
   assert.equal(createHash('sha256').update(fs.readFileSync(await download.path())).digest('hex'),'897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596');
   await page.locator('#samplePdf summary').click();
@@ -64,11 +64,23 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(t=>window.EWBTheme.set(t),theme);
    for(const width of [320,360,390,430,768,1280]){
     await page.setViewportSize({width,height:width>=768?900:844});
-    for(const tab of ['measure','route','results']){await page.locator('[data-tab="'+tab+'"]').click();await check()}
+    for(const tab of ['measure','route','results']){
+     await page.locator('[data-tab="'+tab+'"]').click();await check();
+     assert.equal(await page.locator('.tabs [aria-pressed="true"]').count(),1);
+     const active=await page.locator('.tabs [aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor);
+     const inactive=await page.locator('.tabs [aria-pressed="false"]').first().evaluate(el=>getComputedStyle(el).backgroundColor);
+     assert.notEqual(active,inactive,'Active step is visually distinct');
+    }
    }
   }
   await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.EWBTheme.set('daylight'));
-  if(process.env.QA_SCREENSHOT_DIR){fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'results-390.png'),fullPage:true});}
+  if(process.env.QA_SCREENSHOT_DIR){
+   fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});
+   for(const tab of ['measure','route','results']){
+    await page.locator('[data-tab="'+tab+'"]').click();await page.evaluate(()=>scrollTo(0,0));
+    await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,tab+'-390.png'),fullPage:true});
+   }
+  }
   await page.locator('#change').click();await page.locator('#route details summary').click();await page.locator('#px').fill('3');await page.locator('#py').fill('3');await page.locator('#addPoint').click();
   assert.equal(await page.locator('#confirmed').isChecked(),false);await page.locator('[data-tab="results"]').click();assert.equal(await page.locator('#result').isVisible(),false);
   // Denial must not leave stale results.
@@ -83,7 +95,7 @@ const server=http.createServer(async(req,res)=>{
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
   await page.locator('[data-tab="results"]').click();
-  await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').evaluate(img=>img.decode());
+  await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
   assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations, stale results, denied request.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}

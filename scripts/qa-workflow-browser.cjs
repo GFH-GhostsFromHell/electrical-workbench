@@ -240,6 +240,9 @@ const server = http.createServer((req, res) => {
     await take('pull-box-multi-row.png');
     assert.equal(await page.locator('#fabWall,#fabUnit').count(),0,'No repeated marking selectors');
     await page.locator('#wall').selectOption('Right');
+    // Field Edition intentionally collapses fabrication; reveal the worksheet before checking its visible contents.
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
+    await visible('#fabContext');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Right wall'));
     await page.locator('#unit').selectOption('in');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Inches'));

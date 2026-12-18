@@ -65,3 +65,12 @@ and JS syntax checks passed. Chromium launcher is present but its executable
 is missing on this environment; Maven and Android SDK/Gradle checks require
 CI. Browser QA fixture runs the actual measured-bank test engine and verifies
 sample request/response contracts, not a live Spring/APS service.
+
+CI follow-up: the initial web and Android builds passed. Browser QA detected
+an asynchronous sample preview load and an existing collapsed pull-box
+worksheet assertion. The preview now uses a direct lazy URL and the test
+waits for decoded pixels; the pull-box test opens its worksheet before
+validating content. Field tabs now have an explicit active treatment,
+results use the route aspect ratio, and route actions are adjacent to the
+plan. All viewport/theme and entitlement assertions remain in place.
+The follow-up CI and deployed/device tests still need verification.

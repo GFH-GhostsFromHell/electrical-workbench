@@ -92,9 +92,10 @@ function add(svg,tag,attrs,text){
  const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text)e.textContent=text;svg.append(e);return e;
 }
 function renderTo(svg,option){
- svg.replaceChildren();const g=grid();if(!g){svg.removeAttribute('viewBox');return}
+ svg.replaceChildren();const g=grid();if(!g){svg.removeAttribute('viewBox');svg.style.removeProperty('aspect-ratio');return}
  const w=g.columns,h=g.rows,s=Math.max(w,h)/180;
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+ svg.style.aspectRatio=w+' / '+h;
  add(svg,'rect',{x:0,y:0,width:w,height:h,fill:'#f4f8fb',stroke:'#415c70','stroke-width':s*.9});
  const interval=Math.max(1,Math.ceil(Math.max(w,h)/40));
  for(let x=0;x<=w;x+=interval)add(svg,'line',{x1:x,y1:0,x2:x,y2:h,stroke:'#cbd5e1','stroke-width':s*.16});
@@ -115,6 +116,7 @@ function render(){
 function selected(){return result?.options?.[Number($('options').value)]}
 function showResult(){
  const opt=selected();$('result').hidden=!opt;if(!opt)return;
+ $('routeOptionLabel').hidden=result.options.length<2;
  const t=opt.takeoff;
  $('length').textContent=t.totalCentrelineM.toFixed(2)+' m';$('sticks').textContent=t.straightStockPieces;
  $('couplings').textContent=t.straightCouplings;$('clamps').textContent=t.individualSupportClamps;
@@ -126,18 +128,18 @@ function showResult(){
 }
 async function calculate(){
  const payload=body();if(!payload){$('routeStatus').textContent='Enter valid measured values, both endpoints, complete markers and confirm dimensions first.';return}
- const token=++generation;result=null;lastRequest=null;$('result').hidden=true;$('calculate').disabled=true;$('routeStatus').textContent='Calculating…';
+ const token=++generation;result=null;lastRequest=null;$('result').hidden=true;$('calculate').disabled=true;$('routeStatus').textContent='Calculating…';$('resultStatus').textContent='Calculating a new route…';
  try{
   const r=await fetch('/api/installation-route/revit-draft',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
   if(token!==generation)return;
-  if(!r.ok){$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
+  if(!r.ok){$('resultStatus').textContent='No new route was created. Return to Mark route.';$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
   const data=await r.json();if(token!==generation)return;
   if(!Array.isArray(data.options))throw new Error('unexpected result');
   result=data;lastRequest=payload;$('options').replaceChildren();
   data.options.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o.preference;$('options').append(op)});
   $('resultStatus').textContent=data.options.length?'Route calculated.':'No feasible candidate on this measured layout. '+(data.rejectedCandidates||[]).join(' ');
   $('routeStatus').textContent='';tab('results');
- }catch{if(token===generation)$('routeStatus').textContent='Connection or service unavailable. No new route was created.'}
+ }catch{if(token===generation){$('routeStatus').textContent='Connection or service unavailable. No new route was created.';$('resultStatus').textContent='No new route was created. Return to Mark route.'}}
  finally{if(token===generation)$('calculate').disabled=false}
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
@@ -154,7 +156,6 @@ $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked)invalid
 $('calculate').addEventListener('click',calculate);$('options').addEventListener('change',showResult);
 $('change').addEventListener('click',()=>{setMode('obstacle');tab('route')});
 $('export').addEventListener('click',()=>{const opt=selected();if(!opt||!lastRequest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(opt.draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='conduit-route-revit-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-$('samplePdf').addEventListener('toggle',()=>{if($('samplePdf').open&&!$('sampleImage').hasAttribute('src'))$('sampleImage').src='/api/installation-route/sample-preview.png'});
 if(new URLSearchParams(location.search).get('platform')==='android'){
  document.querySelector('header nav a').hidden=true;
  $('export').hidden=true;
