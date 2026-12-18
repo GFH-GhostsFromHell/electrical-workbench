@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="DBApplication">
+    <Name>Electrical Workbench Cloud Route</Name>
+    <Assembly>EwbCloudRoute.dll</Assembly>
+    <AddInId>2d64e39a-e6fd-4c42-834c-098e33296914</AddInId>
+    <FullClassName>ElectricalWorkbench.Revit.CloudEntry</FullClassName>
+    <VendorId>EWBK</VendorId>
+    <VendorDescription>Electrical Workbench</VendorDescription>
+  </AddIn>
+</RevitAddIns>
