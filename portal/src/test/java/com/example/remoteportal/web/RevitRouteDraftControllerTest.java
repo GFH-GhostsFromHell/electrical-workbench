@@ -1,0 +1,74 @@
+package com.example.remoteportal.web;
+
+import com.example.remoteportal.service.ClientAccountStore;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.hamcrest.Matchers.closeTo;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class RevitRouteDraftControllerTest {
+    private static final String PATH="/api/installation-route/revit-draft";
+    private final ClientAccountStore accounts=mock(ClientAccountStore.class);
+    private final MockMvc mvc=MockMvcBuilders.standaloneSetup(new RevitRouteDraftController(accounts)).build();
+    private static final String REQUEST="""
+        {"geometry":{"columns":40,"rows":40,"stepM":0.25,"start":{"x":4,"y":10},"end":{"x":24,"y":10},
+        "obstacles":[],"clearanceM":0.05,"racewayWidthM":0.01,"kind":"CONDUIT"},
+        "walls":[],"conduits":[{"label":"Illustrative EMT","quantity":2,"outsideDiameterM":0.025,
+        "stockLengthM":3.048,"maxSupportSpacingM":1.5,"maxEndDistanceM":0.3}],"edgeGapM":0.025,"dimensionsConfirmed":true}
+        """;
+
+    @BeforeEach void setup(){
+        when(accounts.tier("enterprise")).thenReturn("TIER_4");
+        when(accounts.get("enterprise")).thenReturn(Map.of("enabled",true,"subscriptionTier","TIER_4"));
+    }
+
+    @Test void disabledByDefault(){
+        var property=RevitRouteDraftController.class.getAnnotation(ConditionalOnProperty.class);
+        assertNotNull(property);
+        assertEquals("ewb.installation.revit-draft.enabled",property.name()[0]);
+        assertEquals("true",property.havingValue());
+        assertFalse(property.matchIfMissing());
+    }
+
+    @Test void activeEnterpriseReceivesExistingRevitShapeWithoutCloudJob() throws Exception{
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
+            .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$.bankWidthM").value(closeTo(.075,1e-9), Double.class))
+            .andExpect(jsonPath("$.options[0].pipes.length()").value(2))
+            .andExpect(jsonPath("$.options[0].takeoff.totalCentrelineM").value(closeTo(10.0,1e-9), Double.class))
+            .andExpect(jsonPath("$.options[0].takeoff.bySize[0].conduitCount").value(2))
+            .andExpect(jsonPath("$.options[0].draft.units").value("m"))
+            .andExpect(jsonPath("$.options[0].draft.lines[0].a").isArray())
+            .andExpect(jsonPath("$.jobId").doesNotExist());
+    }
+
+    @Test void unconfirmedDimensionsAreRejected() throws Exception{
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON)
+            .content(REQUEST.replace("\"dimensionsConfirmed\":true","\"dimensionsConfirmed\":false")))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test void gateFailsClosedOnLowerTierDisabledAccountMissingPrincipalAndLookupFailure() throws Exception{
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(REQUEST)).andExpect(status().isForbidden());
+        for(String tier:new String[]{"TIER_1","TIER_2","TIER_3","ADMIN"}){
+            when(accounts.tier("member")).thenReturn(tier);
+            mvc.perform(post(PATH).principal(()->"member").contentType(MediaType.APPLICATION_JSON).content(REQUEST
+                .replaceFirst("\\{","{\"username\":\"enterprise\",\"subscriptionTier\":\"TIER_4\",")))
+                .andExpect(status().isForbidden());
+        }
+        when(accounts.get("enterprise")).thenReturn(Map.of("enabled",false,"subscriptionTier","TIER_4"));
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
+            .andExpect(status().isForbidden());
+        when(accounts.tier("enterprise")).thenThrow(new IllegalStateException("unavailable"));
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
+            .andExpect(status().isForbidden());
+    }
+}
