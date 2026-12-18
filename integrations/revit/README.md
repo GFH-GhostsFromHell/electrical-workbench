@@ -44,17 +44,17 @@ command uses the same drafting generator but requires Revit UI assemblies.
 with a corridor route, HVAC keep-out marker, suite avoidance and a proposed
 box. The blue route is a **single bank centreline**, not 10 fitted pipes; size,
 spacing, support positions, bend radius, elevation and wall penetrations require
-field verification. The 2025 add-in, blank-project drafting view and PDF export
-have not been compiled or executed in Revit.
+field verification. The 2025 cloud add-in, blank-project drafting view and PDF export were compiled
+and successfully exercised in a single live synthetic work item (see below).
 
-## Cloud work item steps still to verify/execute
+## Cloud work item procedure and remaining integration
 
 1. Verify OAuth, engine availability, subscription and remaining free quota.
 2. Build and register the ZIP as EwbRoute, create a version/alias, create an
    activity from the offline JSON, and create its matching alias.
-3. Use short-lived authorized HTTPS storage URLs for the synthetic JSON input
-   and private PDF output, mapping arguments inputJson (GET) and outputPdf
-   (PUT) to the activity. Never provide actual customer data to this test.
+3. Supply the small synthetic JSON as a data URI and use token-authorized
+   APS OSS output in a transient private bucket, mapping inputJson (GET) and
+   outputPdf (PUT) to the activity. Never use customer data in this test.
 4. With explicit execution authorization, submit one standard work item, poll
    status, inspect the report and download/verify the PDF. An HTTP success
    response to a submission is not proof of a completed job.
@@ -81,8 +81,7 @@ The Revit 2025 cloud assembly was compiled with .NET SDK 8.0.428 on Linux,
 using the 2025 API package referenced by the same compile-only approach in
 Autodesk's official cloud sample (Revit_All_Main_Versions_API_x64, 2025.0.0,
 reference input only). The build succeeded: zero errors, one MSB3277
-WindowsBase ref-version warning; only a real Revit run can establish runtime
-compatibility. The prototype smoke ZIP in `smoke-artifacts/` contains our
+WindowsBase ref-version warning; the single live Revit 2025 smoke test below verified this draft's runtime path. The prototype smoke ZIP in `smoke-artifacts/` contains our
 compiled assembly, dependency metadata, and manifests only; Autodesk API
 assemblies and bridge runtime are not redistributed. This is a test artifact
 on the draft branch, not a release or a general package repository.
@@ -106,6 +105,31 @@ bash aps_smoke.sh status
 ```
 
 Do not retry registration or submission blindly on a transport error. Check
-APS state first. Do not run with shell tracing or print the private scratch
+APS state first. If a bundle exists without an activity or dev alias and its
+upload is unconfirmed, `register-version ZIP` explicitly creates a new bundle
+version before uploading and aliasing it. Never run this mode against an
+existing complete registration. Do not run with shell tracing or print the private scratch
 files. Use only the generated synthetic fixture. No live portal deployment is
 needed for this proof.
+
+## Verified end-to-end smoke test — 2026-12-17 (Toronto)
+
+- Account subscription: APS Free only; the account usage report showed all 25
+  of 25 Revit processing minutes remaining immediately before submission.
+- Recovered an interrupted bundle registration by creating a new version of
+  EwbRoute. Upload, bundle alias, activity, and activity alias all returned
+  HTTP 200. Corrected curl signed-URL config serialization to use raw jq output.
+- One synthetic standard work item was accepted, then reached `success` with a
+  180-second processing cap. APS OSS download returned HTTP 200.
+- PDF verification: 39,777 bytes, PDF 1.6, one unencrypted page, SHA-256
+  `6141ffccdb737afe0b889063b619990660b90805c70a1c900d42ab97c8de1cdb`.
+  Extracted labels and rendered the page locally; confirmed the blue single
+  bank centreline, HVAC keep-out marker, suite avoidance, proposed box and
+  concept-only caveat. The PDF is a fictional layout, not an engineered plan.
+- No production deployment, customer data, automatic cloud jobs, or paid
+  offering was used. No claim of individually routed conduits, clash detection,
+  support calculations, electrical code approval, or field-ready routing.
+
+Next: connect the measured-grid planner from PR #47 to the drafting payload,
+then implement individually spaced conduit banks and preliminary material
+estimates with field-confirmed constraints and regression tests.
