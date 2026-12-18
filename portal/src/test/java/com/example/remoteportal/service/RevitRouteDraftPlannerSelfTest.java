@@ -132,8 +132,25 @@ public final class RevitRouteDraftPlannerSelfTest {
         for(Label x:draft.labels())labels.add("{\"at\":"+vector(x.at())+",\"text\":"+quote(x.text())+"}");
         return "{\"units\":\"m\",\"lines\":["+String.join(",",lines)+"],\"labels\":["+String.join(",",labels)+"]}\n";
     }
+    // Dependency-free serialization for synthetic browser contract QA only.
+    private static String fixtureJson(Object v) throws ReflectiveOperationException {
+        if(v==null)return "null";
+        if(v instanceof String s)return quote(s);
+        if(v instanceof Number||v instanceof Boolean)return v.toString();
+        if(v instanceof List<?> list){
+            var parts=new ArrayList<String>();for(Object item:list)parts.add(fixtureJson(item));
+            return "["+String.join(",",parts)+"]";
+        }
+        if(v.getClass().isRecord()){
+            var parts=new ArrayList<String>();for(var c:v.getClass().getRecordComponents())
+                parts.add(quote(c.getName())+":"+fixtureJson(c.getAccessor().invoke(v)));
+            return "{"+String.join(",",parts)+"}";
+        }
+        throw new IllegalArgumentException("Unsupported fixture type "+v.getClass());
+    }
     public static void main(String[] args) throws Exception {
         var result=verify();
-        if(args.length==1)Files.writeString(Path.of(args[0]),json(result.options().getFirst().draft()));
+        if(args.length>=1)Files.writeString(Path.of(args[0]),json(result.options().getFirst().draft()));
+        if(args.length==2)Files.writeString(Path.of(args[1]),fixtureJson(result));
     }
 }

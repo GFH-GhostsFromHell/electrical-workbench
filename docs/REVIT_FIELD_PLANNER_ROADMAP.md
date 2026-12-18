@@ -1,0 +1,67 @@
+# Revit integration — field planner MVP and roadmap
+
+Status as of 2026-12-18. Source integration branch based on PR #83
+(`73c19f2`); PR #47's measured-marker and Tier 4 approach selectively adapted.
+PRs #84/#85 remain separate native-conduit experiments. Do not block the
+2D field UX on live native fitting geometry.
+
+## MVP acceptance
+
+- [x] OAuth and Revit 2025 engine discovered in historical live smoke.
+- [x] Two genuine synthetic Autodesk cloud PDF exports (see PR #83).
+- [x] Recover original 42,284-byte hallway PDF from the owner's Library and
+  confirm SHA-256 `897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596`.
+- [x] Reuse existing deterministic measured-bank engine, no new routing algorithm.
+- [x] Implement a single Installation catalog entry, Measure / Mark route /
+  Results tabs, exact grid coordinates, start/end, horizontal/vertical wall,
+  keep-out marking, undo, conflict replan, route selection, bank widths,
+  mixed sizes, per-pipe centrelines and preliminary grouped quantities.
+- [x] Gated original sample PDF and raster preview; clearly separate fixed
+  Autodesk sample from user-specific Workbench concept/JSON.
+- [x] Android hosted worksheet entry with a dedicated exact-origin,
+  exact-route/method allowlist; native document picker for verified sample
+  PDF. Offline tools and Play update logic unchanged. No general portal,
+  account, payment, or external navigation in this WebView.
+- [ ] GitHub web/Android build, entitlement integration tests, browser and
+  responsive QA; inspect screenshots and real Android emulator/device.
+- [ ] Review APS licensing before any commercial distribution or runtime use.
+  No new APS work items or resources in this branch; custom live PDF export
+  intentionally disabled. Synthetic sample provenance is documented.
+- [ ] After review, merge approved MVP into main, enable
+  `EWB_INSTALLATION_REVIT_DRAFT_ENABLED=true` on existing Render service,
+  verify exact deployed commit, authenticated Tier 4 and denied Tier 1-3
+  routes, sample download and web menu, then approved internal Android
+  release. Do not enable paid processing or alter account tier restrictions.
+- [ ] Actual device Play delivery, store/version confirmation.
+
+## Remaining roadmap
+
+- [ ] User-file PDF intake and scale calibration; photo with measured
+  scale reference; scan quality, consent and local/remote storage lifecycle.
+- [ ] User-specific APS PDF generation after licensing, cost, retention,
+  tenant isolation, explicit consent and bounded-job review; no credentials
+  exposed in browser. Read-only sample is not a user-specific export.
+- [ ] Native Revit conduit/fittings and saved 3D geometry with actual
+  dimensions, model connectivity, elevation and bend radii (PRs #84, #85).
+- [ ] Alternatives refinement; support assemblies/strut/rod calculations
+  using confirmed constraints and structural checks, actual bending offsets.
+- [ ] Cable tray, BX, electrical takeoff, outlet and lighting, electrical
+  room layouts, BIM coordination where actual model data is available.
+- [ ] iOS/Windows authenticated hosted route verification, native adaptations,
+  mobile accessibility and saved project evidence.
+
+## Verification limitations
+
+Concept geometry only; no CEC/OESC compliance claim. All sample diameters,
+spacing, stock and support limits are illustrative. User inputs must be
+confirmed; stock/couplings exclude bends, fittings, waste and reuse; support
+locations are individual preliminary clamps, not rack or structural design.
+Original PDF bytes are preserved; PNG is a raster illustration from that PDF.
+No paid charges, APS submissions, customer data or production changes.
+
+Local tests: Java 21 dependency-free 90 assertions + exact fixture
+comparison, Android navigation source validator, web navigation validator,
+and JS syntax checks passed. Chromium launcher is present but its executable
+is missing on this environment; Maven and Android SDK/Gradle checks require
+CI. Browser QA fixture runs the actual measured-bank test engine and verifies
+sample request/response contracts, not a live Spring/APS service.

@@ -1,5 +1,18 @@
 [
   {
+    "id": "installation-route-planner",
+    "name": "Plan a Conduit Run",
+    "description": "Online Tier 4 concept planner: mark measured endpoints and obstructions, compare multi-conduit routes, and view material estimates and a genuine Revit PDF sample.",
+    "category": "installation",
+    "keywords": "conduit pipe routing layout floor plan revit obstruction clearance bank material takeoff",
+    "path": "/installation-route.html",
+    "steps": [
+      "Enter measured room and conduit dimensions, clearances and support limits.",
+      "Mark endpoints, walls and keep-outs on the grid.",
+      "Compare proposed routes and quantities; inspect the fixed Autodesk Revit sample and verify before installation."
+    ]
+  },
+  {
     "id": "service-mast",
     "name": "Service Mast Installation Planner",
     "description": "Plan Ontario service mast heights, supports, guying, 2D/3D diagrams and preliminary material takeoff.",

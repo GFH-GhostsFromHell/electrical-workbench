@@ -13,6 +13,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -355,7 +357,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -862,6 +864,7 @@ private fun MobileProfile(
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
     val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
+    val conduitPlanner = path == PLAY_CONDUIT_ROUTE_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
     val assetHost = remember(session.username) {
         if (BuildConfig.PLAY_DISTRIBUTION) {
@@ -874,6 +877,19 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val scope=rememberCoroutineScope()
+    var samplePdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    var sampleLoading by remember(path,session.username){mutableStateOf(false)}
+    val saveSample=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes=samplePdf
+        samplePdf=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"Revit sample PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
@@ -903,7 +919,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
         containerColor = MobileNavy,
         topBar = {
             TopAppBar(
-                title = { Text("Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if(conduitPlanner) "Conduit planner" else "Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                actions={
+                    if(conduitPlanner) OutlinedButton(enabled=!sampleLoading && cookie!=null && error==null,onClick={
+                        scope.launch {
+                            sampleLoading=true
+                            try {
+                                samplePdf=withContext(Dispatchers.IO){MobilePortalApi.revitSamplePdf(session.username,session.password)}
+                                saveSample.launch("automatic-hallway-revit.pdf")
+                            } catch(ex:Exception){
+                                samplePdf=null
+                                android.widget.Toast.makeText(context,"Sample unavailable. Verify Tier 4 access and connection.",android.widget.Toast.LENGTH_LONG).show()
+                            } finally {sampleLoading=false}
+                        }
+                    }){Text("Sample PDF")}
+                },
                 navigationIcon = { OutlinedButton(onClick = onClose, modifier = Modifier.padding(start = 6.dp)) { Text("Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
             )
@@ -942,6 +972,10 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
+                                    if(conduitPlanner){
+                                        return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
+                                        else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
+                                    }
                                     if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
@@ -962,6 +996,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
                                     if (engineering) return true
+                                    if (conduitPlanner) return !isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
                                         return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
@@ -993,7 +1028,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         } else {
                             CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
                             CookieManager.getInstance().flush()
-                            webView.loadUrl(MOBILE_PORTAL_URL + path)
+                            webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
                         }
                         onDispose { webView.stopLoading(); webView.destroy() }
                     }
@@ -1038,6 +1073,34 @@ private object MobilePortalApi {
         connection.setRequestProperty("Authorization", basic(username, password))
         connection.setRequestProperty("Accept", accept)
         return read(connection)
+    }
+
+    fun revitSamplePdf(username:String,password:String):ByteArray {
+        val connection=URL(MOBILE_PORTAL_URL+CONDUIT_SAMPLE_PDF_PATH).openConnection() as HttpURLConnection
+        connection.requestMethod="GET"
+        connection.instanceFollowRedirects=false
+        connection.connectTimeout=30_000
+        connection.readTimeout=60_000
+        connection.setRequestProperty("Authorization",basic(username,password))
+        connection.setRequestProperty("Accept","application/pdf")
+        try {
+            require(connection.responseCode==200 && connection.contentType?.substringBefore(';')=="application/pdf")
+            val bytes=connection.inputStream.use { input ->
+                val output=java.io.ByteArrayOutputStream(42284)
+                val buffer=ByteArray(4096)
+                while(output.size()<=42284){
+                    val count=input.read(buffer,0,minOf(buffer.size,42285-output.size()))
+                    if(count<0)break
+                    if(count==0)throw java.io.IOException("Empty PDF read")
+                    output.write(buffer,0,count)
+                }
+                output.toByteArray()
+            }
+            require(bytes.size==42284)
+            val digest=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+            require(digest=="897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596")
+            return bytes
+        } finally {connection.disconnect()}
     }
 
     fun requestAccountDeletion(username: String, password: String): String {

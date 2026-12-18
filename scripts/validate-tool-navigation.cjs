@@ -67,7 +67,8 @@ assert.equal(catalogContext.window.EWBCanonicalToolId('jobsite'),'projects');
 assert.ok(!desktop.includes('tile("📐 Jobsite Tools · Web"'),'No secondary Windows jobsite dashboard');
 assert.ok(Array.isArray(tasks) && tasks.length>=20, 'Universal catalog has 20+ named tasks');
 assert.equal(new Set(tasks.map(t=>t.id)).size,tasks.length,'Tool IDs must be unique');
-const knownWebRoutes = ['engineering-power.html'];
+const knownWebRoutes = ['engineering-power.html','installation-route.html'];
+assert.ok(fs.existsSync('portal/src/main/resources/enterprise/installation-route.html'),'Gated conduit planner page exists');
 for(const task of tasks) {
   assert.ok(task.id && task.name && task.path.startsWith('/'), 'Every task has a stable identity and local path');
   assert.ok(Array.isArray(task.steps)&&task.steps.length===3, 'Each task has a usable 3-step action guide');

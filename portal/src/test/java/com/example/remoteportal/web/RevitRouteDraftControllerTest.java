@@ -50,6 +50,26 @@ class RevitRouteDraftControllerTest {
             .andExpect(jsonPath("$.jobId").doesNotExist());
     }
 
+    @Test void pageAndFixedSampleAreGatedAndNeverCached() throws Exception{
+        for(String path:new String[]{"/installation-route.html","/api/installation-route/sample.pdf","/api/installation-route/sample-preview.png"}){
+            mvc.perform(get(path)).andExpect(status().isForbidden());
+            when(accounts.tier("member")).thenReturn("TIER_3");
+            mvc.perform(get(path).principal(()->"member")).andExpect(status().isForbidden());
+            mvc.perform(get(path).principal(()->"enterprise")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control","no-store"));
+        }
+        var pdf=mvc.perform(get("/api/installation-route/sample.pdf").principal(()->"enterprise"))
+            .andExpect(status().isOk()).andExpect(content().contentType(MediaType.APPLICATION_PDF))
+            .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("automatic-hallway-revit.pdf")))
+            .andReturn().getResponse().getContentAsByteArray();
+        assertEquals(42284,pdf.length);
+        assertEquals("897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596",
+            java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(pdf)));
+        when(accounts.get("enterprise")).thenReturn(Map.of("enabled",false,"subscriptionTier","TIER_4"));
+        mvc.perform(get("/installation-route.html").principal(()->"enterprise")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/installation-route/sample.pdf").principal(()->"enterprise")).andExpect(status().isForbidden());
+    }
+
     @Test void unconfirmedDimensionsAreRejected() throws Exception{
         mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON)
             .content(REQUEST.replace("\"dimensionsConfirmed\":true","\"dimensionsConfirmed\":false")))
