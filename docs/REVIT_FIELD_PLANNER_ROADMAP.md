@@ -74,3 +74,16 @@ validating content. Field tabs now have an explicit active treatment,
 results use the route aspect ratio, and route actions are adjacent to the
 plan. All viewport/theme and entitlement assertions remain in place.
 The follow-up CI and deployed/device tests still need verification.
+
+## Additional walk-down example
+
+The measured-bank regression now includes a second, fictional 15 m by 8 m
+layout: four 21 mm and two 27 mm EMT concepts, 20 mm assumed edge gap,
+a 13 m straight route, and a 2 m by 1 m newly marked overhead keep-out.
+The engine finds two feasible revised options; the fewer-corners option has
+2 turns, 87.6976 m of aggregate centreline, 42 straight stock pieces,
+24 straight couplings and 84 individual clamp positions. No new APS job.
+Regenerate both original and revised request/result/draft data locally with
+`bash integrations/revit/generate_walkdown_example.sh /tmp/walkdown.json`.
+The stand-alone Java test also checks both options and the new conflict
+clearance. All sizes and support values are illustrative; no design approval.

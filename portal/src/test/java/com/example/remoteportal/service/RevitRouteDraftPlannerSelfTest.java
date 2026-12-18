@@ -40,6 +40,48 @@ public final class RevitRouteDraftPlannerSelfTest {
             spec("27 mm (1 in) EMT - illustrative OD",4,.0295)),.020,true);
     }
     private static Wall wall(int x,int y,int a,int b){return new Wall(new Point(x,y),new Point(a,b));}
+    /** Synthetic measured example for a field walk-down: new overhead conflict forces a reroute. */
+    record WalkdownExample(BankRequest initial, RevitRouteDraftPlanner.Result initialResult,
+                           BankRequest revised, RevitRouteDraftPlanner.Result revisedResult) {}
+    static WalkdownExample walkdownExample() {
+        var walls=List.of(wall(0,0,150,0),wall(150,0,150,80),wall(0,80,150,80),wall(0,0,0,80));
+        var existing=List.of(new Obstacle(50,60,80,75),new Obstacle(95,5,125,20));
+        var sizes=List.of(spec("21 mm (3/4 in) EMT - illustrative OD",4,.0234),
+                spec("27 mm (1 in) EMT - illustrative OD",2,.0295));
+        var initial=new BankRequest(geom(150,80,.1,new Point(10,40),new Point(140,40),existing),walls,sizes,.020,true);
+        var newKeepouts=new ArrayList<>(existing);
+        newKeepouts.add(new Obstacle(65,35,85,45));
+        var revised=new BankRequest(geom(150,80,.1,new Point(10,40),new Point(140,40),newKeepouts),walls,sizes,.020,true);
+        return new WalkdownExample(initial,plan(initial),revised,plan(revised));
+    }
+    private static void verifyWalkdown() {
+        var x=walkdownExample();
+        check(x.initialResult.options().size()==1,"walk-down direct route");
+        check(x.revisedResult.options().size()==2,"walk-down compares two feasible reroutes around newly marked conflict");
+        var before=x.initialResult.options().getFirst();
+        var after=x.revisedResult.options().getFirst();
+        close(x.revisedResult.bankWidthM(),.2526,"walk-down mixed bank width");
+        close(before.takeoff().totalCentrelineM(),78,"six conduits across thirteen metres");
+        check(after.takeoff().totalCentrelineM()>before.takeoff().totalCentrelineM(),"new obstruction increases route length");
+        check(after.pipes().size()==6,"reroute preserves pipe bank");
+        check(after.bankCentreline().size()==5,"shortest candidate has three plan-view turns");
+        var fewer=x.revisedResult.options().getLast();
+        check(fewer.preference().equals("Fewest corners")&&fewer.bankCentreline().size()==4,
+              "second candidate removes one plan-view turn");
+        close(fewer.takeoff().totalCentrelineM(),87.6976,"revised mixed-bank total");
+        check(fewer.takeoff().straightStockPieces()==42,"revised stock estimate");
+        check(fewer.takeoff().straightCouplings()==24,"revised straight couplings");
+        check(fewer.takeoff().individualSupportClamps()==84,"revised clamp estimate");
+        for(var pipe:after.pipes()) {
+            for(int i=1;i<pipe.points().size();i++){
+                XY a=pipe.points().get(i-1),b=pipe.points().get(i);
+                // Any horizontal segment crossing the conflict must be outside its clearance envelope.
+                if(Math.abs(a.y()-b.y())<1e-8&&Math.min(a.x(),b.x())<8.5&&Math.max(a.x(),b.x())>6.5)
+                    check(a.y()<=3.5-.05-pipe.outsideDiameterM()/2+1e-8 ||
+                          a.y()>=4.5+.05+pipe.outsideDiameterM()/2-1e-8,"walk-down conflict cleared");
+            }
+        }
+    }
     static RevitRouteDraftPlanner.Result verify() {
         checks=0;
         var straight=plan(new BankRequest(geom(100,60,.1,new Point(10,30),new Point(70,30),List.of()),
@@ -115,6 +157,7 @@ public final class RevitRouteDraftPlannerSelfTest {
         var closed=plan(new BankRequest(new Request(g.columns(),g.rows(),g.stepM(),g.start(),g.end(),
             newKeepouts,g.clearanceM(),g.racewayWidthM(),g.kind()),changed.walls(),changed.conduits(),changed.edgeGapM(),true));
         check(closed.options().isEmpty(),"new crossing conflict invalidates previous route");
+        verifyWalkdown();
         System.out.printf(Locale.ROOT,"PASS: %d assertions; hallway %d conduits, %.3f m bank, %.2f m total, %d pieces, %d straight couplings, %d clamps%n",
             checks,h.pipes().size(),corridor.bankWidthM(),h.takeoff().totalCentrelineM(),
             h.takeoff().straightStockPieces(),h.takeoff().straightCouplings(),h.takeoff().individualSupportClamps());
@@ -150,6 +193,10 @@ public final class RevitRouteDraftPlannerSelfTest {
     }
     public static void main(String[] args) throws Exception {
         var result=verify();
+        if(args.length==2 && args[0].equals("--walkdown-example")) {
+            Files.writeString(Path.of(args[1]),fixtureJson(walkdownExample()));
+            return;
+        }
         if(args.length>=1)Files.writeString(Path.of(args[0]),json(result.options().getFirst().draft()));
         if(args.length==2)Files.writeString(Path.of(args[1]),fixtureJson(result));
     }
