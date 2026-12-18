@@ -74,3 +74,38 @@ Local test: `cd integrations/revit; python3 -m unittest -v test_aps_probe.py`.
 These mock the remote API; successful tests do not verify OAuth, Revit
 compilation, electrical safety or a working cloud job. Web server integration,
 Android, iOS and the Workbench desktop client are pending.
+
+## Live build proof / operator smoke test
+
+The Revit 2025 cloud assembly was compiled with .NET SDK 8.0.428 on Linux,
+using the 2025 API package referenced by the same compile-only approach in
+Autodesk's official cloud sample (Revit_All_Main_Versions_API_x64, 2025.0.0,
+reference input only). The build succeeded: zero errors, one MSB3277
+WindowsBase ref-version warning; only a real Revit run can establish runtime
+compatibility. The prototype smoke ZIP in `smoke-artifacts/` contains our
+compiled assembly, dependency metadata, and manifests only; Autodesk API
+assemblies and bridge runtime are not redistributed. This is a test artifact
+on the draft branch, not a release or a general package repository.
+
+`aps_smoke.sh` is a manually invoked operator-only workflow, intended for
+a private temporary directory on the credential-bearing server, with bash,
+curl and jq. It does not install anything, start on deployment, retry an
+ambiguous request or alter portal data. Register once, then submit once only
+after confirming APS Free-only (no paid offering) and the remaining allowance.
+The job input is the fictional layout; output lives in a uniquely named
+private transient OSS bucket (objects expire after 24 hours). A 180-second
+processing limit protects against runaway work. The job's result must be
+visually inspected; successful download alone is not an electrical approval.
+
+```bash
+export EWB_SMOKE_DIR="$(mktemp -d)"
+bash aps_smoke.sh register smoke-artifacts/EwbRoute.zip
+# Only after explicit free-only confirmation:
+bash aps_smoke.sh submit --confirmed-free-only examples/hallway-route.json
+bash aps_smoke.sh status
+```
+
+Do not retry registration or submission blindly on a transport error. Check
+APS state first. Do not run with shell tracing or print the private scratch
+files. Use only the generated synthetic fixture. No live portal deployment is
+needed for this proof.
