@@ -69,11 +69,17 @@ def discover(env=os.environ, send=request_json):
         path = "/da/us-east/v3/engines?" + urllib.parse.urlencode({"page":cursor})
     raise ProbeError("Too many engine pages.")
 
-def activity(owner, alias, native=False):
+def activity(owner, alias, native=False, connected=False):
     if any(not re.fullmatch(r"[A-Za-z0-9_-]{1,128}",v) for v in (owner,alias)):
         raise ProbeError("Provide a valid APS owner and alias.")
-    bundle = "EwbNativeRoute" if native else BUNDLE
-    activity_id = "EwbNativeRouteZip" if native else ACTIVITY
+    if native and connected:
+        raise ProbeError("Choose one native trial mode.")
+    if connected:
+        bundle, activity_id = "EwbConnectedRoute", "EwbConnectedRouteZip"
+    else:
+        bundle = "EwbNativeRoute" if native else BUNDLE
+        activity_id = "EwbNativeRouteZip" if native else ACTIVITY
+    native = native or connected
     output_key = "outputZip" if native else "outputPdf"
     output_name = "electrical-route-native.zip" if native else "electrical-route-concept.pdf"
     return {"id": activity_id, "engine": ENGINE, "appbundles": [f"{owner}.{bundle}+{alias}"],
@@ -109,6 +115,7 @@ def main():
     a.add_argument("--owner", required=True)
     a.add_argument("--alias", default="dev")
     a.add_argument("--native", action="store_true", help="Use isolated native model ZIP activity.")
+    a.add_argument("--connected", action="store_true", help="Use the isolated connected-elbow test activity.")
     b = sub.add_parser("bundle", help="Package a previously built add-in.")
     b.add_argument("--build", required=True)
     b.add_argument("--output", required=True)
@@ -119,7 +126,7 @@ def main():
             print(json.dumps(result,indent=2))
             return 0 if result["prototypeEngineAvailable"] else 2
         if args.action == "activity":
-            print(json.dumps(activity(args.owner,args.alias,args.native),indent=2))
+            print(json.dumps(activity(args.owner,args.alias,args.native,args.connected),indent=2))
         if args.action == "bundle":
             package(args.build,args.output)
             print("Bundle packaged (compilation and execution status not verified).")

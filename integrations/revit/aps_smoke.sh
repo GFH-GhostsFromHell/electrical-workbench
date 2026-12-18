@@ -25,6 +25,11 @@ if [[ "${EWB_NATIVE_SMOKE:-0}" = 1 ]]; then
   BUNDLE=EwbNativeRoute; ACTIVITY=EwbNativeRouteZip
   OUT=electrical-route-native.zip; OUTPUT_KEY=outputZip; MODE=native
 fi
+if [[ "${EWB_CONNECTED_SMOKE:-0}" = 1 ]]; then
+  [[ "$MODE" = pdf ]] || { echo "Choose one native smoke mode." >&2; exit 1; }
+  BUNDLE=EwbConnectedRoute; ACTIVITY=EwbConnectedRouteZip
+  OUT=electrical-route-native.zip; OUTPUT_KEY=outputZip; MODE=connected
+fi
 if [[ -f "$DIR/mode" && "$(cat "$DIR/mode")" != "$MODE" ]]; then
   echo "Smoke mode differs from registration; use a separate directory." >&2; exit 1
 fi
@@ -92,13 +97,15 @@ case "${1:-}" in
   activity_id=$(cat "$DIR/activity-id"); safeid "$activity_id"
   fixture="${3:?synthetic hallway fixture required}"
   [[ -f "$fixture" && $(wc -c < "$fixture") -le 8000 ]] || die "Fixture missing or too large."
-  if [[ "$MODE" = native ]]; then
+  if [[ "$MODE" != pdf ]]; then
     [[ -f "$DIR/mode" ]] || die "Native mode registration required."
     # Restrict operator trial to checked-in synthetic fixture; never send customer data.
-    cmp -s "$fixture" "$ROOT/examples/native-hallway-route.json" || die "Only the checked-in synthetic native fixture is allowed."
+    fixture_name=native-hallway-route.json
+    [[ "$MODE" != connected ]] || fixture_name=connected-elbow-route.json
+    cmp -s "$fixture" "$ROOT/examples/$fixture_name" || die "Only the checked-in synthetic fixture for this mode is allowed."
     cp "$fixture" "$DIR/native-input.json"
   fi
-  jq -ce --arg mode "$MODE" 'select(.units=="m" and (.lines|type)=="array" and (if $mode=="native" then .nativeModel.syntheticOnly==true else (has("nativeModel")|not) end))' "$fixture" > "$scratch/route.json"
+  jq -ce --arg mode "$MODE" 'select(.units=="m" and (.lines|type)=="array" and (if $mode!="pdf" then (.nativeModel.syntheticOnly==true and .nativeModel.requireElbows==($mode=="connected")) else (has("nativeModel")|not) end))' "$fixture" > "$scratch/route.json"
   auth 'code:all bucket:create data:read data:write data:create'
   # Unique transient bucket: output expires after 24h; no other user data is read.
   bucket="ewb-route-smoke-$(date +%s)-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
@@ -129,7 +136,7 @@ case "${1:-}" in
     printf '%s' "$url" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/download.cfg"
     code=$(curl -q --config "$scratch/download.cfg" -sS --max-time 60 --proto '=https' -o "$scratch/result.pdf" -w '%{http_code}') || die "Output download failed."
     echo "Output download HTTP $code"; [[ "$code" = 200 ]] || die "Output download failed."
-    if [[ "$MODE" = native ]]; then
+    if [[ "$MODE" != pdf ]]; then
       if command -v python3 >/dev/null; then
         python3 "$ROOT/verify_native_package.py" "$scratch/result.pdf" "$DIR/native-input.json"
       else
@@ -140,7 +147,7 @@ case "${1:-}" in
         [[ "$(sha256sum "$helper" | cut -d ' ' -f 1)" = 13e0cf19642b841ea17de0061e7d94a85637dae647850dcd3ceddea53b236746 ]] || die "Verification helper hash mismatch."
         mkdir "$scratch/checked"
         java -cp "$ROOT/smoke-artifacts" CheckZip "$scratch/result.pdf" "$scratch/checked"
-        jq -e --slurpfile fixture "$DIR/native-input.json" -f "$ROOT/verify-straight-native.jq" "$scratch/checked/native-quantities.json"
+        jq -e --slurpfile fixture "$DIR/native-input.json" -f "$ROOT/verify-native-report.jq" "$scratch/checked/native-quantities.json"
       fi
     else
       [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
@@ -155,7 +162,7 @@ case "${1:-}" in
       if [[ "$report" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]]; then
         printf '%s' "$report" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/report.cfg"
         curl -q --config "$scratch/report.cfg" -fsS --max-time 30 --proto '=https' -o "$scratch/report.txt" || true
-        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.' "$scratch/report.txt" 2>/dev/null || true
+        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.|EWB fitting inventory: conduitTypes=[0-9]+; configuredElbowTypes=[0-9]+; fittingSymbols=[0-9]+|EWB fitting attempt: pipe=[0-9]+; corner=[0-9]+' "$scratch/report.txt" 2>/dev/null || true
       fi
     fi
   fi

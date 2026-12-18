@@ -47,6 +47,15 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(data["parameters"]["outputZip"]["localName"],"electrical-route-native.zip")
         self.assertNotIn("outputPdf",data["parameters"])
 
+    def test_connected_activity_is_isolated(self):
+        data = activity("test-owner","dev",connected=True)
+        self.assertEqual(data["id"],"EwbConnectedRouteZip")
+        self.assertEqual(data["appbundles"],["test-owner.EwbConnectedRoute+dev"])
+        self.assertIn("appbundles[EwbConnectedRoute]",data["commandLine"][0])
+        self.assertIn("outputZip",data["parameters"])
+        with self.assertRaises(ProbeError):
+            activity("test-owner","dev",native=True,connected=True)
+
     def test_package_excludes_revit_binaries(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)

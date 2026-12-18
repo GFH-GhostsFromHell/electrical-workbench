@@ -57,6 +57,24 @@ internal static class NativeRoute {
         }
         return result;
     }
+    // Use an actual family selected by Revit. Never substitute two open
+    // straights or an unrelated fitting when connected geometry is requested.
+    private static ConduitType SelectFittingType(Document doc) {
+        var types = new FilteredElementCollector(doc).OfClass(typeof(ConduitType))
+            .Cast<ConduitType>().OrderBy(t => t.Id.Value).ToArray();
+        var capable = types.Where(t => t.IsWithFitting && t.Elbow != null).ToArray();
+        int familyCount = new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol))
+            .OfCategory(BuiltInCategory.OST_ConduitFitting).GetElementCount();
+        Console.WriteLine($"EWB fitting inventory: conduitTypes={types.Length}; configuredElbowTypes={capable.Length}; fittingSymbols={familyCount}");
+        if (capable.Length == 0)
+            throw new InvalidOperationException("No configured fitting-capable conduit type in the input project.");
+        return capable.First();
+    }
+    private static Connector[] Ends(ConnectorManager manager) => manager.Connectors.Cast<Connector>()
+        .Where(c => c.ConnectorType == ConnectorType.End).ToArray();
+    private static long[] ConnectedOwnerIds(Connector c) => c.AllRefs.Cast<Connector>()
+        .Where(r => r.Owner.Id != c.Owner.Id && r.ConnectorType == ConnectorType.End && c.IsConnectedTo(r))
+        .Select(r => r.Owner.Id.Value).Distinct().OrderBy(id=>id).ToArray();
     private static Connector At(Conduit conduit, XYZ point) {
         var candidates = conduit.ConnectorManager.Connectors.Cast<Connector>()
             .Where(c => c.ConnectorType == ConnectorType.End && c.Origin.DistanceTo(point) < Ft(.001))
@@ -93,12 +111,13 @@ internal static class NativeRoute {
             var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>()
                 .OrderBy(l => Math.Abs(l.Elevation)).FirstOrDefault()
                 ?? throw new InvalidOperationException("No level in the template.");
+            var typeId = requireElbows ? SelectFittingType(doc).Id : ElementId.InvalidElementId;
             foreach (Pipe pipe in pipes) {
                 List<Conduit> conduits = new();
                 List<FamilyInstance> fittings = new();
                 for (int i=1;i<pipe.Points.Length;i++) {
                     // The default project type is explicitly synthetic, not a verified material selection.
-                    Conduit c = Conduit.Create(doc, ElementId.InvalidElementId, pipe.Points[i-1], pipe.Points[i], level.Id);
+                    Conduit c = Conduit.Create(doc, typeId, pipe.Points[i-1], pipe.Points[i], level.Id);
                     var diameter = c.get_Parameter(BuiltInParameter.RBS_CONDUIT_DIAMETER_PARAM);
                     if (diameter == null || diameter.IsReadOnly || diameter.StorageType != StorageType.Double ||
                         (Math.Abs(M(diameter.AsDouble())*1000-pipe.NominalMm) > .1 && !diameter.Set(Ft(pipe.NominalMm/1000.0))))
@@ -109,6 +128,7 @@ internal static class NativeRoute {
                 if (requireElbows) {
                     for (int i=1;i<conduits.Count;i++) {
                         XYZ corner = pipe.Points[i];
+                        Console.WriteLine($"EWB fitting attempt: pipe={pipe.Number}; corner={i}");
                         var elbow = doc.Create.NewElbowFitting(At(conduits[i-1],corner),At(conduits[i],corner));
                         if (elbow == null) throw new InvalidOperationException("Elbow unavailable.");
                         fittings.Add(elbow);
@@ -131,23 +151,35 @@ internal static class NativeRoute {
                 return new {elementId=c.Id.Value, typeName=doc.GetElement(c.GetTypeId()).Name,
                     nominalDiameterMm=M(actual.AsDouble())*1000, lengthM=length};
             }).ToArray();
-            foreach (var elbow in group.Elbows) {
-                var ends=elbow.MEPModel?.ConnectorManager?.Connectors.Cast<Connector>()
-                    .Where(c => c.ConnectorType == ConnectorType.End).ToArray();
-                if (ends == null || ends.Length != 2 || ends.Any(c => !c.IsConnected))
+            var fittings = group.Elbows.Select((elbow,index) => {
+                var manager=elbow.MEPModel?.ConnectorManager ?? throw new InvalidOperationException("Missing fitting connectors.");
+                var ends=Ends(manager);
+                if (ends.Length != 2 || ends.Any(c => !c.IsConnected))
                     throw new InvalidOperationException("An elbow is not connected at both ends.");
-            }
+                var owners=ends.SelectMany(ConnectedOwnerIds).Distinct().OrderBy(id=>id).ToArray();
+                var expected=new[]{group.Segments[index].Id.Value,group.Segments[index+1].Id.Value}.OrderBy(id=>id).ToArray();
+                if (ends.Any(c => ConnectedOwnerIds(c).Length != 1) || !owners.SequenceEqual(expected))
+                    throw new InvalidOperationException("An elbow is not linked to its two intended segments.");
+                return new {elementId=elbow.Id.Value,typeName=doc.GetElement(elbow.GetTypeId()).Name,
+                    familyName=elbow.Symbol.FamilyName,connectedSegmentIds=owners,
+                    // Connector chord is NOT an arc length or a bend radius.
+                    connectorChordM=M(ends[0].Origin.DistanceTo(ends[1].Origin))};
+            }).ToArray();
+            int openEnds=group.Segments.Sum(c=>Ends(c.ConnectorManager).Count(e=>!e.IsConnected));
+            if (requireElbows && openEnds != 2)
+                throw new InvalidOperationException("The route does not have exactly two open terminations.");
+
             return new {
                 number=group.Input.Number, label=group.Input.Label, requestedNominalDiameterMm=group.Input.NominalMm,
                 segments=straights, straightLengthM=straights.Sum(s=>s.lengthM),
-                elbows=group.Elbows.Select(e=>new {elementId=e.Id.Value,typeName=doc.GetElement(e.GetTypeId()).Name}).ToArray(),
+                elbows=fittings,openConnectorEnds=openEnds,
                 openCorners=requireElbows ? 0 : group.Segments.Count-1
             };
         }).ToArray();
         var report = new {
             schemaVersion=1, units="m", source="Revit committed native elements",
             conceptOnly=true, syntheticOnly=true, requireElbows,
-            notice="Default Revit conduit type; not material- or CEC-verified. PDF is a sharp centreline draft. Length excludes fitting arc, stock waste, connectors and supports. No collision or constructability check. End terminations not modeled.",
+            notice="Revit project conduit type and fittings; not material- or CEC-verified. PDF is a sharp centreline draft. Length excludes fitting arc, stock waste, connectors and supports. No collision or constructability check. End terminations not modeled.",
             pipeCount=rows.Length, segmentCount=rows.Sum(r=>r.segments.Length),
             elbowCount=rows.Sum(r=>r.elbows.Length), openCorners=rows.Sum(r=>r.openCorners),
             totalStraightLengthM=rows.Sum(r=>r.straightLengthM), pipes=rows

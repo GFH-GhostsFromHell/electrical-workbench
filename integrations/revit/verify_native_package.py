@@ -37,12 +37,24 @@ def verify(path, fixture):
             ids.add(s["elementId"])
             assert abs(s["nominalDiameterMm"]-pipe["nominalDiameterMm"]) <= .1
             assert math.isfinite(s["lengthM"]) and s["lengthM"] > 0
+            sharp = math.dist(pipe["points"][i],pipe["points"][i+1])
             if not model["requireElbows"]:
-                assert abs(s["lengthM"]-math.dist(pipe["points"][i],pipe["points"][i+1])) < .001
+                assert abs(s["lengthM"]-sharp) < .001
+            else:
+                # Revit trims straights at native fittings. No extension or fictitious length.
+                assert s["lengthM"] <= sharp + .001
             length += s["lengthM"]
-        for e in row["elbows"]:
+        for i, e in enumerate(row["elbows"]):
             assert e["elementId"] not in ids and e["elementId"] > 0
             ids.add(e["elementId"])
+            assert set(e["connectedSegmentIds"]) == {row["segments"][i]["elementId"],row["segments"][i+1]["elementId"]}
+            assert len(e["connectedSegmentIds"]) == 2
+            assert isinstance(e["familyName"],str) and e["familyName"]
+            assert math.isfinite(e["connectorChordM"]) and e["connectorChordM"] > 0
+        if model["requireElbows"]:
+            assert row["openConnectorEnds"] == 2
+            if n > 1:
+                assert length < sum(math.dist(a,b) for a,b in zip(pipe["points"],pipe["points"][1:]))
         assert abs(length-row["straightLengthM"]) < .001
         total += length
         segments += n

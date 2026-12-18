@@ -12,9 +12,10 @@ import json, pathlib, sys, os, zipfile, math
 a = sys.argv[1:]
 out = pathlib.Path(a[a.index("-o")+1])
 url = a[-1]
-native = os.environ.get("EWB_NATIVE_SMOKE")=="1"
-bundle = "EwbNativeRoute" if native else "EwbRoute"
-activity = "EwbNativeRouteZip" if native else "EwbRoutePdf"
+connected = os.environ.get("EWB_CONNECTED_SMOKE")=="1"
+native = os.environ.get("EWB_NATIVE_SMOKE")=="1" or connected
+bundle = "EwbConnectedRoute" if connected else "EwbNativeRoute" if native else "EwbRoute"
+activity = "EwbConnectedRouteZip" if connected else "EwbNativeRouteZip" if native else "EwbRoutePdf"
 output = "outputZip" if native else "outputPdf"
 body = {}
 if "--data-binary" in a:
@@ -52,12 +53,16 @@ elif "download.cfg" in a[a.index("--config")+1]:
         rows = []
         i = 1
         for p in fixture["nativeModel"]["pipes"]:
-            segments=[]
+            segments=[]; elbows=[]
             for a,b in zip(p["points"],p["points"][1:]):
-                segments.append({"elementId":i,"nominalDiameterMm":p["nominalDiameterMm"],"lengthM":math.dist(a,b)})
+                segments.append({"elementId":i,"nominalDiameterMm":p["nominalDiameterMm"],"lengthM":math.dist(a,b)-(.1 if connected else 0),"typeName":"MOCK"})
                 i+=1
-            rows.append({"number":p["number"],"label":p["label"],"segments":segments,"elbows":[],"openCorners":len(segments)-1,"straightLengthM":sum(s["lengthM"] for s in segments)})
-        report={"schemaVersion":1,"source":"Revit committed native elements","syntheticOnly":True,"conceptOnly":True,"requireElbows":False,"pipeCount":len(rows),"segmentCount":i-1,"elbowCount":0,"openCorners":sum(r["openCorners"] for r in rows),"totalStraightLengthM":sum(r["straightLengthM"] for r in rows),"pipes":rows}
+            if connected:
+                for a,b in zip(segments,segments[1:]):
+                    elbows.append({"elementId":i,"connectedSegmentIds":[a["elementId"],b["elementId"]],"familyName":"MOCK","connectorChordM":.1})
+                    i+=1
+            rows.append({"number":p["number"],"label":p["label"],"segments":segments,"elbows":elbows,"openConnectorEnds":2 if connected else 2*len(segments),"openCorners":0 if connected else len(segments)-1,"straightLengthM":sum(s["lengthM"] for s in segments)})
+        report={"schemaVersion":1,"source":"Revit committed native elements","syntheticOnly":True,"conceptOnly":True,"requireElbows":connected,"pipeCount":len(rows),"segmentCount":sum(len(r["segments"]) for r in rows),"elbowCount":sum(len(r["elbows"]) for r in rows),"openCorners":sum(r["openCorners"] for r in rows),"totalStraightLengthM":sum(r["straightLengthM"] for r in rows),"pipes":rows}
         with zipfile.ZipFile(out,"w") as z:
             z.writestr("electrical-route-native.rvt",b"mock-not-a-real-model"*100)
             z.writestr("electrical-route-concept.pdf",b"%PDF-1.7 fake test only")
@@ -79,13 +84,16 @@ class OperatorSmokeTests(unittest.TestCase):
     def test_native_sequence(self):
         self.run_sequence(True)
 
-    def run_sequence(self,native):
+    def test_connected_sequence(self):
+        self.run_sequence(True,True)
+
+    def run_sequence(self,native,connected=False):
         with TemporaryDirectory() as temp:
             root=Path(temp); work=root/"private"; work.mkdir(mode=0o700)
             bin_dir=root/"bin"; bin_dir.mkdir()
             mock=bin_dir/"curl"; mock.write_text(MOCK_CURL); mock.chmod(0o755)
             env={**os.environ,"PATH":str(bin_dir)+":"+os.environ["PATH"],"EWB_SMOKE_DIR":str(work),
-                 "APS_CLIENT_ID":"mock-id","APS_CLIENT_SECRET":"mock-secret","EWB_NATIVE_SMOKE":"1" if native else "0"}
+                 "APS_CLIENT_ID":"mock-id","APS_CLIENT_SECRET":"mock-secret","EWB_NATIVE_SMOKE":"1" if native and not connected else "0","EWB_CONNECTED_SMOKE":"1" if connected else "0"}
             def run(*args):
                 res=subprocess.run(["bash",str(ROOT/"aps_smoke.sh"),*args],env=env,text=True,capture_output=True)
                 self.assertNotIn("MOCK_SECRET",res.stdout+res.stderr)
@@ -93,8 +101,10 @@ class OperatorSmokeTests(unittest.TestCase):
             bundle=root/"bundle.zip"; bundle.write_bytes(b"fake bundle")
             res=run("register",str(bundle)); self.assertEqual(res.returncode,0,res.stdout+res.stderr)
             self.assertEqual((work/"activity-id").read_text().strip(),
-                             "test.EwbNativeRouteZip+dev" if native else "test.EwbRoutePdf+dev")
-            fixture=ROOT/("examples/native-hallway-route.json" if native else "examples/hallway-route.json")
+                             "test.EwbConnectedRouteZip+dev" if connected else "test.EwbNativeRouteZip+dev" if native else "test.EwbRoutePdf+dev")
+            fixture=ROOT/("examples/connected-elbow-route.json" if connected else "examples/native-hallway-route.json" if native else "examples/hallway-route.json")
+            if connected:
+                self.assertNotEqual(run("submit","--confirmed-free-only",str(ROOT/"examples/native-hallway-route.json")).returncode,0)
             self.assertNotEqual(run("submit","--wrong",str(fixture)).returncode,0)
             self.assertFalse((work/"job-id").exists())
             res=run("submit","--confirmed-free-only",str(fixture))
@@ -103,7 +113,26 @@ class OperatorSmokeTests(unittest.TestCase):
             res=run("status"); self.assertEqual(res.returncode,0,res.stdout+res.stderr)
             if native:
                 self.assertIn("nativeSegments",res.stdout)
-                self.assertTrue((work/"electrical-route-native.zip").read_bytes().startswith(b"PK"))
+                output=work/"electrical-route-native.zip"
+                self.assertTrue(output.read_bytes().startswith(b"PK"))
+                if connected:
+                    # Verify both equivalent verifiers, then deliberately break fitting adjacency.
+                    import zipfile, json
+                    from verify_native_package import verify
+                    self.assertEqual(verify(output,fixture)["elbows"],2)
+                    with zipfile.ZipFile(output) as archive:
+                        files={name:archive.read(name) for name in archive.namelist()}
+                    report=json.loads(files["native-quantities.json"])
+                    def verify_jq(data):
+                        return subprocess.run(["jq","-e","--slurpfile","fixture",str(fixture),"-f",str(ROOT/"verify-native-report.jq")],input=json.dumps(data),text=True,capture_output=True)
+                    self.assertEqual(verify_jq(report).returncode,0)
+                    report["pipes"][0]["elbows"][0]["connectedSegmentIds"]=[1,99999]
+                    self.assertNotEqual(verify_jq(report).returncode,0)
+                    files["native-quantities.json"]=json.dumps(report)
+                    corrupt=root/"wrong-adjacency.zip"
+                    with zipfile.ZipFile(corrupt,"w") as archive:
+                        for name,data in files.items(): archive.writestr(name,data)
+                    with self.assertRaises(AssertionError): verify(corrupt,fixture)
             else:
                 self.assertTrue((work/"electrical-route-concept.pdf").read_bytes().startswith(b"%PDF-"))
             self.assertFalse(any(work.glob("private.*")))
