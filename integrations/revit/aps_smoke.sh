@@ -44,18 +44,24 @@ safeid(){ [[ "$1" =~ ^[A-Za-z0-9_.+-]+$ ]] || die "Unexpected APS identifier."; 
 s3_url(){ [[ "$1" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]] || die "Unexpected S3 endpoint."; }
 
 case "${1:-}" in
- register)
+ register|register-version)
   zipfile="${2:?path to compiled app bundle ZIP required}"
   [[ -f "$zipfile" && ! -e "$DIR/activity-id" ]] || die "Bundle missing or activity already recorded; no overwrite."
   auth code:all
-  jq -n --arg id "$BUNDLE" --arg engine "$ENGINE" '{id:$id,engine:$engine,description:"Electrical Workbench synthetic 2D route proof"}' > "$scratch/bundle.json"
-  request 'Create add-in' POST "$DA/appbundles" "$scratch/created.json" "$scratch/bundle.json"
+  if [[ "$1" = register-version ]]; then
+    # Only after inspecting remote state and confirming no activity or dev alias exists.
+    jq -n --arg engine "$ENGINE" '{engine:$engine,description:"Electrical Workbench synthetic 2D route proof"}' > "$scratch/bundle.json"
+    request 'Create add-in version' POST "$DA/appbundles/$BUNDLE/versions" "$scratch/created.json" "$scratch/bundle.json"
+  else
+    jq -n --arg id "$BUNDLE" --arg engine "$ENGINE" '{id:$id,engine:$engine,description:"Electrical Workbench synthetic 2D route proof"}' > "$scratch/bundle.json"
+    request 'Create add-in' POST "$DA/appbundles" "$scratch/created.json" "$scratch/bundle.json"
+  fi
   bundle_id=$(jq -er '.id' "$scratch/created.json"); safeid "$bundle_id"
   version=$(jq -er '.version | select(type=="number" and . >= 1)' "$scratch/created.json")
   endpoint=$(jq -er '.uploadParameters.endpointURL' "$scratch/created.json"); s3_url "$endpoint"
   # Signed AWS form fields stay in the private scratch directory and never in argv.
   jq -er '.uploadParameters.formData | to_entries[] | "form-string = " + ((.key + "=" + .value) | @json)' "$scratch/created.json" > "$scratch/upload.cfg"
-  printf '%s' "$endpoint" | jq -Rs '"url = " + (. | @json)'  >> "$scratch/upload.cfg"
+  printf '%s' "$endpoint" | jq -Rrs '"url = " + (. | @json)'  >> "$scratch/upload.cfg"
   code=$(curl -q --config "$scratch/upload.cfg" -sS --max-time 60 --proto '=https' -F "file=@$zipfile;type=application/zip" -o "$scratch/upload-result" -w '%{http_code}') || die "Add-in upload transport failure."
   echo "Upload add-in HTTP $code"; [[ "$code" =~ ^2[0-9][0-9]$ ]] || die "Upload failed."
   jq -n --arg id "$ALIAS" --argjson version "$version" '{id:$id,version:$version}' > "$scratch/alias.json"
@@ -103,7 +109,7 @@ case "${1:-}" in
   if [[ "$status" = success ]]; then
     request 'Get private PDF download URL' GET "/oss/v2/buckets/$bucket/objects/$OUT/signeds3download" "$scratch/download.json"
     url=$(jq -er '.url' "$scratch/download.json"); s3_url "$url"
-    printf '%s' "$url" | jq -Rs '"url = " + (. | @json)'  > "$scratch/download.cfg"
+    printf '%s' "$url" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/download.cfg"
     code=$(curl -q --config "$scratch/download.cfg" -sS --max-time 60 --proto '=https' -o "$scratch/result.pdf" -w '%{http_code}') || die "PDF download failed."
     echo "PDF download HTTP $code"; [[ "$code" = 200 ]] || die "PDF download failed."
     [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
@@ -115,12 +121,12 @@ case "${1:-}" in
     if [[ "$status" != pending && "$status" != inprogress ]]; then
       report=$(jq -r '.reportUrl // empty' "$scratch/status.json")
       if [[ "$report" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]]; then
-        printf '%s' "$report" | jq -Rs '"url = " + (. | @json)'  > "$scratch/report.cfg"
+        printf '%s' "$report" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/report.cfg"
         curl -q --config "$scratch/report.cfg" -fsS --max-time 30 --proto '=https' -o "$scratch/report.txt" || true
         grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.' "$scratch/report.txt" 2>/dev/null || true
       fi
     fi
   fi
   ;;
- *) die 'Usage: aps_smoke.sh register ZIP | submit --confirmed-free-only FIXTURE | status';;
+ *) die 'Usage: aps_smoke.sh register ZIP | register-version ZIP | submit --confirmed-free-only FIXTURE | status';;
 esac
