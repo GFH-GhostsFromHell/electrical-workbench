@@ -82,7 +82,7 @@ function body(){
 }
 function init(isSample){
  invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
- for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'.25':'');
+ for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  $('sizes').replaceChildren();if(sample)example.sizes.forEach(sizeRow);else sizeRow();
  clearMarkers();
  if(sample){start={...example.start};end={...example.end};walls=example.walls.map(([x,y,a,b])=>({start:{x,y},end:{x:a,y:b}}));obstacles=example.obstacles.map(([x1,y1,x2,y2])=>({x1,y1,x2,y2}));setMode('obstacle')}
