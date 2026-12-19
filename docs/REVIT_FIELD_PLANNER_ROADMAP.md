@@ -94,3 +94,9 @@ clearance. All sizes and support values are illustrative; no design approval.
 - [ ] PDF calibration first: two user-selected reference points and a known distance; manual start/end and optional waypoints. Obstruction identification is electrician-controlled and optional; no automatic clash-free claim.
 - [ ] Multi-floor riser concepts: separate calibrated floor plans, measured elevations, common shaft and dedicated utility-room destinations; aggregate and per-floor quantities, with vertical supports and firestopping explicitly unverified.
 - [ ] Separate measured concept release from live APS processing; keep existing entitlement gates and verify sample distribution rights before release.
+
+## Release gate follow-up — 2026-12-19
+
+- [x] All 11 pull-request workflows passed on `933f02a0e9fb03e69289f00d064c25369319e9b4`, including [responsive QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655611), [field planner QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655598), [web build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655591), [Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655709) and [Play candidate](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655648). Build/fixture success is not live entitlement or device delivery evidence.
+- [ ] Confirm sample distribution rights and commercial APS entitlement before enabling sample or cloud functionality; Canadian APS free tier is non-commercial (https://www.autodesk.com/ca-en/products/autodesk-platform-services/overview, checked 2026-12-19). Keep feature disabled until release gates are met.
+- Render live SHA remains `8a5b7ed9811a2d788a79df9cad752860d35b9e3c`; no deployment or paid job initiated.
