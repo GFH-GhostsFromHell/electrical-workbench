@@ -31,7 +31,12 @@ public sealed class CloudEntry : IExternalDBApplication {
             if (new FileInfo(input).Length > 1_000_000) throw new ArgumentException("Route input too large.");
             using var payload = JsonDocument.Parse(File.ReadAllText(input));
             bool native = payload.RootElement.TryGetProperty("nativeModel",out _);
-            if (payload.RootElement.TryGetProperty("multiFloorModel",out var multiFloor)) {
+            if (payload.RootElement.TryGetProperty("bxSchematic",out var bx)) {
+                BxSchematic.Generate(scratch,bx,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                BxSchematic.Package(folder);
+            } else if (payload.RootElement.TryGetProperty("multiFloorModel",out var multiFloor)) {
                 MultiFloorRoute.Generate(scratch,multiFloor,folder);
                 if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
                 scratch = null;
@@ -44,7 +49,7 @@ public sealed class CloudEntry : IExternalDBApplication {
             } else
                 RouteDrawing.Generate(scratch,input,folder);
             e.Succeeded = true;
-            if (!native && !payload.RootElement.TryGetProperty("multiFloorModel",out _)) Console.WriteLine("EWB concept PDF created.");
+            if (!native && !payload.RootElement.TryGetProperty("multiFloorModel",out _) && !payload.RootElement.TryGetProperty("bxSchematic",out _)) Console.WriteLine("EWB concept PDF created.");
         } catch (Exception ex) {
             // Do not echo file contents, full paths or environment variables into reports.
             Console.WriteLine("EWB route generation failed: " + ex.GetType().Name);

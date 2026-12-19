@@ -284,3 +284,21 @@ separate authorization and mark its 20 open corners.
 - [ ] Confirm present Free-only quota and execute strict synthetic trial.
 - [ ] Validate native package and visually inspect all seven PDF views.
 - [ ] Record genuine APS job results before asserting native output.
+
+### Native unscaled BX schematic (compile and runtime pending)
+
+Separate operator-only `EWB_BX_SMOKE=1` registration and checked-in fictional
+`examples/native-bx-schematic-synthetic.json`. Uses native Revit plan Wire
+objects with no connected electrical systems, exact plan vertices, and a third
+device-review view with zero inferred fire-alarm connections. Draft markers
+and schematic walls are detail graphics (not model families); default native
+Wire type is not verified BX material. Coordinates are normalized and mapped
+to an arbitrary display scale; no cable lengths or installation claims.
+Generated package contains RVT, PDF, committed wire element-ID report.
+`verify_bx_package.py` rejects nonmatching counts, vertices, or physical
+cable/connection claims. It does not replace visual inspection.
+
+Current operator script accepts the fictional fixture only. Real user plan
+and schedule data must remain private; a reviewed private-input workflow and
+owner's present Free-only allowance confirmation are required before running
+a real suite. No production deployment, no cloud submission in this commit.

@@ -30,6 +30,11 @@ if [[ "${EWB_MULTIFLOOR_SMOKE:-0}" = 1 ]]; then
   BUNDLE=EwbMultiFloorRiser; ACTIVITY=EwbMultiFloorRiserZip
   OUT=electrical-riser-native.zip; OUTPUT_KEY=outputZip; MODE=riser
 fi
+if [[ "${EWB_BX_SMOKE:-0}" = 1 ]]; then
+  [[ "$MODE" = pdf ]] || { echo "Choose only one native mode."; exit 1; }
+  BUNDLE=EwbNativeBxSchematic; ACTIVITY=EwbNativeBxSchematicZip
+  OUT=bx-schematic-native.zip; OUTPUT_KEY=outputZip; MODE=bx
+fi
 if [[ -f "$DIR/mode" && "$(cat "$DIR/mode")" != "$MODE" ]]; then
   echo "Smoke mode differs from registration; use a separate directory." >&2; exit 1
 fi
@@ -103,7 +108,12 @@ case "${1:-}" in
     cmp -s "$fixture" "$ROOT/examples/native-hallway-route.json" || die "Only the checked-in synthetic native fixture is allowed."
     cp "$fixture" "$DIR/native-input.json"
   fi
-  if [[ "$MODE" = riser ]]; then
+  if [[ "$MODE" = bx ]]; then
+    [[ -f "$DIR/mode" ]] || die "BX mode registration required."
+    cmp -s "$fixture" "$ROOT/examples/native-bx-schematic-synthetic.json" || die "Only checked-in synthetic BX fixture is allowed."
+    cp "$fixture" "$DIR/bx-input.json"
+    jq -ce 'select(.bxSchematic.notToScale==true and .bxSchematic.conceptOnly==true and (.bxSchematic.alarmConnections|length)==0)' "$fixture" > "$scratch/route.json"
+  elif [[ "$MODE" = riser ]]; then
     [[ -f "$DIR/mode" ]] || die "Riser mode registration required."
     cmp -s "$fixture" "$ROOT/examples/native-six-floor-condo.json" || cmp -s "$fixture" "$ROOT/examples/native-six-floor-condo-straight.json" || die "Only checked-in synthetic riser fixtures are allowed."
     cp "$fixture" "$DIR/riser-input.json"
@@ -154,6 +164,10 @@ case "${1:-}" in
         java -cp "$ROOT/smoke-artifacts" CheckZip "$scratch/result.pdf" "$scratch/checked"
         jq -e --slurpfile fixture "$DIR/native-input.json" -f "$ROOT/verify-straight-native.jq" "$scratch/checked/native-quantities.json"
       fi
+    elif [[ "$MODE" = bx ]]; then
+      cp "$scratch/result.pdf" "$DIR/unverified-bx.zip"
+      command -v python3 >/dev/null || die "BX verification requires Python; private unverified ZIP retained."
+      python3 "$ROOT/verify_bx_package.py" "$scratch/result.pdf" "$DIR/bx-input.json"
     elif [[ "$MODE" = riser ]]; then
       cp "$scratch/result.pdf" "$DIR/unverified-riser.zip"
       command -v python3 >/dev/null || die "Riser verification requires Python; private unverified ZIP retained."
@@ -171,7 +185,7 @@ case "${1:-}" in
       if [[ "$report" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]]; then
         printf '%s' "$report" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/report.cfg"
         curl -q --config "$scratch/report.cfg" -fsS --max-time 30 --proto '=https' -o "$scratch/report.txt" || true
-        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.|EWB native riser package created\.' "$scratch/report.txt" 2>/dev/null || true
+        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.|EWB native riser package created\.|EWB native BX schematic package created\.' "$scratch/report.txt" 2>/dev/null || true
       fi
     fi
   fi
