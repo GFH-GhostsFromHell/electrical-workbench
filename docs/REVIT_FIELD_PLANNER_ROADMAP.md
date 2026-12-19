@@ -87,3 +87,10 @@ Regenerate both original and revised request/result/draft data locally with
 `bash integrations/revit/generate_walkdown_example.sh /tmp/walkdown.json`.
 The stand-alone Java test also checks both options and the new conflict
 clearance. All sizes and support values are illustrative; no design approval.
+
+## Release gate follow-up — 2026-12-18
+
+- Responsive QA run 50361414317 failed at the retired multiple-bend menu label. Commit `891c04e` updates both browser navigation paths to open the collapsed More bends, runs & calibration section and click the current Multiple bends / saved runs button. All downstream assertions remain; rerun pending.
+- [ ] PDF calibration first: two user-selected reference points and a known distance; manual start/end and optional waypoints. Obstruction identification is electrician-controlled and optional; no automatic clash-free claim.
+- [ ] Multi-floor riser concepts: separate calibrated floor plans, measured elevations, common shaft and dedicated utility-room destinations; aggregate and per-floor quantities, with vertical supports and firestopping explicitly unverified.
+- [ ] Separate measured concept release from live APS processing; keep existing entitlement gates and verify sample distribution rights before release.
