@@ -42,4 +42,4 @@ jobs:
         run: bash integrations/revit/test_measured_bank.sh
       - name: Mock APS and verify package
         working-directory: integrations/revit
-        run: python3 -m unittest -v test_aps_probe.py test_aps_smoke.py
+        run: python3 -m unittest -v test_aps_probe.py test_aps_smoke.py test_verify_riser.py

@@ -25,6 +25,11 @@ if [[ "${EWB_NATIVE_SMOKE:-0}" = 1 ]]; then
   BUNDLE=EwbNativeRoute; ACTIVITY=EwbNativeRouteZip
   OUT=electrical-route-native.zip; OUTPUT_KEY=outputZip; MODE=native
 fi
+if [[ "${EWB_MULTIFLOOR_SMOKE:-0}" = 1 ]]; then
+  [[ "$MODE" = pdf ]] || { echo "Choose only one native mode."; exit 1; }
+  BUNDLE=EwbMultiFloorRiser; ACTIVITY=EwbMultiFloorRiserZip
+  OUT=electrical-riser-native.zip; OUTPUT_KEY=outputZip; MODE=riser
+fi
 if [[ -f "$DIR/mode" && "$(cat "$DIR/mode")" != "$MODE" ]]; then
   echo "Smoke mode differs from registration; use a separate directory." >&2; exit 1
 fi
@@ -98,7 +103,14 @@ case "${1:-}" in
     cmp -s "$fixture" "$ROOT/examples/native-hallway-route.json" || die "Only the checked-in synthetic native fixture is allowed."
     cp "$fixture" "$DIR/native-input.json"
   fi
+  if [[ "$MODE" = riser ]]; then
+    [[ -f "$DIR/mode" ]] || die "Riser mode registration required."
+    cmp -s "$fixture" "$ROOT/examples/native-six-floor-condo.json" || cmp -s "$fixture" "$ROOT/examples/native-six-floor-condo-straight.json" || die "Only checked-in synthetic riser fixtures are allowed."
+    cp "$fixture" "$DIR/riser-input.json"
+    jq -ce 'select(.units=="m" and .multiFloorModel.syntheticOnly==true)' "$fixture" > "$scratch/route.json"
+  else
   jq -ce --arg mode "$MODE" 'select(.units=="m" and (.lines|type)=="array" and (if $mode=="native" then .nativeModel.syntheticOnly==true else (has("nativeModel")|not) end))' "$fixture" > "$scratch/route.json"
+  fi
   auth 'code:all bucket:create data:read data:write data:create'
   # Unique transient bucket: output expires after 24h; no other user data is read.
   bucket="ewb-route-smoke-$(date +%s)-$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')"
@@ -142,6 +154,10 @@ case "${1:-}" in
         java -cp "$ROOT/smoke-artifacts" CheckZip "$scratch/result.pdf" "$scratch/checked"
         jq -e --slurpfile fixture "$DIR/native-input.json" -f "$ROOT/verify-straight-native.jq" "$scratch/checked/native-quantities.json"
       fi
+    elif [[ "$MODE" = riser ]]; then
+      cp "$scratch/result.pdf" "$DIR/unverified-riser.zip"
+      command -v python3 >/dev/null || die "Riser verification requires Python; private unverified ZIP retained."
+      python3 "$ROOT/verify_riser_package.py" "$scratch/result.pdf" "$DIR/riser-input.json"
     else
       [[ "$(head -c 5 "$scratch/result.pdf")" = '%PDF-' ]] || die "Downloaded result is not a PDF."
     fi
@@ -155,7 +171,7 @@ case "${1:-}" in
       if [[ "$report" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]]; then
         printf '%s' "$report" | jq -Rrs '"url = " + (. | @json)'  > "$scratch/report.cfg"
         curl -q --config "$scratch/report.cfg" -fsS --max-time 30 --proto '=https' -o "$scratch/report.txt" || true
-        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.' "$scratch/report.txt" 2>/dev/null || true
+        grep -oE 'EWB route generation failed: [A-Za-z0-9_]+|EWB scratch close failed: [A-Za-z0-9_]+|EWB concept PDF created\.|EWB native model package created\.|EWB native riser package created\.' "$scratch/report.txt" 2>/dev/null || true
       fi
     fi
   fi
