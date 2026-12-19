@@ -262,3 +262,25 @@ evaluation, UI and all platform integration remain subsequent work.
 - The Render Java runtime lacked Python and did not have jq on PATH; reused the previous private smoke directory's jq 1.7.1 and verified through CheckZip.java/compiled class and verify-straight-native.jq rather than installing production packages. Added a guarded Java+jq fallback to the operator status script; no live resubmission. Model ZIP remains transient, not checked into Git or shipped to customers.
 
 Next: a controlled fitting-capable template for connected bends; scaled PDF import, device marking, then 2D/model-derived views, supports and human-reviewed material estimates. Do not merge or publish until authorized.
+
+### Six-floor native riser trial (compile/runtime pending)
+Separate operator-only activity (`EWB_MULTIFLOOR_SMOKE=1`), fresh mode-700
+smoke directory and newly compiled bundle. Use the existing register/submit/status
+procedure, substituting `examples/native-six-floor-condo.json` for the input.
+Confirm current APS Free-only allowance and owner authorization before submitting
+one capped work item. No automatic fallback or retry. The separately named
+`native-six-floor-condo-straight.json` is a diagnostic only; submit only with
+separate authorization and mark its 20 open corners.
+
+- Six levels 3.2 m apart; ten independent runs from main to floors 2–6.
+- 30 native conduit segments, 20 actual elbows required in strict mode;
+  25.4 mm synthetic diameter, 161 m sharp-centreline benchmark.
+- Seven native views (six floor plans plus 3D), combined PDF, RVT and JSON
+  queried from committed Revit elements.
+- Verify with `python3 verify_riser_package.py ZIP FIXTURE` before delivery.
+  The verifier checks the report and package integrity, not PDF visual quality,
+  which still requires inspection. No architecture, clash or code checks.
+- [ ] Compile against 2025 Revit API.
+- [ ] Confirm present Free-only quota and execute strict synthetic trial.
+- [ ] Validate native package and visually inspect all seven PDF views.
+- [ ] Record genuine APS job results before asserting native output.
