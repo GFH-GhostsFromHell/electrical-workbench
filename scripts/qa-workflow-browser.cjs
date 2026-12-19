@@ -48,6 +48,19 @@ const server = http.createServer((req, res) => {
     assert.ok(dims.scrollWidth<=dims.clientWidth+2,label+' horizontal overflow: '+JSON.stringify(dims));
   }
   async function visible(selector){assert.ok(await page.locator(selector).isVisible(),'Expected visible: '+selector);}
+  async function openBendInstructions(){
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
+    await visible('#fieldFocus');
+  }
+  async function openMultiFromMenu(){
+    await visible('#menuScreen.screen.active');
+    const more=page.locator('#bendMore');
+    if (!(await more.evaluate(e=>e.open))) await more.locator('summary').click();
+    await more.getByRole('button',{name:/Multiple bends \/ saved runs/}).click();
+    await visible('#multiScreen.screen.active');
+  }
   async function take(name){await page.screenshot({path:path.join(screenshots,name),fullPage:true,animations:'disabled'});}
   async function checkThemeNavContrast(theme){
     const values=await page.evaluate(()=>{
@@ -240,6 +253,9 @@ const server = http.createServer((req, res) => {
     await take('pull-box-multi-row.png');
     assert.equal(await page.locator('#fabWall,#fabUnit').count(),0,'No repeated marking selectors');
     await page.locator('#wall').selectOption('Right');
+    // Field Edition intentionally collapses fabrication; reveal the worksheet before checking its visible contents.
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
+    await visible('#fabContext');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Right wall'));
     await page.locator('#unit').selectOption('in');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Inches'));
@@ -284,7 +300,13 @@ const server = http.createServer((req, res) => {
     await page.waitForURL('**/pull-box-calcs.html');
     if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await visible('#fabCard');
+    // The legacy box-fill deep link now opens the canonical box worksheet.
     await goto('/calculators.html?section=s12&tab=1');
+    await page.waitForURL('**/box-fill.html');
+    await visible('#boxInputs');
+    await visible('#summary');
+    // Exercise the section menu itself, not a direct link that has already redirected.
+    await goto('/calculators.html?section=s12');
     await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
     await page.waitForURL('**/conduit-fill.html');
     await visible('#scene');
@@ -342,6 +364,9 @@ const server = http.createServer((req, res) => {
     await page.locator('[data-field-page="marks"]').first().click();
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
+    const regularMarkContent=await page.locator('#marks').textContent();
+    const regularDimensions=await page.locator('#marks .markitem[data-mark] > div > span').allTextContents();
+    assert.equal(regularDimensions.length,2,'Offset produces both physical mark dimensions');
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
     await page.locator('button[data-field-page="details"]').click();
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
@@ -384,14 +409,17 @@ const server = http.createServer((req, res) => {
     await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
-    assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
+    // innerText changes whitespace when the marks tab is collapsed. Compare the
+    // underlying complete mark content, plus both displayed dimension values.
+    assert.equal(await page.locator('#marks').textContent(),regularMarkContent,'2D/3D mode and direction never change physical marks or instructions');
+    assert.deepEqual(await page.locator('#marks .markitem[data-mark] > div > span').allTextContents(),regularDimensions);
     await page.locator('#toolScreen .back').click();
     await visible('#benderConfig');
     assert.equal(await page.locator('#benderConfig').evaluate(el=>el.open),false,'Settings collapsed when returning');
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const otherSteps=await page.locator('#stepList').innerText();
@@ -403,12 +431,12 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
-    const farMarksBeforeGuidance=await page.locator('#marks').innerText();
+    const farMarksBeforeGuidance=await page.locator('#marks').textContent();
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
-    assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
-    assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Instructions are collapsed until requested');
-    await page.locator('#bendInstructions > summary').click();
+    assert.equal(await page.locator('#bendInstructions').isVisible(),false,'Measure tab keeps instructions out of the way');
+    assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Guide stays hidden until the Marks tab is requested');
+    await openBendInstructions();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusCount').innerText()).includes('Step 1 of'),'Beginner guide is already in one-step mode');
     assert.equal(await page.locator('#stepList').isVisible(),false,'One-step mode hides the full long list');
@@ -417,11 +445,11 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusText').innerText()).includes('START END'),'Step 2 explains measurements using START END');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
-    assert.equal(await page.locator('#marks').innerText(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.equal(await page.locator('#marks').textContent(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const saddleMarks=await page.locator('#stepList').innerText();
@@ -431,7 +459,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const fourMarks=await page.locator('#stepList').innerText();
@@ -441,30 +469,30 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Back-to-back 90s'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
-    await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await openMultiFromMenu();
     await visible('#multiScreen.screen.active');
     await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
     assert.ok(multiCount>=2,'Working multi-bend example produces numbered marks');
-    const multiMarks=await page.locator('#mbMarkCanvas').innerText();
+    const multiMarks=await page.locator('#mbMarkCanvas').textContent();
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     assert.ok((await page.locator('#mb3dNote').innerText()).includes('SCHEMATIC ONLY'),'Advanced 3D states that the shape is not fabrication verified');
     assert.ok((await page.locator('#mb3dCanvas').evaluate(c=>c.width))>200,'Advanced 3D canvas renders');
     await page.locator('#mbView2d').click();
     await visible('#mb2dPanel');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Advanced switching preserves original stock marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Advanced switching preserves original stock marks');
     await visible('#mbFocusPanel');
     assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling by default');
     await page.locator('#mbFocusNext').click();
     assert.ok((await page.locator('#mbFocusCount').innerText()).includes('Bend 2 of'),'Next highlights the second bend');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     await page.locator('#multiScreen details:has(#mbStock) > summary').click();
@@ -509,7 +537,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbStock').fill('72 1/2');
     await page.locator('#runSave').click();
     assert.match(await page.locator('#runTotals').innerText(),/2 pieces.*192 1\/2/);
-    await page.reload();await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.reload();await openMultiFromMenu();
     await page.waitForFunction(()=>!document.getElementById('runOpen').disabled);
     await page.locator('#runSelect').selectOption({label:'QA conduit run · 2 pieces'});
     await page.locator('#runOpen').click();
@@ -770,6 +798,9 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#diagramAngle').selectOption('30');
     await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    // On narrow screens the archive action lives in the Details tab.
+    const bendDetails=page.locator('#fieldTabs button[data-field-page="details"]');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendPrepareRecord').click();
     const savedBend=await saveFieldSnapshot('bendRecordHost');
     assert.equal(savedBend.page,'/bend-calcs.html');
@@ -780,7 +811,10 @@ const server = http.createServer((req, res) => {
     // Prepare then change an actual measurement; the archived snapshot must not be posted.
     await page.locator('#bendPrepareRecord').click();
     await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    const bendMeasure=page.locator('#fieldTabs button[data-field-page="measure"]');
+    if(await bendMeasure.isVisible()) await bendMeasure.click();
     await page.locator('#off').fill('3');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,11);
     assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
@@ -791,6 +825,9 @@ const server = http.createServer((req, res) => {
     assert.ok(savedMulti.reportedResults.operations.length>0);
     assert.ok(savedMulti.rawResult.includes('MULTI-BEND PIPE LAYOUT'));
     await goto('/pull-box-calcs.html');
+    // The archive action is inside the collapsed fabrication worksheet.
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
+    await visible('#pullBoxPrepareRecord');
     await page.locator('#pullBoxPrepareRecord').click();
     const savedBox=await saveFieldSnapshot('pullBoxRecordHost');
     assert.equal(savedBox.reportedResults.kind,'pullBoxLayout');

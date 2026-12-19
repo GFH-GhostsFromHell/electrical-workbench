@@ -237,7 +237,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
 /** Canonical catalog entries use the existing native destination wherever available. */
 internal fun isPlayTaskAvailable(destination: String): Boolean =
     destination.startsWith("native:") || destination in PLAY_LOCAL_WEB_PATHS ||
-        destination in setOf("/news.html", PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {

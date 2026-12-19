@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan a Conduit Run · Electrical Workbench</title>
+<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css">
+<link rel="stylesheet" href="/installation-route.css"><script src="/installation-route.js" defer></script>
+</head><body>
+<header><nav><a href="/start.html?category=installation">‹ Installation</a></nav><h1>Plan a Conduit Run</h1><p class="muted">Business / Enterprise · Online planning preview</p></header>
+<div class="warning">Concept only — measured single-elevation geometry; not a fabrication drawing or CEC/OESC approval.</div>
+<div class="tabs" aria-label="Planning steps"><button class="filter" data-tab="measure" aria-pressed="true">Measure</button><button class="filter" data-tab="route" aria-pressed="false">Mark route</button><button class="filter" data-tab="results" aria-pressed="false">Results</button></div>
+<main>
+<section id="measure">
+<div class="actions"><button id="sample">Load hallway example</button><button id="new">New layout</button></div>
+<p id="sampleNotice" class="warning" hidden>Illustrative hallway dimensions and support limits — not installation recommendations.</p>
+<div class="fields">
+<label>Room width (m)<input type="number" id="width" min=".1" max="160" step="any" required></label>
+<label>Room length (m)<input type="number" id="height" min=".1" max="160" step="any" required></label>
+<label>Grid spacing (m)<select id="step"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label>
+<label>Keep-out clearance (mm)<input type="number" id="clearance" min="0" max="5000" step="any" required></label>
+<label>Gap between pipes (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
+</div><p id="gridInfo" class="muted"></p>
+<h2>Conduit sizes</h2>
+<div id="sizes"></div><button id="addSize">+ Add another size</button>
+<p class="muted">Enter measured outside diameter and confirm support limits from applicable requirements and equipment instructions. No preset trade-size or code allowances.</p>
+<button class="primary" id="next">Mark start and end</button>
+</section>
+<section id="route" hidden>
+<div id="markers" class="actions"><button class="filter" data-mode="start" aria-pressed="true">Start</button><button class="filter" data-mode="end" aria-pressed="false">End</button><button class="filter" data-mode="obstacle" aria-pressed="false">Keep-out</button><button class="filter" data-mode="wall" aria-pressed="false">Wall</button></div>
+<p id="markStatus" aria-live="polite"></p>
+<svg id="drawing" role="img" aria-label="Measured room plan with route markers"></svg>
+<div class="actions"><button id="undo">Undo last mark</button><button id="reset">Clear markers</button></div>
+<details><summary>Enter exact grid coordinates</summary><p>Coordinates are in metres from the upper left, using the selected grid spacing.</p><div class="fields"><label>X (m)<input id="px" type="number" min="0" step="any"></label><label>Y (m)<input id="py" type="number" min="0" step="any"></label></div><button id="addPoint">Place selected marker</button></details>
+<label class="check"><input type="checkbox" id="confirmed"> I confirm these measured dimensions, pipe outside diameters, clearances and support limits (or am using the illustrative example only).</label>
+<button id="calculate" class="primary">Generate proposed routes</button>
+<output id="routeStatus" aria-live="polite"></output>
+</section>
+<section id="results" hidden>
+<p id="resultStatus" role="status">Generate a route first.</p>
+<div id="result" hidden>
+<label id="routeOptionLabel">Route option<select id="options"></select></label>
+<div class="metrics"><div><strong id="length">—</strong><span>Total centreline</span></div><div><strong id="sticks">—</strong><span>Stock pieces</span></div><div><strong id="couplings">—</strong><span>Straight couplings</span></div><div><strong id="clamps">—</strong><span>Individual clamps</span></div></div>
+<svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines"></svg>
+<div class="actions result-actions"><button id="change">Mark conflict / reroute</button><button class="secondary" id="export">Export draft JSON</button></div>
+<p class="warning compact-result-warning">Straight estimates exclude bends, fittings, waste and reuse. Individual clamp locations are preliminary, not rack spans or structural or code approval.</p>
+<details id="resultDetails"><summary>Quantities by size &amp; limitations</summary><div id="sizeTakeoff"></div><p id="notice"></p></details>
+</div>
+<p class="muted">Workbench concept only. Custom Autodesk cloud PDF generation is not enabled.</p>
+<details id="samplePdf"><summary>Verified Revit sample drawing</summary><p>The fixed hallway example was generated by Revit 2025 in a successful Autodesk cloud test. It does not change when you edit your own layout.</p>
+<img id="sampleImage" src="/api/installation-route/sample-preview.png" loading="lazy" alt="Raster preview of the original Revit cloud generated hallway plan" width="1400" height="1250">
+<a class="download" href="/api/installation-route/sample.pdf" download>Download original Revit sample PDF</a>
+</details>
+</section>
+</main>
+</body></html>

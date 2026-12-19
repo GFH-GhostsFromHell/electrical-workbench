@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>EwbCloudRoute</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="RouteDrawing.cs;CloudEntry.cs" />
+    <Reference Include="RevitAPI"><HintPath>$(RevitApiDir)/RevitAPI.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Include="Autodesk.Forge.DesignAutomation.Revit" Version="2025.0.1" />
+  </ItemGroup>
+  <Target Name="RequireRevitApi" BeforeTargets="ResolveReferences" Condition="!Exists('$(RevitApiDir)/RevitAPI.dll')">
+    <Error Text="Specify -p:RevitApiDir with licensed Revit 2025 API assemblies." />
+  </Target>
+</Project>

@@ -1,0 +1,102 @@
+# Revit integration — field planner MVP and roadmap
+
+Status as of 2026-12-18. Source integration branch based on PR #83
+(`73c19f2`); PR #47's measured-marker and Tier 4 approach selectively adapted.
+PRs #84/#85 remain separate native-conduit experiments. Do not block the
+2D field UX on live native fitting geometry.
+
+## MVP acceptance
+
+- [x] OAuth and Revit 2025 engine discovered in historical live smoke.
+- [x] Two genuine synthetic Autodesk cloud PDF exports (see PR #83).
+- [x] Recover original 42,284-byte hallway PDF from the owner's Library and
+  confirm SHA-256 `897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596`.
+- [x] Reuse existing deterministic measured-bank engine, no new routing algorithm.
+- [x] Implement a single Installation catalog entry, Measure / Mark route /
+  Results tabs, exact grid coordinates, start/end, horizontal/vertical wall,
+  keep-out marking, undo, conflict replan, route selection, bank widths,
+  mixed sizes, per-pipe centrelines and preliminary grouped quantities.
+- [x] Gated original sample PDF and raster preview; clearly separate fixed
+  Autodesk sample from user-specific Workbench concept/JSON.
+- [x] Android hosted worksheet entry with a dedicated exact-origin,
+  exact-route/method allowlist; native document picker for verified sample
+  PDF. Offline tools and Play update logic unchanged. No general portal,
+  account, payment, or external navigation in this WebView.
+- [ ] GitHub web/Android build, entitlement integration tests, browser and
+  responsive QA; inspect screenshots and real Android emulator/device.
+- [ ] Review APS licensing before any commercial distribution or runtime use.
+  No new APS work items or resources in this branch; custom live PDF export
+  intentionally disabled. Synthetic sample provenance is documented.
+- [ ] After review, merge approved MVP into main, enable
+  `EWB_INSTALLATION_REVIT_DRAFT_ENABLED=true` on existing Render service,
+  verify exact deployed commit, authenticated Tier 4 and denied Tier 1-3
+  routes, sample download and web menu, then approved internal Android
+  release. Do not enable paid processing or alter account tier restrictions.
+- [ ] Actual device Play delivery, store/version confirmation.
+
+## Remaining roadmap
+
+- [ ] User-file PDF intake and scale calibration; photo with measured
+  scale reference; scan quality, consent and local/remote storage lifecycle.
+- [ ] User-specific APS PDF generation after licensing, cost, retention,
+  tenant isolation, explicit consent and bounded-job review; no credentials
+  exposed in browser. Read-only sample is not a user-specific export.
+- [ ] Native Revit conduit/fittings and saved 3D geometry with actual
+  dimensions, model connectivity, elevation and bend radii (PRs #84, #85).
+- [ ] Alternatives refinement; support assemblies/strut/rod calculations
+  using confirmed constraints and structural checks, actual bending offsets.
+- [ ] Cable tray, BX, electrical takeoff, outlet and lighting, electrical
+  room layouts, BIM coordination where actual model data is available.
+- [ ] iOS/Windows authenticated hosted route verification, native adaptations,
+  mobile accessibility and saved project evidence.
+
+## Verification limitations
+
+Concept geometry only; no CEC/OESC compliance claim. All sample diameters,
+spacing, stock and support limits are illustrative. User inputs must be
+confirmed; stock/couplings exclude bends, fittings, waste and reuse; support
+locations are individual preliminary clamps, not rack or structural design.
+Original PDF bytes are preserved; PNG is a raster illustration from that PDF.
+No paid charges, APS submissions, customer data or production changes.
+
+Local tests: Java 21 dependency-free 90 assertions + exact fixture
+comparison, Android navigation source validator, web navigation validator,
+and JS syntax checks passed. Chromium launcher is present but its executable
+is missing on this environment; Maven and Android SDK/Gradle checks require
+CI. Browser QA fixture runs the actual measured-bank test engine and verifies
+sample request/response contracts, not a live Spring/APS service.
+
+CI follow-up: the initial web and Android builds passed. Browser QA detected
+an asynchronous sample preview load and an existing collapsed pull-box
+worksheet assertion. The preview now uses a direct lazy URL and the test
+waits for decoded pixels; the pull-box test opens its worksheet before
+validating content. Field tabs now have an explicit active treatment,
+results use the route aspect ratio, and route actions are adjacent to the
+plan. All viewport/theme and entitlement assertions remain in place.
+The follow-up CI and deployed/device tests still need verification.
+
+## Additional walk-down example
+
+The measured-bank regression now includes a second, fictional 15 m by 8 m
+layout: four 21 mm and two 27 mm EMT concepts, 20 mm assumed edge gap,
+a 13 m straight route, and a 2 m by 1 m newly marked overhead keep-out.
+The engine finds two feasible revised options; the fewer-corners option has
+2 turns, 87.6976 m of aggregate centreline, 42 straight stock pieces,
+24 straight couplings and 84 individual clamp positions. No new APS job.
+Regenerate both original and revised request/result/draft data locally with
+`bash integrations/revit/generate_walkdown_example.sh /tmp/walkdown.json`.
+The stand-alone Java test also checks both options and the new conflict
+clearance. All sizes and support values are illustrative; no design approval.
+
+## Release gate follow-up — 2026-12-18
+
+- Responsive QA run 50361414317 failed at the retired multiple-bend menu label. Commit `891c04e` updates both browser navigation paths to open the collapsed More bends, runs & calibration section and click the current Multiple bends / saved runs button. All downstream assertions remain; rerun pending.
+- [ ] PDF calibration first: two user-selected reference points and a known distance; manual start/end and optional waypoints. Obstruction identification is electrician-controlled and optional; no automatic clash-free claim.
+- [ ] Multi-floor riser concepts: separate calibrated floor plans, measured elevations, common shaft and dedicated utility-room destinations; aggregate and per-floor quantities, with vertical supports and firestopping explicitly unverified.
+- [ ] Separate measured concept release from live APS processing; keep existing entitlement gates and verify sample distribution rights before release.
+
+## Release gate follow-up — 2026-12-19
+
+- [x] All 11 pull-request workflows passed on `933f02a0e9fb03e69289f00d064c25369319e9b4`, including [responsive QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655611), [field planner QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655598), [web build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655591), [Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655709) and [Play candidate](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655648). Build/fixture success is not live entitlement or device delivery evidence.
+- [ ] Confirm sample distribution rights and commercial APS entitlement before enabling sample or cloud functionality; Canadian APS free tier is non-commercial (https://www.autodesk.com/ca-en/products/autodesk-platform-services/overview, checked 2026-12-19). Keep feature disabled until release gates are met.
+- Render live SHA remains `8a5b7ed9811a2d788a79df9cad752860d35b9e3c`; no deployment or paid job initiated.

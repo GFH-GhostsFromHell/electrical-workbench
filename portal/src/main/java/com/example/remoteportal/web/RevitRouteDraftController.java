@@ -1,0 +1,73 @@
+package com.example.remoteportal.web;
+
+import com.example.remoteportal.service.ClientAccountStore;
+import com.example.remoteportal.service.RevitRouteDraftPlanner;
+import java.security.Principal;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import java.util.Map;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+/** Online, deterministic draft and immutable synthetic sample: opt-in, Tier 4, no storage or Autodesk work item. */
+@RestController
+@ConditionalOnProperty(name="ewb.installation.revit-draft.enabled",havingValue="true")
+public final class RevitRouteDraftController {
+    private final ClientAccountStore accounts;
+    public RevitRouteDraftController(ClientAccountStore accounts){this.accounts=accounts;}
+
+    private boolean permitted(Principal principal){
+        if(principal==null)return false;
+        try {
+            if(!"TIER_4".equals(accounts.tier(principal.getName())))return false;
+            Map<String,Object> account=accounts.get(principal.getName());
+            return Boolean.TRUE.equals(account.get("enabled"))&&"TIER_4".equals(account.get("subscriptionTier"));
+        } catch(RuntimeException unavailable){return false;}
+    }
+
+    private void requireAccess(Principal principal){
+        if(!permitted(principal))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Tier 4 Business / Enterprise required.");
+    }
+
+    @GetMapping(value="/installation-route.html",produces=MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<Resource> page(Principal principal){
+        requireAccess(principal);
+        return resource("installation-route.html",MediaType.TEXT_HTML,null);
+    }
+
+    // Immutable, synthetic APS test output only. No customer upload or work item submission.
+    @GetMapping(value="/api/installation-route/sample.pdf",produces=MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<Resource> sample(Principal principal){
+        requireAccess(principal);
+        return resource("automatic-hallway-revit.pdf",MediaType.APPLICATION_PDF,"automatic-hallway-revit.pdf");
+    }
+
+    @GetMapping(value="/api/installation-route/sample-preview.png",produces=MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<Resource> samplePreview(Principal principal){
+        requireAccess(principal);
+        return resource("automatic-hallway-revit-preview.png",MediaType.IMAGE_PNG,null);
+    }
+
+    private ResponseEntity<Resource> resource(String name,MediaType type,String download){
+        var response=ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(type)
+            .header("X-Content-Type-Options","nosniff");
+        if(MediaType.TEXT_HTML.equals(type))response.header("Content-Security-Policy",
+            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+        if(download!=null)response.header(HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment().filename(download).build().toString());
+        return response.body(new ClassPathResource("enterprise/"+name));
+    }
+
+    @PostMapping(value="/api/installation-route/revit-draft",consumes=MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RevitRouteDraftPlanner.Result> draft(Principal principal,
+            @RequestBody RevitRouteDraftPlanner.BankRequest request){
+        requireAccess(principal);
+        try {
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(RevitRouteDraftPlanner.plan(request));
+        } catch(IllegalArgumentException invalid) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,invalid.getMessage());
+        }
+    }
+}
