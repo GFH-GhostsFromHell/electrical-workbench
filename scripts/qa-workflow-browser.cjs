@@ -798,6 +798,9 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#diagramAngle').selectOption('30');
     await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    // On narrow screens the archive action lives in the Details tab.
+    const bendDetails=page.locator('#fieldTabs button[data-field-page="details"]');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendPrepareRecord').click();
     const savedBend=await saveFieldSnapshot('bendRecordHost');
     assert.equal(savedBend.page,'/bend-calcs.html');
@@ -808,7 +811,10 @@ const server = http.createServer((req, res) => {
     // Prepare then change an actual measurement; the archived snapshot must not be posted.
     await page.locator('#bendPrepareRecord').click();
     await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    const bendMeasure=page.locator('#fieldTabs button[data-field-page="measure"]');
+    if(await bendMeasure.isVisible()) await bendMeasure.click();
     await page.locator('#off').fill('3');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,11);
     assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
