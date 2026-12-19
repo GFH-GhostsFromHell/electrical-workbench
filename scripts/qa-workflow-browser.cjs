@@ -54,6 +54,13 @@ const server = http.createServer((req, res) => {
     if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
   }
+  async function openMultiFromMenu(){
+    await visible('#menuScreen.screen.active');
+    const more=page.locator('#bendMore');
+    if (!(await more.evaluate(e=>e.open))) await more.locator('summary').click();
+    await more.getByRole('button',{name:/Multiple bends \/ saved runs/}).click();
+    await visible('#multiScreen.screen.active');
+  }
   async function take(name){await page.screenshot({path:path.join(screenshots,name),fullPage:true,animations:'disabled'});}
   async function checkThemeNavContrast(theme){
     const values=await page.evaluate(()=>{
@@ -468,7 +475,7 @@ const server = http.createServer((req, res) => {
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
-    await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await openMultiFromMenu();
     await visible('#multiScreen.screen.active');
     await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
@@ -530,7 +537,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbStock').fill('72 1/2');
     await page.locator('#runSave').click();
     assert.match(await page.locator('#runTotals').innerText(),/2 pieces.*192 1\/2/);
-    await page.reload();await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.reload();await openMultiFromMenu();
     await page.waitForFunction(()=>!document.getElementById('runOpen').disabled);
     await page.locator('#runSelect').selectOption({label:'QA conduit run · 2 pieces'});
     await page.locator('#runOpen').click();
