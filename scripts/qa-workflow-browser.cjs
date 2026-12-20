@@ -1052,6 +1052,11 @@ const server = http.createServer((req, res) => {
     await page.locator('#fla').fill('16');
     assert.equal(await page.locator('#motorAssistantConfirmed').isChecked(),false);
     assert.equal(await page.locator('#result').isVisible(),false);
+    await page.locator('#reset').click();
+    assert.equal(await page.locator('#volts').inputValue(),'600','Reset restores the standalone supply example');
+    assert.equal(await page.locator('#hp').inputValue(),'','Reset clears imported optional horsepower');
+    assert.equal(await page.locator('#motorAssistantReview').isVisible(),false,'Reset exits assistant review mode');
+    assert.equal(await page.locator('#motorAssistantOffer').isVisible(),false);
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {
