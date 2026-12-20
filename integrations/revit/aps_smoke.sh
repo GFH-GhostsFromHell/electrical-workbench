@@ -8,6 +8,7 @@ umask 077
 : "${APS_CLIENT_SECRET:?APS client secret missing}"
 command -v jq >/dev/null
 command -v curl >/dev/null
+command -v flock >/dev/null
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 DIR="${EWB_SMOKE_DIR:?set a private existing smoke directory}"
 [[ -d "$DIR" && ! -L "$DIR" ]] || exit 1
@@ -38,23 +39,59 @@ fi
 if [[ -f "$DIR/mode" && "$(cat "$DIR/mode")" != "$MODE" ]]; then
   echo "Smoke mode differs from registration; use a separate directory." >&2; exit 1
 fi
+# Serialize operators sharing this private smoke directory. Never wait in a queue.
+exec 9>"$DIR/aps.lock"
+flock -n 9 || { echo "Another APS smoke invocation is active; no request sent." >&2; exit 1; }
+if [[ -f "$DIR/aps-cooldown-until" ]]; then
+  read -r until < "$DIR/aps-cooldown-until"
+  [[ "$until" =~ ^[0-9]{1,12}$ ]] || { echo "Invalid cooldown file; stop." >&2; exit 1; }
+  if (( $(date +%s) < 10#$until )); then
+    echo "APS HTTP 429 cooldown active until $(date -u -d "@$until" +%FT%TZ); no request sent." >&2
+    exit 1
+  fi
+fi
 scratch=$(mktemp -d "$DIR/private.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 die(){ printf '%s\n' "$*" >&2; exit 1; }
-# Only HTTP status codes are printed on failures, not raw bodies or signed URLs.
+# Do not print raw bodies, headers or signed URLs. Persist conservative cooldown.
+rate_limit(){
+  local headers="$1" body="$2" retry now deadline requested
+  retry=$(awk 'tolower($1)=="retry-after:" {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); value=$0} END {print value}' "$headers")
+  now=$(date +%s)
+  deadline=$((now + 3600))
+  if [[ "$retry" =~ ^[0-9]{1,9}$ ]]; then
+    requested=$((now + 10#$retry))
+    echo "Retry-After: $retry seconds" >&2
+  elif [[ "$retry" =~ ^[A-Za-z]{3},\ [0-9]{2}\ [A-Za-z]{3}\ [0-9]{4}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ GMT$ ]]; then
+    requested=$(date -u -d "$retry" +%s 2>/dev/null || echo 0)
+    echo "Retry-After: $retry" >&2
+  else
+    requested=0
+    echo "Retry-After absent or unrecognized" >&2
+  fi
+  if (( requested > deadline )); then deadline=$requested; fi
+  printf '%s\n' "$deadline" > "$scratch/cooldown"
+  mv "$scratch/cooldown" "$DIR/aps-cooldown-until"
+  if jq -e '.developerMessage == "Quota limit exceeded."' "$body" >/dev/null 2>&1; then
+    echo "APS developerMessage: Quota limit exceeded." >&2
+  fi
+  die "HTTP 429: cooldown until $(date -u -d "@$deadline" +%FT%TZ); no automatic retry."
+}
 request(){
   local label="$1" method="$2" path="$3" target="$4" data="${5:-}" code
-  local args=(-q --config - -sS --max-time 60 --proto '=https' -X "$method" -o "$target" -w '%{http_code}')
+  local args=(-q --config - -sS --max-time 60 --proto '=https' -X "$method" -D "$scratch/headers" -o "$target" -w '%{http_code}')
   if [[ -n "$data" ]]; then args+=(-H 'Content-Type: application/json' --data-binary "@$data"); fi
   code=$(printf 'header = "Authorization: Bearer %s"\n' "$token" | curl "${args[@]}" "$API$path") || die "$label: transport failure; inspect server state before retrying."
   printf '%s HTTP %s\n' "$label" "$code"
+  [[ "$code" != 429 ]] || rate_limit "$scratch/headers" "$target"
   [[ "$code" =~ ^2[0-9][0-9]$ ]] || die "$label failed; no automatic retry."
 }
 auth(){
   local basic code
   basic=$(printf '%s:%s' "$APS_CLIENT_ID" "$APS_CLIENT_SECRET" | base64 | tr -d '\n')
-  code=$(printf 'header = "Authorization: Basic %s"\n' "$basic" | curl -q --config - -sS --max-time 30 --proto '=https' -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode grant_type=client_credentials --data-urlencode "scope=$1" -o "$scratch/token.json" -w '%{http_code}' "$API/authentication/v2/token") || die "OAuth transport failure."
+  code=$(printf 'header = "Authorization: Basic %s"\n' "$basic" | curl -q --config - -sS --max-time 30 --proto '=https' -H 'Content-Type: application/x-www-form-urlencoded' --data-urlencode grant_type=client_credentials --data-urlencode "scope=$1" -D "$scratch/headers" -o "$scratch/token.json" -w '%{http_code}' "$API/authentication/v2/token") || die "OAuth transport failure."
   printf 'OAuth HTTP %s\n' "$code"
+  [[ "$code" != 429 ]] || rate_limit "$scratch/headers" "$scratch/token.json"
   [[ "$code" = 200 ]] || die "OAuth failed."
   token=$(jq -er '.access_token | select(type=="string" and length>0)' "$scratch/token.json") || die "Missing OAuth token."
   rm -f "$scratch/token.json"
@@ -63,6 +100,11 @@ safeid(){ [[ "$1" =~ ^[A-Za-z0-9_.+-]+$ ]] || die "Unexpected APS identifier."; 
 s3_url(){ [[ "$1" =~ ^https://[A-Za-z0-9.-]+\.amazonaws\.com(/|\?|$) ]] || die "Unexpected S3 endpoint."; }
 
 case "${1:-}" in
+ probe)
+  auth code:all
+  request 'List app bundles (read-only probe)' GET "$DA/appbundles" "$scratch/probe.json"
+  echo "Read-only probe succeeded. No work item submitted."
+  ;;
  register|register-version)
   zipfile="${2:?path to compiled app bundle ZIP required}"
   [[ -f "$zipfile" && ! -e "$DIR/activity-id" ]] || die "Bundle missing or activity already recorded; no overwrite."
@@ -190,5 +232,5 @@ case "${1:-}" in
     fi
   fi
   ;;
- *) die 'Usage: aps_smoke.sh register ZIP | register-version ZIP | submit --confirmed-free-only FIXTURE | status';;
+ *) die 'Usage: aps_smoke.sh probe | register ZIP | register-version ZIP | submit --confirmed-free-only FIXTURE | status';;
 esac
