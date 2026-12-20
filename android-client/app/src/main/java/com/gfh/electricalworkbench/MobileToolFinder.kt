@@ -190,7 +190,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 Text("Recent",color=MWMuted,fontSize=12.sp)
                 OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(10.dp),
                     contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)){
-                    Text(quickToolLabel(recentlyUsed.id,recentlyUsed.title).title,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(recentlyUsed.title,maxLines=2,overflow=TextOverflow.Ellipsis)
                 }
             }
         }
