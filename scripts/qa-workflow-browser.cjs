@@ -307,7 +307,9 @@ const server = http.createServer((req, res) => {
     if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await visible('#fabCard');
     await goto('/calculators.html?section=s12&tab=1');
-    await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
+    await page.waitForURL('**/box-fill.html');
+    await visible('#summary');
+    await goto('/calculators.html?section=s12&tab=0');
     await page.waitForURL('**/conduit-fill.html');
     await visible('#scene');
     assert.ok((await page.locator('#fillStatus').innerText()).includes('Within'));
