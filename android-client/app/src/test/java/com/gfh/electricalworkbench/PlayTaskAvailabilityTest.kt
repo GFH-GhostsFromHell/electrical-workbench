@@ -3,10 +3,19 @@ import org.junit.Assert.*
 import org.junit.Test
 class PlayTaskAvailabilityTest {
     @Test fun supportedRoutesAreSeparatedFromUnreviewedWebPages() {
-        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
+        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
             assertTrue(route,isPlayTaskAvailable(route))
         for (route in listOf("/portal.html","/account.html","/api/profile/checkout/TIER_2","/field-suite.html#quote","https://example.com/checkout"))
             assertFalse(route,isPlayTaskAvailable(route))
+    }
+    @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
+        assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)
+        assertEquals("native:circuit",mobileAssistantTarget("calc-voltage","/circuit-sizing.html")?.destination)
+        assertEquals("native:transformer",mobileAssistantTarget("calc-transformer","/guided-calculators.html?tool=xfmr")?.destination)
+        assertNull(mobileAssistantTarget("calc-box-fill","https://example.com/checkout"))
+        assertNull(mobileAssistantTarget("calc-box-fill","/box-fill.html?redirect=1"))
+        assertNull(mobileAssistantTarget("unknown","/box-fill.html"))
+        assertNull(mobileAssistantTarget("calc-box-fill","/motor-starter-selector.html"))
     }
     @Test fun conduitPlannerCannotNavigateOrSendToUnreviewedDestinations(){
         val origin="https://portal.example"

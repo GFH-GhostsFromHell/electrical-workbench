@@ -1,0 +1,10 @@
+# Main preparation — Electrical Assistant, Revit and tray
+Prepared for review on a separate integration branch; main is a deployment and Play internal publishing trigger. Do not merge yet.
+
+- PR #82: fixed the named reset control masking HTMLFormElement.reset. Browser regression now verifies import, incomplete review blocking, stale input invalidation and standalone reset; responsive QA on f39b555 passed.
+- PR #86: use its current tested measured conduit planner/2D synthetic Revit sample, keeping active Tier 4 server entitlement, disabled-by-default planner and exact Android URL policy. Actual user-specific cloud execution, native 3D/BX, pricing/licensing and real device review remain gated.
+- PR #79: incorporate its cable tray geometry, support/material estimates and installation guidance without reverting Field Edition/box-fill/Revit changes. Regenerate shared catalog; include assets and Play route.
+- Android: optional Home > Electrical Assistant (preview) uses only existing authenticated rules-preview endpoint, HTTPS, no redirects, bounded response, exact tool ID/path allowlist. Opens existing local/native tools without input prefill; hosted web handles the editable drafts. No live inference or external provider, no changes to billing or signing. Quick Tools remain independent, no changes to CEC calculation engines.
+- Combined local checks: Node syntax for combined browser QA; 20 tests passing (13 assistant draft, 7 tray math). Full combined CI pending; real-device usability, security review and distribution unverified.
+- BX #88, native model #84/#85/#87, photo recognition and live AI remain separately staged; no claim that they are release-ready. Do not enable Autodesk or paid inference without appropriate scope/licensing/owner approval.
+- Release gates: all combined PR workflows pass; independent security/entitlement and Android device review; confirm sample redistribution rights and release team authorization; then merge exact reviewed head and verify Render/Play internal deployment. No public store submission.

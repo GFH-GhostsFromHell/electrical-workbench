@@ -109,7 +109,7 @@ internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
-    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html")
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -149,7 +149,7 @@ internal data class MobileSession(
     val featureCount: Int
 )
 
-private enum class MobileTab { Home, Workbench, Safety, ChatGPT, More, Profile }
+private enum class MobileTab { Home, Workbench, Safety, Assistant, ChatGPT, More, Profile }
 
 @Composable
 private fun MobileWorkbenchTheme(content: @Composable () -> Unit) {
@@ -543,6 +543,7 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
+                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb) { onSelected(MobileTab.Home) }
                     MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
@@ -679,6 +680,7 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
+        OutlinedButton(onClick={onSelected(MobileTab.Assistant)},modifier=Modifier.fillMaxWidth()){Text("Electrical Assistant (preview)")}
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -862,7 +864,7 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
     val conduitPlanner = path == PLAY_CONDUIT_ROUTE_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
@@ -1055,7 +1057,103 @@ private fun parseMobileSession(username: String, password: String, body: String)
     )
 }
 
+
+internal data class MobileAssistantTarget(val title:String,val sourcePath:String,val destination:String)
+private val mobileAssistantTargets=mapOf(
+    "conduit-marks" to MobileAssistantTarget("Bend conduit","/bend-calcs.html","/bend-calcs.html"),
+    "calc-box-fill" to MobileAssistantTarget("Box fill","/box-fill.html","/box-fill.html"),
+    "calc-conduit-fill" to MobileAssistantTarget("Conduit fill","/conduit-fill.html","/conduit-fill.html"),
+    "pull-box" to MobileAssistantTarget("Size a pull box","/pull-box-calcs.html","/pull-box-calcs.html"),
+    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","native:circuit"),
+    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","native:transformer"),
+    "calc-drives" to MobileAssistantTarget("Motor starter / VFD","/motor-starter-selector.html","/motor-starter-selector.html"),
+    "calc-existing-service-capacity" to MobileAssistantTarget("Service capacity","/existing-service-capacity.html","/existing-service-capacity.html"),
+    "guided-workflows" to MobileAssistantTarget("Guided workflows","/field-workflows.html","/field-workflows.html")
+)
+internal fun mobileAssistantTarget(id:String,path:String):MobileAssistantTarget? =
+    mobileAssistantTargets[id]?.takeIf{it.sourcePath==path}
+private data class MobileAssistantSuggestion(val target:MobileAssistantTarget,val reason:String)
+private data class MobileAssistantResponse(val message:String,val suggestions:List<MobileAssistantSuggestion>)
+
+@Composable
+private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onClose:()->Unit){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var task by remember(session.username){mutableStateOf("")}
+    var busy by remember(session.username){mutableStateOf(false)}
+    var message by remember(session.username){mutableStateOf("")}
+    var suggestions by remember(session.username){mutableStateOf(emptyList<MobileAssistantSuggestion>())}
+    BackHandler(onBack=onClose)
+    MWPage("Electrical Assistant","Free rules-based preview · Internet required") {
+        OutlinedButton(onClick=onClose){Text("Back to Quick Tools")}
+        Text("Describe the job to find an existing calculator. No live model calls. Do not enter personal or project-confidential information.",color=MobileMuted,fontSize=13.sp)
+        OutlinedTextField(value=task,onValueChange={task=it.take(600);suggestions=emptyList();message=""},
+            enabled=!busy,label={Text("What do you need to do?")},placeholder={Text("I need a 2-inch box offset")},
+            modifier=Modifier.fillMaxWidth(),maxLines=4)
+        Button(onClick={
+            val requested=task.trim()
+            if(requested.isNotEmpty()){
+                busy=true;message="Finding matching tools…";suggestions=emptyList()
+                scope.launch{
+                    val result=withContext(Dispatchers.IO){runCatching{MobilePortalApi.assistantPreview(session.username,session.password,requested)}}
+                    result.onSuccess{message=it.message;suggestions=it.suggestions}
+                        .onFailure{message="Assistant unavailable. Check internet and sign-in, or use Quick Tools."}
+                    busy=false
+                }
+            }
+        },enabled=!busy&&task.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text(if(busy)"Finding tools…" else "Find tools")}
+        if(message.isNotBlank())Text(message,color=MobileText,fontSize=13.sp)
+        for(suggestion in suggestions){
+            MWHubCard(suggestion.target.title,suggestion.reason+" · Enter and review measurements in the calculator."){
+                when(suggestion.target.destination){
+                    "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",session.username))
+                    "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
+                    else->onOpenWeb(suggestion.target.destination)
+                }
+            }
+        }
+        Text("Suggestions are not calculations or code approval. Android preview launches tools without overwriting or importing values.",color=MobileMuted,fontSize=12.sp)
+    }
+}
+
 private object MobilePortalApi {
+    fun assistantPreview(username:String,password:String,task:String):MobileAssistantResponse {
+        require(task.isNotBlank()&&task.length<=600)
+        val url=URL(MOBILE_PORTAL_URL+"/api/chatgpt/assistant-preview")
+        require(url.protocol=="https")
+        val c=url.openConnection() as HttpURLConnection
+        c.requestMethod="POST";c.instanceFollowRedirects=false;c.doOutput=true
+        c.connectTimeout=15_000;c.readTimeout=20_000
+        c.setRequestProperty("Authorization",basic(username,password))
+        c.setRequestProperty("Content-Type","application/json")
+        c.setRequestProperty("Accept","application/json")
+        val body=JSONObject().put("task",task).toString().toByteArray(StandardCharsets.UTF_8)
+        c.setFixedLengthStreamingMode(body.size)
+        try{
+            c.outputStream.use{it.write(body)}
+            require(c.responseCode==200&&c.contentType?.substringBefore(';')=="application/json")
+            val jsonText=c.inputStream.bufferedReader(StandardCharsets.UTF_8).use{reader->
+                val chars=CharArray(2048);val result=StringBuilder()
+                while(true){
+                    val count=reader.read(chars)
+                    if(count<0)break
+                    require(result.length+count<=32768)
+                    result.append(chars,0,count)
+                }
+                result.toString()
+            }
+            val json=JSONObject(jsonText);require(json.optString("mode")=="rules-preview")
+            val list=json.optJSONArray("suggestions")
+            val suggestions=mutableListOf<MobileAssistantSuggestion>()
+            if(list!=null)for(i in 0 until minOf(4,list.length())){
+                val item=list.optJSONObject(i)?:continue
+                val target=mobileAssistantTarget(item.optString("toolId"),item.optString("path"))?:continue
+                suggestions.add(MobileAssistantSuggestion(target,item.optString("reason").take(500)))
+            }
+            return MobileAssistantResponse(json.optString("message").take(500),suggestions)
+        }finally{c.disconnect()}
+    }
+
     fun health(): Boolean {
         val connection = URL("$MOBILE_PORTAL_URL/api/public/client-health").openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
