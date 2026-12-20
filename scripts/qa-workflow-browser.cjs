@@ -367,7 +367,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#dist').fill('30');
     await page.locator('[data-field-page="marks"]').first().click();
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
-    const regularMarks=await page.locator('#marks').innerText();
+    const regularMarks=await page.locator('#marks').textContent();
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
     await page.locator('button[data-field-page="details"]').click();
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
@@ -410,7 +410,7 @@ const server = http.createServer((req, res) => {
     await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
-    assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
+    assert.equal(await page.locator('#marks').textContent(),regularMarks,'2D/3D mode and direction never change physical mark values');
     await page.locator('#toolScreen .back').click();
     await visible('#benderConfig');
     assert.equal(await page.locator('#benderConfig').evaluate(el=>el.open),false,'Settings collapsed when returning');
