@@ -140,9 +140,10 @@ private fun CircuitSizingScreen(username:String) {
         lastInputs=null;lastResults=null
         result="Inputs changed. Review the current circuit to update results."
     }
-    val reviewIsCurrent=runCatching {
-        lastInputs!=null && lastInputs==currentInputs() && lastDescription==description && lastTable==table
-    }.getOrDefault(false)
+    val reviewIsCurrent=CircuitWorkspacePolicy.reviewMatches(lastInputs,
+        runCatching{currentInputs()}.getOrNull(),lastDescription,description,lastTable,table)
+    val workspaceScroll=rememberScrollState()
+    LaunchedEffect(currentStep,lastResults) { workspaceScroll.scrollTo(0) }
     quickEdit?.let { part ->
         AlertDialog(onDismissRequest={quickEdit=null},
             title={Text(when(part) {
@@ -187,12 +188,12 @@ private fun CircuitSizingScreen(username:String) {
                 Text("← Back")
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(workspaceScroll),
             verticalArrangement=Arrangement.spacedBy(8.dp)) {
         CircuitWorkspaceDiagram(voltage,phases,device,run,load){quickEdit=it}
         if(currentStep==0) {
         CircuitInputCard("Circuit inputs") {
-            Text("System preset · change voltage and phase together",
+            Text("System voltage and phase",
                 style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             Box(Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick={presetMenu=true},modifier=Modifier.fillMaxWidth()) {
@@ -208,7 +209,7 @@ private fun CircuitSizingScreen(username:String) {
                         DropdownMenuItem(text={Text(label)},onClick={
                             presetMenu=false
                             voltage=volts;phases=phase
-                            lastInputs=null;lastResults=null
+                            invalidateReview()
                             result="System selected. Confirm all actual circuit data, then calculate."
                         })
                     }
@@ -448,7 +449,7 @@ private fun CircuitSizingScreen(username:String) {
 @Composable
 private fun CircuitFieldPair(first:@Composable ()->Unit,second:@Composable ()->Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if(maxWidth>=300.dp && LocalDensity.current.fontScale<=1.15f) {
+        if(CircuitWorkspacePolicy.pairedFields(maxWidth.value,LocalDensity.current.fontScale)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.weight(1f)){first()}
                 Box(Modifier.weight(1f)){second()}
