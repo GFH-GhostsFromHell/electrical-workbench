@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import org.json.JSONObject
 
 /** One-screen native offline planning worksheet. Never certifies Code compliance. */
@@ -85,6 +86,9 @@ private fun CircuitSizingScreen(username:String) {
     var cm by remember {mutableStateOf("66360")}
     var k by remember {mutableStateOf("12.9")}
     var dropLimit by remember {mutableStateOf("3")}
+    var showCustomSystem by remember {mutableStateOf(false)}
+    var showWorked by remember {mutableStateOf(false)}
+    var quickEdit by remember {mutableStateOf<CircuitDiagramPart?>(null)}
     var showVD by remember {mutableStateOf(false)}
     var showArchive by remember {mutableStateOf(false)}
     var presetMenu by remember {mutableStateOf(false)}
@@ -98,90 +102,7 @@ private fun CircuitSizingScreen(username:String) {
         device.toDouble(),dropLimit.toDouble()
     )
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
-        .verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        Text("Circuit + Conductor Review",style=MaterialTheme.typography.headlineSmall,
-            fontWeight=FontWeight.Bold)
-        Text("Enter one circuit; review corrected conductor ampacity, voltage drop, a conservative device screen and maximum one-way run.",
-            color=EWColors.muted)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Text("Step "+(currentStep+1)+" of 3 · "+
-                listOf("Circuit","Conductor","Result")[currentStep],
-                color=EWColors.primary,fontWeight=FontWeight.Bold,
-                modifier=Modifier.weight(1f))
-            if(currentStep>0) OutlinedButton(onClick={currentStep--;showArchive=false}){
-                Text("← Back")
-            }
-        }
-        if(currentStep==0) {
-        CircuitInputCard("1 · Circuit") {
-            Text("System preset · change voltage and phase together",
-                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
-            Box(Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick={presetMenu=true},modifier=Modifier.fillMaxWidth()) {
-                    Text(voltage+" V · "+phases+"φ  ▾")
-                }
-                DropdownMenu(expanded=presetMenu,onDismissRequest={presetMenu=false}) {
-                    listOf(
-                        Triple("120 V · 1φ","120","1"),
-                        Triple("208 V · 3φ","208","3"),
-                        Triple("347 V · 1φ","347","1"),
-                        Triple("600 V · 3φ","600","3")
-                    ).forEach { (label,volts,phase)->
-                        DropdownMenuItem(text={Text(label)},onClick={
-                            presetMenu=false
-                            voltage=volts;phases=phase
-                            lastInputs=null;lastResults=null
-                            result="System selected. Confirm all actual circuit data, then calculate."
-                        })
-                    }
-                }
-            }
-            CircuitNumber("Actual load current A",load){load=it}
-            CircuitNumber("System voltage V",voltage){voltage=it}
-            CircuitSelect("Phases",phases,listOf("1","3")){phases=it}
-            CircuitNumber("One-way wire length m",run){run=it}
-            CircuitNumber("Entered breaker / fuse A",device){device=it}
-            CircuitSelect("General load-sizing multiplier (assumption)",multiplier,
-                listOf("1.00","1.25")){multiplier=it}
-        }
-        Button(onClick={currentStep=1},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-            Text("Next · Conductor settings")
-        }
-        }
-        if(currentStep==1) {
-        CircuitInputCard("2 · Conductor and conditions") {
-            Text("Use the equipment TERMINATION-temperature column, not automatically the wire's 90°C insulation column.",
-                style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
-            CircuitNumber("Selected conductor label",description,false){description=it}
-            CircuitSelect("Applicable ampacity reference",table,
-                listOf("Table 1","Table 2","Table 3","Table 4")){table=it}
-            CircuitSelect("Verified termination °C",terminal,
-                listOf("60","75","90")){terminal=it}
-            CircuitSelect("Insulation °C",insulation,listOf("60","75","90")){insulation=it}
-            CircuitNumber("Ampacity from termination column A",base){base=it}
-            CircuitNumber("Verified ambient correction factor",ambient){ambient=it}
-            CircuitNumber("Verified grouping correction factor",group){group=it}
-            OutlinedButton(onClick={showVD=!showVD},modifier=Modifier.fillMaxWidth()) {
-                Text(if(showVD)"Hide voltage-drop inputs" else "Edit voltage-drop inputs")
-            }
-            if(showVD) {
-                CircuitNumber("Selected area (circular mils)",cm){cm=it}
-                CircuitNumber("K resistance factor (ohm·cmil/ft)",k){k=it}
-                CircuitNumber("Maximum entered voltage drop %",dropLimit){dropLimit=it}
-            }else{
-                Text("VD sample: $cm circular mils, K $k, limit $dropLimit%. Open inputs to verify.",
-                    style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
-            }
-        }
-        Button(onClick={currentStep=2},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-            Text("Next · Calculate and review")
-        }
-        }
-        if(currentStep==2) {
-        Button(onClick={
+    fun reviewCircuit() {
             lastInputs=null;lastResults=null
             result=runCatching {
                 val inputs=currentInputs()
@@ -214,14 +135,143 @@ private fun CircuitSizingScreen(username:String) {
                     appendLine("NOT CODE VERIFIED. Confirm CEC/OESC Table 1–4 and 5A/5C data, terminal marks, cable method, neutral counts, actual OCPD and special load provisions. No legal conductor size or device is automatically selected. K-factor VD is approximate; also check upstream feeder drop.")
                 }.trim()
             }.getOrElse{ "Check inputs: "+(it.message?:"Enter finite positive measurements.") }
-        },modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)){
-            Text("Review circuit")
+    }
+    fun invalidateReview() {
+        lastInputs=null;lastResults=null
+        result="Inputs changed. Review the current circuit to update results."
+    }
+    val reviewIsCurrent=runCatching {
+        lastInputs!=null && lastInputs==currentInputs() && lastDescription==description && lastTable==table
+    }.getOrDefault(false)
+    quickEdit?.let { part ->
+        AlertDialog(onDismissRequest={quickEdit=null},
+            title={Text(when(part) {
+                CircuitDiagramPart.SOURCE -> "Panel / protection"
+                CircuitDiagramPart.RUN -> "Cable run"
+                CircuitDiagramPart.LOAD -> "Load"
+            })},
+            text={
+                Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    when(part) {
+                        CircuitDiagramPart.SOURCE -> {
+                            CircuitNumber("System voltage (V)",voltage){voltage=it;invalidateReview()}
+                            CircuitSelect("Phases",phases,listOf("1","3")){phases=it;invalidateReview()}
+                            CircuitNumber("Breaker / fuse (A)",device){device=it;invalidateReview()}
+                        }
+                        CircuitDiagramPart.RUN -> {
+                            CircuitNumber("One-way run (m)",run){run=it;invalidateReview()}
+                            OutlinedButton(onClick={quickEdit=null;currentStep=1},modifier=Modifier.fillMaxWidth()) {
+                                Text("Edit conductor and conditions")
+                            }
+                        }
+                        CircuitDiagramPart.LOAD -> {
+                            CircuitNumber("Actual load (A)",load){load=it;invalidateReview()}
+                            CircuitSelect("Entered load multiplier",multiplier,listOf("1.00","1.25")){multiplier=it;invalidateReview()}
+                        }
+                    }
+                }
+            },confirmButton={TextButton(onClick={quickEdit=null}){Text("Done")}})
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
+        .padding(12.dp),
+        verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Text("Circuit sizing",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text("Step "+(currentStep+1)+" of 3 · "+
+                listOf("Circuit","Conductor","Result")[currentStep],
+                color=EWColors.primary,fontWeight=FontWeight.Bold,
+                modifier=Modifier.weight(1f))
+            if(currentStep>0) OutlinedButton(onClick={currentStep--;showArchive=false}){
+                Text("← Back")
+            }
         }
-        CircuitInputCard("3 · Worked result"){
-            SelectionContainer {Text(result,style=MaterialTheme.typography.bodyMedium)}
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        CircuitWorkspaceDiagram(voltage,phases,device,run,load){quickEdit=it}
+        if(currentStep==0) {
+        CircuitInputCard("Circuit inputs") {
+            Text("System preset · change voltage and phase together",
+                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick={presetMenu=true},modifier=Modifier.fillMaxWidth()) {
+                    Text(voltage+" V · "+phases+"φ  ▾")
+                }
+                DropdownMenu(expanded=presetMenu,onDismissRequest={presetMenu=false}) {
+                    listOf(
+                        Triple("120 V · 1φ","120","1"),
+                        Triple("208 V · 3φ","208","3"),
+                        Triple("347 V · 1φ","347","1"),
+                        Triple("600 V · 3φ","600","3")
+                    ).forEach { (label,volts,phase)->
+                        DropdownMenuItem(text={Text(label)},onClick={
+                            presetMenu=false
+                            voltage=volts;phases=phase
+                            lastInputs=null;lastResults=null
+                            result="System selected. Confirm all actual circuit data, then calculate."
+                        })
+                    }
+                }
+            }
+            if(showCustomSystem) CircuitFieldPair(
+                { CircuitNumber("System voltage (V)",voltage){voltage=it} },
+                { CircuitSelect("Phases",phases,listOf("1","3")){phases=it} })
+            TextButton(onClick={showCustomSystem=!showCustomSystem}) {
+                Text(if(showCustomSystem) "Hide custom system fields" else "Custom voltage / phases")
+            }
+            CircuitFieldPair(
+                { CircuitNumber("Actual load (A)",load){load=it} },
+                { CircuitNumber("Breaker / fuse (A)",device){device=it} })
+            CircuitFieldPair(
+                { CircuitNumber("One-way run (m)",run){run=it} },
+                { CircuitSelect("Load multiplier",multiplier,listOf("1.00","1.25")){multiplier=it} })
+            Text("Load multiplier is an entered assumption; verify actual equipment and applicable rules.",
+                style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
         }
-        val reviewedInput=lastInputs
-        val reviewedResult=lastResults
+        }
+        if(currentStep==1) {
+        CircuitInputCard("Conductor and conditions") {
+            Text("Use the equipment TERMINATION-temperature column, not automatically the wire's 90°C insulation column.",
+                style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
+            CircuitNumber("Selected conductor label",description,false){description=it}
+            CircuitFieldPair(
+                { CircuitSelect("Ampacity reference",table,listOf("Table 1","Table 2","Table 3","Table 4")){table=it} },
+                { CircuitNumber("Column ampacity (A)",base){base=it} })
+            CircuitFieldPair(
+                { CircuitSelect("Termination °C",terminal,listOf("60","75","90")){terminal=it} },
+                { CircuitSelect("Insulation °C",insulation,listOf("60","75","90")){insulation=it} })
+            CircuitFieldPair(
+                { CircuitNumber("Ambient factor",ambient){ambient=it} },
+                { CircuitNumber("Grouping factor",group){group=it} })
+            OutlinedButton(onClick={showVD=!showVD},modifier=Modifier.fillMaxWidth()) {
+                Text(if(showVD)"Hide voltage-drop inputs" else "Edit voltage-drop inputs")
+            }
+            if(showVD) {
+                CircuitNumber("Selected area (circular mils)",cm){cm=it}
+                CircuitNumber("K resistance factor (ohm·cmil/ft)",k){k=it}
+                CircuitNumber("Maximum entered voltage drop %",dropLimit){dropLimit=it}
+            }else{
+                Text("VD sample: $cm circular mils, K $k, limit $dropLimit%. Open inputs to verify.",
+                    style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
+            }
+        }
+        }
+        if(currentStep==2) {
+        val reviewedInput=lastInputs.takeIf{reviewIsCurrent}
+        val reviewedResult=lastResults.takeIf{reviewIsCurrent}
+        if(reviewedInput!=null && reviewedResult!=null) {
+            CircuitReviewSummary(reviewedInput,reviewedResult)
+            OutlinedButton(onClick={showWorked=!showWorked},modifier=Modifier.fillMaxWidth()) {
+                Text(if(showWorked) "Hide worked calculation" else "Show worked calculation")
+            }
+            if(showWorked) CircuitInputCard("Worked calculation") {
+                SelectionContainer {Text(result,style=MaterialTheme.typography.bodyMedium)}
+            }
+        } else CircuitInputCard("Review") {
+            Text(if(lastInputs!=null) "Inputs changed. Review the current circuit to update results." else result,
+                style=MaterialTheme.typography.bodyMedium)
+        }
         if(reviewedInput!=null&&reviewedResult!=null) {
             Button(onClick={
                 visualPayload=JSONObject().apply{
@@ -385,6 +435,25 @@ private fun CircuitSizingScreen(username:String) {
         }
         Text("Sample numbers are placeholders. Use verified equipment and conductor data. Special motor, transformer or other exceptions need a separate Code assessment.",
             color=EWColors.warning,style=MaterialTheme.typography.bodySmall)
+        }
+        Button(onClick={
+            if(currentStep<2) currentStep++ else reviewCircuit()
+        },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+            Text(when(currentStep){0->"Next · Conductor";1->"Next · Results";else->"Review circuit"})
+        }
+    }
+}
+
+/** Two short input fields per row where readable; stack at large font scales or narrow widths. */
+@Composable
+private fun CircuitFieldPair(first:@Composable ()->Unit,second:@Composable ()->Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if(maxWidth>=300.dp && LocalDensity.current.fontScale<=1.15f) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)){first()}
+                Box(Modifier.weight(1f)){second()}
+            }
+        } else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {first();second()}
     }
 }
 
