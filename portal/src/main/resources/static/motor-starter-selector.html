@@ -173,7 +173,7 @@ function blankSelect(id){const e=$(id);if(!Array.from(e.options).some(o=>o.value
 window.EWBApplyMotorAssistantDraft=d=>{
  if(!window.EWBAssistantDrafts?.valid('motor',d))return false;
  // Explicit acceptance replaces the example; no machine or incoming supply values are guessed.
- form.reset();$('family').value=d.family;
+ HTMLFormElement.prototype.reset.call(form);$('family').value=d.family;
  for(const id of ['supply','leads','goal','load','installation','motorDuty'])blankSelect(id);
  for(const id of ['volts','nameplateRpm','deltaVolts','lraMultiple','startsHour','startSeconds','candidateAmps','deratingPct'])$(id).value='';
  $('motorVolts').value=String(d.motorVolts);$('fla').value=String(d.fla);
@@ -255,7 +255,7 @@ function refresh(){
 }
 form.addEventListener('submit',e=>{e.preventDefault();show();($('result').hidden?$('errors'):$('result')).scrollIntoView({block:'start',behavior:'smooth'});});
 $('family').addEventListener('change',refresh);
-$('reset').addEventListener('click',()=>{form.reset();assistantActive=false;$('motorAssistantReview').hidden=true;$('motorAssistantConfirmed').checked=false;$('reset').textContent='Reset';$('motorAssistantOffer').hidden=true;refresh();clearResult();});
+$('reset').addEventListener('click',()=>{HTMLFormElement.prototype.reset.call(form);assistantActive=false;$('motorAssistantReview').hidden=true;$('motorAssistantConfirmed').checked=false;$('reset').textContent='Reset';$('motorAssistantOffer').hidden=true;refresh();clearResult();});
 $('save').addEventListener('click',()=>{
  if(!latest||!latest.valid)return;
  try{localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),inputs:lastValues}));$('saveStatus').textContent='Saved motor inputs locally on this device.';}
