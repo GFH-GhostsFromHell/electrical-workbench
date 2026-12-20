@@ -392,7 +392,9 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('FLIP, THEN BEND B'),'Visible action step identifies the exact bend to flip before');
     const returnBend=await page.locator('#fieldFocusText').innerText();
     assert.ok(returnBend.includes('HANDLE DOWN')&&returnBend.includes('roll the conduit 180°')&&returnBend.includes('HOOK still LEFT'),'Visible return-bend instruction identifies flip, roll and hook direction');
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
 
     await page.locator('button[data-field-page="preview"]').click();
@@ -420,7 +422,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const otherSteps=await page.locator('#stepList').innerText();
@@ -435,9 +439,11 @@ const server = http.createServer((req, res) => {
     const farMarksBeforeGuidance=await page.locator('#marks').innerText();
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
-    assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
+    assert.equal(await page.locator('#bendInstructions').isVisible(),false,'Measure tab hides instructions until Marks & bend is selected');
     assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Instructions are collapsed until requested');
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusCount').innerText()).includes('Step 1 of'),'Beginner guide is already in one-step mode');
     assert.equal(await page.locator('#stepList').isVisible(),false,'One-step mode hides the full long list');
@@ -450,7 +456,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const saddleMarks=await page.locator('#stepList').innerText();
@@ -460,7 +468,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const fourMarks=await page.locator('#stepList').innerText();
@@ -470,7 +480,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Back-to-back 90s'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    assert.equal(await page.locator('#bendInstructions').evaluate(e=>e.open),true,'Marks & bend opens guided instructions');
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
