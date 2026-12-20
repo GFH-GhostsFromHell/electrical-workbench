@@ -202,6 +202,28 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#ewbSaved option').count(),1,'Draft deleted');
 
     // The motor/drive selector is a real interactive tool, not a catalog placeholder.
+    await goto('/box-fill.html');
+    await visible('#boxQuickEditor');
+    assert.equal(await page.locator('#boxLayout').getAttribute('data-page'),'preview');
+    assert.equal(await page.locator('#quickCount').innerText(),'4');
+    assert.match(await page.locator('#summary').innerText(),/147.6 \/ 344.1 mL/);
+    await page.locator('#quickPlus').click();
+    assert.equal(await page.locator('#quickCount').innerText(),'5');
+    assert.equal(await page.locator('#n14').inputValue(),'5');
+    assert.match(await page.locator('#summary').innerText(),/172.2 \/ 344.1 mL/);
+    await page.locator('#quickMinus').click();
+    const boxView=await page.locator('#view').boundingBox();
+    await page.locator('#view').click({position:{x:boxView.width/2,y:boxView.height/2}});
+    assert.equal(await page.locator('#quickKind').inputValue(),'devices','Tap the device illustration to edit its count');
+    await page.locator('#quickPlus').click();
+    assert.equal(await page.locator('#devices').inputValue(),'2');
+    await page.locator('#changeBox').click();
+    await visible('#model');
+    await page.locator('#boxPreviewTab').click();
+    await visible('#boxQuickEditor');
+    await checkNoOverflow('Box Fill visual workspace @390px');
+    await take('box-fill-visual.png');
+
     await goto('/motor-starter-selector.html');
     await visible('#selector');
     await page.locator('#fla').fill('40');
