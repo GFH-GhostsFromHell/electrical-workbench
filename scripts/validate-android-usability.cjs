@@ -76,7 +76,16 @@ must(circuit,'if (showArchive) CircuitInputCard','Hide long history until reques
 must(circuit,'if(currentStep==0) {','First wizard page must contain circuit inputs');
 must(circuit,'if(currentStep==1) {','Second wizard page must contain conductor inputs');
 must(circuit,'if(currentStep==2) {','Third wizard page must contain result and save controls');
-must(circuit,'Next · Calculate and review','Clear next-step navigation');
+must(circuit,'Next · Results','Clear next-step navigation');
+must(circuit,'CircuitWorkspaceDiagram(voltage,phases,device,run,load)','Show conceptual diagram in the main worksheet');
+must(circuit,'CircuitWorkspacePolicy.reviewMatches','Only current reviewed values may appear');
+must(circuit,'Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(workspaceScroll)','Constrain scrolling to the working pane');
+must(circuit,'if(currentStep<2) currentStep++ else reviewCircuit()','Fixed primary step/review action');
+must(circuit,'if(showWorked) CircuitInputCard','Worked calculation collapses on demand');
+const diagram=read(a+'CircuitWorkspaceDiagram.kt');
+must(diagram,'onEdit(part)','Independent diagram edit actions');
+must(diagram,'CircuitReviewSummary','Compact reviewed arithmetic');
+must(diagram,'not a Code or installation approval','Retain limitations');
 must(circuit,'DropdownMenu(expanded=presetMenu','System choices do not need sideways swipe');
 assert.ok(!circuit.includes('.horizontalScroll('),'No horizontal scrolling in circuit wizard');
 must(transformer,'var editing by remember(load.id)','Editable but collapsed transformer loads');
