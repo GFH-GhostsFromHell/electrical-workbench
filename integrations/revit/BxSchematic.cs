@@ -57,7 +57,7 @@ internal static class BxSchematic {
             throw new ArgumentException("Diagram too complex.");
         var viewIds=new List<ElementId>();
         var results=new List<(string Circuit,string Layer,Wire Wire,int Vertices)>();
-        int alarmCount=0;
+        int alarmCount=0, alarmReviewPathCount=0, alarmReviewSegmentCount=0;
         using(var tx=new Transaction(doc,"Unscaled native wiring schematic")) {
             tx.Start();
             var level=new FilteredElementCollector(doc).OfClass(typeof(Level)).OfType<Level>()
@@ -77,6 +77,11 @@ internal static class BxSchematic {
                 foreach(var w in walls.EnumerateArray()) {
                     var p=Path(w);
                     for(int i=1;i<p.Length;i++) LineIn(doc,v,p[i-1],p[i],new Color(120,125,135),2);
+                }
+                if(root.TryGetProperty("roomLabels",out var rooms)) {
+                    if(rooms.GetArrayLength()>24) throw new ArgumentException("Too many room labels.");
+                    foreach(var room in rooms.EnumerateArray())
+                        TextNote.Create(doc,v.Id,Point(room.GetProperty("point")),Label(room.GetProperty("label")),textType);
                 }
                 Marker(doc,v,panel,new Color(30,35,45));
                 TextNote.Create(doc,v.Id,panel+new XYZ(.15,.15,0),"PANEL (schematic)",textType);
@@ -116,8 +121,20 @@ internal static class BxSchematic {
                     TextNote.Create(doc,v.Id,p+new XYZ(.1,.1,0),Label(f.GetProperty("label")),textType);
                 }
             }
-            var alarmView=Plan("EWB fire alarm - device review only");
+            var alarmView=Plan("EWB fire alarm - pathway review only");
             TextNote.Create(doc,alarmView.Id,new XYZ(0,1,0),"NO FIRE ALARM CONNECTIONS INFERRED - VERIFY RISER AND LEGEND",textType);
+            if(root.TryGetProperty("alarmReviewPaths",out var reviewPaths)) {
+                if(reviewPaths.GetArrayLength()>12) throw new ArgumentException("Too many alarm review paths.");
+                foreach(var item in reviewPaths.EnumerateArray()) {
+                    var p=Path(item);
+                    for(int i=1;i<p.Length;i++) {
+                        LineIn(doc,alarmView,p[i-1],p[i],new Color(195,45,45),3);
+                        alarmReviewSegmentCount++;
+                    }
+                    alarmReviewPathCount++;
+                }
+                TextNote.Create(doc,alarmView.Id,new XYZ(0,0,0),"RED LINE: POSSIBLE PATHWAY ONLY - NOT A CIRCUIT",textType);
+            }
             foreach(var a in alarms.EnumerateArray()) {
                 var p=Point(a.GetProperty("point"));Marker(doc,alarmView,p,new Color(195,45,45));
                 TextNote.Create(doc,alarmView.Id,p+new XYZ(.1,.1,0),Label(a.GetProperty("label")),textType);
@@ -131,7 +148,7 @@ internal static class BxSchematic {
             return new {circuit=r.Circuit,layer=r.Layer,elementId=w.Id.Value,vertexCount=w.NumberOfVertices,wireType=doc.GetElement(w.GetTypeId()).Name};
         }).ToArray();
         var report=new {schemaVersion=1,source="Revit committed native Wire elements",conceptOnly=true,notToScale=true,
-            connectedElectricalSystems=false,physicalBxModeled=false,fireAlarmConnections=0,alarmSymbols=alarmCount,
+            connectedElectricalSystems=false,physicalBxModeled=false,fireAlarmConnections=0,alarmSymbols=alarmCount,alarmReviewPathCount,alarmReviewSegmentCount,
             viewCount=viewIds.Count,wireCount=wires.Length,wires};
         if(!doc.Export(folder,viewIds,new PDFExportOptions {Combine=true,FileName=System.IO.Path.GetFileNameWithoutExtension(Pdf)})||
             !File.Exists(System.IO.Path.Combine(folder,Pdf))) throw new InvalidOperationException("BX PDF export failed.");

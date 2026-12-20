@@ -17,6 +17,8 @@ def verify(path,fixture):
     assert r["notToScale"] is True and r["conceptOnly"] is True
     assert r["connectedElectricalSystems"] is False and r["physicalBxModeled"] is False
     assert r["fireAlarmConnections"]==0 and r["alarmSymbols"]==len(f["alarmSymbols"])
+    assert r["alarmReviewPathCount"]==len(f.get("alarmReviewPaths",[]))
+    assert r["alarmReviewSegmentCount"]==sum(len(path)-1 for path in f.get("alarmReviewPaths",[]))
     assert r["viewCount"]==3 and r["wireCount"]==len(expected)==len(r["wires"])
     assert {(x["layer"],x["circuit"]):x["vertexCount"] for x in r["wires"]}==expected
     assert len({x["elementId"] for x in r["wires"]})==len(expected)
