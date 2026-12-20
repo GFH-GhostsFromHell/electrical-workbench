@@ -302,3 +302,24 @@ Current operator script accepts the fictional fixture only. Real user plan
 and schedule data must remain private; a reviewed private-input workflow and
 owner's present Free-only allowance confirmation are required before running
 a real suite. No production deployment, no cloud submission in this commit.
+
+### Expanded synthetic condo BX test — 2026-12-20
+
+The checked-in fictional fixture now has seven room labels, four proposed
+power routes (12 estimated receptacle markers), two suggested lighting routes
+(seven light markers), and three unclassified alarm symbols. The separate
+red graphical alarm pathway is a possible routing corridor only, not an
+alarm circuit or actual connections. No original condo plan or panel schedule
+is included; circuit labels and all coordinates are invented. No physical
+BX, lengths, fire-alarm design, or compliance is asserted.
+
+The operator smoke script now has a read-only `probe` command; uses an
+exclusive lock and persists HTTP 429 cooldown state in its mode-700 directory.
+Use that same directory for later BX commands. Use `EWB_BX_SMOKE=1` and the
+newly compiled artifact from this exact branch, not the prior build.
+The mock BX register/submit/status/verification sequence, cooldown guard and
+five package verifier cases passed locally (7 tests); no live APS requests.
+A successful genuine work item and visual review of all three PDF pages
+remain mandatory. If APS returns 429, stop without retrying. Verify current
+free-only allowance and use synthetic data only. Do not reset or bypass
+submission-attempted or cooldown guards.
