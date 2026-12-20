@@ -306,7 +306,7 @@ a real suite. No production deployment, no cloud submission in this commit.
 ### Expanded synthetic condo BX test — 2026-12-20
 
 The checked-in fictional fixture now has seven room labels, four proposed
-power routes (12 estimated receptacle markers), two suggested lighting routes
+power routes (13 estimated receptacle markers), two suggested lighting routes
 (seven light markers), and three unclassified alarm symbols. The separate
 red graphical alarm pathway is a possible routing corridor only, not an
 alarm circuit or actual connections. No original condo plan or panel schedule
