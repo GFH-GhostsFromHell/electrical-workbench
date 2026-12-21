@@ -224,3 +224,14 @@ clearance. All sizes and support values are illustrative; no design approval.
 
 - Integrated PR #90's diagnostic-only APS 429 cooldown and cached-token changes. Its original three code/test/script paths match the #100 base before applying the change; no live API probe, work item, or new paid resource was run. This does not establish current APS eligibility, previous probe outcome, sample distribution rights or commercial licensing. Keep default-disabled hosted planner and all prior gates.
 - Preserve independent manufacturer/CEC verification and device review. See `docs/FIELD_RELEASE_CANDIDATE_20261221.md` for combined candidate scope and verification.
+
+
+### Release separation: measured concept versus historical Autodesk sample (2026-12-21)
+
+- Combined release candidate PR #102, head e2944e4531ef6b55538dd60e5102351bc3309448, has 12 successful pull-request workflows (web, Android, iOS, Windows, Play candidate, Revit planner, responsive QA and other verification). No deployment/device verification or licensing approval inferred.
+- To progress the measured 2D MVP independently of unresolved sample redistribution, default Maven portal JAR excludes the fixed Autodesk PDF and PNG; the source fixtures and original bytes remain intact for synthetic CI. Web packaging CI inspects the resulting JAR and fails if either fixture appears. The explicit `revit-synthetic-sample` Maven profile is intended only for authorized synthetic testing, not production.
+- Planner master switch and Tier 4 authorization remain unchanged. Sample delivery additionally requires `ewb.installation.revit-draft.sample.enabled=true` (default false) and both original resources present. Direct sample requests without sample permission fail closed; measured layout requests continue. No live APS operation is added. The authenticated page signals availability; hidden sample links and native PDF controls are not shown until the server allows the sample, with no expanded WebView request policy. The illustrative hallway layout remains available.
+- Regression includes both enabled and disabled states, original PDF integrity/publication gate, no disabled-sample browser requests, default JAR exclusion and Android build. Fresh candidate CI and actual-device tests are outstanding at implementation; the sample-enabled profile is not authorized for deployment.
+- Prior live APS probe outcome/free-only eligibility still unresolved. No new Autodesk request, customer data, paid job, deployment or store publication. Account-specific sample rights and PDF.js security review remain release gates; do not infer legal permission from this technical separation.
+
+- Local implementation check: Java 108 assertions and exact regenerated fixture, 11 Node tests, both changed scripts' Node syntax, and Maven XML parse passed. Local Chromium launcher is present but its binary is missing; Maven and native Android build unavailable locally. GitHub CI required.
