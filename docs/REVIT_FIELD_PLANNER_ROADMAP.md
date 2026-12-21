@@ -100,3 +100,37 @@ clearance. All sizes and support values are illustrative; no design approval.
 - [x] All 11 pull-request workflows passed on `933f02a0e9fb03e69289f00d064c25369319e9b4`, including [responsive QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655611), [field planner QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655598), [web build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655591), [Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655709) and [Play candidate](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50488655648). Build/fixture success is not live entitlement or device delivery evidence.
 - [ ] Confirm sample distribution rights and commercial APS entitlement before enabling sample or cloud functionality; Canadian APS free tier is non-commercial (https://www.autodesk.com/ca-en/products/autodesk-platform-services/overview, checked 2026-12-19). Keep feature disabled until release gates are met.
 - Render live SHA remains `8a5b7ed9811a2d788a79df9cad752860d35b9e3c`; no deployment or paid job initiated.
+
+## 2026-12-21 — local calibrated plan-image intake
+
+- Fresh GitHub verification: all 11 workflows passed at field MVP PR #86
+  head `7ad67cfe5dd8f39fa39d242280500c12cdeb3287` and the combined
+  [assistant/Revit/tray PR #89](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/89)
+  head `4a63c5ef34381382bb3b802d0a486ba126547715`, including
+  [field planner QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50580681024).
+  This does not replace real device, enabled-tier, licensing or production verification.
+- This follow-up extends the **same** existing Tier 4 planner; no duplicate
+  tool, routing engine or tier change. Optional local PNG/JPEG/WebP intake for
+  a cropped straight top-down plan, including an image exported from a PDF.
+  Select two reference pixels (tap or exact keyboard entry), enter the known
+  measured distance, review computed source dimensions and signed grid rounding
+  differences, confirm, and explicitly apply. Rounding distortion over 2%,
+  out-of-bounds/near-coincident points, oversized files and unsupported grid
+  sizes are rejected. The overlay fits the confirmed grid; it is not a proof
+  of wall or collision locations. Applied-scale changes clear prior markers and
+  results; sample conduit assumptions are cleared when using a real reference.
+- Image held only in page memory, not included in route API payload or draft JSON.
+  No cloud intake, persistence, PDF parsing, perspective correction, automatic
+  measurements or physical installation approval. Native Android file-picker
+  support is not yet validated, so this optional intake is web-only; hosted
+  Android retains its tested measured inputs and genuine sample behavior.
+- Six targeted Node calibration tests pass locally. Existing real-browser
+  field QA now includes image loading, confirmation, no route request on apply,
+  overlay, stale result invalidation and Android visibility checks. Local
+  Chromium executable is missing; run browser QA on CI before merging.
+- Direct PDF upload/page selection with local rendering remains outstanding;
+  Android file chooser, image overlay/accessibility and lifecycle verification
+  remain outstanding.
+- APS: no live requests in this run; previous post-cooldown probe outcome,
+  current free-only entitlement and exact BX bundle contents still unverified.
+  Keep the single-probe stop restriction. No paid service or release change.

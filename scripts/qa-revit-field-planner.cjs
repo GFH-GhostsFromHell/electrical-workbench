@@ -92,8 +92,38 @@ const server=http.createServer(async(req,res)=>{
   deny=false;delay=true;await page.locator('[data-tab="route"]').click();await page.locator('#calculate').click();
   await page.locator('[data-tab="measure"]').click();await page.locator('#gap').fill('30');
   await page.waitForTimeout(700);await page.locator('[data-tab="results"]').click();assert.equal(await page.locator('#result').isVisible(),false);
+  // Local-only scale calibration; use the existing fictional sample image.
+  const priorRequest=lastRequest;
+  await page.locator('[data-tab="measure"]').click();
+  await page.locator('#new').click();
+  await page.locator('#step').selectOption('0.1');
+  await page.locator('#localCalibration summary').click();
+  await page.locator('#calFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit-preview.png'));
+  await page.locator('#calDrawing image').waitFor({state:'visible'});
+  const [iw,ih]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
+  // Set reference points through the exact pixel inputs (keyboard-accessible).
+  for(const [id,v] of [['calAx',iw*.25],['calAy',ih*.5],['calBx',iw*.75],['calBy',ih*.5],['calDistance',4]])
+   await page.locator('#'+id).fill(String(v));
+  assert.match(await page.locator('#calStatus').textContent(),/Image estimate 8.000/);
+  assert.ok(await page.locator('#calApply').isDisabled());
+  await page.locator('#calConfirm').check();
+  assert.ok(await page.locator('#calApply').isEnabled());
+  await page.locator('#calApply').click();
+  assert.equal(Number(await page.locator('#width').inputValue()),8);
+  assert.equal(lastRequest,priorRequest,'Calibration must not submit a route request');
+  await page.locator('[data-tab="route"]').click();
+  assert.ok((await page.locator('#drawing image').getAttribute('href')).startsWith('data:image/png'));
+  assert.equal(await page.locator('#confirmed').isChecked(),false);
+  await page.locator('[data-tab="measure"]').click();
+  await page.locator('#calDistance').fill('5');
+  assert.ok(await page.locator('#calApply').isDisabled());
+  await page.locator('[data-tab="route"]').click();
+  assert.equal(await page.locator('#drawing image').count(),0,'Changing scale removes the previously applied overlay');
+  await page.locator('[data-tab="results"]').click();
+  assert.equal(await page.locator('#result').isVisible(),false);
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
+  assert.equal(await page.locator('#localCalibration').isVisible(),false);
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
