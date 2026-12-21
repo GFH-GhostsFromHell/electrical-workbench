@@ -131,7 +131,7 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('[data-tab="measure"]').click();
   await page.locator('#new').click();
   await page.locator('#step').selectOption('0.1');
-  await page.locator('#localCalibration summary').click();
+  await page.locator('#localCalibration > summary').click();
   await page.locator('#calFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit-preview.png'));
   await page.locator('#calDrawing image').waitFor({state:'visible'});
   const [iw,ih]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
@@ -158,7 +158,7 @@ const server=http.createServer(async(req,res)=>{
   // Real PDF.js opens original sample and a two-page vector fixture in memory.
   await page.locator('[data-tab="measure"]').click();await page.locator('#new').click();
   await page.locator('#step').selectOption('0.1');
-  if(!await page.locator('#localCalibration').evaluate(el=>el.open))await page.locator('#localCalibration summary').click();
+  if(!await page.locator('#localCalibration').evaluate(el=>el.open))await page.locator('#localCalibration > summary').click();
   const traffic=[];const observe=request=>traffic.push({url:request.url(),method:request.method()});
   context.on('request',observe);
   await page.locator('#pdfFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit.pdf'));
