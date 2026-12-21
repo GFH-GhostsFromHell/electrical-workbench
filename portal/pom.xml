@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.7</version><relativePath/></parent>
   <groupId>com.example</groupId><artifactId>remote-portal</artifactId><version>0.1.0</version><name>remote-portal</name>
-  <properties><java.version>21</java.version></properties>
+  <properties><java.version>21</java.version><revit.sample.jar.exclude>enterprise/automatic-hallway-revit*</revit.sample.jar.exclude></properties>
   <dependencies>
     <dependency><groupId>com.google.auth</groupId><artifactId>google-auth-library-oauth2-http</artifactId><version>1.43.0</version></dependency>
     <dependency><groupId>com.apple.itunes.storekit</groupId><artifactId>app-store-server-library</artifactId><version>5.2.0</version></dependency>
@@ -22,5 +22,11 @@
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>com.google.zxing</groupId><artifactId>core</artifactId><version>3.5.3</version></dependency>
   </dependencies>
-  <build><plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins></build>
+  <!-- Keep original synthetic test bytes in source/test classpath, not the normal release artifact. -->
+  <build><plugins>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId><configuration><excludes><exclude>${revit.sample.jar.exclude}</exclude></excludes></configuration></plugin>
+    <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
+  </plugins></build>
+  <!-- Explicit synthetic-test packaging only. Do not deploy this profile pending redistribution review. -->
+  <profiles><profile><id>revit-synthetic-sample</id><properties><revit.sample.jar.exclude>enterprise/__no_sample_exclusion__</revit.sample.jar.exclude></properties></profile></profiles>
 </project>
