@@ -34,7 +34,111 @@ function pdfCropBox(width,height,a,b){
  if(w<32||h<32)throw Error('Choose a crop at least 32 × 32 pixels.');
  return {x,y,w,h};
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox};return}
+// Local two-page vector PDF: no Autodesk, source-drawing bytes, or additional network request.
+function buildConceptPdf(request,option,bankWidthM,illustrative=false){
+ const g=request?.geometry,t=option?.takeoff;
+ const number=(n,min=0,max=1e7)=>{if(typeof n!=='number'||!Number.isFinite(n)||n<min||n>max)throw Error('Invalid reviewed route data.');return n};
+ const count=n=>{number(n);if(!Number.isInteger(n))throw Error('Invalid reviewed quantity.');return n};
+ const ascii=s=>String(s??'').replace(/[^\x20-\x7e]/g,'?');
+ const esc=s=>ascii(s).replace(/[\\()]/g,'\\$&');
+ const n=v=>Number(v.toFixed(3)).toString();
+ const fixed=(v,d=2)=>number(v).toFixed(d);
+ if(!request?.dimensionsConfirmed||!g||!t||!Array.isArray(option.pipes)||!Array.isArray(t.bySize)||
+    option.pipes.length<1||option.pipes.length>24||t.bySize.length<1||t.bySize.length>24)throw Error('Generate a reviewed measured route first.');
+ const width=number(g.columns,2,160)*number(g.stepM,.05,1),height=number(g.rows,2,160)*g.stepM;
+ if(!Number.isInteger(g.columns)||!Number.isInteger(g.rows))throw Error('Invalid measured grid.');
+ const walls=request.walls??[],obstacles=g.obstacles??[];
+ if(!Array.isArray(walls)||!Array.isArray(obstacles)||walls.length+obstacles.length>50)throw Error('Invalid reviewed restrictions.');
+ const pages=[];
+ const draw=[];
+ const text=(x,y,size,value,color='0.10 0.16 0.23')=>draw.push(color+' rg BT /F1 '+size+' Tf '+n(x)+' '+n(y)+' Td ('+esc(value)+') Tj ET');
+ const line=(x,y,a,b,color='0.19 0.25 0.32',weight=1)=>draw.push(color+' RG '+n(weight)+' w '+n(x)+' '+n(y)+' m '+n(a)+' '+n(b)+' l S');
+ const rect=(x,y,w,h,fill,stroke='0.19 0.25 0.32')=>draw.push(fill+' rg '+stroke+' RG 0.6 w '+[x,y,w,h].map(n).join(' ')+' re B');
+ function header(title,page){
+  text(32,558,12,'ELECTRICAL WORKBENCH | CONCEPT EXPORT');
+  text(32,531,25,title);
+  text(32,509,12,'NOT REVIT-GENERATED  |  NOT FOR CONSTRUCTION OR CODE APPROVAL','0.73 0.13 0.12');
+  line(32,497,810,497,'0.70 0.75 0.80');
+  line(32,47,810,47,'0.70 0.75 0.80');
+  text(32,29,9,'Local measured concept only. Confirm actual installation, code and manufacturer requirements.');
+  text(765,29,9,page+' / 2');
+ }
+ header('Proposed conduit route',1);
+ const scale=Math.min(530/width,386/height),x0=42+(530-width*scale)/2,y0=98+(386-height*scale)/2;
+ const point=(x,y)=>[x0+number(x,0,width+1e-6)*scale,y0+(height-number(y,0,height+1e-6))*scale];
+ const gridPoint=p=>point(number(p?.x,0,g.columns)*g.stepM,number(p?.y,0,g.rows)*g.stepM);
+ rect(x0,y0,width*scale,height*scale,'0.97 0.98 0.99');
+ for (const o of obstacles){
+  const a=gridPoint({x:o.x1,y:o.y1}),b=gridPoint({x:o.x2,y:o.y2});
+  rect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(1,Math.abs(a[0]-b[0])),Math.max(1,Math.abs(a[1]-b[1])),'0.98 0.84 0.52','0.62 0.35 0.09');
+ }
+ for(const w of walls){const a=gridPoint(w.start),b=gridPoint(w.end);line(...a,...b,'0.19 0.25 0.32',1.6)}
+ for(const [i,p] of option.pipes.entries()){
+  if(!Array.isArray(p.points)||p.points.length<2||p.points.length>65)throw Error('Invalid reviewed centreline.');
+  const points=p.points.map(v=>point(v.x,v.y));
+  const stroke=i%2?'0.67 0.12 0.36':'0.03 0.32 0.56';
+  draw.push(stroke+' RG 0.9 w '+points.map((v,k)=>v.map(n).join(' ')+(k?' l':' m')).join(' ')+' S');
+ }
+ for(const [p,label,c] of [[g.start,'A','0.03 0.32 0.56'],[g.end,'B','0.09 0.36 0.22']]){
+  const [x,y]=gridPoint(p);rect(x-3,y-3,6,6,c,c);text(x+5,y+5,10,label,c);
+ }
+ text(42,76,10,'Plan fitted to page; not a print scale. Source image/PDF is deliberately not included.');
+ line(42,61,58,61,'0.03 0.32 0.56',1.4);text(63,58,9,'Conduit paths / A start / B end');
+ rect(265,57,12,8,'0.98 0.84 0.52','0.62 0.35 0.09');text(282,58,9,'Keep-out');
+ line(365,61,381,61,'0.19 0.25 0.32',1.6);text(386,58,9,'Wall');
+ line(584,75,584,484,'0.70 0.75 0.80');
+ text(603,468,13,illustrative?'ILLUSTRATIVE INPUT':'MEASURED INPUT');
+ text(603,445,11,'Room: '+fixed(width)+' x '+fixed(height)+' m');
+ text(603,427,11,'Grid: '+fixed(g.stepM)+' m');
+ text(603,409,11,'Clearance: '+fixed(g.clearanceM)+' m');
+ text(603,391,11,'Edge gap: '+fixed(request.edgeGapM,3)+' m');
+ text(603,373,11,'Bank: '+fixed(number(bankWidthM)*1000,1)+' mm');
+ text(603,342,13,'SELECTED CONCEPT');
+ text(603,321,11,ascii(option.preference).slice(0,32));
+ text(603,303,11,option.pipes.length+(option.pipes.length===1?' conduit':' conduits'));
+ text(603,273,24,fixed(t.totalCentrelineM)+' m');
+ text(603,257,10,'Aggregate centreline length');
+ text(603,229,16,count(t.straightStockPieces)+' stock pieces');
+ text(603,204,16,count(t.straightCouplings)+' straight couplings');
+ text(603,179,16,count(t.individualSupportClamps)+' individual clamps');
+ text(603,144,10,'Excludes bends, fittings and waste.');
+ text(603,128,10,'Support positions are preliminary.');
+ text(603,112,10,'See quantity and limitation sheet.');
+ pages.push(draw.splice(0).join('\n')+'\n');
+ header('Preliminary material quantities',2);
+ text(32,478,10,(illustrative?'Illustrative dimensions':'Confirmed inputs')+' and calculated straight-run quantities. No cut list, bend radii or rack design.');
+ const cols=[36,244,278,345,410,474,540,608,670,742];
+ rect(32,445,778,24,'0.90 0.94 0.97');
+ ['Conduit group','Qty','OD mm','Stock m','Span m','End m','Length m','Pieces','Couplings','Clamps'].forEach((v,i)=>text(cols[i],454,9,v));
+ t.bySize.forEach((s,i)=>{
+  const y=433-i*13.7,inp=s.input??{};
+  if(i%2===0)rect(32,y-4,778,13.7,'0.97 0.98 0.99','0.97 0.98 0.99');
+  const values=[ascii(inp.label).slice(0,36),count(s.conduitCount),fixed(number(inp.outsideDiameterM)*1000,1),
+   fixed(inp.stockLengthM,3),fixed(inp.maxSupportSpacingM,3),fixed(inp.maxEndDistanceM,3),fixed(s.totalCentrelineM),
+   count(s.straightStockPieces),count(s.straightCouplings),count(s.individualSupportClamps)];
+  values.forEach((v,j)=>text(cols[j],y,9,v));
+ });
+ text(32,94,10,'Straight estimates exclude actual bend geometry, fittings, waste and reuse. Clamps are not rack spans.');
+ text(32,78,10,'Confirm elevations, obstacles, hidden services, bend radius, pull limits, structural supports and applicable CEC/OESC.');
+ text(32,62,9,'Non-ASCII label characters are represented as ?. This export does not contain the imported source drawing.');
+ pages.push(draw.splice(0).join('\n')+'\n');
+ // All content is ASCII; byte and character offsets are identical. No actions, links or embedded files.
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>',
+  '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+ for(const [i,content] of pages.entries()){
+  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(5+i*2)+' 0 R >>');
+  objs.push('<< /Length '+content.length+' >>\nstream\n'+content+'endstream');
+ }
+ let pdf='%PDF-1.4\n% Workbench concept\n',offsets=[0];
+ objs.forEach((o,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ const xref=pdf.length;
+ pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';
+ for(const offset of offsets.slice(1))pdf+=String(offset).padStart(10,'0')+' 00000 n \n';
+ pdf+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+ if(pdf.length>524288)throw Error('Concept PDF exceeds the local export limit.');
+ return new TextEncoder().encode(pdf);
+}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -486,6 +590,27 @@ $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked)invalid
 $('calculate').addEventListener('click',calculate);$('options').addEventListener('change',showResult);
 $('change').addEventListener('click',()=>{setMode('obstacle');tab('route')});
 $('export').addEventListener('click',()=>{const opt=selected();if(!opt||!lastRequest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(opt.draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='conduit-route-revit-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+// Only the current selected, confirmed result can be exported. No extra fetch; source drawing stays private.
+function currentConceptPdf(){
+ const opt=selected();if(!opt||!lastRequest||!result)return null;
+ return buildConceptPdf(lastRequest,opt,result.bankWidthM,sample);
+}
+$('exportConceptPdf').addEventListener('click',()=>{
+ try{
+  const bytes=currentConceptPdf();if(!bytes)return;
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  const a=document.createElement('a');a.href=url;a.download='workbench-conduit-concept.pdf';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch{$('resultStatus').textContent='Unable to create concept PDF. Review the measured route.'}
+});
+if(platformAndroid){
+ // Read only when the native user taps Save plan. No JS interface, credentials, or network route.
+ window.EWBCurrentConceptPdf=()=>{
+  try{const bytes=currentConceptPdf();if(!bytes)return null;
+   let binary='';for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);return btoa(binary);
+  }catch{return null}
+ };
+}
 const revitSampleAvailable=document.body.dataset.revitSample==='enabled';
 if(revitSampleAvailable){
  $('sampleUnavailable').hidden=true;$('samplePdf').hidden=false;
@@ -495,7 +620,7 @@ if(revitSampleAvailable){
 if(platformAndroid){
  document.querySelector('header nav a').hidden=true;
  $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
- $('export').hidden=true;
+ $('export').hidden=true;$('exportConceptPdf').hidden=true;
  document.querySelector('.download').hidden=true;
  if(revitSampleAvailable){
   const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';
