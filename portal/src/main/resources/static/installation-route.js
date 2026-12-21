@@ -1,10 +1,95 @@
 (function(){
 'use strict';
+// Pure calibration math: image rectangle and measured two-point reference.
+// Never derives electrical clearances or silently applies a plan dimension.
+function calibrateReference({widthPx,heightPx,a,b,knownM,stepM}){
+ const valid=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+ if(!valid(widthPx,1,10000)||!valid(heightPx,1,10000)||widthPx*heightPx>16000000)throw Error('Image dimensions exceed the local preview limits.');
+ if(!a||!b||![a,b].every(p=>valid(p.x,0,widthPx)&&valid(p.y,0,heightPx)))throw Error('Mark both reference points inside the plan.');
+ if(!valid(knownM,.01,160))throw Error('Enter a known reference distance from 0.01 to 160 m.');
+ if(![.05,.1,.25,.5,1].includes(stepM))throw Error('Choose a supported grid spacing.');
+ const pixels=Math.hypot(b.x-a.x,b.y-a.y);
+ if(pixels<10)throw Error('Choose reference points at least 10 pixels apart.');
+ const scale=knownM/pixels, rawWidthM=widthPx*scale, rawHeightM=heightPx*scale;
+ const columns=Math.round(rawWidthM/stepM), rows=Math.round(rawHeightM/stepM);
+ if(columns<2||columns>160||rows<2||rows>160)throw Error('Calibrated dimensions exceed 2–160 grid cells. Select another grid spacing.');
+ const widthM=columns*stepM,heightM=rows*stepM;
+ const deltaWidthM=widthM-rawWidthM,deltaHeightM=heightM-rawHeightM;
+ if(Math.abs(deltaWidthM)>rawWidthM*.02||Math.abs(deltaHeightM)>rawHeightM*.02)
+   throw Error('Rounded grid would change a dimension by more than 2%. Use a finer grid or check the reference.');
+ return {scale,pixels,rawWidthM,rawHeightM,widthM,heightM,columns,rows,deltaWidthM,deltaHeightM};
+}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
 const read=id=>$(id).value===''?NaN:Number($(id).value);
 let start=null,end=null,obstacles=[],walls=[],pending=null,mode='start',history=[],result=null,lastRequest=null,generation=0,sample=false;
+const calibrationIds=['calAx','calAy','calBx','calBy','calDistance'];
+let localImage=null,calToken=0,calPoint='a',appliedCalibration=false,calResult=null;
+function detachCalibration(){
+ if(appliedCalibration){appliedCalibration=false;invalidate();clearMarkers();render();$('calStatus').textContent='Overlay removed; verify dimensions again.'}
+}
+function resetCalibration(){
+ detachCalibration();calToken++;localImage=null;calPoint='a';calResult=null;
+ $('calFile').value='';$('calControls').hidden=true;$('calDrawing').replaceChildren();
+ for(const id of calibrationIds)$(id).value='';
+ $('calConfirm').checked=false;$('calApply').disabled=true;$('calStatus').textContent='';
+}
+function calibrationChanged(){
+ detachCalibration();$('calConfirm').checked=false;previewCalibration();
+}
+function previewCalibration(){
+ calResult=null;$('calApply').disabled=true;
+ const svg=$('calDrawing');svg.replaceChildren();
+ if(!localImage)return;
+ const {widthPx:w,heightPx:h,data}=localImage;
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.aspectRatio=w+' / '+h;
+ add(svg,'image',{href:data,x:0,y:0,width:w,height:h});
+ const a={x:read('calAx'),y:read('calAy')},b={x:read('calBx'),y:read('calBy')};
+ const inside=p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h;
+ const size=Math.max(w,h)/130;
+ if(inside(a)&&inside(b))add(svg,'line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#075985','stroke-width':size});
+ for(const [p,label] of [[a,'A'],[b,'B']])if(inside(p)){
+   add(svg,'circle',{cx:p.x,cy:p.y,r:size*1.6,fill:'#075985',stroke:'#fff','stroke-width':size*.35});
+   add(svg,'text',{x:p.x,y:p.y+size*.65,'text-anchor':'middle','font-size':size*2,fill:'#fff','font-weight':'bold'},label);
+ }
+ try{
+  calResult=calibrateReference({widthPx:w,heightPx:h,a,b,knownM:read('calDistance'),stepM:read('step')});
+  const r=calResult,delta=n=>(n>0?'+':'')+(n*1000).toFixed(0)+' mm';
+  $('calStatus').textContent='Image estimate '+r.rawWidthM.toFixed(3)+' × '+r.rawHeightM.toFixed(3)+' m. Grid '+r.widthM.toFixed(3)+' × '+r.heightM.toFixed(3)+' m ('+delta(r.deltaWidthM)+' width, '+delta(r.deltaHeightM)+' length).';
+  $('calApply').disabled=!$('calConfirm').checked;
+ }catch(e){$('calStatus').textContent=e.message}
+}
+async function loadLocalImage(file){
+ resetCalibration();
+ if(!file)return;
+ const token=calToken;
+ $('calControls').hidden=false;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024||!file.size){
+   $('calStatus').textContent='Choose a PNG, JPEG or WebP plan image up to 8 MB.';return;
+ }
+ try{
+  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  if(token!==calToken)return;
+  const img=new Image();img.src=data;await img.decode();
+  if(token!==calToken)return;
+  const widthPx=img.naturalWidth,heightPx=img.naturalHeight;
+  if(!widthPx||!heightPx||widthPx>10000||heightPx>10000||widthPx*heightPx>16000000)throw Error('Image exceeds 16 megapixels or 10,000 pixels per dimension.');
+  localImage={data,widthPx,heightPx};previewCalibration();
+ }catch(e){if(token===calToken)$('calStatus').textContent='Unable to load local plan. '+(e instanceof Error?e.message:'Choose another image.')}
+}
+function applyCalibration(){
+ if(!localImage||!calResult||!$('calConfirm').checked)return;
+ const r=calResult;
+ if(sample){sample=false;$('sampleNotice').hidden=true;$('sizes').replaceChildren();sizeRow();$('clearance').value='';$('gap').value=''}
+ // Format precise grid multiples, not binary floating-point tails.
+ $('width').value=r.widthM.toFixed(3);$('height').value=r.heightM.toFixed(3);
+ appliedCalibration=true;invalidate();clearMarkers();gridInfo();render();
+ $('calStatus').textContent+=' Applied; mark endpoints and restrictions again.';
+ $('calConfirm').checked=false;$('calApply').disabled=true;
+}
+
 const example={width:16,height:10,step:.1,clearance:50,gap:20,start:{x:25,y:11},end:{x:135,y:88},
  walls:[[0,40,20,40],[30,40,160,40],[0,60,130,60],[140,60,160,60],[50,0,50,40],[100,0,100,40],[50,60,50,100],[100,60,100,100]],
  obstacles:[[70,55,90,59],[50,0,100,40],[50,60,100,100]],
@@ -81,7 +166,7 @@ function body(){
      walls:walls.slice(),conduits:m.conduits,edgeGapM:read('gap')/1000,dimensionsConfirmed:true};
 }
 function init(isSample){
- invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
+ resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  $('sizes').replaceChildren();if(sample)example.sizes.forEach(sizeRow);else sizeRow();
  clearMarkers();
@@ -97,6 +182,7 @@ function renderTo(svg,option){
  svg.setAttribute('viewBox','0 0 '+w+' '+h);
  svg.style.aspectRatio=w+' / '+h;
  add(svg,'rect',{x:0,y:0,width:w,height:h,fill:'#f4f8fb',stroke:'#415c70','stroke-width':s*.9});
+ if(appliedCalibration&&localImage)add(svg,'image',{href:localImage.data,x:0,y:0,width:w,height:h,preserveAspectRatio:'none',opacity:.64});
  const interval=Math.max(1,Math.ceil(Math.max(w,h)/40));
  for(let x=0;x<=w;x+=interval)add(svg,'line',{x1:x,y1:0,x2:x,y2:h,stroke:'#cbd5e1','stroke-width':s*.16});
  for(let y=0;y<=h;y+=interval)add(svg,'line',{x1:0,y1:y,x2:w,y2:y,stroke:'#cbd5e1','stroke-width':s*.16});
@@ -144,7 +230,21 @@ async function calculate(){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(pending)invalidate();setMode(b.dataset.mode)}));
-for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(['width','height','step'].includes(id))clearMarkers();gridInfo();render()});
+for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
+$('calFile').addEventListener('change',()=>loadLocalImage($('calFile').files[0]));
+$('calRemove').addEventListener('click',resetCalibration);
+for(const id of calibrationIds)$(id).addEventListener('input',calibrationChanged);
+$('calConfirm').addEventListener('change',previewCalibration);
+$('calApply').addEventListener('click',applyCalibration);
+$('calDrawing').addEventListener('click',e=>{
+ if(!localImage)return;
+ const matrix=$('calDrawing').getScreenCTM();if(!matrix)return;
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+ if(p.x<0||p.y<0||p.x>localImage.widthPx||p.y>localImage.heightPx)return;
+ const prefix=calPoint==='a'?'calA':'calB';
+ $(prefix+'x').value=p.x.toFixed(2);$(prefix+'y').value=p.y.toFixed(2);
+ calPoint=calPoint==='a'?'b':'a';calibrationChanged();
+});
 $('sample').addEventListener('click',()=>init(true));$('new').addEventListener('click',()=>init(false));
 $('addSize').addEventListener('click',()=>{if($('sizes').children.length<24){sizeRow();invalidate()}});
 $('next').addEventListener('click',()=>{if(measured())tab('route');else $('gridInfo').textContent='Complete valid room, clearance, gap and conduit inputs (maximum 24 pipes).'});
@@ -158,6 +258,7 @@ $('change').addEventListener('click',()=>{setMode('obstacle');tab('route')});
 $('export').addEventListener('click',()=>{const opt=selected();if(!opt||!lastRequest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(opt.draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='conduit-route-revit-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 if(new URLSearchParams(location.search).get('platform')==='android'){
  document.querySelector('header nav a').hidden=true;
+ $('localCalibration').hidden=true;
  $('export').hidden=true;
  document.querySelector('.download').hidden=true;
  const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';

@@ -1,7 +1,7 @@
 name: Verify Revit Field Planner
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/assistant-revit-tray-main-prep-20261219]
     paths:
       - 'portal/src/main/java/**/RevitRouteDraft*.java'
       - 'portal/src/main/resources/enterprise/installation-route.html'
@@ -9,6 +9,7 @@ on:
       - 'portal/src/main/resources/static/installation-route.*'
       - 'portal/src/test/java/**/RevitRouteDraft*.java'
       - 'scripts/qa-revit-field-planner.cjs'
+      - 'portal/src/test/js/installation-route-calibration.test.cjs'
       - '.github/workflows/verify-revit-field-planner.yml'
   workflow_dispatch:
 permissions:
@@ -34,6 +35,8 @@ jobs:
           "$CHROME" --version
       - name: Validate measured routes and sample integrity
         run: bash integrations/revit/test_measured_bank.sh
+      - name: Verify local image scale calibration
+        run: node --test portal/src/test/js/installation-route-calibration.test.cjs
       - name: Browser contract and responsive QA
         env:
           QA_SCREENSHOT_DIR: qa-screenshots

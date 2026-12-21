@@ -18,6 +18,21 @@
 <label>Keep-out clearance (mm)<input type="number" id="clearance" min="0" max="5000" step="any" required></label>
 <label>Gap between pipes (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
 </div><p id="gridInfo" class="muted"></p>
+<details id="localCalibration">
+<summary>Calibrate a floor-plan image (optional)</summary>
+<p class="muted">Web only. First export a PDF page as PNG/JPEG/WebP, crop to the measured layout rectangle, and use a straight top-down plan. No perspective photos or automatic PDF scale detection. Image stays in this page; only the confirmed grid and markers are sent to the route service.</p>
+<label>Local plan image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div id="calControls" hidden>
+<p class="muted">Tap two points on the image with a known real distance between them, or enter exact pixel positions below.</p>
+<svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points"></svg>
+<div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div>
+<label>Known distance A–B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label>
+<output id="calStatus" aria-live="polite"></output>
+<label class="check"><input type="checkbox" id="calConfirm"> I checked the crop, reference distance and proposed rounded dimensions against real measurements.</label>
+<button id="calApply" disabled>Apply dimensions &amp; overlay</button><button id="calRemove" class="secondary">Remove image</button>
+<p class="warning">The overlay is fitted to the rounded grid. Walls/keep-outs are still manually marked; measure and verify independently. Applying dimensions clears previous markers and results.</p>
+</div>
+</details>
 <h2>Conduit sizes</h2>
 <div id="sizes"></div><button id="addSize">+ Add another size</button>
 <p class="muted">Enter measured outside diameter and confirm support limits from applicable requirements and equipment instructions. No preset trade-size or code allowances.</p>
