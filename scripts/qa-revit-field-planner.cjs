@@ -11,6 +11,28 @@ console.log(execFileSync('java',['-cp',tmp,'com.example.remoteportal.service.Rev
 const sample=JSON.parse(fs.readFileSync(tmp+'/result.json','utf8'));
 assert.equal(sample.options[0].pipes.length,10);
 let lastRequest=null,deny=false,delay=false;
+const pdfRoot=process.env.PDFJS_WEBJAR_ROOT;
+assert.ok(pdfRoot&&fs.existsSync(path.join(pdfRoot,'build/pdf.mjs'))&&fs.existsSync(path.join(pdfRoot,'build/pdf.worker.mjs')),'Exact pinned PDF.js WebJar must be unpacked for PDF preview QA.');
+const pdfPageCsp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const pdfWorkerCsp="default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self';";
+function makeSyntheticTwoPagePdf(){
+ // Distinct, non-confidential vector rectangles in landscape/portrait pages.
+ const stream=content=>'<< /Length '+Buffer.byteLength(content)+' >>\nstream\n'+content+'endstream';
+ const objects=[
+  '<< /Type /Catalog /Pages 2 0 R >>',
+  '<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>',
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Resources << >> /Contents 4 0 R >>',
+  stream('1 0 0 rg 50 50 300 200 re f\n'),
+  '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Resources << >> /Contents 6 0 R >>',
+  stream('0 0 1 rg 50 50 200 300 re f\n')
+ ];
+ let out='%PDF-1.4\n',offsets=[0];objects.forEach((obj,i)=>{offsets.push(Buffer.byteLength(out));out+=(i+1)+' 0 obj\n'+obj+'\nendobj\n'});
+ const start=Buffer.byteLength(out);
+ out+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';
+ for(const o of offsets.slice(1))out+=String(o).padStart(10,'0')+' 00000 n \n';
+ out+='trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n';
+ return Buffer.from(out);
+}
 const responseTypes={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.pdf':'application/pdf'};
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
@@ -21,10 +43,22 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(deny?403:200,{'Content-Type':'application/json'});
   return res.end(JSON.stringify(deny?{}:sample));
  }
+ if(/^\/installation-route\/pdfjs\/(pdf|pdf\.worker)\.mjs$/.test(url.pathname)){
+  const file=path.join(pdfRoot,'build',path.basename(url.pathname));
+  res.writeHead(200,{'Content-Type':'text/javascript','Content-Security-Policy':pdfWorkerCsp,'X-Content-Type-Options':'nosniff'});
+  return res.end(fs.readFileSync(file));
+ }
+ const builtins=url.pathname.match(/^\/webjars\/pdfjs-dist\/6\.5\.438\/(cmaps|standard_fonts|iccs)\/([a-zA-Z0-9_.-]+)$/);
+ if(builtins){
+  const file=path.join(pdfRoot,builtins[1],builtins[2]);
+  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(fs.readFileSync(file));
+ }
  const special={'/installation-route.html':'installation-route.html','/api/installation-route/sample.pdf':'automatic-hallway-revit.pdf','/api/installation-route/sample-preview.png':'automatic-hallway-revit-preview.png'};
  const file=special[url.pathname]?path.join(enterprise,special[url.pathname]):path.join(root,path.basename(url.pathname));
  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
- res.writeHead(200,{'Content-Type':responseTypes[path.extname(file)]||'text/plain'});
+ const headers={'Content-Type':responseTypes[path.extname(file)]||'text/plain'};if(url.pathname==='/installation-route.html')headers['Content-Security-Policy']=pdfPageCsp;
+ res.writeHead(200,headers);
  res.end(fs.readFileSync(file));
 });
 (async()=>{
@@ -121,12 +155,62 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#drawing image').count(),0,'Changing scale removes the previously applied overlay');
   await page.locator('[data-tab="results"]').click();
   assert.equal(await page.locator('#result').isVisible(),false);
+  // Real PDF.js opens original sample and a two-page vector fixture in memory.
+  await page.locator('[data-tab="measure"]').click();await page.locator('#new').click();
+  await page.locator('#step').selectOption('0.1');
+  if(!await page.locator('#localCalibration').evaluate(el=>el.open))await page.locator('#localCalibration summary').click();
+  const traffic=[];const observe=request=>traffic.push({url:request.url(),method:request.method()});
+  context.on('request',observe);
+  await page.locator('#pdfFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit.pdf'));
+  await page.locator('#pdfDrawing image').waitFor({state:'visible',timeout:30000});
+  assert.match(await page.locator('#pdfStatus').textContent(),/Page 1 of 1/);
+  assert.equal(await page.locator('#pdfPage option').count(),1);
+  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'original-sample-pdf-preview-390.png'),fullPage:true});
+  await page.locator('#pdfFile').setInputFiles({name:'fictional-two-pages.pdf',mimeType:'application/pdf',buffer:makeSyntheticTwoPagePdf()});
+  await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Page 1 of 2'));
+  assert.ok(await page.locator('#pdfUse').isDisabled());
+  await page.locator('#pdfPage').selectOption('2');
+  await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Page 2 of 2'));
+  const [pw,ph]=await page.locator('#pdfDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
+  assert.deepEqual([pw,ph],[900,1200]);
+  const centre=await page.locator('#pdfDrawing image').evaluate(async el=>{
+   const im=new Image();im.src=el.getAttribute('href');await im.decode();
+   const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d');
+   ctx.drawImage(im,Math.floor(im.width/2),Math.floor(im.height/2),1,1,0,0,1,1);
+   return [...ctx.getImageData(0,0,1,1).data];
+  });
+  assert.ok(centre[2]>200&&centre[0]<30&&centre[1]<30,'Second page blue rectangle was really rasterized');
+  await page.locator('#pdfCropControls details summary').click();
+  for(const [id,v] of [['pdfAx',100],['pdfAy',100],['pdfBx',800],['pdfBy',1100]])await page.locator('#'+id).fill(String(v));
+  assert.ok(await page.locator('#pdfUse').isEnabled());await page.locator('#pdfUse').click();
+  const [cw,ch]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
+  assert.deepEqual([cw,ch],[700,1000]);
+  for(const [id,v] of [['calAx',100],['calAy',300],['calBx',450],['calBy',300],['calDistance',3.5]])await page.locator('#'+id).fill(String(v));
+  assert.match(await page.locator('#calStatus').textContent(),/Image estimate 7.000 × 10.000/);
+  await page.locator('#calConfirm').check();await page.locator('#calApply').click();
+  assert.equal(Number(await page.locator('#width').inputValue()),7);
+  assert.equal(Number(await page.locator('#height').inputValue()),10);
+  await page.locator('[data-tab="route"]').click();
+  assert.equal(await page.locator('#drawing image').count(),1);
+  await page.locator('[data-tab="measure"]').click();await page.locator('#pdfPage').selectOption('1');
+  await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Page 1 of 2'));
+  assert.ok(!await page.locator('#calControls').isVisible());
+  await page.locator('[data-tab="route"]').click();assert.equal(await page.locator('#drawing image').count(),0);
+  assert.equal(await page.locator('#confirmed').isChecked(),false);
+  await page.locator('[data-tab="measure"]').click();
+  await page.locator('#pdfFile').setInputFiles({name:'invalid.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
+  await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Cannot preview'));
+  assert.ok(!await page.locator('#pdfCropControls').isVisible());
+  assert.equal(lastRequest,priorRequest,'No PDF or crop operation may submit a route request');
+  context.off('request',observe);
+  assert.ok(traffic.every(r=>r.method==='GET'&&(r.url.startsWith('data:')||new URL(r.url).origin==='http://127.0.0.1:'+server.address().port)),'PDF preview must not transmit the drawing or contact another origin');
+  assert.ok(traffic.some(r=>r.url.endsWith('/installation-route/pdfjs/pdf.mjs')),'Actual pinned renderer was fetched');
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
-  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations, stale results, denied request.');
+  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

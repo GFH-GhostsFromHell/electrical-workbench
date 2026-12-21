@@ -134,3 +134,39 @@ clearance. All sizes and support values are illustrative; no design approval.
 - APS: no live requests in this run; previous post-cooldown probe outcome,
   current free-only entitlement and exact BX bundle contents still unverified.
   Keep the single-probe stop restriction. No paid service or release change.
+
+## 2026-12-21 — direct, browser-local PDF page intake
+
+- PR #97 calibration head `96b9ce7753136e269ec9654bbdf0b40e388ce6bc`
+  passed [field planner](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50737800744)
+  and Credential Vault CI. This follow-up adds to the same gated worksheet.
+- The PDF file is read in browser memory by a pinned self-hosted Apache-2.0
+  Mozilla PDF.js WebJar, **6.5.438** (Maven Central exact version; no third-party
+  CDN runtime request). Official library example:
+  https://mozilla.github.io/pdf.js/examples/ ; version:
+  https://central.sonatype.com/artifact/org.webjars.npm/pdfjs-dist/6.5.438 .
+  Do not downgrade to the locally installed 5.6.205; consult
+  https://github.com/mozilla/pdf.js/security/advisories/GHSA-hq66-cqwq-w95j
+  and perform dependency/security review ahead of release.
+- File limit 12 MB, 1–100 pages, PDF header validation, selected bounded raster
+  preview ≤4 MP and 2,600 px maximum edge, password-protected PDFs rejected.
+  No embedded scripting viewer, interactive annotations/forms, remote storage,
+  uploads, file names in API bodies or automatic scale. Module and worker use
+  exact authenticated Tier 4 paths, worker source restricted to same origin;
+  default-disabled planner, sample/route entitlement logic and native Android
+  allowlist unchanged. Local image fallback remains available.
+- Select one page, mark an explicit rectangle (two taps or exact coordinates),
+  verify preview against the source, then choose two points in the crop and
+  enter a known real distance. Original drawing is not transmitted. Editing
+  crop/page/file clears prior PDF-derived confirmation, route and overlay.
+  Calibration still requires explicit dimension/rounding confirmation; no
+  assumption that paper size sets measured scale.
+- Five pure PDF preview/crop unit tests pass locally. New CI checks exact Maven
+  dependency, Tier 4 module/worker endpoint access and MIME, real vector
+  rendering of stored original hallway PDF and distinct two-page synthetic
+  fixture, crop-to-measured-grid, browser request privacy, invalid PDF and
+  page-change invalidation. Local environment does not contain the exact
+  pinned renderer/Maven/browser executable; CI/browser screenshot verification
+  is required. Web only; native Android PDF chooser/renderer, iOS/Windows
+  verification pending. No Code compliance claim, new APS request, release,
+  paid job or production change.

@@ -50,11 +50,24 @@ public final class RevitRouteDraftController {
         return resource("automatic-hallway-revit-preview.png",MediaType.IMAGE_PNG,null);
     }
 
+    // Only the two exact, pinned parser/worker modules; customers' PDF bytes never reach this endpoint.
+    @GetMapping(value={"/installation-route/pdfjs/pdf.mjs","/installation-route/pdfjs/pdf.worker.mjs"},produces="text/javascript")
+    public ResponseEntity<Resource> pdfJs(Principal principal,jakarta.servlet.http.HttpServletRequest request){
+        requireAccess(principal);
+        String filename=request.getRequestURI().endsWith("/pdf.worker.mjs")?"pdf.worker.mjs":"pdf.mjs";
+        var file=new ClassPathResource("META-INF/resources/webjars/pdfjs-dist/6.5.438/build/"+filename);
+        if(!file.exists())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Local PDF renderer unavailable.");
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.parseMediaType("text/javascript"))
+            .header("X-Content-Type-Options","nosniff")
+            .header("Content-Security-Policy","default-src 'none'; script-src 'self'; connect-src 'self'; worker-src 'self';")
+            .body(file);
+    }
+
     private ResponseEntity<Resource> resource(String name,MediaType type,String download){
         var response=ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(type)
             .header("X-Content-Type-Options","nosniff");
         if(MediaType.TEXT_HTML.equals(type))response.header("Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+            "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
         if(download!=null)response.header(HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.attachment().filename(download).build().toString());
         return response.body(new ClassPathResource("enterprise/"+name));

@@ -19,9 +19,22 @@
 <label>Gap between pipes (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
 </div><p id="gridInfo" class="muted"></p>
 <details id="localCalibration">
-<summary>Calibrate a floor-plan image (optional)</summary>
-<p class="muted">Web only. First export a PDF page as PNG/JPEG/WebP, crop to the measured layout rectangle, and use a straight top-down plan. No perspective photos or automatic PDF scale detection. Image stays in this page; only the confirmed grid and markers are sent to the route service.</p>
-<label>Local plan image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<summary>Open and calibrate a floor plan (optional)</summary>
+<p class="muted">Web only. Open a PDF or a cropped PNG/JPEG/WebP plan. The file stays in this browser; only confirmed grid and markers are sent to the route service. Use a straight top-down plan and independently measured scale.</p>
+<label>Local PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
+<output id="pdfStatus" aria-live="polite"></output>
+<div id="pdfControls" hidden>
+<label>PDF page<select id="pdfPage" disabled></select></label>
+<div id="pdfCropControls" hidden>
+<p class="muted">Tap opposite corners around the measured layout (exclude title block and sheet margins), or enter exact rendered pixel coordinates.</p>
+<svg id="pdfDrawing" role="img" aria-label="Selected PDF page and rectangular crop"></svg>
+<details><summary>Exact crop rectangle (pixels)</summary><div class="fields"><label>First X<input id="pdfAx" type="number" min="0" step="1"></label><label>First Y<input id="pdfAy" type="number" min="0" step="1"></label><label>Second X<input id="pdfBx" type="number" min="0" step="1"></label><label>Second Y<input id="pdfBy" type="number" min="0" step="1"></label></div></details>
+<div class="actions"><button class="secondary" id="pdfWhole">Whole page</button><button id="pdfUse" disabled>Use selected crop</button></div>
+<p class="warning">Raster preview only. Compare with the original drawing, especially missing fonts, fine lines, annotations or scaled details. Never infer scale from page size.</p>
+</div>
+<button id="pdfRemove" class="secondary">Close PDF</button>
+</div>
+<label>Or local cropped image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <div id="calControls" hidden>
 <p class="muted">Tap two points on the image with a known real distance between them, or enter exact pixel positions below.</p>
 <svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points"></svg>
