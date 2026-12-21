@@ -19,6 +19,7 @@ const server=http.createServer((req,res)=>{
   const context=await browser.newContext({viewport:{width:390,height:844}});
   const page=await context.newPage(),errors=[],traffic=[];
   page.on('pageerror',e=>errors.push(e.message));context.on('request',r=>traffic.push({url:r.url(),method:r.method()}));
+  const spliceStep=step=>page.locator('#spliceViews [data-step="'+step+'"]').click();
   const workspace=id=>page.locator('[data-workspace="'+id+'"]').click();
   const clickGauge=g=>page.getByRole('button',{name:'Add '+g+' AWG wire',exact:true}).click();
   const ids=()=>page.locator('#candidatePicker option').evaluateAll(a=>a.map(o=>o.value));
@@ -34,6 +35,10 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('#wires .wire-chip svg').count(),2);
   assert.match(await page.locator('#count').textContent(),/2 of 8/);
   assert.deepEqual(await ids(),expected(sample));
+  assert.match(await page.locator('#openCandidates').textContent(),new RegExp('View '+(await ids()).length+' catalog candidates'));
+  assert.ok(!await page.locator('#candidatePanel').isVisible());
+  await page.locator('#openCandidates').click();assert.ok(!await page.locator('#wireEditor').isVisible());
+  assert.match(await page.locator('#candidateContext').textContent(),/10 AWG solid, 12 AWG solid/);
   assert.equal(await visibleCards().count(),1);
   assert.ok(await visibleCards().getByRole('link',{name:'Manufacturer product and instructions'}).isVisible());
   assert.match(await page.locator('#summary').textContent(),/not ranked or approved/);
@@ -51,7 +56,7 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('#mresults').textContent(),/AlumiConn/);assert.match(await page.locator('#mresults').textContent(),/port 1: 10 in-lb/);
   await page.locator('#menv').selectOption('wet');assert.match(await page.locator('#mresults').textContent(),/No documented candidate/);
   await page.locator('#menv').selectOption('dry');
-  await workspace('splice');assert.equal(await page.locator('#wires .wire-chip').count(),2);
+  await workspace('splice');await spliceStep('wires');assert.equal(await page.locator('#wires .wire-chip').count(),2);
   assert.deepEqual(await ids(),expected(sample),'Mode navigation preserves wires and filter state.');
   await page.locator('#conditions > summary').click();
   await page.locator('#material').selectOption('al');assert.equal(await ids().then(a=>a.length),0);
@@ -78,6 +83,15 @@ const server=http.createServer((req,res)=>{
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow '+theme+' '+width+' '+mode);
      assert.equal(await page.locator('.workspace:visible').count(),1);
      assert.equal(await page.locator('.workspace-tabs [aria-pressed="true"]').count(),1);
+     if(mode==='splice'){
+      await spliceStep('wires');
+      assert.ok(await page.locator('#wireEditor').isVisible());
+      assert.ok(!await page.locator('#candidatePanel').isVisible());
+      const colors=await page.locator('.wire-chip').first().evaluate(b=>[getComputedStyle(b).color,getComputedStyle(b.querySelector('strong')).color,getComputedStyle(b.querySelector('small')).color]);
+      assert.equal(colors[0],colors[1],'Wire gauge inherits button foreground');assert.equal(colors[0],colors[2],'Wire type inherits button foreground');
+      await spliceStep('candidates');assert.ok(!await page.locator('#wireEditor').isVisible());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+     }
      const active=await page.locator('.workspace-tabs [aria-pressed="true"]').evaluate(b=>getComputedStyle(b).boxShadow);
      const inactive=await page.locator('.workspace-tabs [aria-pressed="false"]').first().evaluate(b=>getComputedStyle(b).boxShadow);
      assert.notEqual(active,inactive,'Active workspace receives a non-color-only marker.');
@@ -88,7 +102,9 @@ const server=http.createServer((req,res)=>{
   if(process.env.QA_SCREENSHOT_DIR){
    fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});
    for(const mode of ['splice','industrial','mixed']){
-    await workspace(mode);await page.evaluate(()=>scrollTo(0,0));
+    await workspace(mode);
+    if(mode==='splice'){await spliceStep('wires');await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'wire-splice-input-390.png'),fullPage:true});await spliceStep('candidates')}
+    await page.evaluate(()=>scrollTo(0,0));
     await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'wire-'+mode+'-390.png'),fullPage:true});
    }
   }

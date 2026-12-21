@@ -33,3 +33,9 @@
   route eligibility unchanged, actual native devices/Windows/iOS not yet
   verified. Screenshots and independent catalogue verification required
   before field-use release.
+
+- Follow-up screenshot review: separate Wires and Candidates screens, a live
+  candidate-count action (including active type filter), visible connection
+  context in results, restored readable wire-chip text in themed buttons.
+  The same candidate order and filters are retained; warnings remain visible
+  on both screens. Requests to switch screens never change conductor inputs.
