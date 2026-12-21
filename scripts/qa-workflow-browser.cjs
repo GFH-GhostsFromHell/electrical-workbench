@@ -348,7 +348,10 @@ const server = http.createServer((req, res) => {
     await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.pullBoxDraft',JSON.stringify({mode:'straight',entries:[{wall:'Left',row:1,col:1,tradeMm:53},{wall:'Right',row:2,col:1,tradeMm:41}],conductorOdMm:null,expires:Date.now()+300000})));
     await goto('/pull-box-calcs.html?assistantDraft=1');
     await visible('#pullBoxAssistantOffer');
-    assert.ok((await page.locator('#entries').innerText()).includes('53 mm trade'),'Review offer leaves example unchanged');
+    if (!(await page.locator('#entryList').evaluate(e=>e.open))) await page.locator('#entryList > summary').click();
+    await visible('#entries');
+    assert.equal(await page.locator('#entries .entry').count(),2,'Review offer leaves both example entries unchanged');
+    assert.deepEqual(await page.locator('#entries .entry strong').allTextContents(),['Left wall · 53 mm trade · R1 / C1','Right wall · 53 mm trade · R1 / C1']);
     await page.locator('#pullBoxAssistantApply').click();
     assert.equal(await page.locator('#mode').inputValue(),'Straight pull');
     assert.ok((await page.locator('#entries').innerText()).includes('Right wall · 41 mm trade · R2 / C1'));
