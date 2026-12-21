@@ -847,6 +847,8 @@ const server = http.createServer((req, res) => {
     assert.ok(savedMulti.reportedResults.operations.length>0);
     assert.ok(savedMulti.rawResult.includes('MULTI-BEND PIPE LAYOUT'));
     await goto('/pull-box-calcs.html');
+    if(!await page.locator('#fieldFab').evaluate(details=>details.open))await page.locator('#fieldFab > summary').click();
+    await visible('#pullBoxPrepareRecord');
     await page.locator('#pullBoxPrepareRecord').click();
     const savedBox=await saveFieldSnapshot('pullBoxRecordHost');
     assert.equal(savedBox.reportedResults.kind,'pullBoxLayout');
