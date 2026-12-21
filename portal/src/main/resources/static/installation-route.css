@@ -31,3 +31,16 @@ html[data-ewb-theme] header h1{color:var(--ewb-nav-text)!important}
 #pdfDrawing{min-height:140px;max-height:300px}
 #pdfStatus{font-size:13px;overflow-wrap:anywhere}
 #pdfControls>button{margin:4px 4px 4px 0}
+
+/* Optional drawing workspace: one visible operation, no conduit inputs underneath. */
+.tabs{gap:4px}.tabs button{min-width:0;white-space:normal;font-size:14px;padding:7px 4px}
+.drawing-stages{margin:0 0 8px}.drawing-stages button{flex:1 1 0;min-width:0;padding:7px 4px;font-size:14px}
+#drawingFiles>label{margin:10px 0}
+#drawingFiles input[type=file]{font-size:13px}
+#drawingCrop #pdfStatus{margin:6px 0}
+#drawingCrop #pdfDrawing{max-height:min(36vh,300px)}
+#drawingScale #calDrawing{max-height:min(30vh,240px)}
+#drawingScale .actions button,#drawingCrop .actions button{flex:1 1 110px}
+#drawingScale #calGridNote{margin:3px 0 6px}
+#drawingSummary{font-weight:650}
+@media(max-width:360px){.tabs button,.drawing-stages button{font-size:13px}}

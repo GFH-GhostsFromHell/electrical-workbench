@@ -1,7 +1,7 @@
 name: Verify Revit Field Planner
 on:
   pull_request:
-    branches: [main, integration/assistant-revit-tray-main-prep-20261219, feature/revit-local-plan-calibration]
+    branches: [main, integration/assistant-revit-tray-main-prep-20261219, feature/revit-local-plan-calibration, feature/revit-local-pdf-intake]
     paths:
       - 'portal/src/main/java/**/RevitRouteDraft*.java'
       - 'portal/src/main/resources/enterprise/installation-route.html'
