@@ -40,6 +40,45 @@ const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
 const read=id=>$(id).value===''?NaN:Number($(id).value);
 let start=null,end=null,obstacles=[],walls=[],pending=null,mode='start',history=[],result=null,lastRequest=null,generation=0,sample=false;
+let measureStage='room',activeSizeIndex=0;
+function showMeasureStage(stage,focus=false){
+ if(!['room','conduits'].includes(stage))return;
+ measureStage=stage;$('roomSetup').hidden=stage!=='room';$('conduitSetup').hidden=stage!=='conduits';
+ document.querySelectorAll('[data-measure-stage]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.measureStage===stage)));
+ if(stage==='conduits')refreshSizeGroups();
+ if(focus&&!$('measure').hidden){
+  document.querySelector('[data-measure-stage="'+stage+'"]').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+}
+function sizeRows(){return Array.from($('sizes').children)}
+function sizeRowValid(row){
+ return Array.from(row.querySelectorAll('input')).every(i=>i.value.trim()&&i.checkValidity());
+}
+function refreshSizeGroups(){
+ const rows=sizeRows();
+ activeSizeIndex=Math.max(0,Math.min(activeSizeIndex,rows.length-1));
+ const picker=$('sizePicker');picker.replaceChildren();
+ let count=0,quantitiesValid=true;
+ rows.forEach((row,index)=>{
+  row.hidden=index!==activeSizeIndex;
+  const quantity=row.querySelector('[data-key="quantity"]'),label=row.querySelector('[data-key="label"]').value.trim();
+  const quantityValid=quantity.value!==''&&quantity.checkValidity();
+  if(quantityValid)count+=Number(quantity.value);else quantitiesValid=false;
+  const option=document.createElement('option');option.value=String(index);
+  option.textContent=(index+1)+' · '+(label||'Untitled group')+(quantityValid?' · '+quantity.value+' pipe'+(Number(quantity.value)===1?'':'s'):'');
+  picker.append(option);
+  const remove=row.querySelector('.remove-size');remove.disabled=rows.length<=1;remove.hidden=rows.length<=1;
+ });
+ if(rows.length)picker.value=String(activeSizeIndex);
+ $('addSize').disabled=rows.length>=24;
+ $('sizeSummary').textContent=rows.length+' group'+(rows.length===1?'':'s')+' · '+(quantitiesValid?count+' of 24 pipes':'quantity incomplete');
+}
+function showSizeGroup(index){
+ if(!Number.isInteger(index)||index<0||index>=sizeRows().length)return;
+ activeSizeIndex=index;refreshSizeGroups();$('sizeStatus').textContent='';
+}
+
 const calibrationIds=['calAx','calAy','calBx','calBy','calDistance'];
 let localImage=null,calToken=0,calPoint='a',appliedCalibration=false,calResult=null;
 const platformAndroid=new URLSearchParams(location.search).get('platform')==='android';
@@ -230,12 +269,12 @@ function usePdfCrop(){
 function applyCalibration(){
  if(!localImage||!calResult||!$('calConfirm').checked)return;
  const r=calResult;
- if(sample){sample=false;$('sampleNotice').hidden=true;$('sizes').replaceChildren();sizeRow();$('clearance').value='';$('gap').value=''}
+ if(sample){sample=false;$('sampleNotice').hidden=true;$('sizes').replaceChildren();activeSizeIndex=0;sizeRow();$('clearance').value='';$('gap').value=''}
  // Format precise grid multiples, not binary floating-point tails.
  $('step').value=$('calGridStep').value;$('width').value=r.widthM.toFixed(3);$('height').value=r.heightM.toFixed(3);
  appliedCalibration=true;invalidate();clearMarkers();gridInfo();render();
  $('calStatus').textContent+=' Applied; mark endpoints and restrictions again.';
- $('calConfirm').checked=false;$('calApply').disabled=true;drawingSummary();tab('measure');$('measureTab').focus({preventScroll:true});
+ $('calConfirm').checked=false;$('calApply').disabled=true;drawingSummary();showMeasureStage('room');tab('measure');$('measureTab').focus({preventScroll:true});
 }
 
 const example={width:16,height:10,step:.1,clearance:50,gap:20,start:{x:25,y:11},end:{x:135,y:88},
@@ -292,24 +331,29 @@ function sizeRow(s={}){
   const label=document.createElement('label');label.textContent=title;const input=document.createElement('input');
   input.type=type;input.dataset.key=key;input.required=true;
   if(type==='number'){input.min=min;input.max=max;input.step=key==='quantity'?'1':'any'}else input.maxLength=36;
-  input.value=s[key]??'';input.addEventListener('input',invalidate);label.append(input);fields.append(label);
+  input.value=s[key]??'';input.addEventListener('input',()=>{invalidate();refreshSizeGroups();$('sizeStatus').textContent=''});label.append(input);fields.append(label);
  }
  row.append(fields);
- const remove=document.createElement('button');remove.type='button';remove.textContent='Remove size';remove.addEventListener('click',()=>{if($('sizes').children.length>1){row.remove();invalidate()} });row.append(remove);$('sizes').append(row);
+ const remove=document.createElement('button');remove.type='button';remove.className='secondary remove-size';remove.textContent='Remove this size';
+ remove.addEventListener('click',()=>{if(sizeRows().length>1){const index=sizeRows().indexOf(row);row.remove();if(index<activeSizeIndex)activeSizeIndex--;invalidate();refreshSizeGroups();$('sizeStatus').textContent='';$('sizePicker').focus({preventScroll:true})}});
+ row.append(remove);$('sizes').append(row);refreshSizeGroups();return row;
 }
 function specInputs(){
  const out=[];
  for(const row of $('sizes').children){
   const fields=Array.from(row.querySelectorAll('input'));
-  if(fields.some(i=>!i.value.trim()||!i.checkValidity()))return null;
+  if(!sizeRowValid(row))return null;
   const v=Object.fromEntries(fields.map(i=>[i.dataset.key,i.type==='number'?Number(i.value):i.value.trim()]));
   out.push({label:v.label,quantity:v.quantity,outsideDiameterM:v.diameter/1000,stockLengthM:v.stock,maxSupportSpacingM:v.spacing,maxEndDistanceM:v.end});
  }
  return out.length&&out.reduce((n,s)=>n+s.quantity,0)<=24?out:null;
 }
+function roomReady(){
+ return Boolean(grid())&&measureIds.every(id=>$(id).checkValidity()&&$(id).value!=='');
+}
 function measured(){
  const g=grid();const conduits=specInputs();
- if(!g||!conduits||measureIds.some(id=>!$(id).checkValidity()||$(id).value===''))return null;
+ if(!roomReady()||!conduits)return null;
  return {g,conduits};
 }
 function body(){
@@ -321,7 +365,8 @@ function init(isSample){
  resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  $('calGridStep').value=$('step').value;drawingStage='files';syncDrawingStage();drawingSummary();
- $('sizes').replaceChildren();if(sample)example.sizes.forEach(sizeRow);else sizeRow();
+ $('sizes').replaceChildren();activeSizeIndex=0;if(sample)example.sizes.forEach(sizeRow);else sizeRow();
+ $('sizeStatus').textContent='';showMeasureStage('room');
  clearMarkers();
  if(sample){start={...example.start};end={...example.end};walls=example.walls.map(([x,y,a,b])=>({start:{x,y},end:{x:a,y:b}}));obstacles=example.obstacles.map(([x1,y1,x2,y2])=>({x1,y1,x2,y2}));setMode('obstacle')}
  gridInfo();render();tab('measure');
@@ -416,8 +461,23 @@ $('calDrawing').addEventListener('click',e=>{
  calPoint=calPoint==='a'?'b':'a';calibrationChanged();
 });
 $('sample').addEventListener('click',()=>init(true));$('new').addEventListener('click',()=>init(false));
-$('addSize').addEventListener('click',()=>{if($('sizes').children.length<24){sizeRow();invalidate()}});
-$('next').addEventListener('click',()=>{if(measured())tab('route');else $('gridInfo').textContent='Complete valid room, clearance, gap and conduit inputs (maximum 24 pipes).'});
+document.querySelectorAll('[data-measure-stage]').forEach(button=>button.addEventListener('click',()=>showMeasureStage(button.dataset.measureStage,true)));
+$('sizePicker').addEventListener('change',()=>showSizeGroup(Number($('sizePicker').value)));
+$('addSize').addEventListener('click',()=>{if(sizeRows().length<24){const row=sizeRow();showSizeGroup(sizeRows().length-1);invalidate();row.querySelector('[data-key="label"]').focus({preventScroll:true})}});
+$('roomNext').addEventListener('click',()=>{
+ if(roomReady())showMeasureStage('conduits',true);
+ else $('gridInfo').textContent='Complete valid room, clearance and gap inputs first.';
+});
+$('next').addEventListener('click',()=>{
+ if(!roomReady()){showMeasureStage('room',true);$('gridInfo').textContent='Complete valid room, clearance and gap inputs first.';return}
+ if(!specInputs()){
+  const bad=sizeRows().findIndex(row=>!sizeRowValid(row));
+  if(bad>=0){showSizeGroup(bad);$('sizeStatus').textContent='Complete all required inputs for group '+(bad+1)+'.'}
+  else $('sizeStatus').textContent='Reduce the total quantity to a maximum of 24 pipes.';
+  return;
+ }
+ tab('route');document.querySelector('[data-tab="route"]').focus({preventScroll:true});
+});
 $('drawing').addEventListener('click',e=>{const m=$('drawing').getScreenCTM();if(m){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());mark({x:Math.round(p.x),y:Math.round(p.y)})}});
 $('addPoint').addEventListener('click',()=>{const g=grid(),x=read('px')/g?.stepM,y=read('py')/g?.stepM;if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x-Math.round(x))>1e-7||Math.abs(y-Math.round(y))>1e-7){$('markStatus').textContent='Use exact multiples of the grid spacing.';return}mark({x:Math.round(x),y:Math.round(y)})});
 $('undo').addEventListener('click',()=>{invalidate();if(pending)pending=null;else{const old=history.pop();if(old?.key==='wall')walls.pop();else if(old?.key==='obstacle')obstacles.pop();else if(old?.key==='start')start=old.previous;else if(old?.key==='end')end=old.previous}render()});

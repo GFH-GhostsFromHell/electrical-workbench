@@ -71,8 +71,38 @@ const server=http.createServer(async(req,res)=>{
   page.on('pageerror',e=>errors.push(e.message));
   const check=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow');
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html');
-  await page.locator('#next').click();assert.match(await page.locator('#gridInfo').textContent(),/Complete valid/);
-  await page.locator('#sample').click();await page.locator('#next').click();
+  const roomStage=()=>page.locator('[data-measure-stage="room"]').click();
+  const conduitStage=()=>page.locator('[data-measure-stage="conduits"]').click();
+  const groupField=(index,key)=>page.locator('#sizes .size').nth(index).locator('[data-key="'+key+'"]');
+  await page.locator('#roomNext').click();assert.match(await page.locator('#gridInfo').textContent(),/Complete valid/);
+  await conduitStage();await page.locator('#next').click();assert.ok(await page.locator('#roomSetup').isVisible(),'Missing room data returns to room stage.');
+  await page.locator('#sample').click();
+  assert.ok(await page.locator('#roomSetup').isVisible());assert.ok(!await page.locator('#conduitSetup').isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<1050),'Room stage should not stack all pipe groups below it.');
+  await page.locator('#roomNext').click();
+  assert.ok(!await page.locator('#roomSetup').isVisible());assert.ok(await page.locator('#conduitSetup').isVisible());
+  assert.equal(await page.locator('#sizePicker option').count(),2);
+  assert.equal(await page.locator('#sizes .size:visible').count(),1);
+  assert.match(await page.locator('#sizeSummary').textContent(),/2 groups · 10 of 24 pipes/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<1200),'One editable group must be shorter than prior 1588px combined page.');
+  await groupField(0,'diameter').fill('');
+  await page.locator('#sizePicker').selectOption('1');
+  await page.locator('#next').click();
+  assert.equal(await page.locator('#sizePicker').inputValue(),'0','Hidden incomplete group is still validated and focused.');
+  assert.match(await page.locator('#sizeStatus').textContent(),/required inputs for group 1/);
+  await groupField(0,'diameter').fill('23.4');
+  await groupField(0,'quantity').fill('24');
+  await page.locator('#next').click();assert.match(await page.locator('#sizeStatus').textContent(),/maximum of 24 pipes/);
+  await groupField(0,'quantity').fill('6');
+  await page.locator('#addSize').click();assert.equal(await page.locator('#sizePicker').inputValue(),'2');
+  assert.equal(await page.locator('#sizes .size:visible').count(),1);
+  await page.locator('#next').click();assert.match(await page.locator('#sizeStatus').textContent(),/required inputs for group 3/);
+  await page.locator('#sizes .size:visible .remove-size').click();
+  assert.equal(await page.locator('#sizePicker option').count(),2);
+  assert.equal(await groupField(1,'quantity').inputValue(),'4');
+  await page.locator('#sizePicker').selectOption('0');
+  assert.equal(await groupField(0,'quantity').inputValue(),'6');
+  await page.locator('#next').click();
   await page.locator('#calculate').click();assert.match(await page.locator('#routeStatus').textContent(),/confirm dimensions/);
   await page.locator('#confirmed').check();
   const posted=page.waitForResponse(r=>r.url().endsWith('/revit-draft'));
@@ -88,6 +118,13 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#couplings').textContent(),'50');
   assert.equal(await page.locator('#clamps').textContent(),'157');
   assert.equal(await page.locator('#resultDrawing polyline').count(),10);
+  const measuredRequest=lastRequest;
+  await page.locator('[data-tab="measure"]').click();
+  await page.locator('#sizePicker').selectOption('1');
+  await page.locator('[data-tab="results"]').click();
+  assert.ok(await page.locator('#result').isVisible(),'Changing selected group alone must not invalidate results.');
+  assert.equal(lastRequest,measuredRequest);
+
   const save=page.waitForEvent('download');await page.locator('#export').click();assert.equal((await save).suggestedFilename(),'conduit-route-revit-draft.json');
   await page.locator('#samplePdf summary').click();
   await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
@@ -104,6 +141,12 @@ const server=http.createServer(async(req,res)=>{
      const active=await page.locator('.tabs [aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor);
      const inactive=await page.locator('.tabs [aria-pressed="false"]').first().evaluate(el=>getComputedStyle(el).backgroundColor);
      assert.notEqual(active,inactive,'Active step is visually distinct');
+     if(tab==='measure'){
+      await roomStage();await check();assert.ok(!await page.locator('#conduitSetup').isVisible());
+      await conduitStage();await check();assert.equal(await page.locator('#sizes .size:visible').count(),1);
+      assert.equal(await page.locator('[data-measure-stage][aria-pressed="true"]').count(),1);
+     }
+
     }
    }
   }
@@ -112,19 +155,22 @@ const server=http.createServer(async(req,res)=>{
    fs.mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});
    for(const tab of ['measure','route','results']){
     await page.locator('[data-tab="'+tab+'"]').click();await page.evaluate(()=>scrollTo(0,0));
-    await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,tab+'-390.png'),fullPage:true});
+    if(tab==='measure'){
+     await roomStage();await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'measure-room-390.png'),fullPage:true});
+     await conduitStage();await page.locator('#sizePicker').selectOption('0');await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'measure-conduits-390.png'),fullPage:true});
+    }else await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,tab+'-390.png'),fullPage:true});
    }
   }
   await page.locator('#change').click();await page.locator('#route details summary').click();await page.locator('#px').fill('3');await page.locator('#py').fill('3');await page.locator('#addPoint').click();
   assert.equal(await page.locator('#confirmed').isChecked(),false);await page.locator('[data-tab="results"]').click();assert.equal(await page.locator('#result').isVisible(),false);
   // Denial must not leave stale results.
   await page.locator('[data-tab="measure"]').click();
-  await page.locator('#sample').click();await page.locator('#next').click();await page.locator('#confirmed').check();
+  await roomStage();await page.locator('#sample').click();await page.locator('#roomNext').click();await page.locator('#next').click();await page.locator('#confirmed').check();
   deny=true;await page.locator('#calculate').click();await page.waitForFunction(()=>document.querySelector('#routeStatus').textContent.includes('Tier 4'));
   await page.locator('[data-tab="results"]').click();assert.equal(await page.locator('#result').isVisible(),false);
   // Late response after input change must be ignored.
   deny=false;delay=true;await page.locator('[data-tab="route"]').click();await page.locator('#calculate').click();
-  await page.locator('[data-tab="measure"]').click();await page.locator('#gap').fill('30');
+  await page.locator('[data-tab="measure"]').click();await roomStage();await page.locator('#gap').fill('30');
   await page.waitForTimeout(700);await page.locator('[data-tab="results"]').click();assert.equal(await page.locator('#result').isVisible(),false);
   // Local-only scale calibration; use the existing fictional sample image.
   const priorRequest=lastRequest;
@@ -250,9 +296,12 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   assert.ok(!await page.locator('#drawingTab').isVisible());
   assert.ok(!await page.locator('#openDrawing').isVisible());
+  await page.locator('#sample').click();await page.locator('#roomNext').click();
+  assert.equal(await page.locator('#sizes .size:visible').count(),1);await page.locator('#next').click();
+  assert.ok(await page.locator('#route').isVisible());
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
-  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing stages, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
+  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing and room/group stages, hidden-group validation, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
