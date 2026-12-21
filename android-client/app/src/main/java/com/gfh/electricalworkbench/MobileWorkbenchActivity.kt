@@ -883,6 +883,19 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     var samplePdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
     var sampleLoading by remember(path,session.username){mutableStateOf(false)}
     var sampleAvailable by remember(path,session.username){mutableStateOf(false)}
+    var plannerView by remember(path,session.username){mutableStateOf<WebView?>(null)}
+    var conceptPdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    var conceptLoading by remember(path,session.username){mutableStateOf(false)}
+    val saveConcept=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes=conceptPdf
+        conceptPdf=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"Workbench concept PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val saveSample=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes=samplePdf
         samplePdf=null
@@ -924,6 +937,29 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
             TopAppBar(
                 title = { Text(if(conduitPlanner) "Conduit planner" else "Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions={
+                    if(conduitPlanner) OutlinedButton(enabled=!conceptLoading && conceptPdf==null && plannerView!=null && cookie!=null && error==null,onClick={
+                        val view=plannerView
+                        val url=view?.url
+                        if(view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
+                            conceptLoading=true
+                            view.evaluateJavascript("typeof window.EWBCurrentConceptPdf === 'function' ? window.EWBCurrentConceptPdf() : null") { value ->
+                                conceptLoading=false
+                                if(plannerView===view && view.url==url){
+                                    val bytes=runCatching {
+                                        require(value.length<=699060)
+                                        val encoded=org.json.JSONTokener(value).nextValue() as String
+                                        val data=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT)
+                                        require(data.size in 20..524288)
+                                        require(data.copyOfRange(0,8).toString(Charsets.US_ASCII)=="%PDF-1.4")
+                                        require(data.copyOfRange(data.size-6,data.size).toString(Charsets.US_ASCII)=="%%EOF\n")
+                                        data
+                                    }.getOrNull()
+                                    if(bytes==null)android.widget.Toast.makeText(context,"Generate a current concept route first.",android.widget.Toast.LENGTH_LONG).show()
+                                    else {conceptPdf=bytes;saveConcept.launch("workbench-conduit-concept.pdf")}
+                                }
+                            }
+                        }
+                    }){Text("Save plan")}
                     if(conduitPlanner && sampleAvailable) OutlinedButton(enabled=!sampleLoading && cookie!=null && error==null,onClick={
                         scope.launch {
                             sampleLoading=true
@@ -1036,6 +1072,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         }
                     }
                     DisposableEffect(webView) {
+                        if(conduitPlanner)plannerView=webView
                         if (engineering) {
                             webView.loadDataWithBaseURL(null, engineeringPage!!, "text/html", "UTF-8", null)
                         } else if (offlineBender) {
@@ -1045,7 +1082,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             CookieManager.getInstance().flush()
                             webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
                         }
-                        onDispose { webView.stopLoading(); webView.destroy() }
+                        onDispose { if(plannerView===webView)plannerView=null;webView.stopLoading(); webView.destroy() }
                     }
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
                 }
