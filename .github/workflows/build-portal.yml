@@ -96,6 +96,14 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Compile and package portal
-        run: mvn -B -f portal/pom.xml package
+        run: mvn -B -f portal/pom.xml clean package
+      - name: Verify normal portal artifact omits synthetic Autodesk sample
+        run: |
+          jar tf portal/target/remote-portal-0.1.0.jar > /tmp/ewb-portal-jar.txt
+          if grep -E 'enterprise/automatic-hallway-revit[^/]*\.(pdf|png)$' /tmp/ewb-portal-jar.txt; then
+            echo 'Synthetic Autodesk sample must not be bundled in a normal release.' >&2
+            exit 1
+          fi
+          grep -F 'BOOT-INF/classes/enterprise/installation-route.html' /tmp/ewb-portal-jar.txt
 
 # Trigger: calculator selection parity across Web, Windows and Android.
