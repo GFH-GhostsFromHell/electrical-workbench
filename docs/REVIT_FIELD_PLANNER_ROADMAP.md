@@ -170,3 +170,25 @@ clearance. All sizes and support values are illustrative; no design approval.
   is required. Web only; native Android PDF chooser/renderer, iOS/Windows
   verification pending. No Code compliance claim, new APS request, release,
   paid job or production change.
+
+### Focused drawing workspace (web, stacked on local PDF intake)
+
+- PR #98 passed the actual pinned PDF renderer/browser contract and Credential
+  Vault checks at `631ba518eb5dae1e4c0f0ca6242476a712121f7e` (runs
+  50746517361 / 50746517314). Manually inspected the four 390 px screenshots;
+  crop view was 2163 px tall because it stacked drawing and conduit fields.
+- Split optional drawing work into a separate **Drawing** tab (Open, Crop PDF,
+  Set scale); users can enter dimensions manually without opening a drawing.
+  Only the active drawing operation is visible. Exact reference coordinates
+  remain keyboard-accessible in a collapsed section. Pending grid spacing is
+  applied only with confirmed calibration, not with a draft selection.
+  Applying dimensions returns to Measure, explicitly clears prior markers and
+  results as before, and the applied overlay remains editable.
+- No calculation engine, network contract, PDF dependency or entitlement
+  change. Native Android continues to hide browser-local PDF/image intake.
+  iOS and Windows device verification remain pending. No code claim, APS
+  request, production deploy or paid charge.
+- Eleven existing pure geometry tests pass locally. Browser CI includes
+  compact-layout bounds, actual SVG/PDF preview, exact-coordinate controls,
+  draft grid isolation, restoration/invalidation, four themes at six widths,
+  and Android exclusion. Manual review of saved screenshots remains required.

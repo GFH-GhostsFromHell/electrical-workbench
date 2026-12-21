@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
    await page.evaluate(t=>window.EWBTheme.set(t),theme);
    for(const width of [320,360,390,430,768,1280]){
     await page.setViewportSize({width,height:width>=768?900:844});
-    for(const tab of ['measure','route','results']){
+    for(const tab of ['plan','measure','route','results']){
      await page.locator('[data-tab="'+tab+'"]').click();await check();
      assert.equal(await page.locator('.tabs [aria-pressed="true"]').count(),1);
      const active=await page.locator('.tabs [aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor);
@@ -131,24 +131,36 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('[data-tab="measure"]').click();
   await page.locator('#new').click();
   await page.locator('#step').selectOption('0.1');
-  await page.locator('#localCalibration > summary').click();
+  await page.locator('#openDrawing').click();
+  assert.ok(await page.locator('#drawingFiles').isVisible());
+  assert.ok(!await page.locator('#sizes').isVisible(),'Drawing panel cannot stack the conduit forms underneath');
   await page.locator('#calFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit-preview.png'));
   await page.locator('#calDrawing image').waitFor({state:'visible'});
+  assert.ok(await page.locator('#drawingScale').isVisible());
+  assert.ok(!await page.locator('#drawingFiles').isVisible());
+  await page.locator('#calExact > summary').click();
   const [iw,ih]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
   // Set reference points through the exact pixel inputs (keyboard-accessible).
   for(const [id,v] of [['calAx',iw*.25],['calAy',ih*.5],['calBx',iw*.75],['calBy',ih*.5],['calDistance',4]])
    await page.locator('#'+id).fill(String(v));
   assert.match(await page.locator('#calStatus').textContent(),/Image estimate 8.000/);
+  // Grid selection is explicitly applied only on confirmation.
+  await page.locator('#calGridStep').selectOption('0.25');
+  assert.equal(await page.locator('#step').inputValue(),'0.1');
+  await page.locator('#calGridStep').selectOption('0.1');
   assert.ok(await page.locator('#calApply').isDisabled());
   await page.locator('#calConfirm').check();
   assert.ok(await page.locator('#calApply').isEnabled());
   await page.locator('#calApply').click();
+  assert.ok(await page.locator('#measure').isVisible());
+  assert.match(await page.locator('#drawingSummary').textContent(),/overlay applied/);
   assert.equal(Number(await page.locator('#width').inputValue()),8);
   assert.equal(lastRequest,priorRequest,'Calibration must not submit a route request');
   await page.locator('[data-tab="route"]').click();
   assert.ok((await page.locator('#drawing image').getAttribute('href')).startsWith('data:image/png'));
   assert.equal(await page.locator('#confirmed').isChecked(),false);
-  await page.locator('[data-tab="measure"]').click();
+  await page.locator('[data-tab="plan"]').click();
+  assert.ok(await page.locator('#drawingScale').isVisible());
   await page.locator('#calDistance').fill('5');
   assert.ok(await page.locator('#calApply').isDisabled());
   await page.locator('[data-tab="route"]').click();
@@ -158,14 +170,22 @@ const server=http.createServer(async(req,res)=>{
   // Real PDF.js opens original sample and a two-page vector fixture in memory.
   await page.locator('[data-tab="measure"]').click();await page.locator('#new').click();
   await page.locator('#step').selectOption('0.1');
-  if(!await page.locator('#localCalibration').evaluate(el=>el.open))await page.locator('#localCalibration > summary').click();
+  await page.locator('#openDrawing').click();
+  assert.ok(await page.locator('#drawingFiles').isVisible());
+  assert.ok(await page.locator('[data-drawing-stage="crop"]').isDisabled());
   const traffic=[];const observe=request=>traffic.push({url:request.url(),method:request.method()});
   context.on('request',observe);
   await page.locator('#pdfFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit.pdf'));
   await page.locator('#pdfDrawing image').waitFor({state:'visible',timeout:30000});
   assert.match(await page.locator('#pdfStatus').textContent(),/Page 1 of 1/);
   assert.equal(await page.locator('#pdfPage option').count(),1);
+  assert.ok(await page.locator('#drawingCrop').isVisible());
+  assert.ok(!await page.locator('#drawingFiles').isVisible());
+  assert.ok(!await page.locator('#measure').isVisible());
+  assert.ok(!await page.locator('#drawingScale').isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<1250),'390px PDF crop view should be substantially shorter than the prior 2163px combined screen');
   if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'original-sample-pdf-preview-390.png'),fullPage:true});
+  await page.locator('[data-drawing-stage="files"]').click();
   await page.locator('#pdfFile').setInputFiles({name:'fictional-two-pages.pdf',mimeType:'application/pdf',buffer:makeSyntheticTwoPagePdf()});
   await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Page 1 of 2'));
   assert.ok(await page.locator('#pdfUse').isDisabled());
@@ -183,21 +203,41 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('#pdfCropControls details summary').click();
   for(const [id,v] of [['pdfAx',100],['pdfAy',100],['pdfBx',800],['pdfBy',1100]])await page.locator('#'+id).fill(String(v));
   assert.ok(await page.locator('#pdfUse').isEnabled());await page.locator('#pdfUse').click();
+  assert.ok(await page.locator('#drawingScale').isVisible());
+  assert.ok(!await page.locator('#drawingCrop').isVisible());
+  await page.locator('#calExact > summary').click();
   const [cw,ch]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
   assert.deepEqual([cw,ch],[700,1000]);
   for(const [id,v] of [['calAx',100],['calAy',300],['calBx',450],['calBy',300],['calDistance',3.5]])await page.locator('#'+id).fill(String(v));
   assert.match(await page.locator('#calStatus').textContent(),/Image estimate 7.000 × 10.000/);
+  await page.locator('#calExact > summary').click();
+  assert.ok(!await page.locator('#calAx').isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<1400),'Scale operation should not stack crop/measure fields');
+  // Check actual populated scale at all supported widths and themes.
+  for(const theme of ['daylight','midnight','workshop','contrast']){
+   await page.evaluate(t=>window.EWBTheme.set(t),theme);
+   for(const width of [320,360,390,430,768,1280]){
+    await page.setViewportSize({width,height:width>=768?900:844});await check();
+    assert.ok(await page.locator('#calApply').isVisible());
+    assert.equal(await page.locator('[data-drawing-stage][aria-pressed="true"]').count(),1);
+    const activeStage=await page.locator('[data-drawing-stage][aria-pressed="true"]').evaluate(el=>getComputedStyle(el).boxShadow);
+    const inactiveStage=await page.locator('[data-drawing-stage][aria-pressed="false"]').first().evaluate(el=>getComputedStyle(el).boxShadow);
+    assert.notEqual(activeStage,inactiveStage,'Active drawing stage has a visible non-color-only indicator');
+   }
+  }
+  await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.EWBTheme.set('daylight'));
+  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'pdf-scale-390.png'),fullPage:true});
   await page.locator('#calConfirm').check();await page.locator('#calApply').click();
   assert.equal(Number(await page.locator('#width').inputValue()),7);
   assert.equal(Number(await page.locator('#height').inputValue()),10);
   await page.locator('[data-tab="route"]').click();
   assert.equal(await page.locator('#drawing image').count(),1);
-  await page.locator('[data-tab="measure"]').click();await page.locator('#pdfPage').selectOption('1');
+  await page.locator('[data-tab="plan"]').click();await page.locator('[data-drawing-stage="crop"]').click();await page.locator('#pdfPage').selectOption('1');
   await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Page 1 of 2'));
   assert.ok(!await page.locator('#calControls').isVisible());
   await page.locator('[data-tab="route"]').click();assert.equal(await page.locator('#drawing image').count(),0);
   assert.equal(await page.locator('#confirmed').isChecked(),false);
-  await page.locator('[data-tab="measure"]').click();
+  await page.locator('[data-tab="plan"]').click();await page.locator('[data-drawing-stage="files"]').click();
   await page.locator('#pdfFile').setInputFiles({name:'invalid.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
   await page.waitForFunction(()=>document.querySelector('#pdfStatus').textContent.includes('Cannot preview'));
   assert.ok(!await page.locator('#pdfCropControls').isVisible());
@@ -208,9 +248,11 @@ const server=http.createServer(async(req,res)=>{
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
+  assert.ok(!await page.locator('#drawingTab').isVisible());
+  assert.ok(!await page.locator('#openDrawing').isVisible());
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
-  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
+  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing stages, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

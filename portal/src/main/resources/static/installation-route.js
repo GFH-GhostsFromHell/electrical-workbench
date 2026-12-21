@@ -42,14 +42,43 @@ const read=id=>$(id).value===''?NaN:Number($(id).value);
 let start=null,end=null,obstacles=[],walls=[],pending=null,mode='start',history=[],result=null,lastRequest=null,generation=0,sample=false;
 const calibrationIds=['calAx','calAy','calBx','calBy','calDistance'];
 let localImage=null,calToken=0,calPoint='a',appliedCalibration=false,calResult=null;
+const platformAndroid=new URLSearchParams(location.search).get('platform')==='android';
+let drawingStage='files';
+const drawingPanels={files:'drawingFiles',crop:'drawingCrop',scale:'drawingScale'};
+function drawingStageAvailable(stage){
+ return stage==='files'||(stage==='crop'&&!$('pdfControls').hidden)||(stage==='scale'&&!$('calControls').hidden);
+}
+function syncDrawingStage(){
+ if(!drawingStageAvailable(drawingStage))drawingStage=drawingStageAvailable('crop')?'crop':'files';
+ for(const [stage,panel] of Object.entries(drawingPanels))$(panel).hidden=stage!==drawingStage;
+ document.querySelectorAll('[data-drawing-stage]').forEach(button=>{
+  const stage=button.dataset.drawingStage;
+  button.disabled=!drawingStageAvailable(stage);
+  button.setAttribute('aria-pressed',String(stage===drawingStage));
+ });
+}
+function showDrawingStage(stage,focus=false){
+ if(!drawingStageAvailable(stage))return;
+ drawingStage=stage;syncDrawingStage();
+ if(focus&&!$('plan').hidden){
+  document.querySelector('[data-drawing-stage="'+stage+'"]').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+}
+function drawingSummary(){
+ $('drawingSummary').hidden=!appliedCalibration;
+ $('drawingSummary').textContent=appliedCalibration?'Local drawing overlay applied. Review measurements before routing.':'';
+ $('openDrawing').textContent=appliedCalibration?'Edit floor plan':'Open a floor plan (optional)';
+}
+
 function detachCalibration(){
- if(appliedCalibration){appliedCalibration=false;invalidate();clearMarkers();render();$('calStatus').textContent='Overlay removed; verify dimensions again.'}
+ if(appliedCalibration){appliedCalibration=false;invalidate();clearMarkers();render();$('calStatus').textContent='Overlay removed; verify dimensions again.';drawingSummary()}
 }
 function resetCalibration(){
  detachCalibration();calToken++;localImage=null;calPoint='a';calResult=null;
  $('calFile').value='';$('calControls').hidden=true;$('calDrawing').replaceChildren();
  for(const id of calibrationIds)$(id).value='';
- $('calConfirm').checked=false;$('calApply').disabled=true;$('calStatus').textContent='';
+ $('calConfirm').checked=false;$('calApply').disabled=true;$('calStatus').textContent='';$('calExact').open=false;$('calGridStep').value=$('step').value;syncDrawingStage();
 }
 function calibrationChanged(){
  detachCalibration();$('calConfirm').checked=false;previewCalibration();
@@ -70,7 +99,7 @@ function previewCalibration(){
    add(svg,'text',{x:p.x,y:p.y+size*.65,'text-anchor':'middle','font-size':size*2,fill:'#fff','font-weight':'bold'},label);
  }
  try{
-  calResult=calibrateReference({widthPx:w,heightPx:h,a,b,knownM:read('calDistance'),stepM:read('step')});
+  calResult=calibrateReference({widthPx:w,heightPx:h,a,b,knownM:read('calDistance'),stepM:read('calGridStep')});
   const r=calResult,delta=n=>(n>0?'+':'')+(n*1000).toFixed(0)+' mm';
   $('calStatus').textContent='Image estimate '+r.rawWidthM.toFixed(3)+' × '+r.rawHeightM.toFixed(3)+' m. Grid '+r.widthM.toFixed(3)+' × '+r.heightM.toFixed(3)+' m ('+delta(r.deltaWidthM)+' width, '+delta(r.deltaHeightM)+' length).';
   $('calApply').disabled=!$('calConfirm').checked;
@@ -80,7 +109,7 @@ async function loadLocalImage(file){
  resetPdf();resetCalibration();
  if(!file)return;
  const token=calToken;
- $('calControls').hidden=false;
+ $('calControls').hidden=false;showDrawingStage('scale',true);
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024||!file.size){
    $('calStatus').textContent='Choose a PNG, JPEG or WebP plan image up to 8 MB.';return;
  }
@@ -107,7 +136,7 @@ function resetPdf(){
  pdfToken++;if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
  if(pdfTask){try{Promise.resolve(pdfTask.destroy()).catch(()=>{})}catch{}}
  pdfTask=null;pdfDoc=null;resetPdfCrop();
- $('pdfFile').value='';$('pdfPage').replaceChildren();$('pdfPage').disabled=true;$('pdfControls').hidden=true;$('pdfStatus').textContent='';
+ $('pdfFile').value='';$('pdfPage').replaceChildren();$('pdfPage').disabled=true;$('pdfControls').hidden=true;$('pdfStatus').textContent='';syncDrawingStage();
 }
 function boundedPdfPromise(promise,ms=20000){
  let timer;
@@ -116,7 +145,7 @@ function boundedPdfPromise(promise,ms=20000){
 async function loadLocalPdf(file){
  resetPdf();resetCalibration();
  if(!file)return;
- const token=pdfToken;$('pdfControls').hidden=false;
+ const token=pdfToken;$('pdfControls').hidden=false;showDrawingStage('crop',true);
  if((file.type!=='application/pdf'&&!(file.type===''&&/\.pdf$/i.test(file.name)))||!file.size||file.size>PDF_MAX_BYTES){$('pdfStatus').textContent='Choose a PDF up to 12 MB.';return}
  $('pdfStatus').textContent='Opening PDF locally…';
  try{
@@ -142,7 +171,7 @@ async function loadLocalPdf(file){
   await renderLocalPdfPage(1,lib.AnnotationMode?.DISABLE??0);
  }catch(e){
   if(token!==pdfToken)return;
-  resetPdf();$('pdfControls').hidden=false;$('pdfStatus').textContent='Cannot preview this PDF locally. '+(e instanceof Error?e.message:'Try an unencrypted PDF or exported PNG.');
+  resetPdf();$('pdfControls').hidden=false;showDrawingStage('crop');$('pdfStatus').textContent='Cannot preview this PDF locally. '+(e instanceof Error?e.message:'Try an unencrypted PDF or exported PNG.');
  }
 }
 async function renderLocalPdfPage(number,annotationMode=0){
@@ -196,17 +225,17 @@ function usePdfCrop(){
  const ctx=canvas.getContext('2d');ctx.drawImage(pdfCanvas,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
  const data=canvas.toDataURL('image/png');
  resetCalibration();localImage={data,widthPx:box.w,heightPx:box.h,source:'pdf'};$('calControls').hidden=false;previewCalibration();
- $('pdfStatus').textContent='Crop selected. Set two scale reference points and enter a known real distance below.';
+ $('pdfStatus').textContent='Crop selected. Set two scale reference points and enter a known real distance.';showDrawingStage('scale',true);
 }
 function applyCalibration(){
  if(!localImage||!calResult||!$('calConfirm').checked)return;
  const r=calResult;
  if(sample){sample=false;$('sampleNotice').hidden=true;$('sizes').replaceChildren();sizeRow();$('clearance').value='';$('gap').value=''}
  // Format precise grid multiples, not binary floating-point tails.
- $('width').value=r.widthM.toFixed(3);$('height').value=r.heightM.toFixed(3);
+ $('step').value=$('calGridStep').value;$('width').value=r.widthM.toFixed(3);$('height').value=r.heightM.toFixed(3);
  appliedCalibration=true;invalidate();clearMarkers();gridInfo();render();
  $('calStatus').textContent+=' Applied; mark endpoints and restrictions again.';
- $('calConfirm').checked=false;$('calApply').disabled=true;
+ $('calConfirm').checked=false;$('calApply').disabled=true;drawingSummary();tab('measure');$('measureTab').focus({preventScroll:true});
 }
 
 const example={width:16,height:10,step:.1,clearance:50,gap:20,start:{x:25,y:11},end:{x:135,y:88},
@@ -218,10 +247,14 @@ function grid(){
  return Number.isFinite(c)&&Number.isFinite(r)&&Math.abs(c-Math.round(c))<1e-7&&Math.abs(r-Math.round(r))<1e-7&&c>=2-1e-7&&r>=2-1e-7&&c<=160+1e-7&&r<=160+1e-7?{columns:Math.round(c),rows:Math.round(r),stepM:step}:null;
 }
 function tab(id){
- for(const panel of ['measure','route','results'])$(panel).hidden=panel!==id;
+ if(id==='plan'&&platformAndroid)return;
+ const previous=document.querySelector('[data-tab][aria-pressed=true]')?.dataset.tab;
+ for(const panel of ['plan','measure','route','results'])$(panel).hidden=panel!==id;
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));
  if(id==='route')render();
  if(id==='results')showResult();
+ if(id==='plan')syncDrawingStage();
+ if(previous!==id)window.scrollTo(0,0);
 }
 function invalidate(){
  generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('calculate').disabled=false;
@@ -287,6 +320,7 @@ function body(){
 function init(isSample){
  resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
+ $('calGridStep').value=$('step').value;drawingStage='files';syncDrawingStage();drawingSummary();
  $('sizes').replaceChildren();if(sample)example.sizes.forEach(sizeRow);else sizeRow();
  clearMarkers();
  if(sample){start={...example.start};end={...example.end};walls=example.walls.map(([x,y,a,b])=>({start:{x,y},end:{x:a,y:b}}));obstacles=example.obstacles.map(([x1,y1,x2,y2])=>({x1,y1,x2,y2}));setMode('obstacle')}
@@ -349,7 +383,11 @@ async function calculate(){
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(pending)invalidate();setMode(b.dataset.mode)}));
-for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
+for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(id==='step')$('calGridStep').value=$('step').value;if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
+$('calGridStep').addEventListener('change',calibrationChanged);
+document.querySelectorAll('[data-drawing-stage]').forEach(button=>button.addEventListener('click',()=>showDrawingStage(button.dataset.drawingStage,true)));
+$('openDrawing').addEventListener('click',()=>{tab('plan');$('drawingTab').focus({preventScroll:true})});
+$('backToMeasure').addEventListener('click',()=>{tab('measure');$('measureTab').focus({preventScroll:true})});
 $('pdfFile').addEventListener('change',()=>loadLocalPdf($('pdfFile').files[0]));
 $('pdfRemove').addEventListener('click',resetPdf);
 $('pdfPage').addEventListener('change',()=>renderLocalPdfPage(read('pdfPage')));
@@ -388,9 +426,9 @@ $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked)invalid
 $('calculate').addEventListener('click',calculate);$('options').addEventListener('change',showResult);
 $('change').addEventListener('click',()=>{setMode('obstacle');tab('route')});
 $('export').addEventListener('click',()=>{const opt=selected();if(!opt||!lastRequest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(opt.draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='conduit-route-revit-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-if(new URLSearchParams(location.search).get('platform')==='android'){
+if(platformAndroid){
  document.querySelector('header nav a').hidden=true;
- $('localCalibration').hidden=true;
+ $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
  $('export').hidden=true;
  document.querySelector('.download').hidden=true;
  const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';

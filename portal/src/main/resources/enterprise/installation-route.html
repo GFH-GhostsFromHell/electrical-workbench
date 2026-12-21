@@ -6,7 +6,7 @@
 </head><body>
 <header><nav><a href="/start.html?category=installation">‹ Installation</a></nav><h1>Plan a Conduit Run</h1><p class="muted">Business / Enterprise · Online planning preview</p></header>
 <div class="warning">Concept only — measured single-elevation geometry; not a fabrication drawing or CEC/OESC approval.</div>
-<div class="tabs" aria-label="Planning steps"><button class="filter" data-tab="measure" aria-pressed="true">Measure</button><button class="filter" data-tab="route" aria-pressed="false">Mark route</button><button class="filter" data-tab="results" aria-pressed="false">Results</button></div>
+<div class="tabs" aria-label="Planning steps"><button id="drawingTab" class="filter" data-tab="plan" aria-pressed="false">Drawing</button><button id="measureTab" class="filter" data-tab="measure" aria-pressed="true">Measure</button><button class="filter" data-tab="route" aria-pressed="false">Route</button><button class="filter" data-tab="results" aria-pressed="false">Results</button></div>
 <main>
 <section id="measure">
 <div class="actions"><button id="sample">Load hallway example</button><button id="new">New layout</button></div>
@@ -18,15 +18,29 @@
 <label>Keep-out clearance (mm)<input type="number" id="clearance" min="0" max="5000" step="any" required></label>
 <label>Gap between pipes (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
 </div><p id="gridInfo" class="muted"></p>
-<details id="localCalibration">
-<summary>Open and calibrate a floor plan (optional)</summary>
+<p id="drawingSummary" class="muted" hidden></p><button id="openDrawing" class="secondary">Open a floor plan (optional)</button>
+
+<h2>Conduit sizes</h2>
+<div id="sizes"></div><button id="addSize">+ Add another size</button>
+<p class="muted">Enter measured outside diameter and confirm support limits from applicable requirements and equipment instructions. No preset trade-size or code allowances.</p>
+<button class="primary" id="next">Mark start and end</button>
+</section>
+<section id="plan" hidden>
+<div id="localCalibration">
+<div class="actions drawing-stages" aria-label="Drawing steps"><button class="filter" data-drawing-stage="files" aria-pressed="true">Open</button><button class="filter" data-drawing-stage="crop" aria-pressed="false" disabled>Crop PDF</button><button class="filter" data-drawing-stage="scale" aria-pressed="false" disabled>Set scale</button></div>
+<div id="drawingFiles">
 <p class="muted">Web only. Open a PDF or a cropped PNG/JPEG/WebP plan. The file stays in this browser; only confirmed grid and markers are sent to the route service. Use a straight top-down plan and independently measured scale.</p>
 <label>Local PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
+<label>Or local cropped image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p class="muted">No drawing? Continue directly to Measure.</p>
+<button id="backToMeasure" class="secondary">Enter dimensions manually</button>
+</div>
+<div id="drawingCrop" hidden>
 <output id="pdfStatus" aria-live="polite"></output>
 <div id="pdfControls" hidden>
 <label>PDF page<select id="pdfPage" disabled></select></label>
 <div id="pdfCropControls" hidden>
-<p class="muted">Tap opposite corners around the measured layout (exclude title block and sheet margins), or enter exact rendered pixel coordinates.</p>
+<p class="muted">Tap opposite corners of the measured layout. Exclude title block and margins.</p>
 <svg id="pdfDrawing" role="img" aria-label="Selected PDF page and rectangular crop"></svg>
 <details><summary>Exact crop rectangle (pixels)</summary><div class="fields"><label>First X<input id="pdfAx" type="number" min="0" step="1"></label><label>First Y<input id="pdfAy" type="number" min="0" step="1"></label><label>Second X<input id="pdfBx" type="number" min="0" step="1"></label><label>Second Y<input id="pdfBy" type="number" min="0" step="1"></label></div></details>
 <div class="actions"><button class="secondary" id="pdfWhole">Whole page</button><button id="pdfUse" disabled>Use selected crop</button></div>
@@ -34,22 +48,21 @@
 </div>
 <button id="pdfRemove" class="secondary">Close PDF</button>
 </div>
-<label>Or local cropped image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+</div>
+<div id="drawingScale" hidden>
 <div id="calControls" hidden>
-<p class="muted">Tap two points on the image with a known real distance between them, or enter exact pixel positions below.</p>
+<p class="muted">Tap two points with a known real distance between them.</p>
 <svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points"></svg>
-<div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div>
-<label>Known distance A–B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label>
+<details id="calExact"><summary>Exact reference coordinates (pixels)</summary><div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div></details>
+<div class="fields"><label>Known distance A–B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
+<p id="calGridNote" class="muted">Grid spacing applies to Measure only after confirmation.</p>
 <output id="calStatus" aria-live="polite"></output>
 <label class="check"><input type="checkbox" id="calConfirm"> I checked the crop, reference distance and proposed rounded dimensions against real measurements.</label>
-<button id="calApply" disabled>Apply dimensions &amp; overlay</button><button id="calRemove" class="secondary">Remove image</button>
+<div class="actions"><button id="calApply" disabled>Apply &amp; measure</button><button id="calRemove" class="secondary">Remove image</button></div>
 <p class="warning">The overlay is fitted to the rounded grid. Walls/keep-outs are still manually marked; measure and verify independently. Applying dimensions clears previous markers and results.</p>
 </div>
-</details>
-<h2>Conduit sizes</h2>
-<div id="sizes"></div><button id="addSize">+ Add another size</button>
-<p class="muted">Enter measured outside diameter and confirm support limits from applicable requirements and equipment instructions. No preset trade-size or code allowances.</p>
-<button class="primary" id="next">Mark start and end</button>
+</div>
+</div>
 </section>
 <section id="route" hidden>
 <div id="markers" class="actions"><button class="filter" data-mode="start" aria-pressed="true">Start</button><button class="filter" data-mode="end" aria-pressed="false">End</button><button class="filter" data-mode="obstacle" aria-pressed="false">Keep-out</button><button class="filter" data-mode="wall" aria-pressed="false">Wall</button></div>
