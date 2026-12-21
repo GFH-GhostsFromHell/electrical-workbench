@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RevitRouteDraftControllerTest {
     private static final String PATH="/api/installation-route/revit-draft";
     private final ClientAccountStore accounts=mock(ClientAccountStore.class);
-    private final MockMvc mvc=MockMvcBuilders.standaloneSetup(new RevitRouteDraftController(accounts)).build();
+    private final MockMvc mvc=MockMvcBuilders.standaloneSetup(new RevitRouteDraftController(accounts,true)).build();
     private static final String REQUEST="""
         {"geometry":{"columns":40,"rows":40,"stepM":0.25,"start":{"x":4,"y":10},"end":{"x":24,"y":10},
         "obstacles":[],"clearanceM":0.05,"racewayWidthM":0.01,"kind":"CONDUIT"},
@@ -48,6 +48,22 @@ class RevitRouteDraftControllerTest {
             .andExpect(jsonPath("$.options[0].draft.units").value("m"))
             .andExpect(jsonPath("$.options[0].draft.lines[0].a").isArray())
             .andExpect(jsonPath("$.jobId").doesNotExist());
+    }
+
+    @Test void independentSampleGateDoesNotDisableMeasuredPlanning() throws Exception{
+        var disabled=MockMvcBuilders.standaloneSetup(new RevitRouteDraftController(accounts,false)).build();
+        disabled.perform(get("/installation-route.html").principal(()->"enterprise"))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("data-revit-sample=\"disabled\"")));
+        for(String path:new String[]{"/api/installation-route/sample.pdf","/api/installation-route/sample-preview.png"}){
+            disabled.perform(get(path)).andExpect(status().isForbidden());
+            disabled.perform(get(path).principal(()->"enterprise")).andExpect(status().isNotFound());
+        }
+        disabled.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.options[0].pipes.length()").value(2));
+        mvc.perform(get("/installation-route.html").principal(()->"enterprise"))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("data-revit-sample=\"enabled\"")));
+        var parameter=RevitRouteDraftController.class.getConstructors()[0].getParameters()[1];
+        assertEquals("${ewb.installation.revit-draft.sample.enabled:false}",parameter.getAnnotation(org.springframework.beans.factory.annotation.Value.class).value());
     }
 
     @Test void pageAndFixedSampleAreGatedAndNeverCached() throws Exception{
