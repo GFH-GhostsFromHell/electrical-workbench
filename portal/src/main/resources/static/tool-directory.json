@@ -15,14 +15,14 @@
   {
     "id": "installation-route-planner",
     "name": "Plan a Conduit Run",
-    "description": "Online Tier 4 concept planner: mark measured endpoints and obstructions, compare multi-conduit routes, and view material estimates and a genuine Revit PDF sample.",
+    "description": "Online Tier 4 concept planner: mark measured endpoints and obstructions, compare routes, estimate materials and save a local concept PDF. Autodesk sample only when enabled.",
     "category": "installation",
     "keywords": "conduit pipe routing layout floor plan revit obstruction clearance bank material takeoff",
     "path": "/installation-route.html",
     "steps": [
       "Enter measured room and conduit dimensions, clearances and support limits.",
       "Mark endpoints, walls and keep-outs on the grid.",
-      "Compare proposed routes and quantities; inspect the fixed Autodesk Revit sample and verify before installation."
+      "Compare proposed routes and quantities; save a clearly marked concept PDF and verify before installation."
     ]
   },
   {
