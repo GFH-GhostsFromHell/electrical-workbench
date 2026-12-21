@@ -882,6 +882,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     val scope=rememberCoroutineScope()
     var samplePdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
     var sampleLoading by remember(path,session.username){mutableStateOf(false)}
+    var sampleAvailable by remember(path,session.username){mutableStateOf(false)}
     val saveSample=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes=samplePdf
         samplePdf=null
@@ -923,7 +924,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
             TopAppBar(
                 title = { Text(if(conduitPlanner) "Conduit planner" else "Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions={
-                    if(conduitPlanner) OutlinedButton(enabled=!sampleLoading && cookie!=null && error==null,onClick={
+                    if(conduitPlanner && sampleAvailable) OutlinedButton(enabled=!sampleLoading && cookie!=null && error==null,onClick={
                         scope.launch {
                             sampleLoading=true
                             try {
@@ -1015,9 +1016,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     }
                                 }
 
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                    super.onPageStarted(view,url,favicon)
+                                    if(conduitPlanner) sampleAvailable=false
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     view?.let(::applyMobileWebStyle)
+                                    // Read the exact authenticated planner page's server-rendered availability marker.
+                                    // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
+                                    if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
+                                        view.evaluateJavascript("document.body && document.body.dataset.revitSample === 'enabled'") { value ->
+                                            if(view.url==url) sampleAvailable=value=="true"
+                                        }
+                                    }
                                 }
                             }
                         }
