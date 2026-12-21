@@ -128,6 +128,14 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(lastRequest,measuredRequest);
 
   const save=page.waitForEvent('download');await page.locator('#export').click();assert.equal((await save).suggestedFilename(),'conduit-route-revit-draft.json');
+  const pdfTraffic=[];const observeExport=r=>pdfTraffic.push(r.url());context.on('request',observeExport);
+  const concept=page.waitForEvent('download');await page.locator('#exportConceptPdf').click();const localPdf=await concept;
+  assert.equal(localPdf.suggestedFilename(),'workbench-conduit-concept.pdf');
+  const conceptBytes=fs.readFileSync(await localPdf.path()),conceptText=conceptBytes.toString('ascii');
+  assert.match(conceptText,/NOT REVIT-GENERATED/);assert.match(conceptText,/ILLUSTRATIVE INPUT/);assert.match(conceptText,/187\.00 m/);assert.match(conceptText,/80 stock pieces/);
+  assert.match(conceptText,/50 straight couplings/);assert.match(conceptText,/157 individual clamps/);
+  assert.match(conceptText,/\/Count 2/);assert.ok(conceptBytes.length<524288);
+  context.off('request',observeExport);assert.deepEqual(pdfTraffic,[],'Local concept export must not send another request');
   await page.locator('#samplePdf summary').click();
   await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   const pdf=page.waitForEvent('download');await page.locator('.download').click();const download=await pdf;
@@ -295,12 +303,21 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(traffic.some(r=>r.url.endsWith('/installation-route/pdfjs/pdf.mjs')),'Actual pinned renderer was fetched');
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
+  assert.equal(await page.locator('#exportConceptPdf').isVisible(),false);
+  assert.equal(await page.evaluate(()=>window.EWBCurrentConceptPdf()),null);
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   assert.ok(!await page.locator('#drawingTab').isVisible());
   assert.ok(!await page.locator('#openDrawing').isVisible());
   await page.locator('#sample').click();await page.locator('#roomNext').click();
   assert.equal(await page.locator('#sizes .size:visible').count(),1);await page.locator('#next').click();
   assert.ok(await page.locator('#route').isVisible());
+  await page.locator('#confirmed').check();
+  await page.locator('#calculate').click();await page.locator('#result').waitFor({state:'visible'});
+  const androidConcept=Buffer.from(await page.evaluate(()=>window.EWBCurrentConceptPdf()),'base64');
+  assert.match(androidConcept.toString('ascii'),/NOT REVIT-GENERATED/);assert.match(androidConcept.toString('ascii'),/187\.00 m/);
+  assert.ok(androidConcept.length<524288);
+  await page.locator('[data-tab="route"]').click();await page.locator('#reset').click();
+  assert.equal(await page.evaluate(()=>window.EWBCurrentConceptPdf()),null,'Stale results cannot be saved on Android.');
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
