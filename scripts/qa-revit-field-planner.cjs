@@ -220,6 +220,9 @@ const server=http.createServer(async(req,res)=>{
     await page.setViewportSize({width,height:width>=768?900:844});await check();
     assert.ok(await page.locator('#calApply').isVisible());
     assert.equal(await page.locator('[data-drawing-stage][aria-pressed="true"]').count(),1);
+    const activeStage=await page.locator('[data-drawing-stage][aria-pressed="true"]').evaluate(el=>getComputedStyle(el).boxShadow);
+    const inactiveStage=await page.locator('[data-drawing-stage][aria-pressed="false"]').first().evaluate(el=>getComputedStyle(el).boxShadow);
+    assert.notEqual(activeStage,inactiveStage,'Active drawing stage has a visible non-color-only indicator');
    }
   }
   await page.setViewportSize({width:390,height:844});await page.evaluate(()=>window.EWBTheme.set('daylight'));

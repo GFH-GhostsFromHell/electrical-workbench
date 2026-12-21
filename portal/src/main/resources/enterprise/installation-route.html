@@ -27,7 +27,7 @@
 </section>
 <section id="plan" hidden>
 <div id="localCalibration">
-<div class="actions drawing-stages" aria-label="Drawing steps"><button data-drawing-stage="files" aria-pressed="true">Open</button><button data-drawing-stage="crop" aria-pressed="false" disabled>Crop PDF</button><button data-drawing-stage="scale" aria-pressed="false" disabled>Set scale</button></div>
+<div class="actions drawing-stages" aria-label="Drawing steps"><button class="filter" data-drawing-stage="files" aria-pressed="true">Open</button><button class="filter" data-drawing-stage="crop" aria-pressed="false" disabled>Crop PDF</button><button class="filter" data-drawing-stage="scale" aria-pressed="false" disabled>Set scale</button></div>
 <div id="drawingFiles">
 <p class="muted">Web only. Open a PDF or a cropped PNG/JPEG/WebP plan. The file stays in this browser; only confirmed grid and markers are sent to the route service. Use a straight top-down plan and independently measured scale.</p>
 <label>Local PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
@@ -55,7 +55,7 @@
 <svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points"></svg>
 <details id="calExact"><summary>Exact reference coordinates (pixels)</summary><div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div></details>
 <div class="fields"><label>Known distance A–B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
-<p id="calGridNote" class="muted">Grid spacing is shared with Measure.</p>
+<p id="calGridNote" class="muted">Grid spacing applies to Measure only after confirmation.</p>
 <output id="calStatus" aria-live="polite"></output>
 <label class="check"><input type="checkbox" id="calConfirm"> I checked the crop, reference distance and proposed rounded dimensions against real measurements.</label>
 <div class="actions"><button id="calApply" disabled>Apply &amp; measure</button><button id="calRemove" class="secondary">Remove image</button></div>

@@ -44,3 +44,5 @@ html[data-ewb-theme] header h1{color:var(--ewb-nav-text)!important}
 #drawingScale #calGridNote{margin:3px 0 6px}
 #drawingSummary{font-weight:650}
 @media(max-width:360px){.tabs button,.drawing-stages button{font-size:13px}}
+
+.drawing-stages button[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--ewb-accent-text)}
