@@ -559,7 +559,9 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbStock').fill('72 1/2');
     await page.locator('#runSave').click();
     assert.match(await page.locator('#runTotals').innerText(),/2 pieces.*192 1\/2/);
-    await page.reload();await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.reload();
+    if(!await page.locator('#bendMore').evaluate(details=>details.open))await page.locator('#bendMore > summary').click();
+    await page.locator('#moreBendMenu button.bendbtn').filter({hasText:'Multiple bends / saved runs'}).click();
     await page.waitForFunction(()=>!document.getElementById('runOpen').disabled);
     await page.locator('#runSelect').selectOption({label:'QA conduit run · 2 pieces'});
     await page.locator('#runOpen').click();
