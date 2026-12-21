@@ -10,7 +10,7 @@ execFileSync('java',['-m','jdk.compiler/com.sun.tools.javac.Main','-d',tmp,svc+'
 console.log(execFileSync('java',['-cp',tmp,'com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest',tmp+'/draft.json',tmp+'/result.json'],{encoding:'utf8'}).trim());
 const sample=JSON.parse(fs.readFileSync(tmp+'/result.json','utf8'));
 assert.equal(sample.options[0].pipes.length,10);
-let lastRequest=null,deny=false,delay=false;
+let lastRequest=null,deny=false,delay=false,sampleEnabled=true;
 const pdfRoot=process.env.PDFJS_WEBJAR_ROOT;
 assert.ok(pdfRoot&&fs.existsSync(path.join(pdfRoot,'build/pdf.mjs'))&&fs.existsSync(path.join(pdfRoot,'build/pdf.worker.mjs')),'Exact pinned PDF.js WebJar must be unpacked for PDF preview QA.');
 const pdfPageCsp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
@@ -55,10 +55,12 @@ const server=http.createServer(async(req,res)=>{
   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(fs.readFileSync(file));
  }
  const special={'/installation-route.html':'installation-route.html','/api/installation-route/sample.pdf':'automatic-hallway-revit.pdf','/api/installation-route/sample-preview.png':'automatic-hallway-revit-preview.png'};
+ if(!sampleEnabled&&['/api/installation-route/sample.pdf','/api/installation-route/sample-preview.png'].includes(url.pathname)){res.writeHead(404);return res.end()}
  const file=special[url.pathname]?path.join(enterprise,special[url.pathname]):path.join(root,path.basename(url.pathname));
  if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
  const headers={'Content-Type':responseTypes[path.extname(file)]||'text/plain'};if(url.pathname==='/installation-route.html')headers['Content-Security-Policy']=pdfPageCsp;
  res.writeHead(200,headers);
+ if(url.pathname==='/installation-route.html'&&sampleEnabled)return res.end(fs.readFileSync(file,'utf8').replace('data-revit-sample="disabled"','data-revit-sample="enabled"'));
  res.end(fs.readFileSync(file));
 });
 (async()=>{
@@ -302,6 +304,20 @@ const server=http.createServer(async(req,res)=>{
   await page.locator('[data-tab="results"]').click();
   await page.locator('#samplePdf summary').click();await page.locator('#sampleImage').scrollIntoViewIfNeeded();await page.waitForFunction(()=>{const img=document.querySelector('#sampleImage');return img.complete&&img.naturalWidth>0});await page.locator('#sampleImage').evaluate(img=>img.decode());
   assert.match(await page.locator('#samplePdf').textContent(),/app’s Sample PDF button/);
+  // A release without the Autodesk sample must still show the measured hallway concept.
+  const sampleTraffic=[];context.on('request',r=>{if(r.url().includes('/api/installation-route/sample'))sampleTraffic.push(r.url())});
+  sampleEnabled=false;
+  for(const suffix of ['', '?platform=android']){
+   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html'+suffix);
+   await page.locator('#sample').click();await page.locator('#roomNext').click();await page.locator('#next').click();
+   await page.locator('[data-tab="results"]').click();
+   assert.ok(await page.locator('#sampleUnavailable').isVisible());
+   assert.ok(!await page.locator('#samplePdf').isVisible());
+   assert.equal(await page.locator('#sampleImage').getAttribute('src'),null);
+   assert.equal(await page.locator('.download').getAttribute('href'),null);
+   assert.equal(await page.locator('body').getAttribute('data-revit-sample'),'disabled');
+  }
+  assert.deepEqual(sampleTraffic,[],'Disabled sample must never fetch PDF or preview');
   assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing and room/group stages, hidden-group validation, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
