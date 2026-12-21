@@ -436,7 +436,14 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
-    const farMarksBeforeGuidance=await page.locator('#marks').innerText();
+    // Compare the actual pencil-mark dimensions, not innerText of the whole (initially hidden) instruction panel.
+    // Chromium's innerText differs between hidden and rendered elements, even for unchanged DOM.
+    const farMarks=()=>page.locator('#marks .marklegend .markitem[data-mark]').evaluateAll(cards=>cards.map(card=>({mark:card.dataset.mark,distance:card.querySelector('div > span').textContent.trim()})));
+    const farMarksBeforeGuidance=await farMarks();
+    assert.deepEqual(farMarksBeforeGuidance.map(item=>item.mark),['A','B'],'Both physical offset marks must exist');
+    const farResultsBeforeGuidance=await page.locator('#results .result.cyan strong').allTextContents();
+    assert.equal(farResultsBeforeGuidance.length,2);
+    assert.deepEqual(farMarksBeforeGuidance.map(item=>item.distance),farResultsBeforeGuidance,'Pencil mark cards match the calculated dimensions');
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
     assert.equal(await page.locator('#bendInstructions').isVisible(),false,'Measure tab hides instructions until Marks & bend is selected');
@@ -452,7 +459,8 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusText').innerText()).includes('START END'),'Step 2 explains measurements using START END');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
-    assert.equal(await page.locator('#marks').innerText(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.deepEqual(await farMarks(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.deepEqual(await page.locator('#results .result.cyan strong').allTextContents(),farResultsBeforeGuidance,'Guidance never changes the calculated mark values');
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
