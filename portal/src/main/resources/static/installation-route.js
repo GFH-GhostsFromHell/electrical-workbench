@@ -486,13 +486,21 @@ $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked)invalid
 $('calculate').addEventListener('click',calculate);$('options').addEventListener('change',showResult);
 $('change').addEventListener('click',()=>{setMode('obstacle');tab('route')});
 $('export').addEventListener('click',()=>{const opt=selected();if(!opt||!lastRequest)return;const url=URL.createObjectURL(new Blob([JSON.stringify(opt.draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='conduit-route-revit-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+const revitSampleAvailable=document.body.dataset.revitSample==='enabled';
+if(revitSampleAvailable){
+ $('sampleUnavailable').hidden=true;$('samplePdf').hidden=false;
+ $('samplePdf').addEventListener('toggle',()=>{if($('samplePdf').open&&!$('sampleImage').getAttribute('src'))$('sampleImage').src='/api/installation-route/sample-preview.png'});
+ document.querySelector('.download').href='/api/installation-route/sample.pdf';
+}
 if(platformAndroid){
  document.querySelector('header nav a').hidden=true;
  $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
  $('export').hidden=true;
  document.querySelector('.download').hidden=true;
- const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';
- $('samplePdf').append(note);
+ if(revitSampleAvailable){
+  const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';
+  $('samplePdf').append(note);
+ }
 }
 init(false);
 })();
