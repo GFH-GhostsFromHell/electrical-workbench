@@ -496,7 +496,7 @@ const server = http.createServer((req, res) => {
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
-    await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.locator('button.bendbtn').filter({hasText:'Multiple bends / saved runs'}).click();
     await visible('#multiScreen.screen.active');
     await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
