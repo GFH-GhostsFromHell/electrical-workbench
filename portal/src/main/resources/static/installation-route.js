@@ -19,7 +19,22 @@ function calibrateReference({widthPx,heightPx,a,b,knownM,stepM}){
    throw Error('Rounded grid would change a dimension by more than 2%. Use a finer grid or check the reference.');
  return {scale,pixels,rawWidthM,rawHeightM,widthM,heightM,columns,rows,deltaWidthM,deltaHeightM};
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference};return}
+// Local PDF preview limits: no file upload, full viewer, scripts or interactive annotations.
+const PDF_MAX_BYTES=12*1024*1024, PDF_MAX_PAGES=100, PDF_MAX_PIXELS=4000000, PDF_MAX_EDGE=2600;
+function pdfViewportScale(width,height){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid PDF page dimensions.');
+ const scale=Math.min(3,PDF_MAX_EDGE/Math.max(width,height),Math.sqrt(PDF_MAX_PIXELS/(width*height)));
+ if(!Number.isFinite(scale)||scale<=0||Math.min(width,height)*scale<32)throw Error('PDF page is too narrow for a reliable preview.');
+ return scale;
+}
+function pdfCropBox(width,height,a,b){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<32||height<32||width*height>PDF_MAX_PIXELS||width>PDF_MAX_EDGE||height>PDF_MAX_EDGE||
+    !a||!b||![a,b].every(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height))throw Error('Mark two crop corners inside the rendered page.');
+ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(a.x-b.x),h=Math.abs(a.y-b.y);
+ if(w<32||h<32)throw Error('Choose a crop at least 32 × 32 pixels.');
+ return {x,y,w,h};
+}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -62,7 +77,7 @@ function previewCalibration(){
  }catch(e){$('calStatus').textContent=e.message}
 }
 async function loadLocalImage(file){
- resetCalibration();
+ resetPdf();resetCalibration();
  if(!file)return;
  const token=calToken;
  $('calControls').hidden=false;
@@ -76,8 +91,112 @@ async function loadLocalImage(file){
   if(token!==calToken)return;
   const widthPx=img.naturalWidth,heightPx=img.naturalHeight;
   if(!widthPx||!heightPx||widthPx>10000||heightPx>10000||widthPx*heightPx>16000000)throw Error('Image exceeds 16 megapixels or 10,000 pixels per dimension.');
-  localImage={data,widthPx,heightPx};previewCalibration();
+  localImage={data,widthPx,heightPx,source:'image'};previewCalibration();
  }catch(e){if(token===calToken)$('calStatus').textContent='Unable to load local plan. '+(e instanceof Error?e.message:'Choose another image.')}
+}
+const pdfCropIds=['pdfAx','pdfAy','pdfBx','pdfBy'];
+const pdfAssets='/installation-route/pdfjs/', pdfBuiltins='/webjars/pdfjs-dist/6.5.438/';
+let pdfToken=0,pdfTask=null,pdfDoc=null,pdfRender=null,pdfCanvas=null,pdfPageData=null,pdfCropPoint='a';
+function resetPdfCrop(){
+ if(localImage?.source==='pdf')resetCalibration();
+ pdfCanvas=null;pdfPageData=null;pdfCropPoint='a';
+ for(const id of pdfCropIds)$(id).value='';
+ $('pdfDrawing').replaceChildren();$('pdfCropControls').hidden=true;$('pdfUse').disabled=true;
+}
+function resetPdf(){
+ pdfToken++;if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
+ if(pdfTask){try{Promise.resolve(pdfTask.destroy()).catch(()=>{})}catch{}}
+ pdfTask=null;pdfDoc=null;resetPdfCrop();
+ $('pdfFile').value='';$('pdfPage').replaceChildren();$('pdfPage').disabled=true;$('pdfControls').hidden=true;$('pdfStatus').textContent='';
+}
+function boundedPdfPromise(promise,ms=20000){
+ let timer;
+ return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('PDF preview timed out. Try a simpler exported page.')),ms)})]).finally(()=>clearTimeout(timer));
+}
+async function loadLocalPdf(file){
+ resetPdf();resetCalibration();
+ if(!file)return;
+ const token=pdfToken;$('pdfControls').hidden=false;
+ if((file.type!=='application/pdf'&&!(file.type===''&&/\.pdf$/i.test(file.name)))||!file.size||file.size>PDF_MAX_BYTES){$('pdfStatus').textContent='Choose a PDF up to 12 MB.';return}
+ $('pdfStatus').textContent='Opening PDF locally…';
+ try{
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  if(token!==pdfToken)return;
+  // Require the PDF header; do not trust extension alone.
+  if(new TextDecoder('ascii').decode(bytes.subarray(0,5))!=='%PDF-')throw Error('This file does not have a PDF header.');
+  const lib=await boundedPdfPromise(import(pdfAssets+'pdf.mjs'));
+  if(token!==pdfToken)return;
+  if(lib.version!=='6.5.438')throw Error('Unexpected PDF renderer version.');
+  lib.GlobalWorkerOptions.workerSrc=pdfAssets+'pdf.worker.mjs';
+  pdfTask=lib.getDocument({data:bytes,enableXfa:false,disableFontFace:true,useSystemFonts:false,useWasm:false,
+    isEvalSupported:false,maxImageSize:16000000,canvasMaxAreaInBytes:16000000,disableWorkerRendering:true,
+    cMapUrl:pdfBuiltins+'cmaps/',standardFontDataUrl:pdfBuiltins+'standard_fonts/',iccUrl:pdfBuiltins+'iccs/'});
+  // Cancel password-protected documents; no password collection or upload.
+  const task=pdfTask;task.onPassword=()=>{try{Promise.resolve(task.destroy()).catch(()=>{})}catch{}};
+  const doc=await boundedPdfPromise(task.promise);
+  if(token!==pdfToken)return;
+  if(!Number.isInteger(doc.numPages)||doc.numPages<1||doc.numPages>PDF_MAX_PAGES)throw Error('Preview supports 1–100 pages.');
+  pdfDoc=doc;
+  for(let n=1;n<=doc.numPages;n++){const option=document.createElement('option');option.value=n;option.textContent='Page '+n+' of '+doc.numPages;$('pdfPage').append(option)}
+  $('pdfPage').disabled=false;
+  await renderLocalPdfPage(1,lib.AnnotationMode?.DISABLE??0);
+ }catch(e){
+  if(token!==pdfToken)return;
+  resetPdf();$('pdfControls').hidden=false;$('pdfStatus').textContent='Cannot preview this PDF locally. '+(e instanceof Error?e.message:'Try an unencrypted PDF or exported PNG.');
+ }
+}
+async function renderLocalPdfPage(number,annotationMode=0){
+ if(!pdfDoc||!Number.isInteger(number)||number<1||number>pdfDoc.numPages)return;
+ const token=++pdfToken;
+ if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
+ resetPdfCrop();$('pdfStatus').textContent='Rendering page '+number+' locally…';
+ try{
+  const page=await boundedPdfPromise(pdfDoc.getPage(number));if(token!==pdfToken)return;
+  const base=page.getViewport({scale:1}),scale=pdfViewportScale(base.width,base.height),viewport=page.getViewport({scale});
+  const canvas=document.createElement('canvas');canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
+  // Annotation mode 0: no link/form overlays or annotation interaction.
+  const render=page.render({canvas,viewport,annotationMode,background:'#ffffff'});pdfRender=render;
+  await boundedPdfPromise(render.promise);if(token!==pdfToken)return;
+  pdfRender=null;pdfCanvas=canvas;pdfPageData=canvas.toDataURL('image/png');
+  $('pdfCropControls').hidden=false;previewPdfCrop();
+  $('pdfStatus').textContent='Page '+number+' of '+pdfDoc.numPages+' · select a rectangular crop.';
+ }catch(e){
+  if(token!==pdfToken)return;
+  if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
+  resetPdfCrop();$('pdfStatus').textContent='Cannot render page locally. '+(e instanceof Error?e.message:'Export the page as an image instead.');
+ }
+}
+function readPdfCrop(){
+ if(!pdfCanvas)throw Error('Open a PDF page first.');
+ return pdfCropBox(pdfCanvas.width,pdfCanvas.height,{x:read('pdfAx'),y:read('pdfAy')},{x:read('pdfBx'),y:read('pdfBy')});
+}
+function previewPdfCrop(){
+ const svg=$('pdfDrawing');svg.replaceChildren();$('pdfUse').disabled=true;if(!pdfCanvas)return;
+ const w=pdfCanvas.width,h=pdfCanvas.height,stroke=Math.max(w,h)/200;
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.aspectRatio=w+' / '+h;
+ add(svg,'image',{href:pdfPageData,x:0,y:0,width:w,height:h});
+ for(const [prefix,label] of [['pdfA','A'],['pdfB','B']]){
+  const x=read(prefix+'x'),y=read(prefix+'y');
+  if(Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<=w&&y>=0&&y<=h)add(svg,'circle',{cx:x,cy:y,r:stroke*2,fill:'#075985',stroke:'white','stroke-width':stroke*.5});
+ }
+ try{
+  const box=readPdfCrop();
+  add(svg,'rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'none',stroke:'#075985','stroke-width':stroke,'stroke-dasharray':stroke*2+' '+stroke});
+  $('pdfUse').disabled=false;
+ }catch{}
+}
+function pdfCropEdited(){
+ // A new crop must not leave the previous scale, overlay or route confirmed.
+ if(localImage?.source==='pdf')resetCalibration();
+ previewPdfCrop();
+}
+function usePdfCrop(){
+ let box;try{box=readPdfCrop()}catch(e){$('pdfStatus').textContent=e.message;return}
+ const canvas=document.createElement('canvas');canvas.width=box.w;canvas.height=box.h;
+ const ctx=canvas.getContext('2d');ctx.drawImage(pdfCanvas,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
+ const data=canvas.toDataURL('image/png');
+ resetCalibration();localImage={data,widthPx:box.w,heightPx:box.h,source:'pdf'};$('calControls').hidden=false;previewCalibration();
+ $('pdfStatus').textContent='Crop selected. Set two scale reference points and enter a known real distance below.';
 }
 function applyCalibration(){
  if(!localImage||!calResult||!$('calConfirm').checked)return;
@@ -166,7 +285,7 @@ function body(){
      walls:walls.slice(),conduits:m.conduits,edgeGapM:read('gap')/1000,dimensionsConfirmed:true};
 }
 function init(isSample){
- resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
+ resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  $('sizes').replaceChildren();if(sample)example.sizes.forEach(sizeRow);else sizeRow();
  clearMarkers();
@@ -231,6 +350,19 @@ async function calculate(){
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(pending)invalidate();setMode(b.dataset.mode)}));
 for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
+$('pdfFile').addEventListener('change',()=>loadLocalPdf($('pdfFile').files[0]));
+$('pdfRemove').addEventListener('click',resetPdf);
+$('pdfPage').addEventListener('change',()=>renderLocalPdfPage(read('pdfPage')));
+for(const id of pdfCropIds)$(id).addEventListener('input',pdfCropEdited);
+$('pdfWhole').addEventListener('click',()=>{if(!pdfCanvas)return;for(const [id,v] of [['pdfAx',0],['pdfAy',0],['pdfBx',pdfCanvas.width],['pdfBy',pdfCanvas.height]])$(id).value=v;pdfCropEdited()});
+$('pdfDrawing').addEventListener('click',e=>{
+ if(!pdfCanvas)return;const matrix=$('pdfDrawing').getScreenCTM();if(!matrix)return;
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+ if(p.x<0||p.y<0||p.x>pdfCanvas.width||p.y>pdfCanvas.height)return;
+ const prefix=pdfCropPoint==='a'?'pdfA':'pdfB';if(pdfCropPoint==='a'){$('pdfBx').value='';$('pdfBy').value=''}$(prefix+'x').value=Math.round(p.x);$(prefix+'y').value=Math.round(p.y);
+ pdfCropPoint=pdfCropPoint==='a'?'b':'a';pdfCropEdited();
+});
+$('pdfUse').addEventListener('click',usePdfCrop);
 $('calFile').addEventListener('change',()=>loadLocalImage($('calFile').files[0]));
 $('calRemove').addEventListener('click',resetCalibration);
 for(const id of calibrationIds)$(id).addEventListener('input',calibrationChanged);

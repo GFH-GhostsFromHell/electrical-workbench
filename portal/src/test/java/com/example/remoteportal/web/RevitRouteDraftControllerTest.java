@@ -70,6 +70,21 @@ class RevitRouteDraftControllerTest {
         mvc.perform(get("/api/installation-route/sample.pdf").principal(()->"enterprise")).andExpect(status().isForbidden());
     }
 
+    @Test void pinnedPdfRendererModulesRequireActiveTierAndServeJavaScript() throws Exception{
+        for(String path:new String[]{"/installation-route/pdfjs/pdf.mjs","/installation-route/pdfjs/pdf.worker.mjs"}){
+            mvc.perform(get(path)).andExpect(status().isForbidden());
+            when(accounts.tier("member")).thenReturn("TIER_3");
+            mvc.perform(get(path).principal(()->"member")).andExpect(status().isForbidden());
+            mvc.perform(get(path).principal(()->"enterprise"))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.parseMediaType("text/javascript")))
+                .andExpect(header().string("X-Content-Type-Options","nosniff"))
+                .andExpect(header().string("Cache-Control","no-store"));
+        }
+        mvc.perform(get("/installation-route.html").principal(()->"enterprise"))
+            .andExpect(header().string("Content-Security-Policy",org.hamcrest.Matchers.containsString("worker-src 'self'")));
+        mvc.perform(get("/installation-route/pdfjs/unreviewed.mjs").principal(()->"enterprise")).andExpect(status().isNotFound());
+    }
+
     @Test void unconfirmedDimensionsAreRejected() throws Exception{
         mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON)
             .content(REQUEST.replace("\"dimensionsConfirmed\":true","\"dimensionsConfirmed\":false")))

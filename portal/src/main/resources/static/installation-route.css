@@ -27,3 +27,7 @@ html[data-ewb-theme] header h1{color:var(--ewb-nav-text)!important}
 #calDrawing{min-height:140px;max-height:240px}
 #calStatus{font-size:13px;overflow-wrap:anywhere}
 #calControls>button{margin:4px 4px 4px 0}
+
+#pdfDrawing{min-height:140px;max-height:300px}
+#pdfStatus{font-size:13px;overflow-wrap:anywhere}
+#pdfControls>button{margin:4px 4px 4px 0}
