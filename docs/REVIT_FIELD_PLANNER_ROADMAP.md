@@ -218,3 +218,9 @@ clearance. All sizes and support values are illustrative; no design approval.
   hallway quantities, scale/route privacy and all supported theme/width
   combinations. New screenshots require manual review before release.
   No APS, production, public release or paid changes.
+
+
+### Consolidated candidate — 2026-12-21
+
+- Integrated PR #90's diagnostic-only APS 429 cooldown and cached-token changes. Its original three code/test/script paths match the #100 base before applying the change; no live API probe, work item, or new paid resource was run. This does not establish current APS eligibility, previous probe outcome, sample distribution rights or commercial licensing. Keep default-disabled hosted planner and all prior gates.
+- Preserve independent manufacturer/CEC verification and device review. See `docs/FIELD_RELEASE_CANDIDATE_20261221.md` for combined candidate scope and verification.

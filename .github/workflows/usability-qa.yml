@@ -6,6 +6,7 @@ on:
     paths:
       - 'portal/src/main/resources/static/**'
       - 'scripts/qa-workflow-browser.cjs'
+      - 'scripts/test-*-visual.cjs'
       - '.github/workflows/usability-qa.yml'
   workflow_dispatch:
 
@@ -21,6 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify visual calculator regressions and assistant review
+        run: |
+          node scripts/test-pull-box-visual.cjs
+          node scripts/test-box-fill-visual.cjs
+          node scripts/test-conduit-fill-visual.cjs
       - name: Install headless browser driver
         run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0
       - name: Use runner Chrome

@@ -10,3 +10,32 @@
 - Pending: expanded manufacturer models and all applicable tool/die charts, larger conductor sizes, insulation diameter and receiving-terminal matching, product images, field/QA and release. User must verify manufacturer instructions and local requirements.
 
 2026-12-09: Renamed to Wire Nut & Connector Sizing for software testing only. Catalog audit and field-use release approval remain outstanding.
+
+## Visual workspace (2026-12-21; testing preview only)
+
+- Keep the existing catalog, matcher, gauge range, product references,
+  voltage/current conditions and limitations unchanged. No new manufacturer
+  data or standard values. Existing independent audit/release gate remains.
+- Split typical splice selection, industrial reference search and limited
+  mixed-material check into separate tabs. Existing industrial anchor remains
+  usable. The selected conditions remain visible in a concise editable
+  disclosure. Click a gauge to add a wire; generic cross-sections distinguish
+  solid, stranded, fine and unknown types and permit removal. Illustrations
+  are schematic, not to scale or actual strand counts.
+- Show one catalog candidate by default, with a selector and explicit Show
+  all option; no candidate is recommended or approved. Existing exact model,
+  voltage, current-status, port, strip, temperature and manufacturer links
+  remain on the card. Catalog order and calculation logic unchanged.
+- Existing JS regression suite passed locally. New browser CI compares
+  exact candidate IDs with unchanged engine, tests add/remove, conditions,
+  category, capacity, tabs/deep links, industrial and mixed checks, six widths
+  in four themes and fixture-only network traffic. Web UI; Android bundled
+  route eligibility unchanged, actual native devices/Windows/iOS not yet
+  verified. Screenshots and independent catalogue verification required
+  before field-use release.
+
+- Follow-up screenshot review: separate Wires and Candidates screens, a live
+  candidate-count action (including active type filter), visible connection
+  context in results, restored readable wire-chip text in themed buttons.
+  The same candidate order and filters are retained; warnings remain visible
+  on both screens. Requests to switch screens never change conductor inputs.
