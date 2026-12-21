@@ -9,8 +9,10 @@
 <div class="tabs" aria-label="Planning steps"><button id="drawingTab" class="filter" data-tab="plan" aria-pressed="false">Drawing</button><button id="measureTab" class="filter" data-tab="measure" aria-pressed="true">Measure</button><button class="filter" data-tab="route" aria-pressed="false">Route</button><button class="filter" data-tab="results" aria-pressed="false">Results</button></div>
 <main>
 <section id="measure">
-<div class="actions"><button id="sample">Load hallway example</button><button id="new">New layout</button></div>
+<div class="actions measure-stages" aria-label="Measurement steps"><button class="filter" data-measure-stage="room" aria-pressed="true">Room &amp; clearance</button><button class="filter" data-measure-stage="conduits" aria-pressed="false">Conduit groups</button></div>
 <p id="sampleNotice" class="warning" hidden>Illustrative hallway dimensions and support limits — not installation recommendations.</p>
+<div id="roomSetup">
+<div class="actions"><button id="sample">Load hallway example</button><button id="new">New layout</button></div>
 <div class="fields">
 <label>Room width (m)<input type="number" id="width" min=".1" max="160" step="any" required></label>
 <label>Room length (m)<input type="number" id="height" min=".1" max="160" step="any" required></label>
@@ -20,10 +22,16 @@
 </div><p id="gridInfo" class="muted"></p>
 <p id="drawingSummary" class="muted" hidden></p><button id="openDrawing" class="secondary">Open a floor plan (optional)</button>
 
-<h2>Conduit sizes</h2>
-<div id="sizes"></div><button id="addSize">+ Add another size</button>
-<p class="muted">Enter measured outside diameter and confirm support limits from applicable requirements and equipment instructions. No preset trade-size or code allowances.</p>
+<button class="primary" id="roomNext">Set conduit groups</button>
+</div>
+<div id="conduitSetup" hidden>
+<div class="actions group-controls"><label>Conduit group<select id="sizePicker" aria-describedby="sizeSummary"></select></label><button id="addSize">+ Add size</button></div>
+<p id="sizeSummary" class="muted" aria-live="polite"></p>
+<div id="sizes"></div>
+<p class="muted">Enter measured outside diameter and verified support limits. No preset trade-size or code allowances.</p>
+<output id="sizeStatus" aria-live="polite"></output>
 <button class="primary" id="next">Mark start and end</button>
+</div>
 </section>
 <section id="plan" hidden>
 <div id="localCalibration">

@@ -192,3 +192,29 @@ clearance. All sizes and support values are illustrative; no design approval.
   compact-layout bounds, actual SVG/PDF preview, exact-coordinate controls,
   draft grid isolation, restoration/invalidation, four themes at six widths,
   and Android exclusion. Manual review of saved screenshots remains required.
+
+### Focused room and conduit group editing (web planner, stacked on #99)
+
+- Focused drawing branch #99 passed planner and Credential Vault at
+  `7bed593c3fdda348dd2d803b3ac017c920b106f9` (50749586296 / 50749586294).
+  Actual 390px screenshots: original crop 1009px vs 2163px before; scale
+  1022px; room plus both conduit groups still 1588px.
+- Split Measure into Room & clearance and Conduit groups. Only the selected
+  group's full input editor is visible; a selector, total quantity, add/remove
+  actions and explicit route action remain. Switching groups alone preserves
+  the data and existing computed routes. Adding, removing or editing a group
+  invalidates prior confirmation/results. Route requires complete valid
+  inputs for all groups, including hidden ones, and a maximum of 24 pipes.
+  No new defaults, table values or electrical calculation change.
+- Existing server request shape and measured-bank engine unchanged. Room
+  dimensions and grid still required, along with outside diameter, stock
+  length, support span and end distance in each group. Prior PDF/image
+  calibration, native Android exclusion for local intake and Tier 4 gating
+  unchanged. Native Android browser fixture checks measured-group workflow;
+  physical device, iOS and Windows UX checks remain pending.
+- Eleven pure geometry tests pass locally. Full real-browser CI tests
+  independent room/group views, add/invalid/remove, hidden group validation,
+  total pipe limit, selected group navigation without invalidation, unchanged
+  hallway quantities, scale/route privacy and all supported theme/width
+  combinations. New screenshots require manual review before release.
+  No APS, production, public release or paid changes.

@@ -46,3 +46,14 @@ html[data-ewb-theme] header h1{color:var(--ewb-nav-text)!important}
 @media(max-width:360px){.tabs button,.drawing-stages button{font-size:13px}}
 
 .drawing-stages button[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--ewb-accent-text)}
+
+/* Only one room/group operation and one editable group at a time. */
+.measure-stages{margin:0 0 8px}.measure-stages button{flex:1 1 0;min-width:0;font-size:14px;padding:7px 5px}
+.measure-stages button[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--ewb-accent-text)}
+.group-controls{align-items:flex-end;flex-wrap:nowrap}
+.group-controls label{flex:1;min-width:0}
+.group-controls button{flex:none}
+#sizeStatus:empty{display:none}
+#sizeStatus{color:var(--ewb-text);border-left:3px solid var(--ewb-warn);padding:4px 8px;font-size:13px}
+#sizeSummary{font-weight:650}
+#conduitSetup .size{margin-top:4px}
