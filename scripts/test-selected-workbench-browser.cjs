@@ -16,7 +16,7 @@ const root=path.resolve(__dirname,'../portal/src/main/resources/static');
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;let browser;
  try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const overflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal page overflow');
+  const overflow=async()=>{const info=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,outside:[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2).slice(0,12).map(e=>[e.tagName,e.id,e.className,Math.round(e.getBoundingClientRect().right)])}));assert.ok(info.width<=info.viewport+2,'horizontal page overflow '+page.url()+' '+JSON.stringify(info))};
   await page.goto(url+'/account-management.html?scope=admin');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Access denied'));
   assert.equal(await page.locator('#dashboard').isHidden(),true);assert.equal(await page.locator('#editor').isHidden(),true);
   mode='enterprise';await page.goto(url+'/account-management.html?scope=enterprise');await page.waitForFunction(()=>!document.querySelector('#dashboard').hidden);
