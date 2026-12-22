@@ -323,3 +323,17 @@ A successful genuine work item and visual review of all three PDF pages
 remain mandatory. If APS returns 429, stop without retrying. Verify current
 free-only allowance and use synthetic data only. Do not reset or bypass
 submission-attempted or cooldown guards.
+
+
+### Readable field-plan drafting (presentation v2) — 2026-12-22
+
+The previous v1 Revit 2025 cloud test succeeded on both fictional and owner-authorized privately supplied traced drawings, but exported chamfered native wires visually missed symbols at bends, markers were too small, room/circuit text obscured paths, and simplified walls were not equivalent to the original architectural drawings.
+
+Presentation v2 retains original native Wire vertices in the RVT, verifies that the native graphics are hidden in the presentation views, and drafts exact straight path segments ending at explicit graphic power, lighting and panel symbols. It adds compact annotations with conservative collision avoidance, an external colour key, schematic alarm symbols and strict geometric trace-crossing review counts. Unplaced tags are enumerated in the key and counted in evidence. The normalized wall trace is still **not** the actual architectural source, and a trace crossing is not a physical penetration or code violation. Input paths/points are deliberately not silently moved: unverified field routing remains a proposal.
+
+For a new genuine output use `python3 verify_bx_package.py OUTPUT.zip INPUT.json --presentation-v2`. The verifier checks original native Wire vertices, marker counts, trace crossing evidence and the drafting representation. Existing v1 outputs remain verifiable without the strict flag. Eleven offline package/verifier tests passed locally; compile and visual review of genuine v2 Revit output are still required.
+
+Next:
+- Obtain a clean original plan and registration coordinates, import a lightly rendered original image/PDF as a calibrated separate architectural reference (preserve original; no public user plan data).
+- Add a wall-following proposed route alternative with explicit user-selected permitted ceiling/wall transitions, obstacles, verified scale when available and an editable route-review step. Never claim a physical BX installation or cable length from unscaled trace geometry.
+- Render actual PDF views and check all text, symbols, page boundaries and crossings on fictional input before any specifically approved private retest. Maintain the existing free-only, one-item and cooldown policies; avoid updating the proven activity alias until a separately tested version is compiled.
