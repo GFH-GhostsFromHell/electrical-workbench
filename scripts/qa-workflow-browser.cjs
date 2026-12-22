@@ -261,8 +261,26 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
     assert.equal(await page.locator('#quickX').innerText(),'424 mm');
     await visible('#fieldQuickResult');
+    assert.ok(await page.evaluate(()=>document.querySelector('#fieldQuickResult').getBoundingClientRect().top < document.querySelector('.field-visual').getBoundingClientRect().top),'Mobile result precedes diagram');
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),false,'Editor starts compact');
+    assert.equal(await page.locator('#backWallOd').isVisible(),false,'Unused back-wall OD is not shown');
+    const pullTheme=await page.evaluate(()=>window.EWBTheme.get());
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:860});
+      for(const theme of ['daylight','midnight','workshop','contrast']){
+        await page.evaluate(t=>window.EWBTheme.set(t),theme);
+        await checkNoOverflow('Compact pull box '+theme+' @'+width);
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+      await checkNoOverflow('Compact pull box enlarged root font @'+width);
+      await page.evaluate(()=>document.documentElement.style.fontSize='');
+    }
+    await page.evaluate(t=>window.EWBTheme.set(t),pullTheme);
+    await page.setViewportSize({width:390,height:860});
+    await take('pull-box-compact-initial.png');
     assert.ok(await page.evaluate(()=>document.querySelector('.field-visual').getBoundingClientRect().top < document.querySelector('#entryWorkspace').getBoundingClientRect().top),'Diagram precedes entry form');
     await page.locator('#diagram [data-wall="Right"]').click();
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),true,'Diagram wall opens entry editor');
     assert.equal(await page.locator('#wall').inputValue(),'Right');
     await page.locator('#diagram [data-wall="Left"]').click();
     assert.equal(await page.locator('#wall').inputValue(),'Left');
@@ -273,7 +291,9 @@ const server = http.createServer((req, res) => {
     if (!(await page.locator('#entryList').evaluate(e=>e.open))) await page.locator('#entryList > summary').click();
     assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
     await page.locator('#face').selectOption('Left');
+    await page.locator('#entryEditor > summary').click();
     await page.locator('#diagram [data-entry="2"]').click();
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),true,'Diagram entry reopens editor');
     assert.equal(await page.locator('#entryCommit').innerText(),'Update entry');
     assert.equal(await page.locator('#entryRow').inputValue(),'2');
     assert.equal(await page.locator('#entryCol').inputValue(),'3');
@@ -373,6 +393,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#pullBoxAssistantApply').click();
     await page.locator('#pullBoxAssistantConfirmed').check();
     assert.equal(await page.locator('#z').innerText(),'Not set','Back wall cannot use example OD');
+    await visible('#backWallOd');
     await page.locator('#od').fill('20');
     assert.equal(await page.locator('#pullBoxAssistantConfirmed').isChecked(),false);
     await page.locator('#pullBoxAssistantConfirmed').check();
