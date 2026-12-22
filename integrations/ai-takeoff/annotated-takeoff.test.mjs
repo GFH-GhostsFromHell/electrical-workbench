@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {extractAnnotatedTakeoff,reviewAnnotatedTakeoff} from './annotated-takeoff.mjs';
+import {syntheticCondoPdf,fixtureSelections,fixtureLegend} from './synthetic-condo.mjs';
+const reason='Synthetic expected-value review (not a real operator review)';
+const accept=items=>items.map(({id})=>({id,action:'accept',reason}));
+const reject=id=>({id,action:'reject',reason});
+const clone=structuredClone;
+const byTag=(r,tag)=>r.associations.find(x=>x.tag===tag);
+const root=process.env.PDFJS_ROOT;
+if(!root)throw Error('Set PDFJS_ROOT to the pinned PDF.js distribution root.');
+const lib=await import(pathToFileURL(resolve(root,'legacy/build/pdf.mjs')).href);
+if(process.env.PDFJS_EXPECTED_VERSION && lib.version!==process.env.PDFJS_EXPECTED_VERSION)throw Error(`Expected PDF.js ${process.env.PDFJS_EXPECTED_VERSION}, found ${lib.version}`);
+console.log('Synthetic-only test renderer version:',lib.version);
+const task=lib.getDocument({data:syntheticCondoPdf(),enableXfa:false,disableFontFace:true,useSystemFonts:false,useWasm:false,isEvalSupported:false,maxImageSize:16000000,standardFontDataUrl:resolve(root,'standard_fonts')+'/'});
+const doc=await task.promise;
+let draft;
+try{draft=await extractAnnotatedTakeoff(doc,fixtureSelections,fixtureLegend);}finally{await task.destroy();}
+
+test('actual multipage vector PDF yields exactly nine tags and five schedule rows',()=>{
+ assert.equal(draft.sourcePages,4);assert.deepEqual(draft.devices.map(x=>x.tag),['R-01','L-01','R-02','FA-01','R-03','R-04','L-02','FA-02','R-05']);
+ assert.deepEqual(draft.schedule.map(x=>[x.circuit,x.breakerLabel]),[[1,'15 A'],[2,'15 A'],[3,'20 A'],[4,'15 A'],[5,'--']]);
+ assert.equal(draft.devices[0].page,1);assert.equal(draft.devices[0].x,80);assert.equal(draft.devices[0].y,125);
+ assert.equal(draft.pages[3].coverage,'no-readable-selected-text-manual-review-required');
+ assert.ok(!draft.devices.some(x=>x.tag==='R-99'));assert.ok(draft.pages[0].unmatched.some(x=>x.text==='BEDROOM'));
+});
+test('unreviewed detections and printed schedules never become accepted quantities',()=>{
+ const r=reviewAnnotatedTakeoff(draft);assert.deepEqual(r.reviewedCounts,{});assert.equal(r.pendingDeviceReviews,9);assert.equal(r.pendingScheduleReviews,5);assert.equal(r.associations.length,0);
+});
+test('review reconciles exact candidate counts and explicit associations across pages',()=>{
+ const r=reviewAnnotatedTakeoff(draft,{devices:accept(draft.devices),schedule:accept(draft.schedule)});
+ assert.deepEqual(r.reviewedCounts,{receptacle:5,lighting:2,'fire-alarm':2});
+ assert.deepEqual(r.countsByPage,{1:{receptacle:3,lighting:1,'fire-alarm':1},2:{receptacle:2,lighting:1,'fire-alarm':1}});
+ assert.equal(r.associations.filter(x=>x.state==='explicit-reviewed-match').length,5);
+ assert.equal(byTag(r,'R-03').state,'no-explicit-reference');assert.equal(byTag(r,'R-05').state,'missing-schedule-row');
+ assert.equal(byTag(r,'FA-01').state,'separate-system-no-power-association');assert.match(r.coverage,/incomplete/);
+});
+test('reject, manual correction, and addition preserve origin and recompute counts',()=>{
+ const actions=accept(draft.devices);actions[0]={...actions[0],tag:'L-09',reference:{panel:'P1',circuit:2}};actions[1]=reject(actions[1].id);
+ const r=reviewAnnotatedTakeoff(draft,{devices:actions,schedule:accept(draft.schedule),additions:[{page:1,x:595,y:454,tag:'R-06',reference:null,reason}]});
+ assert.deepEqual(r.reviewedCounts,{lighting:2,receptacle:5,'fire-alarm':2});assert.equal(r.devices[0].sourceText,'R-01 P1:1');assert.equal(r.devices[0].originalTag,'R-01');assert.equal(byTag(r,'L-09').state,'explicit-reviewed-match');assert.equal(r.devices.at(-1).evidence,'manual-marker');assert.equal(draft.devices[0].tag,'R-01');
+});
+test('duplicate reviewed tags excluded until identity is resolved',()=>{
+ const actions=accept(draft.devices);actions[1]={...actions[1],tag:'R-01'};
+ const r=reviewAnnotatedTakeoff(draft,{devices:actions});assert.deepEqual(r.duplicateDeviceTags,['R-01']);assert.equal(r.devices.filter(x=>x.status==='duplicate-needs-review').length,2);assert.ok(!r.associations.some(x=>x.tag==='R-01'));
+});
+test('ambiguous or unreviewed schedule cannot be silently associated',()=>{
+ let r=reviewAnnotatedTakeoff(draft,{devices:accept(draft.devices)});assert.equal(byTag(r,'R-01').state,'schedule-review-required');
+ const d=clone(draft);d.schedule.push({...d.schedule[0],id:'S3-extra'});
+ r=reviewAnnotatedTakeoff(d,{devices:accept(d.devices),schedule:accept(d.schedule.slice(0,5))});assert.equal(byTag(r,'R-01').state,'ambiguous-schedule');
+ r=reviewAnnotatedTakeoff(d,{devices:accept(d.devices),schedule:[...accept(d.schedule.slice(0,5)),reject('S3-extra')]});assert.equal(byTag(r,'R-01').state,'explicit-reviewed-match');
+});
+test('schedule correction retained and explicit fire alarm circuit never treated as power',()=>{
+ const d=clone(draft);d.devices.find(x=>x.tag==='FA-01').reference={panel:'P1',circuit:1};
+ const rows=accept(d.schedule);rows[0]={...rows[0],breakerLabel:'20 A'};
+ const r=reviewAnnotatedTakeoff(d,{devices:accept(d.devices),schedule:rows});assert.equal(r.schedule[0].original.breakerLabel,'15 A');assert.equal(r.schedule[0].breakerLabel,'20 A');assert.equal(byTag(r,'FA-01').scheduleId,null);
+});
+test('reject unknown/duplicate review, malformed corrections and out-of-region additions',()=>{
+ for(const devices of [[{id:'fake',action:'accept',reason}],[...accept(draft.devices.slice(0,1)),...accept(draft.devices.slice(0,1))],[{...accept(draft.devices.slice(0,1))[0],tag:'UNKNOWN-1'}],[{...accept(draft.devices.slice(0,1))[0],reference:{panel:'P1',circuit:0}}]])assert.throws(()=>reviewAnnotatedTakeoff(draft,{devices}));
+ for(const position of [{page:3,x:100,y:100},{page:1,x:5,y:100},{page:1,x:NaN,y:100}])assert.throws(()=>reviewAnnotatedTakeoff(draft,{additions:[{...position,tag:'R-99',reason}]}));
+});
+test('invalid selections and legend fail before extraction',async()=>{
+ const mock={numPages:4,getPage:()=>{throw Error('must not read')}};
+ await assert.rejects(extractAnnotatedTakeoff(mock,[fixtureSelections[0],fixtureSelections[0]],fixtureLegend),/at most once/);
+ await assert.rejects(extractAnnotatedTakeoff(mock,[{...fixtureSelections[0],page:5}],fixtureLegend),/at most once/);
+ await assert.rejects(extractAnnotatedTakeoff(mock,fixtureSelections,{R:'arbitrary'}),/legend/);
+});
+test('accepted occurrence with pending duplicate stays excluded until resolved',()=>{
+ const d=clone(draft);d.devices.push({...d.devices[0],id:'D2-extra',page:2});
+ let r=reviewAnnotatedTakeoff(d,{devices:accept(d.devices.slice(0,9))});assert.ok(r.duplicateDeviceTags.includes('R-01'));assert.ok(!r.associations.some(x=>x.tag==='R-01'));assert.equal(r.pendingDeviceReviews,1);
+ r=reviewAnnotatedTakeoff(d,{devices:[...accept(d.devices.slice(0,9)),reject('D2-extra')]});assert.equal(byTag(r,'R-01').state,'schedule-review-required');
+});
+function mockDoc(items) {
+ const viewport={width:792,height:612,scale:1,transform:[1,0,0,-1,0,612],convertToViewportPoint:(x,y)=>[x,612-y]};
+ return {numPages:1,async getPage(){return {getViewport:()=>viewport,streamTextContent:()=>new ReadableStream({start(c){c.enqueue({items});c.close();}})};}};
+}
+const span=(str,x,y,width=20,rotated=false)=>({str,width,height:10,dir:'ltr',transform:rotated?[0,10,-10,0,x,612-y]:[10,0,0,10,x,612-y]});
+test('cropped, rotated, malformed and unlabelled plan evidence is never silently counted',async()=>{
+ const s={page:1,kind:'plan',region:{x:40,y:75,w:680,h:450}};
+ const d=await extractAnnotatedTakeoff(mockDoc([span('R-01 P1:1',80,120,50),span('R-02',50,70),span('R-03',710,120,50),span('R-04',80,140,20,true),span('R-05 P1:0',80,160,55),span('R-06 note',80,180,40)]),[s],fixtureLegend);
+ assert.deepEqual(d.devices.map(x=>x.tag),['R-01']);assert.equal(d.pages[0].unsupportedTextItems,2);assert.equal(d.pages[0].unmatched.length,2);
+});
+test('split schedule columns, cross-column text and invalid cells require manual review',async()=>{
+ const s={page:1,kind:'schedule',panel:'P1',region:{x:40,y:75,w:700,h:300},columns:[140,560]};
+ const d=await extractAnnotatedTakeoff(mockDoc([span('1',60,120),span('Living',160,121),span('room',210,120),span('15 A',580,120),span('2',130,150),span('Kitchen',160,150),span('20 A',580,150),span('3',60,180),span('Laundry',160,180),span('?',580,180)]),[s],fixtureLegend);
+ assert.deepEqual(d.schedule.map(x=>[x.circuit,x.breakerLabel]),[[1,'15 A']]);assert.equal(d.pages[0].unmatched.length,2);
+ await assert.rejects(extractAnnotatedTakeoff(mockDoc([]),[{...s,columns:[560,140]}],fixtureLegend),/column/);
+});
