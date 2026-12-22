@@ -16,7 +16,9 @@ public static class PreviewPolicy
         new Tool("calc-conduit-fill", "Conduit fill", "Conductor groups and cross-section visual", "conduit-fill.html", "Calculations"),
         new Tool("cable-tray-planner", "Cable tray", "Tray lengths, support stations and fittings", "cable-tray-planner.html", "Installation"),
         new Tool("wire-connector-selector", "Wire connectors", "Review splice combinations and catalogue limits", "wire-connector-selector.html", "Installation"),
-        new Tool("bender-calibrate", "Calibrate a bender", "Measured shoe deduct and gain", "bender-calibration.html", "Installation")
+        new Tool("bender-calibrate", "Calibrate a bender", "Measured shoe deduct and gain", "bender-calibration.html", "Installation"),
+        new Tool("strut-rack", "3D strut rack builder", "Proposed rack layout, cut list, stock and hardware allowance", "strut-rack-builder.html", "Installation"),
+        new Tool("soil-resistivity", "Soil resistivity", "Apparent resistivity and two-direction survey", "soil-resistivity.html", "Calculations")
     });
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
         "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
@@ -25,7 +27,8 @@ public static class PreviewPolicy
         "bend-view-3d.js", "field-workflow-return.js", "electrical-assistant-bend-draft.js", "account-sync.js",
         "electrical-assistant-design-drafts.js", "box-fill-engine.js", "electrical-assistant-wire-groups.js", "box-fill-field.js",
         "electrical-assistant-box-draft.js", "electrical-assistant-fill-draft.js", "cable-tray-math.js", "cable-tray-planner.js",
-        "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "wire-connector-selector.js"
+        "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "wire-connector-selector.js",
+        "strut-rack-builder.html", "strut-rack-math.js", "strut-rack-builder.js", "soil-resistivity.html", "soil-resistivity.js"
     }, StringComparer.Ordinal);
 
     public static string? AssetName(string? raw)

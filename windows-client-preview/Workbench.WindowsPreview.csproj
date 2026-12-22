@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -15,7 +15,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <!-- Explicitly curated existing offline worksheets and their dependencies. Never package the portal wholesale. -->
-    <OfflineAsset Include="$(PortalAssets)/electrician-calculator.html;$(PortalAssets)/bend-calcs.html;$(PortalAssets)/bender-calibration.html;$(PortalAssets)/pull-box-calcs.html;$(PortalAssets)/box-fill.html;$(PortalAssets)/conduit-fill.html;$(PortalAssets)/cable-tray-planner.html;$(PortalAssets)/circuit-sizing.html;$(PortalAssets)/wire-connector-selector.html;$(PortalAssets)/circuit-visual.html;$(PortalAssets)/workbench-theme.js;$(PortalAssets)/readable-daylight.css;$(PortalAssets)/workbench-themes.css;$(PortalAssets)/calculation-results.css;$(PortalAssets)/project-calculation-records.js;$(PortalAssets)/bend-view-3d.js;$(PortalAssets)/field-workflow-return.js;$(PortalAssets)/electrical-assistant-bend-draft.js;$(PortalAssets)/account-sync.js;$(PortalAssets)/electrical-assistant-design-drafts.js;$(PortalAssets)/box-fill-engine.js;$(PortalAssets)/electrical-assistant-wire-groups.js;$(PortalAssets)/box-fill-field.js;$(PortalAssets)/electrical-assistant-box-draft.js;$(PortalAssets)/electrical-assistant-fill-draft.js;$(PortalAssets)/cable-tray-math.js;$(PortalAssets)/cable-tray-planner.js;$(PortalAssets)/circuit-review-math.js;$(PortalAssets)/circuit-project-print.js;$(PortalAssets)/circuit-project-archive.js;$(PortalAssets)/wire-connector-selector.js" />
+    <OfflineAsset Include="$(PortalAssets)/electrician-calculator.html;$(PortalAssets)/bend-calcs.html;$(PortalAssets)/bender-calibration.html;$(PortalAssets)/pull-box-calcs.html;$(PortalAssets)/box-fill.html;$(PortalAssets)/conduit-fill.html;$(PortalAssets)/cable-tray-planner.html;$(PortalAssets)/circuit-sizing.html;$(PortalAssets)/wire-connector-selector.html;$(PortalAssets)/circuit-visual.html;$(PortalAssets)/workbench-theme.js;$(PortalAssets)/readable-daylight.css;$(PortalAssets)/workbench-themes.css;$(PortalAssets)/calculation-results.css;$(PortalAssets)/project-calculation-records.js;$(PortalAssets)/bend-view-3d.js;$(PortalAssets)/field-workflow-return.js;$(PortalAssets)/electrical-assistant-bend-draft.js;$(PortalAssets)/account-sync.js;$(PortalAssets)/electrical-assistant-design-drafts.js;$(PortalAssets)/box-fill-engine.js;$(PortalAssets)/electrical-assistant-wire-groups.js;$(PortalAssets)/box-fill-field.js;$(PortalAssets)/electrical-assistant-box-draft.js;$(PortalAssets)/electrical-assistant-fill-draft.js;$(PortalAssets)/cable-tray-math.js;$(PortalAssets)/cable-tray-planner.js;$(PortalAssets)/circuit-review-math.js;$(PortalAssets)/circuit-project-print.js;$(PortalAssets)/circuit-project-archive.js;$(PortalAssets)/wire-connector-selector.js;$(PortalAssets)/strut-rack-builder.html;$(PortalAssets)/strut-rack-math.js;$(PortalAssets)/strut-rack-builder.js;$(PortalAssets)/soil-resistivity.html;$(PortalAssets)/soil-resistivity.js" />
     <Content Include="@(OfflineAsset)" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="VerifyOfflineAssets" BeforeTargets="PrepareForBuild">
