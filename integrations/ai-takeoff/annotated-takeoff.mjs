@@ -1,4 +1,5 @@
 // Offline experiment. Not wired to a Workbench route, provider, or calculation engine.
+import planner from '../../portal/src/main/resources/static/installation-route.js';
 // Coordinates are PDF.js scale-1 viewport points, origin top left; NOT site metres.
 const MAX_PAGES = 100, MAX_ITEMS = 20000, MAX_TOTAL = 100000, MAX_TEXT = 512;
 const CATEGORIES = new Set(['receptacle', 'lighting', 'fire-alarm', 'panel', 'equipment']);
@@ -44,6 +45,22 @@ function positioned(item, viewport, region) {
   const width = item.width * viewport.scale, height = item.height * viewport.scale;
   if (!inRegion(region, x+width, y-height)) return { unsupported: true };
   return { text: item.str.trim().replace(/\s+/g, ' '), x, y, width };
+}
+// The existing measured-route calibrator is the authority. Points are crop-relative
+// scale-1 PDF viewport points (not raster pixels), and grid rounding is reported
+// separately. We never turn a tag position into a physical route or length.
+function checkedCalibration(selection,region) {
+  if (selection.calibration===undefined) return null;
+  const c=selection.calibration;
+  if(selection.kind!=='plan'||!c||c.confirmed!==true) fail('Confirm a known two-point plan reference explicitly.');
+  const {a,b,knownM,stepM}=c;
+  const result=planner.calibrateReference({widthPx:region.w,heightPx:region.h,a,b,knownM,stepM});
+  return {confirmed:true,a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},knownM,stepM,...result,method:'operator-confirmed-two-point-reference'};
+}
+function checkedRevision(revision) {
+  if(revision===undefined) return null;
+  if(typeof revision!=='string'||!revision.trim()||revision.length>80||/[\x00-\x1f\x7f]/.test(revision))fail('Invalid drawing revision label.');
+  return revision.trim();
 }
 async function readSelection(page, selection, budget) {
   const viewport = page.getViewport({ scale: 1 });
@@ -107,10 +124,10 @@ function scheduleCandidates(items, selection) {
  * No automatic scale, symbol geometry/vision, network, or inferred associations.
  * This is a synthetic-data prototype, not an arbitrary-PDF intake security boundary.
  */
-export async function extractAnnotatedTakeoff(document, selections, tagLegend, {sourceSha256} = {}) {
+export async function extractAnnotatedTakeoff(document, selections, tagLegend, {sourceSha256, revision} = {}) {
   // The intake owner hashes the ORIGINAL file before handing its bytes to PDF.js.
   if (typeof sourceSha256!=='string' || !SHA256.test(sourceSha256)) fail('Original document SHA-256 required.');
-  const legend = checkedLegend(tagLegend);
+  const legend = checkedLegend(tagLegend), revisionLabel=checkedRevision(revision);
   if (!Number.isInteger(document?.numPages) || document.numPages < 1 || document.numPages > MAX_PAGES || typeof document.getPage !== 'function') fail('Expected local PDF document with 1–100 pages.');
   if (!Array.isArray(selections) || !selections.length || selections.length > document.numPages) fail('Choose explicit page regions.');
   const seen = new Set();
@@ -118,17 +135,19 @@ export async function extractAnnotatedTakeoff(document, selections, tagLegend, {
     if (!Number.isInteger(s?.page) || s.page < 1 || s.page > document.numPages || seen.has(s.page) || !['plan','schedule'].includes(s.kind)) fail('Select each page at most once and identify its role.');
     seen.add(s.page);
   }
-  const draft = {schemaVersion:2, method:'explicit-vector-text-only', sourceSha256, sourcePages:document.numPages, legend, selections:[], devices:[], schedule:[], pages:[]};
+  const draft = {schemaVersion:2, method:'explicit-vector-text-only', sourceSha256, sourcePages:document.numPages, revision:revisionLabel, legend, selections:[], devices:[], schedule:[], pages:[]};
   const budget = {items:0};
   for (const selection of [...selections].sort((a,b)=>a.page-b.page)) {
     const page = await document.getPage(selection.page);
     const {items, unsupported, region, pageWidth, pageHeight} = await readSelection(page, selection, budget);
-    draft.selections.push({page:selection.page,kind:selection.kind,region,...(selection.kind==='schedule'?{panel:selection.panel,columns:[...selection.columns]}:{})});
+    const calibration=checkedCalibration(selection,region);
+    if(calibration&&!revisionLabel)fail('A confirmed calibration requires a drawing revision label.');
+    draft.selections.push({page:selection.page,kind:selection.kind,region,...(calibration?{calibration}:{}),...(selection.kind==='schedule'?{panel:selection.panel,columns:[...selection.columns]}:{})});
     const result = selection.kind === 'plan' ? planCandidates(items, selection, legend) : scheduleCandidates(items, selection);
     draft.devices.push(...(result.devices ?? []));
     draft.schedule.push(...(result.rows ?? []));
     draft.pages.push({page:selection.page, kind:selection.kind, region, pageWidth, pageHeight,
-      textItems:items.length, unsupportedTextItems:unsupported, unmatched:result.unmatched,
+      ...(calibration?{calibration}:{}), textItems:items.length, unsupportedTextItems:unsupported, unmatched:result.unmatched,
       coverage:!items.length ? 'no-readable-selected-text-manual-review-required' : 'text-only-manual-coverage-review-required'});
   }
   // Recompute on every extraction; binds review to source bytes, selection,
@@ -199,7 +218,7 @@ export function reviewAnnotatedTakeoff(draft, {reviewKey, devices=[], schedule=[
   for (const row of reviewedSchedule.filter(r=>r.status!=='rejected')) {
     const key = circuitKey(row); if (!circuitRows.has(key)) circuitRows.set(key,[]); circuitRows.get(key).push(row);
   }
-  const counts = {}, countsByPage = {}, associations = [];
+  const counts = {}, countsByPage = {}, associations = [], grouped = new Map();
   for (const d of reviewed) {
     if (d.status!=='accepted') continue;
     if (frequencies.get(d.tag)>1) { d.status='duplicate-needs-review'; continue; }
@@ -208,11 +227,19 @@ export function reviewAnnotatedTakeoff(draft, {reviewKey, devices=[], schedule=[
     const rows = d.reference ? circuitRows.get(circuitKey(d.reference))??[] : [];
     let state = d.category==='fire-alarm' ? 'separate-system-no-power-association' : !d.reference ? 'no-explicit-reference' : rows.length>1 ? 'ambiguous-schedule' : !rows.length ? 'missing-schedule-row' : rows[0].status!=='accepted' ? 'schedule-review-required' : 'explicit-reviewed-match';
     associations.push({deviceId:d.id,tag:d.tag,reference:d.reference,state,scheduleId:state==='explicit-reviewed-match'?rows[0].id:null});
+    const pageSelection=draft.selections?.find(p=>p.page===d.page&&p.kind==='plan');
+    const cal=pageSelection?.calibration;
+    if(cal) d.cropPositionM={x:(d.x-pageSelection.region.x)*cal.scale,y:(d.y-pageSelection.region.y)*cal.scale,kind:'approximate-tag-or-manual-marker-position-from-crop-origin'};
+    // Group only accepted reviewed device identifiers, not boxes/cables or guessed circuit loads.
+    const key=JSON.stringify([d.page,d.category,state,state==='explicit-reviewed-match'?d.reference:null]);
+    let row=grouped.get(key);
+    if(!row){row={page:d.page,category:d.category,associationState:state,reference:state==='explicit-reviewed-match'?d.reference:null,unit:'device',quantity:0,sourceDeviceIds:[]};grouped.set(key,row);}
+    row.quantity++;row.sourceDeviceIds.push(d.id);
   }
-  return {schemaVersion:2,method:draft.method,sourceSha256:draft.sourceSha256,reviewKey:draft.reviewKey,reviewedCounts:counts,countsByPage,devices:reviewed,schedule:reviewedSchedule,associations,
+  return {schemaVersion:2,method:draft.method,sourceSha256:draft.sourceSha256,reviewKey:draft.reviewKey,revision:draft.revision??null,reviewedCounts:counts,countsByPage,reviewedDeviceQuantityRows:[...grouped.values()],devices:reviewed,schedule:reviewedSchedule,associations,
     pendingDeviceReviews:reviewed.filter(x=>x.status==='unreviewed').length,
     duplicateDeviceTags:[...frequencies].filter(([,n])=>n>1).map(([tag])=>tag),
     pendingScheduleReviews:reviewedSchedule.filter(x=>x.status==='unreviewed').length,
     coverage:'incomplete-until-operator-verifies-all-symbols-and-pages',
-    limitations:['Vector text tags only; no graphical symbol detection or OCR.','PDF point locations only; no calibrated lengths.','Printed breaker labels are not electrical sizing or approval.','Fire alarm devices are not assigned to power circuits.']};
+    limitations:['Vector text tags only; no graphical symbol detection or OCR.','PDF point locations; optional confirmed crop-relative tag positions are estimates only, not routes or cable lengths.','Printed breaker labels are not electrical sizing or approval.','Fire alarm devices are not assigned to power circuits.']};
 }

@@ -103,3 +103,33 @@ test('revision/selection review keys prevent stale corrections and bind report t
  assert.equal(review(a).reviewKey,a.reviewKey);assert.equal(review(a).sourceSha256,a.sourceSha256);
  await assert.rejects(extractAnnotatedTakeoff(mockDoc(items),[s],fixtureLegend),/SHA-256 required/);
 });
+
+test('confirmed scale uses the shared Revit calibrator, binds revision and preserves PDF points',async()=>{
+ const s={page:1,kind:'plan',region:{x:40,y:75,w:680,h:450}};
+ const selections=[{...s,calibration:{confirmed:true,a:{x:0,y:0},b:{x:500,y:0},knownM:5,stepM:.1}}];
+ const items=[span('R-01 P1:1',80,125,50)];
+ const d=await extractAnnotatedTakeoff(mockDoc(items),selections,fixtureLegend,{sourceSha256,revision:'A1'});
+ assert.equal(d.selections[0].calibration.scale,.01);
+ assert.equal(d.selections[0].calibration.rawWidthM,6.8);
+ const r=review(d,{devices:accept(d.devices)});
+ assert.equal(r.revision,'A1');assert.equal(r.devices[0].x,80);assert.equal(r.devices[0].y,125);
+ assert.deepEqual(r.devices[0].cropPositionM,{x:.4,y:.5,kind:'approximate-tag-or-manual-marker-position-from-crop-origin'});
+ const revised=await extractAnnotatedTakeoff(mockDoc(items),selections,fixtureLegend,{sourceSha256,revision:'A2'});
+ assert.notEqual(d.reviewKey,revised.reviewKey);
+ assert.throws(()=>review(revised,{reviewKey:d.reviewKey,devices:accept(d.devices)}),/snapshot mismatch/);
+ const changed=await extractAnnotatedTakeoff(mockDoc(items),[{...selections[0],calibration:{...selections[0].calibration,knownM:10}}],fixtureLegend,{sourceSha256,revision:'A1'});
+ assert.notEqual(changed.reviewKey,d.reviewKey);
+ await assert.rejects(extractAnnotatedTakeoff(mockDoc(items),selections,fixtureLegend,{sourceSha256}),/revision/);
+ await assert.rejects(extractAnnotatedTakeoff(mockDoc(items),[{...selections[0],calibration:{...selections[0].calibration,confirmed:false}}],fixtureLegend,{sourceSha256,revision:'A1'}),/Confirm/);
+ await assert.rejects(extractAnnotatedTakeoff(mockDoc(items),[{...selections[0],calibration:{...selections[0].calibration,b:{x:681,y:0}}}],fixtureLegend,{sourceSha256,revision:'A1'}),/inside/);
+});
+test('reviewed device rows are sourced, exclude pending or duplicates, and keep uncertain circuits separate',()=>{
+ const pending=review(draft);assert.deepEqual(pending.reviewedDeviceQuantityRows,[]);
+ const r=review(draft,{devices:accept(draft.devices),schedule:accept(draft.schedule)});
+ assert.equal(r.reviewedDeviceQuantityRows.reduce((n,x)=>n+x.quantity,0),9);
+ assert.ok(r.reviewedDeviceQuantityRows.every(x=>x.unit==='device'&&x.quantity===x.sourceDeviceIds.length));
+ assert.ok(r.reviewedDeviceQuantityRows.filter(x=>x.category==='fire-alarm').every(x=>x.reference===null));
+ const unresolved=r.reviewedDeviceQuantityRows.find(x=>x.associationState==='missing-schedule-row');assert.equal(unresolved.reference,null);
+ const partial=review(draft,{devices:accept(draft.devices.slice(0,1))});
+ assert.equal(partial.reviewedDeviceQuantityRows.length,1);assert.equal(partial.reviewedDeviceQuantityRows[0].quantity,1);
+});
