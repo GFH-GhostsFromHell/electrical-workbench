@@ -46,6 +46,7 @@ jobs:
             node integrations/ai-takeoff/run-synthetic.mjs "$MODE" "$DIR" "$DIR/review-template.json"
             test "$(wc -l < "$DIR/reviewed-quantities.csv")" -eq 1
             grep -q '"source_device_ids"' "$DIR/reviewed-quantities.csv"
+            test "$(wc -l < "$DIR/desktop-estimate.csv")" -eq 1
           done
       - name: Verify explicit synthetic acceptance reaches CSV without pending devices
         run: |
@@ -84,6 +85,14 @@ jobs:
           assert.equal(csv.trimEnd().split(/\r?\n/).length,2);
           assert.ok(csv.includes('"P1","1","device","1"'));
           assert.ok(csv.includes(row.sourceDeviceIds[0]));
+          const estimate=readFileSync(dir+'/desktop-estimate.csv','utf8');
+          const meta=JSON.parse(readFileSync(dir+'/desktop-estimate-metadata.json','utf8'));
+          assert.equal(estimate.trimEnd().split(/\r?\n/).length,2);
+          assert.ok(estimate.includes('"receptacle — panel P1 circuit 1","1","ea","","","","1","",""'));
+          assert.equal(meta.unpricedRows,1);
+          assert.equal(meta.bidReady,false);
+          assert.equal(meta.reviewKey,report.reviewKey);
+          assert.equal(meta.sourceSha256,report.sourceSha256);
           JS
       - name: Archive synthetic fixture and review evidence
         uses: actions/upload-artifact@v4
