@@ -32,7 +32,7 @@ jobs:
           # Install only under the temporary ancestor, not application dependencies.
           npm install --prefix "$RUNNER_TEMP/ai-pdfjs" --no-save --no-package-lock --ignore-scripts @napi-rs/canvas@0.1.100
       - name: Verify extraction and explicit review using only generated PDF bytes
-        run: node --test integrations/ai-takeoff/annotated-takeoff.test.mjs
+        run: node --test integrations/ai-takeoff/*.test.mjs
       - name: Generate reproducible draft and pending-review template
         run: |
           node integrations/ai-takeoff/run-synthetic.mjs extract "$RUNNER_TEMP/ai-takeoff-demo/text"
