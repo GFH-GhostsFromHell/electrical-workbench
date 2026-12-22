@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Electrical Workbench Windows Preview" Language="1033"
+           Version="0.1.0" Manufacturer="GFH" UpgradeCode="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <MajorUpgrade DowngradeErrorMessage="A newer Windows preview is already installed."
+                  AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPCOMMENTS" Value="Unsigned development preview. Requires Microsoft Edge WebView2 Evergreen Runtime. Not a production or field-approved release." />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Condition Message="The Windows preview requires 64-bit Windows.">Installed OR VersionNT64</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="GFH Electrical Workbench Windows Preview" />
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <Feature Id="Preview" Title="Electrical Workbench Windows Preview" Level="1" Absent="disallow">
+      <ComponentGroupRef Id="PreviewFiles" />
+    </Feature>
+  </Product>
+</Wix>

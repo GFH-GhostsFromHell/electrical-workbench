@@ -51,3 +51,26 @@ jobs:
           path: ${{ runner.temp }}/ewb-win-preview/
           if-no-files-found: error
           retention-days: 14
+      - name: Package unsigned Windows MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi"
+      - name: Install, verify payload, launch and uninstall MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+      - name: Upload installer test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-msi-test
+          path: ${{ runner.temp }}/ewb-msi-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload unsigned MSI after successful install and uninstall tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-MSI-x64
+          path: |
+            ${{ runner.temp }}/ewb-msi/*.msi
+            ${{ runner.temp }}/ewb-msi/*.sha256
+          if-no-files-found: error
+          retention-days: 14
