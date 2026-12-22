@@ -47,7 +47,45 @@ jobs:
             test "$(wc -l < "$DIR/reviewed-quantities.csv")" -eq 1
             grep -q '"source_device_ids"' "$DIR/reviewed-quantities.csv"
           done
-      - name: Archive synthetic fixture and empty review template
+      - name: Verify explicit synthetic acceptance reaches CSV without pending devices
+        run: |
+          DIR="$RUNNER_TEMP/ai-takeoff-demo/accepted"
+          node integrations/ai-takeoff/run-synthetic.mjs extract "$DIR"
+          node --input-type=module - "$DIR" <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const dir=process.argv[2];
+          const draft=JSON.parse(readFileSync(dir+'/draft.json','utf8'));
+          const template=JSON.parse(readFileSync(dir+'/review-template.json','utf8'));
+          const device=draft.devices.find(d=>d.tag==='R-01');
+          const schedule=draft.schedule.find(s=>s.circuit===1);
+          assert.ok(device && schedule);
+          for(const [rows,id] of [[template.devices,device.id],[template.schedule,schedule.id]]) {
+            const row=rows.find(r=>r.id===id);
+            assert.ok(row);
+            Object.assign(row,{action:'accept',reason:'Synthetic fixture oracle only'});
+          }
+          writeFileSync(dir+'/oracle-review.json',JSON.stringify(template),{flag:'wx'});
+          JS
+          node integrations/ai-takeoff/run-synthetic.mjs review "$DIR" "$DIR/oracle-review.json"
+          node --input-type=module - "$DIR" <<'JS'
+          import {readFileSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const dir=process.argv[2];
+          const report=JSON.parse(readFileSync(dir+'/reviewed-report.json','utf8'));
+          assert.deepEqual(report.reviewedCounts,{receptacle:1});
+          assert.equal(report.pendingDeviceReviews,8);
+          assert.equal(report.pendingScheduleReviews,4);
+          assert.equal(report.reviewedDeviceQuantityRows.length,1);
+          const row=report.reviewedDeviceQuantityRows[0];
+          assert.equal(row.quantity,1);
+          assert.equal(row.associationState,'explicit-reviewed-match');
+          const csv=readFileSync(dir+'/reviewed-quantities.csv','utf8');
+          assert.equal(csv.trimEnd().split(/\r?\n/).length,2);
+          assert.ok(csv.includes('"P1","1","device","1"'));
+          assert.ok(csv.includes(row.sourceDeviceIds[0]));
+          JS
+      - name: Archive synthetic fixture and review evidence
         uses: actions/upload-artifact@v4
         with:
           name: synthetic-annotated-takeoff
