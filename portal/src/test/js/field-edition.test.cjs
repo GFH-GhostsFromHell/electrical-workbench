@@ -32,7 +32,13 @@ test('bender warnings stay outside collapsed formula and walkthrough details',()
 });
 test('pull box prioritizes dimensions and does not hide essential checks',()=>{
  const html=read('pull-box-calcs.html');
- assert.ok(html.indexOf('id="fieldResults"')<html.indexOf('class="card field-visual"'));
+ assert.ok(html.indexOf('class="card field-visual"')<html.indexOf('id="entryWorkspace"'),'Visual entry layout comes first');
+ assert.ok(html.indexOf('id="fieldQuickResult"')<html.indexOf('id="entryWorkspace"'),'Compact minimum dimensions appear before entry controls');
+ assert.ok(html.includes('position:sticky;top:0;z-index:5'),'Mobile dimension summary remains visible');
+ for(const id of ['quickX','quickY','quickZ'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
+ assert.ok(html.includes("by('quickX').textContent=compactDim(x)"));
+ assert.ok(html.includes("by('quickY').textContent=compactDim(y)"));
+ assert.ok(html.includes("by('quickZ').textContent=compactDim(z)"));
  assert.ok(html.includes('Not set is not zero.'));
  for(const id of ['mode','unit','wall','trade','entryRow','entryCol','od','x','y','z','worked','fabCard','fabSvg','fabStatus'])assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,id);
  assert.ok(html.includes('id="workedDetails"'));

@@ -1,0 +1,37 @@
+name: Verify Distribution Designer Preview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototypes/distribution-designer/**'
+      - '.github/workflows/verify-distribution-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test prototypes/distribution-designer/distribution.test.mjs
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0
+      - name: Verify local browser
+        run: |
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          echo "CHROME_BIN=$CHROME" >> "$GITHUB_ENV"
+          "$CHROME" --version
+      - name: Browser interactions and layout
+        env:
+          QA_SCREENSHOT_DIR: qa-screenshots
+        run: node prototypes/distribution-designer/browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: distribution-preview-qa
+          path: qa-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,5 +1,31 @@
 [
   {
+    "id": "cable-tray-planner",
+    "name": "Cable Tray Field Planner",
+    "description": "Straight-run support layout, material takeoff, 30/45/90-degree bend geometry and tray fabrication guide.",
+    "category": "installation",
+    "keywords": "cable tray perforated ladder wire basket stainless motor trough trapeze unistrut threaded rod beam clamp spot weld tig bend offset",
+    "path": "/cable-tray-planner.html",
+    "steps": [
+      "Enter measured run dimensions and approved support spacing.",
+      "Calculate support stations, material takeoff or bend geometry.",
+      "Review the tray-specific guide and confirm manufacturer and engineering details."
+    ]
+  },
+  {
+    "id": "installation-route-planner",
+    "name": "Plan a Conduit Run",
+    "description": "Online Tier 4 concept planner: mark measured endpoints and obstructions, compare routes, estimate materials and save a local concept PDF. Autodesk sample only when enabled.",
+    "category": "installation",
+    "keywords": "conduit pipe routing layout floor plan revit obstruction clearance bank material takeoff",
+    "path": "/installation-route.html",
+    "steps": [
+      "Enter measured room and conduit dimensions, clearances and support limits.",
+      "Mark endpoints, walls and keep-outs on the grid.",
+      "Compare proposed routes and quantities; save a clearly marked concept PDF and verify before installation."
+    ]
+  },
+  {
     "id": "service-mast",
     "name": "Service Mast Installation Planner",
     "description": "Plan Ontario service mast heights, supports, guying, 2D/3D diagrams and preliminary material takeoff.",

@@ -2,20 +2,31 @@ package com.gfh.electricalworkbench
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -127,6 +140,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             else->onOpenWeb(task.destination)
         }
     }
+    fun toggleFavourite(task: MobileTask) {
+        favourites = if (task.id in favourites) favourites - task.id else favourites + task.id
+        preferences.edit().putStringSet("favourites", favourites.toSet()).apply()
+    }
     val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference")
     val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
@@ -152,7 +169,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f)){
-                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(10.dp)) {
                     Text(group+" ▾",maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
@@ -164,13 +181,16 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         }
         if(pinned.isNotEmpty()){
             Text("★ Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
-            pinned.forEach{task->MWHubCard(task.title,task.detail){open(task)}}
+            pinned.forEach { task ->
+                ToolShortcutCard(task, true, true, Modifier.fillMaxWidth(), { open(task) }, { toggleFavourite(task) })
+            }
         }
         if(recentlyUsed!=null&&recentlyUsed.id !in favourites) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Recent",color=MWMuted,fontSize=12.sp)
-                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f)){
-                    Text(recentlyUsed.title,maxLines=1,overflow=TextOverflow.Ellipsis)
+                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(10.dp),
+                    contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)){
+                    Text(recentlyUsed.title,maxLines=2,overflow=TextOverflow.Ellipsis)
                 }
             }
         }
@@ -180,41 +200,24 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             Text("Try a shorter search or choose All categories.",color=MWMuted)
         }
         if(compact){
-            visibleTasks.chunked(2).forEach{pair->
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    pair.forEach{task->
-                        Column(Modifier.weight(1f)){
-                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
-                                Button(onClick={open(task)},modifier=Modifier.weight(1f)){
-                                    Text(task.title,fontSize=13.sp)
-                                }
-                                OutlinedButton(onClick={
-                                    favourites=favourites+task.id
-                                    preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
-                                },modifier=Modifier.width(48.dp).semantics{contentDescription="Add "+task.title+" to favourites"},contentPadding=PaddingValues(0.dp)){
-                                    Text("☆",fontSize=19.sp)
-                                }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns=quickToolColumns(maxWidth.value,LocalDensity.current.fontScale)
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    visibleTasks.chunked(columns).forEach { items ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            items.forEach { task ->
+                                ToolShortcutCard(task, task.id in favourites, true,
+                                    Modifier.weight(1f).fillMaxHeight(), { open(task) }, { toggleFavourite(task) })
                             }
-                            if(!task.offline && !(BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS))Text("Internet required",fontSize=11.sp,color=MWMuted)
+                            repeat(columns-items.size) { Box(Modifier.weight(1f)) }
                         }
                     }
-                    if(pair.size==1)Box(Modifier.weight(1f))
                 }
             }
-        } else visibleTasks.forEach{task->
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                Column(Modifier.weight(1f)){
-                    MWHubCard(task.title,task.detail+(if(task.offline || (BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS))"" else " · Internet required")){open(task)}
-                }
-                OutlinedButton(onClick={
-                    favourites=if(favourites.contains(task.id))favourites-task.id else favourites+task.id
-                    preferences.edit().putStringSet("favourites",favourites.toSet()).apply()
-                },modifier=Modifier.semantics{
-                    contentDescription=if(favourites.contains(task.id))
-                        "Remove "+task.title+" from favourites" else "Add "+task.title+" to favourites"
-                }) {Text(if(favourites.contains(task.id))"★" else "☆",fontSize=19.sp)}
-            }
+        } else visibleTasks.forEach { task ->
+            ToolShortcutCard(task, task.id in favourites, false, Modifier.fillMaxWidth(),
+                { open(task) }, { toggleFavourite(task) })
         }
         if(compact) OutlinedButton(onClick={showAll=true},modifier=Modifier.fillMaxWidth()){
             Text("Show all tools")
@@ -234,10 +237,40 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     }
 }
 
+/** Independent launch and favourite targets. Never place a favourite button inside a clickable card. */
+@Composable
+private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Boolean,
+    modifier: Modifier, onOpen: () -> Unit, onFavourite: () -> Unit) {
+    val label=quickToolLabel(task.id,task.title)
+    val needsInternet=!task.offline && !(BuildConfig.PLAY_DISTRIBUTION && task.destination in PLAY_LOCAL_WEB_PATHS)
+    val secondary=if(compact) listOfNotNull(label.subtitle, if(needsInternet) "Online" else null).joinToString(" · ")
+        else task.detail + if(needsInternet) " · Internet required" else ""
+    Surface(modifier=modifier, shape=RoundedCornerShape(12.dp),
+        color=EWColors.card, border=BorderStroke(1.dp,EWColors.outline)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).heightIn(min=72.dp)
+                .clickable(role=Role.Button,onClick=onOpen)
+                .semantics { contentDescription=task.title }
+                .padding(start=12.dp,end=2.dp,top=8.dp,bottom=8.dp),
+                verticalArrangement=Arrangement.Center) {
+                Text(if(compact) label.title else task.title,color=EWColors.text,
+                    fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold)
+                if(secondary.isNotBlank()) Text(secondary,color=EWColors.muted,fontSize=11.sp,lineHeight=14.sp)
+            }
+            IconButton(onClick=onFavourite,modifier=Modifier.size(48.dp).semantics {
+                contentDescription=(if(favourite) "Remove " else "Add ") + task.title +
+                    if(favourite) " from favourites" else " to favourites"
+            }) {
+                Text(if(favourite) "★" else "☆",fontSize=22.sp,color=if(favourite) EWColors.primary else EWColors.muted)
+            }
+        }
+    }
+}
+
 /** Canonical catalog entries use the existing native destination wherever available. */
 internal fun isPlayTaskAvailable(destination: String): Boolean =
     destination.startsWith("native:") || destination in PLAY_LOCAL_WEB_PATHS ||
-        destination in setOf("/news.html", PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {

@@ -1,0 +1,180 @@
+# Revit Automation — 2D route concept (draft)
+
+This branch is a synthetic-data-only engineering prototype. It is not a released
+portal feature, a clash detector, or an approved installation plan. No APS
+work items or cloud resources are created automatically.
+
+## Read-only connection check
+
+Run in the existing credential-bearing server environment, not in a public web
+endpoint. No secrets are accepted as arguments or printed. If Python 3 is
+available and APS_CLIENT_ID / APS_CLIENT_SECRET are configured:
+
+```sh
+python3 integrations/revit/aps_probe.py doctor
+```
+
+The probe authenticates with client credentials and enumerates Revit engines
+across pages. A nonzero result signals failure or that the pinned prototype
+engine is absent; it does not indicate whether a work item is within a free
+quota. The original Java APS client remains a separate server-side foundation.
+
+## Build the headless bundle
+
+Pinning Revit 2025 for the first build avoids guessing API compatibility. Verify
+engine availability first; if absent select a supported year, update the
+matching SDK, bridge version, manifest series and CLI engine together. A Windows
+builder with the .NET 8 SDK, legally installed matching Revit 2025 API assemblies
+and official Autodesk bridge NuGet access is required.
+
+```powershell
+dotnet build integrations/revit/CloudRoute.csproj -c Release -p:RevitApiDir="C:\Program Files\Autodesk\Revit 2025" -o ewb-revit-build
+python integrations/revit/aps_probe.py bundle --build ewb-revit-build --output EwbRoute.zip
+python integrations/revit/aps_probe.py activity --owner YOUR_APS_OWNER --alias dev
+```
+
+The ZIP includes the DBApplication entry point, shared drafting generator,
+manifest and selected build files, not Revit's proprietary API DLLs. The
+headless entry creates an ephemeral metric document (no RVT input required for
+the synthetic trial), consumes a small JSON file named ewb-route.json, exports
+electrical-route-concept.pdf and closes without saving the model. The desktop
+command uses the same drafting generator but requires Revit UI assemblies.
+
+`examples/hallway-route.json` is a hand-authored 16 m x 10 m fictional layout
+with a corridor route, HVAC keep-out marker, suite avoidance and a proposed
+box. The blue route is a **single bank centreline**, not 10 fitted pipes; size,
+spacing, support positions, bend radius, elevation and wall penetrations require
+field verification. The 2025 cloud add-in, blank-project drafting view and PDF export were compiled
+and successfully exercised in a single live synthetic work item (see below).
+
+## Cloud work item procedure and remaining integration
+
+1. Verify OAuth, engine availability, subscription and remaining free quota.
+2. Build and register the ZIP as EwbRoute, create a version/alias, create an
+   activity from the offline JSON, and create its matching alias.
+3. Supply the small synthetic JSON as a data URI and use token-authorized
+   APS OSS output in a transient private bucket, mapping inputJson (GET) and
+   outputPdf (PUT) to the activity. Never use customer data in this test.
+4. With explicit execution authorization, submit one standard work item, poll
+   status, inspect the report and download/verify the PDF. An HTTP success
+   response to a submission is not proof of a completed job.
+5. Integrate the measured-grid planner from PR #47 after reviewing changes:
+   hallway preference, explicit keep-outs, multiple run sizes, field-confirmed
+   dimensions, and requested above-ceiling/in-wall constraints. Review
+   permissions, pricing, storage deletion and customer consent before portal
+   integration. No public endpoints, automatic jobs or consent bypass.
+
+Revit API references: Autodesk's
+[plugin tutorial](https://get-started.aps.autodesk.com/tutorials/design-automation/prepare-plugin),
+[activity tutorial](https://get-started.aps.autodesk.com/tutorials/design-automation/define-activity),
+[engine listing reference](https://aps.autodesk.com/en/docs/design-automation/v3/reference/http/engines-GET/),
+and [Revit PDF export sample](https://aps.autodesk.com/blog/export-pdf-revit-design-automation-sample).
+
+Local test: `cd integrations/revit; python3 -m unittest -v test_aps_probe.py`.
+These mock the remote API; successful tests do not verify OAuth, Revit
+compilation, electrical safety or a working cloud job. Web server integration,
+Android, iOS and the Workbench desktop client are pending.
+
+## Live build proof / operator smoke test
+
+The Revit 2025 cloud assembly was compiled with .NET SDK 8.0.428 on Linux,
+using the 2025 API package referenced by the same compile-only approach in
+Autodesk's official cloud sample (Revit_All_Main_Versions_API_x64, 2025.0.0,
+reference input only). The build succeeded: zero errors, one MSB3277
+WindowsBase ref-version warning; the single live Revit 2025 smoke test below verified this draft's runtime path. The prototype smoke ZIP in `smoke-artifacts/` contains our
+compiled assembly, dependency metadata, and manifests only; Autodesk API
+assemblies and bridge runtime are not redistributed. This is a test artifact
+on the draft branch, not a release or a general package repository.
+
+`aps_smoke.sh` is a manually invoked operator-only workflow, intended for
+a private temporary directory on the credential-bearing server, with bash,
+curl and jq. It does not install anything, start on deployment, retry an
+ambiguous request or alter portal data. Register once, then submit once only
+after confirming APS Free-only (no paid offering) and the remaining allowance.
+The job input is the fictional layout; output lives in a uniquely named
+private transient OSS bucket (objects expire after 24 hours). A 180-second
+processing limit protects against runaway work. The job's result must be
+visually inspected; successful download alone is not an electrical approval.
+
+```bash
+export EWB_SMOKE_DIR="$(mktemp -d)"
+bash aps_smoke.sh register smoke-artifacts/EwbRoute.zip
+# Only after explicit free-only confirmation:
+bash aps_smoke.sh submit --confirmed-free-only examples/hallway-route.json
+bash aps_smoke.sh status
+```
+
+Do not retry registration or submission blindly on a transport error. Check
+APS state first. If a bundle exists without an activity or dev alias and its
+upload is unconfirmed, `register-version ZIP` explicitly creates a new bundle
+version before uploading and aliasing it. Never run this mode against an
+existing complete registration. Do not run with shell tracing or print the private scratch
+files. Use only the generated synthetic fixture. No live portal deployment is
+needed for this proof.
+
+## Verified end-to-end smoke test — 2026-12-17 (Toronto)
+
+- Account subscription: APS Free only; the account usage report showed all 25
+  of 25 Revit processing minutes remaining immediately before submission.
+- Recovered an interrupted bundle registration by creating a new version of
+  EwbRoute. Upload, bundle alias, activity, and activity alias all returned
+  HTTP 200. Corrected curl signed-URL config serialization to use raw jq output.
+- One synthetic standard work item was accepted, then reached `success` with a
+  180-second processing cap. APS OSS download returned HTTP 200.
+- PDF verification: 39,777 bytes, PDF 1.6, one unencrypted page, SHA-256
+  `6141ffccdb737afe0b889063b619990660b90805c70a1c900d42ab97c8de1cdb`.
+  Extracted labels and rendered the page locally; confirmed the blue single
+  bank centreline, HVAC keep-out marker, suite avoidance, proposed box and
+  concept-only caveat. The PDF is a fictional layout, not an engineered plan.
+- No production deployment, customer data, automatic cloud jobs, or paid
+  offering was used. No claim of individually routed conduits, clash detection,
+  support calculations, electrical code approval, or field-ready routing.
+
+Next: connect the measured-grid planner from PR #47 to the drafting payload,
+then implement individually spaced conduit banks and preliminary material
+estimates with field-confirmed constraints and regression tests.
+
+## Measured-grid conduit bank (draft, 2026-12-17 Toronto)
+
+The pure Java `RevitRouteDraftPlanner` reuses the measured-grid engine from PR #47
+(commit `60a59345faab5c0c632859250ed759c8f357f999`, planner and its original tests
+copied unchanged). PR #47's UI/catalog changes remain on its own branch.
+The adapter uses the full bank envelope to search, offsets individual orthogonal
+centrelines, and rejects shortened/reversed segments, out-of-bounds envelopes,
+wall/keep-out conflicts, self-intersection and inter-conduit spacing violations.
+It tries the existing shortest and fewest-corner candidates, not an exhaustive
+continuous-space optimization. An empty result is not permission to install.
+
+Inputs: confirmed grid, endpoints, orthogonal walls, keep-outs, clearance,
+conduit quantities, explicitly supplied outside diameters (not nominal trade
+size), edge-to-edge gap and each group's stock length, maximum preliminary
+support interval and maximum end-support distance. These are operator-provided
+planning assumptions, not CEC tables. The adapter recomputes the bank width
+rather than trusting request geometry's legacy raceway width. Output includes
+individual centreline segments, preliminary support coordinates and a per-size
+takeoff (sharp centreline length, per-straight stock pieces and straight
+couplings, one clamp per provisional individual support). No bend allowances,
+offcut reuse, rack/hardware, engineering or field safety approval. Supports are
+counted by straight segment; short legs and bends require physical verification.
+The exact Revit draft payload remains `{units,lines,labels}` and works with the
+existing drawing contract. It does not create physical Revit Conduit elements.
+
+`POST /api/installation-route/revit-draft` is an opt-in server endpoint only
+(`ewb.installation.revit-draft.enabled=true`, absent/false by default), gated to
+an enabled `TIER_4` subscription on every call. No automatic APS submission,
+no persistence, no ingestion of photos/PDFs, no navigation or release changes.
+The endpoint returns candidate drafts only; UI and cloud-job integration must
+be reviewed separately. Re-running after editing keep-outs recomputes the
+route/takeoff; a closed hallway safely returns no candidate.
+
+Local Java 21 test: `bash integrations/revit/test_measured_bank.sh`. The
+standalone test also regenerates and byte-compares the checked-in synthetic
+`examples/automatic-hallway-route.json`, and the Maven suite invokes the same
+checks. 90 assertions passed locally: mixed diameters, spacing, group schedule,
+lengths, stock/couplings, support intervals, wall and boundary rejection, narrow
+opening, 10-conduit hallway, and conflict/reroute. The Spring/MockMvc API contract
+tests are added but not executed locally (Maven/dependencies unavailable).
+The fictional example uses six illustrative 3/4-in and four 1-in EMT sizes
+with 20 mm edge gap, 0.05 m keep-out clearance and user-entered stock/support
+assumptions: 438.4 mm bank, 187.00 m sharp centreline, 80 stock sticks, 50
+straight couplings, 157 estimated support clamps. All values are concept-only.
