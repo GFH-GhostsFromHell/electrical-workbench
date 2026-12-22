@@ -185,3 +185,16 @@ test('graphical options fail closed without a renderer and when example is parti
  assert.throws(()=>findGraphicMatches({...rgba,width:119},region,settings({x:8,y:8,w:10,h:10})),/RGBA/);
  await assert.rejects(()=>extractAnnotatedTakeoff(mockDoc([]),[{page:1,kind:'plan',region:{x:0,y:0,w:60,h:40},graphics:{category:'receptacle',template:{x:8,y:8,w:10,h:10}}}],fixtureLegend,{sourceSha256}),/bounded local renderer/);
 });
+
+test('revision comparison preserves uncertainty and explicit identity', async () => {
+  const {compareReviewedDevices}=await import('./revision-comparison.mjs');
+  const report=(revision,key,devices)=>({schemaVersion:2,revision,reviewKey:key.repeat(64),sourceSha256:'a'.repeat(64),devices});
+  const device=(tag,page,status='accepted')=>({id:tag,tag,page,status,category:'lighting',reference:null});
+  const a=report('A','b',[device('L-1',1),device('L-2',1),device('L-3',1)]);
+  const b=report('B','c',[device('L-1',2),device('L-2',1,'unreviewed'),device('L-4',1),device('L-3',1)]);
+  const result=compareReviewedDevices(a,b);
+  assert.deepEqual(result.rows.map(r=>r.state),['reviewed-fields-changed','not-reviewed-in-current','reviewed-fields-unchanged','newly-reviewed']);
+  assert.deepEqual(result.rows[0].changedFields,['page']);
+  assert.throws(()=>compareReviewedDevices(a,a));
+  assert.throws(()=>compareReviewedDevices(a,{...b,devices:[...b.devices,device('L-1',2)]}));
+});
