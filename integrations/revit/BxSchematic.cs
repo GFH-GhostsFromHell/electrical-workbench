@@ -39,7 +39,7 @@ internal static class BxSchematic {
         return points;
     }
     private static void LineIn(Document doc,View v,XYZ a,XYZ b,Color color,int weight) {
-        if(a.DistanceTo(b)<=doc.Application.ShortCurveTolerance) return;
+        if(a.DistanceTo(b)<=doc.Application.ShortCurveTolerance) throw new ArgumentException("Draft segment shorter than Revit tolerance; review source path.");
         var line=doc.Create.NewDetailCurve(v,Line.CreateBound(a,b));
         v.SetElementOverrides(line.Id,new OverrideGraphicSettings().SetProjectionLineColor(color).SetProjectionLineWeight(weight));
     }
@@ -77,7 +77,8 @@ internal static class BxSchematic {
     private static ElementId NoteType(Document doc,TextNoteType source,string name,double mm) {
         var type=(TextNoteType)source.Duplicate(name);
         var size=type.get_Parameter(BuiltInParameter.TEXT_SIZE);
-        if(size==null||size.IsReadOnly||!size.Set(UnitUtils.ConvertToInternalUnits(mm,UnitTypeId.Millimeters)))
+        double target=UnitUtils.ConvertToInternalUnits(mm,UnitTypeId.Millimeters);
+        if(size==null||size.IsReadOnly||(Math.Abs(size.AsDouble()-target)>1e-9&&!size.Set(target)))
             throw new InvalidOperationException("Unable to set drafting text size.");
         return type.Id;
     }
@@ -140,7 +141,7 @@ internal static class BxSchematic {
         public void KeysFinish() {
             if(Unplaced.Count>0) {
                 Key("Some source tags need manual placement:");
-                foreach(string label in Unplaced) Key(label);
+                foreach(var group in Unplaced.GroupBy(label=>label)) Key(group.Key+" ("+group.Count()+")");
             }
         }
     }
@@ -163,13 +164,15 @@ internal static class BxSchematic {
     private static void DrawRoute(Draft d,Route route,XYZ panel,XYZ[] fixtureMarkers) {
         // Only trim at known graphical markers. Other turns remain exact right-angle vertices,
         // including explicit offsets. No auto-snapping to walls, invented offsets or inferred circuits.
-        double radius(XYZ p)=>Same(p,panel)?PanelRadius:
-            (route.Devices.Any(q=>Same(p,q))||fixtureMarkers.Any(q=>Same(p,q)))?DeviceRadius:0;
+        double radius(XYZ p,XYZ direction)=>Same(p,panel)
+            ?Math.Min(Math.Abs(direction.X)<1e-9?double.PositiveInfinity:.24/Math.Abs(direction.X),
+                      Math.Abs(direction.Y)<1e-9?double.PositiveInfinity:.47/Math.Abs(direction.Y))
+            :(route.Devices.Any(q=>Same(p,q))||fixtureMarkers.Any(q=>Same(p,q)))?DeviceRadius:0;
         for(int i=1;i<route.Points.Length;i++) {
             var a=route.Points[i-1];var b=route.Points[i];double length=a.DistanceTo(b);
             var direction=(b-a).Normalize();
-            var start=a+direction*Math.Min(radius(a),length*.32);
-            var end=b-direction*Math.Min(radius(b),length*.32);
+            var start=a+direction*Math.Min(radius(a,direction),length*.32);
+            var end=b-direction*Math.Min(radius(b,direction),length*.32);
             d.Line(start,end,route.Color,4);
         }
     }
@@ -302,7 +305,8 @@ internal static class BxSchematic {
             if(tx.Commit()!=TransactionStatus.Committed) throw new InvalidOperationException("Schematic transaction failed.");
         }
         var wires=results.Select(r=> {
-            if(doc.GetElement(r.Wire.Id) is not Wire w || w.NumberOfVertices!=r.Vertices)
+            if(doc.GetElement(r.Wire.Id) is not Wire w || w.NumberOfVertices!=r.Vertices ||
+               doc.GetElement(w.OwnerViewId) is not View owner || !w.IsHidden(owner))
                 throw new InvalidOperationException("Native wire evidence mismatch.");
             return new {circuit=r.Circuit,layer=r.Layer,elementId=w.Id.Value,vertexCount=w.NumberOfVertices,
                 wireType=doc.GetElement(w.GetTypeId()).Name,wallTraceIntersections=r.WallIntersections};
