@@ -19,7 +19,7 @@ if(typeof document!=='undefined')(() => {
   const $=id=>document.getElementById(id);
   const admin=AccountDashboard.mode(location.search)==='admin';
   let rows=[],editing=null,busy=false,ready=false;
-  const tierName=t=>String(t||'Unknown').replace('_',' ');
+  const TIERS_FOR_EDIT=isAdmin=>isAdmin?['TIER_1','TIER_2','TIER_3','TIER_4']:['TIER_1','TIER_2','TIER_3'];\n  const tierName=t=>String(t||'Unknown').replace('_',' ');
   function text(id,value){$(id).textContent=value;}
   function status(msg,error=false){text('status',msg);$('status').classList.toggle('error',error);}
   function element(tag,value){const el=document.createElement(tag);if(value!==undefined)el.textContent=String(value??'');return el;}
@@ -83,7 +83,7 @@ if(typeof document!=='undefined')(() => {
     e.preventDefault();if(!ready||busy)return;
     const username=$('username').value.trim(),tier=$('tier').value,roleLabel=$('roleLabel').value.trim();
     if(!editing&&!/^[A-Za-z0-9._-]{3,40}$/.test(username)){status('Use a username with 3–40 letters, numbers, periods, underscores or hyphens.',true);return;}
-    if(!admin&&!editing&&!$('consent').checked)return;
+    if(!TIERS_FOR_EDIT(admin).includes(tier)){status('Choose an allowed account tier.',true);return;}\n    if(!admin&&!editing&&!$('consent').checked)return;
     if(!confirm('Save these account changes for '+username+'?'))return;
     const original=editing;
     mutate(async()=>{
