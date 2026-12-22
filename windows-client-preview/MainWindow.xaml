@@ -1,0 +1,20 @@
+<Window x:Class="Workbench.WindowsPreview.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Title="Electrical Workbench · Windows Preview" Width="1200" Height="800" MinWidth="480" MinHeight="500" FontFamily="Segoe UI" FontSize="15" Background="{DynamicResource BackgroundBrush}" SizeChanged="WindowSized">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+   <StackPanel>
+    <DockPanel LastChildFill="True"><TextBlock DockPanel.Dock="Right" Text="ISOLATED PREVIEW · OFFLINE" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/><TextBlock Text="Electrical Workbench" FontSize="22" FontWeight="SemiBold"/></DockPanel>
+    <WrapPanel Margin="0,8,0,0"><Button x:Name="HomeButton" Click="HomeClicked" Content="⌂  Tools"/><Button Click="DrawingsClicked" Content="▧  Drawings"/><Button x:Name="ThemeButton" Click="ThemeClicked" Content="◐  Dark theme"/><Button Click="AboutClicked" Content="Preview limits"/></WrapPanel>
+   </StackPanel>
+  </Border>
+  <Grid Grid.Row="1" Margin="12,10,12,8">
+   <Grid x:Name="HomePane"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <StackPanel Margin="4,0,4,8"><TextBlock Text="Field tools" FontSize="27" FontWeight="SemiBold"/><TextBlock Text="Open an existing worksheet. Calculations and warnings are unchanged." Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,10"/><TextBox x:Name="SearchBox" AutomationProperties.Name="Search electrical tools" TextChanged="SearchChanged"/><TextBlock Text="Search by task, such as conduit, circuit, tray or fractions" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,4,0,8"/><WrapPanel><Button x:Name="AllFilter" Click="AllClicked" Content="All tools"/><Button x:Name="FavFilter" Click="FavClicked" Content="☆  Favourites"/><Button x:Name="RecentFilter" Click="RecentClicked" Content="Recent"/></WrapPanel></StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"><StackPanel><UniformGrid x:Name="ToolGrid" Columns="3"/><TextBlock x:Name="EmptyText" Margin="12" Visibility="Collapsed" Text="No matching tools."/><Border Margin="4,12,4,4" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource SurfaceBrush}" CornerRadius="8"><TextBlock Text="Cloud projects, Revit/AI, estimating, learning, account and enterprise tools remain in the existing app. This preview does not unlock them or connect to the production service." Foreground="{DynamicResource MutedBrush}"/></Border></StackPanel></ScrollViewer>
+   </Grid>
+   <Grid x:Name="WorksheetPane" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><DockPanel Margin="0,0,0,8"><Button DockPanel.Dock="Left" Click="HomeClicked" Content="‹  Tools"/><TextBlock x:Name="WorksheetTitle" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel><Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"><wv:WebView2 x:Name="Worksheet"/></Border></Grid>
+   <ContentControl x:Name="DrawingPane" Visibility="Collapsed"/>
+  </Grid>
+  <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,7"><TextBlock x:Name="StatusText" Text="Local preview only · no cloud account, uploads or paid service" FontSize="12" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/></Border>
+ </Grid>
+</Window>
