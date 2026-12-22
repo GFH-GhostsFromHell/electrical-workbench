@@ -1,0 +1,10 @@
+# Selected Workbench integration — 2026-12-22
+
+Owner requested #64 working-at-heights, #77 meter demand and panel balancing, #74 account management, and #61 timesheets after review/fixes. Based on main 8c280dd476b93528788f9e9db6a7cfe1451db9ab. Integrate by preserving each source parent and resolving catalog/navigation conflicts without dropping quick tools, visual worksheets or Android Assistant.
+
+- Health & Safety: draft manufacturer-dependent inspection prompts, hazard/rescue notes, local JSON/print/offline records; calculators are hidden and disabled, even in offline copies and synthetic events, until competent equipment-specific review. Existing native safety view retained. No claim of legal/field approval.
+- Meter and panel: arithmetic and visual planning previews; preserve prior demand method and exact existing page head/body; regenerated shared directory. Existing CEC register updated. No new compliance claim.
+- Dashboard: existing authorized admin and enterprise APIs; keep old access controls and avoid unrelated iOS permit changes. Separate scope views and safe DOM rendering. Role/entitlement checks remain on the server. No new billing actions or real account test.
+- Timesheets: manual input, local photo preview and download, CSV/JSON with formula-neutralization. Server controllers for OCR, private records, sharing and clock require default-false property ewb.worker-timesheets.cloud.enabled; no cloud DB initialization or new Tesseract production dependencies. Keep off pending independent security/privacy/account lifecycle review. No employer sharing from this release. Actual legal payroll and apprenticeship certification not established.
+- CI: original calculation and security tests retained; new browser coverage for disabled calculator/clock/uploads, local exports, deny/enterprise dashboard, both electrical pages. Local Node tests and syntax pass; CI browser and Java tests required. Physical device, competent person and independent privacy review remain outstanding.
+- No paid resources, native Autodesk calls, store signing changes or promotion. Existing main deploy/Play automation only.

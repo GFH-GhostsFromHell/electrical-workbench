@@ -1,5 +1,31 @@
 [
   {
+    "id": "health-safety",
+    "name": "Health & Safety",
+    "description": "Draft working-at-heights inspections and hazard planning; unverified calculators disabled.",
+    "category": "safety",
+    "keywords": "harness lanyard srl scissor lift boom ladder fall protection inspection safety rescue",
+    "path": "/health-safety.html",
+    "steps": [
+      "Choose worksheet or equipment.",
+      "Verify the exact manual and site procedures.",
+      "Export the inspection or planning record."
+    ]
+  },
+  {
+    "id": "worker-timesheets",
+    "name": "My Timesheets & Pay Review",
+    "description": "Review worked and apprenticeship hours, compare pay and download private or employer records. Cloud pilot disabled.",
+    "category": "projects",
+    "keywords": "timesheet payroll overtime pay wages apprentice hours photo OCR trade records employer evidence",
+    "path": "/worker-timesheets.html",
+    "steps": [
+      "Photograph or enter a weekly timesheet.",
+      "Review hours and compare expected base earnings with payroll.",
+      "Save privately or export a reviewed employer summary."
+    ]
+  },
+  {
     "id": "cable-tray-planner",
     "name": "Cable Tray Field Planner",
     "description": "Straight-run support layout, material takeoff, 30/45/90-degree bend geometry and tray fabrication guide.",
@@ -719,11 +745,26 @@
   {
     "id": "calc-existing-service-capacity",
     "name": "Existing Service & Panel Capacity",
-    "description": "Assess additional residential loads using historical utility demand or a full dwelling recalculation.",
+    "description": "Assess additional residential loads using historical utility demand or a full dwelling recalculation. Includes meter demand measurement, timed meter cycles or pulses, kW and estimated line current.",
     "category": "calculations",
-    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 Services & Equipment calculator",
+    "keywords": "add circuit panel capacity upgrade hot tub ev charger peak hourly hydro 8-106 8-200 meter demand smart meter current instantaneous load Kh pulse stopwatch kWh Services & Equipment calculator",
     "path": "/existing-service-capacity.html",
     "primaryLabel": "Check existing service capacity",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-panel-load-balancing",
+    "name": "Panel Schedule & Load Balancing",
+    "description": "Visual 120/240 V breaker layout, L1/L2 current estimates, continuous-load screens, neutral estimate and kVA/kW capacity comparison.",
+    "category": "calculations",
+    "keywords": "panel schedule circuit directory load balancing split phase L1 L2 tandem breaker two pole neutral current service capacity kVA kW power factor Services & Equipment calculator Services & Equipment calculator",
+    "path": "/panel-load-balancing.html",
+    "primaryLabel": "Plan panel and balance loads",
     "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",

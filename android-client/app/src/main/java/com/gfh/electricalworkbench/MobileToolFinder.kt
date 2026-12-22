@@ -144,7 +144,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         favourites = if (task.id in favourites) favourites - task.id else favourites + task.id
         preferences.edit().putStringSet("favourites", favourites.toSet()).apply()
     }
-    val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference")
+    val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference","Health & Safety")
     val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
         (group=="All"||group==task.group)&&
@@ -275,7 +275,7 @@ internal fun isPlayTaskAvailable(destination: String): Boolean =
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
     val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
-    val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference")
+    val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference","safety" to "Health & Safety")
     val native=nativeTasks.associateBy { it.id }
     val shared=runCatching {
         val json=org.json.JSONArray(context.assets.open("tool-directory.json").bufferedReader().use { it.readText() })

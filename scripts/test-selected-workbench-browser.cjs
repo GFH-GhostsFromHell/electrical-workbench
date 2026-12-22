@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'../portal/src/main/resources/static');
+(async()=>{
+ let mutation=0,mode='denied';const seen=[];
+ const server=http.createServer((req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/')){
+   seen.push([req.method,url.pathname]);if(req.method!=='GET')mutation++;
+   res.setHeader('Content-Type','application/json');
+   if(mode==='enterprise'&&url.pathname==='/api/enterprise'){res.end(JSON.stringify({ownerUsername:'synthetic-owner',businessName:'Fixture Company',members:[{username:'fixture-worker',displayName:'Fixture Worker',subscriptionTier:'TIER_1',enabled:true,roleLabel:'Apprentice',email:'fixture@example.test'}]}));return}
+   res.statusCode=403;res.end('{}');return;
+  }
+  const file=path.join(root,url.pathname);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
+  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file))
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;let browser;
+ try{browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const overflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal page overflow');
+  await page.goto(url+'/account-management.html?scope=admin');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Access denied'));
+  assert.equal(await page.locator('#dashboard').isHidden(),true);assert.equal(await page.locator('#editor').isHidden(),true);
+  mode='enterprise';await page.goto(url+'/account-management.html?scope=enterprise');await page.waitForFunction(()=>!document.querySelector('#dashboard').hidden);
+  assert.match(await page.locator('#roster').innerText(),/Fixture Worker/);assert.equal(await page.locator('#tier4Edit').isDisabled(),true);assert.equal(await page.locator('#passwordField').isHidden(),true);
+  await page.locator('#search').fill('no-match');assert.match(await page.locator('#roster').innerText(),/No matching/);await page.locator('#search').fill('');await overflow();
+  await page.locator('#newAccount').click();assert.equal(await page.locator('#consentField').isVisible(),true);await page.locator('#cancel').click();
+  mode='denied';await page.goto(url+'/worker-timesheets.html');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('pilot not enabled'));
+  assert.equal(await page.locator('#scan').isDisabled(),true);assert.equal(await page.locator('#save').isDisabled(),true);assert.equal(await page.locator('#clockSection').isHidden(),true);assert.equal(await page.locator('#days tr').count(),7);
+  await page.locator('#employer').fill('=fixture');await page.locator('#days tr').first().locator('input').first().fill('8');await page.locator('#rate').fill('40');assert.match(await page.locator('#result').innerText(),/8\.00 h/);await page.locator('#reviewed').check();
+  const pending=page.waitForEvent('download');await page.locator('#exportEmployer').click();const csv=fs.readFileSync(await (await pending).path(),'utf8');assert.match(csv,/'=fixture/);assert.doesNotMatch(csv,/rate|notes|earnings/i);await overflow();
+  await page.goto(url+'/worker-timesheets.html?member=other');await page.waitForFunction(()=>document.querySelector('#teamRecords').textContent.includes('not enabled'));assert.equal(await page.locator('#verify').isDisabled(),true);
+  assert.equal(mutation,0);assert.ok(!seen.some(x=>x[1].includes('/worker-clock')||x[1]==='/api/enterprise/timesheets'));
+  await page.goto(url+'/existing-service-capacity.html');await page.locator('#mdExample').click();assert.match(await page.locator('#mdResult').innerText(),/12\.857/);assert.equal(await page.locator('#mdExport').isDisabled(),false);await page.locator('#mdTime').fill('0');assert.equal(await page.locator('#mdExport').isDisabled(),true);await page.locator('#mdCalculate').click();assert.equal(await page.locator('#mdExport').isDisabled(),true);
+  await page.goto(url+'/panel-load-balancing.html');await page.locator('#example').click();assert.match(await page.locator('#result').innerText(),/PANEL SCHEDULE/);assert.ok(await page.locator('#layout .slot').count()>0);await overflow();await page.locator('#clear').click();assert.equal(await page.locator('#entries .entry').count(),0);
+  assert.deepEqual(errors,[]);console.log('Selected workbench browser regression passed: meter, panel, role-denied/enterprise UI, manual timesheet and disabled cloud boundaries.');
+ }finally{if(browser)await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

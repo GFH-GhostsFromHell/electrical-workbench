@@ -1,0 +1,29 @@
+name: Health and Safety checks
+on:
+  pull_request:
+    paths:
+      - 'portal/src/main/resources/static/health-safety*'
+      - 'scripts/test-health-safety.js'
+      - 'scripts/test-health-safety-browser.cjs'
+      - '.github/workflows/health-safety-checks.yml'
+  workflow_dispatch:
+jobs:
+  safety-math:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check portal/src/main/resources/static/health-safety.js
+      - run: node scripts/test-health-safety.js
+  safety-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/test-health-safety-browser.cjs
