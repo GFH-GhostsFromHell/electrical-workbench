@@ -43,3 +43,8 @@ Replace form-first navigation with a compact, representative workspace for field
 3. All calculation tests and saved/report compatibility pass.
 4. Physical-device screenshots demonstrate usability before internal release.
 5. Start by applying this approach to the high-frequency installation tools, then specialist tools.
+
+## 2026-12-21 cross-platform visual increment
+
+- #92 and #93 Android and Play candidate workflows green; #94 original responsive run 50672557128 failed, but the downstream #102 and #104 integrated candidates each have all 12 workflows green, including responsive QA 50919867405 and Android/Play 50919867459/50919867605. Review originals/integration differences before merge; physical-device validation still outstanding. #101 wire connector dedicated CI green.
+- Tray straight-run worksheet: compact schematic plus two focused editing stages instead of displaying all eight inputs at once. Field states preserved during stage navigation, calculate checks both sets and opens/focuses first missing input, editing/units invalidate prior estimate. Existing calculation engine, support values, bend/fabrication tabs, copy and warnings unchanged. Original illustrative SVG is not a measured or structural design. New independent Chromium test verifies 10 m to 11 m quantity fixture, keyboard navigation, 320/390/768/1280 widths, unit resets and existing tabs; existing math suite plus actual browser QA pending before review. Reuse in C# after integration and direct smoke; no production or store publication.
