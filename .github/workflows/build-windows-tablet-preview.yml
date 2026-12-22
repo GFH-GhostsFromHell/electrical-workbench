@@ -1,0 +1,79 @@
+name: Build Windows Tablet Preview
+on:
+  pull_request:
+    paths:
+      - 'windows-client-preview/**'
+      - '.github/workflows/build-windows-tablet-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-preview:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact worksheet asset inventory
+        run: node windows-client-preview/verify-assets.cjs
+      - name: Test isolated navigation and local preference policy
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release
+      - name: Publish self-contained portable x64 preview
+        shell: pwsh
+        run: dotnet publish windows-client-preview/Workbench.WindowsPreview.csproj -c Release -r win-x64 --self-contained true -o "$env:RUNNER_TEMP/ewb-win-preview"
+      - name: Actual Windows WebView2 worksheet smoke
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP/ewb-win-preview/ElectricalWorkbench.WindowsPreview.exe"
+          $report = "$env:RUNNER_TEMP/ewb-preview-smoke.json"
+          if (!(Test-Path $exe)) { throw 'Preview executable missing' }
+          $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', "`"$report`"") -PassThru
+          if (!$process.WaitForExit(90000)) { Stop-Process -Id $process.Id -Force; throw 'Windows smoke timed out' }
+          if (Test-Path $report) { Get-Content $report; $data = Get-Content $report -Raw | ConvertFrom-Json } else { throw "No smoke report, exit $($process.ExitCode)" }
+          if ($process.ExitCode -ne 0 -or !$data.passed) { throw 'Actual desktop smoke failed' }
+      - name: Upload smoke report (including failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-tablet-preview-smoke
+          path: ${{ runner.temp }}/ewb-preview-smoke.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload unsigned portable preview only after success
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-x64
+          path: ${{ runner.temp }}/ewb-win-preview/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Package unsigned Windows MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi"
+      - name: Confirm real unsigned MSI is rejected by native update trust gate
+        shell: pwsh
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --reject-unsigned-msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi"
+      - name: Install, verify payload, launch and uninstall MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+      - name: Upload installer test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-msi-test
+          path: ${{ runner.temp }}/ewb-msi-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload unsigned MSI after successful install and uninstall tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-MSI-x64
+          path: |
+            ${{ runner.temp }}/ewb-msi/*.msi
+            ${{ runner.temp }}/ewb-msi/*.sha256
+          if-no-files-found: error
+          retention-days: 14
