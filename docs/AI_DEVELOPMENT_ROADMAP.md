@@ -47,12 +47,9 @@ portal static assets and the existing route/controller/catalog/calculation code.
   schedule association; fire alarm separated from power circuit matching.
 - [x] Reproducible CLI produces real PDF, JSON draft, empty decision template,
   and reviewed report with operator-entered decisions. No auto-approval.
-- [ ] Pinned PDF.js 6.5.438 CI check on this branch; local exact renderer not
-  available. Browser-local security, memory/timeouts, encrypted PDF rejection
-  and cancellation are required before arbitrary document intake integration.
-- [ ] Integrate existing gated local PDF preview and measured two-point scale
-  (do not duplicate #98/#104); bind review to document hash, page/crop/scale,
-  legend and revision, invalidate stale results; implement operator review UI.
+- [x] Pinned PDF.js 6.5.438 CI on initial PR #105 head: actual extraction and review fixture passed. Browser-local security, memory/timeouts, encrypted PDF rejection and cancellation are still required before arbitrary document intake integration.
+- [x] Source-byte SHA-256 and review snapshot key: bind decisions to current document, page/crop selections, legend and extracted evidence. Reject stale review templates. Synthetic CLI and unit checks only; not a signature or authorization boundary.
+- [ ] Integrate existing gated local PDF preview and measured two-point scale (do not duplicate #98/#104); include confirmed scale and project revision in the review lifecycle; implement operator review UI.
 - [ ] Geometric vector symbol recognition with user-supplied legend examples
   (paths/glyphs/transform normalization, duplicate suppression, spatial clues).
 - [ ] Raster OCR and symbol candidates for scans/low-resolution plans; local-first,
@@ -139,10 +136,7 @@ Local Node 24 with installed PDF.js **5.6.205** tested only these known syntheti
 bytes: **12/12 tests passed**, extraction and pending review CLI also passed.
 This is not an endorsement of the old renderer or replacement for existing
 pinned 6.5.438. CI uses the same exact Maven WebJar pin as #104 (with test-only
-Node rendering dependency in runner scratch directory). New CI pending. No
-Maven/browser/native execution locally. Current production-grade gaps: generic
-vector symbols/OCR, explicit scale, real user UI, review snapshot/source hash,
-robust schedule formats, document/security boundaries and benchmarking.
+Node rendering dependency in runner scratch directory). The first [GitHub CI run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50933866767) passed all 12 tests on exact renderer 6.5.438 at `e9ebb4efc3c67a276c913e1f987dcbb2229932f1`; artifact 17495260775 contains synthetic PDF and JSON only. Follow-up adds snapshot binding, 13/13 local tests and v2 CLI passed; fresh CI required at follow-up head. No Maven/browser/native execution locally. Current production-grade gaps: generic vector symbols/OCR, explicit scale, real user UI, robust schedule formats, document/security-boundary integration and benchmarking.
 
 Reproduction (from repo root; exact approved PDF.js distribution for CI):
 
@@ -170,3 +164,7 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [`336364e4`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/336364e4173f1aea30d6428e245cee15527867d2) — `integrations/ai-takeoff/annotated-takeoff.test.mjs`
 - [`221b3479`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/221b347932b407d92f097108d928e0202627e8dc) — `integrations/ai-takeoff/run-synthetic.mjs`
 - [`9432fa45`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/9432fa4579de5aed9e759d5b442d4bf0a4eb3864) — `.github/workflows/verify-ai-drawing-takeoff.yml`
+
+### PR and follow-up evidence
+
+- [Draft PR #105](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/105), stacked on #104 and unmerged. Initial head `e9ebb4efc3c67a276c913e1f987dcbb2229932f1`: 12/12 tests and synthetic artifact on PDF.js 6.5.438. Follow-up review schema v2 binds original-byte SHA-256, page regions, schedule selections, legend and evidence. Local 13/13 tests; both extract and pending-review CLI ran successfully with the synthetic fixture. Old-schema review templates fail closed. No general PDF input or live provider.

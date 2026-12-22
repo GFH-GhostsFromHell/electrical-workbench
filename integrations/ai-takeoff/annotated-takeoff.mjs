@@ -6,13 +6,19 @@ const TAG = /^([A-Z]{1,8})-([0-9]{1,6})$/;
 const PLAN_LABEL = /^([A-Z]{1,8}-[0-9]{1,6})(?:\s+([A-Z][A-Z0-9-]{0,11}):([0-9]{1,3}))?$/;
 const PANEL = /^[A-Z][A-Z0-9-]{0,11}$/;
 const fail = msg => { throw new Error(msg); };
+const SHA256 = /^[0-9a-f]{64}$/;
+export async function sha256Hex(bytes) {
+  if (!(bytes instanceof Uint8Array)) fail('Expected byte array to hash.');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
+}
 const finite = Number.isFinite;
 const validCircuit = n => Number.isInteger(n) && n >= 1 && n <= 999;
 const circuitNumber = value => /^\d{1,3}$/.test(value) && validCircuit(Number(value)) ? Number(value) : null;
 function checkedLegend(legend) {
   const entries = Object.entries(legend ?? {});
   if (!entries.length || entries.length > 16 || entries.some(([prefix, category]) => !/^[A-Z]{1,8}$/.test(prefix) || !CATEGORIES.has(category))) fail('Explicit tag legend required.');
-  return Object.fromEntries(entries);
+  return Object.fromEntries(entries.sort(([a],[b])=>a.localeCompare(b)));
 }
 function checkedRegion(s, viewport) {
   const { x, y, w, h } = s.region ?? {};
@@ -101,7 +107,9 @@ function scheduleCandidates(items, selection) {
  * No automatic scale, symbol geometry/vision, network, or inferred associations.
  * This is a synthetic-data prototype, not an arbitrary-PDF intake security boundary.
  */
-export async function extractAnnotatedTakeoff(document, selections, tagLegend) {
+export async function extractAnnotatedTakeoff(document, selections, tagLegend, {sourceSha256} = {}) {
+  // The intake owner hashes the ORIGINAL file before handing its bytes to PDF.js.
+  if (typeof sourceSha256!=='string' || !SHA256.test(sourceSha256)) fail('Original document SHA-256 required.');
   const legend = checkedLegend(tagLegend);
   if (!Number.isInteger(document?.numPages) || document.numPages < 1 || document.numPages > MAX_PAGES || typeof document.getPage !== 'function') fail('Expected local PDF document with 1–100 pages.');
   if (!Array.isArray(selections) || !selections.length || selections.length > document.numPages) fail('Choose explicit page regions.');
@@ -110,11 +118,12 @@ export async function extractAnnotatedTakeoff(document, selections, tagLegend) {
     if (!Number.isInteger(s?.page) || s.page < 1 || s.page > document.numPages || seen.has(s.page) || !['plan','schedule'].includes(s.kind)) fail('Select each page at most once and identify its role.');
     seen.add(s.page);
   }
-  const draft = {schemaVersion:1, method:'explicit-vector-text-only', sourcePages:document.numPages, legend, devices:[], schedule:[], pages:[]};
+  const draft = {schemaVersion:2, method:'explicit-vector-text-only', sourceSha256, sourcePages:document.numPages, legend, selections:[], devices:[], schedule:[], pages:[]};
   const budget = {items:0};
   for (const selection of [...selections].sort((a,b)=>a.page-b.page)) {
     const page = await document.getPage(selection.page);
     const {items, unsupported, region, pageWidth, pageHeight} = await readSelection(page, selection, budget);
+    draft.selections.push({page:selection.page,kind:selection.kind,region,...(selection.kind==='schedule'?{panel:selection.panel,columns:[...selection.columns]}:{})});
     const result = selection.kind === 'plan' ? planCandidates(items, selection, legend) : scheduleCandidates(items, selection);
     draft.devices.push(...(result.devices ?? []));
     draft.schedule.push(...(result.rows ?? []));
@@ -122,7 +131,11 @@ export async function extractAnnotatedTakeoff(document, selections, tagLegend) {
       textItems:items.length, unsupportedTextItems:unsupported, unmatched:result.unmatched,
       coverage:!items.length ? 'no-readable-selected-text-manual-review-required' : 'text-only-manual-coverage-review-required'});
   }
-  return draft;
+  // Recompute on every extraction; binds review to source bytes, selection,
+  // legend and the exact extracted evidence. This is a stale-edit guard, not
+  // an authorization signature; keep the live extraction state trusted.
+  const reviewKey = await sha256Hex(new TextEncoder().encode(JSON.stringify(draft)));
+  return {...draft,reviewKey};
 }
 
 function decisionsFor(items, decisions) {
@@ -152,8 +165,10 @@ const circuitKey = ref => `${ref.panel}:${ref.circuit}`;
  * additions must specify a position in a selected plan and a reason. Duplicate
  * accepted tags are excluded until the operator resolves their identity.
  */
-export function reviewAnnotatedTakeoff(draft, {devices=[], schedule=[], additions=[]} = {}) {
-  if (draft?.schemaVersion !== 1 || !Array.isArray(draft.devices) || !Array.isArray(draft.schedule) || !Array.isArray(draft.pages)) fail('Expected extraction draft.');
+export function reviewAnnotatedTakeoff(draft, {reviewKey, devices=[], schedule=[], additions=[]} = {}) {
+  if (draft?.schemaVersion !== 2 || !SHA256.test(draft.reviewKey??'') || !SHA256.test(draft.sourceSha256??'') || !Array.isArray(draft.devices) || !Array.isArray(draft.schedule) || !Array.isArray(draft.pages)) fail('Expected extraction draft.');
+  if (![devices,schedule,additions].every(Array.isArray)) fail('Expected review decision arrays.');
+  if ((reviewKey!==undefined || devices.length || schedule.length || additions.length) && reviewKey!==draft.reviewKey) fail('Review snapshot mismatch; review the current drawing and selection again.');
   const legend = checkedLegend(draft.legend), deviceReview = decisionsFor(draft.devices, devices), scheduleReview = decisionsFor(draft.schedule,schedule);
   const reviewed = draft.devices.map(source => {
     const decision = deviceReview.get(source.id);
@@ -194,7 +209,7 @@ export function reviewAnnotatedTakeoff(draft, {devices=[], schedule=[], addition
     let state = d.category==='fire-alarm' ? 'separate-system-no-power-association' : !d.reference ? 'no-explicit-reference' : rows.length>1 ? 'ambiguous-schedule' : !rows.length ? 'missing-schedule-row' : rows[0].status!=='accepted' ? 'schedule-review-required' : 'explicit-reviewed-match';
     associations.push({deviceId:d.id,tag:d.tag,reference:d.reference,state,scheduleId:state==='explicit-reviewed-match'?rows[0].id:null});
   }
-  return {schemaVersion:1,method:draft.method,reviewedCounts:counts,countsByPage,devices:reviewed,schedule:reviewedSchedule,associations,
+  return {schemaVersion:2,method:draft.method,sourceSha256:draft.sourceSha256,reviewKey:draft.reviewKey,reviewedCounts:counts,countsByPage,devices:reviewed,schedule:reviewedSchedule,associations,
     pendingDeviceReviews:reviewed.filter(x=>x.status==='unreviewed').length,
     duplicateDeviceTags:[...frequencies].filter(([,n])=>n>1).map(([tag])=>tag),
     pendingScheduleReviews:reviewedSchedule.filter(x=>x.status==='unreviewed').length,
