@@ -4,6 +4,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {extractAnnotatedTakeoff,reviewAnnotatedTakeoff,sha256Hex} from './annotated-takeoff.mjs';
 import {syntheticCondoPdf,fixtureSelections,fixtureLegend,fixtureGraphicsSelections} from './synthetic-condo.mjs';
+import {desktopEstimateHandoff} from './desktop-estimate-handoff.mjs';
 import {reviewedQuantityCsv} from './reviewed-quantity-export.mjs';
 import {createSyntheticCropRenderer} from './synthetic-crop-renderer.mjs';
 const [mode,output,reviewFile]=process.argv.slice(2);
@@ -30,7 +31,10 @@ if(!reviewMode){
  if(!Array.isArray(review.devices)||!Array.isArray(review.schedule))throw Error('Expected device and schedule decision arrays.');
  const report=reviewAnnotatedTakeoff(draft,{...review,devices:review.devices.filter(x=>x.action!=='pending'),schedule:review.schedule.filter(x=>x.action!=='pending')});
  const csv=reviewedQuantityCsv(report);
+ const {csv:estimateCsv,...estimateMetadata}=desktopEstimateHandoff(report);
  await json('reviewed-report.json',report);
  await writeFile(join(output,'reviewed-quantities.csv'),csv,{flag:'wx'});
+ await writeFile(join(output,'desktop-estimate.csv'),estimateCsv,{flag:'wx'});
+ await json('desktop-estimate-metadata.json',estimateMetadata);
  console.log(JSON.stringify({reviewedCounts:report.reviewedCounts,pendingDeviceReviews:report.pendingDeviceReviews,pendingScheduleReviews:report.pendingScheduleReviews,coverage:report.coverage}));
 }
