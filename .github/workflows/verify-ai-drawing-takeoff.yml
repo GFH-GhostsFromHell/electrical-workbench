@@ -34,7 +34,9 @@ jobs:
       - name: Verify extraction and explicit review using only generated PDF bytes
         run: node --test integrations/ai-takeoff/annotated-takeoff.test.mjs
       - name: Generate reproducible draft and pending-review template
-        run: node integrations/ai-takeoff/run-synthetic.mjs extract "$RUNNER_TEMP/ai-takeoff-demo"
+        run: |
+          node integrations/ai-takeoff/run-synthetic.mjs extract "$RUNNER_TEMP/ai-takeoff-demo/text"
+          node integrations/ai-takeoff/run-synthetic.mjs extract-graphics "$RUNNER_TEMP/ai-takeoff-demo/graphics"
       - name: Archive synthetic fixture and empty review template
         uses: actions/upload-artifact@v4
         with:

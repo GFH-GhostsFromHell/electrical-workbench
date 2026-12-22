@@ -27,9 +27,12 @@ export const fixtureSelections=[
   {page:3,kind:'schedule',panel:'P1',region:{x:40,y:75,w:700,h:300},columns:[140,560]},
   {page:4,kind:'plan',region:{x:40,y:75,w:680,h:450}}
 ];
+// Operator explicitly marks the first isolated shape; the three matching squares
+// are fictional only. The larger rectangle/diagonal square and out-of-crop mark are decoys.
+export const fixtureGraphicsSelections=fixtureSelections.map(s=>s.page===4?{...s,graphics:{category:'receptacle',template:{x:36,y:41,w:20,h:20}}}:s);
 export function syntheticCondoPdf(){
   const content=[suite('SUITE A',[[80,125,'R-01 P1:1'],[80,220,'R-02 P1:1'],[360,140,'L-01 P1:2'],[360,400,'FA-01'],[370,470,'R-03']]),
-    suite('SUITE B',[[80,125,'R-04 P1:3'],[360,140,'L-02 P1:4'],[360,400,'FA-02'],[370,470,'R-05 P1:9']]),schedule(),rect(40,75,680,450)+rect(80,120,12,12)];
+    suite('SUITE B',[[80,125,'R-04 P1:3'],[360,140,'L-02 P1:4'],[360,400,'FA-02'],[370,470,'R-05 P1:9']]),schedule(),rect(40,75,680,450)+rect(80,120,12,12)+rect(200,200,12,12)+rect(500,400,12,12)+rect(400,230,24,12)+rect(320,180,12,12)+line(320,180,332,192)+rect(80,45,12,12)];
   const objects=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Count ${content.length} /Kids [${content.map((_,i)=>`${4+i*2} 0 R`).join(' ')}] >>`,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
   content.forEach((contents,i)=>{const stream=5+i*2;objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${stream} 0 R >>`,`<< /Length ${Buffer.byteLength(contents)} >>\nstream\n${contents}endstream`);});
   let pdf='%PDF-1.4\n', offsets=[0];

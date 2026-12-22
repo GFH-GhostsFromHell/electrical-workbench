@@ -1,5 +1,6 @@
 // Offline experiment. Not wired to a Workbench route, provider, or calculation engine.
 import planner from '../../portal/src/main/resources/static/installation-route.js';
+import {checkGraphicSelection,findGraphicMatches} from './graphic-symbol-matching.mjs';
 // Coordinates are PDF.js scale-1 viewport points, origin top left; NOT site metres.
 const MAX_PAGES = 100, MAX_ITEMS = 20000, MAX_TOTAL = 100000, MAX_TEXT = 512;
 const CATEGORIES = new Set(['receptacle', 'lighting', 'fire-alarm', 'panel', 'equipment']);
@@ -121,34 +122,43 @@ function scheduleCandidates(items, selection) {
 }
 
 /** Consume an already-open local PDF.js document. One explicit region per page.
- * No automatic scale, symbol geometry/vision, network, or inferred associations.
+ * Optional local raster template matches require explicit example/category and a bounded renderer.
+ * No automatic scale, OCR, broad symbol classification, network, or inferred associations.
  * This is a synthetic-data prototype, not an arbitrary-PDF intake security boundary.
  */
-export async function extractAnnotatedTakeoff(document, selections, tagLegend, {sourceSha256, revision} = {}) {
+export async function extractAnnotatedTakeoff(document, selections, tagLegend, {sourceSha256, revision, renderSymbolCrop} = {}) {
   // The intake owner hashes the ORIGINAL file before handing its bytes to PDF.js.
   if (typeof sourceSha256!=='string' || !SHA256.test(sourceSha256)) fail('Original document SHA-256 required.');
   const legend = checkedLegend(tagLegend), revisionLabel=checkedRevision(revision);
   if (!Number.isInteger(document?.numPages) || document.numPages < 1 || document.numPages > MAX_PAGES || typeof document.getPage !== 'function') fail('Expected local PDF document with 1–100 pages.');
   if (!Array.isArray(selections) || !selections.length || selections.length > document.numPages) fail('Choose explicit page regions.');
+  const graphicPages=selections.filter(s=>s?.graphics!==undefined);
+  if(graphicPages.length>4||graphicPages.some(s=>s.kind!=='plan')||(graphicPages.length&&typeof renderSymbolCrop!=='function'))fail('Graphical matching requires a bounded local renderer and at most four selected plan pages.');
   const seen = new Set();
   for (const s of selections) {
     if (!Number.isInteger(s?.page) || s.page < 1 || s.page > document.numPages || seen.has(s.page) || !['plan','schedule'].includes(s.kind)) fail('Select each page at most once and identify its role.');
     seen.add(s.page);
   }
-  const draft = {schemaVersion:2, method:'explicit-vector-text-only', sourceSha256, sourcePages:document.numPages, revision:revisionLabel, legend, selections:[], devices:[], schedule:[], pages:[]};
+  const draft = {schemaVersion:2, method:graphicPages.length?'explicit-vector-text-and-local-raster-template':'explicit-vector-text-only', sourceSha256, sourcePages:document.numPages, revision:revisionLabel, legend, selections:[], devices:[], schedule:[], pages:[]};
   const budget = {items:0};
   for (const selection of [...selections].sort((a,b)=>a.page-b.page)) {
     const page = await document.getPage(selection.page);
     const {items, unsupported, region, pageWidth, pageHeight} = await readSelection(page, selection, budget);
     const calibration=checkedCalibration(selection,region);
     if(calibration&&!revisionLabel)fail('A confirmed calibration requires a drawing revision label.');
-    draft.selections.push({page:selection.page,kind:selection.kind,region,...(calibration?{calibration}:{}),...(selection.kind==='schedule'?{panel:selection.panel,columns:[...selection.columns]}:{})});
+    const graphics=selection.graphics===undefined?null:checkGraphicSelection(region,selection.graphics,legend);
+    const graphical=graphics?findGraphicMatches(await renderSymbolCrop(page,region,graphics.scale),region,graphics):null;
+    draft.selections.push({page:selection.page,kind:selection.kind,region,...(graphics?{graphics}:{}),...(calibration?{calibration}:{}),...(selection.kind==='schedule'?{panel:selection.panel,columns:[...selection.columns]}:{})});
     const result = selection.kind === 'plan' ? planCandidates(items, selection, legend) : scheduleCandidates(items, selection);
     draft.devices.push(...(result.devices ?? []));
+    if(graphical)graphical.matches.forEach((match,index)=>draft.devices.push({id:`G${selection.page}-${index+1}`,page:selection.page,x:match.x,y:match.y,
+      bounds:match.bounds,similarity:match.similarity,isSelectedExample:match.isSelectedExample,sourceText:null,tag:null,category:graphics.category,
+      reference:null,evidence:'isolated-raster-shape-template',status:'unreviewed'}));
     draft.schedule.push(...(result.rows ?? []));
     draft.pages.push({page:selection.page, kind:selection.kind, region, pageWidth, pageHeight,
       ...(calibration?{calibration}:{}), textItems:items.length, unsupportedTextItems:unsupported, unmatched:result.unmatched,
-      coverage:!items.length ? 'no-readable-selected-text-manual-review-required' : 'text-only-manual-coverage-review-required'});
+      ...(graphical?{graphicalCandidates:graphical.matches.length,inkComponents:graphical.inkComponents}:{}),
+      coverage:graphical?graphical.coverage:!items.length?'no-readable-selected-text-manual-review-required':'text-only-manual-coverage-review-required'});
   }
   // Recompute on every extraction; binds review to source bytes, selection,
   // legend and the exact extracted evidence. This is a stale-edit guard, not
@@ -213,7 +223,7 @@ export function reviewAnnotatedTakeoff(draft, {reviewKey, devices=[], schedule=[
   });
   const frequencies = new Map(), circuitRows = new Map();
   // Even an unreviewed occurrence of the same tag needs identity resolution.
-  for (const d of reviewed.filter(d=>d.status!=='rejected')) frequencies.set(d.tag,(frequencies.get(d.tag)??0)+1);
+  for (const d of reviewed.filter(d=>d.status!=='rejected'&&typeof d.tag==='string')) frequencies.set(d.tag,(frequencies.get(d.tag)??0)+1);
   // An unreviewed duplicate row must not silently turn a reference into a match.
   for (const row of reviewedSchedule.filter(r=>r.status!=='rejected')) {
     const key = circuitKey(row); if (!circuitRows.has(key)) circuitRows.set(key,[]); circuitRows.get(key).push(row);
@@ -241,5 +251,5 @@ export function reviewAnnotatedTakeoff(draft, {reviewKey, devices=[], schedule=[
     duplicateDeviceTags:[...frequencies].filter(([,n])=>n>1).map(([tag])=>tag),
     pendingScheduleReviews:reviewedSchedule.filter(x=>x.status==='unreviewed').length,
     coverage:'incomplete-until-operator-verifies-all-symbols-and-pages',
-    limitations:['Vector text tags only; no graphical symbol detection or OCR.','PDF point locations; optional confirmed crop-relative tag positions are estimates only, not routes or cable lengths.','Printed breaker labels are not electrical sizing or approval.','Fire alarm devices are not assigned to power circuits.']};
+    limitations:[draft.method==='explicit-vector-text-and-local-raster-template'?'Graphical candidates match one isolated operator example only; similarity is not probability. No OCR, automatic identity, or guaranteed coverage. Resolve text/shape overlaps manually.':'Vector text tags only; no graphical symbol detection or OCR.','PDF point locations; optional confirmed crop-relative tag positions are estimates only, not routes or cable lengths.','Printed breaker labels are not electrical sizing or approval.','Fire alarm devices are not assigned to power circuits.']};
 }

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {extractAnnotatedTakeoff,reviewAnnotatedTakeoff,sha256Hex} from './annotated-takeoff.mjs';
-import {syntheticCondoPdf,fixtureSelections,fixtureLegend} from './synthetic-condo.mjs';
+import {syntheticCondoPdf,fixtureSelections,fixtureLegend,fixtureGraphicsSelections} from './synthetic-condo.mjs';
+import {createSyntheticCropRenderer} from './synthetic-crop-renderer.mjs';
+import {checkGraphicSelection,findGraphicMatches} from './graphic-symbol-matching.mjs';
 const reason='Synthetic expected-value review (not a real operator review)';
 const accept=items=>items.map(({id})=>({id,action:'accept',reason}));
 const reject=id=>({id,action:'reject',reason});
@@ -132,4 +134,54 @@ test('reviewed device rows are sourced, exclude pending or duplicates, and keep 
  const unresolved=r.reviewedDeviceQuantityRows.find(x=>x.associationState==='missing-schedule-row');assert.equal(unresolved.reference,null);
  const partial=review(draft,{devices:accept(draft.devices.slice(0,1))});
  assert.equal(partial.reviewedDeviceQuantityRows.length,1);assert.equal(partial.reviewedDeviceQuantityRows[0].quantity,1);
+});
+
+test('actual PDF rendering detects three isolated unlabelled shapes, excluding decoys and the out-of-crop shape',async()=>{
+ const renderSymbolCrop=createSyntheticCropRenderer(root);
+ const opened=lib.getDocument({data:bytes.slice(),enableXfa:false,disableFontFace:true,useSystemFonts:false,useWasm:false,isEvalSupported:false,maxImageSize:16000000,standardFontDataUrl:resolve(root,'standard_fonts')+'/'});
+ try{
+  const marked=await extractAnnotatedTakeoff(await opened.promise,fixtureGraphicsSelections,fixtureLegend,{sourceSha256,revision:'G1',renderSymbolCrop});
+  assert.equal(marked.method,'explicit-vector-text-and-local-raster-template');
+  const graphical=marked.devices.filter(d=>d.evidence==='isolated-raster-shape-template');
+  assert.equal(graphical.length,3);
+  const expected=[[86,126],[206,206],[506,406]];
+  graphical.forEach((g,i)=>{
+   assert.ok(Math.abs(g.x-expected[i][0])<=1&&Math.abs(g.y-expected[i][1])<=1,JSON.stringify(g));
+   assert.equal(g.tag,null);assert.equal(g.reference,null);assert.equal(g.category,'receptacle');
+   assert.ok(g.similarity>=.85);assert.equal(g.status,'unreviewed');
+  });
+  assert.equal(graphical.filter(g=>g.isSelectedExample).length,1);
+  assert.equal(marked.pages[3].graphicalCandidates,3);
+  assert.equal(review(marked).pendingDeviceReviews,12);
+  assert.deepEqual(review(marked).reviewedCounts,{});
+  assert.throws(()=>review(marked,{devices:[{id:graphical[0].id,action:'accept',reason}]}),/explicit tag/);
+  const actions=graphical.map((g,i)=>({id:g.id,action:'accept',tag:'R-'+(20+i),reason}));
+  const report=review(marked,{devices:actions});
+  assert.deepEqual(report.reviewedCounts,{receptacle:3});
+  assert.equal(report.reviewedDeviceQuantityRows[0].quantity,3);
+  assert.ok(report.associations.every(a=>a.state==='no-explicit-reference'));
+  assert.deepEqual(report.duplicateDeviceTags,[]);
+  assert.match(report.limitations[0],/similarity is not probability/);
+  const duplicate=review(marked,{devices:actions.map(a=>({...a,tag:'R-20'}))});
+  assert.deepEqual(duplicate.reviewedCounts,{});assert.deepEqual(duplicate.duplicateDeviceTags,['R-20']);
+  assert.throws(()=>reviewAnnotatedTakeoff(marked,{reviewKey:draft.reviewKey,devices:actions}),/snapshot mismatch/);
+  const without=await extractAnnotatedTakeoff(await opened.promise,fixtureSelections,fixtureLegend,{sourceSha256,revision:'G1'});
+  assert.notEqual(marked.reviewKey,without.reviewKey);
+ } finally {await opened.destroy();}
+});
+test('graphical options fail closed without a renderer and when example is partial, ambiguous, empty or outside the crop',async()=>{
+ const region={x:0,y:0,w:60,h:40};
+ const glyphs=new Uint8ClampedArray(120*80*4).fill(255);
+ const ink=(x,y)=>{const i=(y*120+x)*4;glyphs[i]=glyphs[i+1]=glyphs[i+2]=0;};
+ for(const x of [20,60])for(let yy=20;yy<32;yy++)for(let xx=x;xx<x+12;xx++)if(yy===20||yy===31||xx===x||xx===x+11)ink(xx,yy);
+ const rgba={width:120,height:80,data:glyphs};
+ const settings=t=>checkGraphicSelection(region,{category:'receptacle',template:t},fixtureLegend);
+ assert.equal(findGraphicMatches(rgba,region,settings({x:8,y:8,w:10,h:10})).matches.length,2);
+ assert.throws(()=>findGraphicMatches(rgba,region,settings({x:11,y:9,w:8,h:8})),/complete, isolated/);
+ assert.throws(()=>findGraphicMatches(rgba,region,settings({x:8,y:8,w:30,h:10})),/complete, isolated/);
+ assert.throws(()=>findGraphicMatches(rgba,region,settings({x:40,y:20,w:10,h:10})),/No complete/);
+ assert.throws(()=>settings({x:55,y:30,w:10,h:10}),/example box/);
+ assert.throws(()=>checkGraphicSelection({x:0,y:0,w:1000,h:1000},{category:'receptacle',template:{x:1,y:1,w:10,h:10}},fixtureLegend),/million/);
+ assert.throws(()=>findGraphicMatches({...rgba,width:119},region,settings({x:8,y:8,w:10,h:10})),/RGBA/);
+ await assert.rejects(()=>extractAnnotatedTakeoff(mockDoc([]),[{page:1,kind:'plan',region:{x:0,y:0,w:60,h:40},graphics:{category:'receptacle',template:{x:8,y:8,w:10,h:10}}}],fixtureLegend,{sourceSha256}),/bounded local renderer/);
 });
