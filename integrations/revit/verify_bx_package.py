@@ -38,10 +38,17 @@ def verify(path,fixture,require_presentation_v2=False):
     assert {(x["layer"],x["circuit"]):x["vertexCount"] for x in r["wires"]}==expected
     assert len({x["elementId"] for x in r["wires"]})==len(expected)
     assert all(isinstance(x["elementId"],int) and x["elementId"]>0 and x["wireType"] for x in r["wires"])
-    if require_presentation_v2 or "presentationVersion" in r:
+    if require_presentation_v2 or "presentationVersion" in r or "architectureReference" in f:
         assert r["presentationVersion"]==2
         assert r["nativeWiresHiddenInPresentation"] is True
-        assert r["architectureBackground"]=="normalized wall trace only"
+        if "architectureReference" in f:
+            assert r["architectureBackground"]=="registered imported source image"
+            ids=r["referenceImageElementIds"]
+            assert r["referenceImageCount"]==r["viewCount"]==len(ids)==len(set(ids))
+            assert all(type(i) is int and i>0 for i in ids)
+        else:
+            assert r["architectureBackground"]=="normalized wall trace only"
+            assert r.get("referenceImageCount",0)==0 and r.get("referenceImageElementIds",[])==[]
         assert r["presentation"]=="exact input polyline segments with graphic device symbols"
         assert r["powerMarkers"]==sum(len(x["deviceLocations"]) for x in f["power"])
         assert r["lightingMarkers"]==len(f["observedFixtures"])
