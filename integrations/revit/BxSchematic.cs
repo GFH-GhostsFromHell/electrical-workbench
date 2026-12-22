@@ -154,6 +154,25 @@ internal static class BxSchematic {
         double p=Cross(a,b,c),q=Cross(a,b,d),r=Cross(c,d,a),s=Cross(c,d,b);
         return ((p>e&&q< -e)||(p< -e&&q>e))&&((r>e&&s< -e)||(r< -e&&s>e));
     }
+    // Optional source drawing, supplied in the same private JSON input. Extents are normalized
+    // diagram coordinates in image pixel space, not surveyed dimensions. Never infer registration.
+    private sealed record ReferenceImage(Box Bounds,byte[] Bytes,string Extension);
+    private static ReferenceImage? ReadReference(JsonElement root) {
+        if(!root.TryGetProperty("architectureReference",out var e)) return null;
+        if(!e.GetProperty("registrationReviewed").GetBoolean())
+            throw new ArgumentException("Review drawing registration before requesting an underlay.");
+        var tl=Point(e.GetProperty("topLeft"));var br=Point(e.GetProperty("bottomRight"));
+        if(br.X<=tl.X || br.Y>=tl.Y) throw new ArgumentException("Invalid image extents.");
+        string media=e.GetProperty("mediaType").GetString()??"";
+        string encoded=e.GetProperty("dataBase64").GetString()??"";
+        if(encoded.Length is <16 or >2800000) throw new ArgumentException("Invalid underlay size.");
+        byte[] bytes=Convert.FromBase64String(encoded);
+        bool png=media=="image/png" && bytes.AsSpan().StartsWith(new byte[]{137,80,78,71,13,10,26,10});
+        bool jpg=media=="image/jpeg" && bytes.AsSpan().StartsWith(new byte[]{255,216,255});
+        if(!png&&!jpg) throw new ArgumentException("Only PNG or JPEG drawing underlays.");
+        return new ReferenceImage(new Box(tl.X,br.Y,br.X,tl.Y),bytes,png?".png":".jpg");
+    }
+    private static bool Inside(Box b,XYZ p)=>p.X>=b.L-1e-6&&p.X<=b.R+1e-6&&p.Y>=b.B-1e-6&&p.Y<=b.T+1e-6;
     private static int Crossings(XYZ[] p,XYZ[][] walls) {
         int count=0;
         for(int i=1;i<p.Length;i++) foreach(var w in walls)
@@ -193,7 +212,14 @@ internal static class BxSchematic {
             :Array.Empty<(XYZ,string)>();
         if(roomLabels.Length>24) throw new ArgumentException("Too many room labels.");
         var extents=wallPaths.SelectMany(w=>w).Append(panel).ToArray();
-        var bounds=new Box(extents.Min(p=>p.X),extents.Min(p=>p.Y),extents.Max(p=>p.X),extents.Max(p=>p.Y));
+        var reference=ReadReference(root);
+        var bounds=reference?.Bounds??new Box(extents.Min(p=>p.X),extents.Min(p=>p.Y),extents.Max(p=>p.X),extents.Max(p=>p.Y));
+        if(reference!=null) {
+            var allPoints=extents.Concat(fixturePoints).Concat(alarms.EnumerateArray().Select(a=>Point(a.GetProperty("point"))))
+                .Concat(roomLabels.Select(r=>r.Item1));
+            if(allPoints.Any(p=>!Inside(bounds,p))) throw new ArgumentException("Drawing markers fall outside registered source.");
+        }
+        var referenceIds=new List<ElementId>();
         var viewIds=new List<ElementId>();
         var results=new List<(string Circuit,string Layer,Wire Wire,int Vertices,int WallIntersections)>();
         int alarmCount=0,alarmReviewPathCount=0,alarmReviewSegmentCount=0,powerMarkers=0,lightingMarkers=0,unplacedLabels=0;
@@ -211,13 +237,34 @@ internal static class BxSchematic {
             var text=NoteType(doc,sourceText,"EWB room and key",2.1);
             var small=NoteType(doc,sourceText,"EWB device tag",1.7);
             var title=NoteType(doc,sourceText,"EWB drawing title",3.1);
+            ImageType? imageType=null;
+            if(reference!=null) {
+                string imagePath=System.IO.Path.Combine(folder,"ewb-source-plan"+reference.Extension);
+                File.WriteAllBytes(imagePath,reference.Bytes);
+                using var options=new ImageTypeOptions(imagePath,false,ImageTypeSource.Import);
+                imageType=ImageType.Create(doc,options);
+            }
             Draft Plan(string name,string sheet,string subtitle) {
                 var v=ViewPlan.Create(doc,viewType.Id,level.Id);v.Name=name;v.Scale=50;
                 v.Discipline=ViewDiscipline.Electrical;viewIds.Add(v.Id);
                 var draft=new Draft(doc,v,text,small,title,bounds);
-                foreach(var p in wallPaths) for(int i=1;i<p.Length;i++) draft.Line(p[i-1],p[i],WallInk,2);
+                if(imageType!=null) {
+                    using var placement=new ImagePlacementOptions(At((bounds.L+bounds.R)/2,(bounds.B+bounds.T)/2),BoxPlacement.Center);
+                    var img=ImageInstance.Create(doc,v,imageType.Id,placement);
+                    img.LockProportions=true;
+                    img.Width=bounds.R-bounds.L;
+                    if(Math.Abs(img.Height-(bounds.T-bounds.B))>Math.Max(.01,img.Height*.01))
+                        throw new ArgumentException("Registered image extents distort aspect ratio; review registration.");
+                    img.SetLocation(At((bounds.L+bounds.R)/2,(bounds.B+bounds.T)/2),BoxPlacement.Center);
+                    img.DrawLayer=DrawLayer.Background;
+                    img.Pinned=true;
+                    referenceIds.Add(img.Id);
+                    // Traces stay available for crossing checks, but never overwrite the source drawing.
+                    foreach(var p in wallPaths) for(int i=1;i<p.Length;i++) draft.Reserved.Add(Box.Segment(p[i-1],p[i]));
+                } else foreach(var p in wallPaths) for(int i=1;i<p.Length;i++) draft.Line(p[i-1],p[i],WallInk,2);
                 draft.Reserve(panel,PanelRadius);
                 draft.Header(sheet,subtitle);
+                if(reference!=null) draft.Key("Source drawing / existing markings retained");
                 return draft;
             }
             void RoomsAndPanel(Draft draft) {
@@ -229,7 +276,8 @@ internal static class BxSchematic {
             foreach(string layer in new[]{"power","lighting"}) {
                 var draft=Plan("EWB "+layer+" - proposed wiring",
                     layer=="power"?"E-01 / PROPOSED POWER ROUTES":"E-02 / PROPOSED LIGHTING ROUTES",
-                    "TRACED WALL LINES ONLY | VERIFY AGAINST THE ORIGINAL FLOOR PLAN");
+                    reference==null?"TRACED WALL LINES ONLY | VERIFY AGAINST THE ORIGINAL FLOOR PLAN":
+                    "REGISTERED SOURCE PHOTO | PROPOSED OVERLAYS | EXISTING MARKINGS RETAINED");
                 var v=draft.View;
                 var paths=root.GetProperty(layer);
                 if(paths.GetArrayLength() is <1 or >24) throw new ArgumentException("Invalid route count.");
@@ -240,6 +288,7 @@ internal static class BxSchematic {
                     string circuit=Label(item.GetProperty("circuit"));
                     if(!seen.Add(circuit)) throw new ArgumentException("Duplicate circuit.");
                     var p=Path(item.GetProperty("proposedPath"));
+                    if(reference!=null&&p.Any(q=>!Inside(bounds,q))) throw new ArgumentException("Route outside registered source.");
                     if(!Same(p[0],panel)) throw new ArgumentException("Path does not start at panel.");
                     var color=Palette[index++%Palette.Length];
                     XYZ[] devices=Array.Empty<XYZ>();
@@ -288,6 +337,7 @@ internal static class BxSchematic {
                 if(reviewPaths.GetArrayLength()>12) throw new ArgumentException("Too many alarm review paths.");
                 foreach(var item in reviewPaths.EnumerateArray()) {
                     var p=Path(item);
+                    if(reference!=null&&p.Any(q=>!Inside(bounds,q))) throw new ArgumentException("Review path outside registered source.");
                     for(int i=1;i<p.Length;i++) { alarmDraft.Line(p[i-1],p[i],ReviewInk,2);alarmReviewSegmentCount++; }
                     alarmReviewPathCount++;
                 }
@@ -311,11 +361,16 @@ internal static class BxSchematic {
             return new {circuit=r.Circuit,layer=r.Layer,elementId=w.Id.Value,vertexCount=w.NumberOfVertices,
                 wireType=doc.GetElement(w.GetTypeId()).Name,wallTraceIntersections=r.WallIntersections};
         }).ToArray();
+        if(reference!=null&&(referenceIds.Count!=viewIds.Count||
+            referenceIds.Any(id=>doc.GetElement(id) is not ImageInstance img || img.DrawLayer!=DrawLayer.Background ||
+                !img.Pinned || !viewIds.Contains(img.OwnerViewId))))
+            throw new InvalidOperationException("Committed source drawing evidence mismatch.");
         var report=new {schemaVersion=1,source="Revit committed native Wire elements",conceptOnly=true,notToScale=true,
             connectedElectricalSystems=false,physicalBxModeled=false,fireAlarmConnections=0,alarmSymbols=alarmCount,
             alarmReviewPathCount,alarmReviewSegmentCount,viewCount=viewIds.Count,wireCount=wires.Length,wires,
             presentationVersion=2,presentation="exact input polyline segments with graphic device symbols",
-            nativeWiresHiddenInPresentation=true,architectureBackground="normalized wall trace only",
+            nativeWiresHiddenInPresentation=true,architectureBackground=reference==null?"normalized wall trace only":"registered imported source image",
+            referenceImageCount=referenceIds.Count,referenceImageElementIds=referenceIds.Select(id=>id.Value).ToArray(),
             powerMarkers,lightingMarkers,unplacedLabels};
         if(!doc.Export(folder,viewIds,new PDFExportOptions {Combine=true,FileName=System.IO.Path.GetFileNameWithoutExtension(Pdf)})||
             !File.Exists(System.IO.Path.Combine(folder,Pdf))) throw new InvalidOperationException("BX PDF export failed.");
