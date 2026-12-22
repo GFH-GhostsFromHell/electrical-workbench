@@ -18,7 +18,7 @@ assert.equal(compareRouteOptions(walkdown.revisedResult.options,1).length,2);
 const fewer=compareRouteOptions(walkdown.revisedResult.options,1)[1];
 assert.equal(fewer.label,'Fewest corners');assert.equal(fewer.selected,true);
 assert.ok(Math.abs(fewer.centrelineM-87.6976)<1e-6);assert.equal(fewer.stock,42);assert.equal(fewer.couplings,24);assert.equal(fewer.clamps,84);
-let lastRequest=null,deny=false,delay=false,sampleEnabled=true;
+let lastRequest=null,deny=false,delay=false,sampleEnabled=true,routeFixture=sample;
 const pdfRoot=process.env.PDFJS_WEBJAR_ROOT;
 assert.ok(pdfRoot&&fs.existsSync(path.join(pdfRoot,'build/pdf.mjs'))&&fs.existsSync(path.join(pdfRoot,'build/pdf.worker.mjs')),'Exact pinned PDF.js WebJar must be unpacked for PDF preview QA.');
 const pdfPageCsp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
@@ -49,7 +49,7 @@ const server=http.createServer(async(req,res)=>{
   lastRequest=JSON.parse(body);
   if(delay)await new Promise(r=>setTimeout(r,500));
   res.writeHead(deny?403:200,{'Content-Type':'application/json'});
-  return res.end(JSON.stringify(deny?{}:sample));
+  return res.end(JSON.stringify(deny?{}:routeFixture));
  }
  if(/^\/installation-route\/pdfjs\/(pdf|pdf\.worker)\.mjs$/.test(url.pathname)){
   const file=path.join(pdfRoot,'build',path.basename(url.pathname));
@@ -357,6 +357,68 @@ const server=http.createServer(async(req,res)=>{
    assert.equal(await page.locator('body').getAttribute('data-revit-sample'),'disabled');
   }
   assert.deepEqual(sampleTraffic,[],'Disabled sample must never fetch PDF or preview');
-  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing and room/group stages, hidden-group validation, stale results, denied request, actual local PDF rendering and crop/scale privacy.');
+  // Use the exact Java walk-down input, including the new keep-out, to test
+  // both route candidates in the browser without inventing alternative quantities.
+  await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html');
+  await page.setViewportSize({width:320,height:844});
+  const first=walkdown.initial, revised=walkdown.revised;
+  for(const [id,value] of Object.entries({width:15,height:8,clearance:50,gap:20}))await page.locator('#'+id).fill(String(value));
+  await page.locator('#step').selectOption('0.1');
+  await page.locator('#roomNext').click();
+  for(let i=0;i<first.conduits.length;i++){
+   if(i>0)await page.locator('#addSize').click();
+   const s=first.conduits[i];
+   for(const [key,value] of Object.entries({label:s.label,quantity:s.quantity,diameter:s.outsideDiameterM*1000,stock:s.stockLengthM,spacing:s.maxSupportSpacingM,end:s.maxEndDistanceM}))
+    await groupField(i,key).fill(String(value));
+  }
+  await page.locator('#next').click();
+  await page.locator('#route details summary').click();
+  const point=async p=>{
+   await page.locator('#px').fill(String(p.x/10));await page.locator('#py').fill(String(p.y/10));
+   await page.locator('#addPoint').click();
+  };
+  await point(first.geometry.start);await point(first.geometry.end);
+  for(const o of first.geometry.obstacles){await point({x:o.x1,y:o.y1});await point({x:o.x2,y:o.y2})}
+  await page.locator('[data-mode="wall"]').click();
+  for(const wall of first.walls){await point(wall.start);await point(wall.end)}
+  const verifyInputs=(expected)=>{
+   assert.deepEqual(lastRequest.geometry,expected.geometry);
+   assert.deepEqual(lastRequest.walls,expected.walls);
+   assert.equal(lastRequest.edgeGapM,expected.edgeGapM);
+   assert.equal(lastRequest.dimensionsConfirmed,true);
+   assert.equal(lastRequest.conduits.length,expected.conduits.length);
+   lastRequest.conduits.forEach((s,i)=>{
+    const e=expected.conduits[i];
+    assert.equal(s.label,e.label);assert.equal(s.quantity,e.quantity);
+    for(const key of ['outsideDiameterM','stockLengthM','maxSupportSpacingM','maxEndDistanceM'])
+     assert.ok(Math.abs(s[key]-e[key])<1e-9,key);
+   });
+  };
+  routeFixture=walkdown.initialResult;
+  await page.locator('#confirmed').check();await page.locator('#calculate').click();await page.locator('#result').waitFor({state:'visible'});
+  verifyInputs(first);assert.equal(await page.locator('#length').textContent(),'78.00 m');assert.ok(!await page.locator('#routeComparison').isVisible());
+  await page.locator('#change').click();
+  const conflict=revised.geometry.obstacles.at(-1);
+  await point({x:conflict.x1,y:conflict.y1});await point({x:conflict.x2,y:conflict.y2});
+  assert.ok(!await page.locator('#result').isVisible());
+  routeFixture=walkdown.revisedResult;
+  await page.locator('#confirmed').check();await page.locator('#calculate').click();await page.locator('#result').waitFor({state:'visible'});
+  verifyInputs(revised);const comparedRequest=lastRequest;
+  await page.locator('#routeComparison summary').click();
+  assert.equal(await page.locator('#comparisonRows li').count(),2);
+  assert.match(await page.locator('#comparisonRows li[aria-current=true]').textContent(),/Shortest centreline/);
+  await page.locator('#options').selectOption('1');
+  assert.match(await page.locator('#comparisonRows li[aria-current=true]').textContent(),/Fewest corners.*87\.70 m.*42 stock pieces.*24 couplings.*84 clamps/);
+  assert.equal(await page.locator('#length').textContent(),'87.70 m');assert.equal(await page.locator('#clamps').textContent(),'84');
+  assert.equal(await page.locator('#resultDrawing polyline').count(),6);await check();
+  const chosen=page.waitForEvent('download');await page.locator('#exportConceptPdf').click();
+  const chosenPdf=fs.readFileSync(await (await chosen).path()).toString('ascii');
+  assert.match(chosenPdf,/87\.70 m/);assert.match(chosenPdf,/24 straight couplings/);
+  assert.equal(lastRequest,comparedRequest,'Comparison and local export must reuse the same confirmed request.');
+  await page.locator('#change').click();await page.locator('#reset').click();
+  await page.locator('[data-tab="results"]').click();
+  assert.ok(!await page.locator('#result').isVisible());assert.equal(await page.locator('#comparisonRows li').count(),0);
+  routeFixture=sample;
+  assert.deepEqual(errors,[]);console.log('PASS: browser fixture, exact sample request, route/quantities, exports, all 24 viewport/theme combinations including populated scale, focused drawing and room/group stages, hidden-group validation, stale results, denied request, actual local PDF rendering, crop/scale privacy, measured walk-down alternative selection and selected PDF quantities.');
  }finally{if(browser)await browser.close();server.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
