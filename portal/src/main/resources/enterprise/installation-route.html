@@ -86,11 +86,12 @@
 <p id="resultStatus" role="status">Generate a route first.</p>
 <div id="result" hidden>
 <label id="routeOptionLabel">Route option<select id="options"></select></label>
+<details id="routeComparison" hidden><summary>Compare proposed routes</summary><ul id="comparisonRows" class="comparison-rows"></ul><p class="muted">Same measurements and pipe bank; preliminary quantities only. Select a route above to view or export it.</p></details>
 <div class="metrics"><div><strong id="length">—</strong><span>Total centreline</span></div><div><strong id="sticks">—</strong><span>Stock pieces</span></div><div><strong id="couplings">—</strong><span>Straight couplings</span></div><div><strong id="clamps">—</strong><span>Individual clamps</span></div></div>
 <svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines"></svg>
 <div class="actions result-actions"><button id="change">Mark conflict / reroute</button><button class="secondary" id="exportConceptPdf">Save concept PDF</button><button class="secondary" id="export">Export draft JSON</button></div>
 <p class="warning compact-result-warning">Straight estimates exclude bends, fittings, waste and reuse. Individual clamp locations are preliminary, not rack spans or structural or code approval.</p>
-<details id="resultDetails"><summary>Quantities by size &amp; limitations</summary><div id="sizeTakeoff"></div><p id="notice"></p></details>
+<details id="resultDetails"><summary>Quantities by size &amp; limitations</summary><div id="sizeTakeoff"></div><p id="notice"></p><button class="secondary" id="exportQuantitiesCsv">Save route quantities CSV</button></details>
 </div>
 <p class="muted">Save concept PDF exports your measured route locally, without Autodesk or the imported source drawing. It is not a Revit-generated plan. Custom Autodesk cloud PDF generation is not enabled.</p>
 <p id="sampleUnavailable" class="muted">The genuine Revit sample is not enabled for this build. The hallway concept and measurements are still available.</p>
