@@ -61,3 +61,7 @@ Adds existing standalone soil resistivity survey and 3D strut rack builder, with
 ## Parity development (0.1.3)
 
 Adds existing termination torque conversion and LV/HV burial-depth planning worksheets, 13 routes and 42 exact assets. Source limits and warnings retained, no electrical code or manufacturer approval claims; reuse existing math without reimplementation. Windows smoke includes torque conversion and trench geometry, plus all prior fixtures. Offline preview only, external links, exports and account calls still blocked.
+
+## Parity development (0.1.4 candidate)
+
+Adds the existing service mast installation planner and overhead line layout worksheets (15 routes, 48 exact assets). Both use the original portal scripts unchanged. The mast diagram and preliminary materials and the overhead pole plan are planning-only; utility, structural and electrical review remain required. The isolated preview blocks external references, downloads and account calls; no export or production access claim. Windows CI now exercises both geometry fixtures and stale-result invalidation. Physical tablet and signed-update QA remain open.

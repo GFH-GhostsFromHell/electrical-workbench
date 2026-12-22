@@ -20,7 +20,9 @@ public static class PreviewPolicy
         new Tool("strut-rack", "3D strut rack builder", "Proposed rack layout, cut list, stock and hardware allowance", "strut-rack-builder.html", "Installation"),
         new Tool("soil-resistivity", "Soil resistivity", "Apparent resistivity and two-direction survey", "soil-resistivity.html", "Calculations"),
         new Tool("termination-torque", "Termination torque", "Convert a verified source torque between units", "termination-torque.html", "Installation"),
-        new Tool("burial-depth", "Underground burial planning", "Low/high-voltage cover reference and trench geometry", "burial-depth.html", "Installation")
+        new Tool("burial-depth", "Underground burial planning", "Low/high-voltage cover reference and trench geometry", "burial-depth.html", "Installation"),
+        new Tool("service-mast", "Service mast planner", "Service entrance geometry, schematic and preliminary materials", "service-mast-planner.html", "Installation"),
+        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Installation")
     });
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
         "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
@@ -31,7 +33,8 @@ public static class PreviewPolicy
         "electrical-assistant-box-draft.js", "electrical-assistant-fill-draft.js", "cable-tray-math.js", "cable-tray-planner.js",
         "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "wire-connector-selector.js",
         "strut-rack-builder.html", "strut-rack-math.js", "strut-rack-builder.js", "soil-resistivity.html", "soil-resistivity.js",
-        "termination-torque.html", "termination-torque.js", "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js"
+        "termination-torque.html", "termination-torque.js", "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
+        "service-mast-planner.html", "overhead-layout.html", "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js"
     }, StringComparer.Ordinal);
 
     public static string? AssetName(string? raw)
