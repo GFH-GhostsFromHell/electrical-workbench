@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electrical Workbench | Distribution Designer preview</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./ui.mjs"></script>
+</head>
+<body>
+<header><h1>Distribution Designer</h1><span>Electrical Workbench · Preview</span></header>
+<main>
+<p class="notice">Planning only · balanced three-phase · sample equipment sizes, not approved selections. Verify current code, nameplate, protection and available equipment.</p>
+<nav aria-label="Workspace"><button type="button" data-view="demand" aria-pressed="true">Demand</button><button type="button" data-view="distribution" aria-pressed="false">Distribution</button><button type="button" data-view="panel" aria-pressed="false">Panel</button></nav>
+<section id="demand" class="workspace">
+<h2>Reviewed load</h2><p>Enter an existing calculated service or feeder demand in kVA. Do not enter breaker ratings or apply occupancy demand factors twice.</p>
+<div class="fields">
+<label>Demand origin<select id="scope"><option value="feeder">Feeder / downstream panel</option><option value="service">Service calculation</option></select></label>
+<label>Reviewed demand (kVA)<input id="demandKva" type="number" min="0.01" step="any" value="36"></label>
+<label>Planning spare capacity (%)<input id="reserve" type="number" min="0" max="100" step="any" value="25"></label>
+</div>
+<p class="hint">Default values are a fictional example. Demand factor and reserve are different: reserve is a design preference, not a code demand factor.</p>
+<div class="hero" id="demandSummary" aria-live="polite"></div><button data-go="distribution" type="button" class="primary">Review distribution →</button>
+</section>
+<section id="distribution" class="workspace" hidden>
+<h2>Supply arrangement</h2>
+<div class="fields">
+<label>Topology<select id="mode"><option value="transformer">Panel → transformer → panel</option><option value="direct">Panel → panel (same voltage)</option></select></label>
+<label>Source line-line volts<input type="number" id="sourceV" min="1" max="750" value="600"></label>
+<label id="outputLabel">Downstream line-line volts<input type="number" id="outputV" min="1" max="750" value="208"></label>
+<label>Secondary arrangement<select id="panelType"><option value="mlo">Main-lug-only (review required)</option><option value="main">Main-breaker panel (review required)</option></select></label>
+</div>
+<div id="oneLine" class="one-line" aria-live="polite"></div>
+<div id="checks" class="hint"></div>
+<button data-go="panel" class="primary" type="button">Review panel →</button>
+</section>
+<section id="panel" class="workspace" hidden>
+<h2>Panel layout</h2><p>Aggregate kVA cannot determine individual breaker ratings, poles or circuit count. Add reviewed branch circuit information, or leave the panel empty.</p>
+<div class="fields"><label>Reviewed minimum panel bus A (optional)<input type="number" id="panelMinimumA" min="1" placeholder="From design checks"></label></div>
+<div id="panelSummary" class="hero" aria-live="polite"></div>
+<div class="panel-work"><div id="panelDrawing" class="panel-drawing" aria-label="Conceptual panel breaker positions"></div><div class="circuit-editor"><h3>Branch circuits</h3><div id="circuits"></div><button type="button" id="add">+ Add circuit</button><button type="button" id="sample">Load example circuits</button></div></div>
+<p class="hint">Generic breaker positions, not manufacturer-specific phasing or a verified schedule. Min/max breaker bounds must come from an independently reviewed branch-circuit sizing result. Every match requires rating, compatibility, interrupting capacity and protection verification. No branch counts or breakers are inferred from kVA.</p>
+</section>
+<p id="error" role="alert" hidden></p>
+</main>
+</body></html>

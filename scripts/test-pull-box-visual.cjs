@@ -32,7 +32,7 @@ for(const [mode,unit,...expected] of cases){
 next.node('mode').value='Straight pull';next.node('unit').value='mm';next.run('fabChangeUnits();preset()');
 assert.equal(next.node('quickX').textContent,'424 mm');assert.equal(next.node('quickY').textContent,'Not set');
 assert.match(next.node('diagram').innerHTML,/data-wall="Left"/);assert.match(next.node('diagram').innerHTML,/data-entry="0"/);
-next.run("selectWall('Bottom')");assert.equal(next.node('wall').value,'Bottom');next.node('trade').value='35';next.run('addEntry()');assert.equal(next.run('items.length'),3);
+assert.equal(next.node('backWallOd').hidden,true);next.run("selectWall('Bottom')");assert.equal(next.node('entryEditor').open,true);assert.equal(next.node('wall').value,'Bottom');next.node('trade').value='35';next.run('addEntry()');assert.equal(next.run('items.length'),3);
 next.run('selectEntry(2);items[2].fabDia=123;items[2].fabEnv=456');assert.equal(next.node('entryCommit').textContent,'Update entry');const id=next.run('items[2].fabId');
 next.node('trade').value='41';next.run('addEntry()');assert.equal(next.run('items.length'),3);assert.equal(next.run('items[2].trade'),41);assert.equal(next.run('items[2].fabId'),id);assert.equal(next.run('items[2].fabDia'),null);assert.equal(next.run('items[2].fabEnv'),null);
 next.run('selectEntry(0);items[0].fabDia=100');next.node('entryRow').value='2';next.run('addEntry()');assert.equal(next.run('items[0].row'),2);assert.equal(next.run('items[0].fabDia'),100);
@@ -40,6 +40,9 @@ next.run('selectEntry(1);cancelEntryEdit()');assert.equal(next.node('entryCommit
 next.run('selectEntry(2);removeEntry(0)');assert.equal(next.run('editingEntry'),null);assert.equal(next.run('items.length'),2);
 next.node('mode').value='U pull';next.run('preset();selectEntry(0)');next.node('entryRow').value='1';next.node('entryCol').value='2';next.run('addEntry()');assert.match(next.node('layoutStatus').textContent,/occupied/);assert.equal(next.run('items[0].col'),1);assert.equal(next.run('items.length'),2);
 next.run('preset()');assert.equal(next.run('editingEntry'),null);
+next.node('entryEditor').open=false;next.run('selectEntry(0)');assert.equal(next.node('entryEditor').open,true);
+next.node('mode').value='Back-wall entry to cover';next.run('preset()');assert.equal(next.node('backWallOd').hidden,false);
+next.node('mode').value='Straight pull';next.run('preset()');assert.equal(next.node('backWallOd').hidden,true);
 const handler=next.node('diagram').handlers.keydown;let prevented=false;
 handler({key:'Enter',preventDefault(){prevented=true},target:{closest(){return {dataset:{wall:'Top'},hasAttribute(){return false}}}}});assert.equal(prevented,true);assert.equal(next.node('wall').value,'Top');
 console.log('PASS: 12 existing calculation snapshots (all six modes, both units); direct wall/entry edit, duplicate guard, fitting override reset/preservation, cancel, removal, keyboard activation.');

@@ -71,6 +71,14 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 #entryList .entry{padding:7px;gap:5px}
 #entryList .entry button{min-height:44px}
 #entryList .entry button[data-edit]{background:#28435d}
+#entryEditor>summary,#entryList>summary{display:flex;align-items:center;min-height:44px;gap:8px}
+#entryEditor>summary::before,#entryList>summary::before{content:'▸';flex:none}
+#entryEditor[open]>summary::before,#entryList[open]>summary::before{content:'▾'}
+#entryEditor .entry-editor{padding-bottom:6px}
+#entryEditor,#entryList{scroll-margin-top:100px}
+#backWallOd{margin:8px 0}
+@media(max-width:760px){#entryEditor .entry-editor{gap:6px}#entryWorkspace>p{margin:8px 0;font-size:13px}#fieldQuickResult{scroll-margin-top:0}#entryWorkspace :is(input,select,button){scroll-margin-top:100px}}
+
 @media(max-width:760px){
  html body main .field-visual .preview-tabs{margin:4px 0;gap:5px}
  html body main .field-visual #diagram svg{max-height:185px}
@@ -90,9 +98,10 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <header><b>⚡ Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
 <main><h1>Size a pull box</h1>
 <p class="field-brief">CEC 2024 Rule 12-3036 · Insulated conductors No. 4 AWG or larger. Enter every raceway.</p>
+<div id="fieldQuickResult" role="status" aria-live="polite"><small>Minimum inside dimensions · not a complete specification</small><div class="quick-dimensions"><span>Width <strong id="quickX">—</strong></span><span>Height <strong id="quickY">—</strong></span><span>Depth <strong id="quickZ">—</strong></span></div></div>
 <details class="card field-visual" open><summary>Box arrangement · 2D / 3D</summary><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p class="diagram-hint">Tap a wall to choose where to add an entry. Tap an existing entry to edit it. Schematic only; not a physical-fit check.</p>
 </details>
-<div id="fieldQuickResult" role="status" aria-live="polite"><small>Minimum inside dimensions · not a complete specification</small><div class="quick-dimensions"><span>Width <strong id="quickX">—</strong></span><span>Height <strong id="quickY">—</strong></span><span>Depth <strong id="quickZ">—</strong></span></div></div>
+
 <section class="card" id="pullBoxAssistantOffer" hidden><h2>Review suggested entry layout</h2><p id="pullBoxAssistantText"></p><div class="actions"><button id="pullBoxAssistantApply" type="button">Use layout &amp; review</button><button id="pullBoxAssistantIgnore" class="secondary" type="button">Ignore</button></div></section>
 <div class="grid"><section class="card" id="entryWorkspace">
 <h2>Pull arrangement</h2><div class="row">
@@ -100,10 +109,10 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <option>Straight pull</option><option>Angle pull</option><option>U pull</option><option>Mixed straight + angle/U</option><option>Back-wall entry to cover</option><option>Junction / splice review</option></select></div>
 <div class="field"><label for="unit">Working units</label><select id="unit" onchange="fabChangeUnits();calculate()"><option value="mm">Millimetres</option><option value="in">Inches</option></select></div></div>
 <p>Conduit sizes are Canadian trade-size designations (mm), not actual measured conduit outside diameters.</p>
-<h2 id="entryHeading">Add entries</h2><details class="field-help"><summary>How to enter rows and columns</summary><p>Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p></details><div class="entry-editor"><div class="field"><label for="wall">Entry / marking wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
+<details id="entryEditor" class="field-help"><summary id="entryHeading">Add or edit an entry</summary><details class="field-help"><summary>How to enter rows and columns</summary><p>Side-wall rows run from back toward cover; columns run along the wall. Back-wall rows run top to bottom.</p></details><div class="entry-editor"><div class="field"><label for="wall">Entry / marking wall</label><select id="wall"><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div>
 <div class="field"><label for="trade">Raceway trade size</label><select id="trade"><option>16</option><option>21</option><option>27</option><option>35</option><option>41</option><option selected>53</option><option>63</option><option>78</option><option>91</option><option>103</option><option>129</option><option>155</option></select></div>
-<div class="field"><label for="entryRow">Row / level</label><input id="entryRow" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><div class="field"><label for="entryCol">Column / position</label><input id="entryCol" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><button id="entryCommit" onclick="addEntry()">+ Add entry</button><button id="entryCancel" class="secondary" onclick="cancelEntryEdit()" hidden>Cancel edit</button></div><div id="layoutStatus" role="status"></div><details class="field-help" id="entryList"><summary id="entryListLabel">Entries</summary><div id="entries" class="entries"></div></details>
-<div class="field"><label for="od">Largest insulated conductor outside diameter, mm (needed for back-wall entry)</label><input id="od" type="number" min="0.1" step="0.1" value="20" oninput="invalidatePullReview();calculate()"></div>
+<div class="field"><label for="entryRow">Row / level</label><input id="entryRow" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><div class="field"><label for="entryCol">Column / position</label><input id="entryCol" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div><button id="entryCommit" onclick="addEntry()">+ Add entry</button><button id="entryCancel" class="secondary" onclick="cancelEntryEdit()" hidden>Cancel edit</button></div></details><div id="layoutStatus" role="status"></div><details class="field-help" id="entryList"><summary id="entryListLabel">Entries</summary><div id="entries" class="entries"></div></details>
+<div class="field" id="backWallOd" hidden><label for="od">Largest insulated conductor outside diameter, mm (needed for back-wall entry)</label><input id="od" type="number" min="0.1" step="0.1" value="20" oninput="invalidatePullReview();calculate()"></div>
 <div class="warn" id="pullBoxAssistantReview" hidden><label><input type="checkbox" id="pullBoxAssistantConfirmed" style="width:auto"> I reviewed the pull type, actual walls, row and column locations, all raceways, conductor routing and applicability.</label><p>Enter actual insulated conductor OD for any back-wall entry. These are entry positions only, not verified box or fabrication dimensions.</p><button class="secondary" type="button" id="pullBoxAssistantReset">Reset to example</button></div>
 <div class="actions" style="margin-top:12px"><button onclick="calculate();document.getElementById('fieldResults').scrollIntoView({block:'start'})">Show dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
 </section>
@@ -119,7 +128,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 </section>
 <details class="card field-fab" id="fieldFab"><summary>Mark &amp; punch the box · fabrication worksheet</summary><section id="fabCard">
 <p>Automatically estimates knockout size, fitting space, grid pitch and a preliminary box body from your conduit entries. No dimensions are required to start. Verify the actual enclosure and fittings before punching.</p>
-<div class="fab-context"><strong id="fabContext"></strong> <button class="secondary" type="button" onclick="by('wall').scrollIntoView({block:'center'});by('wall').focus()">Change wall / units above</button></div>
+<div class="fab-context"><strong id="fabContext"></strong> <button class="secondary" type="button" onclick="openEntryEditor();by('wall').scrollIntoView({block:'center'});by('wall').focus()">Change wall / units above</button></div>
 <p id="fabEstimate" role="status" style="color:inherit;font-weight:700"></p>
 <details id="fabOverrides"><summary>Optional · adjust actual box dimensions and spacing</summary><p>Blank fields use estimates. Enter actual exterior body dimensions excluding cover overhang. Code minimum inside dimensions are not actual body dimensions.</p><div class="fab-grid">
 <div class="field"><label for="fabW">Measured body width</label><input id="fabW" type="number" min="0.01" step="any" placeholder="Left to right"></div>
@@ -162,20 +171,21 @@ function pullReviewReady(){
  return true;
 }
 function nextSlot(){var w=by('wall').value,r=Number(by('entryRow').value)||1;for(var c=1;c<=20;c++)if(!items.some(e=>e.wall===w&&e.row===r&&e.col===c)){by('entryCol').value=c;return}if(r<20){by('entryRow').value=r+1;nextSlot()}}
+function openEntryEditor(){by('entryEditor').open=true}
 function selectWall(w){
  if(!Object.prototype.hasOwnProperty.call(colors,w))return;
- cancelEntryEdit(false);by('wall').value=w;syncSelectedWall();by('layoutStatus').textContent=w+' wall selected. Choose trade size and position.';
+ openEntryEditor();cancelEntryEdit(false);by('wall').value=w;syncSelectedWall();by('layoutStatus').textContent=w+' wall selected. Choose trade size and position.';
 }
 function selectEntry(i){
  var e=items[i];if(!e)return;
- by('wall').value=e.wall;syncSelectedWall();editingEntry=e;
+ openEntryEditor();by('wall').value=e.wall;syncSelectedWall();editingEntry=e;
  by('trade').value=e.trade;by('entryRow').value=e.row;by('entryCol').value=e.col;
  by('entryCommit').textContent='Update entry';by('entryCancel').hidden=false;by('entryHeading').textContent='Edit entry';
  by('layoutStatus').textContent='Editing '+e.wall+' R'+e.row+' C'+e.col;draw2d();
  by('entryHeading').scrollIntoView({block:'nearest'});
 }
 function cancelEntryEdit(reset=true){
- editingEntry=null;by('entryCommit').textContent='+ Add entry';by('entryCancel').hidden=true;by('entryHeading').textContent='Add entries';
+ editingEntry=null;by('entryCommit').textContent='+ Add entry';by('entryCancel').hidden=true;by('entryHeading').textContent='Add or edit an entry';
  if(reset){nextSlot();by('layoutStatus').textContent='Edit cancelled.';draw2d()}
 }
 function addEntry(){
@@ -234,6 +244,7 @@ var drag=null,canvas=by('boxCanvas');canvas.addEventListener('pointerdown',e=>{d
 function compactDim(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit').value==='in'?(mm/25.4).toFixed(2)+' in':mm.toFixed(0)+' mm'}
 function calcText(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit').value==='in'?(mm/25.4).toFixed(2)+' in ('+mm.toFixed(0)+' mm)':mm.toFixed(0)+' mm ('+(mm/25.4).toFixed(2)+' in)'}
 function calculate(){
+ by('backWallOd').hidden=mode()!=='Back-wall entry to cover'&&!items.some(e=>e.wall==='Back');
  const ready=pullReviewReady();by('fieldFab').hidden=!ready;by('pullBoxReviewStatus').hidden=ready;
  if(!ready){
   const message='Complete an applicable entry arrangement and actual back-wall OD if needed, then confirm review before calculating.';
