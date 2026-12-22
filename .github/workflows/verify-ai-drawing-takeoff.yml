@@ -37,6 +37,16 @@ jobs:
         run: |
           node integrations/ai-takeoff/run-synthetic.mjs extract "$RUNNER_TEMP/ai-takeoff-demo/text"
           node integrations/ai-takeoff/run-synthetic.mjs extract-graphics "$RUNNER_TEMP/ai-takeoff-demo/graphics"
+      - name: Verify pending review produces header-only quantity CSV
+        run: |
+          for kind in text graphics; do
+            DIR="$RUNNER_TEMP/ai-takeoff-demo/$kind"
+            MODE=review
+            if [ "$kind" = graphics ]; then MODE=review-graphics; fi
+            node integrations/ai-takeoff/run-synthetic.mjs "$MODE" "$DIR" "$DIR/review-template.json"
+            test "$(wc -l < "$DIR/reviewed-quantities.csv")" -eq 1
+            grep -q '"source_device_ids"' "$DIR/reviewed-quantities.csv"
+          done
       - name: Archive synthetic fixture and empty review template
         uses: actions/upload-artifact@v4
         with:
