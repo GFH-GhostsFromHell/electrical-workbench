@@ -138,7 +138,22 @@ function buildConceptPdf(request,option,bankWidthM,illustrative=false){
  if(pdf.length>524288)throw Error('Concept PDF exceeds the local export limit.');
  return new TextEncoder().encode(pdf);
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf};return}
+// Compare the calculations already returned for the same measured request. No ranking,
+// rerouting or assumption that fewer pieces/corners means safer or compliant.
+function compareRouteOptions(options,selectedIndex){
+ if(!Array.isArray(options)||options.length>10||!Number.isInteger(selectedIndex)||selectedIndex<0||selectedIndex>=options.length)
+  throw Error('Invalid route comparison.');
+ return options.map((option,index)=>{
+  const t=option?.takeoff,label=option?.preference;
+  if(typeof label!=='string'||!label.trim()||label.length>160||!t||
+     !Number.isFinite(t.totalCentrelineM)||t.totalCentrelineM<0||
+     ![t.straightStockPieces,t.straightCouplings,t.individualSupportClamps].every(n=>Number.isSafeInteger(n)&&n>=0))
+   throw Error('Invalid route comparison quantities.');
+  return {index,label,selected:index===selectedIndex,centrelineM:t.totalCentrelineM,
+   stock:t.straightStockPieces,couplings:t.straightCouplings,clamps:t.individualSupportClamps};
+ });
+}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -402,7 +417,7 @@ function tab(id){
 function invalidate(){
  generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('calculate').disabled=false;
  $('routeStatus').textContent='';$('resultStatus').textContent='Measurements or markers changed. Generate a new route.';
- $('result').hidden=true;
+ $('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();
 }
 function clearMarkers(){start=end=pending=null;obstacles=[];walls=[];history=[];setMode('start');}
 function gridInfo(){
@@ -502,9 +517,25 @@ function render(){
  $('markStatus').textContent=(start?'Start set':'Set start')+' · '+(end?'End set':'Set end')+' · '+(obstacles.length+walls.length)+' restrictions. '+(pending?'Mark opposite point.':'Tap to mark '+mode+'.');
 }
 function selected(){return result?.options?.[Number($('options').value)]}
+function renderComparison(){
+ const details=$('routeComparison'),list=$('comparisonRows');list.replaceChildren();
+ details.hidden=true;
+ if(result.options.length<2){details.open=false;return}
+ try{
+  for(const row of compareRouteOptions(result.options,Number($('options').value))){
+   const item=document.createElement('li'),heading=document.createElement('strong'),values=document.createElement('span');
+   heading.textContent=row.label+(row.selected?' — selected':'');
+   if(row.selected)item.setAttribute('aria-current','true');
+   values.textContent=row.centrelineM.toFixed(2)+' m · '+row.stock+' stock pieces · '+row.couplings+' couplings · '+row.clamps+' clamps';
+   item.append(heading,values);list.append(item);
+  }
+  details.hidden=false;
+ }catch{list.replaceChildren();details.open=false}
+}
 function showResult(){
  const opt=selected();$('result').hidden=!opt;if(!opt)return;
  $('routeOptionLabel').hidden=result.options.length<2;
+ renderComparison();
  const t=opt.takeoff;
  $('length').textContent=t.totalCentrelineM.toFixed(2)+' m';$('sticks').textContent=t.straightStockPieces;
  $('couplings').textContent=t.straightCouplings;$('clamps').textContent=t.individualSupportClamps;
@@ -516,7 +547,7 @@ function showResult(){
 }
 async function calculate(){
  const payload=body();if(!payload){$('routeStatus').textContent='Enter valid measured values, both endpoints, complete markers and confirm dimensions first.';return}
- const token=++generation;result=null;lastRequest=null;$('result').hidden=true;$('calculate').disabled=true;$('routeStatus').textContent='Calculating…';$('resultStatus').textContent='Calculating a new route…';
+ const token=++generation;result=null;lastRequest=null;$('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();$('calculate').disabled=true;$('routeStatus').textContent='Calculating…';$('resultStatus').textContent='Calculating a new route…';
  try{
   const r=await fetch('/api/installation-route/revit-draft',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
   if(token!==generation)return;

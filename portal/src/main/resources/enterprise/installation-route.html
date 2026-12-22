@@ -86,6 +86,7 @@
 <p id="resultStatus" role="status">Generate a route first.</p>
 <div id="result" hidden>
 <label id="routeOptionLabel">Route option<select id="options"></select></label>
+<details id="routeComparison" hidden><summary>Compare proposed routes</summary><ul id="comparisonRows" class="comparison-rows"></ul><p class="muted">Same measurements and pipe bank; preliminary quantities only. Select a route above to view or export it.</p></details>
 <div class="metrics"><div><strong id="length">—</strong><span>Total centreline</span></div><div><strong id="sticks">—</strong><span>Stock pieces</span></div><div><strong id="couplings">—</strong><span>Straight couplings</span></div><div><strong id="clamps">—</strong><span>Individual clamps</span></div></div>
 <svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines"></svg>
 <div class="actions result-actions"><button id="change">Mark conflict / reroute</button><button class="secondary" id="exportConceptPdf">Save concept PDF</button><button class="secondary" id="export">Export draft JSON</button></div>

@@ -57,3 +57,5 @@ html[data-ewb-theme] header h1{color:var(--ewb-nav-text)!important}
 #sizeStatus{color:var(--ewb-text);border-left:3px solid var(--ewb-warn);padding:4px 8px;font-size:13px}
 #sizeSummary{font-weight:650}
 #conduitSetup .size{margin-top:4px}
+
+.comparison-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}.comparison-rows li{border:1px solid var(--ewb-border);border-radius:6px;padding:8px;overflow-wrap:anywhere;min-width:0}.comparison-rows li[aria-current=true]{border:2px solid var(--ewb-accent);padding:7px}.comparison-rows strong,.comparison-rows span{display:block}.comparison-rows span{font-size:13px;margin-top:3px}

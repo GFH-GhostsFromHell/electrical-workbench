@@ -34,3 +34,17 @@ test('illustrative sample is identified on both pages',()=>{
  const pdf=Buffer.from(buildConceptPdf(request,option,.0234,true)).toString('ascii');
  assert.match(pdf,/ILLUSTRATIVE INPUT/);assert.match(pdf,/Illustrative dimensions/);
 });
+
+test('compare route quantities without reordering, rounding or recommending an option',()=>{
+ const {compareRouteOptions}=require('../../main/resources/static/installation-route.js');
+ const other={...option,preference:'Fewest corners',takeoff:{...option.takeoff,totalCentrelineM:7.025,straightStockPieces:4,straightCouplings:3,individualSupportClamps:7}};
+ const rows=compareRouteOptions([option,other],1);
+ assert.deepEqual(rows,[{index:0,label:'Shortest centreline',selected:false,centrelineM:6.5,stock:3,couplings:2,clamps:6},
+  {index:1,label:'Fewest corners',selected:true,centrelineM:7.025,stock:4,couplings:3,clamps:7}]);
+ assert.equal(compareRouteOptions([option,other],0)[0].selected,true);
+ assert.equal(option.takeoff.totalCentrelineM,6.5);
+ assert.throws(()=>compareRouteOptions([option],1));
+ assert.throws(()=>compareRouteOptions([{...option,takeoff:{...option.takeoff,totalCentrelineM:Infinity}}],0));
+ assert.throws(()=>compareRouteOptions([{...option,takeoff:{...option.takeoff,straightCouplings:-1}}],0));
+ assert.throws(()=>compareRouteOptions([],0));
+});

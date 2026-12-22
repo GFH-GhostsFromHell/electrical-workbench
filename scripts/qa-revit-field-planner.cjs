@@ -10,6 +10,14 @@ execFileSync('java',['-m','jdk.compiler/com.sun.tools.javac.Main','-d',tmp,svc+'
 console.log(execFileSync('java',['-cp',tmp,'com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest',tmp+'/draft.json',tmp+'/result.json'],{encoding:'utf8'}).trim());
 const sample=JSON.parse(fs.readFileSync(tmp+'/result.json','utf8'));
 assert.equal(sample.options[0].pipes.length,10);
+// Independently exercise both real options from the Java walk-down conflict fixture.
+execFileSync('java',['-cp',tmp,'com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest','--walkdown-example',tmp+'/walkdown.json']);
+const walkdown=JSON.parse(fs.readFileSync(tmp+'/walkdown.json','utf8'));
+const {compareRouteOptions}=require(path.join(root,'installation-route.js'));
+assert.equal(compareRouteOptions(walkdown.revisedResult.options,1).length,2);
+const fewer=compareRouteOptions(walkdown.revisedResult.options,1)[1];
+assert.equal(fewer.label,'Fewest corners');assert.equal(fewer.selected,true);
+assert.ok(Math.abs(fewer.centrelineM-87.6976)<1e-6);assert.equal(fewer.stock,42);assert.equal(fewer.couplings,24);assert.equal(fewer.clamps,84);
 let lastRequest=null,deny=false,delay=false,sampleEnabled=true;
 const pdfRoot=process.env.PDFJS_WEBJAR_ROOT;
 assert.ok(pdfRoot&&fs.existsSync(path.join(pdfRoot,'build/pdf.mjs'))&&fs.existsSync(path.join(pdfRoot,'build/pdf.worker.mjs')),'Exact pinned PDF.js WebJar must be unpacked for PDF preview QA.');
@@ -121,6 +129,20 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#clamps').textContent(),'157');
   assert.equal(await page.locator('#resultDrawing polyline').count(),10);
   const measuredRequest=lastRequest;
+  assert.equal(await page.locator('#routeComparison').isVisible(),sample.options.length>1);
+  if(sample.options.length>1){
+   await page.locator('#routeComparison summary').click();
+   assert.equal(await page.locator('#comparisonRows li').count(),sample.options.length);
+   for(let i=0;i<sample.options.length;i++){
+    await page.locator('#options').selectOption(String(i));
+    const row=page.locator('#comparisonRows li[aria-current=true]');
+    assert.equal(await row.count(),1);assert.match(await row.textContent(),/selected/);
+    assert.equal(await page.locator('#length').textContent(),sample.options[i].takeoff.totalCentrelineM.toFixed(2)+' m');
+    assert.ok((await row.textContent()).includes(sample.options[i].takeoff.straightStockPieces+' stock pieces'));
+   }
+   await page.locator('#options').selectOption('0');await page.locator('#routeComparison summary').click();
+   assert.equal(lastRequest,measuredRequest,'Comparing existing candidates must not recalculate');
+  }
   await page.locator('[data-tab="measure"]').click();
   await page.locator('#sizePicker').selectOption('1');
   await page.locator('[data-tab="results"]').click();
