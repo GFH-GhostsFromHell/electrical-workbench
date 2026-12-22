@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="Electrical Workbench Windows Preview" Language="1033"
-           Version="0.1.0" Manufacturer="GFH" UpgradeCode="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
+           Version="$(var.PreviewVersion)" Manufacturer="GFH" UpgradeCode="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
-    <MajorUpgrade DowngradeErrorMessage="A newer Windows preview is already installed."
-                  AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+    <MajorUpgrade DowngradeErrorMessage="The same or a newer Windows preview is already installed."
+                  Schedule="afterInstallInitialize" />
+    <Upgrade Id="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
+      <UpgradeVersion Minimum="$(var.PreviewVersion)" Maximum="$(var.PreviewVersion)" IncludeMinimum="yes" IncludeMaximum="yes" OnlyDetect="yes" Property="SAMEPREVIEWVERSION" />
+    </Upgrade>
+    <Condition Message="This Windows preview version is already installed. Uninstall it first to reinstall.">Installed OR NOT SAMEPREVIEWVERSION</Condition>
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPCOMMENTS" Value="Unsigned development preview. Requires Microsoft Edge WebView2 Evergreen Runtime. Not a production or field-approved release." />
     <Property Id="ARPNOMODIFY" Value="1" />

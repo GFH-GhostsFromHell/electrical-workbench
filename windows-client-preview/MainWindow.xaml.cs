@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         _ready=true;ApplyTheme();RenderTools();
         DrawingPane.Content=new DrawingWorkspace();
         Closed += (_,_)=>Worksheet.Dispose();
+        InitializeUpdates();
     }
     private void SavePrefs(){if(!_prefs.Save(_prefsFile))StatusText.Text="Could not save local preview preferences.";}
     private void WindowSized(object s,SizeChangedEventArgs e){if(_ready)ToolGrid.Columns=PreviewPolicy.Columns(ActualWidth-32);}
@@ -118,6 +119,7 @@ public partial class MainWindow : Window
         // check the observed WebResourceRequested event instead.
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
         ShowHome();SearchBox.Text="conduit";if(ToolGrid.Children.Count<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
-        return new{passed=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
+        if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");
+        return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
     }
 }

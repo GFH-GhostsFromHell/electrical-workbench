@@ -54,6 +54,9 @@ jobs:
       - name: Package unsigned Windows MSI
         shell: pwsh
         run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi"
+      - name: Confirm real unsigned MSI is rejected by native update trust gate
+        shell: pwsh
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --reject-unsigned-msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi"
       - name: Install, verify payload, launch and uninstall MSI
         shell: pwsh
         run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"

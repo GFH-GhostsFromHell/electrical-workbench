@@ -3,8 +3,9 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
    <StackPanel>
-    <DockPanel LastChildFill="True"><TextBlock DockPanel.Dock="Right" Text="ISOLATED PREVIEW · OFFLINE" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/><TextBlock Text="Electrical Workbench" FontSize="22" FontWeight="SemiBold"/></DockPanel>
-    <WrapPanel Margin="0,8,0,0"><Button x:Name="HomeButton" Click="HomeClicked" Content="⌂  Tools"/><Button Click="DrawingsClicked" Content="▧  Drawings"/><Button x:Name="ThemeButton" Click="ThemeClicked" Content="◐  Dark theme"/><Button Click="AboutClicked" Content="Preview limits"/></WrapPanel>
+    <DockPanel LastChildFill="True"><TextBlock DockPanel.Dock="Right" Text="ISOLATED PREVIEW · OFFLINE TOOLS" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/><TextBlock Text="Electrical Workbench" FontSize="22" FontWeight="SemiBold"/></DockPanel>
+    <WrapPanel Margin="0,8,0,0"><Button x:Name="HomeButton" Click="HomeClicked" Content="⌂  Tools"/><Button Click="DrawingsClicked" Content="▧  Drawings"/><Button x:Name="ThemeButton" Click="ThemeClicked" Content="◐  Dark theme"/><Button Click="AboutClicked" Content="Preview limits"/><Button x:Name="UpdateButton" Click="UpdatesClicked" Content="Check updates"/></WrapPanel>
+    <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite" Margin="0,3,0,0"/>
    </StackPanel>
   </Border>
   <Grid Grid.Row="1" Margin="12,10,12,8">

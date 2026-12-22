@@ -15,3 +15,5 @@ Require(PreviewPolicy.Search("conduit").Count()>=2,"Search failed");Require(!Pre
 var root=Path.Combine(Path.GetTempPath(),"EwbPreviewPolicyTests",Guid.NewGuid().ToString("N"));var file=Path.Combine(root,"shortcuts.json");
 try{var prefs=new LocalPreferences{Favorites=new(){"conduit-marks","unknown","conduit-marks"},Dark=true};prefs.Remember("pull-box");prefs.Remember("calc-box-fill");prefs.Remember("pull-box");Require(prefs.Save(file),"Save failed");var loaded=LocalPreferences.Load(file);Require(loaded.Favorites.SequenceEqual(new[]{"conduit-marks"}),"Bad favorite filtering");Require(loaded.Recent.SequenceEqual(new[]{"pull-box","calc-box-fill"}),"Recent order");Require(loaded.Dark,"Theme not persisted");File.WriteAllText(file,"invalid json");Require(LocalPreferences.Load(file).Favorites.Count==0,"Corrupt preferences not recovered");}finally{if(Directory.Exists(root))Directory.Delete(root,true);}
 Console.WriteLine($"{count} preview policy and local preference assertions passed.");
+
+await UpdateTests.RunAsync(args);

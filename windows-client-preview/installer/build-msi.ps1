@@ -6,6 +6,10 @@ $ErrorActionPreference = 'Stop'
 $PublishDir = (Resolve-Path -LiteralPath $PublishDir).Path
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
 $exeName = 'ElectricalWorkbench.WindowsPreview.exe'
+$metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $PublishDir 'ElectricalWorkbench.WindowsPreview.dll'))
+$previewVersion = "$($metadata.FileMajorPart).$($metadata.FileMinorPart).$($metadata.FileBuildPart)"
+if ($metadata.FileMajorPart -gt 255 -or $metadata.FileMinorPart -gt 255 -or $metadata.FileBuildPart -gt 65535) { throw 'Assembly version exceeds MSI version limits' }
+Write-Host "Packaging preview version $previewVersion"
 if (!(Test-Path -LiteralPath (Join-Path $PublishDir $exeName) -PathType Leaf)) { throw 'Published app executable is missing' }
 if (!(Test-Path -LiteralPath (Join-Path $PublishDir 'Assets/electrician-calculator.html') -PathType Leaf)) { throw 'Published offline assets missing' }
 # Use the WiX 3 toolchain already present on the Windows build agent. No package downloads or signing.
@@ -44,7 +48,7 @@ try {
     $xml.Save($harvest)
     $productObj = Join-Path $work 'Preview.wixobj'
     $payloadObj = Join-Path $work 'Payload.wixobj'
-    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
+    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPreviewVersion=$previewVersion", '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
     Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPublishDir=$PublishDir", '-out', $payloadObj, $harvest)
     $msi = Join-Path $OutputDir 'ElectricalWorkbench-WindowsPreview-x64.msi'
     Invoke-Wix 'light.exe' @('-nologo', '-out', $msi, $productObj, $payloadObj)
