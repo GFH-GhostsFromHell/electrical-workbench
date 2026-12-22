@@ -326,6 +326,7 @@ const server=http.createServer(async(req,res)=>{
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   assert.equal(await page.locator('.download').isVisible(),false);
   assert.equal(await page.locator('#exportConceptPdf').isVisible(),false);
+  assert.equal(await page.locator('#exportQuantitiesCsv').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.EWBCurrentConceptPdf()),null);
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   assert.ok(!await page.locator('#drawingTab').isVisible());
@@ -414,6 +415,15 @@ const server=http.createServer(async(req,res)=>{
   const chosen=page.waitForEvent('download');await page.locator('#exportConceptPdf').click();
   const chosenPdf=fs.readFileSync(await (await chosen).path()).toString('ascii');
   assert.match(chosenPdf,/87\.70 m/);assert.match(chosenPdf,/24 straight couplings/);
+  await page.locator('#resultDetails summary').click();
+  const csvTraffic=[];const captureCsv=r=>csvTraffic.push(r.url());context.on('request',captureCsv);
+  const csvDownload=page.waitForEvent('download');await page.locator('#exportQuantitiesCsv').click();const csvFile=await csvDownload;
+  assert.equal(csvFile.suggestedFilename(),'workbench-route-quantities.csv');
+  const csvText=fs.readFileSync(await csvFile.path(),'utf8'),csvRows=csvText.trim().split('\r\n');
+  assert.equal(csvRows.length,5);assert.match(csvRows[1],/^1,no,"operator-confirmed-input","Shortest centreline"/);
+  assert.match(csvRows[3],/^2,yes,"operator-confirmed-input","Fewest corners"/);
+  assert.match(csvRows[4],/alternatives are mutually exclusive/);
+  context.off('request',captureCsv);assert.deepEqual(csvTraffic,[]);await page.locator('#resultDetails summary').click();
   assert.equal(lastRequest,comparedRequest,'Comparison and local export must reuse the same confirmed request.');
   await page.locator('#change').click();await page.locator('#reset').click();
   await page.locator('[data-tab="results"]').click();

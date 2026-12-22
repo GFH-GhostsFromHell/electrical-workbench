@@ -48,3 +48,20 @@ test('compare route quantities without reordering, rounding or recommending an o
  assert.throws(()=>compareRouteOptions([{...option,takeoff:{...option.takeoff,straightCouplings:-1}}],0));
  assert.throws(()=>compareRouteOptions([],0));
 });
+
+test('CSV includes exclusively per-size rows, selected option, units, illustrative provenance and neutralized spreadsheet labels',()=>{
+ const {buildRouteQuantitiesCsv}=require('../../main/resources/static/installation-route.js');
+ const unsafe={...option,preference:' =SUM(1,2)',takeoff:{...option.takeoff,bySize:[{...option.takeoff.bySize[0],input:{...group,label:'@test, "quote"'}}]}};
+ const csv=buildRouteQuantitiesCsv(request,[option,unsafe],1,true);
+ assert.equal(csv.charCodeAt(0),0xfeff);
+ const [header,first,second,end]=csv.split('\r\n');
+ assert.match(header,/centreline_m,stock_length_m,stock_pieces,straight_couplings,individual_support_clamps,outside_diameter_mm/);
+ assert.match(first,/^1,no,"illustrative-input","Shortest centreline",1,/);
+ assert.ok(first.includes(',1,6.5,3.048,3,2,6,23.4,1.5,0.3,'));
+ assert.match(second,/^2,yes,"illustrative-input","' =SUM\(1,2\)",1,"'@test, ""quote"""/);
+ assert.match(second,/alternatives are mutually exclusive/);assert.equal(end,'');
+ assert.match(buildRouteQuantitiesCsv(request,[option],0),/"operator-confirmed-input"/);
+ assert.throws(()=>buildRouteQuantitiesCsv({...request,dimensionsConfirmed:false},[option],0));
+ assert.throws(()=>buildRouteQuantitiesCsv(request,[{...option,takeoff:{...option.takeoff,straightCouplings:3}}],0),/Inconsistent/);
+ assert.throws(()=>buildRouteQuantitiesCsv(request,[{...option,takeoff:{...option.takeoff,bySize:[{...option.takeoff.bySize[0],input:{...group,label:'bad\nlabel'}}]}}],0),/Invalid CSV label/);
+});

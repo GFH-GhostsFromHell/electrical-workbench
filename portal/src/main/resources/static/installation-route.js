@@ -153,7 +153,41 @@ function compareRouteOptions(options,selectedIndex){
    stock:t.straightStockPieces,couplings:t.straightCouplings,clamps:t.individualSupportClamps};
  });
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions};return}
+// A row is a size group within one alternative, never a total across alternatives.
+// Text from user-entered labels is quoted and spreadsheet formula-neutralized.
+function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=false){
+ if(request?.dimensionsConfirmed!==true||typeof illustrative!=='boolean')throw Error('Confirm the current route measurements first.');
+ const compared=compareRouteOptions(options,selectedIndex);
+ const csvText=value=>{
+  if(typeof value!=='string'||!value.trim()||value.length>200||/[\x00-\x1f\x7f]/.test(value))throw Error('Invalid CSV label.');
+  const safe=/^\s*[=+\-@]/.test(value)?"'"+value:value;
+  return '"'+safe.replace(/"/g,'""')+'"';
+ };
+ const number=(value,positive=false)=>{
+  if(typeof value!=='number'||!Number.isFinite(value)||value<0||(positive&&value===0)||value>100000000)throw Error('Invalid CSV quantity.');
+  return String(Number(value.toFixed(6)));
+ };
+ const count=(n,positive=false)=>{if(!Number.isSafeInteger(n)||(positive&&n===0))throw Error('Invalid CSV count.');return number(n,positive)};
+ const rows=['option_index,selected,measurement_basis,route_preference,size_group,trade_label,conduit_count,centreline_m,stock_length_m,stock_pieces,straight_couplings,individual_support_clamps,outside_diameter_mm,max_support_span_m,max_end_distance_m,limitations'];
+ const limitations=csvText('Preliminary straight estimates; excludes bends, fittings, waste and reuse; alternatives are mutually exclusive; not Revit or code/structural approval.');
+ for(const row of compared){
+  const groups=options[row.index].takeoff.bySize;
+  if(!Array.isArray(groups)||!groups.length||groups.length>24)throw Error('Invalid quantity groups.');
+  let length=0,stock=0,couplings=0,clamps=0,pipeCount=0;
+  for(const [i,g] of groups.entries()){
+   const input=g?.input;
+   if(!input)throw Error('Missing group specification.');
+   const cells=[row.index+1,row.selected?'yes':'no',csvText(illustrative?'illustrative-input':'operator-confirmed-input'),csvText(row.label),i+1,csvText(input.label),
+    count(g.conduitCount,true),number(g.totalCentrelineM,true),number(input.stockLengthM,true),count(g.straightStockPieces),count(g.straightCouplings),count(g.individualSupportClamps),
+    number(input.outsideDiameterM*1000,true),number(input.maxSupportSpacingM,true),number(input.maxEndDistanceM,true),limitations];
+   rows.push(cells.join(','));
+   length+=g.totalCentrelineM;stock+=g.straightStockPieces;couplings+=g.straightCouplings;clamps+=g.individualSupportClamps;pipeCount+=g.conduitCount;
+  }
+  if(pipeCount>24||Math.abs(length-row.centrelineM)>1e-6||stock!==row.stock||couplings!==row.couplings||clamps!==row.clamps||options[row.index].pipes?.length!==pipeCount)throw Error('Inconsistent option takeoff.');
+ }
+ return '\ufeff'+rows.join('\r\n')+'\r\n';
+}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -634,6 +668,15 @@ $('exportConceptPdf').addEventListener('click',()=>{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch{$('resultStatus').textContent='Unable to create concept PDF. Review the measured route.'}
 });
+$('exportQuantitiesCsv').addEventListener('click',()=>{
+ try{
+  if(!selected()||!lastRequest||!result)return;
+  const csv=buildRouteQuantitiesCsv(lastRequest,result.options,Number($('options').value),sample);
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='workbench-route-quantities.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }catch{$('resultStatus').textContent='Unable to export quantities. Review the current route.'}
+});
 if(platformAndroid){
  // Read only when the native user taps Save plan. No JS interface, credentials, or network route.
  window.EWBCurrentConceptPdf=()=>{
@@ -651,7 +694,7 @@ if(revitSampleAvailable){
 if(platformAndroid){
  document.querySelector('header nav a').hidden=true;
  $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
- $('export').hidden=true;$('exportConceptPdf').hidden=true;
+ $('export').hidden=true;$('exportConceptPdf').hidden=true;$('exportQuantitiesCsv').hidden=true;
  document.querySelector('.download').hidden=true;
  if(revitSampleAvailable){
   const note=document.createElement('p');note.textContent='Use the app’s Sample PDF button to save the genuine Revit sample. Draft JSON export is available in the web portal.';
