@@ -63,6 +63,22 @@ class BxVerifierTest(unittest.TestCase):
         self.set_v2()
         self.r["nativeWiresHiddenInPresentation"]=False
         with self.assertRaises(AssertionError): self.check(True)
+    def reference_check(self,qty,ids,background):
+        self.set_v2()
+        self.r.update(architectureBackground=background,referenceImageCount=qty,referenceImageElementIds=ids)
+        f=json.loads(self.fixture.read_text())
+        f["bxSchematic"]["architectureReference"]={"registrationReviewed":True,"topLeft":[0,0],
+            "bottomRight":[100,100],"mediaType":"image/png","dataBase64":"unused by output verifier"}
+        with tempfile.TemporaryDirectory() as d:
+            self.fixture=Path(d)/"fixture.json"
+            self.fixture.write_text(json.dumps(f))
+            self.check(True)
+    def test_reference_image_evidence(self):
+        self.reference_check(3,[123,124,125],"registered imported source image")
+    def test_reference_image_reject_trace_fallback(self):
+        with self.assertRaises(AssertionError): self.reference_check(0,[],"normalized wall trace only")
+    def test_reference_image_reject_reused_element(self):
+        with self.assertRaises(AssertionError): self.reference_check(3,[123,123,125],"registered imported source image")
     def test_wall_crossings_not_touches_or_collinear(self):
         self.assertEqual(wall_trace_intersections([[0,0],[10,0]], [[[5,-2],[5,2]]]),1)
         self.assertEqual(wall_trace_intersections([[0,0],[10,0]], [[[5,0],[5,2]],[[3,0],[7,0]]]),0)
