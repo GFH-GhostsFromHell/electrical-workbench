@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-const {chromium}=require('playwright');
+const {chromium}=require('playwright-core');
 const root=path.resolve(__dirname,'../portal/src/main/resources/static');
 (async()=>{
  let mutation=0,mode='denied';const seen=[];
@@ -15,7 +15,7 @@ const root=path.resolve(__dirname,'../portal/src/main/resources/static');
   res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file))
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;let browser;
- try{browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const overflow=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal page overflow');
   await page.goto(url+'/account-management.html?scope=admin');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Access denied'));
   assert.equal(await page.locator('#dashboard').isHidden(),true);assert.equal(await page.locator('#editor').isHidden(),true);
