@@ -13,8 +13,8 @@ public sealed class LocalPreferences
             if (!File.Exists(file) || new FileInfo(file).Length > 65536) return new();
             var data = JsonSerializer.Deserialize<LocalPreferences>(File.ReadAllText(file)) ?? new();
             var ids = PreviewPolicy.Tools.Select(t=>t.Id).ToHashSet(StringComparer.Ordinal);
-            data.Favorites = (data.Favorites ?? new()).Where(ids.Contains).Distinct().Take(25).ToList();
-            data.Recent = (data.Recent ?? new()).Where(ids.Contains).Distinct().Take(12).ToList();
+            data.Favorites = (data.Favorites ?? new()).OfType<string>().Select(PreviewPolicy.CanonicalId).Where(ids.Contains).Distinct().Take(25).ToList();
+            data.Recent = (data.Recent ?? new()).OfType<string>().Select(PreviewPolicy.CanonicalId).Where(ids.Contains).Distinct().Take(12).ToList();
             return data;
         } catch { return new(); }
     }
