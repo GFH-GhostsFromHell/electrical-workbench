@@ -74,7 +74,7 @@ public partial class MainWindow : Window
         var web=Worksheet.CoreWebView2;
         web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;web.Settings.AreDevToolsEnabled=false;web.Settings.AreDefaultContextMenusEnabled=false;web.Settings.IsPasswordAutosaveEnabled=false;web.Settings.IsGeneralAutofillEnabled=false;
         web.SetVirtualHostNameToFolderMapping("ewb-preview.invalid",_assets,CoreWebView2HostResourceAccessKind.Deny);
-        web.NavigationStarting+=(_,e)=>{if(!PreviewPolicy.NavigationAllowed(e.Uri)){e.Cancel=true;_lastBlockedNavigation=e.Uri;StatusText.Text="This preview only opens local worksheets. Use the existing signed app for online features.";}};
+        web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}if(!PreviewPolicy.NavigationAllowed(e.Uri)){e.Cancel=true;_lastBlockedNavigation=e.Uri;StatusText.Text="This preview only opens local worksheets. Use the existing signed app for online features.";}};
         web.FrameNavigationStarting+=(_,e)=>{e.Cancel=!PreviewPolicy.FrameAllowed(e.Uri);};
         web.NewWindowRequested+=(_,e)=>{e.Handled=true;StatusText.Text="External links are disabled in the isolated preview.";};
         web.PermissionRequested+=(_,e)=>e.State=CoreWebView2PermissionState.Deny;
@@ -88,28 +88,28 @@ public partial class MainWindow : Window
         };
         // Set the existing Workbench large-touch-target preference on first use only.
         await web.AddScriptToExecuteOnDocumentCreatedAsync("if (location.origin === 'https://ewb-preview.invalid') { try { if (localStorage.getItem('ewb.touchTargets.v1') === null) localStorage.setItem('ewb.touchTargets.v1','1'); } catch {} }");
-        web.NavigationCompleted+=async (_,e)=>{if(_active==null)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var name=PreviewPolicy.AssetName(web.Source);var current=PreviewPolicy.Tools.FirstOrDefault(t=>t.Page==name);if(current!=null){_active=current;WorksheetTitle.Text=current.Name;_prefs.Remember(current.Id);SavePrefs();StatusText.Text="Offline worksheet · existing calculation engine and limitations";await ApplyWorksheetThemeAsync();}};
+        web.NavigationCompleted+=async (_,e)=>{if(_active==null)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var current=PreviewPolicy.ToolFor(web.Source);if(current!=null){_active=current;WorksheetTitle.Text=current.Name;_prefs.Remember(current.Id);SavePrefs();StatusText.Text="Offline worksheet · existing calculation engine and limitations";await ApplyWorksheetThemeAsync();}};
     }
     private async Task OpenToolAsync(Tool tool){
         int epoch=++_epoch;_active=tool;HomePane.Visibility=Visibility.Collapsed;DrawingPane.Visibility=Visibility.Collapsed;WorksheetPane.Visibility=Visibility.Visible;WorksheetTitle.Text=tool.Name;StatusText.Text="Opening local worksheet…";
-        try { _initialize??=InitializeWorksheetAsync();await _initialize;if(epoch!=_epoch)return;Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/"+tool.Page); }
+        try { _initialize??=InitializeWorksheetAsync();await _initialize;if(epoch!=_epoch)return;Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/"+tool.Route); }
         catch(Exception ex){if(epoch==_epoch){StatusText.Text="WebView2 preview unavailable: "+ex.Message;if(_isSmoke)throw;MessageBox.Show(this,"The isolated worksheet could not initialize. Confirm Microsoft Edge WebView2 Runtime and all preview files are installed.\n\n"+ex.Message,"Worksheet unavailable",MessageBoxButton.OK,MessageBoxImage.Warning);}}
     }
     private async Task<string> WaitPageAsync(Tool tool){
         var deadline=DateTime.UtcNow.AddSeconds(25);
         while(DateTime.UtcNow<deadline){
             await Task.Delay(180);
-            if(Worksheet.CoreWebView2 is not { } w||PreviewPolicy.AssetName(w.Source)!=tool.Page)continue;
-            var result=await w.ExecuteScriptAsync("JSON.stringify({ready:document.readyState,title:document.title,body:!!document.body,path:location.pathname,visual:document.querySelector('#circuitVisual')?.contentDocument?.title||''})");
+            if(Worksheet.CoreWebView2 is not { } w||PreviewPolicy.ToolFor(w.Source)!=tool)continue;
+            var result=await w.ExecuteScriptAsync("JSON.stringify({ready:document.readyState,title:document.title,body:!!document.body,path:location.pathname,search:location.search,visual:document.querySelector('#circuitVisual')?.contentDocument?.title||''})");
             var json=JsonSerializer.Deserialize<string>(result);if(json==null)continue;
             using var parsed=JsonDocument.Parse(json);var root=parsed.RootElement;
-            if(root.GetProperty("ready").GetString()=="complete"&&root.GetProperty("path").GetString()=="/"+tool.Page&&root.GetProperty("body").GetBoolean()&&!string.IsNullOrWhiteSpace(root.GetProperty("title").GetString())){if(tool.Page=="circuit-sizing.html"&&string.IsNullOrWhiteSpace(root.GetProperty("visual").GetString()))continue;return root.GetProperty("title").GetString()!;}
-        }throw new TimeoutException("Worksheet was not ready: "+tool.Page);
+            if(root.GetProperty("ready").GetString()=="complete"&&root.GetProperty("path").GetString()=="/"+tool.Page&&root.GetProperty("search").GetString()==tool.Query&&root.GetProperty("body").GetBoolean()&&!string.IsNullOrWhiteSpace(root.GetProperty("title").GetString())){if(tool.Page=="circuit-sizing.html"&&string.IsNullOrWhiteSpace(root.GetProperty("visual").GetString()))continue;return root.GetProperty("title").GetString()!;}
+        }throw new TimeoutException("Worksheet was not ready: "+tool.Route);
     }
     public async Task<object> RunSmokeAsync(){
         var results=new List<object>();
-        foreach(var tool in PreviewPolicy.Tools){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Page,title});}
-        var soil=PreviewPolicy.Tools.Single(t=>t.Id=="soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);
+        foreach(var tool in PreviewPolicy.Tools){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
+        var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);
         var soilResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('a').value='2';document.getElementById('b').value='5';document.getElementById('depth').value='';document.getElementById('calc').click();document.getElementById('single').textContent");
         if(!(JsonSerializer.Deserialize<string>(soilResult)??"").Contains("62.83"))throw new Exception("Soil worksheet arithmetic did not match fixture: "+soilResult);
         var rack=PreviewPolicy.Tools.Single(t=>t.Id=="strut-rack");await OpenToolAsync(rack);await WaitPageAsync(rack);
@@ -131,6 +131,25 @@ public partial class MainWindow : Window
         using(var overheadJson=JsonDocument.Parse(JsonSerializer.Deserialize<string>(overheadResult)!)){var overheadRoot=overheadJson.RootElement;var description=overheadRoot.GetProperty("result").GetString()!;if(!description.Contains("Horizontal spans: 30.00 m / 33.54 m")||!description.Contains("Straight-line guy length: 10.00 m")||!overheadRoot.GetProperty("visible").GetBoolean()||string.IsNullOrEmpty(overheadRoot.GetProperty("route").GetString()))throw new Exception("Overhead geometry or plan missing: "+overheadResult);}
         var overheadStale=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.querySelector('[name=rise]').value='9';document.querySelector('[name=rise]').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('pole-plan').hasAttribute('hidden') && !document.getElementById('layout-result').textContent");
         if(overheadStale!="true")throw new Exception("Overhead plan did not invalidate after input change.");
+        // Existing worksheet formulas, checked against independently worked arithmetic. Not code verification.
+        var guidedFixtures=new (string Id,string Script,string[] Expected)[]{
+            ("calc-transformer","document.querySelector('#xfmr .fields ~ .btn').click();document.getElementById('o_xfmr').textContent",new[]{"72.17","208.18"}),
+            ("calc-service","document.querySelector('#service .fields ~ .btn').click();document.getElementById('o_service').textContent",new[]{"96.23"}),
+            ("calc-grounding","document.getElementById('g_sel').value='10';document.querySelector('#ground .fields ~ .btn').click();document.getElementById('o_ground').textContent",new[]{"DOES NOT PASS"}),
+            ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
+            ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
+            ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"}),
+            ("calc-firealarm","document.querySelector('#firealarm .fields ~ .btn').click();document.getElementById('o_firealarm').textContent",new[]{"6.15","13.14"})
+        };
+        foreach(var fixture in guidedFixtures){
+            var guided=PreviewPolicy.Tools.Single(t=>t.Id==fixture.Id);await OpenToolAsync(guided);await WaitPageAsync(guided);
+            var section=guided.Query["?tool=".Length..];
+            if(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.querySelector('.module.active')?.id==='"+section+"'")!="true")throw new Exception("Wrong guided worksheet opened: "+fixture.Id);
+            var guidedText=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync(fixture.Script))??"";
+            if(fixture.Expected.Any(v=>!guidedText.Contains(v)))throw new Exception("Guided worksheet fixture mismatch: "+fixture.Id+" "+guidedText);
+        }
+        Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/start.html?category=calculations");await Task.Delay(500);
+        if(HomePane.Visibility!=Visibility.Visible||PreviewPolicy.AssetName(Worksheet.CoreWebView2.Source)!="guided-calculators.html")throw new Exception("All tools did not return to the native launcher.");
         var calc=PreviewPolicy.Tools[0];await OpenToolAsync(calc);await WaitPageAsync(calc);
         string result=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('expr').value='(120 + 24) / 3'; [...document.querySelectorAll('#keys button')].find(b=>b.textContent==='=').click(); document.getElementById('result').textContent.trim()");
         if(JsonSerializer.Deserialize<string>(result)!="48")throw new Exception("Existing calculator did not produce 48: "+result);
@@ -142,6 +161,6 @@ public partial class MainWindow : Window
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
         ShowHome();SearchBox.Text="conduit";if(ToolGrid.Children.Count<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
         if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");
-        return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",soilFixture="62.83 ohm-m",strutFixtureCutHardwareCanvas=true,torqueFixture=true,burialGeometryFixture=true,mastGeometryAndInvalidationFixture=true,overheadGeometryAndInvalidationFixture=true,externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
+        return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",soilFixture="62.83 ohm-m",strutFixtureCutHardwareCanvas=true,torqueFixture=true,burialGeometryFixture=true,mastGeometryAndInvalidationFixture=true,overheadGeometryAndInvalidationFixture=true,guidedWorksheetFixtures=guidedFixtures.Length,launcherReturnFixture=true,externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
     }
 }

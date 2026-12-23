@@ -65,3 +65,7 @@ Adds existing termination torque conversion and LV/HV burial-depth planning work
 ## Parity development (0.1.4 candidate)
 
 Adds the existing service mast installation planner and overhead line layout worksheets (15 routes, 48 exact assets). Both use the original portal scripts unchanged. The mast diagram and preliminary materials and the overhead pole plan are planning-only; utility, structural and electrical review remain required. The isolated preview blocks external references, downloads and account calls; no export or production access claim. Windows CI now exercises both geometry fixtures and stale-result invalidation. Physical tablet and signed-update QA remain open.
+
+## Parity development (0.1.5)
+
+Adds the seven existing guided worksheets in the shared tool catalog: transformer, service demand, grounding/bonding, neutral, refrigeration, fire pump and fire alarm (22 routes, 52 exact assets). They reuse `guided-calculators.html` unchanged; no formula was added or edited. Routes may now carry a query string, but only the exact string registered for a tool; anything else is refused. The worksheet "All tools" button returns to the native launcher. The soil resistivity ID now matches the web catalog (`calc-soil-resistivity`), and saved favourites/recents migrate. Smoke fixtures check arithmetic only, not CEC/OESC compliance. Account calls, downloads and exports are still blocked, and the MSI is still unsigned.

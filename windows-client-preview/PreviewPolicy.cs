@@ -1,6 +1,10 @@
 namespace Workbench.WindowsPreview;
 
-public sealed record Tool(string Id, string Name, string Description, string Page, string Category);
+// Query is an exact, reviewed query string (or empty). Page alone identifies the packaged file.
+public sealed record Tool(string Id, string Name, string Description, string Page, string Category, string Query = "")
+{
+    public string Route => Page + Query;
+}
 
 // Isolated preview routes only. This policy is NOT an entitlement implementation.
 // No portal origin, account endpoints, credentials or network transport is exposed.
@@ -18,11 +22,18 @@ public static class PreviewPolicy
         new Tool("wire-connector-selector", "Wire connectors", "Review splice combinations and catalogue limits", "wire-connector-selector.html", "Installation"),
         new Tool("bender-calibrate", "Calibrate a bender", "Measured shoe deduct and gain", "bender-calibration.html", "Installation"),
         new Tool("strut-rack", "3D strut rack builder", "Proposed rack layout, cut list, stock and hardware allowance", "strut-rack-builder.html", "Installation"),
-        new Tool("soil-resistivity", "Soil resistivity", "Apparent resistivity and two-direction survey", "soil-resistivity.html", "Calculations"),
+        new Tool("calc-soil-resistivity", "Soil resistivity", "Apparent resistivity and two-direction survey", "soil-resistivity.html", "Calculations"),
         new Tool("termination-torque", "Termination torque", "Convert a verified source torque between units", "termination-torque.html", "Installation"),
         new Tool("burial-depth", "Underground burial planning", "Low/high-voltage cover reference and trench geometry", "burial-depth.html", "Installation"),
         new Tool("service-mast", "Service mast planner", "Service entrance geometry, schematic and preliminary materials", "service-mast-planner.html", "Installation"),
-        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Installation")
+        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Installation"),
+        new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
+        new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
+        new Tool("calc-grounding", "Grounding and bonding", "Section 10 path and entered conductor-area comparison", "guided-calculators.html", "Calculations", "?tool=ground"),
+        new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
+        new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
+        new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
+        new Tool("calc-firealarm", "Fire alarm circuits", "End-of-line current, battery and loop-drop worksheet", "guided-calculators.html", "Calculations", "?tool=firealarm")
     });
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
         "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
@@ -34,7 +45,8 @@ public static class PreviewPolicy
         "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "wire-connector-selector.js",
         "strut-rack-builder.html", "strut-rack-math.js", "strut-rack-builder.js", "soil-resistivity.html", "soil-resistivity.js",
         "termination-torque.html", "termination-torque.js", "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
-        "service-mast-planner.html", "overhead-layout.html", "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js"
+        "service-mast-planner.html", "overhead-layout.html", "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js",
+        "guided-calculators.html", "calculation-results.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js"
     }, StringComparer.Ordinal);
 
     public static string? AssetName(string? raw)
@@ -48,11 +60,23 @@ public static class PreviewPolicy
         return name;
     }
     public static bool ResourceAllowed(string? raw, string method) => (method is "GET" or "HEAD") && AssetName(raw) is not null;
-    public static bool NavigationAllowed(string? raw)
+    // A page opens only with the exact query string registered for one of its tools.
+    public static Tool? ToolFor(string? raw)
     {
         var name = AssetName(raw);
-        return name is not null && Tools.Any(t => t.Page == name) && !new Uri(raw!).Query.Any();
+        if (name is null) return null;
+        // Compare the raw text so an encoded or normalized variant is never treated as a registered route.
+        var beforeFragment = raw!.Split('#')[0];
+        var mark = beforeFragment.IndexOf('?');
+        var query = mark < 0 ? "" : beforeFragment[mark..];
+        return Tools.FirstOrDefault(t => t.Page == name && string.Equals(t.Query, query, StringComparison.Ordinal));
     }
+    public static bool NavigationAllowed(string? raw) => ToolFor(raw) is not null;
+    // Worksheet "All tools" buttons target the portal finder, which is not packaged; the shell shows its own launcher.
+    public static bool IsLauncherRequest(string? raw) => raw is not null &&
+        (raw == Origin + "/start.html" || raw.StartsWith(Origin + "/start.html?", StringComparison.Ordinal));
+    // Earlier previews saved this ID; the shared web catalog uses the calc- form.
+    public static string CanonicalId(string id) => id == "soil-resistivity" ? "calc-soil-resistivity" : id;
     public static bool FrameAllowed(string? raw) => AssetName(raw)=="circuit-visual.html" && !new Uri(raw!).Query.Any();
     public static bool IsUnavailableAccountRequest(string? raw) => raw is not null && raw.StartsWith(Origin + "/api/", StringComparison.Ordinal);
     public static IEnumerable<Tool> Search(string? query) => Tools.Where(t => string.IsNullOrWhiteSpace(query) ||
