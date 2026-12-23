@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'windows-client-preview/**'
+      - 'portal/src/main/resources/static/**'
       - '.github/workflows/build-windows-tablet-preview.yml'
   workflow_dispatch:
 permissions:
@@ -10,7 +11,7 @@ permissions:
 jobs:
   windows-preview:
     runs-on: windows-latest
-    timeout-minutes: 18
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v4
@@ -33,9 +34,9 @@ jobs:
           $report = "$env:RUNNER_TEMP/ewb-preview-smoke.json"
           if (!(Test-Path $exe)) { throw 'Preview executable missing' }
           $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', "`"$report`"") -PassThru
-          if (!$process.WaitForExit(90000)) { Stop-Process -Id $process.Id -Force; throw 'Windows smoke timed out' }
+          if (!$process.WaitForExit(240000)) { Stop-Process -Id $process.Id -Force; throw 'Windows smoke timed out' }
           if (Test-Path $report) { Get-Content $report; $data = Get-Content $report -Raw | ConvertFrom-Json } else { throw "No smoke report, exit $($process.ExitCode)" }
-          if ($process.ExitCode -ne 0 -or !$data.passed) { throw 'Actual desktop smoke failed' }
+          if ($process.ExitCode -ne 0 -or !$data.passed) { Write-Host "::error::$((Get-Content $report -Raw) -replace '\s+',' ')"; throw 'Actual desktop smoke failed' }
       - name: Upload smoke report (including failure)
         if: always()
         uses: actions/upload-artifact@v4

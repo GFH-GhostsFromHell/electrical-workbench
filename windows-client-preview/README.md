@@ -1,5 +1,16 @@
 # Electrical Workbench Windows tablet prototype
 
+> **Current state: 0.2.0.** The sections below record earlier versions. Where they differ, this summary applies.
+>
+> - 60 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - `Pages/` holds the study centre, electrical safety, trade career and job record pages that previously existed only in JavaFX. They store records under the JavaFX field names and account buckets. `Pages/question-bank.js` is exported from the Java bank by `tools/ExportQuestionBank.java`.
+> - The online workspace is the existing portal in a separate WebView2 profile. `OnlinePolicy.cs` lists every allowed address and API route. The portal still decides sign-in, plan and data access.
+> - Packaged worksheets reach only the listed calculator, profile, news and sync services, through `PortalGateway.cs`. The session cookie stays in the app process.
+> - Records sync only after the person agrees, and only with the one account they were linked to.
+> - Exports and PDFs always ask where to save, and only document types are accepted.
+> - The fictional drawing prototype was removed. Drawing takeoff uses the existing measured worksheet.
+> - Still open: Google sign-in inside the app is untested, no signed installer or automatic updates, no ARM64 build, no tablet or accessibility QA, and no independent CEC/OESC verification.
+
 **Unsigned development preview only. Not a replacement for JavaFX or a field-approved engineering tool.**
 
 This isolated C#/.NET 10 WPF shell targets Windows 10/11 and uses WebView2 to reuse nine existing offline worksheet interfaces verbatim. WPF was chosen over the full WinUI 3 packaging migration for the fastest testable prototype; reevaluate WinUI 3 once actual tablet ergonomics are measured. The existing JavaFX application, Java service, native Android/iOS clients, Revit and AI branches, signed installer, stores and billing are not modified.

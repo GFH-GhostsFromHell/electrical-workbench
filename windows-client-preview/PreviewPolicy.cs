@@ -1,13 +1,14 @@
 namespace Workbench.WindowsPreview;
 
-// Query is an exact, reviewed query string (or empty). Page alone identifies the packaged file.
-public sealed record Tool(string Id, string Name, string Description, string Page, string Category, string Query = "")
+// Query and Fragment are exact, reviewed values (or empty). Page alone identifies the packaged file.
+public sealed record Tool(string Id, string Name, string Description, string Page, string Category, string Query = "", string Fragment = "")
 {
-    public string Route => Page + Query;
+    public string Route => Page + Query + Fragment;
+    public bool IsDesktopPage => PreviewPolicy.DesktopPages.Contains(Page);
 }
 
-// Isolated preview routes only. This policy is NOT an entitlement implementation.
-// No portal origin, account endpoints, credentials or network transport is exposed.
+// Local worksheet routes. This policy is NOT an entitlement implementation: online features are
+// authorized by the existing portal, never here. See OnlinePolicy for the signed-in workspace.
 public static class PreviewPolicy
 {
     public const string Origin = "https://ewb-preview.invalid";
@@ -33,20 +34,82 @@ public static class PreviewPolicy
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
         new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
-        new Tool("calc-firealarm", "Fire alarm circuits", "End-of-line current, battery and loop-drop worksheet", "guided-calculators.html", "Calculations", "?tool=firealarm")
+        new Tool("calc-firealarm", "Fire alarm circuits", "End-of-line current, battery and loop-drop worksheet", "guided-calculators.html", "Calculations", "?tool=firealarm"),
+        new Tool("standby-generator", "Standby generator and ATS", "Generator, transfer switch and motor starting", "power-design.html", "Power design", "", "#generator"),
+        new Tool("bare-busbar-review", "Bare busbar review", "Busbar ampacity with 2D and 3D views", "power-design.html", "Power design", "", "#bar"),
+        new Tool("termination-temperature", "Termination temperature", "Marked or default Rule 4-006 temperature basis", "power-design.html", "Power design", "", "#termination-review"),
+        new Tool("mixed-suite-demand", "Mixed-suite apartment demand", "Ontario diversity for suites with different loads", "power-design.html", "Power design", "", "#apartments"),
+        new Tool("bonding-lookup-basis", "Bonding conductor lookup", "Rule 10-616 current basis for Table 16", "power-design.html", "Power design", "", "#bond"),
+        new Tool("continuous-load-limit", "Continuous load limit", "Device and conductor limits under Rule 8-104", "power-design.html", "Power design", "", "#continuous-load"),
+        new Tool("ontario-service-capacity", "Service capacity and EV charging", "Existing and added demand with managed charging", "power-design.html", "Power design", "", "#service"),
+        new Tool("full-path-voltage-drop", "Full-path voltage drop", "Feeder and branch voltage drop together", "power-design.html", "Power design", "", "#drop"),
+        new Tool("calc-drives", "Motor starter and drive selector", "DOL, wye-delta, soft starter, VFD and DC options", "motor-starter-selector.html", "Calculations"),
+        new Tool("calc-existing-service-capacity", "Existing service and panel capacity", "Interval readings and spare capacity", "existing-service-capacity.html", "Calculations"),
+        new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
+        new Tool("receptacle-installation", "Receptacle planner", "Dwelling room, hallway and kitchen outlet layout", "receptacle-planner.html", "Installation"),
+        new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
+        new Tool("fault", "Equipment troubleshooting", "Diagnostic guides for motors, drives, PLCs and relays", "troubleshooting-kb.html", "Engineering and testing"),
+        new Tool("motor-control", "Motor control simulator", "Starter logic, interlocks and timers", "field-suite.html", "Engineering and testing", "", "#controls"),
+        new Tool("one-line", "One-line drawing", "Draw a distribution schematic", "field-suite.html", "Engineering and testing", "", "#sld"),
+        new Tool("commission", "Testing and commissioning", "Measurements, sign-off and inspection details", "field-suite.html", "Engineering and testing", "", "#commission"),
+        new Tool("nameplates", "Equipment nameplates", "Record equipment ratings with a photo", "field-suite.html", "Engineering and testing", "", "#capture"),
+        new Tool("projects", "Projects and saved work", "Create projects and review saved records", "field-suite.html", "Projects and estimating", "", "#projects"),
+        new Tool("takeoff", "Drawing takeoff", "Set a scale, measure runs and count material", "field-suite.html", "Projects and estimating", "", "#blueprint"),
+        new Tool("quote", "Build a job quote", "Materials, labour, markup and tax", "field-suite.html", "Projects and estimating", "", "#quote"),
+        new Tool("code-reference", "Electrical code reference", "CEC and OESC rule starting points", "field-suite.html", "Study, safety and career", "", "#code"),
+        new Tool("study-centre", "Study centre", "Daily quiz, 309A exam simulator, formulas and rule navigator", "study-centre.html", "Study, safety and career"),
+        new Tool("electrical-safety", "Electrical safety", "Lightning, PPE, hazards, gloves and equipment records", "electrical-safety.html", "Study, safety and career"),
+        new Tool("trade-career", "Trade hours and career", "Hours log, credential expiry and wage calculator", "trade-career.html", "Study, safety and career"),
+        new Tool("job-records", "Job records and field checks", "Test sheets, inspections, fault current and backups", "job-records.html", "Projects and estimating"),
+        new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
+        new Tool("calc-motors", "Motor protection and overload", "AC and DC motor branch circuits", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
+        new Tool("calc-multi-motor", "Multiple motor feeder", "Feeder and overcurrent for motor groups", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
+        new Tool("calc-tap", "Tap conductors and splitters", "Tap ratio, length and protection", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
+        new Tool("calc-welders", "Welder duty cycle and feeder", "Single and grouped welders", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
+        new Tool("calc-capacitor", "Capacitors and power factor", "Correction size, conductors and protection", "calculators.html", "CEC calculators", "?section=s26&tab=5"),
+        new Tool("calc-busbar", "Busbar sizing and straps", "Current density and parallel bars", "calculators.html", "CEC calculators", "?section=s4&tab=1"),
+        new Tool("calc-supports", "Conduit and cable supports", "Support and strap spacing", "calculators.html", "CEC calculators", "?section=s12&tab=5"),
+        new Tool("calc-class-circuits", "Class 1 and Class 2 circuits", "Low-voltage source and conductor checks", "calculators.html", "CEC calculators", "?section=s16&tab=0"),
+        new Tool("calc-patient-care", "Patient care and isolated systems", "Section 24 study worksheets", "calculators.html", "CEC calculators", "?section=s24&tab=0"),
+        new Tool("cec-service-load", "Service loads by occupancy", "Dwelling, apartment, school, hospital and other", "calculators.html", "CEC calculators", "?section=s8&tab=0"),
+        new Tool("cec-transformer", "Dry, medium and high-voltage transformers", "Section 26 transformer worksheets", "calculators.html", "CEC calculators", "?section=s26&tab=1")
     });
+    // Opened in the online workspace. The portal checks sign-in and plan for every page.
+    public static readonly IReadOnlyList<Tool> OnlineTools = Array.AsReadOnly(new[] {
+        new Tool("power", "Power system analysis", "Per-unit, sequence components and short-circuit studies", "engineering-power.html", "Online workspace"),
+        new Tool("installation-route-planner", "Plan a conduit run", "Compare measured routes and estimate materials", "installation-route.html", "Online workspace"),
+        new Tool("online-home", "Workbench portal", "Your plan, profile, password and business team", "portal.html", "Online workspace"),
+        new Tool("project-calculations", "Project calculation history", "Saved calculations and their revisions", "project-calculations.html", "Online workspace"),
+        new Tool("account-records", "Account records and export", "Review synced records and conflicts", "account-records.html", "Online workspace"),
+        new Tool("trade-credentials", "Credential vault", "Encrypted certificate storage", "trade-credentials.html", "Online workspace"),
+        new Tool("ask-chatgpt", "Ask ChatGPT", "Use your own ChatGPT account", "chatgpt.html", "Online workspace"),
+        new Tool("field-operations", "Field operations and assignments", "Business plan crews and work orders", "field-operations.html", "Online workspace"),
+        new Tool("system-designer", "Enterprise system designer", "Business plan distribution design", "enterprise-system-designer.html", "Online workspace"),
+        new Tool("field-workflows", "Guided field workflows", "Optional job checklists", "field-workflows.html", "Online workspace")
+    });
+    public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Concat(OnlineTools).ToArray());
+    // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
+    public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
+        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "desktop-pages.css", "desktop-pages.js",
+        "question-bank.js"
+    }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
         "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
-        "bend-view-3d.js", "field-workflow-return.js", "electrical-assistant-bend-draft.js", "account-sync.js",
-        "electrical-assistant-design-drafts.js", "box-fill-engine.js", "electrical-assistant-wire-groups.js", "box-fill-field.js",
-        "electrical-assistant-box-draft.js", "electrical-assistant-fill-draft.js", "cable-tray-math.js", "cable-tray-planner.js",
-        "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "wire-connector-selector.js",
-        "strut-rack-builder.html", "strut-rack-math.js", "strut-rack-builder.js", "soil-resistivity.html", "soil-resistivity.js",
-        "termination-torque.html", "termination-torque.js", "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
-        "service-mast-planner.html", "overhead-layout.html", "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js",
-        "guided-calculators.html", "calculation-results.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js"
+        "bend-view-3d.js", "field-workflow-return.js", "electrical-assistant-bend-draft.js", "account-sync.js", "electrical-assistant-design-drafts.js",
+        "box-fill-engine.js", "electrical-assistant-wire-groups.js", "box-fill-field.js", "electrical-assistant-box-draft.js",
+        "electrical-assistant-fill-draft.js", "cable-tray-math.js", "cable-tray-planner.js", "circuit-review-math.js", "circuit-project-print.js",
+        "circuit-project-archive.js", "wire-connector-selector.js", "strut-rack-builder.html", "strut-rack-math.js", "strut-rack-builder.js",
+        "soil-resistivity.html", "soil-resistivity.js", "termination-torque.html", "termination-torque.js", "burial-depth.html",
+        "burial-depth.js", "burial-depth-math.js", "underground-appendix.js", "service-mast-planner.html", "overhead-layout.html",
+        "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js", "guided-calculators.html",
+        "calculation-results.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js", "power-design.html",
+        "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
+        "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
+        "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
+        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "desktop-pages.css", "desktop-pages.js",
+        "question-bank.js"
     }, StringComparer.Ordinal);
 
     public static string? AssetName(string? raw)
@@ -61,25 +124,34 @@ public static class PreviewPolicy
     }
     public static bool ResourceAllowed(string? raw, string method) => (method is "GET" or "HEAD") && AssetName(raw) is not null;
     // A page opens only with the exact query string registered for one of its tools.
+    // The fragment only picks which of that page's tools is shown.
     public static Tool? ToolFor(string? raw)
     {
         var name = AssetName(raw);
         if (name is null) return null;
         // Compare the raw text so an encoded or normalized variant is never treated as a registered route.
-        var beforeFragment = raw!.Split('#')[0];
+        var hash = raw!.IndexOf('#');
+        var fragment = hash < 0 ? "" : raw[hash..];
+        var beforeFragment = hash < 0 ? raw : raw[..hash];
         var mark = beforeFragment.IndexOf('?');
         var query = mark < 0 ? "" : beforeFragment[mark..];
-        return Tools.FirstOrDefault(t => t.Page == name && string.Equals(t.Query, query, StringComparison.Ordinal));
+        var matches = Tools.Where(t => t.Page == name && string.Equals(t.Query, query, StringComparison.Ordinal)).ToList();
+        return matches.FirstOrDefault(t => t.Fragment == fragment) ?? matches.FirstOrDefault();
     }
     public static bool NavigationAllowed(string? raw) => ToolFor(raw) is not null;
     // Worksheet "All tools" buttons target the portal finder, which is not packaged; the shell shows its own launcher.
     public static bool IsLauncherRequest(string? raw) => raw is not null &&
         (raw == Origin + "/start.html" || raw.StartsWith(Origin + "/start.html?", StringComparison.Ordinal));
+    // Existing worksheets go to "/" when the portal answers 401.
+    public static bool IsSignInRequest(string? raw) => raw == Origin + "/";
     // Earlier previews saved this ID; the shared web catalog uses the calc- form.
     public static string CanonicalId(string id) => id == "soil-resistivity" ? "calc-soil-resistivity" : id;
     public static bool FrameAllowed(string? raw) => AssetName(raw)=="circuit-visual.html" && !new Uri(raw!).Query.Any();
-    public static bool IsUnavailableAccountRequest(string? raw) => raw is not null && raw.StartsWith(Origin + "/api/", StringComparison.Ordinal);
-    public static IEnumerable<Tool> Search(string? query) => Tools.Where(t => string.IsNullOrWhiteSpace(query) ||
-        (t.Name + " " + t.Description + " " + t.Category + " " + t.Id).Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+    public static bool IsAccountRequest(string? raw) => raw is not null && raw.StartsWith(Origin + "/api/", StringComparison.Ordinal);
+    public static IEnumerable<Tool> Search(string? query)
+    {
+        var words = (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return AllTools.Where(t => { var text = t.Name + " " + t.Description + " " + t.Category + " " + t.Id; return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)); });
+    }
     public static int Columns(double width) => width >= 1100 ? 3 : width >= 660 ? 2 : 1;
 }

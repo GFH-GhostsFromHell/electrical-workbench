@@ -12,12 +12,15 @@
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPCOMMENTS" Value="Unsigned development preview. Requires Microsoft Edge WebView2 Evergreen Runtime. Not a production or field-approved release." />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <Icon Id="Workbench.exe" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="Workbench.exe" />
     <Condition Message="The Windows preview requires 64-bit Windows.">Installed OR VersionNT64</Condition>
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="INSTALLFOLDER" Name="GFH Electrical Workbench Windows Preview" />
       </Directory>
       <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
     </Directory>
     <Feature Id="Preview" Title="Electrical Workbench Windows Preview" Level="1" Absent="disallow">
       <ComponentGroupRef Id="PreviewFiles" />
