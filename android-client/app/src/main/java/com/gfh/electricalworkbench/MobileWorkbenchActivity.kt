@@ -503,9 +503,15 @@ private fun MobileShell(
                         Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan)
                         Spacer(Modifier.width(8.dp))
                         Column {
-                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(connectionStatus, color = MobileMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                },
+                actions = {
+                    if (selected != MobileTab.Assistant && selected != MobileTab.ChatGPT) {
+                        androidx.compose.material3.TextButton(onClick = { onSelected(MobileTab.Assistant) },
+                            modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
@@ -543,8 +549,13 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
-                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb) { onSelected(MobileTab.Home) }
-                    MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
+                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb,
+                        onOpenChat = { onSelected(MobileTab.ChatGPT) },
+                        onClose = { onSelected(MobileTab.Home) })
+                    MobileTab.ChatGPT -> {
+                        BackHandler { onSelected(MobileTab.Assistant) }
+                        AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })
+                    }
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
@@ -680,7 +691,6 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
-        OutlinedButton(onClick={onSelected(MobileTab.Assistant)},modifier=Modifier.fillMaxWidth()){Text("Electrical Assistant (preview)")}
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -1126,7 +1136,7 @@ private data class MobileAssistantSuggestion(val target:MobileAssistantTarget,va
 private data class MobileAssistantResponse(val message:String,val suggestions:List<MobileAssistantSuggestion>)
 
 @Composable
-private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onClose:()->Unit){
+private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onOpenChat:()->Unit,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var task by remember(session.username){mutableStateOf("")}
@@ -1134,8 +1144,12 @@ private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->
     var message by remember(session.username){mutableStateOf("")}
     var suggestions by remember(session.username){mutableStateOf(emptyList<MobileAssistantSuggestion>())}
     BackHandler(onBack=onClose)
-    MWPage("Electrical Assistant","Free rules-based preview · Internet required") {
+    MWPage("AI Assist","Choose live chat or a rules-based tool finder. Internet required.") {
         OutlinedButton(onClick=onClose){Text("Back to Quick Tools")}
+        MWHubCard("Ask ChatGPT", "Live chat with your own eligible ChatGPT account. Separate authorization required.") {
+            onOpenChat()
+        }
+        Text("Electrical Assistant (rules-based preview)",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Text("Describe the job to find an existing calculator. No live model calls. Do not enter personal or project-confidential information.",color=MobileMuted,fontSize=13.sp)
         OutlinedTextField(value=task,onValueChange={task=it.take(600);suggestions=emptyList();message=""},
             enabled=!busy,label={Text("What do you need to do?")},placeholder={Text("I need a 2-inch box offset")},

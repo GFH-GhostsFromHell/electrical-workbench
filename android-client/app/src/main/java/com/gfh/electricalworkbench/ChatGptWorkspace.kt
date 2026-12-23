@@ -90,7 +90,7 @@ private data class ChatGptModel(val slug: String, val displayName: String)
 private data class ChatGptLine(val role: String, val text: String)
 
 @Composable
-internal fun AskChatGptWorkspace(username: String) {
+internal fun AskChatGptWorkspace(username: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val store = remember(username) { ChatGptCredentialStore(context, username) }
     val client = remember(username) { ChatGptDirectClient(store) }
@@ -226,15 +226,19 @@ internal fun AskChatGptWorkspace(username: String) {
     }
 
     Column(
-        Modifier.fillMaxSize().padding(12.dp),
+        Modifier.fillMaxSize().then(
+            if (profile?.sharingEnabled != true) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        ).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        OutlinedButton(onClick = onClose) { Text("Back to AI Assist") }
         Text("Ask ChatGPT", color = MWText, fontSize = 25.sp, fontWeight = FontWeight.Black)
         Text("Connect a ChatGPT account and use an eligible ChatGPT plan for AI requests directly inside Electrical Workbench.", color = MWMuted, fontSize = 13.sp)
 
         MWCard("Important") {
             Text("ChatGPT can make mistakes. For electrical work, verify CEC/OESC requirements, manufacturer instructions, engineering documents and site safety procedures before acting on an answer.", color = MWAmber, fontSize = 12.sp)
             Text("Connecting does not give Electrical Workbench access to your existing ChatGPT conversations or ChatGPT memory.", color = MWMuted, fontSize = 12.sp)
+            Text("Messages you choose to send go to OpenAI. Do not enter confidential job or customer information. No Workbench project data is sent automatically.", color = MWMuted, fontSize = 12.sp)
         }
 
         val active = profile
