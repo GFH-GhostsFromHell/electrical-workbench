@@ -58,6 +58,30 @@ html[data-app] .wrap>.footer{color:var(--a-soft)!important}
 html[data-app] :is(main,.wrap,body>section,body>p) a:not([class]):not([role=button]){color:var(--a-accent)!important}
 html[data-app] :is(.workspace-tabs,#spliceViews,.filters){background:none!important}
 
+html[data-app]{--v-ink:var(--a-text);--v-soft:var(--a-soft);--v-card:var(--a-card);--v-edge:#5d7080;--v-light:#e6ecf1;--v-mid:#b9c5cf;--v-dark:#34424f;--v-l2:#20272e;--v-track:#dbe4ec;--v-ok:#1c7a43;--v-bad:#b3282b}
+html[data-app]:is([data-app-theme=midnight],[data-app-theme=contrast]){--v-edge:#8fa3b5;--v-light:#93a5b5;--v-mid:#6d8193;--v-dark:#22303d;--v-l2:#e6ebf0;--v-track:#2b4258;--v-ok:#7fe0a5;--v-bad:#ff9c97}
+html[data-app-theme=workshop]{--v-track:#eadbc6}
+.ewb-visual{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:14px 16px 10px;margin:0 0 14px;box-sizing:border-box;min-width:0;break-inside:avoid}
+.ewb-visual-col{min-width:0;align-self:start}.ewb-visual-col>*{max-width:100%}
+html[data-app] .ewb-visual~.ewb-result-panel .ewb-result-diagram,.ewb-result-metric[hidden],.ewb-result-metrics[hidden],.ewb-result-row[hidden]{display:none!important}
+.ewb-visual-cols{gap:16px 22px}
+html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) output{display:block;white-space:pre-line;margin:0 0 14px;line-height:1.5}
+html[data-app=overhead-layout] #pole-plan g{fill:var(--a-text)}html[data-app=overhead-layout] #pole-route{stroke:var(--a-accent)}
+.ewb-visual[hidden]{display:none!important}
+.card>.ewb-visual,.panel>.ewb-visual,section>.ewb-visual{background:var(--a-in)}
+.ewb-visual svg{display:block;width:100%;height:auto;max-height:470px}
+.ewb-visual p{margin:6px 0 0!important;font-size:13px!important;color:var(--a-soft)!important;text-align:center}
+.ewb-visual text{fill:var(--v-ink);font-family:"Segoe UI",system-ui,sans-serif}
+.ewb-visual .v-cap{font-size:14px;fill:var(--v-soft)}.ewb-visual .v-name{font-size:15px;font-weight:600}.ewb-visual .v-num{font-size:21px;font-weight:700}
+.ewb-visual .v-plate{font-size:13.5px;font-weight:700;fill:#14283e}.ewb-visual .v-onDark{font-size:13px;font-weight:700;fill:#fff}.ewb-visual .v-onMetal{font-size:15px;font-weight:700;fill:#14202b}.ewb-visual .v-light{font-size:14px;font-weight:600;fill:#fff}.ewb-visual .v-lcd{font-size:19px;font-weight:700;fill:#7ff0b0;font-family:Consolas,monospace}
+.ewb-visual .ok{fill:var(--v-ok)}.ewb-visual .bad{fill:var(--v-bad)}
+.ewb-visual-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}.ewb-visual-tiles[hidden]{display:none}
+.ewb-visual-tiles>div{background:var(--a-raise);border-radius:10px;padding:9px 13px;border-left:4px solid var(--a-accent);min-width:0}
+.ewb-visual-tiles span{display:block;font-size:13px;color:var(--a-soft);line-height:1.3}.ewb-visual-tiles b{display:block;font-size:20px;line-height:1.3;color:var(--a-text);overflow-wrap:anywhere}
+.ewb-visual-tiles .ok{border-left-color:var(--v-ok)}.ewb-visual-tiles .bad{border-left-color:var(--v-bad)}.ewb-visual-tiles .ok b{color:var(--v-ok)}.ewb-visual-tiles .bad b{color:var(--v-bad)}
+.ewb-visual.is-stale svg,.ewb-visual.is-stale .ewb-visual-tiles{opacity:.45}
+
+html[data-app=calculators] .workspace details{margin:4px 0 14px!important}
 /* Page by page */
 html[data-app=box-fill] #summary{background:var(--a-raise)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;border-radius:12px!important;padding:12px 16px!important}
 html[data-app=box-fill] #boxLayout section{background:var(--a-card)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;border-radius:14px!important;padding:16px 18px!important;margin:0 0 14px!important}
@@ -94,6 +118,11 @@ html[data-app=electrician-calculator] button:not(.primary):not([aria-selected=tr
 html[data-app=electrician-calculator] :is(button.primary,button[aria-selected=true],button[aria-pressed=true],button.active){background:var(--a-accent)!important;color:var(--a-on)!important;border-color:var(--a-accent)!important}
 html[data-app=electrician-calculator] .keypad button{min-height:52px!important;font-size:18px!important}
 }
+@media print{
+.ewb-visual{--v-ink:#14283e;--v-soft:#455b70;--v-card:#fff;--v-edge:#5d7080;--v-light:#e6ecf1;--v-mid:#b9c5cf;--v-dark:#34424f;--v-l2:#20272e;--v-track:#dbe4ec;--v-ok:#1c7a43;--v-bad:#b3282b;border:1px solid #aabfd0;border-radius:10px;padding:10px;margin:12px 0;break-inside:avoid;background:#fff;color:#14283e}
+.ewb-visual svg{width:100%;height:auto}.ewb-visual text{fill:#14283e;font-family:"Segoe UI",Arial,sans-serif}.ewb-visual .v-cap{font-size:14px}.ewb-visual .v-name{font-size:15px;font-weight:600}.ewb-visual .v-num{font-size:21px;font-weight:700}.ewb-visual :is(.v-onDark,.v-light){fill:#fff;font-size:13px}.ewb-visual .v-lcd{fill:#7ff0b0;font-size:19px}.ewb-visual .v-plate{font-size:13.5px;font-weight:700}
+.ewb-visual-tiles{display:flex;flex-wrap:wrap;gap:8px 22px}.ewb-visual-tiles b{display:block}.ewb-visual.is-waiting,.ewb-visual.is-stale{display:none}
+}
 @media screen and (min-width:1080px){
 html[data-app] .fields,html[data-app] .grid:not(:has(>.card,>.panel,>section)){grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important}
 .app-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -110,7 +139,7 @@ html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) fo
 html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) form>:is(p,details,button){grid-column:1/-1}
 html[data-app=termination-torque] #torque-form{max-width:none!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px 16px!important;padding:20px!important;border-radius:14px!important;background:var(--a-card)!important;border:1px solid var(--a-line)!important;align-items:end}
 html[data-app=termination-torque] #torque-form>:is(button,output,p,div){grid-column:1/-1}
-html[data-app=power-design] section:not([hidden])>form{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important;gap:14px 16px!important;align-items:end}
+html[data-app=power-design] section:not([hidden])>form{display:grid!important;align-content:start;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important;gap:14px 16px!important;align-items:end}
 html[data-app=power-design] form>label:not(:has([type=checkbox])) :is(input,select,textarea){width:100%!important;max-width:none!important}
 html[data-app=power-design] form>:is(button,label:has(textarea),label:has([type=checkbox])){grid-column:1/-1;justify-self:start}
 html[data-app=power-design] form>label:has(textarea){justify-self:stretch}
@@ -130,6 +159,7 @@ html[data-app=guided-calculators] .card:has(>.fields)>.btn+*{grid-row:1/span 6;m
 html[data-app=power-design] section:not([hidden]):not(:has(.bar-layout)):has(>form){display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 28px;align-content:start}
 html[data-app=power-design] section:has(>form):not(:has(.bar-layout))>h2,html[data-app=power-design] section:has(>form):not(:has(.bar-layout))>h2+p{grid-column:1/-1;margin:0!important}
 html[data-app=power-design] section:has(>form):not(:has(.bar-layout))>form{grid-column:1;grid-row:3/span 8}
+html[data-app=power-design] section:has(>form):not(:has(.bar-layout))>h2+form{grid-row:2/span 9}
 html[data-app=power-design] section:has(>form):not(:has(.bar-layout))>:not(form):not(h2):not(h2+p){grid-column:2;margin:0!important}
 html[data-app=field-suite] #view-commission .card:has(.check) .check{padding:8px 0!important}
 html[data-app=field-suite] #codeResults{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))!important}

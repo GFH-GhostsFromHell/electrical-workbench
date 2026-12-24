@@ -1,11 +1,12 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.7.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.8.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.
 > - 0.7.0 uses the whole window. The dashboard, tool list and settings add columns as the window grows, one search box stays at the top, and the menu can shrink to icons. `Pages/page-fixes.js` gives every packaged calculator one on-screen layout: full width, inputs beside results, no repeated headings, and the app theme on every page. Printed worksheets keep their own layout.
+> - 0.8.0 draws each calculation as equipment. `Pages/worksheet-visuals.js` adds a picture and key figures at the top of the results: service entrances, panels, transformers, motor circuits, pumps, generators, taps, fire alarm loops and more. It shows only entered values and numbers the worksheet reported, marks itself out of date when an input changes, and prints. In the Visual view it also puts the server's field names into plain words; Detailed and Raw text are unchanged.
 > - The installer closes a running copy first and carries its version in the file name.
 > - Every tool now needs an account, as on the web and in JavaFX. After one online sign-in, local tools also work offline.
 > - Sign-in is a native form that posts to the portal's existing `/login`. If the person chooses to stay signed in, the username, password and last verified profile are encrypted with Windows DPAPI for that Windows user (`sign-in.bin`, `RememberedSignIn.cs`), the same approach as JavaFX. Sign-out or a rejected password deletes the file.

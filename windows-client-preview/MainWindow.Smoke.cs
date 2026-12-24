@@ -93,6 +93,7 @@ public partial class MainWindow
         await UntilAsync(() => WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "return to the calculator"); await WaitPageAsync(motors);
         Check(await ScriptAsync("document.querySelector('.section.active')?.id==='s28'") == "true", "signed-in calculator did not open");
         Check(await ScriptAsync("document.getElementById(document.getElementById('ac_flc').getAttribute('aria-labelledby')).textContent.length>3") == "true", "field names for screen readers");
+        Check(await ScriptAsync("document.querySelectorAll('section.active .pane.active .ewb-visual.is-waiting svg').length") == "1", "motor picture before calculating");
         Check(_username == "smoke-one" && SyncOn && SecretBox.Password.Length == 0, "account state after sign-in");
         Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");
         Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
@@ -157,6 +158,14 @@ public partial class MainWindow
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings");
             _prefs.SmallMenu = true; Arrange(); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); await Shot("5-daylight-small-menu"); _prefs.SmallMenu = false; Arrange();
             await Wide(1100, 720); ShowHome(); await Shot("6-laptop"); await Wide(700, 700); ShowHome(); await Shot("7-narrow"); await Wide(1280, 800); _simulated = 1; ((FrameworkElement)Content).LayoutTransform = Transform.Identity; Arrange(); Width = 1000; Height = 700;
+            // Pictures of worksheets come from the browser control, which the window picture above cannot include.
+            _smokeOpen = true; _prefs.Theme = "midnight"; await ApplyAppearanceAsync();
+            foreach (var (id, press) in new[] { ("calc-transformer", "#xfmr .fields ~ .btn"), ("service-mast", "#mast button") })
+            {
+                var tool = PreviewPolicy.Tools.Single(t => t.Id == id); await OpenToolAsync(tool); await WaitPageAsync(tool);
+                await ScriptAsync("document.querySelector('" + press + "').click()"); await Task.Delay(400);
+                using var picture = File.Create(Path.Combine(folder, "ewb-screen-8-" + id + ".jpg")); await Worksheet.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, picture);
+            }
             SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }

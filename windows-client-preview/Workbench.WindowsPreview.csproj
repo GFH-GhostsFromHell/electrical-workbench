@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -22,7 +22,7 @@
     <OfflineAsset Include="$(DesktopPages)/study-centre.html;$(DesktopPages)/electrical-safety.html;$(DesktopPages)/trade-career.html;$(DesktopPages)/job-records.html;$(DesktopPages)/design-desk.html;$(DesktopPages)/guided-worksheets.html;$(DesktopPages)/desktop-pages.css;$(DesktopPages)/desktop-pages.js;$(DesktopPages)/question-bank.js" />
     <Content Include="@(OfflineAsset)" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <ItemGroup><Resource Include="Workbench.ico" /><EmbeddedResource Include="Pages/page-fixes.js" LogicalName="page-fixes.js" /></ItemGroup>
+  <ItemGroup><Resource Include="Workbench.ico" /><EmbeddedResource Include="Pages/page-fixes.js" LogicalName="page-fixes.js" /><EmbeddedResource Include="Pages/worksheet-visuals.js" LogicalName="worksheet-visuals.js" /></ItemGroup>
   <Target Name="VerifyOfflineAssets" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('%(OfflineAsset.Identity)')" Text="Required offline worksheet dependency missing: %(OfflineAsset.Identity)" />
   </Target>

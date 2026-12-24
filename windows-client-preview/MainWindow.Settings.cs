@@ -24,7 +24,7 @@ public partial class MainWindow
         ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF"], ["#000000", "#000000"])
     ];
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
-    private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
+    private static readonly string PageFixes = string.Join("\n", new[] { "page-fixes.js", "worksheet-visuals.js" }.Select(n => new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream(n)!).ReadToEnd()));
 
     private void InitializeWindow()
     {
