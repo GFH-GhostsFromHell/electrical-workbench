@@ -49,7 +49,7 @@ static class PortalTests
         // Records: save, read back, conflict on an old revision, delete, and separation between accounts.
         var second = await gateway.SignInAsync(Env("EWB_QA_OTHER"), Env("EWB_QA_OTHER_PASSWORD")); Check(second.Outcome == SignInOutcome.Ok, "second account signs in");
         var buckets = Regex.Match(File.ReadAllText(Find("Pages/job-records.html")), "<select id=\"bucket\".*?</select>", RegexOptions.Singleline).Value;
-        var names = Regex.Matches(buckets, "value=\"([A-Za-z]+)\"").Select(m => m.Groups[1].Value).Where(b => b != "calculationRecords").ToList(); Check(names.Count >= 15, "record types found");
+        var names = Regex.Matches(buckets, "<option>([A-Za-z]+)</option>").Select(m => m.Groups[1].Value).Where(b => b != "calculationRecords").ToList(); Check(names.Count >= 15, "record types found");
         async Task<JsonElement> Post(string bucket, int revision, bool deleted, string value)
         {
             var json = JsonSerializer.SerializeToUtf8Bytes(new { records = new[] { new { id = "qa-1", revision, deleted, data = new { id = "qa-1", note = value } } } });
@@ -65,13 +65,13 @@ static class PortalTests
         }
         Check(Size(await Post("hours", 1, false, "second"), "accepted") == 1 && Size(await Post("hours", 1, false, "stale"), "conflicts") == 1 && Size(await Post("hours", 2, true, ""), "accepted") == 1, "revisions, conflict and delete");
 
-        // The online pages must exist. A plan can still refuse one.
+        // The online pages must exist. A plan can still refuse one: with 403. The route planner answers 404 while its server switch is off, which is the default.
         foreach (var tool in PreviewPolicy.OnlineTools)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, OnlinePolicy.Origin + "/" + tool.Route); request.Headers.TryAddWithoutValidation("Cookie", cookie); using var reply = await pages.SendAsync(request);
-            Console.WriteLine($"{tool.Route} {(int)reply.StatusCode} {reply.Headers.Location}"); Check(reply.StatusCode is HttpStatusCode.OK or HttpStatusCode.Forbidden || (int)reply.StatusCode is 302 or 303 && reply.Headers.Location?.ToString() is { } to && !to.EndsWith(OnlinePolicy.Host + "/"), "online page " + tool.Route + " answered " + (int)reply.StatusCode);
+            using var request = new HttpRequestMessage(HttpMethod.Get, OnlinePolicy.Origin + "/" + tool.Route); request.Headers.TryAddWithoutValidation("Cookie", cookie); request.Headers.Accept.ParseAdd("text/html"); using var reply = await pages.SendAsync(request);
+            Console.WriteLine($"{tool.Route} {(int)reply.StatusCode} {reply.Headers.Location}"); Check(reply.StatusCode is HttpStatusCode.OK or HttpStatusCode.Forbidden || reply.StatusCode == HttpStatusCode.NotFound && tool.Id == "installation-route-planner" || (int)reply.StatusCode is 302 or 303 && reply.Headers.Location?.ToString() is { } to && !to.EndsWith(OnlinePolicy.Host + "/"), "online page " + tool.Route + " answered " + (int)reply.StatusCode);
         }
-        using (var request = new HttpRequestMessage(HttpMethod.Get, OnlinePolicy.Origin + "/portal.html")) { request.Headers.TryAddWithoutValidation("Cookie", "JSESSIONID=ended"); using var reply = await pages.SendAsync(request); Check((int)reply.StatusCode == 302 && OnlinePolicy.IsSignInPage(new Uri(new Uri(OnlinePolicy.Origin), reply.Headers.Location!).ToString()), "an ended session goes to the sign-in page"); }
+        using (var request = new HttpRequestMessage(HttpMethod.Get, OnlinePolicy.Origin + "/portal.html")) { request.Headers.TryAddWithoutValidation("Cookie", "JSESSIONID=ended"); request.Headers.Accept.ParseAdd("text/html"); using var reply = await pages.SendAsync(request); Check((int)reply.StatusCode == 302 && OnlinePolicy.IsSignInPage(new Uri(new Uri(OnlinePolicy.Origin), reply.Headers.Location!).ToString()), "an ended session goes to the sign-in page"); }
         if (problems.Count > 0) { foreach (var p in problems) Console.WriteLine("::error::" + p); throw new Exception(problems.Count + " of " + count + " real portal checks failed"); }
         Console.WriteLine($"{count} checks passed against the real portal code ({names.Count} record types).");
     }

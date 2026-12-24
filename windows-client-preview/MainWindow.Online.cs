@@ -73,7 +73,7 @@ public partial class MainWindow
         if (!e.IsSuccess)
         {
             if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
-            OnlineAddress.Text = e.HttpStatusCode is 401 or 403 ? "This page is not included in your plan, or you need to sign in again." : e.HttpStatusCode == 404 ? "This page is not on the portal." : "The portal could not be reached. Check your connection, then select Reload. Local tools still work.";
+            OnlineAddress.Text = e.HttpStatusCode is 401 or 403 ? "This page is not included in your plan, or you need to sign in again." : e.HttpStatusCode == 404 ? "The portal is not offering this page right now. Other tools still work." : "The portal could not be reached. Check your connection, then select Reload. Local tools still work.";
             return;
         }
         OnlineAddress.Text = OnlinePolicy.AddressHost(at) ?? "";
