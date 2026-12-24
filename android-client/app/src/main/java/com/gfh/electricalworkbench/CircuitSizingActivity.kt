@@ -262,6 +262,13 @@ private fun CircuitSizingScreen(username:String) {
         val reviewedInput=lastInputs.takeIf{reviewIsCurrent}
         val reviewedResult=lastResults.takeIf{reviewIsCurrent}
         if(reviewedInput!=null && reviewedResult!=null) {
+            CalculationPicture(CalculatedPicture("circuitOut","reviewed",mapOf(
+                "voltageV" to reviewedInput.voltageV.toString(),"phases" to reviewedInput.phases.toString(),
+                "loadA" to reviewedInput.loadA.toString(),"selectedOcpdA" to reviewedInput.selectedOcpdA.toString(),
+                "oneWayLengthM" to reviewedInput.oneWayLengthM.toString(),
+                "maxVoltageDropPercent" to reviewedInput.maxVoltageDropPercent.toString()),
+                mapOf("design" to reviewedResult.designCurrentA,"ampacity" to reviewedResult.adjustedAmpacityA,
+                    "dropV" to reviewedResult.voltageDropV,"dropPercent" to reviewedResult.voltageDropPercent)))
             CircuitReviewSummary(reviewedInput,reviewedResult)
             OutlinedButton(onClick={showWorked=!showWorked},modifier=Modifier.fillMaxWidth()) {
                 Text(if(showWorked) "Hide worked calculation" else "Show worked calculation")

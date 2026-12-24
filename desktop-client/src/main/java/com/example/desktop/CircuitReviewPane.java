@@ -42,6 +42,7 @@ public final class CircuitReviewPane extends BorderPane {
     private final TextField circularMils = field("66360");
     private final TextField kFactor = field("12.9");
     private final TextField vdTarget = field("3");
+    private final CalculationPictureView picture = new CalculationPictureView();
     private final TextArea report = new TextArea("Replace the sample inputs with verified site and conductor data.");
     private final Label status = new Label("Not code verified · no conductor or device has been approved.");
     private final ObjectMapper json;
@@ -196,10 +197,11 @@ public final class CircuitReviewPane extends BorderPane {
         footer.setWrapText(true);
         footer.setStyle(WARNING);
 
+        for (Node input : new Node[]{load, voltage, phases, length, device, multiplier, terminal, insulation, base, ambient, grouping, circularMils, kFactor, vdTarget}) picture.watch(input);
         page.getChildren().addAll(title,sub,
             card("1 · Circuit conditions",presetLabel,systemPresets,setup),
             card("2 · Selected conductor and installation",caution,wire,vdOptions),
-            calculate,card("3 · Worked calculation",status,report,visual,copy),
+            calculate,card("3 · Worked calculation",status,picture,report,visual,copy),
             card("4 · Save to project",metadata,saveRevision,archiveStatus,
                 new Label("Previous revisions for this project"),saved,openRevision,
                 new Label("PDF report details"),pdfMeta,exportPdf),
@@ -231,6 +233,7 @@ public final class CircuitReviewPane extends BorderPane {
     }
 
     private void calculate() {
+        picture.clear();
         lastInput=null;
         lastResult=null;
         try {
@@ -268,6 +271,9 @@ public final class CircuitReviewPane extends BorderPane {
              .append("\n\nNOT CODE VERIFIED. No conductor or breaker is approved by this worksheet. ")
              .append("Check actual CEC/OESC tables, equipment and site installation.");
             report.setText(b.toString());
+            picture.show("circuitOut","reviewed",java.util.Map.of("voltageV",input.voltageV(),"phases",input.phases(),"loadA",input.loadA(),
+                "selectedOcpdA",input.selectedOcpdA(),"oneWayLengthM",input.oneWayLengthM(),"maxVoltageDropPercent",input.maxVoltageDropPercent()),
+                java.util.Map.of("design",r.designCurrentA(),"ampacity",r.adjustedAmpacityA(),"dropV",r.voltageDropV(),"dropPercent",r.voltageDropPercent()),null);
             status.setText(r.ampacityArithmeticFits()&&r.voltageDropArithmeticFits()
                     &&r.protectionScreenFits()
                 ?"Arithmetic checks fit — NOT CODE VERIFIED"
