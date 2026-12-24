@@ -1,6 +1,13 @@
 name: Play authenticated emulator QA
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/test-play-authenticated.py'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'
+      - 'android-client/app/src/main/java/com/gfh/electricalworkbench/ChatGptWorkspace.kt'
+      - '.github/workflows/play-authenticated-qa.yml'
   push:
     branches: [release/google-play-preparation, release/apple-app-store-preparation]
     paths:
