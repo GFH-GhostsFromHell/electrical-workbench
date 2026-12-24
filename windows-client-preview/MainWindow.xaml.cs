@@ -92,7 +92,9 @@ public partial class MainWindow : Window
         await Worksheet.EnsureCoreWebView2Async(environment);
         var web=Worksheet.CoreWebView2;
         web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;web.Settings.AreDevToolsEnabled=false;web.Settings.AreDefaultContextMenusEnabled=false;web.Settings.IsPasswordAutosaveEnabled=false;web.Settings.IsGeneralAutofillEnabled=false;
-        web.SetVirtualHostNameToFolderMapping("ewb-preview.invalid",_assets,CoreWebView2HostResourceAccessKind.Deny);
+        // Pages are answered here rather than through SetVirtualHostNameToFolderMapping: a folder mapping handles the
+        // whole host itself, so /api/ requests would get "not found" and never reach AnswerAccountRequestAsync.
+        var files=PreviewPolicy.Assets.ToDictionary(n=>n,n=>File.ReadAllBytes(Path.Combine(_assets,n)),StringComparer.Ordinal);
         web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}
             if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;if(back==null)return;_active=null; // worksheets can redirect twice for one 401; open sign-in once
                 Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
@@ -104,7 +106,10 @@ public partial class MainWindow : Window
         web.DownloadStarting+=SaveDownload;
         web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
         web.WebResourceRequested+=(_,e)=>{
-            if(PreviewPolicy.ResourceAllowed(e.Request.Uri,e.Request.Method))return;
+            if(PreviewPolicy.ResourceAllowed(e.Request.Uri,e.Request.Method)&&PreviewPolicy.AssetName(e.Request.Uri) is { } file){
+                var type=Path.GetExtension(file) switch{".html"=>"text/html",".js"=>"text/javascript",_=>"text/css"};
+                e.Response=environment.CreateWebResourceResponse(new MemoryStream(files[file],false),200,"OK","Content-Type: "+type+"; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");return;
+            }
             if(PreviewPolicy.IsAccountRequest(e.Request.Uri)){_=AnswerAccountRequestAsync(environment,e);return;}
             if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out var blocked) && (blocked.Scheme is "https" or "http"))_blockedResourceOrigins.Add(blocked.GetLeftPart(UriPartial.Authority));
             e.Response=environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes("{\"error\":\"Not available\"}")),403,"Forbidden","Content-Type: application/json\r\nCache-Control: no-store");
