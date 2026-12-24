@@ -16,30 +16,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51672172938.
+          get() { # name, artifact id, expected size. The files come from tested build 51685421798.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.5-x64.msi 17802962368
-          get ElectricalWorkbench-0.8.5-arm64.msi 17803369144
+          get ElectricalWorkbench-0.8.6-x64.msi 17808627717
+          get ElectricalWorkbench-0.8.6-arm64.msi 17809640279
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.5**
-          - One-line drawing: switchgear, MCCs, switches, transfer switches, starters, reclosers, overhead lines and tie breakers.
-          - New Studies tab: load flow, short circuit, capacitor sizing, relay coordination with a time-current graph, and revision comparison.
-          - ETAP Excel files now carry taps, lines, static loads and relay settings. Not tested with a licensed copy of ETAP.
-          - Find tools by everyday trade words, and working Export and Print buttons in worksheets.
-          - Version 0.8.4 offers this update by itself. From an older version, install it by hand once.
+          **New in 0.8.6**
+          - Printouts show what you entered. The receptacle planner, motor starter selector and industrial worksheets were printing without the entered values.
+          - Buttons and example hints no longer print, and pages are filled better.
+          - Versions 0.8.4 and 0.8.5 offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
           - The installer is not code-signed yet, so Windows may show a warning. Compare the file with `SHA256SUMS.txt` if you want to check it.
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.5 ElectricalWorkbench-0.8.5-x64.msi ElectricalWorkbench-0.8.5-arm64.msi SHA256SUMS.txt --target 51c21d45276da5150425b2affd9135e37c18a623 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.5 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.6 ElectricalWorkbench-0.8.6-x64.msi ElectricalWorkbench-0.8.6-arm64.msi SHA256SUMS.txt --target 7a27daca8bc7cbb1aea4f26419a51c756f0a6eb0 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.6 (preview)" --notes-file notes.md
