@@ -37,12 +37,14 @@ public partial class MainWindow
     private bool _smokeOpen;
     private bool Locked => _username == null && !_smokeOpen;
 
-    private double FullWidth => ActualWidth > 0 ? ActualWidth : Width;
+    private double _simulated = 1; // self-test pictures of a larger monitor
+    private double FullWidth => (ActualWidth > 0 ? ActualWidth : Width) * _simulated;
+    private double FullHeight => ActualHeight * _simulated;
     private double RoomWidth => FullWidth - Sidebar.Width - 48;
     private bool Narrow => FullWidth < 980;
     // Icons only: always when narrow, otherwise by choice.
     private bool Compact => Narrow || _prefs.SmallMenu;
-    private bool TwoColumns => RoomWidth >= 1080;
+    private bool TwoColumns => RoomWidth >= 900;
     private (string Name, string Plan) Person()
     {
         string name = _username ?? "", tier = "";
@@ -77,10 +79,10 @@ public partial class MainWindow
     private (bool, bool)? _arranged;
     private void Arrange()
     {
-        bool narrow = (ActualWidth > 0 ? ActualWidth : Width) < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
+        bool narrow = FullWidth < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
         if (_arranged != (Compact, Narrow))
         {
-            _arranged = (Compact, Narrow); Sidebar.Width = Compact ? 64 : 232; Brand.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; MenuButton.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
+            _arranged = (Compact, Narrow); Sidebar.Width = Compact ? 64 : 244; Brand.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; MenuButton.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
             CloudText.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible; NavScroll.VerticalScrollBarVisibility = Compact ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto; RenderNav(); DressButtons();
         }
         SearchBox.Width = Math.Clamp(RoomWidth * 0.3, 150, 480);
@@ -148,20 +150,20 @@ public partial class MainWindow
     private void RenderHome()
     {
         HomeHost.Children.Clear(); HomeHost.ColumnDefinitions.Clear(); HomeHost.RowDefinitions.Clear();
-        const double side = 330; double room = TwoColumns ? RoomWidth - side - 22 : RoomWidth; var main = new StackPanel(); var right = new StackPanel { Margin = new Thickness(TwoColumns ? 22 : 0, 0, 0, 0) };
+        double side = RoomWidth >= 1200 ? 330 : 290; double room = TwoColumns ? RoomWidth - side - 22 : RoomWidth; var main = new StackPanel(); var right = new StackPanel { Margin = new Thickness(TwoColumns ? 22 : 0, TwoColumns ? 0 : 16, 0, 0) };
         if (TwoColumns) { HomeHost.ColumnDefinitions.Add(new ColumnDefinition()); HomeHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(side + 22) }); Grid.SetColumn(right, 1); }
         else { HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grid.SetRow(right, 1); }
         HomeHost.Children.Add(main); HomeHost.Children.Add(right);
         void Heading(Panel host, string text) { var h = Label(text, 16.5, true); h.Margin = new Thickness(2, host.Children.Count == 0 ? 0 : 14, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); host.Children.Add(h); }
         Heading(main, "Quick tools");
-        var quick = new UniformGrid { Columns = room < 560 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
+        var quick = new UniformGrid { Columns = room < 640 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
         foreach (var (id, shown) in QuickTools)
         {
             var tool = PreviewPolicy.Tools.Single(t => t.Id == id); var row = new DockPanel(); var chip = Chip(Icons.For(tool), 42, 25); row.Children.Add(chip); var words = Label(shown, 15, true); words.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(words);
             var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
         main.Children.Add(quick);
-        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, ActualHeight) - 420) / 104));
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 420) / 104));
         var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(Math.Min(columns * rows, 12) / columns * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
@@ -183,7 +185,7 @@ public partial class MainWindow
         var card = new Border { Style = (Style)FindResource("Card"), Padding = new Thickness(6), Child = stack, Margin = new Thickness(0) }; return card;
     }
     private void Reflow() { _shape = Shape(); if (HomePane.Visibility == Visibility.Visible && !Locked) RenderHome(); else if (ToolsPane.Visibility == Visibility.Visible) RenderTools(); }
-    private (int, bool, int) Shape() => (ToolColumns(), RoomWidth < 560, HomePane.Visibility == Visibility.Visible ? (int)(ActualHeight / 104) * 2 + (TwoColumns ? 1 : 0) : 0);
+    private (int, bool, int) Shape() => (ToolColumns(), RoomWidth < 560, HomePane.Visibility == Visibility.Visible ? (int)(FullHeight / 104) * 2 + (TwoColumns ? 1 : 0) : 0);
 
     private void ThemeClicked(object s, RoutedEventArgs e)
     {

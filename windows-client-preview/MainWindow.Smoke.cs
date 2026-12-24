@@ -151,12 +151,12 @@ public partial class MainWindow
             }
             _smokeOpen = false; _prefs.Favorites = ["calc-voltage", "strut-rack"]; _prefs.Theme = "midnight"; ApplyTheme();
             // Larger than the build machine's screen, to match a full HD monitor.
-            async Task Wide(double w, double h) { Width = w; Height = h; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
+            async Task Wide(double w, double h) { Width = 1000; Height = h * 1000 / w; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); _simulated = w / ActualWidth; ((FrameworkElement)Content).LayoutTransform = new ScaleTransform(1 / _simulated, 1 / _simulated); Arrange(); Reflow(); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
             await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in");
             _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); await Shot("2-home");
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings");
             _prefs.SmallMenu = true; Arrange(); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); await Shot("5-daylight-small-menu"); _prefs.SmallMenu = false; Arrange();
-            await Wide(1100, 720); ShowHome(); await Shot("6-laptop"); await Wide(700, 700); ShowHome(); await Shot("7-narrow"); await Wide(1280, 800);
+            await Wide(1100, 720); ShowHome(); await Shot("6-laptop"); await Wide(700, 700); ShowHome(); await Shot("7-narrow"); await Wide(1280, 800); _simulated = 1; ((FrameworkElement)Content).LayoutTransform = Transform.Identity; Arrange(); Width = 1000; Height = 700;
             SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }

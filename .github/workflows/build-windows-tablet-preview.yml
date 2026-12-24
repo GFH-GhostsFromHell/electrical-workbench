@@ -95,7 +95,7 @@ jobs:
           import glob,os,base64,io,subprocess,sys
           subprocess.check_call([sys.executable,'-m','pip','install','-q','pillow'])
           from PIL import Image
-          fs=sorted(glob.glob(os.path.join(os.environ['RUNNER_TEMP'],'ewb-screen-[1-7]*.jpg')));ims=[Image.open(f).convert('RGB') for f in fs]
+          fs=sorted(glob.glob(os.path.join(os.environ['RUNNER_TEMP'],'ewb-screen-[2-6]*.jpg')));ims=[Image.open(f).convert('RGB') for f in fs]
           w=960;ims=[i.resize((w,i.height*w//i.width) if i.width>w else i.size) for i in ims]
           o=Image.new('RGB',(w,max(1,sum(i.height for i in ims))),(255,255,255));y=0
           for i in ims:o.paste(i,(0,y));y+=i.height
