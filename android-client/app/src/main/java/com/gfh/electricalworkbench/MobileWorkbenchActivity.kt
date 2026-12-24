@@ -109,7 +109,8 @@ internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
-    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html")
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
+    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised

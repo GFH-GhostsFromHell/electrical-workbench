@@ -1,5 +1,83 @@
 [
   {
+    "id": "conductor-weight",
+    "name": "Conductor Weight & Hoist Load",
+    "description": "Weight carried by a pole, crossarm or hoist from the two spans beside it.",
+    "category": "utility",
+    "keywords": "overhead powerline conductor weight span acsr aluminum copper hoist rigging crossarm load pole lineman",
+    "path": "/conductor-weight.html",
+    "steps": [
+      "Choose the conductor and enter both spans.",
+      "Read the weight on the pole or hoist.",
+      "Confirm the conductor data and rigging plan before lifting."
+    ]
+  },
+  {
+    "id": "sag-tension",
+    "name": "Sag & Line Tension",
+    "description": "Line tension, support pull, ruling span, clearance, and sag change with temperature, ice and wind.",
+    "category": "utility",
+    "keywords": "overhead powerline sag tension span catenary ruling span ice wind temperature clearance conductor lineman",
+    "path": "/sag-tension.html",
+    "steps": [
+      "Enter the span, sag and conductor weight.",
+      "Read the horizontal and support tension.",
+      "Check loading and clearance against utility standards."
+    ]
+  },
+  {
+    "id": "pole-guy-loading",
+    "name": "Pole Pull & Guy Tension",
+    "description": "Angle and dead-end pull on a pole, with guy tension, anchor load and down force.",
+    "category": "utility",
+    "keywords": "overhead powerline pole angle dead end deadend guy wire anchor tension bisect lineman",
+    "path": "/pole-guy.html",
+    "steps": [
+      "Choose a line angle or dead end and enter the tension.",
+      "Enter the guy height and anchor lead.",
+      "Compare guy tension with approved hardware ratings."
+    ]
+  },
+  {
+    "id": "transformer-taps",
+    "name": "Transformer Tap Selector",
+    "description": "See the secondary voltage at every tap and which tap is closest.",
+    "category": "utility",
+    "keywords": "transformer tap changer voltage adjust primary secondary ratio oltc high low voltage",
+    "path": "/transformer-taps.html",
+    "steps": [
+      "Enter the nameplate voltages and your reading.",
+      "Compare the voltage at each tap.",
+      "Follow the isolation steps and nameplate before moving a tap."
+    ]
+  },
+  {
+    "id": "transformer-connections",
+    "name": "Transformer Connections & Banking",
+    "description": "Join bushings, bank three units or parallel two, and see voltages, polarity and faults.",
+    "category": "utility",
+    "keywords": "transformer polarity additive subtractive x1 x2 x3 x4 h1 h2 series parallel bank delta wye open delta phasor backfeed",
+    "path": "/transformer-connections.html",
+    "steps": [
+      "Choose one unit, a three-phase bank or parallel units.",
+      "Join terminals and read the voltages.",
+      "Use it for training, not as a switching procedure."
+    ]
+  },
+  {
+    "id": "service-voltage-feasibility",
+    "name": "Service Voltage Feasibility",
+    "description": "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance.",
+    "category": "utility",
+    "keywords": "utility service voltage feeder capacity medium voltage 4160 13800 27600 substation mva dedicated feeder load connection",
+    "path": "/service-voltage.html",
+    "steps": [
+      "Enter the load, power factor and feeder data.",
+      "Compare current, loading and voltage drop.",
+      "Ask the utility to confirm voltage and capacity."
+    ]
+  },
+  {
     "id": "cable-tray-planner",
     "name": "Cable Tray Field Planner",
     "description": "Straight-run support layout, material takeoff, 30/45/90-degree bend geometry and tray fabrication guide.",
@@ -42,7 +120,7 @@
     "id": "overhead-line-layout",
     "name": "Overhead Line Layout",
     "description": "Calculate pole spans, deflection, guy geometry and phase separation for overhead distribution planning.",
-    "category": "installation",
+    "category": "utility",
     "keywords": "overhead distribution powerline pole span angle guy anchor phase spacing",
     "path": "/overhead-layout.html",
     "steps": [
