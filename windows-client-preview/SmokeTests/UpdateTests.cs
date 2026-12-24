@@ -17,7 +17,7 @@ internal static class UpdateTests
         byte[] fixture = [1, 2, 3, 4, 5];
         string digest = Convert.ToHexString(SHA256.HashData(fixture));
         var now = DateTimeOffset.UtcNow;
-        var valid = new UpdateManifest(1, "windows-preview", "win-x64", "0.1.2", "https://updates.example.invalid/preview.msi", fixture.Length, digest, now.AddDays(1));
+        var valid = new UpdateManifest(1, "windows-preview", "win-" + PreviewUpdateClient.Architecture, "0.1.2", "https://updates.example.invalid/preview.msi", fixture.Length, digest, now.AddDays(1));
         byte[] Envelope(UpdateManifest manifest, RSA? signer = null)
         {
             var payload = JsonSerializer.SerializeToUtf8Bytes(manifest, json);
@@ -32,7 +32,7 @@ internal static class UpdateTests
         var tampered = JsonSerializer.SerializeToUtf8Bytes(signed with { Payload = Convert.ToBase64String(changed) }, json);
         await Reject(() => Task.Run(() => PreviewUpdateClient.VerifyManifest(tampered, trust, now)), "Tampered signed bytes accepted");
         foreach (var bad in new[] {
-            valid with { Schema = 2 }, valid with { Channel = "production" }, valid with { Architecture = "win-arm64" },
+            valid with { Schema = 2 }, valid with { Channel = "production" }, valid with { Architecture = PreviewUpdateClient.Architecture == "arm64" ? "win-x64" : "win-arm64" },
             valid with { Version = "0.1.2.4" }, valid with { Version = "256.1.2" }, valid with { Version = "0.1.65536" },
             valid with { Url = "http://updates.example.invalid/preview.msi" }, valid with { Url = "https://other.example.invalid/preview.msi" },
             valid with { Url = "https://updates.example.invalid:444/preview.msi" }, valid with { Url = "https://alice@updates.example.invalid/preview.msi" },

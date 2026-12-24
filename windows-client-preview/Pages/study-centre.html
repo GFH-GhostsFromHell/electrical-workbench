@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study centre · Electrical Workbench</title>
+<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/desktop-pages.css">
+<script src="/account-sync.js"></script><script src="/desktop-pages.js"></script><script src="/question-bank.js"></script></head><body><main class="page">
+<h1>Study centre</h1><p class="lead">Red Seal and 309A practice using the same 165-question bank as the JavaFX app. Works offline.</p>
+<div class="tabs" role="tablist"><button data-tab="daily">Daily 25</button><button data-tab="exam">Exam simulator</button><button data-tab="navigator">CEC navigator</button><button data-tab="formulas">Formulas</button><button data-tab="controls">Control trainer</button><button data-tab="province">Province</button><button data-tab="history">History</button></div>
+<div data-pane="daily" hidden>
+<section class="card"><h2>Daily 25</h2><p class="hint">Five questions from each task category. The set stays the same all day.</p><div id="dq"></div></section>
+</div>
+<div data-pane="exam" hidden>
+<section class="card"><h2>Exam setup</h2><p class="hint">Full exam: A 11, B 28, C 30, D 21, E 10. Practice 50: A 6, B 14, C 15, D 10, E 5. Quick 25: five from each. Questions that need a figure are left out.</p><div class="fields"><label class="f">Exam length<select id="mode"><option>Full 100 · 4 hours</option><option>Practice 50 · 2 hours</option><option>Quick 25 · 1 hour</option></select></label></div><label class="c"><input type="checkbox" id="study"> Study mode: show the answer after each question</label><div class="row"><button type="button" id="start" class="primary">Start exam</button><button type="button" id="retry" class="">Retry missed questions</button></div><div id="examMsg" class="msg" role="status"></div></section>
+<section class="card" id="examCard" hidden><div class="row" style="margin:0 0 10px;justify-content:space-between"><span id="examPos"></span><span class="timer" id="timer" role="timer"></span></div><div id="examQ"></div></section><section class="card" id="examResult" hidden></section></div>
+<div data-pane="navigator" hidden>
+<section class="card"><h2>CEC rule navigator</h2><p class="hint">Topic summaries and rule references only. Use your licensed Code book for the actual text.</p><div class="fields"><label class="f">Search topics<input id="ruleSearch" type="text" value="" placeholder="motor feeder, hospital, tap, bonding"></label></div><div id="rules"></div></section>
+</div>
+<div data-pane="formulas" hidden>
+<section class="card"><h2>Formula library</h2><pre id="formulaText">OHM&#x27;S LAW
+V = I × R     I = V / R     R = V / I
+
+POWER
+DC / 1φ resistive: P = V × I
+1φ AC: P = V × I × PF
+3φ AC: P = √3 × V(L-L) × I × PF
+I(3φ) = P / (√3 × V × PF)
+
+TRANSFORMERS
+1φ: I = VA / V
+3φ: I = VA / (√3 × V)
+Turns/voltage ratio: Vp/Vs = Np/Ns = Is/Ip (ideal)
+Approx fault current at transformer terminals: I_fault ≈ I_FLA / Z(pu)
+
+VOLTAGE DROP — K FACTOR METHOD
+1φ: VD = 2 × K × I × L / CM
+3φ: VD = √3 × K × I × L / CM
+Maximum length: L = VD × CM / (factor × K × I)
+K = VD × CM / (factor × I × L)
+
+POWER FACTOR CORRECTION
+kVAR = kW × [tan(cos⁻¹ PF_old) − tan(cos⁻¹ PF_new)]
+
+CT RATIO
+Primary current = Secondary current × (CT primary rating / CT secondary rating)
+
+4–20 mA SCALING
+Signal = 4 mA + (process fraction × 16 mA)
+Process fraction = (signal − 4) / 16
+
+HYDRAULICS
+Force = Pressure × Area
+
+CONDUIT BENDING
+Offset mark spacing = offset × angle multiplier
+Rolling offset = √(vertical² + horizontal²)
+
+PVC THERMAL MOVEMENT
+Movement = run length × ΔT × expansion coefficient
+</pre></section>
+</div>
+<div data-pane="controls" hidden>
+<section class="card"><h2>Control trainer</h2><p class="hint">Study scenarios for motor controls, drives, CTs and fire alarm circuits.</p><div class="fields"><label class="f">Scenario<select id="scenario"><option>3-wire starter</option><option>Reversing starter</option><option>Wye-delta starter</option><option>VFD 4–20 mA</option><option>CT measurement</option><option>Fire alarm Class A/B</option></select></label></div><pre id="lesson"></pre></section>
+</div>
+<div data-pane="province" hidden>
+<section class="card"><h2>Province or territory</h2><p class="hint">Core CEC tools are the same everywhere. Local amendments are not.</p><div class="fields"><label class="f">Province or territory<select id="prov"><option>Ontario</option><option>Alberta</option><option>British Columbia</option><option>Saskatchewan</option><option>Manitoba</option><option>Quebec</option><option>New Brunswick</option><option>Nova Scotia</option><option>Prince Edward Island</option><option>Newfoundland and Labrador</option><option>Yukon</option><option>Northwest Territories</option><option>Nunavut</option></select></label></div><div id="provText" class="msg"></div></section>
+</div>
+<div data-pane="history" hidden>
+<section class="card"><h2>Quiz history</h2><p id="sync" class="hint" role="status">Saved on this PC.</p>
+<div id="hist"></div></section>
+</div>
+</main><script>
+(function(){'use strict';
+const D=window.Desk,$=D.id,CATS=["A — Common Occupational Skills", "B — Generating, Distribution and Service Systems", "C — Wiring Systems", "D — Motors and Control Systems", "E — Signalling and Communication Systems"],L='ABCD';
+const bank=window.EWBQuestionBank.map(q=>({c:q[0],q:q[1],o:q[2],a:q[3],why:q[4],ref:q[5]}));
+const cat=c=>CATS.find(x=>x[0]===c);
+const needsFigure=q=>/refer to figure|figure\s+[a-z]+[-\u2013]?\d+/i.test(q.q);
+function seeded(text){let h=2166136261;for(const ch of text)h=Math.imul(h^ch.codePointAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
+function pick(counts,r,noFigure){return CATS.flatMap((c,i)=>shuffle(bank.filter(q=>q.c===c[0]&&!(noFigure&&needsFigure(q))),r).slice(0,counts[i]));}
+function el(t,text,cls){const x=document.createElement(t);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;}
+function options(q,name,chosen,locked,onPick){const box=el('div');box.setAttribute('role','radiogroup');q.o.forEach((o,i)=>{const l=el('label',undefined,'answer'),r=el('input');r.type='radio';r.name=name;r.checked=chosen===i;r.disabled=locked;r.onchange=()=>onPick(i);l.append(r,el('span',(L[i]||i+1)+'. '+o));if(locked&&i===q.a)l.classList.add('ok');else if(locked&&i===chosen)l.classList.add('bad');box.append(l)});return box;}
+function explain(q,chosen){const right=chosen===q.a,x=el('div',undefined,'msg '+(right?'ok':'bad'));x.append(el('b',right?'Correct. ':chosen<0?'Not answered. The answer is '+L[q.a]+'. ':'Incorrect. The answer is '+L[q.a]+'. '),q.why);x.append(el('div','Reference: '+q.ref));return x;}
+/* daily */
+const day=D.today(),dailyKey='ewb.desktop.daily',set=pick([5,5,5,5,5],seeded(day+'|ewb'));let st;
+try{st=JSON.parse(localStorage.getItem(dailyKey))}catch(e){}
+if(!st||st.day!==day||!Array.isArray(st.picks))st={day,picks:[],saved:false};
+function dailySave(){try{localStorage.setItem(dailyKey,JSON.stringify(st))}catch(e){}}
+let viewing=false;
+function daily(){const h=$('dq');h.textContent='';const n=st.picks.length,score=st.picks.filter((p,i)=>p===set[i].a).length;
+ if(n>=set.length&&!viewing){h.append(el('p','Done for today: '+score+' of '+set.length,'question'));CATS.forEach((c,i)=>{const s=st.picks.slice(i*5,i*5+5).filter((p,j)=>p===set[i*5+j].a).length;h.append(el('p',c+': '+s+' of 5'))});
+  if(!st.saved){try{D.add('quizHistory',{date:day,mode:'Daily 25',score,total:set.length});st.saved=true;dailySave();history()}catch(e){h.append(el('div',e.message,'msg bad'))}}return;}
+ const i=viewing?n-1:n,q=set[i];h.append(el('p','Question '+(i+1)+' of '+set.length+' · '+cat(q.c),'hint'),el('p',q.q,'question'));let chosen=-1;
+ if(viewing){h.append(options(q,'dq',st.picks[i],true),explain(q,st.picks[i]))}else h.append(options(q,'dq',-1,false,x=>{chosen=x;go.disabled=false}));
+ const go=D.button(viewing?(n>=set.length?'See score':'Next question'):'Check answer',()=>{if(viewing)viewing=false;else{st.picks.push(chosen);dailySave();viewing=true}daily();$('dq').querySelector('button,input')?.focus()},'primary');go.id='dailyGo';go.disabled=!viewing;const r=el('div',undefined,'row');r.append(go,el('b','Score: '+score+' of '+n));h.append(r);}
+/* exam */
+let exam=[],ans=[],at=0,ends=0,done=true,tick;
+const left=()=>Math.max(0,Math.ceil((ends-Date.now())/1000));
+function clock(){const s=left();$('timer').textContent=[s/3600,s%3600/60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');if(!done&&s===0)grade(true);}
+function begin(qs,seconds){exam=qs;ans=qs.map(()=>-1);at=0;done=false;ends=Date.now()+seconds*1000;clearInterval(tick);tick=setInterval(clock,500);$('examCard').hidden=false;$('examResult').hidden=true;$('retry').disabled=true;D.say('examMsg','');clock();show();}
+function show(){const q=exam[at],h=$('examQ');h.textContent='';$('examPos').textContent='Question '+(at+1)+' of '+exam.length+' · Answered '+ans.filter(x=>x>=0).length;const locked=$('study').checked&&ans[at]>=0;
+ h.append(el('p',cat(q.c),'hint'),el('p',q.q,'question'),options(q,'ex',ans[at],locked,x=>{ans[at]=x;show()}));if(locked)h.append(explain(q,ans[at]));
+ const r=el('div',undefined,'row'),p=D.button('Previous',()=>{at--;show()}),n=D.button('Next',()=>{at++;show()},'primary'),g=D.button('Finish and grade',()=>{const m=ans.filter(x=>x<0).length;if(!m||confirm(m+' unanswered. Grade the exam now?'))grade(false)});p.disabled=!at;n.disabled=at===exam.length-1;g.id='grade';r.append(p,n,g);h.append(r);}
+function grade(timeUp){done=true;clearInterval(tick);$('examCard').hidden=true;const h=$('examResult');h.hidden=false;h.textContent='';const ok=(q,i)=>ans[i]===q.a,score=exam.filter(ok).length,pct=Math.round(score/exam.length*100);
+ h.append(el('h2',(timeUp?'Time is up. ':'')+score+' of '+exam.length+' ('+pct+'%)'),el('p','Practice result only. It does not predict an official exam mark.','hint'));const cats=[];
+ CATS.forEach(c=>{const idx=exam.map((q,i)=>i).filter(i=>exam[i].c===c[0]);if(!idx.length)return;const s=idx.filter(i=>ok(exam[i],i)).length;cats.push([c,s/idx.length]);h.append(el('p',c+': '+s+' of '+idx.length))});cats.sort((a,b)=>a[1]-b[1]);if(cats[0][1]<1)h.append(el('p','Review first: '+cats[0][0],'question'));
+ const missed=exam.map((q,i)=>i).filter(i=>!ok(exam[i],i));missed.forEach(i=>{h.append(el('p',(i+1)+'. '+exam[i].q,'question'),explain(exam[i],ans[i]))});$('retry').disabled=!missed.length;$('retry').onclick=()=>begin(missed.map(i=>exam[i]),Math.max(900,missed.length*120));
+ try{D.add('quizHistory',{date:D.today(),mode:'Exam '+exam.length,score,total:exam.length});history()}catch(e){D.say('examMsg',e.message,'bad')}window.scrollTo(0,0);}
+$('retry').disabled=true;
+$('start').onclick=()=>{if(!done&&!confirm('Stop the current exam and start a new one?'))return;const m=$('mode').selectedIndex,c=[[11,28,30,21,10],[6,14,15,10,5],[5,5,5,5,5]][m],qs=pick(c,Math.random,true);if(qs.length!==c.reduce((a,b)=>a+b))return D.say('examMsg','The question bank does not have enough questions for this exam.','bad');begin(qs,[14400,7200,3600][m]);};
+/* reference */
+const RULES=[["Voltage drop / conductor length", "Appendix D / Table D3 study workflow", "Voltage drop, maximum run length and conductor-selection checks."], ["Residential service", "Rule 8-200 study workflow", "Dwelling demand including basic load, range, heating/A-C and special loads."], ["Apartment service", "Rule 8-202 study workflow", "Multi-suite demand and common/house load calculation."], ["School service", "Rule 8-204 study workflow", "School occupancy demand by area and connected loads."], ["Hospital service", "Rule 8-206 study workflow", "Hospital occupancy demand including high-intensity areas."], ["Other occupancy / hotel", "Rule 8-210 / Table 14 study workflow", "Area load plus occupancy demand factor and special loads."], ["Grounding and bonding", "Section 10", "Service grounding, bonding jumpers, electrodes and equipment bonding."], ["Raceway fill", "Section 12 / Table 9 series", "Raceway dimensions, conductor fill and wiring-method installation."], ["Tap conductors", "Section 14", "Tap ampacity, length and downstream overcurrent protection conditions."], ["Class 1 / Class 2", "Section 16", "Low-voltage source, OCPD and conductor requirements."], ["Patient care", "Section 24", "Patient-care environments, bonding, receptacles and isolated systems."], ["Transformers", "Section 26", "Transformer currents, conductors, OCPD, grounding and capacitor equipment."], ["Motors / feeders", "Section 28", "Motor conductors, overloads, branch OCPD, disconnects and multi-motor feeders."], ["Fire alarm / fire pump", "Section 32", "Fire-alarm wiring/power and special fire-pump requirements."], ["Welders", "Section 42", "Duty-cycle and group-demand treatment for welder conductors/feeders."], ["Emergency systems", "Section 46", "Emergency power, transfer and emergency lighting supply requirements."], ["Electric heating", "Section 62", "Space heating, trace heating and heating load demand treatment."], ["Communications / fibre", "Section 60/86 study topics", "Separation, cable suitability and communications wiring considerations."]],LESSONS={"3-wire starter": "L1 ─ STOP(NC) ─ OL(NC) ─┬─ START(NO) ─┬─ M coil ─ L2\n                         └─ M AUX(NO) ─┘\n\nPress START: M coil energizes and the auxiliary contact seals around START. Press STOP or trip OL: the coil de-energizes and the motor stops.", "Reversing starter": "Forward and reverse contactors swap two motor phases. Electrical and mechanical interlocking prevent both contactors from closing together. Troubleshoot by checking stop/overload path, interlocks, coils and phase sequence.", "Wye-delta starter": "Start in WYE to reduce winding voltage to about 57.7% of line voltage, then transition to DELTA for normal running. Interlocking/timing must prevent wye and delta contactors from overlapping improperly.", "VFD 4–20 mA": "For 0–1800 rpm mapped to 4–20 mA: 1200 rpm = 4 + (1200/1800 × 16) ≈ 14.67 mA. Use the configured reference span, not loaded motor slip speed.", "CT measurement": "For a 400:5 CT, ratio = 80:1. A measured 2.5 A secondary corresponds to 200 A primary. Never open-circuit a current-transformer secondary while energized.", "Fire alarm Class A/B": "Class A circuits return to the source/control equipment and can maintain operation beyond a single open depending on topology. Class B circuits terminate in the field with supervision. Always follow the listed fire-alarm equipment instructions and applicable Code requirements."};
+function rules(){const t=$('ruleSearch').value.trim().toLowerCase().split(/\s+/).filter(Boolean);D.table($('rules'),[['Topic',r=>r[0]],['Reference',r=>r[1]],['Covers',r=>r[2]]],RULES.filter(r=>t.every(x=>r.join(' ').toLowerCase().includes(x))),'No matching topic.');}
+$('ruleSearch').oninput=rules;rules();
+const lesson=()=>$('lesson').textContent=LESSONS[$('scenario').value];$('scenario').onchange=lesson;lesson();
+const PK='ewb.desktop.province';try{const p=localStorage.getItem(PK);if(p)$('prov').value=p}catch(e){}if(!$('prov').value)$('prov').selectedIndex=0;
+function prov(){const p=$('prov').value;try{localStorage.setItem(PK,p)}catch(e){}$('provText').textContent=p==='Ontario'?'Ontario: the tools focus on the CEC with OESC amendments. Always check the amendments and ESA bulletins currently in force.':p+': core CEC tools are available, but this app has no verified '+p+' amendments. Check local rules with your inspection authority.';}$('prov').onchange=prov;prov();
+function history(){D.table($('hist'),[['Date',r=>r.date],['Type',r=>r.mode||'Daily 25'],['Score',r=>r.score+' of '+r.total]],D.list('quizHistory').slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),'No finished quizzes yet.');}
+history();daily();D.tabs();D.sync(['quizHistory'],history);
+})();
+</script></body></html>

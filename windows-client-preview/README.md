@@ -1,5 +1,29 @@
 # Electrical Workbench Windows tablet prototype
 
+> **Current state: 0.8.0.** The sections below record earlier versions. Where they differ, this summary applies.
+>
+> - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.
+> - 0.7.0 uses the whole window. The dashboard, tool list and settings add columns as the window grows, one search box stays at the top, and the menu can shrink to icons. `Pages/page-fixes.js` gives every packaged calculator one on-screen layout: full width, inputs beside results, no repeated headings, and the app theme on every page. Printed worksheets keep their own layout.
+> - 0.8.0 draws each calculation as equipment. `Pages/worksheet-visuals.js` adds a picture and key figures at the top of the results: service entrances, panels, transformers, motor circuits, pumps, generators, taps, fire alarm loops and more. It shows only entered values and numbers the worksheet reported, marks itself out of date when an input changes, and prints. In the Visual view it also puts the server's field names into plain words; Detailed and Raw text are unchanged.
+> - The installer closes a running copy first and carries its version in the file name.
+> - Every tool now needs an account, as on the web and in JavaFX. After one online sign-in, local tools also work offline.
+> - Sign-in is a native form that posts to the portal's existing `/login`. If the person chooses to stay signed in, the username, password and last verified profile are encrypted with Windows DPAPI for that Windows user (`sign-in.bin`, `RememberedSignIn.cs`), the same approach as JavaFX. Sign-out or a rejected password deletes the file.
+> - Offline, the last verified profile opens worksheets. The portal still checks every server calculation, record and online page.
+> - Ended sessions are renewed once without asking. Online pages receive the same session through the WebView2 cookie store.
+> - Settings holds the account, sync, five themes shared with the web app, large targets, updates, data folder, shortcuts and version.
+> - One copy runs at a time, the window position is remembered, and errors are written to `errors.log` without records or passwords.
+> - Packaged pages are answered by the app itself, not a WebView2 folder mapping. A mapping owns the whole host, so in 0.2.0 `/api/` requests never reached the portal bridge.
+> - Worksheets reach only the listed calculator, profile, news, lightning map and sync services, through `PortalGateway.cs`. `OnlinePolicy.cs` lists every allowed address.
+> - Records sync only after the person agrees, and only with the one account they were linked to.
+> - The Windows self-test uses an in-memory stand-in portal. It covers a wrong password, the encrypted file, session renewal, an offline restart, a changed password, sync, a second account and sign-out. It does not contact the real portal.
+> - CI also builds the real portal with PostgreSQL and two disposable accounts, then runs the app's own sign-in, calculator and sync code against it (`PortalTests.cs`): every request recorded from the calculator pages, every record type, conflicts and account separation. It refuses any address that is not on the same computer.
+> - x64 and ARM64 builds each run the full self-test and installer test on matching Windows hardware.
+> - `Pages/page-fixes.js` also names fields for screen readers. It never changes an input, formula or result, and the portal files stay as published.
+> - The JavaFX circuit and motor designers were not copied. They apply correction factors to the insulation-temperature column; the existing worksheets use the termination column. A qualified person should review that difference.
+> - Still open: a test against the live portal, Google sign-in inside the app, a signed installer and automatic updates, tablet QA, testing by a person using a screen reader, and independent CEC/OESC verification.
+
 **Unsigned development preview only. Not a replacement for JavaFX or a field-approved engineering tool.**
 
 This isolated C#/.NET 10 WPF shell targets Windows 10/11 and uses WebView2 to reuse nine existing offline worksheet interfaces verbatim. WPF was chosen over the full WinUI 3 packaging migration for the fastest testable prototype; reevaluate WinUI 3 once actual tablet ergonomics are measured. The existing JavaFX application, Java service, native Android/iOS clients, Revit and AI branches, signed installer, stores and billing are not modified.

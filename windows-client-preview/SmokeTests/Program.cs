@@ -1,4 +1,5 @@
 using Workbench.WindowsPreview;
+if(args is ["--portal",var portal]){await PortalTests.RunAsync(portal);return;}
 int count=0;
 void Require(bool v,string why){count++;if(!v)throw new Exception(why);}
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+tool.Route),"Local page refused: "+tool.Route);
@@ -11,12 +12,15 @@ Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#de
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/box-fill.html"),"Unexpected frame allowed");
 Require(!PreviewPolicy.FrameAllowed("https://example.invalid/circuit-visual.html"),"External frame allowed");
 Require(PreviewPolicy.Columns(480)==1&&PreviewPolicy.Columns(800)==2&&PreviewPolicy.Columns(1200)==3,"Responsive columns");
-Require(PreviewPolicy.Tools.Count==22,"Expected twenty-two exact worksheet routes");
-Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==22&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==22,"Duplicate tool ID or route");
+Require(PreviewPolicy.Tools.Count==69,"Expected sixty-nine exact worksheet routes");
+Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==69&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==69,"Duplicate tool ID or route");
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/"+tool.Route)==tool,"Route opens a different tool: "+tool.Route);
 foreach(var query in new[]{"","?","?tool=","?tool=XFMR","?tool=motor","?tool=xfmr&tool=service","?tool=xfmr&next=https://example.invalid","?tool=%78fmr","?category=calculations"})Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/guided-calculators.html"+query),"Unregistered query allowed: "+query);
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/box-fill.html?tool=xfmr"),"Query accepted on another worksheet");
 Require(PreviewPolicy.IsLauncherRequest(PreviewPolicy.Origin+"/start.html?category=calculations")&&!PreviewPolicy.IsLauncherRequest("https://example.invalid/start.html")&&!PreviewPolicy.IsLauncherRequest(PreviewPolicy.Origin+"/start.html.evil")&&!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/start.html"),"Launcher return policy");
+Require(PreviewPolicy.AllTools.Select(t=>t.Id).Distinct().Count()==PreviewPolicy.AllTools.Count,"Duplicate ID across local and online tools");
+Require(PreviewPolicy.OnlineTools.All(t=>!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+t.Route)&&OnlinePolicy.OnlinePathFor(PreviewPolicy.Origin+"/"+t.Route)=="/"+t.Route),"Online tool treated as local");
+Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#quote")!.Id=="quote"&&PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#anything")!.Page=="field-suite.html","Fragment route");
 Require(PreviewPolicy.Search("service mast").Single().Id=="service-mast","Mast launcher search");
 Require(PreviewPolicy.Search("overhead line").Single().Id=="overhead-line-layout","Overhead launcher search");
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/service-mast-planner.html","POST"),"Mast write request allowed");
@@ -27,4 +31,5 @@ var root=Path.Combine(Path.GetTempPath(),"EwbPreviewPolicyTests",Guid.NewGuid().
 try{var prefs=new LocalPreferences{Favorites=new(){"conduit-marks","unknown","conduit-marks"},Dark=true};prefs.Remember("pull-box");prefs.Remember("calc-box-fill");prefs.Remember("pull-box");Require(prefs.Save(file),"Save failed");var loaded=LocalPreferences.Load(file);Require(loaded.Favorites.SequenceEqual(new[]{"conduit-marks"}),"Bad favorite filtering");Require(loaded.Recent.SequenceEqual(new[]{"pull-box","calc-box-fill"}),"Recent order");Require(loaded.Dark,"Theme not persisted");File.WriteAllText(file,"{\"Favorites\":[\"soil-resistivity\",\"calc-soil-resistivity\"],\"Recent\":[\"soil-resistivity\"]}");var migrated=LocalPreferences.Load(file);Require(migrated.Favorites.SequenceEqual(new[]{"calc-soil-resistivity"})&&migrated.Recent.SequenceEqual(new[]{"calc-soil-resistivity"}),"Legacy soil shortcut not migrated");File.WriteAllText(file,"invalid json");Require(LocalPreferences.Load(file).Favorites.Count==0,"Corrupt preferences not recovered");}finally{if(Directory.Exists(root))Directory.Delete(root,true);}
 Console.WriteLine($"{count} preview policy and local preference assertions passed.");
 
+OnlineTests.Run(Require);await OnlineTests.RunGatewayAsync(Require);Console.WriteLine($"{count} assertions including online policy and gateway passed.");
 await UpdateTests.RunAsync(args);
