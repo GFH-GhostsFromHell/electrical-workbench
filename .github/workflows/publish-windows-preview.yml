@@ -16,29 +16,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51569630192.
+          get() { # name, artifact id, expected size. The files come from tested build 51648277520.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.2-x64.msi 17761696384
-          get ElectricalWorkbench-0.8.2-arm64.msi 17762435436
+          get ElectricalWorkbench-0.8.3-x64.msi 17792714279
+          get ElectricalWorkbench-0.8.3-arm64.msi 17794630010
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.2**
-          - Every CEC calculator and its picture now works without internet. Before this, the CEC calculators needed the server for the answer.
-          - New powerline and utility tools: conductor weight, sag and tension, pole pull and guy tension, transformer taps, transformer connections and service voltage.
-          - New panel schedule and load balancing, health and safety, and timesheet tools.
-          - The first sign-in, account sync, code news, power system analysis and the conduit route planner still need internet.
+          **New in 0.8.3**
+          - New one-line drawing tool: drag, drop and connect equipment, with load, size, fault level and voltage estimates on the drawing.
+          - Exports an Excel workbook laid out for ETAP's Excel import, and opens Excel or CSV equipment lists. Not yet tested with a licensed copy of ETAP.
 
           **Before you install**
           - The installer is not code-signed yet, so Windows may show a warning. Compare the file with `SHA256SUMS.txt` if you want to check it.
           - The app does not update itself yet.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.2 ElectricalWorkbench-0.8.2-x64.msi ElectricalWorkbench-0.8.2-arm64.msi SHA256SUMS.txt --target 8dd63a90d1458ff393da3761d557e79aa6622166 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.2 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.3 ElectricalWorkbench-0.8.3-x64.msi ElectricalWorkbench-0.8.3-arm64.msi SHA256SUMS.txt --target 53ca483973865dd3e21ed2e37a2d5c52ecbe1917 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.3 (preview)" --notes-file notes.md
