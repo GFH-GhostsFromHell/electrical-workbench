@@ -80,7 +80,7 @@ public partial class MainWindow
             if (reply.Outcome == SignInOutcome.Ok && reply.Username == saved.Username)
             {
                 _session = reply.Cookie; _state = Link.Online; if (reply.Profile != saved.Profile) { _saved = saved with { Profile = reply.Profile! }; _saved.Save(SignInFile, Protect); }
-                PushSession(); AccountChanged(); return SignInOutcome.Ok;
+                AccountChanged(); await PushSessionAsync(); return SignInOutcome.Ok;
             }
             if (reply.Outcome == SignInOutcome.Unavailable) { _session = null; _state = Link.Offline; _retryAfter = DateTime.UtcNow.AddSeconds(45); AccountChanged(); return SignInOutcome.Unavailable; }
             ForgetSignIn(); SetUser(null); StatusText.Text = "Your saved password no longer works. Sign in again. Records on this PC are safe."; return SignInOutcome.Rejected;
@@ -114,16 +114,17 @@ public partial class MainWindow
         var parts = cookies.Where(c => !(c.Name + c.Value).Any(ch => ch is ';' or ',' || char.IsControl(ch))).Select(c => c.Name + "=" + c.Value).ToList();
         return parts.Count == 0 ? null : string.Join("; ", parts);
     }
-    // Gives the online pages the same session, replacing any older one.
-    private void PushSession()
+    // Gives the online pages the same session. Overwrites the old cookie: DeleteCookies finishes later and could remove the new one.
+    private async Task PushSessionAsync()
     {
-        if (_session == null || _initializeOnline is not { IsCompletedSuccessfully: true }) return;
-        var jar = Online.CoreWebView2.CookieManager;
-        foreach (var part in _session.Split("; "))
+        if (_session is not { } session || _initializeOnline is not { IsCompletedSuccessfully: true }) return;
+        var jar = Online.CoreWebView2.CookieManager; var existing = await jar.GetCookiesAsync(OnlinePolicy.Origin + "/");
+        if (session != _session) return; // signed out or renewed while waiting
+        foreach (var part in session.Split("; "))
         {
-            var at = part.IndexOf('='); if (at < 1) continue;
-            jar.DeleteCookies(part[..at], OnlinePolicy.Origin + "/");
-            var cookie = jar.CreateCookie(part[..at], part[(at + 1)..], OnlinePolicy.Host, "/"); cookie.IsSecure = true; cookie.IsHttpOnly = true; cookie.SameSite = CoreWebView2CookieSameSiteKind.Lax; jar.AddOrUpdateCookie(cookie);
+            var at = part.IndexOf('='); if (at < 1) continue; var name = part[..at];
+            foreach (var old in existing) if (old.Name == name && (old.Domain != OnlinePolicy.Host || old.Path != "/")) jar.DeleteCookie(old);
+            var cookie = jar.CreateCookie(name, part[(at + 1)..], OnlinePolicy.Host, "/"); cookie.IsSecure = true; cookie.IsHttpOnly = true; cookie.SameSite = CoreWebView2CookieSameSiteKind.Lax; jar.AddOrUpdateCookie(cookie);
         }
     }
 

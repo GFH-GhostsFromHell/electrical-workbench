@@ -61,7 +61,7 @@ public partial class MainWindow
         try
         {
             _initializeOnline ??= InitializeOnlineAsync(); await _initializeOnline;
-            if (!webSignIn) { if (_session == null && await SessionCookieAsync() == null) await RenewSessionAsync(); PushSession(); }
+            if (!webSignIn) { if (_session == null && await SessionCookieAsync() == null) await RenewSessionAsync(); await PushSessionAsync(); }
             if (epoch == _epoch) Online.CoreWebView2.Navigate(OnlinePolicy.Origin + path);
         }
         catch (Exception ex) { _initializeOnline = null; ErrorLog.Write(ex); if (epoch == _epoch) StatusText.Text = "The online workspace could not start: " + ex.Message; }
@@ -85,7 +85,7 @@ public partial class MainWindow
             if (_saved != null && !_renewedForPage)
             {
                 _renewedForPage = true; _session = null; var renewed = await RenewSessionAsync();
-                if (renewed == SignInOutcome.Ok) { PushSession(); Online.CoreWebView2.Navigate(OnlinePolicy.Origin + wanted); return; }
+                if (renewed == SignInOutcome.Ok) { await PushSessionAsync(); Online.CoreWebView2.Navigate(OnlinePolicy.Origin + wanted); return; }
                 if (renewed == SignInOutcome.Unavailable) { OnlineAddress.Text = "The portal could not be reached. Try Reload in a minute. Local tools still work."; return; }
             }
             SetUser(null); if (OnlinePane.Visibility == Visibility.Visible) ShowSignIn("Your session ended. Sign in again.", null, wanted);
