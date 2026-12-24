@@ -282,7 +282,8 @@ private fun sharedDirectory(context: android.content.Context): List<MobileTask> 
         (0 until json.length()).map { index ->
             val item=json.getJSONObject(index)
             val id=item.getString("id")
-            native[aliases[id] ?: id] ?: MobileTask(id,item.getString("name"),item.getString("description"),groups[item.getString("category")] ?: "Calculations",item.getString("keywords"),item.getString("path"))
+            // The phone's own entry keeps its name and also answers to the shared search words.
+            native[aliases[id] ?: id]?.let { it.copy(search=it.search+" "+item.getString("keywords")) } ?: MobileTask(id,item.getString("name"),item.getString("description"),groups[item.getString("category")] ?: "Calculations",item.getString("keywords"),item.getString("path"))
         }
     }.getOrDefault(emptyList())
     return (shared+nativeTasks).distinctBy { it.id }.filter { it.id !in setOf("calculator-center","advanced-code","saved") }

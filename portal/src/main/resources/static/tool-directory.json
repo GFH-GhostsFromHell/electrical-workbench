@@ -134,7 +134,7 @@
     "name": "Service Mast Installation Planner",
     "description": "Plan Ontario service mast heights, supports, guying, 2D/3D diagrams and preliminary material takeoff.",
     "category": "installation",
-    "keywords": "service mast weatherhead service entrance overhead meter roof flashing clamp support guy wire utility OESC 6-118 specification 28",
+    "keywords": "service mast weatherhead service entrance overhead meter roof flashing clamp support guy wire utility OESC 6-118 specification 28 height",
     "path": "/service-mast-planner.html",
     "steps": [
       "Enter measured installation geometry and utility-approved layout details.",
@@ -173,7 +173,7 @@
     "name": "Receptacle Installation Planner",
     "description": "Plan dwelling room, hallway and kitchen outlet locations from measured dimensions, with 2D/3D views and preliminary material schedule.",
     "category": "installation",
-    "keywords": "receptacle outlet socket hallway kitchen bedroom living room floor plan wall counter island peninsula",
+    "keywords": "receptacle outlet socket hallway kitchen bedroom living room floor plan wall counter island peninsula receptacles plugs spacing",
     "path": "/receptacle-planner.html",
     "steps": [
       "Enter measured wall lengths and exclusions.",
@@ -199,7 +199,7 @@
     "name": "Conduit Bender · Field Marks",
     "description": "Bend diagrams, tape marks, shoe-facing cues and optional step-by-step field view.",
     "category": "installation",
-    "keywords": "offset saddle kick 90 stub mark hook flip pipe",
+    "keywords": "offset saddle kick 90 stub mark hook flip pipe emt rolling bending bends back",
     "path": "/bend-calcs.html",
     "steps": [
       "Enter the conduit size and required bend measurements.",
@@ -225,7 +225,7 @@
     "name": "Pull Box Dimensions",
     "description": "Determine straight, angle, U-pull and back-wall dimensions.",
     "category": "installation",
-    "keywords": "box fill pull junction splice cable raceway",
+    "keywords": "box fill pull junction splice cable raceway 12-3036 size sizing",
     "path": "/pull-box-calcs.html",
     "steps": [
       "Select the pull layout and raceways.",
@@ -355,7 +355,7 @@
     "name": "Underground Burial Depth · Low & High Voltage",
     "description": "CEC 2024 Table 53 cover for underground cables and conduits; plan trench bottom depth, high-voltage checks and utility requirements.",
     "category": "installation",
-    "keywords": "underground burial depth cover trench dig excavation pvc conduit cable armoured unarmoured teck90 electrical duct bank high voltage 4160 13800 27600 44kv 600 347 table 53 12-012 section 36 utility underground feeder",
+    "keywords": "underground burial depth cover trench dig excavation pvc conduit cable armoured unarmoured teck90 electrical duct bank high voltage 4160 13800 27600 44kv 600 347 table 53 12-012 section 36 utility underground feeder buried wire",
     "path": "/burial-depth.html",
     "steps": [
       "Select voltage, location and burial wiring method.",
@@ -381,7 +381,7 @@
     "name": "Protection & Relay Calculators",
     "description": "Instrument transformer ratios, relay pickup and field math.",
     "category": "engineering",
-    "keywords": "ct pt current transformer ratio protection relay 4 20ma",
+    "keywords": "ct pt current transformer ratio protection relay 4 20ma 4-20ma trip",
     "path": "/industrial-commissioning.html",
     "steps": [
       "Enter CT/PT ratio and test data.",
@@ -446,7 +446,7 @@
     "name": "Testing & Commissioning",
     "description": "Record test measurements, sign-off and inspection details.",
     "category": "testing",
-    "keywords": "commission testing test report insulation resistance voltage",
+    "keywords": "commission testing test report insulation resistance voltage megger meggering",
     "path": "/field-suite.html#commission",
     "steps": [
       "Choose the equipment and test list.",
@@ -472,7 +472,7 @@
     "name": "Motor Control Simulator",
     "description": "Simulate starter logic, interlocks and timers.",
     "category": "engineering",
-    "keywords": "motor ladder control simulator plc interlock",
+    "keywords": "motor ladder control simulator plc interlock diagram schematic wiring",
     "path": "/field-suite.html#controls",
     "steps": [
       "Choose the equipment or project.",
@@ -511,7 +511,7 @@
     "name": "Electrical Code Reference",
     "description": "Search CEC/OESC rule starting points and open related calculators.",
     "category": "reference",
-    "keywords": "cec oesc code rule section reference navigator",
+    "keywords": "cec oesc code rule section reference navigator canadian 2024 rules",
     "path": "/field-suite.html#code",
     "steps": [
       "Choose the equipment or project.",
@@ -524,7 +524,7 @@
     "name": "Projects & Saved Work",
     "description": "Create projects, continue local worksheets and review records.",
     "category": "projects",
-    "keywords": "saved work project history record export",
+    "keywords": "saved work project history record export save records sync cloud backup reports pdf",
     "path": "/field-suite.html#projects",
     "steps": [
       "Choose the equipment or project.",
@@ -537,7 +537,7 @@
     "name": "Circuit sizing, ampacity & voltage drop",
     "description": "Review conductor ampacity, derating, circuit drop, maximum run and 2D/3D layout.",
     "category": "calculations",
-    "keywords": "wire cable conductor ampacity derating sizing vd voltage drop d3 k factor appendix d maximum length Conductors & Wiring calculator",
+    "keywords": "wire cable conductor ampacity derating sizing vd voltage drop d3 k factor appendix d maximum length Conductors & Wiring calculator feeder table 4-006 60c 75c 90c size gauge awg temperature correction ambient breaker",
     "path": "/circuit-sizing.html",
     "primaryLabel": "Size a circuit",
     "alternatives": [
@@ -599,7 +599,7 @@
     "name": "Neutral current / conductor sizing",
     "description": "Split-phase imbalance and 3-phase 4-wire vector neutral calculations.",
     "category": "calculations",
-    "keywords": "347 600 120 240 3phase vector neutral harmonic Conductors & Wiring calculator",
+    "keywords": "347 600 120 240 3phase vector neutral harmonic Conductors & Wiring calculator phase",
     "path": "/guided-calculators.html?tool=neutral",
     "primaryLabel": "Guided neutral sizing",
     "alternatives": [],
@@ -629,7 +629,7 @@
     "name": "Grounding and bonding",
     "description": "Select grounding or bonding path and verify electrode or conductor geometry.",
     "category": "calculations",
-    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 Conductors & Wiring calculator",
+    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 Conductors & Wiring calculator cec earthing",
     "path": "/guided-calculators.html?tool=ground",
     "primaryLabel": "Guided grounding and bonding",
     "alternatives": [
@@ -650,7 +650,7 @@
     "name": "Conduit fill",
     "description": "Calculate raceway fill with editable areas, mixed conductors and 2D/3D visualization.",
     "category": "calculations",
-    "keywords": "pipe pvc emt fill conductor count wiring raceway Conductors & Wiring calculator",
+    "keywords": "pipe pvc emt fill conductor count wiring raceway Conductors & Wiring calculator size sizing",
     "path": "/conduit-fill.html",
     "primaryLabel": "Conduit fill & sizing",
     "alternatives": [],
@@ -665,7 +665,7 @@
     "name": "Outlet and junction box fill",
     "description": "Mixed conductors, fixture studs, hickeys, devices, box models and 2D/3D preview.",
     "category": "calculations",
-    "keywords": "junction box cubic volume conductor device fill Conductors & Wiring calculator",
+    "keywords": "junction box cubic volume conductor device fill Conductors & Wiring calculator octagon 1900 size sizing",
     "path": "/box-fill.html",
     "primaryLabel": "Size a Box",
     "alternatives": [],
@@ -680,7 +680,7 @@
     "name": "Conduit supports and cable straps",
     "description": "Estimate support spacing and fastening points for straight runs.",
     "category": "calculations",
-    "keywords": "emt pvc bx ac90 nmd90 fastening straps supports Conductors & Wiring calculator",
+    "keywords": "emt pvc bx ac90 nmd90 fastening straps supports Conductors & Wiring calculator strap distance",
     "path": "/calculators.html?section=s12&tab=5",
     "primaryLabel": "Conduit supports",
     "alternatives": [
@@ -722,7 +722,7 @@
     "name": "Motor protection and overload",
     "description": "AC/DC motor conductors, overloads, breakers and starting checks.",
     "category": "calculations",
-    "keywords": "flc fla ocpd motors starters section 28 Motors & Protection calculator",
+    "keywords": "flc fla ocpd motors starters section 28 Motors & Protection calculator fuse breaker disconnect starter full load amps current size sizing",
     "path": "/calculators.html?section=s28&tab=0",
     "primaryLabel": "AC motor protection",
     "alternatives": [
@@ -763,7 +763,7 @@
     "name": "Transformer sizing / protection",
     "description": "Primary/secondary currents, protection, transformer banks and impedance.",
     "category": "calculations",
-    "keywords": "kva 600 208 4160 volts xfmr fusing transformer fault current Motors & Protection calculator",
+    "keywords": "kva 600 208 4160 volts xfmr fusing transformer fault current Motors & Protection calculator ocpd fuse breaker size",
     "path": "/guided-calculators.html?tool=xfmr",
     "primaryLabel": "Guided transformer sizing",
     "alternatives": [
@@ -810,7 +810,7 @@
     "name": "Starter, VFD and soft starter",
     "description": "Compare DOL, wye-delta, soft starting and variable-frequency drives.",
     "category": "calculations",
-    "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator",
+    "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator start softstarter variable frequency inverter wye capacitor psc brushed brushless selection sizing current",
     "path": "/motor-starter-selector.html",
     "primaryLabel": "Motor drive selector",
     "alternatives": [],
@@ -855,7 +855,7 @@
     "name": "Service demand / occupancy",
     "description": "Residential, apartment, hotel, school, hospital and industrial demand.",
     "category": "calculations",
-    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator",
+    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator load house home schools hotels hospitals dwellings calculation size",
     "path": "/guided-calculators.html?tool=service",
     "primaryLabel": "Guided service demand",
     "alternatives": [
@@ -927,7 +927,7 @@
     "name": "Fire-alarm power / EOL",
     "description": "End-of-line resistor, NAC device current, battery and voltage drop.",
     "category": "calculations",
-    "keywords": "fire alarm class a class b nac 24v 3.9k battery standby resistor Services & Equipment calculator",
+    "keywords": "fire alarm class a class b nac 24v 3.9k battery standby resistor Services & Equipment calculator notification",
     "path": "/guided-calculators.html?tool=firealarm",
     "primaryLabel": "Guided fire alarm",
     "alternatives": [],

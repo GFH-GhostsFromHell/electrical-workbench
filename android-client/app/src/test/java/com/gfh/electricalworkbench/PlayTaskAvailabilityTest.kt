@@ -18,6 +18,11 @@ class PlayTaskAvailabilityTest {
         assertFalse(worksheetFileName("/../secret.json")!!.contains("/"))
         for (name in listOf("run.apk", "page.html", ".xlsx", "", "noextension")) assertNull(name, worksheetFileName(name))
     }
+    @Test fun printJobsAlwaysHaveAPlainName() {
+        assertEquals("Strut rack - cut list", worksheetPrintName("Strut rack - cut list"))
+        assertEquals("Motor-VFD", worksheetPrintName("Motor/VFD"))
+        assertEquals("Electrical Workbench", worksheetPrintName("  "))
+    }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)

@@ -21,8 +21,10 @@ Require(PreviewPolicy.IsLauncherRequest(PreviewPolicy.Origin+"/start.html?catego
 Require(PreviewPolicy.AllTools.Select(t=>t.Id).Distinct().Count()==PreviewPolicy.AllTools.Count,"Duplicate ID across local and online tools");
 Require(PreviewPolicy.OnlineTools.All(t=>!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+t.Route)&&OnlinePolicy.OnlinePathFor(PreviewPolicy.Origin+"/"+t.Route)=="/"+t.Route),"Online tool treated as local");
 Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#quote")!.Id=="quote"&&PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#anything")!.Page=="field-suite.html","Fragment route");
-Require(PreviewPolicy.Search("service mast").Single().Id=="service-mast","Mast launcher search");
-Require(PreviewPolicy.Search("overhead line").Single().Id=="overhead-line-layout","Overhead launcher search");
+Require(PreviewPolicy.Search("service mast").First().Id=="service-mast","Mast launcher search");
+Require(PreviewPolicy.Search("overhead line").First().Id=="overhead-line-layout","Overhead launcher search");
+foreach(var (typed,id) in new[]{("wire size","calc-voltage"),("pipe bending","conduit-marks"),("ground rod","calc-grounding"),("octagon box","calc-box-fill"),("megger","commission")})Require(PreviewPolicy.Search(typed).Any(t=>t.Id==id),"Everyday search words: "+typed);
+Require(PreviewPolicy.SearchWords.Count>50&&PreviewPolicy.Search("").Count()==PreviewPolicy.AllTools.Count,"Shared search words");
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/service-mast-planner.html","POST"),"Mast write request allowed");
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/overhead-layout.html"),"Unexpected overhead frame allowed");
 Require(!PreviewPolicy.NavigationAllowed("https://esasafe.com/"),"External reference navigation allowed");

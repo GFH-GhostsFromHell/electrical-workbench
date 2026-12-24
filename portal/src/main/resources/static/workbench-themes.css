@@ -594,3 +594,24 @@ html[data-ewb-theme] body .bender-config .method-chooser a {
 html[data-ewb-theme] body header:not(.hero) details:not(.warning) summary {
  color:var(--ewb-text)!important;
 }
+
+/* PAPER: every theme prints as dark ink on white. Browsers leave out page backgrounds, so the
+   light text of the dark themes was close to invisible. Drawings keep the background they were drawn for. */
+@media print {
+ html:root,html:root[data-ewb-theme] {
+  --ewb-bg:#ffffff;--ewb-surface:#ffffff;--ewb-raised:#ffffff;
+  --ewb-text:#14283e;--ewb-muted:#3c5064;--ewb-border:#8195a6;
+  --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;
+  --ewb-nav:#ffffff;--ewb-nav-text:#14283e;--ewb-hero:none;
+  --ewb-ok:#176534;--ewb-warn:#854400;--ewb-bad:#ab271c;
+  --ewb-warning-bg:#ffffff;--ewb-warning-text:#664000;
+  --ewb-danger-bg:#ffffff;--ewb-danger-text:#912b22;
+  color-scheme:light!important;background:#ffffff!important;
+ }
+ html:root body {background:#ffffff!important;color:#14283e!important}
+ html:root:root:root:root:root body :is(button,.btn,.button,.open) {background:#ffffff!important;color:var(--ewb-accent)!important}
+ html:root body a {color:var(--ewb-accent)!important}
+ html:root body :is(.footer,.footnote,.tip) {background:#ffffff!important;color:var(--ewb-muted)!important}
+ html:root .hero :is(h1,h2,h3,p,small,.lead,.muted,.eyebrow,.brandline strong) {color:#14283e!important}
+ html:root :is(svg,canvas) {-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
