@@ -34,7 +34,7 @@ public static class OnlinePolicy
         return PreviewPolicy.DesktopPages.Contains(name) || path.Any(c => c is < '!' or > '~') ? null : path;
     }
 
-    public enum Api { Refused, Public, Profile, Calculator, Sync }
+    public enum Api { Refused, Public, Profile, Calculator, Sync, LightningMap }
     // The only portal services a packaged worksheet can reach, and only with these methods.
     public static Api Classify(string method, string? raw)
     {
@@ -42,6 +42,8 @@ public static class OnlinePolicy
         var path = raw[PreviewPolicy.Origin.Length..];
         bool get = method == "GET", post = method == "POST";
         if (path is "/api/public/news/electrical" or "/api/public/build-info") return get ? Api.Public : Api.Refused;
+        // Not a portal route: the app itself fetches one Environment Canada picture for these coordinates.
+        if (path.StartsWith("/api/desktop/", StringComparison.Ordinal)) return get && LightningMapUrl(path) is not null ? Api.LightningMap : Api.Refused;
         if (path == "/api/profile") return get ? Api.Profile : Api.Refused;
         const string calc = "/api/calculators/", sync = "/api/sync/";
         if (path.StartsWith(calc, StringComparison.Ordinal))
@@ -56,6 +58,17 @@ public static class OnlinePolicy
             return (get && rest.Length == 1) || (post && rest.Length == 2 && rest[1] == "batch") ? Api.Sync : Api.Refused;
         }
         return Api.Refused;
+    }
+
+    // Same ECCC GeoMet layer and area as the JavaFX safety screen. Only two checked numbers are placed in the address.
+    public static string? LightningMapUrl(string path)
+    {
+        const string start = "/api/desktop/lightning-map?lat=";
+        if (!path.StartsWith(start, StringComparison.Ordinal)) return null;
+        var parts = path[start.Length..].Split("&lon=");
+        var plain = System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowDecimalPoint; var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        if (parts.Length != 2 || parts.Any(p => p.Length is 0 or > 12) || !double.TryParse(parts[0], plain, invariant, out var lat) || !double.TryParse(parts[1], plain, invariant, out var lon) || !double.IsFinite(lat) || !double.IsFinite(lon) || Math.Abs(lat) > 90 || Math.Abs(lon) > 180) return null;
+        return string.Create(invariant, $"https://geo.weather.gc.ca/geomet?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Lightning_2.5km_Density&STYLES=Lightning&CRS=EPSG:4326&BBOX={Math.Max(-90, lat - 1):F6},{Math.Max(-180, lon - 1.5):F6},{Math.Min(90, lat + 1):F6},{Math.Min(180, lon + 1.5):F6}&WIDTH=900&HEIGHT=480&FORMAT=image/png&TRANSPARENT=FALSE");
     }
 
     // Local records belong to one account. A different account can use online tools but never receives them.

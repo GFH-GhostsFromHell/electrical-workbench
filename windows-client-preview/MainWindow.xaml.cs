@@ -30,9 +30,10 @@ public partial class MainWindow : Window
         _data = smoke ? Path.Combine(Path.GetTempPath(),"EwbPreviewSmoke",Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GFH","ElectricalWorkbench.WindowsPreview");
         _prefsFile=Path.Combine(_data,"shortcuts.json");_prefs=LocalPreferences.Load(_prefsFile);_assets=Path.Combine(AppContext.BaseDirectory,"Assets");
         InitializeComponent();
-        _ready=true;ApplyTheme();RenderTools();
+        _ready=true;InitializeWindow();RenderTools();AccountChanged();
         Closed += (_,_)=>{_stop.Cancel();Worksheet.Dispose();Online.Dispose();_gateway?.Dispose();};
         InitializeUpdates();
+        if(!smoke)Loaded+=async(_,_)=>await RestoreSignInAsync();
     }
     private void SavePrefs(){if(!_prefs.Save(_prefsFile))StatusText.Text="Could not save local preview preferences.";}
     private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;ArrangeHome();foreach(var g in ToolHost.Children.OfType<UniformGrid>())g.Columns=ToolColumns();}
@@ -66,6 +67,8 @@ public partial class MainWindow : Window
         else if(_filter!="all")list=list.Where(t=>t.Category==_filter).ToList();
         ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;
         if(_filter=="recent"){ToolHost.Children.Add(Cards(list));return;}
+        void Section(string title,IEnumerable<Tool> tools){var some=tools.ToList();if(some.Count==0)return;var h=Label(title,17,true);h.Margin=new Thickness(6,14,4,4);AutomationProperties.SetHeadingLevel(h,AutomationHeadingLevel.Level2);ToolHost.Children.Add(h);ToolHost.Children.Add(Cards(some));}
+        if(_filter=="all"&&string.IsNullOrWhiteSpace(SearchBox.Text)){Section("Favourites",list.Where(t=>_prefs.Favorites.Contains(t.Id)));Section("Recent",_prefs.Recent.Where(id=>!_prefs.Favorites.Contains(id)).Take(Math.Max(2,ToolColumns())).Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>());}
         foreach(var group in list.GroupBy(t=>t.Category)){
             var head=Label(group.Key,17,true);head.Margin=new Thickness(6,14,4,4);AutomationProperties.SetHeadingLevel(head,AutomationHeadingLevel.Level2);ToolHost.Children.Add(head);ToolHost.Children.Add(Cards(group));
         }
@@ -84,17 +87,9 @@ public partial class MainWindow : Window
     }
     private static bool NeedsSignIn(Tool t)=>t.Page=="calculators.html"||PreviewPolicy.OnlineTools.Contains(t);
     private Task LaunchAsync(Tool tool)=>PreviewPolicy.OnlineTools.Contains(tool)?OpenOnlineAsync("/"+tool.Route,tool):OpenToolAsync(tool);
-    private void ShowPane(UIElement pane){foreach(var p in new UIElement[]{HomePane,WorksheetPane,OnlinePane})p.Visibility=ReferenceEquals(p,pane)?Visibility.Visible:Visibility.Collapsed;}
+    private void ShowPane(UIElement pane){foreach(var p in new UIElement[]{HomePane,WorksheetPane,OnlinePane,SignInPane,SettingsPane})p.Visibility=ReferenceEquals(p,pane)?Visibility.Visible:Visibility.Collapsed;}
     private void ShowHome(){++_epoch;_active=null;ShowPane(HomePane);StatusText.Text="Local tools work offline. Results still need qualified review.";RenderTools();}
     private void HomeClicked(object s,RoutedEventArgs e)=>ShowHome();
-    private void AboutClicked(object s,RoutedEventArgs e)=>MessageBox.Show(this,"Electrical Workbench for Windows, C# preview "+InstalledPreviewVersion+".\n\nThe calculators are the same worksheets as the web app. Local tools and records work offline. Sign in to use the CEC calculators and online tools, and to sync records with your account.\n\nThis is an unsigned preview, installed separately from the JavaFX app. Results are planning aids: check them against the current CEC/OESC, equipment markings and your inspection authority.","About",MessageBoxButton.OK,MessageBoxImage.Information);
-    private async void ThemeClicked(object s,RoutedEventArgs e){_prefs.Dark=!_prefs.Dark;ApplyTheme();SavePrefs();await ApplyWorksheetThemeAsync();}
-    private void ApplyTheme(){
-        var c=_prefs.Dark?new[]{"#0D1A28","#182C40","#F4F8FF","#C3D3E2","#648299","#70C9E2"}:new[]{"#EEF3F8","#FFFFFF","#142438","#52677B","#CCD9E4","#126C85"};
-        var names=new[]{"BackgroundBrush","SurfaceBrush","TextBrush","MutedBrush","BorderBrush","AccentBrush"};for(int i=0;i<names.Length;i++)Application.Current.Resources[names[i]]=new SolidColorBrush((Color)ColorConverter.ConvertFromString(c[i]));
-        ThemeButton.Content=_prefs.Dark?"◐  Light theme":"◐  Dark theme";
-    }
-    private async Task ApplyWorksheetThemeAsync(){try{if(Worksheet.CoreWebView2!=null&&_active!=null&&PreviewPolicy.NavigationAllowed(Worksheet.CoreWebView2.Source))await Worksheet.CoreWebView2.ExecuteScriptAsync(_prefs.Dark?"window.EWBTheme?.set('midnight')":"window.EWBTheme?.set('daylight')");}catch{/* theme fallback remains worksheet-local */}}
     private async Task InitializeWorksheetAsync(){
         if(!Directory.Exists(_assets) || PreviewPolicy.Assets.Any(n=>!File.Exists(Path.Combine(_assets,n))))throw new IOException("A required preview worksheet file is missing.");
         // Fail closed if packaging accidentally adds anything beyond the explicitly reviewed files.
@@ -108,7 +103,7 @@ public partial class MainWindow : Window
         var files=PreviewPolicy.Assets.ToDictionary(n=>n,n=>File.ReadAllBytes(Path.Combine(_assets,n)),StringComparer.Ordinal);
         web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}
             if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;if(back==null)return;_active=null; // worksheets can redirect twice for one 401; open sign-in once
-                Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
+                Dispatcher.BeginInvoke(()=>{if(_username!=null)SetUser(null);ShowSignIn("Sign in to use "+back.Name+".",back,null);});return;}
             if(OnlineReady&&OnlinePolicy.OnlinePathFor(e.Uri) is { } online){e.Cancel=true;Dispatcher.BeginInvoke(async()=>await OpenOnlineAsync(online,null));return;}
             if(!PreviewPolicy.NavigationAllowed(e.Uri)){e.Cancel=true;_lastBlockedNavigation=e.Uri;if(e.IsUserInitiated)OpenExternal(e.Uri);}};
         web.FrameNavigationStarting+=(_,e)=>{e.Cancel=!PreviewPolicy.FrameAllowed(e.Uri);};
@@ -125,9 +120,9 @@ public partial class MainWindow : Window
             if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out var blocked) && (blocked.Scheme is "https" or "http"))_blockedResourceOrigins.Add(blocked.GetLeftPart(UriPartial.Authority));
             e.Response=environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes("{\"error\":\"Not available\"}")),403,"Forbidden","Content-Type: application/json\r\nCache-Control: no-store");
         };
-        // Set the existing Workbench large-touch-target preference on first use only.
-        await web.AddScriptToExecuteOnDocumentCreatedAsync("if (location.origin === 'https://ewb-preview.invalid') { try { if (localStorage.getItem('ewb.touchTargets.v1') === null) localStorage.setItem('ewb.touchTargets.v1','1'); } catch {} }");
-        web.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess)_navigated=true;if(_active==null||e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var current=PreviewPolicy.ToolFor(web.Source);if(current!=null){OnlineVersionButton.Visibility=current.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;_active=current;WorksheetTitle.Text=current.Name;_prefs.Remember(current.Id);SavePrefs();StatusText.Text=NeedsSignIn(current)?"Uses the portal calculators. Check results against the current Code.":"Works offline. Check results against the current Code and equipment markings.";await ApplyWorksheetThemeAsync();}};
+        await UseThemeScriptAsync(web,PreviewPolicy.Origin,true);
+        web.ProcessFailed+=(_,e)=>{ErrorLog.Write("Worksheet process: "+e.ProcessFailedKind);StatusText.Text=e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited?"The worksheet view stopped. Close and reopen the app. Saved records are safe.":"The worksheet stopped and was reloaded.";if(e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)web.Reload();};
+        web.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess)_navigated=true;if(_active==null||e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var current=PreviewPolicy.ToolFor(web.Source);if(current!=null){OnlineVersionButton.Visibility=current.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;_active=current;WorksheetTitle.Text=current.Name;_prefs.Remember(current.Id);SavePrefs();StatusText.Text=NeedsSignIn(current)?"Some of these calculators need internet. Check results against the current Code.":"Works offline. Check results against the current Code and equipment markings.";}};
     }
     private async Task OpenToolAsync(Tool tool){
         int epoch=++_epoch;_active=tool;ShowPane(WorksheetPane);OnlineVersionButton.Visibility=tool.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;WorksheetTitle.Text=tool.Name;StatusText.Text="Opening local worksheet…";
@@ -135,7 +130,7 @@ public partial class MainWindow : Window
             // Tools that share a page differ only by fragment, which alone does not reload it.
             if(PreviewPolicy.ToolFor(Worksheet.CoreWebView2.Source) is { } now&&now.Page==tool.Page&&now.Query==tool.Query)await Worksheet.CoreWebView2.ExecuteScriptAsync("history.replaceState(null,'',"+JsonSerializer.Serialize("/"+tool.Route)+");location.reload()");
             else Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/"+tool.Route); }
-        catch(Exception ex){if(epoch==_epoch){StatusText.Text="WebView2 preview unavailable: "+ex.Message;if(_isSmoke)throw;MessageBox.Show(this,"The isolated worksheet could not initialize. Confirm Microsoft Edge WebView2 Runtime and all preview files are installed.\n\n"+ex.Message,"Worksheet unavailable",MessageBoxButton.OK,MessageBoxImage.Warning);}}
+        catch(Exception ex){if(epoch==_epoch){StatusText.Text="The worksheet could not open.";if(_isSmoke)throw;_initialize=null;ErrorLog.Write(ex);MessageBox.Show(this,ex is WebView2RuntimeNotFoundException?"Worksheets need the free Microsoft Edge WebView2 Runtime. Install it from microsoft.com/edge/webview2, then open the tool again.":"The worksheet could not open. Try again, or reinstall the app if this keeps happening.\n\n"+ex.Message,"Worksheet unavailable",MessageBoxButton.OK,MessageBoxImage.Warning);}}
     }
     private async Task<string> WaitPageAsync(Tool tool){
         var deadline=DateTime.UtcNow.AddSeconds(25);

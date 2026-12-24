@@ -36,3 +36,4 @@ img.photo{max-width:220px;border-radius:8px;border:1px solid var(--line)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}td input,td select{min-height:42px!important;padding:6px 8px!important}td select{min-width:78px}
 .scroll{position:relative}td:has(input,select){padding:7px 5px}td button{min-height:42px;min-width:42px;padding:6px 11px}#rOut h2{margin-top:20px}#rOut .question{font-size:16px;margin:12px 0 4px}#rOut pre{margin-top:4px}
 @media print{[data-pane=report]:has(#rOut:not([hidden]))>.card:not(#rOut),main:has([data-pane=report]:not([hidden]) #rOut:not([hidden]))>:is(h1,.lead,#sync){display:none!important}#rOut{border:0;padding:0}pre{background:none;border:0;padding:0}}
+details{margin:6px 0}summary{cursor:pointer;font-weight:600;min-height:42px;padding:9px 0;color:var(--accent)}

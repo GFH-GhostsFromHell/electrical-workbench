@@ -65,6 +65,11 @@ public static class PreviewPolicy
         new Tool("transformer-from-loads", "Transformer from connected loads", "Add up loads, demand and spare, then pick a common size", "design-desk.html", "Calculations", "", "#transformer"),
         new Tool("unit-conversions", "Unit conversions and current", "Length, area, torque, temperature, and amps from kVA or kW", "design-desk.html", "Calculations", "", "#convert"),
         new Tool("calculation-report", "Calculation report", "One printable report from your saved records", "design-desk.html", "Projects and estimating", "", "#report"),
+        new Tool("guided-ampacity", "Guided conductor ampacity", "Worked solution with derating and breaker checks", "guided-worksheets.html", "Study, safety and career", "", "#ampacity"),
+        new Tool("guided-voltage-drop", "Guided conductor and voltage drop", "Pick a size that passes both checks, step by step", "guided-worksheets.html", "Study, safety and career", "", "#drop"),
+        new Tool("guided-d3", "Table D3 and K factor", "Solve for length, circular mils, K or voltage drop", "guided-worksheets.html", "Study, safety and career", "", "#d3"),
+        new Tool("guided-motor-tap", "Guided motor tap", "Rule 28-110 splitter and feeder tap study worksheet", "guided-worksheets.html", "Study, safety and career", "", "#tap"),
+        new Tool("saved-records", "Saved records and JavaFX import", "View, export, back up, restore or import records", "job-records.html", "Projects and estimating", "", "#saved"),
         new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
         new Tool("calc-motors", "Motor protection and overload", "AC and DC motor branch circuits", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
         new Tool("calc-multi-motor", "Multiple motor feeder", "Feeder and overcurrent for motor groups", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
@@ -94,7 +99,7 @@ public static class PreviewPolicy
     public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
-        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "desktop-pages.css", "desktop-pages.js",
+        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
@@ -112,7 +117,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "desktop-pages.css", "desktop-pages.js",
+        "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);
 

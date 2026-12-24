@@ -14,30 +14,38 @@ namespace Workbench.WindowsPreview;
 // Stand-in for the portal, used only by --smoke-test. It answers in memory: no network, account or real data.
 internal sealed class SmokePortal : HttpMessageHandler
 {
-    public string User = "smoke-one";
+    public string User = "smoke-one", Password = "smoke secret & 1";
     public readonly Dictionary<string, List<string>> Synced = new();
     public readonly List<string> Calls = new();
-    public bool Expired;
+    public string Session = "";
+    public bool Offline;
+    private int _sessions;
 
     public void Attach(CoreWebView2Environment environment, CoreWebView2 web)
     {
         web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
         web.WebResourceRequested += (_, e) =>
         {
-            bool signIn = OnlinePolicy.IsSignInPage(e.Request.Uri);
-            string html = !OnlinePolicy.IsPortal(e.Request.Uri) ? "" : signIn
-                ? "<!doctype html><title>Sign in</title><button id=go onclick=\"document.cookie='SMOKE=ok;path=/;secure';location.href='/portal.html'\">Sign in</button>"
-                : "<!doctype html><title>Portal page</title><p>Signed-in page</p>";
-            e.Response = environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(html)), html == "" ? 403 : 200, html == "" ? "Forbidden" : "OK", "Content-Type: text/html; charset=utf-8");
+            bool portal = OnlinePolicy.IsPortal(e.Request.Uri);
+            e.Response = environment.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes("<!doctype html><title>Portal page</title><p>Portal page</p>")), portal ? 200 : 403, portal ? "OK" : "Forbidden", "Content-Type: text/html; charset=utf-8");
         };
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
     {
         var path = request.RequestUri!.AbsolutePath; lock (Calls) Calls.Add(request.Method + " " + path);
+        if (Offline) throw new HttpRequestException("Self-test: offline");
         static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        if (request.RequestUri.Host != OnlinePolicy.Host) { var png = new byte[200]; new byte[] { 0x89, 0x50, 0x4E, 0x47 }.CopyTo(png, 0); return new(HttpStatusCode.OK) { Content = new ByteArrayContent(png) }; }
         if (path.StartsWith("/api/public/", StringComparison.Ordinal)) return Json("{}");
-        if (Expired || !request.Headers.TryGetValues("Cookie", out var cookies) || !cookies.Any(c => c.Contains("SMOKE=ok"))) return new HttpResponseMessage(HttpStatusCode.Found);
+        if (path == "/login")
+        {
+            var good = await request.Content!.ReadAsStringAsync(stop) == await new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = User, ["password"] = Password }).ReadAsStringAsync(stop);
+            var to = new HttpResponseMessage(HttpStatusCode.Found); to.Headers.Location = new Uri(good ? "/portal.html" : "/?error=1", UriKind.Relative);
+            if (good) { Session = "JSESSIONID=smoke" + ++_sessions; to.Headers.TryAddWithoutValidation("Set-Cookie", Session + "; Path=/; Secure; HttpOnly"); }
+            return to;
+        }
+        if (Session == "" || !request.Headers.TryGetValues("Cookie", out var cookies) || cookies.Single() != Session) return new HttpResponseMessage(HttpStatusCode.Found);
         if (path == "/api/profile") return Json(JsonSerializer.Serialize(new { username = User, subscriptionTier = "TIER_3" }));
         if (path.StartsWith("/api/sync/", StringComparison.Ordinal))
         {
@@ -57,50 +65,74 @@ public partial class MainWindow
     {
         for (int i = 0; i < 150; i++) { if (done()) return; await Task.Delay(100); }
         string page; try { page = await ScriptAsync("location.href+' '+document.readyState+' '+document.title+' '+(document.querySelector('.section.active')?.id||'')"); } catch (Exception ex) { page = ex.Message; }
-        throw new TimeoutException("Online self-test stopped at: " + what + " | user " + _username + " | active " + _active?.Id + " | status " + StatusText.Text + " | bridge " + _bridgeProblem + " | calls " + string.Join(", ", _smokePortal?.Calls.TakeLast(12) ?? []) + " | worksheet " + page + " | online " + Online.CoreWebView2?.Source);
+        throw new TimeoutException("Online self-test stopped at: " + what + " | user " + _username + " | active " + _active?.Id + " | status " + StatusText.Text + " | link " + _state + " | form " + SignInMessage.Text + " | bridge " + _bridgeProblem + " | calls " + string.Join(", ", _smokePortal?.Calls.TakeLast(12) ?? []) + " | worksheet " + page + " | online " + Online.CoreWebView2?.Source);
     }
     private async Task<string> ScriptAsync(string js) => await Worksheet.CoreWebView2.ExecuteScriptAsync(js);
-    private async Task SmokeSignInAsync()
+    private async Task SmokeSignInAsync(string password)
     {
-        await UntilAsync(() => Online.CoreWebView2 != null && OnlinePolicy.IsSignInPage(Online.CoreWebView2.Source) && StatusText.Text.StartsWith("Sign in with"), "sign-in page");
-        await Online.CoreWebView2!.ExecuteScriptAsync("document.getElementById('go').click()");
-        await UntilAsync(() => _username == _smokePortal!.User, "account name");
+        await UntilAsync(() => SignInPane.Visibility == Visibility.Visible, "sign-in form");
+        LoginBox.Text = _smokePortal!.User; SecretBox.Password = password; RememberBox.IsChecked = true; await SignInFormAsync();
     }
+    // Sends one worksheet request and returns its HTTP status.
+    private async Task<string> FetchAsync(string path, string method = "GET")
+    {
+        await ScriptAsync("window.smokeStatus=0;fetch(" + JsonSerializer.Serialize(path) + ",{method:'" + method + "'" + (method == "GET" ? "" : ",headers:{'Content-Type':'application/json'},body:'{}'") + "}).then(r=>window.smokeStatus=r.status,()=>window.smokeStatus=-1)");
+        for (int i = 0; i < 100; i++) { var status = await ScriptAsync("window.smokeStatus"); if (status != "0") return status; await Task.Delay(100); }
+        return "no answer";
+    }
+    private static void Check(bool ok, string why) { if (!ok) throw new Exception("Online self-test: " + why); }
 
     private async Task SmokeOnlineAsync()
     {
-        _smokePortal = new SmokePortal();
-        var motors = PreviewPolicy.Tools.Single(t => t.Id == "calc-motors");
-        // Not signed in: the calculator sends the person to sign-in, then brings them back to the same calculator.
-        await OpenToolAsync(motors); await SmokeSignInAsync();
+        var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/motor";
+        var motors = PreviewPolicy.Tools.Single(t => t.Id == "calc-motors"); var career = PreviewPolicy.Tools.Single(t => t.Id == "trade-career");
+        // Signed out: the calculator asks for sign-in, refuses a wrong password, then returns to the same calculator.
+        await OpenToolAsync(motors); await SmokeSignInAsync("wrong");
+        Check(_username == null && SignInMessage.Text.Contains("not right") && !File.Exists(SignInFile), "a wrong password was accepted");
+        await SmokeSignInAsync(portal.Password);
         await UntilAsync(() => WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "return to the calculator"); await WaitPageAsync(motors);
-        await UntilAsync(() => _smokePortal.Calls.Count(c => c == "GET /api/profile") >= 2, "calculator account check");
-        if (await ScriptAsync("document.querySelector('.section.active')?.id==='s28'") != "true") throw new Exception("Signed-in CEC calculator did not open.");
-        if (!SyncOn || !AccountText.Text.Contains("smoke-one")) throw new Exception("Agreed sync was not turned on.");
-        await ScriptAsync("fetch('/api/calculators/motor',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json()).then(x=>window.smokeCalc=x.smokeCalculator)");
-        for (int i = 0; i < 50 && await ScriptAsync("window.smokeCalc===true") != "true"; i++) await Task.Delay(100);
-        if (await ScriptAsync("window.smokeCalc===true") != "true") throw new Exception("Calculator request did not reach the portal.");
-        await ScriptAsync("fetch('/api/profile/password',{method:'PUT',body:'{}'}).then(r=>window.smokePut=r.status)");
-        for (int i = 0; i < 50 && await ScriptAsync("window.smokePut||0") == "0"; i++) await Task.Delay(100);
-        if (await ScriptAsync("window.smokePut") != "403" || _smokePortal.Calls.Any(c => c.StartsWith("PUT"))) throw new Exception("A worksheet could change the account.");
-
+        Check(await ScriptAsync("document.querySelector('.section.active')?.id==='s28'") == "true", "signed-in calculator did not open");
+        Check(_username == "smoke-one" && SyncOn && SecretBox.Password.Length == 0, "account state after sign-in");
+        Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");
+        Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
+        Check(await FetchAsync("/api/profile/password", "PUT") == "403" && !portal.Calls.Any(c => c.StartsWith("PUT")), "a worksheet could change the account");
+        Check(await FetchAsync("/api/desktop/lightning-map?lat=44.2500&lon=-79.5000") == "200" && portal.Calls.Contains("GET /geomet"), "lightning map");
         // Hours saved earlier in this self-test must reach the linked account.
-        var career = PreviewPolicy.Tools.Single(t => t.Id == "trade-career"); await OpenToolAsync(career); await WaitPageAsync(career);
-        await UntilAsync(() => _smokePortal.Synced.TryGetValue("smoke-one/hours", out var h) && h.Count == 1 && h[0].Contains("7.5"), "hours sync");
+        await OpenToolAsync(career); await WaitPageAsync(career);
+        await UntilAsync(() => portal.Synced.TryGetValue("smoke-one/hours", out var h) && h.Count == 1 && h[0].Contains("7.5"), "hours sync");
 
-        // An online tool opens the page that was asked for after sign-in.
-        await SignOutAsync(); if (_username != null || HomePane.Visibility != Visibility.Visible) throw new Exception("Sign out did not finish.");
-        _smokePortal.User = "smoke-two"; await OpenOnlineAsync("/", null); _pendingOnline = "/project-calculations.html"; await SmokeSignInAsync();
-        await UntilAsync(() => Online.CoreWebView2.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal), "requested online page");
+        // Online pages receive the same session, and an ended session is renewed without asking.
+        await OpenOnlineAsync("/project-calculations.html", null);
+        await UntilAsync(() => Online.CoreWebView2?.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal) == true && OnlineAddress.Text == OnlinePolicy.Host, "online page");
+        Check((await Online.CoreWebView2!.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "online session");
+        var before = portal.Session; Online.CoreWebView2.Navigate(OnlinePolicy.Origin + "/");
+        await UntilAsync(() => portal.Session != before && Online.CoreWebView2.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal), "online session renewal");
+        Check((await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "renewed online session");
+        await OpenToolAsync(motors); await WaitPageAsync(motors); portal.Session = "JSESSIONID=ended-on-server";
+        Check(await FetchAsync(calculator, "POST") == "200" && _username == "smoke-one", "worksheet session renewal");
+
+        // Restarting without internet: still signed in, worksheets open, server calculations explain themselves, records stay.
+        portal.Offline = true; _username = null; _session = null; _saved = null; _state = Link.None; await RestoreSignInAsync();
+        Check(_username == "smoke-one" && _state == Link.Offline && AccountText.Text.Contains("offline"), "offline start");
+        await OpenToolAsync(motors); await WaitPageAsync(motors); await Task.Delay(600);
+        Check(WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "offline worksheet");
+        Check(await FetchAsync(calculator, "POST") == "503" && _username == "smoke-one", "offline calculation");
+        portal.Offline = false; _retryAfter = default; Check(await FetchAsync(calculator, "POST") == "200" && _state == Link.Online, "reconnect");
+
+        // A changed password signs out here, removes the saved one, and keeps local records.
+        portal.Password = "changed"; portal.Session = ""; Check(await FetchAsync(calculator, "POST") == "401" && _username == null && !File.Exists(SignInFile), "changed password");
+        await OpenToolAsync(career); await WaitPageAsync(career); Check((await ScriptAsync("document.getElementById('tot').textContent")).Contains("7.5"), "records lost at sign-out");
+
         // A second person on the same PC must not send or receive the first person's records.
-        if (SyncOn) throw new Exception("A second account was linked to another person's records.");
-        await OpenToolAsync(career); await WaitPageAsync(career); await Task.Delay(1500);
-        if (_smokePortal.Synced.Keys.Any(k => k.StartsWith("smoke-two/"))) throw new Exception("Records reached the wrong account.");
-
-        // An expired session returns to signed out and keeps local records.
-        _smokePortal.Expired = true; await ScriptAsync("fetch('/api/profile')"); await UntilAsync(() => _username == null, "expired session");
-        if (!(await ScriptAsync("document.getElementById('tot').textContent")).Contains("7.5")) throw new Exception("Local records were lost with the session.");
+        portal.User = "smoke-two"; ShowSignIn("", career, null); await SmokeSignInAsync("changed"); await WaitPageAsync(career); await Task.Delay(1500);
+        Check(_username == "smoke-two" && !SyncOn && !portal.Synced.Keys.Any(k => k.StartsWith("smoke-two/")), "records reached another account");
+        await SignOutAsync(); Check(_username == null && !File.Exists(SignInFile) && HomePane.Visibility == Visibility.Visible && (await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Count == 0, "sign out");
         _smokePortal = null; _prefs.SyncAccount = null;
+
+        // Settings reach worksheets, and local pages do not show a second theme control.
+        _prefs.Theme = "workshop"; await ApplyAppearanceAsync(); await OpenToolAsync(career); await WaitPageAsync(career);
+        Check(await ScriptAsync("document.documentElement.dataset.ewbTheme==='workshop'&&getComputedStyle(document.getElementById('ewb-theme-host')).display==='none'") == "true", "theme");
+        _prefs.Theme = "daylight"; await ApplyAppearanceAsync();
     }
 
     // Pictures of the real window for review. Written beside the self-test report.
@@ -118,8 +150,9 @@ public partial class MainWindow
             }
             ShowHome(); _filter = "all"; SearchBox.Text = ""; RenderTools(); ToolScroll.ScrollToTop(); await Shot("home");
             ToolScroll.ScrollToVerticalOffset(1500); await Shot("home-scrolled");
-            _prefs.Dark = true; ApplyTheme(); SearchBox.Text = "motor"; ToolScroll.ScrollToTop(); await Shot("search-dark");
-            _prefs.Dark = false; ApplyTheme(); SearchBox.Text = ""; Width = 620; await Shot("narrow");
+            ShowSignIn("Sign in to use Motor protection and overload.", null, null); await Shot("sign-in"); ShowSettings(); await Shot("settings"); ShowHome();
+            _prefs.Theme = "midnight"; ApplyTheme(); SearchBox.Text = "motor"; ToolScroll.ScrollToTop(); await Shot("midnight");
+            _prefs.Theme = "workshop"; ApplyTheme(); ShowSettings(); await Shot("workshop"); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); SearchBox.Text = "";
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }
     }

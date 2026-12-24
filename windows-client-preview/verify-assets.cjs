@@ -12,7 +12,7 @@ assert.deepEqual(entries.filter(e=>e.root==='DesktopPages').map(e=>e.name).sort(
 assert.deepEqual(fs.readdirSync(roots.DesktopPages).sort(),[...desktop].sort(),'Unlisted file in Pages');
 for(const name of desktop)assert.ok(!fs.existsSync(path.join(roots.PortalAssets,name)),'Desktop page shadows a portal file: '+name);
 const local=policy.split('Tools = Array.AsReadOnly(new[] {')[1].split('});')[0];
-const routes=[...local.matchAll(/new Tool\([^\n]+?"([a-z0-9-]+\.html)"/g)].map(m=>m[1]);assert.equal(routes.length,64);for(const route of routes)assert.ok(permitted.includes(route),route);
+const routes=[...local.matchAll(/new Tool\([^\n]+?"([a-z0-9-]+\.html)"/g)].map(m=>m[1]);assert.equal(routes.length,69);for(const route of routes)assert.ok(permitted.includes(route),route);
 // Local tools that exist in the shared web catalog must keep its ID and its exact path.
 global.window=globalThis;require(path.join(roots.PortalAssets,'calculator-topics.js'));require(path.join(roots.PortalAssets,'tool-catalog.js'));
 const rows=[...policy.matchAll(/new Tool\("([^"]+)", "[^"]+", "[^"]*", "([^"]+)", "[^"]+"(?:, "([^"]*)")?(?:, "([^"]*)")?\)/g)].map(m=>({id:m[1],route:'/'+m[2]+(m[3]||'')+(m[4]||'')}));
