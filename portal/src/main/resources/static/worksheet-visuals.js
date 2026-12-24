@@ -389,7 +389,7 @@
   // Redraw when the space or the theme changes.
   const sizes = window.ResizeObserver ? new ResizeObserver(list => { for (const { target } of list) { const v = target.ewbView; if (v && target.clientWidth && v.shape !== narrow(target) + '|' + isDark(target)) { v.shape = narrow(target) + '|' + isDark(target); requestAnimationFrame(() => v.paint()); } } }) : null;
   const watch = (host, paintNow) => { host.ewbView = { paint: paintNow, shape: narrow(host) + '|' + isDark(host) }; sizes?.observe(host); };
-  new MutationObserver(() => setTimeout(() => { for (const v of views.values()) paint(v); }, 60)).observe(document.documentElement || document, { attributes: true, attributeFilter: ['data-ewb-theme', 'data-app-theme'] });
+  new MutationObserver(() => { for (const { host } of views.values()) host.classList.toggle('is-dark', isDark(host)); }).observe(document.documentElement || document, { attributes: true, attributeFilter: ['data-ewb-theme', 'data-app-theme'] });
   // Native apps: {kind, text, fields, labels, data, body}. Returns false when there is nothing to draw.
   function render(element, input) {
     const p = typeof input === 'string' ? JSON.parse(input) : input, own = p.fields || {}, names = p.labels || {};

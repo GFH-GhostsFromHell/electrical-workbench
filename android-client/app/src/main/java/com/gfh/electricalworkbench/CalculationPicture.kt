@@ -56,32 +56,34 @@ internal fun CalculationPicture(picture: CalculatedPicture?) {
                     picture.json(), theme
                 )
             }.getOrNull()
-        } ?: return@key
-        var contentHeight by remember { mutableIntStateOf(1) }
-        AndroidView(
-            modifier = Modifier.fillMaxWidth().height(contentHeight.dp),
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.allowFileAccess = false
-                    settings.allowContentAccess = false
-                    settings.blockNetworkLoads = true
-                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    isVerticalScrollBarEnabled = false
-                    webViewClient = object : WebViewClient() {
-                        override fun onPageFinished(view: WebView, url: String?) = measure(view, 6)
-                        private fun measure(view: WebView, tries: Int) {
-                            view.evaluateJavascript("Math.ceil(document.getElementById('picture').getBoundingClientRect().height)") { value ->
-                                val height = value?.toIntOrNull() ?: 0
-                                if (height > 0) contentHeight = height.coerceAtMost(4000)
-                                if (tries > 0) view.postDelayed({ measure(view, tries - 1) }, 150)
+        }
+        if (html != null) {
+            var contentHeight by remember { mutableIntStateOf(1) }
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().height(contentHeight.dp),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.blockNetworkLoads = true
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        isVerticalScrollBarEnabled = false
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView, url: String?) = measure(view, 6)
+                            private fun measure(view: WebView, tries: Int) {
+                                view.evaluateJavascript("Math.ceil(document.getElementById('picture').getBoundingClientRect().height)") { value ->
+                                    val height = value?.toIntOrNull() ?: 0
+                                    if (height > 0) contentHeight = height.coerceAtMost(4000)
+                                    if (tries > 0) view.postDelayed({ measure(view, tries - 1) }, 150)
+                                }
                             }
                         }
+                        loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
                     }
-                    loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
-                }
-            },
-            onRelease = { it.destroy() }
-        )
+                },
+                onRelease = { it.destroy() }
+            )
+        }
     }
 }
