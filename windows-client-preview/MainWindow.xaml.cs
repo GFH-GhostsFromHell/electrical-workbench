@@ -30,32 +30,23 @@ public partial class MainWindow : Window
         _data = smoke ? Path.Combine(Path.GetTempPath(),"EwbPreviewSmoke",Guid.NewGuid().ToString("N")) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GFH","ElectricalWorkbench.WindowsPreview");
         _prefsFile=Path.Combine(_data,"shortcuts.json");_prefs=LocalPreferences.Load(_prefsFile);_assets=Path.Combine(AppContext.BaseDirectory,"Assets");
         InitializeComponent();
-        _ready=true;InitializeWindow();RenderTools();AccountChanged();
+        _ready=true;InitializeWindow();BuildShell();AccountChanged();
         Closed += (_,_)=>{_stop.Cancel();Worksheet.Dispose();Online.Dispose();_gateway?.Dispose();};
         InitializeUpdates();
         if(!smoke)Loaded+=async(_,_)=>await RestoreSignInAsync();
     }
     private void SavePrefs(){if(!_prefs.Save(_prefsFile))StatusText.Text="Could not save local preview preferences.";}
-    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;ArrangeHome();foreach(var g in ToolHost.Children.OfType<UniformGrid>())g.Columns=ToolColumns();}
+    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;Arrange();if(_shape==(ToolColumns(),RoomWidth<560))return;_shape=(ToolColumns(),RoomWidth<560);if(HomePane.Visibility==Visibility.Visible&&!Locked)RenderHome();else if(ToolsPane.Visibility==Visibility.Visible)RenderTools();}
     private void SearchChanged(object s,TextChangedEventArgs e){if(_ready)RenderTools();}
     private static TextBlock Label(string text,double size=15,bool bold=false,string? brush=null){var b=new TextBlock{Text=text,FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap};if(brush!=null)b.SetResourceReference(TextBlock.ForegroundProperty,brush);return b;}
-    // Categories sit beside the tools on a wide window and above them on a narrow one.
-    private const double SidebarWidth=214;
-    private bool Wide=>(ActualWidth>0?ActualWidth:Width)>=860;
-    private int ToolColumns()=>PreviewPolicy.Columns((ActualWidth>0?ActualWidth:Width)-48-(Wide?SidebarWidth:0));
-    private void ArrangeHome(){
-        bool wide=Wide;FilterHost.Width=wide?SidebarWidth:double.NaN;
-        Grid.SetRowSpan(FilterHost,wide?2:1);Grid.SetColumnSpan(FilterHost,wide?1:2);
-        Grid.SetRow(ToolScroll,wide?1:2);Grid.SetRowSpan(ToolScroll,wide?2:1);Grid.SetColumn(ToolScroll,wide?1:0);Grid.SetColumnSpan(ToolScroll,wide?1:2);
-        foreach(var b in FilterBar.Children.OfType<Button>()){b.Width=wide?SidebarWidth-30:double.NaN;b.HorizontalContentAlignment=wide?HorizontalAlignment.Left:HorizontalAlignment.Center;}
-    }
+    private (int,bool) _shape;
+    private int ToolColumns()=>RoomWidth<560?1:RoomWidth<980?2:3;
     private void RenderFilters(){
         FilterBar.Children.Clear();
-        foreach(var (key,text) in new[]{("all","All"),("fav","☆  Favourites"),("recent","Recent")}.Concat(PreviewPolicy.AllTools.Select(t=>t.Category).Distinct().Select(c=>(c,c)))){
-            var chosen=_filter==key;var b=new Button{Content=text,FontWeight=chosen?FontWeights.Bold:FontWeights.Normal};if(chosen){b.SetResourceReference(BorderBrushProperty,"AccentBrush");b.SetResourceReference(ForegroundProperty,"AccentBrush");}
+        foreach(var (key,text) in new[]{("all","All tools"),("fav","★ Favourites"),("recent","Recent")}.Concat(PreviewPolicy.AllTools.Select(t=>t.Category).Distinct().Select(c=>(c,c)))){
+            var chosen=_filter==key;var b=new Button{Content=text,Style=(Style)FindResource("Chip")};if(chosen){b.SetResourceReference(BackgroundProperty,"AccentBrush");b.SetResourceReference(BorderBrushProperty,"AccentBrush");b.SetResourceReference(ForegroundProperty,"OnAccentBrush");}
             AutomationProperties.SetName(b,(chosen?"Selected filter ":"Show ")+text);b.Click+=(_,_)=>{_filter=key;RenderTools();ToolScroll.ScrollToTop();};FilterBar.Children.Add(b);
         }
-        ArrangeHome();
     }
     private void RenderTools()
     {
@@ -65,31 +56,25 @@ public partial class MainWindow : Window
         if(_filter=="fav")list=list.Where(t=>_prefs.Favorites.Contains(t.Id)).ToList();
         else if(_filter=="recent")list=_prefs.Recent.Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>().ToList();
         else if(_filter!="all")list=list.Where(t=>t.Category==_filter).ToList();
-        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;
-        if(_filter=="recent"){ToolHost.Children.Add(Cards(list));return;}
-        void Section(string title,IEnumerable<Tool> tools){var some=tools.ToList();if(some.Count==0)return;var h=Label(title,17,true);h.Margin=new Thickness(6,14,4,4);AutomationProperties.SetHeadingLevel(h,AutomationHeadingLevel.Level2);ToolHost.Children.Add(h);ToolHost.Children.Add(Cards(some));}
-        if(_filter=="all"&&string.IsNullOrWhiteSpace(SearchBox.Text)){Section("Favourites",list.Where(t=>_prefs.Favorites.Contains(t.Id)));Section("Recent",_prefs.Recent.Where(id=>!_prefs.Favorites.Contains(id)).Take(Math.Max(2,ToolColumns())).Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>());}
-        foreach(var group in list.GroupBy(t=>t.Category)){
-            var head=Label(group.Key,17,true);head.Margin=new Thickness(6,14,4,4);AutomationProperties.SetHeadingLevel(head,AutomationHeadingLevel.Level2);ToolHost.Children.Add(head);ToolHost.Children.Add(Cards(group));
-        }
+        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count+" tools shown";
+        if(list.Count>0)ToolHost.Children.Add(Cards(list));
     }
     private UniformGrid Cards(IEnumerable<Tool> tools){
-        var grid=new UniformGrid{Columns=ToolColumns()};
+        var grid=new UniformGrid{Columns=ToolColumns(),Margin=new Thickness(-5,0,-5,6)};
         foreach(var tool in tools){
-            var card=new Grid{Margin=new Thickness(4),MinHeight=96};card.ColumnDefinitions.Add(new ColumnDefinition());card.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-            var words=new StackPanel();var title=Label(tool.Name,17,true);title.Margin=new Thickness(0,0,0,4);words.Children.Add(title);words.Children.Add(Label(tool.Description,13,false,"MutedBrush"));
-            if(NeedsSignIn(tool)&&_username==null){var tag=Label("Sign in needed",12,true,"AccentBrush");tag.Margin=new Thickness(0,5,0,0);words.Children.Add(tag);}
-            var open=new Button{Content=words,HorizontalContentAlignment=HorizontalAlignment.Stretch,Margin=new Thickness(0,0,4,0),Padding=new Thickness(14,12,14,12)};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
-            var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=isFav?"★":"☆",Width=48,FontSize=22,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0),Padding=new Thickness(4)};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);fav.Click+=(_,_)=>{if(!_prefs.Favorites.Remove(tool.Id))_prefs.Favorites.Add(tool.Id);SavePrefs();RenderTools();};
-            card.Children.Add(open);Grid.SetColumn(fav,1);card.Children.Add(fav);grid.Children.Add(card);
+            var card=new Grid();var row=new DockPanel{Margin=new Thickness(0,0,34,0)};
+            var icon=Icons.Draw(Icons.For(tool),28,"AccentBrush");icon.Margin=new Thickness(2,2,15,0);icon.VerticalAlignment=VerticalAlignment.Top;row.Children.Add(icon);
+            var words=new StackPanel();var kind=Label(tool.Category.ToUpperInvariant(),11,true,"AccentBrush");kind.FontWeight=FontWeights.Bold;words.Children.Add(kind);
+            var title=Label(tool.Name,16.5,true);title.Margin=new Thickness(0,2,0,3);words.Children.Add(title);var about=Label(tool.Description,13.5,false,"MutedBrush");words.Children.Add(about);row.Children.Add(words);
+            var open=new Button{Content=row,Style=(Style)FindResource("Tile"),MinHeight=108,VerticalContentAlignment=VerticalAlignment.Top,FontWeight=FontWeights.Normal};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
+            var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=Icons.Draw("star",20,isFav?"AccentBrush":"MutedBrush",isFav),BorderThickness=new Thickness(0),Background=Brushes.Transparent,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,9,9,0),Padding=new Thickness(0),ToolTip=isFav?"Remove favourite":"Add favourite"};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);
+            fav.Click+=(_,_)=>{if(!_prefs.Favorites.Remove(tool.Id))_prefs.Favorites.Insert(0,tool.Id);SavePrefs();if(HomePane.Visibility==Visibility.Visible)RenderHome();else RenderTools();};
+            card.Children.Add(open);card.Children.Add(fav);grid.Children.Add(card);
         }
         return grid;
     }
     private static bool NeedsSignIn(Tool t)=>t.Page=="calculators.html"||PreviewPolicy.OnlineTools.Contains(t);
     private Task LaunchAsync(Tool tool)=>PreviewPolicy.OnlineTools.Contains(tool)?OpenOnlineAsync("/"+tool.Route,tool):OpenToolAsync(tool);
-    private void ShowPane(UIElement pane){foreach(var p in new UIElement[]{HomePane,WorksheetPane,OnlinePane,SignInPane,SettingsPane})p.Visibility=ReferenceEquals(p,pane)?Visibility.Visible:Visibility.Collapsed;}
-    private void ShowHome(){++_epoch;_active=null;ShowPane(HomePane);StatusText.Text="Local tools work offline. Results still need qualified review.";RenderTools();}
-    private void HomeClicked(object s,RoutedEventArgs e)=>ShowHome();
     private async Task InitializeWorksheetAsync(){
         if(!Directory.Exists(_assets) || PreviewPolicy.Assets.Any(n=>!File.Exists(Path.Combine(_assets,n))))throw new IOException("A required preview worksheet file is missing.");
         // Fail closed if packaging accidentally adds anything beyond the explicitly reviewed files.
@@ -122,10 +107,12 @@ public partial class MainWindow : Window
         };
         await UseThemeScriptAsync(web,PreviewPolicy.Origin,true);
         web.ProcessFailed+=(_,e)=>{ErrorLog.Write("Worksheet process: "+e.ProcessFailedKind);StatusText.Text=e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited?"The worksheet view stopped. Close and reopen the app. Saved records are safe.":"The worksheet stopped and was reloaded.";if(e.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)web.Reload();};
-        web.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess)_navigated=true;if(_active==null||e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var current=PreviewPolicy.ToolFor(web.Source);if(current!=null){OnlineVersionButton.Visibility=current.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;_active=current;WorksheetTitle.Text=current.Name;_prefs.Remember(current.Id);SavePrefs();StatusText.Text=NeedsSignIn(current)?"Some of these calculators need internet. Check results against the current Code.":"Works offline. Check results against the current Code and equipment markings.";}};
+        web.NavigationCompleted+=async (_,e)=>{if(e.IsSuccess)_navigated=true;if(_active==null||e.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;if(!e.IsSuccess){StatusText.Text="Local worksheet could not be loaded: "+e.WebErrorStatus;return;}var current=PreviewPolicy.ToolFor(web.Source);if(current!=null){OnlineVersionButton.Visibility=current.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;_active=current;ShowTool(current);_prefs.Remember(current.Id);SavePrefs();StatusText.Text=NeedsSignIn(current)?"Some of these calculators need internet. Check results against the current Code.":"Works offline. Check results against the current Code and equipment markings.";}};
     }
+    private void ShowTool(Tool tool)=>SetPage(Places.Any(p=>p.Key==tool.Id)?tool.Id:_place,tool.Name,tool.Description);
     private async Task OpenToolAsync(Tool tool){
-        int epoch=++_epoch;_active=tool;ShowPane(WorksheetPane);OnlineVersionButton.Visibility=tool.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;WorksheetTitle.Text=tool.Name;StatusText.Text="Opening local worksheet…";
+        if(Locked){ShowSignIn("Sign in to use "+tool.Name+".",tool,null);return;}
+        int epoch=++_epoch;_active=tool;ShowPane(WorksheetPane);OnlineVersionButton.Visibility=tool.IsDesktopPage?Visibility.Collapsed:Visibility.Visible;ShowTool(tool);StatusText.Text="Opening local worksheet…";
         try { _initialize??=InitializeWorksheetAsync();await _initialize;if(epoch!=_epoch)return;_navigated=false;
             // Tools that share a page differ only by fragment, which alone does not reload it.
             if(PreviewPolicy.ToolFor(Worksheet.CoreWebView2.Source) is { } now&&now.Page==tool.Page&&now.Query==tool.Query)await Worksheet.CoreWebView2.ExecuteScriptAsync("history.replaceState(null,'',"+JsonSerializer.Serialize("/"+tool.Route)+");location.reload()");
@@ -144,6 +131,10 @@ public partial class MainWindow : Window
         }throw new TimeoutException("Worksheet was not ready: "+tool.Route);
     }
     public async Task<object> RunSmokeAsync(){
+        // The app opens on sign-in, with nothing behind it, until an account is used.
+        if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("The app did not open on sign-in.");
+        await OpenToolAsync(PreviewPolicy.Tools[0]);ShowTools();ShowSettings();ShowHome();if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("A tool opened before sign-in.");
+        _smokeOpen=true;
         var results=new List<object>();
         foreach(var tool in PreviewPolicy.Tools.Where(t=>t.Page!="calculators.html")){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
         var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);

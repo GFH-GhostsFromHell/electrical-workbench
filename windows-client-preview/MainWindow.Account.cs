@@ -23,8 +23,7 @@ public partial class MainWindow
     private void ShowSignIn(string reason, Tool? tool, string? online)
     {
         ++_epoch; _active = null; _returnTool = tool; _pendingOnline = online; _webSignIn = false;
-        SignInReason.Text = reason + " Local tools work without an account."; SignInMessage.Text = ""; SecretBox.Clear(); ShowPane(SignInPane);
-        StatusText.Text = "Use your existing Electrical Workbench account.";
+        SignInReason.Text = reason; SignInMessage.Text = ""; SecretBox.Clear(); ShowPane(SignInPane);
         if (LoginBox.Text.Length == 0) LoginBox.Focus(); else SecretBox.Focus();
     }
 
@@ -33,37 +32,37 @@ public partial class MainWindow
     {
         string login = LoginBox.Text.Trim(), secret = SecretBox.Password; bool remember = RememberBox.IsChecked == true;
         if (login.Length == 0 || secret.Length == 0) { SignInMessage.Text = "Enter your username and password."; return; }
-        SignInButton.IsEnabled = false; SignInLabel.Text = "Signing in…"; SignInMessage.Text = "The first sign-in of the day can take up to a minute while the server starts.";
+        SignInButton.IsEnabled = false; SignInLabel.Text = "Signing in…"; SignInMessage.Text = ""; GateNote.Text = "The first sign-in of the day can take up to a minute while the server starts.";
         try
         {
             var reply = await Gateway.SignInAsync(login, secret, _stop.Token); if (_stop.IsCancellationRequested) return;
-            if (reply.Outcome != SignInOutcome.Ok) { SignInMessage.Text = reply.Outcome == SignInOutcome.Rejected ? "That username or password is not right." : "The server could not be reached. Check your connection and try again. Local tools still work."; return; }
-            SecretBox.Clear(); SignInMessage.Text = ""; ForgetSignIn(); _session = reply.Cookie; _state = Link.Online;
+            if (reply.Outcome != SignInOutcome.Ok) { SignInMessage.Text = reply.Outcome == SignInOutcome.Rejected ? "That username or password is not right." : "The server could not be reached. Check your connection and try again."; return; }
+            SecretBox.Clear(); SignInMessage.Text = ""; ForgetSignIn(); _session = reply.Cookie; _state = Link.Online; _profile = reply.Profile;
             if (remember)
             {
                 _saved = new(OnlinePolicy.Origin, login, secret, reply.Username!, reply.Profile!);
                 if (!_saved.Save(SignInFile, Protect)) { _saved = null; StatusText.Text = "Signed in. Windows could not save the sign-in, so you will need to sign in next time."; }
             }
-            await SignedInAsync(reply.Username!, false);
+            await SignedInAsync(reply.Username!);
         }
-        finally { SignInButton.IsEnabled = true; SignInLabel.Text = "Sign in"; }
+        finally { SignInButton.IsEnabled = true; SignInLabel.Text = "Sign in to Electrical Workbench"; }
     }
     private async void WebSignInClicked(object s, RoutedEventArgs e) => await OpenOnlineAsync("/", null, true);
 
     // After any successful sign-in: offer sync once, then return to whatever the person was opening.
-    private async Task SignedInAsync(string name, bool fromWeb)
+    private async Task SignedInAsync(string name)
     {
         SetUser(name); AskToSync();
         var tool = _returnTool; var page = _pendingOnline; _returnTool = null;
         if (tool != null) await OpenToolAsync(tool);
-        else if (page != null || fromWeb) await OpenOnlineAsync(page ?? "/portal.html", null);
-        else { ShowHome(); StatusText.Text = "Signed in as " + name + "."; }
+        else if (page != null) await OpenOnlineAsync(page, null);
+        else { ShowHome(); if (StatusText.Text.StartsWith("Local")) StatusText.Text = "Signed in as " + name + "."; }
     }
 
     private async Task RestoreSignInAsync()
     {
-        _saved = SavedSignIn.Load(SignInFile, Unprotect); if (_saved == null) return;
-        LoginBox.Text = _saved.Login; _state = Link.Connecting; SetUser(_saved.Username); await RenewSessionAsync();
+        _saved = SavedSignIn.Load(SignInFile, Unprotect); if (_saved == null) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); await CheckCloudAsync(); return; }
+        LoginBox.Text = _saved.Login; _profile = _saved.Profile; _state = Link.Connecting; SetUser(_saved.Username); ShowHome(); await RenewSessionAsync();
     }
 
     // One renewal at a time. After a failed connection, waits before trying again so background sync cannot hammer the server.
@@ -79,11 +78,11 @@ public partial class MainWindow
             if (_stop.IsCancellationRequested || !ReferenceEquals(saved, _saved)) return SignInOutcome.Unavailable;
             if (reply.Outcome == SignInOutcome.Ok && reply.Username == saved.Username)
             {
-                _session = reply.Cookie; _state = Link.Online; if (reply.Profile != saved.Profile) { _saved = saved with { Profile = reply.Profile! }; _saved.Save(SignInFile, Protect); }
+                _session = reply.Cookie; _state = Link.Online; _profile = reply.Profile; if (reply.Profile != saved.Profile) { _saved = saved with { Profile = reply.Profile! }; _saved.Save(SignInFile, Protect); }
                 AccountChanged(); await PushSessionAsync(); return SignInOutcome.Ok;
             }
             if (reply.Outcome == SignInOutcome.Unavailable) { _session = null; _state = Link.Offline; _retryAfter = DateTime.UtcNow.AddSeconds(45); AccountChanged(); return SignInOutcome.Unavailable; }
-            ForgetSignIn(); SetUser(null); StatusText.Text = "Your saved password no longer works. Sign in again. Records on this PC are safe."; return SignInOutcome.Rejected;
+            var open = _active; ForgetSignIn(); SetUser(null); ShowSignIn("Your saved password no longer works. Sign in again. Records on this PC are safe.", open, null); return SignInOutcome.Rejected;
         }
     }
 
@@ -100,7 +99,7 @@ public partial class MainWindow
             if (renewed == SignInOutcome.Ok) reply = await Gateway.SendAsync(method, url, body, _session, _stop.Token);
             else if (renewed == SignInOutcome.Unavailable) reply = PortalGateway.Error(503, "This calculation needs internet. Try again when you are connected.");
         }
-        if (reply.Status == 401 && asked == _username && _username != null) { SetUser(null); StatusText.Text = "Your sign-in expired. Records stay on this PC until you sign in again."; }
+        if (reply.Status == 401 && asked == _username && _username != null) { var open = _active; SetUser(null); ShowSignIn("Your sign-in expired. Records on this PC are safe.", open, null); }
         else if (reply.Status == 503 && _state == Link.Online) { _state = Link.Offline; AccountChanged(); }
         else if (reply.Status is >= 200 and < 500 && reply.Status != 401 && _state == Link.Offline) { _state = Link.Online; AccountChanged(); }
         return reply.Status == 503 && kind == OnlinePolicy.Api.Profile && _saved != null ? new(200, Encoding.UTF8.GetBytes(_saved.Profile)) : reply;
@@ -131,7 +130,7 @@ public partial class MainWindow
     private void ForgetSignIn() { _saved = null; if (!SavedSignIn.Forget(SignInFile)) StatusText.Text = "The saved sign-in could not be removed. Delete sign-in.bin from the data folder in Settings."; }
     private void SetUser(string? name)
     {
-        if (name == null) { _session = null; _state = Link.None; }
+        if (name == null) { _session = null; _profile = null; _state = Link.None; }
         if (_username == name) { AccountChanged(); return; }
         _username = name; if (name == null) _askedToSync = false; AccountChanged();
     }
@@ -139,21 +138,19 @@ public partial class MainWindow
     {
         bool on = _username != null; bool other = on && _prefs.SyncAccount is { } owner && !OnlinePolicy.SyncAllowed(_username, owner);
         var sync = SyncOn ? "records sync" : "records stay on this PC";
-        AccountText.Text = !on ? "Not signed in" : _username + (_state switch { Link.Connecting => " · connecting…", Link.Offline => " · working offline", _ => SyncOn ? " · sync on" : "" });
+        var (shown, plan) = Person(); PersonName.Text = shown; AccountText.Text = (plan.Length > 0 ? plan : on ? "Signed in" : "Not signed in") + (_state switch { Link.Connecting => " · connecting…", Link.Offline => " · working offline", _ => SyncOn ? " · sync on" : "" });
         AccountDetail.Text = !on ? "Not signed in. Local tools and records work without an account. Sign in for the CEC calculators, online tools and sync."
             : "Signed in as " + _username + (_saved != null ? ", and remembered on this PC. " : ". You will need to sign in again after closing the app. ") + (_state == Link.Offline ? "Working offline: records sync when the connection returns." : other ? "Records on this PC belong to " + _prefs.SyncAccount + ", so they do not sync with this account." : char.ToUpper(sync[0]) + sync[1..] + ".");
-        AccountButton.Content = on ? "Account" : "Sign in"; SyncButton.Content = SyncOn ? "Turn off sync" : "Turn on sync";
-        SettingsSignInButton.Visibility = on ? Visibility.Collapsed : Visibility.Visible; SyncButton.Visibility = SignOutButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (HomePane.Visibility == Visibility.Visible) RenderTools();
+        SyncButton.Content = SyncOn ? "Turn off sync" : "Turn on sync"; CloudChanged();
+        if (on && HomePane.Visibility == Visibility.Visible) { PageDetail.Text = Who(); PageDetail.Visibility = Visibility.Visible; RenderHome(); }
     }
-    private void AccountClicked(object s, RoutedEventArgs e) { if (_username == null) ShowSignIn("Use the same account as your other Workbench apps.", null, null); else ShowSettings(); }
 
     private async void SignOutClicked(object s, RoutedEventArgs e) => await SignOutAsync();
     private async Task SignOutAsync()
     {
         ForgetSignIn(); SetUser(null); _pendingOnline = null; _returnTool = null; _webSignIn = false; LoginBox.Clear(); SecretBox.Clear();
         try { if (_initializeOnline != null) { await _initializeOnline; await Online.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.PasswordAutosave); } }
-        catch (Exception ex) { ErrorLog.Write(ex); StatusText.Text = "Signed out here, but the online pages could not be cleared. Restart the app to finish."; return; }
-        ShowHome(); StatusText.Text = "Signed out on this PC. Saved records stay here.";
+        catch (Exception ex) { ErrorLog.Write(ex); ShowSignIn("You are signed out, but the online pages could not be cleared. Restart the app to finish.", null, null); return; }
+        ShowSignIn("You are signed out. Records saved on this PC stay here.", null, null); LoginBox.Clear();
     }
 }

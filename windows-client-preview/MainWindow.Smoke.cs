@@ -46,7 +46,7 @@ internal sealed class SmokePortal : HttpMessageHandler
             return to;
         }
         if (Session == "" || !request.Headers.TryGetValues("Cookie", out var cookies) || cookies.Single() != Session) return new HttpResponseMessage(HttpStatusCode.Found);
-        if (path == "/api/profile") return Json(JsonSerializer.Serialize(new { username = User, subscriptionTier = "TIER_3" }));
+        if (path == "/api/profile") return Json(JsonSerializer.Serialize(new { username = User, displayName = "Smoke Person", subscriptionTier = "TIER_4" }));
         if (path.StartsWith("/api/sync/", StringComparison.Ordinal))
         {
             var bucket = User + "/" + path.Split('/')[3]; if (!Synced.TryGetValue(bucket, out var rows)) Synced[bucket] = rows = new();
@@ -84,7 +84,7 @@ public partial class MainWindow
 
     private async Task SmokeOnlineAsync()
     {
-        var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/motor";
+        _smokeOpen = false; var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/motor";
         var motors = PreviewPolicy.Tools.Single(t => t.Id == "calc-motors"); var career = PreviewPolicy.Tools.Single(t => t.Id == "trade-career");
         // Signed out: the calculator asks for sign-in, refuses a wrong password, then returns to the same calculator.
         await OpenToolAsync(motors); await SmokeSignInAsync("wrong");
@@ -104,7 +104,7 @@ public partial class MainWindow
 
         // Online pages receive the same session, and an ended session is renewed without asking.
         await OpenOnlineAsync("/project-calculations.html", null);
-        await UntilAsync(() => Online.CoreWebView2?.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal) == true && OnlineAddress.Text == OnlinePolicy.Host, "online page");
+        await UntilAsync(() => Online.CoreWebView2?.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal) == true && OnlineAddress == OnlinePolicy.Host, "online page");
         Check((await Online.CoreWebView2!.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "online session");
         var before = portal.Session; Online.CoreWebView2.Navigate(OnlinePolicy.Origin + "/");
         await UntilAsync(() => portal.Session != before && Online.CoreWebView2.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal), "online session renewal");
@@ -113,7 +113,7 @@ public partial class MainWindow
         Check(await FetchAsync(calculator, "POST") == "200" && _username == "smoke-one", "worksheet session renewal");
 
         // Restarting without internet: still signed in, worksheets open, server calculations explain themselves, records stay.
-        portal.Offline = true; _username = null; _session = null; _saved = null; _state = Link.None; await RestoreSignInAsync();
+        portal.Offline = true; _username = null; _session = null; _saved = null; _state = Link.None; await RestoreSignInAsync(); Check(HomePane.Visibility == Visibility.Visible && WelcomeText.Text == "Welcome back, Smoke Person" && PlanText.Text == "Business / Enterprise", "dashboard after restart");
         Check(_username == "smoke-one" && _state == Link.Offline && AccountText.Text.Contains("offline"), "offline start");
         await OpenToolAsync(motors); await WaitPageAsync(motors); await Task.Delay(600);
         Check(WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "offline worksheet");
@@ -121,14 +121,14 @@ public partial class MainWindow
         portal.Offline = false; _retryAfter = default; Check(await FetchAsync(calculator, "POST") == "200" && _state == Link.Online, "reconnect");
 
         // A changed password signs out here, removes the saved one, and keeps local records.
-        portal.Password = "changed"; portal.Session = ""; Check(await FetchAsync(calculator, "POST") == "401" && _username == null && !File.Exists(SignInFile), "changed password");
+        portal.Password = "changed"; portal.Session = ""; Check(await FetchAsync(calculator, "POST") == "401" && _username == null && !File.Exists(SignInFile) && SignInPane.Visibility == Visibility.Visible, "changed password"); _smokeOpen = true;
         await OpenToolAsync(career); await WaitPageAsync(career); Check((await ScriptAsync("document.getElementById('tot').textContent")).Contains("7.5"), "records lost at sign-out");
 
         // A second person on the same PC must not send or receive the first person's records.
-        portal.User = "smoke-two"; ShowSignIn("", career, null); await SmokeSignInAsync("changed"); await WaitPageAsync(career); await Task.Delay(1500);
+        _smokeOpen = false; portal.User = "smoke-two"; ShowSignIn("", career, null); await SmokeSignInAsync("changed"); await WaitPageAsync(career); await Task.Delay(1500);
         Check(_username == "smoke-two" && !SyncOn && !portal.Synced.Keys.Any(k => k.StartsWith("smoke-two/")), "records reached another account");
-        await SignOutAsync(); Check(_username == null && !File.Exists(SignInFile) && HomePane.Visibility == Visibility.Visible && (await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Count == 0, "sign out");
-        _smokePortal = null; _prefs.SyncAccount = null;
+        await SignOutAsync(); Check(_username == null && !File.Exists(SignInFile) && SignInPane.Visibility == Visibility.Visible && Shell.Visibility == Visibility.Collapsed && (await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Count == 0, "sign out");
+        _smokePortal = null; _prefs.SyncAccount = null; _smokeOpen = true;
 
         // Settings reach worksheets, and local pages do not show a second theme control.
         _prefs.Theme = "workshop"; await ApplyAppearanceAsync(); await OpenToolAsync(career); await WaitPageAsync(career);
@@ -149,11 +149,12 @@ public partial class MainWindow
                 image.Render(back); var encoder = new JpegBitmapEncoder { QualityLevel = 60 }; encoder.Frames.Add(BitmapFrame.Create(image));
                 using var file = File.Create(Path.Combine(folder, "ewb-screen-" + name + ".jpg")); encoder.Save(file);
             }
-            ShowHome(); _filter = "all"; SearchBox.Text = ""; RenderTools(); ToolScroll.ScrollToTop(); await Shot("home");
-            ToolScroll.ScrollToVerticalOffset(1500); await Shot("home-scrolled");
-            ShowSignIn("Sign in to use Motor protection and overload.", null, null); await Shot("sign-in"); ShowSettings(); await Shot("settings"); ShowHome();
-            _prefs.Theme = "midnight"; ApplyTheme(); SearchBox.Text = "motor"; ToolScroll.ScrollToTop(); await Shot("midnight");
-            _prefs.Theme = "workshop"; ApplyTheme(); ShowSettings(); await Shot("workshop"); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); SearchBox.Text = "";
+            _smokeOpen = false; _prefs.Favorites = ["calc-voltage", "strut-rack"]; Width = 1280; Height = 820;
+            ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in");
+            _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); HomePane.ScrollToTop(); await Shot("2-home");
+            ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings");
+            _prefs.Theme = "midnight"; ApplyTheme(); ShowHome(); await Shot("5-midnight"); _prefs.Theme = "workshop"; ApplyTheme(); ShowTools("all", "motor"); await Shot("6-workshop");
+            _prefs.Theme = "daylight"; ApplyTheme(); Width = 700; ShowHome(); await Shot("7-narrow"); Width = 1280; SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }
     }

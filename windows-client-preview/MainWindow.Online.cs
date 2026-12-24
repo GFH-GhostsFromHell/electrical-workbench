@@ -18,6 +18,9 @@ public partial class MainWindow
     private Tool? _returnTool;
     private bool _webSignIn, _renewedForPage;
     private bool _askedToSync;
+    // The address or state of the online page, always shown under its title.
+    private string OnlineAddress { get => _address; set { _address = value; if (OnlinePane.Visibility == Visibility.Visible) { PageDetail.Text = value; PageDetail.Visibility = Visibility.Visible; } } }
+    private string _address = "";
     private bool SyncOn => !_prefs.SyncPaused && OnlinePolicy.SyncAllowed(_username, _prefs.SyncAccount);
 
     private SmokePortal? _smokePortal;
@@ -37,7 +40,7 @@ public partial class MainWindow
         web.Settings.IsPasswordAutosaveEnabled = false; web.Settings.IsGeneralAutofillEnabled = false;
         web.NavigationStarting += (_, e) =>
         {
-            if (OnlinePolicy.PageAllowed(e.Uri)) { OnlineAddress.Text = "Loading " + OnlinePolicy.AddressHost(e.Uri) + "… The first page can take up to a minute."; return; }
+            if (OnlinePolicy.PageAllowed(e.Uri)) { OnlineAddress = "Loading " + OnlinePolicy.AddressHost(e.Uri) + "… The first page can take up to a minute."; return; }
             e.Cancel = true;
             if (e.IsUserInitiated) OpenExternal(e.Uri); else StatusText.Text = "A page outside the Workbench portal was blocked.";
         };
@@ -54,7 +57,7 @@ public partial class MainWindow
     {
         if (!OnlineReady) return;
         if (_username == null && !webSignIn) { ShowSignIn("Sign in to open " + (tool?.Name ?? "the online workspace") + ".", null, path); return; }
-        int epoch = ++_epoch; _active = null; ShowPane(OnlinePane); OnlineTitle.Text = webSignIn ? "Sign in or create an account" : tool?.Name ?? "Online workspace"; OnlineAddress.Text = "Connecting…";
+        int epoch = ++_epoch; _active = null; ShowPane(OnlinePane); SetPage(webSignIn ? _place : tool != null && Places.Any(p => p.Key == tool.Id) ? tool.Id : "online", webSignIn ? "Sign in or create an account" : tool?.Name ?? "Online workspace", ""); OnlineAddress = "Connecting…";
         if (tool != null) { _prefs.Remember(tool.Id); SavePrefs(); }
         _webSignIn = webSignIn; _renewedForPage = false; if (!webSignIn) _pendingOnline = path;
         StatusText.Text = "Online. Your plan decides which online tools are available.";
@@ -73,10 +76,10 @@ public partial class MainWindow
         if (!e.IsSuccess)
         {
             if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
-            OnlineAddress.Text = e.HttpStatusCode is 401 or 403 ? "This page is not included in your plan, or you need to sign in again." : e.HttpStatusCode == 404 ? "The portal is not offering this page right now. Other tools still work." : "The portal could not be reached. Check your connection, then select Reload. Local tools still work.";
+            OnlineAddress = e.HttpStatusCode is 401 or 403 ? "This page is not included in your plan, or you need to sign in again." : e.HttpStatusCode == 404 ? "The portal is not offering this page right now. Other tools still work." : "The portal could not be reached. Check your connection, then select Reload. Local tools still work.";
             return;
         }
-        OnlineAddress.Text = OnlinePolicy.AddressHost(at) ?? "";
+        OnlineAddress = OnlinePolicy.AddressHost(at) ?? "";
         if (OnlinePolicy.IsSignInPage(at))
         {
             if (_webSignIn) { StatusText.Text = "Sign in with Google or create an account here. Google may refuse sign-in inside apps; a username and password always works."; return; }
@@ -86,18 +89,18 @@ public partial class MainWindow
             {
                 _renewedForPage = true; _session = null; var renewed = await RenewSessionAsync();
                 if (renewed == SignInOutcome.Ok) { await PushSessionAsync(); Online.CoreWebView2.Navigate(OnlinePolicy.Origin + wanted); return; }
-                if (renewed == SignInOutcome.Unavailable) { OnlineAddress.Text = "The portal could not be reached. Try Reload in a minute. Local tools still work."; return; }
+                if (renewed == SignInOutcome.Unavailable) { OnlineAddress = "The portal could not be reached. Try Reload in a minute. Local tools still work."; return; }
             }
-            SetUser(null); if (OnlinePane.Visibility == Visibility.Visible) ShowSignIn("Your session ended. Sign in again.", null, wanted);
+            SetUser(null); ShowSignIn("Your session ended. Sign in again.", null, wanted);
             return;
         }
         if (!OnlinePolicy.IsPortal(at) || OnlinePolicy.IsPublicPage(at)) return;
         if (_webSignIn)
         {
-            var cookie = await SessionCookieAsync(); var name = await Gateway.UsernameAsync(cookie, _stop.Token);
+            var cookie = await SessionCookieAsync(); var reply = await Gateway.SendAsync("GET", PreviewPolicy.Origin + "/api/profile", null, cookie, _stop.Token); var name = reply.Status == 200 ? SavedSignIn.UsernameIn(reply.Body) : null;
             if (_stop.IsCancellationRequested || name == null) return;
-            _webSignIn = false; if (_saved?.Username != name) ForgetSignIn(); _session = cookie; _state = Link.Online;
-            await SignedInAsync(name, true); return;
+            _webSignIn = false; if (_saved?.Username != name) ForgetSignIn(); _session = cookie; _state = Link.Online; _profile = System.Text.Encoding.UTF8.GetString(reply.Body);
+            _pendingOnline = null; await SignedInAsync(name); return;
         }
         _pendingOnline = at[OnlinePolicy.Origin.Length..];
     }
@@ -187,7 +190,7 @@ public partial class MainWindow
     private async void PdfClicked(object s, RoutedEventArgs e)
     {
         var web = OnlinePane.Visibility == Visibility.Visible ? Online.CoreWebView2 : Worksheet.CoreWebView2; if (web == null) return;
-        var title = (OnlinePane.Visibility == Visibility.Visible ? OnlineTitle.Text : WorksheetTitle.Text) + " " + DateTime.Now.ToString("yyyy-MM-dd") + ".pdf";
+        var title = PageTitle.Text + " " + DateTime.Now.ToString("yyyy-MM-dd") + ".pdf";
         if (AskWhere(OnlinePolicy.SafeFileName(title) ?? "worksheet.pdf") is not { } path) return;
         try { StatusText.Text = await web.PrintToPdfAsync(path) ? "Saved " + Path.GetFileName(path) + "." : "The PDF was not saved. Close it if it is open, then try again."; }
         catch (Exception ex) { StatusText.Text = "The PDF was not saved: " + ex.Message; }

@@ -13,14 +13,15 @@ namespace Workbench.WindowsPreview;
 
 public partial class MainWindow
 {
-    // The same five choices as the web app. Background, surface, text, muted, border, accent, text on accent.
-    private static readonly (string Id, string Name, string[] Colours)[] Themes =
+    // The same five choices and colours as the web app (workbench-themes.css).
+    private static readonly string[] BrushNames = ["Background", "Surface", "Raised", "Text", "Muted", "Border", "Accent", "OnAccent", "Nav", "NavText", "Danger", "Focus"];
+    private static readonly (string Id, string Name, string[] Colours, string[] Hero)[] Themes =
     [
-        ("system", "Follow Windows", []),
-        ("daylight", "Daylight", ["#EEF3F8", "#FFFFFF", "#142438", "#4C6175", "#C6D4E0", "#126C85", "#FFFFFF"]),
-        ("midnight", "Midnight", ["#0D1A28", "#182C40", "#F4F8FF", "#C3D3E2", "#4A677F", "#70C9E2", "#08202B"]),
-        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#392B20", "#64503E", "#CDB99F", "#79411C", "#FFFFFF"]),
-        ("contrast", "High contrast", ["#000000", "#080808", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000"])
+        ("system", "Follow Windows", [], []),
+        ("daylight", "Daylight", ["#F2F6FB", "#FFFFFF", "#E8F1F8", "#14283E", "#455B70", "#AABFD0", "#145A7F", "#FFFFFF", "#15384F", "#F4FBFF", "#912B22", "#BD7600"], ["#103851", "#186984"]),
+        ("midnight", "Midnight", ["#0A1625", "#182C40", "#243B50", "#F2F7FF", "#D0DFEC", "#69859B", "#78DFF2", "#08222E", "#0A1826", "#F4FBFF", "#FFB5B5", "#FFD166"], ["#0B2239", "#0E4F66"]),
+        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F0E2CF", "#392B20", "#604E3C", "#BDA78E", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B"], ["#493124", "#79411C"]),
+        ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF"], ["#000000", "#000000"])
     ];
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
     private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
@@ -36,7 +37,7 @@ public partial class MainWindow
         {
             var choice = new RadioButton { Content = t.Name, GroupName = "Theme", MinHeight = 38, VerticalContentAlignment = VerticalAlignment.Center, IsChecked = _prefs.Theme == t.Id };
             choice.SetResourceReference(ForegroundProperty, "TextBrush"); AutomationProperties.SetName(choice, "Theme " + t.Name);
-            choice.Checked += async (_, _) => { if (_prefs.Theme == t.Id) return; _prefs.Theme = t.Id; SavePrefs(); await ApplyAppearanceAsync(); };
+            choice.Margin = new Thickness(0, 0, 22, 0); choice.Tag = t.Id; choice.Checked += async (_, _) => await ChooseThemeAsync(t.Id);
             ThemeChoices.Children.Add(choice);
         }
         LargeBox.IsChecked = _prefs.LargeTargets;
@@ -50,8 +51,14 @@ public partial class MainWindow
     private void ApplyTheme()
     {
         var id = _prefs.Theme == "system" ? SystemParameters.HighContrast ? "contrast" : WindowsIsDark() ? "midnight" : "daylight" : _prefs.Theme;
-        var colours = Themes.First(t => t.Id == id).Colours; string[] names = ["BackgroundBrush", "SurfaceBrush", "TextBrush", "MutedBrush", "BorderBrush", "AccentBrush", "OnAccentBrush"];
-        for (int i = 0; i < names.Length; i++) Application.Current.Resources[names[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colours[i]));
+        var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
+        for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
+        Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
+    }
+    private async Task ChooseThemeAsync(string id)
+    {
+        if (_prefs.Theme == id) return; _prefs.Theme = id; SavePrefs(); foreach (var c in ThemeChoices.Children.OfType<RadioButton>()) c.IsChecked = (string)c.Tag == id;
+        await ApplyAppearanceAsync(); if (_active != null) Worksheet.CoreWebView2?.Reload(); else if (OnlinePane.Visibility == Visibility.Visible) Online.CoreWebView2?.Reload();
     }
     private async Task ApplyAppearanceAsync()
     {
@@ -68,8 +75,7 @@ public partial class MainWindow
         _themeScripts[web] = await web.AddScriptToExecuteOnDocumentCreatedAsync(script);
     }
 
-    private void ShowSettings() { ++_epoch; _active = null; ShowPane(SettingsPane); StatusText.Text = "Settings are saved as you change them."; }
-    private void SettingsClicked(object s, RoutedEventArgs e) => ShowSettings();
+    private void ShowSettings() { if (Locked) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); return; } ++_epoch; _active = null; ShowPane(SettingsPane); SetPage("settings", "Profile & Settings", Who()); StatusText.Text = "Settings are saved as you change them."; }
     private async void LargeClicked(object s, RoutedEventArgs e) { _prefs.LargeTargets = LargeBox.IsChecked == true; SavePrefs(); await ApplyAppearanceAsync(); }
     private async void RecordsClicked(object s, RoutedEventArgs e) => await OpenToolAsync(PreviewPolicy.Tools.Single(t => t.Id == "saved-records"));
     private void FolderClicked(object s, RoutedEventArgs e) { try { Directory.CreateDirectory(_data); using var p = Process.Start(new ProcessStartInfo(_data) { UseShellExecute = true }); } catch (Exception ex) { StatusText.Text = "The folder could not be opened: " + ex.Message; } }
@@ -79,10 +85,10 @@ public partial class MainWindow
     {
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control; var key = e.Key == Key.System ? e.SystemKey : e.Key;
         bool page = WorksheetPane.Visibility == Visibility.Visible, online = OnlinePane.Visibility == Visibility.Visible, home = HomePane.Visibility == Visibility.Visible;
-        if (ctrl && key == Key.F) { if (page || online) return; if (!home) ShowHome(); SearchBox.Focus(); SearchBox.SelectAll(); }
-        else if (ctrl && key == Key.K) { if (!home) ShowHome(); SearchBox.Focus(); SearchBox.SelectAll(); }
-        else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left && !home) ShowHome();
-        else if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && !page && !online) { if (!home) ShowHome(); else if (SearchBox.Text.Length > 0) SearchBox.Clear(); else return; }
+        if (SignInPane.Visibility == Visibility.Visible) return;
+        if (ctrl && (key == Key.K || key == Key.F && !page && !online)) { if (ToolsPane.Visibility != Visibility.Visible) ShowTools(); SearchBox.Focus(); SearchBox.SelectAll(); }
+        else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left && !home) { if (page || online) HomeClicked(this, e); else ShowHome(); }
+        else if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && !page && !online && !home) { if (ToolsPane.Visibility == Visibility.Visible && SearchBox.Text.Length > 0) SearchBox.Clear(); else ShowHome(); }
         else if (ctrl && key == Key.P && page) PrintClicked(this, e);
         else if (ctrl && key == Key.S && (page || online)) PdfClicked(this, e);
         else if (key == Key.F5 && page) Worksheet.CoreWebView2?.Reload();
