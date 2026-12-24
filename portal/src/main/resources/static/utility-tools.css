@@ -45,5 +45,7 @@ html[data-ewb-theme] body #utility-tool :is(.answer,.hint,.unit-bar){background:
 #utility-tool table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#utility-tool :is(th,td){text-align:left;padding:7px 4px;border-bottom:1px solid var(--ewb-border,#aabfd0);color:inherit;background:transparent}#utility-tool td small{display:block;color:var(--ewb-muted,#455b70)}
 #utility-tool tr.pick>*{background:var(--ewb-raised,#e8f1f8);font-weight:700}
 #utility-tool [hidden]{display:none!important}
+#utility-tool #extra{overflow-x:auto}
+@media(max-width:400px){#utility-tool table{font-size:12.5px}#utility-tool :is(th,td){padding:7px 2px}}
 @media(min-width:860px){#utility-tool .work{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}#utility-tool .picture svg{max-height:380px}}
 @media print{#utility-tool :is(.unit-bar,.actions){display:none}}

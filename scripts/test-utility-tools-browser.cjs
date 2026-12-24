@@ -18,6 +18,10 @@ const pages = ['conductor-weight', 'sag-tension', 'pole-guy', 'transformer-taps'
       }
       await c.close();
     }
+    // Phones use wider fonts than desktop browsers, so repeat the narrowest size with one.
+    const wide = await browser.newContext({ viewport: { width: 320, height: 700 }, reducedMotion: 'reduce' });
+    for (const name of pages) { const p = await open(wide, name); await p.addStyleTag({ content: '*{font-family:"DejaVu Sans",Verdana,sans-serif!important}' }); const r = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.getElementById('extra').scrollWidth - document.getElementById('extra').clientWidth]); assert.deepEqual(r.map(x => Math.max(0, x)), [0, 0], name + ' is too wide with a wide font'); await p.close(); }
+    await wide.close();
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), answer = p => p.locator('#answer').innerText();
     let p = await open(c, 'conductor-weight'); await p.click('[data-units=imperial]'); assert.match(await answer(p), /^40\.25 lb/);
     await p.fill('#f-count', '3'); assert.match(await answer(p), /^120\.75 lb/); await p.selectOption('#f-conductor', 'cu-1/0'); await p.fill('#f-count', '1'); await p.fill('#f-a', '250'); await p.fill('#f-b', '200'); assert.match(await answer(p), /^72 lb/);
