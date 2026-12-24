@@ -1,7 +1,5 @@
-using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -15,107 +13,95 @@ public partial class MainWindow
     private PreviewUpdateClient? _updateClient;
     private HttpClient? _updateHttp;
     private StagedUpdate? _stagedUpdate;
-    private bool _updateBusy, _updateClosed, _launchOnClose;
-    private FileStream? _installLock;
+    private Version? _laterUpdate;
+    private bool _updateBusy, _updateClosed;
+    private string UpdateFolder => Path.Combine(_data, "updates");
+    // Names the version being installed, so the next start can say how it went.
+    private string UpdateNote => Path.Combine(UpdateFolder, "installing.txt");
 
     private void InitializeUpdates()
     {
-        UpdateButton.Content = "Check updates";
         if (_isSmoke) { UpdateStatus.Text = "Update networking disabled during smoke tests."; return; }
-        if (!UpdateChannel.Trust.Enabled) { UpdateStatus.Text = "Version " + InstalledPreviewVersion + " · automatic updates are not set up yet"; return; }
         string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GFH Electrical Workbench Windows Preview");
         if (!string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory)), expected, StringComparison.OrdinalIgnoreCase))
-        { UpdateStatus.Text = "Install the MSI preview to enable automatic updates."; return; }
+        { UpdateStatus.Text = "Version " + InstalledPreviewVersion + ". Install the app with its installer to get automatic updates."; return; }
         _updateHttp = PreviewUpdateClient.CreateHttp();
-        _updateClient = new(UpdateChannel.Trust, _updateHttp, WindowsPublisher.VerifyAsync);
-        UpdateStatus.Text = "Preview " + InstalledPreviewVersion + " · checking for updates in the background";
+        _updateClient = new(_updateHttp, UpdateChannel.Repository, UpdateChannel.PublisherCertificateSha256, WindowsPublisher.VerifyAsync);
+        UpdateStatus.Text = "Version " + InstalledPreviewVersion + ". Updates are checked and downloaded in the background.";
+        AfterUpdate();
         _updateTimer = new DispatcherTimer { Interval = PreviewUpdateClient.CheckInterval };
         _updateTimer.Tick += async (_, _) => await CheckUpdatesAsync(false);
-        Loaded += async (_, _) => { if (_updateClosed) return; _updateTimer.Start(); await CheckUpdatesAsync(false); };
-        Closed += (_, _) => CloseUpdates();
+        Loaded += async (_, _) => { _updateTimer.Start(); await Task.Delay(TimeSpan.FromSeconds(8)); await CheckUpdatesAsync(false); };
+        Closed += (_, _) => { _updateClosed = true; _updateTimer.Stop(); _updateLifetime.Cancel(); };
+    }
+
+    private void AfterUpdate()
+    {
+        try
+        {
+            if (!File.Exists(UpdateNote)) return;
+            var tried = PreviewUpdateClient.ParseVersion(File.ReadAllText(UpdateNote).Trim()); File.Delete(UpdateNote); if (tried == null) return;
+            if (InstalledPreviewVersion >= tried) ShowUpdate("Updated to version " + InstalledPreviewVersion + ".", null, "Close");
+            else UpdateStatus.Text = "The update to " + tried + " did not finish. Version " + InstalledPreviewVersion + " still works, and the update will be offered again.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    private void ShowUpdate(string text, string? action, string dismiss)
+    {
+        UpdateBannerText.Text = text; UpdateNowButton.Content = action; UpdateNowButton.Visibility = action == null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateLaterButton.Content = dismiss; UpdateBanner.Visibility = Visibility.Visible;
     }
 
     private async Task CheckUpdatesAsync(bool manual)
     {
         if (_updateClosed || _updateBusy) return;
-        if (_updateClient == null)
-        {
-            if (manual) UpdateStatus.Text = "Automatic updates are not enabled in this unsigned or portable preview.";
-            return;
-        }
-        if (_stagedUpdate != null)
-        {
-            if (_stagedUpdate.Manifest.ExpiresUtc > DateTimeOffset.UtcNow) return;
-            PreviewUpdateClient.DeleteStage(_stagedUpdate); _stagedUpdate = null;
-        }
-        _updateBusy = true; UpdateButton.IsEnabled = false; UpdateButton.Content = "Checking…";
-        UpdateStatus.Text = "Checking and securely downloading in the background. You can keep working.";
-        try
-        {
-            var result = await _updateClient.CheckAndStageAsync(InstalledPreviewVersion, Path.Combine(_data, "updates"), _updateLifetime.Token);
-            if (_updateClosed) { if (result != null) PreviewUpdateClient.DeleteStage(result); return; }
-            _stagedUpdate = result;
-            UpdateStatus.Text = result == null ? "Preview " + InstalledPreviewVersion + " · up to date" : "Update " + result.Manifest.Version + " verified and ready. Install when you finish working.";
-        }
-        catch (Exception) when (!_updateClosed) { UpdateStatus.Text = "Update unavailable or verification failed. Still working offline; retry later."; }
-        catch (Exception) when (_updateClosed) { }
-        finally
-        {
-            _updateBusy = false;
-            if (!_updateClosed) { UpdateButton.IsEnabled = true; UpdateButton.Content = _stagedUpdate == null ? "Check updates" : "Install update…"; }
-        }
-    }
-
-    private async void UpdatesClicked(object sender, RoutedEventArgs e)
-    {
-        if (_updateBusy || _updateClosed) return;
-        if (_stagedUpdate == null) { await CheckUpdatesAsync(true); return; }
-        if (MessageBox.Show(this, "Install verified Windows preview " + _stagedUpdate.Manifest.Version +
-            " now? Save or record any work before proceeding. Unsaved worksheet inputs or drawing marks can be lost on restart. Windows may request administrator permission.",
-            "Install update", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (_updateClient == null) return;
         _updateBusy = true; UpdateButton.IsEnabled = false;
-        StagedUpdate selected = _stagedUpdate;
+        if (manual) UpdateStatus.Text = "Checking for an update…";
         try
         {
-            // Keep the verified cache file read-only to other processes through the launch handoff.
-            _installLock = new FileStream(selected.File, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (!await _updateClient!.VerifyStagedAsync(selected, InstalledPreviewVersion, _updateLifetime.Token))
-                throw new InvalidDataException("Staged installer no longer verified.");
+            _stagedUpdate = await _updateClient.CheckAndStageAsync(InstalledPreviewVersion, UpdateFolder, _updateLifetime.Token);
             if (_updateClosed) return;
-            // Explicit action only. No silent install, automatic elevation, forced closure or auto-restart.
-            _launchOnClose = true;
-            Close();
+            if (_stagedUpdate is not { } ready) { UpdateStatus.Text = "Version " + InstalledPreviewVersion + " is up to date. Last checked " + DateTime.Now.ToString("t") + "."; return; }
+            UpdateStatus.Text = "Version " + ready.Release.Version + " is downloaded and ready to install.";
+            if (manual || _laterUpdate != ready.Release.Version) ShowUpdate("Version " + ready.Release.Version + " is ready. The app closes, updates and opens again.", "Update now", "Later");
         }
-        catch (Exception)
+        catch (Exception) when (_updateClosed) { }
+        catch (Exception e)
         {
-            _installLock?.Dispose(); _installLock = null;
-            if (!_updateClosed)
-            {
-                PreviewUpdateClient.DeleteStage(selected); _stagedUpdate = null;
-                UpdateStatus.Text = "Installer re-verification failed. Nothing was installed.";
-            }
+            // Being offline is normal in the field; only a real problem goes in the log.
+            if (e is not (HttpRequestException or OperationCanceledException)) ErrorLog.Write("Update: " + e.Message);
+            UpdateStatus.Text = "Version " + InstalledPreviewVersion + ". Could not check for updates. The app will try again later.";
         }
-        finally { _updateBusy = false; if (!_updateClosed) { UpdateButton.IsEnabled = true; UpdateButton.Content = _stagedUpdate == null ? "Check updates" : "Install update…"; } }
+        finally { _updateBusy = false; if (!_updateClosed) { UpdateButton.IsEnabled = true; UpdateButton.Content = _stagedUpdate == null ? "Check for updates" : "Update now"; } }
     }
 
-    private void CloseUpdates()
+    private async void UpdatesClicked(object sender, RoutedEventArgs e) { if (_stagedUpdate == null) await CheckUpdatesAsync(true); else await InstallUpdateAsync(); }
+    private void UpdateLaterClicked(object sender, RoutedEventArgs e) { _laterUpdate = _stagedUpdate?.Release.Version; UpdateBanner.Visibility = Visibility.Collapsed; }
+
+    private async Task InstallUpdateAsync()
     {
-        _updateClosed = true; _updateTimer?.Stop(); _updateLifetime.Cancel();
+        if (_updateBusy || _updateClosed || _stagedUpdate is not { } ready) return;
+        if (WorksheetPane.Visibility == Visibility.Visible && MessageBox.Show(this, "Values typed into the open worksheet may be lost. Saved records and drawings are kept.\n\nUpdate now?", "Update to " + ready.Release.Version, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        _updateBusy = true; UpdateNowButton.IsEnabled = UpdateButton.IsEnabled = false;
         try
         {
-            if (_launchOnClose && _stagedUpdate != null)
-            {
-                // Worksheet has already been disposed by the main window's Closed handler.
-                // Use the full trusted Windows executable path, not the MSI file association.
-                var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "msiexec.exe"))
-                { UseShellExecute = true, Arguments = "/i \"" + _stagedUpdate.File + "\"" };
-                using var installer = Process.Start(info);
-                if (installer == null) throw new InvalidOperationException("Windows Installer could not start.");
-                // Keep the verified package for Windows Installer while it runs; users can reopen the preview afterward.
-            }
-            else if (_stagedUpdate != null) PreviewUpdateClient.DeleteStage(_stagedUpdate);
+            // Nothing can change the file between this check and Windows Installer opening it.
+            using var held = new FileStream(ready.File, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (!await _updateClient!.VerifyAsync(ready, InstalledPreviewVersion, _updateLifetime.Token)) throw new InvalidDataException("The downloaded update changed.");
+            File.WriteAllText(UpdateNote, ready.Release.Version.ToString(3));
+            if (!UpdateInstaller.Start(ready.File, Environment.ProcessPath!, Path.Combine(UpdateFolder, "install.log"))) { File.Delete(UpdateNote); ShowUpdate("The update was not installed. Windows needs your permission to install it.", "Update now", "Later"); return; }
+            await Task.Delay(1500); Close();
         }
-        catch (Exception) { MessageBox.Show("Windows Installer did not start. Reopen the preview and retry.", "Update not installed", MessageBoxButton.OK, MessageBoxImage.Warning); }
-        finally { _installLock?.Dispose(); _updateHttp?.Dispose(); }
+        catch (Exception x)
+        {
+            ErrorLog.Write("Update: " + x.Message); if (_updateClosed) return;
+            try { File.Delete(UpdateNote); } catch (IOException) { }
+            PreviewUpdateClient.Remove(Path.GetDirectoryName(ready.File)!); _stagedUpdate = null;
+            UpdateBanner.Visibility = Visibility.Collapsed; UpdateButton.Content = "Check for updates"; UpdateStatus.Text = "The update could not be started. Nothing was changed. Choose Check for updates to try again.";
+        }
+        finally { _updateBusy = false; if (!_updateClosed) UpdateNowButton.IsEnabled = UpdateButton.IsEnabled = true; }
     }
+    private async void UpdateNowClicked(object sender, RoutedEventArgs e) => await InstallUpdateAsync();
 }
