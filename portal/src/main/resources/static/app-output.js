@@ -25,10 +25,12 @@
 
   /** True when this link is a file the page made, so the app deals with it instead of the page view. */
   function take(link) {
-    if (!link.hasAttribute('download') || !canSave()) return false;
+    // JavaFX does not know the download attribute, so there a script's a.download = name is only a plain property.
+    const given = link.getAttribute('download') || link.download;
+    if (!(given || link.hasAttribute('download')) || !canSave()) return false;
     const blob = blobs.get(link.href);
     if (!blob) return false;
-    const name = link.getAttribute('download') || 'worksheet.txt', dot = name.lastIndexOf('.');
+    const name = given || 'worksheet.txt', dot = name.lastIndexOf('.');
     if (dot < 1 || !KINDS.includes(name.slice(dot + 1).toLowerCase())) root.alert('This kind of file cannot be saved from the app.');
     else send(name, blob);
     return true;
