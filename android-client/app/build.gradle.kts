@@ -50,7 +50,8 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "service-mast-planner.html", "soil-resistivity.html", "soil-resistivity.js", "field-suite.html", "circuit-sizing.html",
             "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
             "electrical-assistant-transformer-apply.js",
-            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html"
+            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html",
+            "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js"
         )
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))

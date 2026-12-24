@@ -115,7 +115,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html")
+    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
 /** Destinations that never need a connection in this edition. */
@@ -559,7 +559,10 @@ private fun MobileShell(
                         },
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
-                    MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
+                    MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
+                    }
                     MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb,
                         onOpenChat = { onSelected(MobileTab.ChatGPT) },
                         onClose = { onSelected(MobileTab.Home) })

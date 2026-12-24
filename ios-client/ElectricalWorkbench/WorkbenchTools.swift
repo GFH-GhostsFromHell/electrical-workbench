@@ -61,7 +61,7 @@ struct WorkbenchTools: View {
 
     private var tools: [ElectricalTool] {
         let aliases = ["calc-voltage":"conductor-drop","calc-service":"service-demand","calc-transformer":"transformer","calc-motors":"motor","calc-drives":"motor-drive-select","calc-refrigeration":"refrigeration","calc-grounding":"grounding","calc-firepump":"fire-pump","calc-busbar":"calc-busbar","calc-welders":"calc-welders","calc-capacitor":"calc-capacitor","calc-conduit-fill":"conduit-fill","calc-box-fill":"box-fill","calc-heating":"heating","projects":"saved","commission":"jobsite","nameplates":"jobsite"]
-        let groups = ["installation":"Installation","utility":"Powerline & Utility","calculations":"Calculations","engineering":"Power & Protection","troubleshooting":"Troubleshooting","testing":"Testing & Commissioning","projects":"Projects","reference":"Code Reference"]
+        let groups = ["safety":"Study & Safety","installation":"Installation","utility":"Powerline & Utility","calculations":"Calculations","engineering":"Power & Protection","troubleshooting":"Troubleshooting","testing":"Testing & Commissioning","projects":"Projects","reference":"Code Reference"]
         let native = Dictionary(uniqueKeysWithValues: nativeTools.map { ($0.id,$0) })
         var shared: [ElectricalTool] = []
         if let url=Bundle.main.url(forResource:"tool-directory",withExtension:"json"), let data=try? Data(contentsOf:url),

@@ -197,3 +197,6 @@ An isolated synthetic browser prototype in [prototypes/distribution-designer](..
 ### Powerline and utility tools (2026-12-24)
 
 Conductor weight, sag and tension, pole and guy, transformer taps, transformer connections and service voltage apply general physics and circuit theory. **No CEC, OESC or CSA C22.3 rule or table is used, and no compliance result is given.** Formulas, assumptions, conductor data status and tests are in [UTILITY_DISTRIBUTION_ROADMAP.md](UTILITY_DISTRIBUTION_ROADMAP.md). Status: arithmetic tested, independent field and engineering review outstanding. Platforms: see [CROSS_PLATFORM_PARITY.md](CROSS_PLATFORM_PARITY.md).
+## 2026-12-22 meter and panel scheduling preview
+- PR #77: short-interval energy via verified Wh/revolution or impulses/kWh; W/VA conversion and ideal balanced split/three-phase current. Does not establish maximum demand, line imbalance, equipment capability or CEC compliance. No live measurements or new Code-table values verified.
+- Visual conventional split-phase panel slot/leg mapping and connected load magnitude arithmetic; verified label required for tandem positions. Unknown connected inputs remain incomplete; neutral estimate restricted to unity-PF assumptions. Code demand and equipment compatibility require independent review. Regression fixtures do not prove OESC compliance.

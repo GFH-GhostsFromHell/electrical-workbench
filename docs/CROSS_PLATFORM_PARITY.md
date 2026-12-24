@@ -7,10 +7,9 @@
 | Platform | Delivery | Evidence | Not done |
 | --- | --- | --- | --- |
 | Web | Portal, also cached by the field-tools service worker | Unit and browser tests | Production check after release |
-| Android (Play) | Bundled, in `PLAY_LOCAL_WEB_PATHS` and `playWorksheetAssets` | Bundle dependency check in CI | Physical device |
-| Android (sideload) | Hosted | Shared directory | Bundling |
+| Android (Play and direct download) | Bundled, in `PLAY_LOCAL_WEB_PATHS` and `offlineBenderAssets` | Bundle dependency check in CI | Physical device |
 | iOS | Hosted, listed from the shared directory in its own category | Compile in CI | Simulator and device run, bundling |
-| JavaFX | Hosted, listed from the shared directory | Build in CI | Opening each page by hand |
+| JavaFX | Bundled through `PackagedWorksheets` | Build in CI | Opening each page by hand |
 | Windows C# | Bundled, exact routes and assets | `verify-assets.cjs`, Windows CI | Installed-app check |
 
 All five use the same `utility-math.js`, so there is one set of formulas and test values. The app stores update only after a release is approved.

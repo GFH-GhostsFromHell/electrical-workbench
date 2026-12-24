@@ -30,19 +30,15 @@ Checked with `git merge-base --is-ancestor`, `git cherry` and `git merge-tree`, 
 | #84 #85 #87 #88 #91 #110 Revit native trials | Two conflicts each | Rebase as one stack. Autodesk runs need owner approval |
 | #68 #71 #75 Store preparation | 10 to 14 conflicts, 50 to 110 commits behind review | Store work is paused. Do not merge as is |
 
-## This session's pull requests (all draft, nothing merged or released)
+## Merged together on 2026-12-24
 
-| PR | Content | Merge order |
-| --- | --- | --- |
-| #118 | Powerline and utility tools | Any. #118 and #120 share catalog lists, so the second needs a small update |
-| #119 | Android AI Assist | Any |
-| #120 | Meter demand, panel balancing, safety records, accounts, timesheets | Any |
+#118 powerline and utility tools, #119 Android AI Assist, #120 meter, panel, safety, account and timesheet tools, and #121 offline worksheets were combined on `integration/release-20261224`, tested as one build and merged to main with the owner's approval.
 
 ## Status by priority
 
 - [x] P0 Inspect branches, PRs and CI. Register open-PR state (above).
 - [ ] P0 Close or fold in the PRs listed above (owner action).
-- [ ] P1 AI Assist reachable on Android: code done in #119, waiting for review and release approval.
+- [x] P1 AI Assist reachable on Android (#119). Live ChatGPT sign-in on a real phone is not tested.
 - [ ] P1 Contextual AI Assist in each calculator. Not started. Needs an approved provider, cost limit and data rules (AGENTS.md section 9).
 - [ ] P1 Compact visual pass over older calculators, starting with `calculators.html` and `advanced-calculations.html`.
 - [x] P2 Service voltage feasibility, first version.
