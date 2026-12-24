@@ -223,9 +223,9 @@ struct NativeLearnView: View {
                     Label("Open native 25-question daily quiz", systemImage: "checklist")
                 }
                 NavigationLink {
-                    PortalScreen(title: "Full calculators", path: "/calculators.html")
+                    PortalScreen(title: "CEC motor worksheets", path: "/calculators.html?section=s28&tab=0")
                 } label: {
-                    Label("Open the full CEC worksheets", systemImage: "book.pages")
+                    Label("Open the CEC motor worksheets", systemImage: "book.pages")
                 }
                 Text("Ontario/OESC provincial amendments and ESA bulletins may modify the installation requirements. Verify the applicable adopted Code.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)

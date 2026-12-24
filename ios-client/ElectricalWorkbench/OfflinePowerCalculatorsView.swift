@@ -205,14 +205,14 @@ struct OfflinePowerCalculatorsView: View {
                         .font(.subheadline)
                         .foregroundStyle(WorkbenchStyle.muted)
                     NavigationLink {
-                        PortalScreen(title: "CEC 2024 worksheets", path: "/calculators.html")
+                        PortalScreen(title: "CEC motor worksheets", path: "/calculators.html?section=s28&tab=0")
                     } label: {
-                        Label("Open the full CEC calculators", systemImage: "arrow.up.right.square")
+                        Label("Open the CEC motor worksheets", systemImage: "arrow.up.right.square")
                     }
                     NavigationLink {
-                        PortalScreen(title: "Advanced engineering", path: "/advanced-calculations.html")
+                        PortalScreen(title: "Electric heating worksheet", path: "/advanced-calculations.html?tool=hvac&focus=heating")
                     } label: {
-                        Label("Open advanced code & engineering worksheets", systemImage: "bolt")
+                        Label("Open the electric heating worksheet", systemImage: "bolt")
                     }
                 }
                 .powerCard()
