@@ -1070,11 +1070,12 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     }
                                 }
                                 val worksheet = this
-                                // The Google Play edition does not open websites from a worksheet; the page shows the address to copy.
-                                val openWebsite: ((String) -> Unit)? = if (BuildConfig.PLAY_DISTRIBUTION) null else ({ address: String ->
+                                // The Google Play edition opens only the reference sites the worksheets link to.
+                                val mayOpen: (String) -> Boolean = if (BuildConfig.PLAY_DISTRIBUTION) ::isWorksheetReferenceSite else ::isWorksheetWebsite
+                                val openWebsite: (String) -> Unit = { address ->
                                     mobileMainThread { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } }
-                                })
-                                addJavascriptInterface(WorksheetFiles(onPrint = { name -> mobileMainThread { printWorksheet(worksheet, name) } }, onOpen = openWebsite) { name, bytes ->
+                                }
+                                addJavascriptInterface(WorksheetFiles(onPrint = { name -> mobileMainThread { printWorksheet(worksheet, name) } }, mayOpen = mayOpen, onOpen = openWebsite) { name, bytes ->
                                     mobileMainThread {
                                         worksheetFile = bytes
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null

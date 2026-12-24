@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+html body{margin:0 auto;padding:16px;max-width:1120px;background:var(--ewb-bg,#101b29);color:var(--ewb-text,#eef5fb);font:15px/1.5 system-ui,sans-serif}
+#power-workspace>section[hidden],#power-index[hidden],#bar-orbit[hidden]{display:none!important}
+.power-header{margin-bottom:14px}.power-header h1{margin:8px 0 2px;font-size:clamp(23px,4vw,30px)}.power-header p{margin:0;color:var(--ewb-muted,#b7c8d8)}
+#power-workspace>section{margin:0;padding:16px;background:var(--ewb-surface,#172b3b);border:1px solid var(--ewb-border,#58718a);border-radius:12px;min-width:0}
+#power-workspace>section>h2{font-size:20px;margin:0 0 8px}
+#power-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+#power-index a{display:block;padding:14px;border:1px solid var(--ewb-border,#58718a);border-radius:9px;background:var(--ewb-surface,#172b3b);font-weight:650}
+#power-workspace form{display:grid;gap:12px;max-width:680px}
+#power-workspace label{display:grid;gap:5px;font-weight:600;min-width:0}
+#power-workspace label:has(input[type=checkbox]){display:flex;align-items:flex-start;justify-content:flex-start;gap:8px}
+#power-workspace :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;min-height:44px;padding:9px;border:1px solid var(--ewb-border,#58718a);border-radius:7px;background:var(--ewb-surface,#172b3b);color:var(--ewb-text,#eef5fb);font:inherit}
+#power-workspace button{font:inherit;font-weight:650;min-height:44px;border:1px solid var(--ewb-border,#58718a);border-radius:8px;padding:8px 13px;cursor:pointer;background:var(--ewb-accent,#78dff2);color:var(--ewb-accent-text,#08222e)}
+#power-workspace output{padding:12px 0;overflow-wrap:anywhere}
+.power-lead,.power-note{color:var(--ewb-muted,#b7c8d8);font-size:13px}
+.bar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:start}
+.bar-inputs,.bar-visual{min-width:0}.bar-visual{border:1px solid var(--ewb-border,#58718a);border-radius:10px;padding:12px;background:var(--ewb-raised,#203749)}
+.bar-view-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.bar-view-header h3{margin:0;font-size:16px}.bar-modes{display:flex;gap:6px}
+html[data-ewb-theme] body #power-workspace .bar-modes button[aria-pressed=false],#power-workspace .bar-modes button[aria-pressed=false]{background:var(--ewb-surface,#172b3b)!important;color:var(--ewb-text,#eef5fb)!important}
+#power-workspace .bar-modes button[aria-pressed=true]{box-shadow:inset 0 -3px 0 currentColor}
+#bar-drawing{display:block;width:100%;height:auto;max-height:310px;margin:8px auto;color:var(--ewb-text,#eef5fb);touch-action:pan-y;overflow:visible}
+#bar-drawing[data-mode=3d]{touch-action:none;cursor:grab}#bar-drawing[data-mode=3d]:active{cursor:grabbing}
+#bar-drawing text{fill:currentColor;font-size:12px;font-weight:650;font-family:system-ui,sans-serif}
+#bar-drawing .dim-line{stroke:currentColor;stroke-width:1;fill:none;opacity:.85}
+#bar-orbit{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+#bar-orbit input[type=range]{padding:0;min-height:30px;accent-color:var(--ewb-accent,#78dff2)}
+#bar-orbit small{grid-column:1/-1;color:var(--ewb-muted,#b7c8d8)}
+.bar-result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 8px}
+.bar-metric{background:var(--ewb-raised,#203749);border:1px solid var(--ewb-border,#58718a);border-radius:9px;padding:12px;min-width:0}
+.bar-metric span{display:block;color:var(--ewb-muted,#b7c8d8);font-size:13px}.bar-metric strong{display:block;font-size:clamp(18px,4vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.power-review{border-left:3px solid var(--ewb-accent,#78dff2);padding-left:12px;margin-top:12px}.power-review h3{font-size:15px;margin:0}.power-review p{font-size:13px;margin:4px 0}
+@media(max-width:720px){html body{padding:10px}#power-workspace>section{padding:12px}.bar-layout{grid-template-columns:1fr;gap:12px}}
+@media(max-width:360px){.bar-result-grid{grid-template-columns:1fr}#bar-orbit{grid-template-columns:1fr}}
