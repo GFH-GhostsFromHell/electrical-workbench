@@ -331,7 +331,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
              tile("📐 Drawing Takeoff","Scale drawing runs and estimate materials",()->openFieldPage("/field-suite.html#blueprint")),
              tile("Build a Job Quote","Materials, labour and tax",()->openFieldPage("/field-suite.html#quote")),
              tile("Motor Control Simulator","Starter logic and interlocks",()->openFieldPage("/field-suite.html#controls")),
-             tile("One-line Drawing","Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files",()->openFieldPage("/one-line.html")),
+             tile("One-line Drawing","One-lines with switchgear and MCCs; load flow, faults, coordination and ETAP Excel files",()->openFieldPage("/one-line.html")),
              tile("Electrical Code Reference","CEC/OESC rule starting points and related tools",()->openFieldPage("/field-suite.html#code")),
 
             tile("🦺 Electrical Safety","PPE rating checks, approach-distance planning, unsafe-condition photos, glove testing and safety-equipment maintenance",()->setWorkspace(buildSafety())),

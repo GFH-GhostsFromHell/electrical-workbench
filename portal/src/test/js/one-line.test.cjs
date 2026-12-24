@@ -57,4 +57,55 @@ test('CSV, saved drawings and System Designer projects open; other files are ref
   assert.throws(() => E.clean({ schema: 'ewb.one-line.v1', items: [{ id: 'a', type: '__proto__' }], wires: [] }), /cannot read/);
   d.items[1].tag = d.items[0].tag; assert.throws(() => X.toWorkbook(d), /both named/);
 });
-test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line.js', 'one-line-engine.js', 'one-line-exchange.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
+test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
+
+// ---- studies ----
+const S = require(path.join(dir, 'one-line-studies.js')), tagged = (d, t) => d.items.find(i => i.tag === t), at = (f, t) => f.buses.find(b => b.name === t);
+test('load flow equals a printed ETAP 19.5 report for a looped two-source system', () => {
+  const d = E.templates.transmission.make(), f = S.loadFlow(d); assert.ok(f.ok); const half = .0005001;
+  // Bus, % magnitude, angle, then generation or load in MW and Mvar, as printed.
+  for (const [b, mag, ang] of [['Bus1', 100, 0], ['Bus2', 96.824, -3.1], ['Bus3', 95.445, -4.1], ['Bus4', 95.445, -4.1], ['Bus5', 96.942, -3], ['Bus6', 100, 0], ['Bus8', 93.21, -6.7]]) { near(at(f, b).mag, mag, half); near(at(f, b).ang, ang, .0501); }
+  for (const [b, p, q] of [['Bus1', 79.554, 50.981], ['Bus6', 57.938, 36.789]]) { near(at(f, b).gen[0], p, half); near(at(f, b).gen[1], q, half); } near(at(f, 'Bus8').load[0], 136.839, half); near(at(f, 'Bus8').load[1], 66.274, half);
+  for (const [a, b, p, q, amp] of [['Bus2', 'Bus4', 39.777, 22.589, 79.1], ['Bus2', 'Bus1', -79.554, -45.178, 158.1], ['Bus3', 'Bus2', -39.595, -21.576, 79.1], ['Bus3', 'Bus5', -28.825, -15.552, 57.4], ['Bus5', 'Bus4', 28.969, 16.353, 57.4], ['Bus5', 'Bus6', -57.938, -32.707, 114.9]]) { const w = at(f, a).flows.find(x => f.buses[x.to].name === b); near(w.s[0], p, half); near(w.s[1], q, half); near(w.amps, amp, .0501); }
+  tagged(d, 'CB-T4').open = true; const g = S.loadFlow(d); near(at(g, 'Bus2').mag, 96.67, .005); near(at(g, 'Bus5').mag, 96.79, .005); near(g.load[0], 125.728, .001); near(g.load[1], 60.893, .001);
+});
+test('three-phase, line-line and line-ground faults equal the printed ETAP report', () => {
+  const b = S.shortCircuit(E.templates.transmission.make()).buses.find(x => x.name === 'Bus8'); near(b.three, 8.735, .0015); near(b.ll, 7.49, .0015); near(b.lg, 11.758, .0015);
+  for (const f of b.from) { near(f.three, 4.367, .0015); near(f.lg, 5.879, .0015); near(f.v, 20.88, .01); }
+});
+test('plant load flow stays within a quarter percent of ETAP with inferred motor data', () => {
+  const d = E.templates.plant.make(), check = want => { const f = S.loadFlow(d); assert.ok(f.ok); for (const [b, v] of Object.entries(want)) near(at(f, b).mag, v, .25); }; check({ Bus2: 93.85, Bus4: 91.57, Bus7: 91.43, Bus9: 90.6 }); assert.equal(S.alerts(d, S.loadFlow(d)).length, 5);
+  tagged(d, 'T1').tap = 2.5; for (const [b, q] of [['Bus2', 400], ['Bus4', 200], ['Bus8', 200], ['Bus7', 100], ['Bus9', 100]]) E.wire(d, tagged(d, b).id, E.item(d, 'capacitor', 0, 0, { kvar: q }).id);
+  check({ Bus2: 98.912, Bus4: 98.974, Bus8: 98.721, Bus7: 98.755, Bus9: 100.075 }); assert.deepEqual(S.alerts(d, S.loadFlow(d)).map(a => a.device + a.what), ['T6Overload']);
+  tagged(d, 'T6').kva = 140; check({ Bus2: 98.92, Bus4: 99.128, Bus8: 98.896, Bus7: 98.956, Bus9: 99.906 }); assert.equal(S.alerts(d, S.loadFlow(d)).length, 0);
+});
+test('capacitor banks bring the plant inside its limits, and the yearly sum adds up', () => {
+  const d = E.templates.plant.make(), n = d.items.length, r = S.placeCapacitors(d, ['Bus2', 'Bus4', 'Bus7', 'Bus8', 'Bus9'].map(t => tagged(d, t).id)); assert.ok(r.ok && r.met); assert.equal(d.items.length, n); for (const b of r.after.buses.filter(b => b.bar && b.kind !== 'swing')) assert.ok(b.mag >= 98 && b.mag <= 102, b.name);
+  near(r.years.at(-1).sum, 10 * (r.saving - r.yearly) - r.buy - r.install, .01); assert.equal(S.placeCapacitors(d, []).ok, false);
+});
+test('feeder faults, relay times and starting settings match the worked protection assignment', () => {
+  const d = E.templates.feeder.make(), c = S.coordination(d), p = k => c.points.find(q => q.at === k); for (const [k, a] of [[0, 20046.88], [1, 4922.71], [2, 2749.6], [3, 1905.2], [4, 1457.18], [5, 1179.64], [7, 854.15], [8, 750.58]]) assert.ok(Math.abs(p(k).amps / a - 1) < .0005, k + ' km ' + p(k).amps);
+  near(p(6).amps, 4800 / Math.sqrt(3) / Math.hypot(6 * .277, .06 * 2.304 + 6 * .352), .5); // 990.6 A; the assignment's 900.86 A does not follow from its own impedances
+  near(p(0).times[0].t, .5987, .0005); near(p(1).times[0].t, .929, .001); near(S.relayTime({ curve: 'U4', pickup: 600, dial: 4 }, 854.15), 4 * (.0352 + 5.67 / ((854.15 / 600) ** 2 - 1)), 1e-9); assert.equal(p(4).times[1], null); assert.equal(S.relayTime({ curve: 'U3', pickup: 600, dial: 6 }, 600), null);
+  near(c.transformers[0].fla, 1202.81); near(c.transformers[1].fla, 90.2); assert.equal(c.margins[0].ok, true); const s = t => { const q = S.suggestRelay(d, tagged(d, t)); return [q.pickup, q.inst, q.instB]; }; assert.deepEqual(s('F1'), [600, 3937, 2914]); assert.deepEqual(s('F1R1'), [600, 4350, 2200]);
+});
+test('studies agree with the quick radial estimate where both apply', () => {
+  const d = E.templates.shop.make(), a = E.calculate(d), b = S.apply(d); for (const i of d.items.filter(i => i.type !== 'utility')) { near(b.items[i.id].faultKA, a.items[i.id].faultKA, .005); near(b.items[i.id].drop, a.items[i.id].drop, .15); }
+});
+test('hopeless and odd systems give a reason, not a number', () => {
+  const d = E.templates.shop.make(); tagged(d, 'Unit heater').kw = 9000; Object.assign(d.wires.find(w => w.to === tagged(d, 'Unit heater').id), { size: '8 AWG', sets: 1 }); const r = S.apply(d); assert.equal(r.flow.ok, false); assert.ok(r.issues.some(i => /no solution/.test(i.text)));
+  assert.equal(S.apply(E.blank()).flow.buses.length, 0); const g = E.blank(), u = E.item(g, 'generator', 0, 0, { mode: 'mvar', mw: .1 }), l = E.item(g, 'load', 0, 0, { kva: 50 }); E.wire(g, u.id, l.id); const q = S.loadFlow(g); assert.ok(q.ok && q.notes.some(n => /balances/.test(n.text)));
+});
+test('transfer switch feeds from one side at a time', () => {
+  const d = E.blank(), a = E.item(d, 'utility', 0, 0), g = E.item(d, 'generator', 0, 0, { kva: 100 }), s = E.item(d, 'ats', 0, 0), l = E.item(d, 'load', 0, 0, { amps: 50 }); E.wire(d, a.id, s.id); E.wire(d, g.id, s.id); E.wire(d, s.id, l.id);
+  const amps = i => S.apply(d).items[i.id].amps; near(amps(a), 50); near(amps(g), 0); s.position = 'emergency'; near(amps(a), 0); near(amps(g), 50); s.position = 'off'; assert.equal(S.apply(d).items[l.id].live, false);
+});
+test('new equipment, relay settings and study limits survive the ETAP workbook and saved files', async () => {
+  const sig = d => d.items.map(({ id, notes, ...o }) => JSON.stringify(Object.fromEntries(Object.entries(o).sort()))).sort();
+  for (const k of ['mcc', 'plant', 'transmission', 'feeder']) { const d = E.templates[k].make(), b = await X.open(X.toWorkbook(d), 'a.xlsx'); assert.deepEqual(sig(b.drawing), sig(d), k); assert.deepEqual(b.drawing.study, d.study); assert.deepEqual(b.notes, []); assert.deepEqual(sig(E.clean(JSON.parse(JSON.stringify(d)))), sig(d));
+    const s = X.toSheets(d); for (const q of ['Drawing', 'Panels', 'Protection', 'Settings']) delete s[q]; const e = S.loadFlow(X.fromSheets(s, 'etap').drawing), f = S.loadFlow(d); for (const b2 of f.buses.filter(x => x.bar)) near(at(e, b2.name).mag, b2.mag, .001); }
+  assert.ok(['Transmission Line', 'Static Load', 'Settings', 'Report Load Flow', 'Report Short Circuit'].every(q => q in X.toSheets(E.templates.transmission.make())));
+});
+test('revisions are kept, and damaged ones are dropped', () => {
+  const d = E.templates.shop.make(); d.revisions = [{ name: 'Revision 1', at: 1, items: d.items, wires: d.wires }, { name: 'bad', items: [{ type: 'x' }], wires: [] }]; const c = E.clean(JSON.parse(JSON.stringify(d))); assert.deepEqual(c.revisions.map(r => r.name), ['Revision 1']); assert.equal(c.revisions[0].items.length, d.items.length);
+});
