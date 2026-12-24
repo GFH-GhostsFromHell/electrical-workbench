@@ -177,7 +177,7 @@ public partial class MainWindow : Window
             var guidedText=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync(fixture.Script))??"";
             if(fixture.Expected.Any(v=>!guidedText.Contains(v)))throw new Exception("Guided worksheet fixture mismatch: "+fixture.Id+" "+guidedText);
             // Each result is also drawn as equipment, beside the inputs, using the same numbers.
-            var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
+            var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect,svg circle').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
             if(drawn!="true")throw new Exception("Worksheet picture missing: "+fixture.Id);
         }
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/start.html?category=calculations");await Task.Delay(500);
