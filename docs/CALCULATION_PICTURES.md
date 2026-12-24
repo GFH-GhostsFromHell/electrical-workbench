@@ -38,3 +38,7 @@ Page views in the Android, iPhone and JavaFX apps ignore file downloads and `win
 - Android: `WorksheetFiles.kt`. iPhone: `WorksheetFileSharing.swift`. JavaFX: `WorksheetOutput.java`, which also shows alerts and questions. Windows does all of this itself.
 - Files allowed: xlsx, csv, json, svg, png, txt, pdf. A control that only makes sense in a browser gets `data-browser-only` and is hidden in the apps.
 - `scripts/test-app-output-browser.cjs` presses the real buttons with a stand-in for the device. The real print and save windows need a check on a phone.
+
+## Printing
+
+Every theme prints as dark ink on white. The rules are in the "PAPER" block of `workbench-themes.css`; the few worksheets without that file have their own print colours. Browsers leave out page backgrounds, so white text on a coloured tile needs `print-color-adjust: exact`. `scripts/test-print-browser.cjs` checks 31 worksheets in four themes.

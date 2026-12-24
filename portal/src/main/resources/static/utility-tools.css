@@ -48,4 +48,4 @@ html[data-ewb-theme] body #utility-tool :is(.answer,.hint,.unit-bar){background:
 #utility-tool #extra{overflow-x:auto}
 @media(max-width:400px){#utility-tool table{font-size:12.5px}#utility-tool :is(th,td){padding:7px 2px}}
 @media(min-width:860px){#utility-tool .work{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}#utility-tool .picture svg{max-height:380px}}
-@media print{#utility-tool :is(.unit-bar,.actions){display:none}}
+@media print{#utility-tool :is(.unit-bar,.actions){display:none}html:root[data-ewb-theme] body #utility-tool .seg button[aria-pressed=true]{background:#fff!important;color:#14283e!important}}
