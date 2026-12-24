@@ -1,0 +1,26 @@
+'use strict';
+// app-output.js only helps an app that packages it, so every app that needs it must list it.
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const root = path.resolve(__dirname, '../../../..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), pages = 'portal/src/main/resources/static/';
+
+test('Android and JavaFX package and start the save and print file', () => {
+  assert.match(read('android-client/app/build.gradle.kts'), /"app-output\.js"/);
+  assert.match(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), /open\("app-output\.js"\)/);
+  assert.match(read('desktop-client/pom.xml'), /<include>app-output\.js<\/include>/);
+  assert.match(read('desktop-client/src/main/java/com/example/desktop/PackagedWorksheets.java'), /WorksheetOutput\.attach\(web, .*"app-output\.js"/);
+});
+
+test('the apps accept the same kinds of files as the page side', () => {
+  const kinds = s => [...s.matchAll(/["'](\w+)["']/g)].map(m => m[1]).sort();
+  const page = kinds(read(pages + 'app-output.js').match(/KINDS = \[(.*?)\]/)[1]);
+  assert.deepEqual(kinds(read('desktop-client/src/main/java/com/example/desktop/WorksheetOutput.java').match(/KINDS = Set\.of\((.*?)\)/)[1]), page);
+  assert.deepEqual(kinds(read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetFiles.kt').match(/in setOf\((.*?)\)/)[1]), page);
+});
+
+test('the website does not load it, and no worksheet prints through a second window', () => {
+  for (const f of fs.readdirSync(path.join(root, pages)).filter(f => /\.(html|js)$/.test(f))) {
+    const code = read(pages + f);
+    if (f.endsWith('.html')) assert.ok(!/<script[^>]+app-output\.js/.test(code), f);
+    assert.ok(!/window\.open\(\s*['"]{2}/.test(code), f + ' opens an empty window');
+  }
+});

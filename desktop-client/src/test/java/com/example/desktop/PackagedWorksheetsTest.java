@@ -33,6 +33,34 @@ class PackagedWorksheetsTest {
         assertEquals("ready", state);
     }
 
+    @Test void exportAndPrintButtonsReachTheApp() throws Exception {
+        CompletableFuture<Void> ready = new CompletableFuture<>();
+        try { Platform.startup(() -> ready.complete(null)); } catch (IllegalStateException running) { ready.complete(null); }
+        ready.get(30, TimeUnit.SECONDS); Platform.setImplicitExit(false);
+        CompletableFuture<String> saved = new CompletableFuture<>(), printed = new CompletableFuture<>();
+        String script = PackagedWorksheets.text("app-output.js");
+        WebView[] web = new WebView[1];
+        onFx(() -> {
+            web[0] = new WebView();
+            WorksheetOutput.attach(web[0], new WorksheetOutput((name, bytes) -> saved.complete(name + "=" + new String(bytes, java.nio.charset.StandardCharsets.UTF_8)), () -> printed.complete("yes")), script);
+            web[0].getEngine().loadContent("<title>Rack</title><button id=b>x</button><p data-browser-only id=w>x</p>");
+            return "";
+        });
+        String state = "";
+        for (int i = 0; i < 100 && !state.equals("true"); i++) { Thread.sleep(100); state = onFx(() -> String.valueOf(web[0].getEngine().executeScript("!!window.EWBAppOutput&&document.getElementById('w').hidden"))); }
+        assertEquals("true", state);
+        onFx(() -> { web[0].getEngine().executeScript("var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{\"feet\":10}'],{type:'application/json'}));a.download='cut/list.json';a.click();window.print();"); return ""; });
+        assertEquals("cut-list.json={\"feet\":10}", saved.get(30, TimeUnit.SECONDS));
+        assertEquals("yes", printed.get(30, TimeUnit.SECONDS));
+    }
+
+    @Test void onlyKnownKindsOfFilesAreSaved() {
+        assertEquals("Plant 2.xlsx", WorksheetOutput.fileName("Plant 2.xlsx"));
+        assertEquals("-secret.json", WorksheetOutput.fileName("../secret.json"));
+        for (String name : new String[]{"run.exe", "page.html", ".xlsx", "", null, "noextension"}) org.junit.jupiter.api.Assertions.assertNull(WorksheetOutput.fileName(name), name);
+        assertEquals(120, WorksheetOutput.fileName("a".repeat(300) + ".csv").length());
+    }
+
     private interface Work { String run() throws Exception; }
     private static String onFx(Work work) throws Exception {
         CompletableFuture<String> done = new CompletableFuture<>();

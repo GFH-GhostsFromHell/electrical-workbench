@@ -1069,7 +1069,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         return runCatching { openWorksheetFile.launch(arrayOf("*/*")) }.onFailure { chosenFile = null; callback?.onReceiveValue(null) }.isSuccess
                                     }
                                 }
-                                addJavascriptInterface(WorksheetFiles { name, bytes ->
+                                val worksheet = this
+                                addJavascriptInterface(WorksheetFiles(onPrint = { name -> mobileMainThread { printWorksheet(worksheet, name) } }) { name, bytes ->
                                     mobileMainThread {
                                         worksheetFile = bytes
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
@@ -1144,6 +1145,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     view?.let(::applyMobileWebStyle)
+                                    if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
+                                        .onSuccess { view?.evaluateJavascript(it, null) }
                                     // Read the exact authenticated planner page's server-rendered availability marker.
                                     // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
                                     if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){

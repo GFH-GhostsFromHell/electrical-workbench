@@ -20,8 +20,16 @@ def adb(*args):
 
 
 def nodes():
-    adb("shell", "uiautomator", "dump", "/sdcard/playqa.xml")
-    return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/playqa.xml")).iter("node"))
+    # Between two screens Android has no window to describe, and the dump holds no XML. Ask again, then fail.
+    for attempt in range(10):
+        adb("shell", "rm", "-f", "/sdcard/playqa.xml")
+        adb("shell", "uiautomator", "dump", "/sdcard/playqa.xml")
+        try:
+            return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/playqa.xml")).iter("node"))
+        except (ET.ParseError, subprocess.CalledProcessError):
+            if attempt == 9:
+                raise
+            time.sleep(1)
 
 
 def find(label, attempts=30):
