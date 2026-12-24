@@ -1,5 +1,6 @@
 'use strict';
 // Printed worksheets must be dark ink on white in every theme. Browsers leave out page backgrounds, so pale text disappears on paper.
+// The printout is also a record: what was entered must print, and buttons that do nothing on paper must not.
 // Needs Playwright (set PLAYWRIGHT_MODULE or CHROME_BIN if needed). It checks the page as laid out for paper, not a real printer.
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../portal/src/main/resources/static')), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -22,6 +23,17 @@ const pale = () => {
   }
   return { words, text: found.filter(x => !x[2]), labels: found.filter(x => x[2]).length };
 };
+/** Marks each field a person can see on screen, to find it again on paper. */
+const markFields = () => document.querySelectorAll('input:not([type=file],[type=range],[type=search],[type=button],[type=submit]),select,textarea').forEach(e => { if (e.checkVisibility({ visibilityProperty: true })) e.dataset.wasShown = ''; });
+const record = () => {
+  const shown = e => e.checkVisibility({ visibilityProperty: true }), name = e => e.id || e.name || e.textContent.trim().slice(0, 25);
+  return { lost: [...document.querySelectorAll('[data-was-shown]')].filter(e => !shown(e)).map(name),
+    buttons: [...document.querySelectorAll('button,input[type=file]')].filter(e => shown(e) && e.getAttribute('aria-pressed') !== 'true' && e.getAttribute('aria-selected') !== 'true' && !e.classList.contains('active')).map(name),
+    // A hint printed inside an empty field reads like an entry, but a field without a label needs it as its name.
+    hints: [...document.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => shown(e) && !e.value && (getComputedStyle(e, '::placeholder').color === 'rgba(0, 0, 0, 0)') !== !!e.labels.length).map(name) };
+};
+// Pull box prints its own fabrication sheet. The troubleshooting guide's only fields are its search and filter.
+const ownSheet = ['pull-box-calcs', 'troubleshooting-kb'];
 (async () => {
   const server = http.createServer((q, r) => { const f = path.join(root, path.basename(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {});
@@ -33,15 +45,17 @@ const pale = () => {
       for (const [name, press] of Object.entries(pages)) {
         const p = await c.newPage(); p.on('dialog', d => d.dismiss()); await p.goto(base + name + '.html');
         if (press) await p.evaluate(t => [...document.querySelectorAll('button')].find(b => b.id === t || b.textContent.trim().startsWith(t)).click(), press);
-        await p.emulateMedia({ media: 'print' }); await p.addStyleTag({ content: '*{transition:none!important}' }); await p.waitForTimeout(60);
+        await p.evaluate(markFields); await p.emulateMedia({ media: 'print' }); await p.addStyleTag({ content: '*{transition:none!important}' }); await p.waitForTimeout(60);
         const r = await p.evaluate(pale); assert.ok(r.words > 0, name + ' prints nothing');
         if (r.text.length) problems.push(`${theme} ${name}: ${r.text.length} of ${r.words}, such as ${JSON.stringify(r.text[0].slice(0, 2))}`);
+        if (theme === 'daylight') { const x = await p.evaluate(record); if (ownSheet.includes(name)) x.lost = [];
+          for (const [k, what] of [['lost', 'entered fields missing'], ['buttons', 'buttons printed'], ['hints', 'example hints wrong']]) if (x[k].length) problems.push(`${name}: ${x[k].length} ${what}: ${x[k].slice(0, 6).join(', ')}`); }
         // Drawings may put white words on dark equipment, but no more of them than in Daylight.
         if (theme === 'daylight') daylight[name] = r.labels; else if (r.labels > daylight[name]) problems.push(`${theme} ${name}: ${r.labels - daylight[name]} drawing labels turn pale`);
         checked++; await p.close();
       }
       await c.close();
     }
-    assert.deepEqual(problems, []); console.log(`Print colours passed: ${checked} worksheet and theme combinations.`);
+    assert.deepEqual(problems, []); console.log(`Print colours and records passed: ${checked} worksheet and theme combinations.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e.message); process.exit(1); });
