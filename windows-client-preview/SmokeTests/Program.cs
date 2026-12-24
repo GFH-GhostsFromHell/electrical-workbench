@@ -1,4 +1,5 @@
 using Workbench.WindowsPreview;
+if(args is ["--portal",var portal]){await PortalTests.RunAsync(portal);return;}
 int count=0;
 void Require(bool v,string why){count++;if(!v)throw new Exception(why);}
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+tool.Route),"Local page refused: "+tool.Route);

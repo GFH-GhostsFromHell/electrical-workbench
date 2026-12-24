@@ -1,14 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>ElectricalWorkbench.WindowsPreview</AssemblyName>
     <RootNamespace>Workbench.WindowsPreview</RootNamespace>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
     <PortalAssets>$(MSBuildProjectDirectory)/../portal/src/main/resources/static</PortalAssets>
     <DesktopPages>$(MSBuildProjectDirectory)/Pages</DesktopPages>
     <ApplicationIcon>Workbench.ico</ApplicationIcon>
@@ -23,7 +22,7 @@
     <OfflineAsset Include="$(DesktopPages)/study-centre.html;$(DesktopPages)/electrical-safety.html;$(DesktopPages)/trade-career.html;$(DesktopPages)/job-records.html;$(DesktopPages)/design-desk.html;$(DesktopPages)/guided-worksheets.html;$(DesktopPages)/desktop-pages.css;$(DesktopPages)/desktop-pages.js;$(DesktopPages)/question-bank.js" />
     <Content Include="@(OfflineAsset)" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <ItemGroup><Resource Include="Workbench.ico" /></ItemGroup>
+  <ItemGroup><Resource Include="Workbench.ico" /><EmbeddedResource Include="Pages/page-fixes.js" LogicalName="page-fixes.js" /></ItemGroup>
   <Target Name="VerifyOfflineAssets" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('%(OfflineAsset.Identity)')" Text="Required offline worksheet dependency missing: %(OfflineAsset.Identity)" />
   </Target>

@@ -23,6 +23,7 @@ public partial class MainWindow
         ("contrast", "High contrast", ["#000000", "#080808", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000"])
     ];
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
+    private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
 
     private void InitializeWindow()
     {
@@ -39,7 +40,7 @@ public partial class MainWindow
             ThemeChoices.Children.Add(choice);
         }
         LargeBox.IsChecked = _prefs.LargeTargets;
-        AboutText.Text = "Electrical Workbench for Windows (C#) " + InstalledPreviewVersion + "\nInstalled separately from the JavaFX app. The calculators are the same worksheets as the web app.\n\nResults are planning and study aids. Check them against the current CEC/OESC, equipment markings and your inspection authority.";
+        AboutText.Text = "Electrical Workbench for Windows (C#) " + InstalledPreviewVersion + " (" + PreviewUpdateClient.Architecture + ")\nInstalled separately from the JavaFX app. The calculators are the same worksheets as the web app.\n\nResults are planning and study aids. Check them against the current CEC/OESC, equipment markings and your inspection authority.";
         UserPreferenceChangedEventHandler changed = (_, e) => { if (e.Category == UserPreferenceCategory.General && _prefs.Theme == "system") Dispatcher.BeginInvoke(ApplyTheme); };
         SystemEvents.UserPreferenceChanged += changed; Closed += (_, _) => SystemEvents.UserPreferenceChanged -= changed;
         ApplyTheme();
@@ -63,7 +64,7 @@ public partial class MainWindow
     {
         if (_themeScripts.Remove(web, out var old)) web.RemoveScriptToExecuteOnDocumentCreated(old);
         var script = "if(location.origin===" + JsonSerializer.Serialize(origin) + "){try{localStorage.setItem('ewb.theme.v1'," + JsonSerializer.Serialize(_prefs.Theme) + ");" + (local ? "localStorage.setItem('ewb.touchTargets.v1','" + (_prefs.LargeTargets ? "1" : "0") + "');" : "") + "}catch(e){}"
-            + (local ? "document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#ewb-theme-host{display:none!important}';document.head.append(s);});" : "") + "}";
+            + (local ? "document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='#ewb-theme-host{display:none!important}';document.head.append(s);});\n" + PageFixes : "") + "}";
         _themeScripts[web] = await web.AddScriptToExecuteOnDocumentCreatedAsync(script);
     }
 

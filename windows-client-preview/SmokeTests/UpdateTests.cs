@@ -17,7 +17,7 @@ internal static class UpdateTests
         byte[] fixture = [1, 2, 3, 4, 5];
         string digest = Convert.ToHexString(SHA256.HashData(fixture));
         var now = DateTimeOffset.UtcNow;
-        var valid = new UpdateManifest(1, "windows-preview", "win-x64", "0.1.2", "https://updates.example.invalid/preview.msi", fixture.Length, digest, now.AddDays(1));
+        var valid = new UpdateManifest(1, "windows-preview", "win-" + PreviewUpdateClient.Architecture, "0.1.2", "https://updates.example.invalid/preview.msi", fixture.Length, digest, now.AddDays(1));
         byte[] Envelope(UpdateManifest manifest, RSA? signer = null)
         {
             var payload = JsonSerializer.SerializeToUtf8Bytes(manifest, json);

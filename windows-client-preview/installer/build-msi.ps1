@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$PublishDir,
-    [Parameter(Mandatory)][string]$OutputDir
+    [Parameter(Mandatory)][string]$OutputDir,
+    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64'
 )
 $ErrorActionPreference = 'Stop'
 $PublishDir = (Resolve-Path -LiteralPath $PublishDir).Path
@@ -51,9 +52,9 @@ try {
     $xml.Save($harvest)
     $productObj = Join-Path $work 'Preview.wixobj'
     $payloadObj = Join-Path $work 'Payload.wixobj'
-    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPreviewVersion=$previewVersion", "-dIconFile=$(Join-Path $PSScriptRoot '../Workbench.ico')", '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
-    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPublishDir=$PublishDir", '-out', $payloadObj, $harvest)
-    $msi = Join-Path $OutputDir 'ElectricalWorkbench-WindowsPreview-x64.msi'
+    Invoke-Wix 'candle.exe' @('-nologo', '-arch', $Arch, "-dPreviewVersion=$previewVersion", "-dIconFile=$(Join-Path $PSScriptRoot '../Workbench.ico')", '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
+    Invoke-Wix 'candle.exe' @('-nologo', '-arch', $Arch, "-dPublishDir=$PublishDir", '-out', $payloadObj, $harvest)
+    $msi = Join-Path $OutputDir "ElectricalWorkbench-WindowsPreview-$Arch.msi"
     Invoke-Wix 'light.exe' @('-nologo', '-out', $msi, $productObj, $payloadObj)
     if (!(Test-Path -LiteralPath $msi -PathType Leaf)) { throw 'MSI not produced' }
     Get-FileHash -Algorithm SHA256 -LiteralPath $msi | ForEach-Object {
