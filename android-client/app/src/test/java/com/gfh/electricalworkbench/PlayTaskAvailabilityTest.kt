@@ -13,6 +13,12 @@ class PlayTaskAvailabilityTest {
         for (route in listOf("/calculators.html?section=s4&tab=1","/advanced-calculations.html?tool=hvac","/existing-service-capacity.html")) assertTrue(route,opensOffline(route,play=true))
         for (route in listOf("/news.html","/portal.html","https://example.com/calculators.html","/engineering-power.html")) {assertFalse(route,opensOffline(route,false));assertFalse(route,opensOffline(route,true))}
     }
+    @Test fun worksheetsOnlySaveKnownKindsOfFiles() {
+        assertEquals("Plant 2.xlsx", worksheetFileName("Plant 2.xlsx"))
+        assertFalse(worksheetFileName("/../secret.json")!!.contains("/"))
+        for (name in listOf("run.apk", "page.html", ".xlsx", "", "noextension")) assertNull(name, worksheetFileName(name))
+    }
+    @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)
         assertEquals("native:circuit",mobileAssistantTarget("calc-voltage","/circuit-sizing.html")?.destination)
