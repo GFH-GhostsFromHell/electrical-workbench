@@ -35,6 +35,7 @@ private fun IndustrialFieldScreen() {
     var menu by remember { mutableStateOf(false) }
     val fields=remember { mutableStateMapOf<String,String>() }
     var output by remember { mutableStateOf("Choose a calculation and replace the example values with actual nameplate or measured data.") }
+    var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
     var status by remember { mutableStateOf("Sample inputs are NOT verified.") }
     LaunchedEffect(selected.id) {
         fields.clear()
@@ -88,6 +89,7 @@ private fun IndustrialFieldScreen() {
             }
         }
         Button(onClick={
+            picture=null
             output=runCatching {
                 val values=selected.fields.associate { field->
                     field.id to (fields[field.id]?.toDouble()
@@ -107,7 +109,9 @@ private fun IndustrialFieldScreen() {
                     appendLine()
                     appendLine("OESC_ON_2024 · Code table verification required")
                     appendLine("NOT CODE VERIFIED. Not an approved relay, fault-current or equipment setting.")
-                }.trim()
+                }.trim().also {
+                    picture=CalculatedPicture("relayOut",it,fields.toMap()+("mode" to selected.id))
+                }
             }.getOrElse {
                 status="Cannot calculate — correct the field inputs."
                 it.message?:"Invalid circuit inputs."
@@ -120,6 +124,7 @@ private fun IndustrialFieldScreen() {
                 verticalArrangement=Arrangement.spacedBy(9.dp)){
                 Text("3 · Field result",style=MaterialTheme.typography.titleMedium)
                 Text(status,color=EWColors.warning)
+                CalculationPicture(picture?.takeIf{it.fields==fields.toMap()+("mode" to selected.id)})
                 SelectionContainer {Text(output,style=MaterialTheme.typography.bodyMedium)}
             }
         }

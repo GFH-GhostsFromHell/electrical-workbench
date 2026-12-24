@@ -17,6 +17,8 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/circuit-visual.html
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/worksheet-visuals.js
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/pull-box-calcs.html
         buildPhase: resources
       - path: ../portal/src/main/resources/static/conduit-fill.html

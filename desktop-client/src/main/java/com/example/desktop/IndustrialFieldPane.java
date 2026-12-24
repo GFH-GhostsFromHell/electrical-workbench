@@ -14,6 +14,7 @@ public final class IndustrialFieldPane extends BorderPane {
     private final VBox measurementFields=new VBox(10);
     private final Map<String,TextField> entries=new LinkedHashMap<>();
     private final TextArea report=new TextArea();
+    private final CalculationPictureView picture=new CalculationPictureView();
     private final Label status=new Label("Examples only; verify actual nameplates and measurements.");
 
     public IndustrialFieldPane(){
@@ -53,7 +54,7 @@ public final class IndustrialFieldPane extends BorderPane {
             card("2 · Enter actual field measurements",
                 new Label("Shown values are examples; check equipment ratings."),measurementFields),
             new HBox(10,calculate,reset),
-            card("3 · Results",status,report),safety);
+            card("3 · Results",status,picture,report),safety);
         HBox.setHgrow(calculate,Priority.ALWAYS);
         HBox.setHgrow(reset,Priority.ALWAYS);
         calculate.setMaxWidth(Double.MAX_VALUE);
@@ -90,11 +91,14 @@ public final class IndustrialFieldPane extends BorderPane {
             VBox row=new VBox(5,label,input);
             measurementFields.getChildren().add(row);
             entries.put(f.id(),input);
+            picture.watch(input);
         }
+        picture.clear();
         report.setText("No calculation performed.");
         status.setText("Example inputs shown; verify before calculating.");
     }
     private void calculate(){
+        picture.clear();
         try{
             IndustrialFieldMath.Model chosen=type.getValue();
             if(chosen==null)throw new IllegalArgumentException("Choose a worksheet.");
@@ -112,6 +116,8 @@ public final class IndustrialFieldPane extends BorderPane {
              .append("\n\nReference: OESC_ON_2024 / numeric dataset not verified")
              .append("\nNOT CODE VERIFIED. No relay setting, fault-current or wiring approval.");
             report.setText(b.toString());
+            Map<String,Object> shown=new LinkedHashMap<>(values);shown.put("mode",chosen.id());
+            picture.show("relayOut",b.toString(),shown,null,null);
             status.setText("Arithmetic completed; code and equipment details require field verification.");
         }catch(Exception ex){
             status.setText("Cannot calculate: correct the entered values.");

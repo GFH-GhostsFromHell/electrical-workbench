@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trade hours and career · Electrical Workbench</title>
+<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/desktop-pages.css">
+<script src="/account-sync.js"></script><script src="/desktop-pages.js"></script></head><body><main class="page">
+<h1>Trade hours and career</h1><p class="lead">A personal log. Your official apprenticeship logbook and sponsor records still count, not this one.</p>
+<p id="sync" class="hint" role="status">Saved on this PC.</p>
+<div class="tabs" role="tablist"><button data-tab="hours">Hours and skills</button><button data-tab="credentials">Credentials</button><button data-tab="wage">Wage calculator</button><button data-tab="links">Official links</button></div>
+<div data-pane="hours" hidden>
+<section class="card"><h2>Add hours</h2><div class="fields"><label class="f">Date<input id="d" type="date" value=""></label><label class="f">Employer or sponsor<input id="emp" type="text" value=""></label><label class="f">Project<input id="proj" type="text" value=""></label><label class="f">Task category<select id="cat"><option>A — Common Occupational Skills</option><option>B — Generating, Distribution and Service Systems</option><option>C — Wiring Systems</option><option>D — Motors and Control Systems</option><option>E — Signalling and Communication Systems</option></select></label><label class="f">Hours<input id="hrs" type="text" value="8" inputmode="decimal"></label><label class="f">Skills or notes<input id="n" type="text" value=""></label></div><div class="row"><button type="button" id="hSave" class="primary">Add hours</button><button type="button" id="hCsv" class="">Export CSV</button></div><div id="hMsg" class="msg" role="status"></div></section>
+<section class="card"><h2>Totals</h2><div class="stat" id="tot"></div></section>
+<section class="card"><h2>Entries</h2><div id="hList"></div></section>
+</div>
+<div data-pane="credentials" hidden>
+<section class="card"><h2>Add a credential</h2><div class="fields"><label class="f">Certificate or training<input id="cn" type="text" value="Working at Heights"></label><label class="f">Issuer<input id="ci" type="text" value=""></label><label class="f">Expiry date<input id="ce" type="date" value=""></label><label class="f">Notes<input id="cno" type="text" value=""></label></div><div class="row"><button type="button" id="cSave" class="primary">Save credential</button></div><div id="cMsg" class="msg" role="status"></div></section>
+<section class="card"><h2>Renewals</h2><div id="cList"></div></section>
+</div>
+<div data-pane="wage" hidden>
+<section class="card"><h2>Gross pay estimate</h2><p class="hint">Before tax, dues, pension, benefits and travel.</p><div class="fields"><label class="f">Hourly rate ($)<input id="rate" type="text" value="35" inputmode="decimal"></label><label class="f">Regular hours a week<input id="reg" type="text" value="40" inputmode="decimal"></label><label class="f">Overtime hours a week<input id="ot" type="text" value="5" inputmode="decimal"></label><label class="f">Overtime multiplier<input id="mul" type="text" value="1.5" inputmode="decimal"></label><label class="f">Weeks a year<input id="wk" type="text" value="50" inputmode="decimal"></label></div><div class="row"><button type="button" id="wCalc" class="primary">Calculate</button></div><pre id="wOut"></pre></section>
+</div>
+<div data-pane="links" hidden>
+<section class="card"><h2>Official links</h2><p class="hint">These open in your web browser.</p><p><a target="_blank" rel="noopener" href="https://www.jobbank.gc.ca/marketreport/summary-occupation/20677/ca">Canada Job Bank: electricians</a></p><p><a target="_blank" rel="noopener" href="https://www.red-seal.ca/eng/trades/const-electric.shtml">Red Seal: Construction Electrician</a></p><p><a target="_blank" rel="noopener" href="https://www.skilledtradesontario.ca/">Skilled Trades Ontario</a></p></section>
+</div>
+</main><script>
+(function(){'use strict';
+const D=window.Desk,$=D.id,v=i=>$(i).value.trim();$('d').value=D.today();const desc=k=>(a,b)=>String(b[k]).localeCompare(String(a[k]));
+D.run('hSave','hMsg',()=>{D.mustDate('d','the date');const h=D.pos('hrs','hours');if(h>24)throw Error('Hours for one day cannot be more than 24.');D.add('hours',{date:v('d'),employer:v('emp'),project:v('proj'),category:v('cat'),hours:h,notes:v('n')});D.say('hMsg','Saved.','ok');$('n').value='';refresh()});
+$('hCsv').onclick=()=>D.save(D.csv(D.list('hours'),['date','employer','project','category','hours','notes']),'trade-hours-'+D.today()+'.csv','text/csv');
+D.run('cSave','cMsg',()=>{if(!v('cn'))throw Error('Enter the certificate name.');D.mustDate('ce','the expiry date');D.add('credentials',{name:v('cn'),issuer:v('ci'),expiry:v('ce'),notes:v('cno')});D.say('cMsg','Saved.','ok');refresh()});
+$('wCalc').onclick=()=>{try{const r=D.num('rate','hourly rate',0),a=r*D.num('reg','regular hours',0),b=r*D.num('mul','multiplier',1)*D.num('ot','overtime hours',0),w=D.num('wk','weeks',0),$$=x=>'$'+x.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});if(w>53)throw Error('Weeks a year cannot be more than 53.');$('wOut').textContent='Regular pay a week:  '+$$(a)+'\nOvertime pay a week: '+$$(b)+'\nGross pay a week:    '+$$(a+b)+'\nGross pay a year:    '+$$((a+b)*w)}catch(e){$('wOut').textContent=e.message}};
+function refresh(){const rows=D.list('hours'),sum=c=>rows.filter(r=>!c||String(r.category)[0]===c).reduce((t,r)=>t+(Number(r.hours)||0),0),h=$('tot');h.textContent='';[['','All hours'],['A','A: Occupational'],['B','B: Service systems'],['C','C: Wiring'],['D','D: Motors'],['E','E: Signalling']].forEach(([c,l])=>{const x=document.createElement('div'),b=document.createElement('b');b.textContent=sum(c).toFixed(1);x.append(b,l);h.append(x)});
+ D.table($('hList'),[['Date',r=>r.date],['Hours',r=>r.hours],['Category',r=>r.category],['Employer',r=>r.employer],['Project',r=>r.project],['Notes',r=>r.notes],['',D.removeButton('hours','entry',refresh)]],rows.slice().sort(desc('date')),'No hours recorded.');
+ D.table($('cList'),[['Credential',r=>r.name],['Issuer',r=>r.issuer],['Expiry',r=>r.expiry],['Status',r=>D.due(r.expiry)],['',D.removeButton('credentials','credential',refresh)]],D.list('credentials').slice().sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry))),'No credentials saved.');}
+refresh();D.tabs();D.sync(['hours','credentials'],refresh);
+})();
+</script></body></html>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
   <Product Id="*" Name="Electrical Workbench Windows Preview" Language="1033"
            Version="$(var.PreviewVersion)" Manufacturer="GFH" UpgradeCode="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
-    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64" />
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="$(sys.BUILDARCH)" />
     <MajorUpgrade DowngradeErrorMessage="The same or a newer Windows preview is already installed."
                   Schedule="afterInstallInitialize" />
     <Upgrade Id="{6BDE66F7-6DDD-4EF4-97B9-23AD3F2C5460}">
@@ -10,14 +10,19 @@
     </Upgrade>
     <Condition Message="This Windows preview version is already installed. Uninstall it first to reinstall.">Installed OR NOT SAMEPREVIEWVERSION</Condition>
     <MediaTemplate EmbedCab="yes" />
+    <!-- A running copy would keep showing the old version after an update, so ask it to close first. -->
+    <util:CloseApplication Id="CloseRunningApp" Target="ElectricalWorkbench.WindowsPreview.exe" CloseMessage="yes" RebootPrompt="no" Timeout="15" />
     <Property Id="ARPCOMMENTS" Value="Unsigned development preview. Requires Microsoft Edge WebView2 Evergreen Runtime. Not a production or field-approved release." />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <Icon Id="Workbench.exe" SourceFile="$(var.IconFile)" />
+    <Property Id="ARPPRODUCTICON" Value="Workbench.exe" />
     <Condition Message="The Windows preview requires 64-bit Windows.">Installed OR VersionNT64</Condition>
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="INSTALLFOLDER" Name="GFH Electrical Workbench Windows Preview" />
       </Directory>
       <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
     </Directory>
     <Feature Id="Preview" Title="Electrical Workbench Windows Preview" Level="1" Absent="disallow">
       <ComponentGroupRef Id="PreviewFiles" />

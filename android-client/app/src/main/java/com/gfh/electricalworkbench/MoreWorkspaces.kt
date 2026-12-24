@@ -430,6 +430,8 @@ private fun FaultCurrentTool() {
     var impedance by remember { mutableStateOf("3") }
     var upstream by remember { mutableStateOf("0") }
     var result by remember { mutableStateOf("") }
+    var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
+    val pictured = mapOf("kva" to kva.trim(), "voltage" to voltage.trim(), "phases" to phases.trim(), "impedance" to impedance.trim(), "upstream" to upstream.trim())
     MWPage("Transformer Fault-Current Estimate", "Approximate transformer-terminal current for study/planning; not a coordination or arc-flash study.") {
         MWCard("Available fault-current worksheet") {
             MWField("Transformer kVA", kva) { kva = it }
@@ -438,6 +440,7 @@ private fun FaultCurrentTool() {
             MWField("Transformer impedance (%)", impedance) { impedance = it }
             MWField("Upstream available fault current A (0 = ignore)", upstream) { upstream = it }
             Button(onClick = {
+                picture = null
                 result = runCatching {
                     val k = kva.toDouble(); val v = voltage.toDouble(); val z = impedance.toDouble() / 100.0
                     require(k > 0 && v > 0 && z > 0)
@@ -445,9 +448,11 @@ private fun FaultCurrentTool() {
                     val transformerLimited = fla / z
                     val source = upstream.toDouble()
                     val combined = if (source > 0) 1.0 / (1.0 / transformerLimited + 1.0 / source) else transformerLimited
+                    picture = CalculatedPicture("n_fault", "estimate", pictured, mapOf("fault" to combined, "fullLoad" to fla))
                     "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined)
                 }.getOrElse { "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
+            CalculationPicture(picture?.takeIf { it.fields == pictured })
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
         }
     }

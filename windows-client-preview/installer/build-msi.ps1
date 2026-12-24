@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$PublishDir,
-    [Parameter(Mandatory)][string]$OutputDir
+    [Parameter(Mandatory)][string]$OutputDir,
+    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64'
 )
 $ErrorActionPreference = 'Stop'
 $PublishDir = (Resolve-Path -LiteralPath $PublishDir).Path
@@ -35,23 +36,26 @@ try {
     $ns.AddNamespace('w', 'http://schemas.microsoft.com/wix/2006/wi')
     $main = @($xml.SelectNodes('//w:File', $ns) | Where-Object { $_.GetAttribute('Source').EndsWith('\'+$exeName, [StringComparison]::OrdinalIgnoreCase) })
     if ($main.Count -ne 1) { throw 'Expected exactly one main executable in harvested payload' }
-    # Advertised Start menu shortcut belongs to the main executable component.
-    $shortcut = $xml.CreateElement('Shortcut', $ns.LookupNamespace('w'))
-    $shortcut.SetAttribute('Id', 'PreviewStartMenu')
-    $shortcut.SetAttribute('Directory', 'ProgramMenuFolder')
-    $shortcut.SetAttribute('Name', 'Electrical Workbench Windows Preview')
-    $shortcut.SetAttribute('Description', 'Development preview')
-    $shortcut.SetAttribute('WorkingDirectory', 'INSTALLFOLDER')
-    $shortcut.SetAttribute('Advertise', 'yes')
-    [void]$main[0].AppendChild($shortcut)
+    # Advertised Start menu and desktop shortcuts belong to the main executable component.
+    foreach ($place in @(@('PreviewStartMenu', 'ProgramMenuFolder'), @('PreviewDesktop', 'DesktopFolder'))) {
+        $shortcut = $xml.CreateElement('Shortcut', $ns.LookupNamespace('w'))
+        $shortcut.SetAttribute('Id', $place[0])
+        $shortcut.SetAttribute('Directory', $place[1])
+        $shortcut.SetAttribute('Name', 'Electrical Workbench Windows Preview')
+        $shortcut.SetAttribute('Description', 'Electrical Workbench for Windows (C# preview)')
+        $shortcut.SetAttribute('WorkingDirectory', 'INSTALLFOLDER')
+        $shortcut.SetAttribute('Icon', 'Workbench.exe')
+        $shortcut.SetAttribute('Advertise', 'yes')
+        [void]$main[0].AppendChild($shortcut)
+    }
     foreach ($component in $xml.SelectNodes('//w:Component', $ns)) { $component.SetAttribute('Win64', 'yes') }
     $xml.Save($harvest)
     $productObj = Join-Path $work 'Preview.wixobj'
     $payloadObj = Join-Path $work 'Payload.wixobj'
-    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPreviewVersion=$previewVersion", '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
-    Invoke-Wix 'candle.exe' @('-nologo', '-arch', 'x64', "-dPublishDir=$PublishDir", '-out', $payloadObj, $harvest)
-    $msi = Join-Path $OutputDir 'ElectricalWorkbench-WindowsPreview-x64.msi'
-    Invoke-Wix 'light.exe' @('-nologo', '-out', $msi, $productObj, $payloadObj)
+    Invoke-Wix 'candle.exe' @('-nologo', '-ext', 'WixUtilExtension', '-arch', $Arch, "-dPreviewVersion=$previewVersion", "-dIconFile=$(Join-Path $PSScriptRoot '../Workbench.ico')", '-out', $productObj, (Join-Path $PSScriptRoot 'Preview.wxs'))
+    Invoke-Wix 'candle.exe' @('-nologo', '-ext', 'WixUtilExtension', '-arch', $Arch, "-dPublishDir=$PublishDir", '-out', $payloadObj, $harvest)
+    $msi = Join-Path $OutputDir "ElectricalWorkbench-WindowsPreview-$Arch.msi"
+    Invoke-Wix 'light.exe' @('-nologo', '-ext', 'WixUtilExtension', '-out', $msi, $productObj, $payloadObj)
     if (!(Test-Path -LiteralPath $msi -PathType Leaf)) { throw 'MSI not produced' }
     Get-FileHash -Algorithm SHA256 -LiteralPath $msi | ForEach-Object {
         "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" | Set-Content -Encoding ascii -LiteralPath ($msi + '.sha256')
