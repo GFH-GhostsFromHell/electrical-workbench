@@ -1,143 +1,181 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Workbench.WindowsPreview;
 
-internal sealed record UpdateTrust(string Feed, string PublicKey, string PublisherSha256)
-{
-    public bool Enabled => !string.IsNullOrWhiteSpace(Feed) && !string.IsNullOrWhiteSpace(PublicKey) && !string.IsNullOrWhiteSpace(PublisherSha256);
-}
-internal sealed record UpdateEnvelope(string Payload, string Signature);
-internal sealed record UpdateManifest(int Schema, string Channel, string Architecture, string Version, string Url, long Bytes, string Sha256, DateTimeOffset ExpiresUtc);
-internal sealed record StagedUpdate(UpdateManifest Manifest, string File);
+internal sealed record UpdateRelease(Version Version, string Url, long Bytes, string Sha256);
+internal sealed record StagedUpdate(UpdateRelease Release, string File);
 
+/// Finds, downloads and checks the newest published Windows release. Nothing is installed here.
+/// GitHub is asked over HTTPS for the release, its exact file name, size and SHA-256; the download must match all of them.
 internal sealed class PreviewUpdateClient
 {
     // An ARM64 computer must never be offered the x64 package, or the reverse.
     internal static readonly string Architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64";
-    internal const int ManifestLimit = 32 * 1024;
+    internal const string TagStart = "windows-v";
+    internal const int AnswerLimit = 512 * 1024;
     internal const long PackageLimit = 256L * 1024 * 1024;
-    internal static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(30);
-    private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
-    private readonly UpdateTrust trust;
+    internal static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
+    private static readonly HashSet<string> DownloadHosts = new(StringComparer.OrdinalIgnoreCase) { "release-assets.githubusercontent.com", "objects.githubusercontent.com" };
     private readonly HttpClient http;
+    private readonly string repository, publisher;
     private readonly Func<string, string, CancellationToken, Task<bool>> verifyPublisher;
-    internal PreviewUpdateClient(UpdateTrust trust, HttpClient http, Func<string, string, CancellationToken, Task<bool>> verifyPublisher)
-    { this.trust = trust; this.http = http; this.verifyPublisher = verifyPublisher; }
+    internal PreviewUpdateClient(HttpClient http, string repository, string publisher, Func<string, string, CancellationToken, Task<bool>> verifyPublisher)
+    { this.http = http; this.repository = repository; this.publisher = publisher; this.verifyPublisher = verifyPublisher; }
 
-    internal static HttpClient CreateHttp() => new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false, AutomaticDecompression = DecompressionMethods.None }) { Timeout = Timeout.InfiniteTimeSpan };
-    internal static Version ParseVersion(string? text)
+    internal static HttpClient CreateHttp()
     {
-        if (!Version.TryParse(text, out var v) || v.Build < 0 || v.Revision != -1 || v.Major > 255 || v.Minor > 255 || v.Build > 65535 || v.ToString(3) != text)
-            throw new InvalidDataException("Invalid MSI version.");
-        return v;
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false }) { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ElectricalWorkbenchWindows"); return http;
     }
-    private static bool Hex(string? s) => s is { Length: 64 } && s.All(Uri.IsHexDigit);
-    private static Uri Https(string? value)
-    {
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort ||
-            uri.UserInfo.Length != 0 || uri.Fragment.Length != 0 || uri.Query.Length != 0)
-            throw new InvalidDataException("Update URL must be direct HTTPS without credentials, query or fragment.");
-        return uri;
-    }
-    internal static UpdateManifest VerifyManifest(byte[] envelopeBytes, UpdateTrust trust, DateTimeOffset now)
-    {
-        if (!trust.Enabled || !Hex(trust.PublisherSha256) || envelopeBytes.Length > ManifestLimit) throw new InvalidDataException("Update trust disabled or invalid.");
-        var feed = Https(trust.Feed);
-        var envelope = JsonSerializer.Deserialize<UpdateEnvelope>(envelopeBytes, Json) ?? throw new InvalidDataException("Missing envelope.");
-        byte[] message = Convert.FromBase64String(envelope.Payload), signature = Convert.FromBase64String(envelope.Signature);
-        using var key = RSA.Create();
-        var publicKey = Convert.FromBase64String(trust.PublicKey);
-        key.ImportSubjectPublicKeyInfo(publicKey, out int consumed);
-        if (consumed != publicKey.Length || key.KeySize < 2048 || !key.VerifyData(message, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
-            throw new CryptographicException("Update manifest signature invalid.");
-        var manifest = JsonSerializer.Deserialize<UpdateManifest>(message, Json) ?? throw new InvalidDataException("Missing manifest.");
-        var package = Https(manifest.Url);
-        if (manifest.Schema != 1 || manifest.Channel != "windows-preview" || manifest.Architecture != "win-" + Architecture ||
-            !string.Equals(package.Host, feed.Host, StringComparison.OrdinalIgnoreCase) || !package.AbsolutePath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ||
-            manifest.Bytes <= 0 || manifest.Bytes > PackageLimit || !Hex(manifest.Sha256) || manifest.ExpiresUtc <= now || manifest.ExpiresUtc > now.AddDays(31))
-            throw new InvalidDataException("Update manifest constraints failed.");
-        _ = ParseVersion(manifest.Version);
-        return manifest;
-    }
+    /// Three plain numbers that Windows Installer can compare, or null.
+    internal static Version? ParseVersion(string? text) =>
+        Version.TryParse(text, out var v) && v.Build >= 0 && v.Revision == -1 && v.Major <= 255 && v.Minor <= 255 && v.Build <= 65535 && v.ToString(3) == text ? v : null;
+    internal static string AssetName(Version v) => $"ElectricalWorkbench-{v.ToString(3)}-{Architecture}.msi";
+
     private async Task<HttpResponseMessage> GetAsync(Uri uri, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.CacheControl = new() { NoCache = true };
-        var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        try { response.EnsureSuccessStatusCode(); if (response.Content.Headers.ContentEncoding.Count != 0) throw new InvalidDataException("Encoded update response refused."); return response; }
-        catch { response.Dispose(); throw; }
+        return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
     }
     private static async Task CopyBoundedAsync(Stream source, Stream target, long max, CancellationToken ct)
     {
         byte[] buffer = new byte[64 * 1024]; long total = 0;
-        while (true)
+        for (int n; (n = await source.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false)) > 0;)
         {
-            int n = await source.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false);
-            if (n == 0) break;
-            total += n;
-            if (total > max) throw new InvalidDataException("Update response exceeds allowed length.");
+            if ((total += n) > max) throw new InvalidDataException("Update response exceeds allowed length.");
             await target.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
         }
     }
-    internal async Task<StagedUpdate?> CheckAndStageAsync(Version installed, string stageRoot, CancellationToken cancellation)
+    private async Task<JsonDocument?> AskAsync(string path, CancellationToken ct)
     {
-        if (!trust.Enabled) return null;
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        deadline.CancelAfter(TimeSpan.FromMinutes(4));
-        var ct = deadline.Token;
-        byte[] envelope;
-        using (var feedResponse = await GetAsync(Https(trust.Feed), ct).ConfigureAwait(false))
+        using var response = await GetAsync(new Uri($"https://api.github.com/repos/{repository}/{path}"), ct).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException("Update check returned " + (int)response.StatusCode + ".");
+        using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false); using var sink = new MemoryStream();
+        await CopyBoundedAsync(source, sink, AnswerLimit, ct).ConfigureAwait(false);
+        return JsonDocument.Parse(sink.ToArray());
+    }
+    /// Newest release above the installed version that has this computer's installer.
+    internal async Task<UpdateRelease?> FindAsync(Version installed, CancellationToken ct)
+    {
+        using var tags = await AskAsync("git/matching-refs/tags/" + TagStart, ct).ConfigureAwait(false);
+        if (tags == null || tags.RootElement.ValueKind != JsonValueKind.Array) return null;
+        const string start = "refs/tags/" + TagStart;
+        var newer = tags.RootElement.EnumerateArray().Select(t => t.GetProperty("ref").GetString() ?? "").Where(r => r.StartsWith(start, StringComparison.Ordinal))
+            .Select(r => ParseVersion(r[start.Length..])).Where(v => v != null && v > installed).OrderDescending().Take(3).ToArray();
+        foreach (var version in newer)
         {
-            if (feedResponse.Content.Headers.ContentLength > ManifestLimit) throw new InvalidDataException("Manifest too large.");
-            using var source = await feedResponse.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            using var sink = new MemoryStream();
-            await CopyBoundedAsync(source, sink, ManifestLimit, ct).ConfigureAwait(false);
-            envelope = sink.ToArray();
+            // A tag can exist before its release is published.
+            using var release = await AskAsync("releases/tags/" + TagStart + version!.ToString(3), ct).ConfigureAwait(false);
+            if (release != null && Read(release.RootElement, version) is { } found) return found;
         }
-        var manifest = VerifyManifest(envelope, trust, DateTimeOffset.UtcNow);
-        if (ParseVersion(manifest.Version) <= installed) return null;
-        string directory = Path.Combine(stageRoot, Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        string partial = Path.Combine(directory, "download.partial");
-        string installer = Path.Combine(directory, $"ElectricalWorkbench-WindowsPreview-{Architecture}.msi");
+        return null;
+    }
+    internal UpdateRelease? Read(JsonElement release, Version version)
+    {
+        string name = AssetName(version), url = $"https://github.com/{repository}/releases/download/{TagStart}{version.ToString(3)}/{name}";
+        if (release.GetProperty("draft").GetBoolean() || release.GetProperty("tag_name").GetString() != TagStart + version.ToString(3)) return null;
+        foreach (var asset in release.GetProperty("assets").EnumerateArray())
+        {
+            if (asset.GetProperty("name").GetString() != name) continue;
+            string digest = asset.TryGetProperty("digest", out var d) ? d.GetString() ?? "" : ""; long size = asset.GetProperty("size").GetInt64();
+            if (asset.GetProperty("state").GetString() != "uploaded" || asset.GetProperty("browser_download_url").GetString() != url || size is <= 0 or > PackageLimit ||
+                !digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71 || !digest[7..].All(Uri.IsHexDigit)) throw new InvalidDataException("The published update is incomplete.");
+            return new(version, url, size, digest[7..]);
+        }
+        return null;
+    }
+    private async Task<HttpResponseMessage> OpenPackageAsync(string url, CancellationToken ct)
+    {
+        var response = await GetAsync(new Uri(url), ct).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.Found or HttpStatusCode.TemporaryRedirect)
+        {
+            // GitHub hands release files to its own storage. No other address is followed.
+            var next = response.Headers.Location; response.Dispose();
+            if (next is not { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true } || next.UserInfo.Length != 0 || !DownloadHosts.Contains(next.Host)) throw new InvalidDataException("The update download went to an unexpected address.");
+            response = await GetAsync(next, ct).ConfigureAwait(false);
+        }
+        if (response.StatusCode == HttpStatusCode.OK) return response;
+        response.Dispose(); throw new HttpRequestException("Update download failed.");
+    }
+    /// Returns a downloaded and checked installer, or null when this version is current.
+    internal async Task<StagedUpdate?> CheckAndStageAsync(Version installed, string root, CancellationToken cancellation)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation); deadline.CancelAfter(TimeSpan.FromMinutes(30)); var ct = deadline.Token;
+        var release = await FindAsync(installed, ct).ConfigureAwait(false); string? folder = release == null ? null : Path.Combine(root, release.Version.ToString(3));
+        CleanUp(root, folder); if (release == null || folder == null) return null;
+        var stage = new StagedUpdate(release, Path.Combine(folder, AssetName(release.Version)));
+        // Already downloaded earlier: check it again instead of downloading it again.
+        if (File.Exists(stage.File)) { if (await VerifyAsync(stage, installed, ct).ConfigureAwait(false)) return stage; File.Delete(stage.File); }
+        Directory.CreateDirectory(folder); string partial = Path.Combine(folder, "download.partial");
         try
         {
-            using (var response = await GetAsync(Https(manifest.Url), ct).ConfigureAwait(false))
+            using (var response = await OpenPackageAsync(release.Url, ct).ConfigureAwait(false))
             {
-                if (response.Content.Headers.ContentLength is long length && length != manifest.Bytes) throw new InvalidDataException("Unexpected update size.");
+                if (response.Content.Headers.ContentLength is long length && length != release.Bytes) throw new InvalidDataException("Unexpected update size.");
                 using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                using var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true);
-                await CopyBoundedAsync(source, output, manifest.Bytes, ct).ConfigureAwait(false);
+                using var output = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
+                await CopyBoundedAsync(source, output, release.Bytes, ct).ConfigureAwait(false);
             }
-            File.Move(partial, installer);
-            var stage = new StagedUpdate(manifest, installer);
-            if (!await VerifyStagedAsync(stage, installed, ct).ConfigureAwait(false)) throw new CryptographicException("Update package verification failed.");
+            File.Move(partial, stage.File);
+            if (!await VerifyAsync(stage, installed, ct).ConfigureAwait(false)) throw new CryptographicException("The update did not match the published file.");
             return stage;
         }
-        catch { DeleteStageDirectory(directory); throw; }
+        catch { Remove(folder); throw; }
     }
-    internal async Task<bool> VerifyStagedAsync(StagedUpdate stage, Version installed, CancellationToken ct)
+    internal async Task<bool> VerifyAsync(StagedUpdate stage, Version installed, CancellationToken ct)
     {
-        if (!trust.Enabled || stage.Manifest.ExpiresUtc <= DateTimeOffset.UtcNow || ParseVersion(stage.Manifest.Version) <= installed) return false;
-        using var input = new FileStream(stage.File, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
-        if (input.Length != stage.Manifest.Bytes) return false;
-        var hash = await SHA256.HashDataAsync(input, ct).ConfigureAwait(false);
-        if (!CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(stage.Manifest.Sha256))) return false;
-        // A matching hash is not a substitute for Windows publisher trust.
-        return await verifyPublisher(stage.File, trust.PublisherSha256, ct).ConfigureAwait(false);
+        if (stage.Release.Version <= installed) return false;
+        using (var input = new FileStream(stage.File, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true))
+        {
+            if (input.Length != stage.Release.Bytes) return false;
+            if (!CryptographicOperations.FixedTimeEquals(await SHA256.HashDataAsync(input, ct).ConfigureAwait(false), Convert.FromHexString(stage.Release.Sha256))) return false;
+        }
+        return publisher.Length == 0 || await verifyPublisher(stage.File, publisher, ct).ConfigureAwait(false);
     }
-    internal static void DeleteStage(StagedUpdate stage) => DeleteStageDirectory(Path.GetDirectoryName(stage.File)!);
-    private static void DeleteStageDirectory(string path) { try { Directory.Delete(path, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    private static void CleanUp(string root, string? keep)
+    {
+        if (!Directory.Exists(root)) return;
+        foreach (var folder in Directory.GetDirectories(root)) if (!string.Equals(folder, keep, StringComparison.OrdinalIgnoreCase)) Remove(folder);
+    }
+    internal static void Remove(string path) { try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+}
+
+/// Runs Windows Installer for a checked update and opens the app again afterwards.
+internal static class UpdateInstaller
+{
+    private static string System32(string file) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), file);
+    // Waits without administrator rights, so the app never reopens as administrator.
+    private const string Reopen = "$n=0; while((Get-Process -Id $env:EWB_INSTALLER -ErrorAction SilentlyContinue) -and $n -lt 900){Start-Sleep -Seconds 1; $n++}; Start-Process -FilePath $env:EWB_APP -WorkingDirectory (Split-Path $env:EWB_APP)";
+
+    /// False when the person says no to the Windows permission question. The app then simply stays open.
+    internal static bool Start(string msi, string app, string log)
+    {
+        var info = new ProcessStartInfo(System32("msiexec.exe")) { UseShellExecute = true, Verb = "runas", Arguments = $"/i \"{msi}\" /passive /norestart /L*v \"{log}\"" };
+        Process? installer;
+        try { installer = Process.Start(info); } catch (Win32Exception e) when (e.NativeErrorCode == 1223) { return false; }
+        if (installer == null) throw new InvalidOperationException("Windows Installer did not start.");
+        using (installer)
+        {
+            var wait = new ProcessStartInfo(System32(Path.Combine("WindowsPowerShell", "v1.0", "powershell.exe"))) { UseShellExecute = false, CreateNoWindow = true };
+            foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(Reopen)) }) wait.ArgumentList.Add(arg);
+            wait.Environment["EWB_INSTALLER"] = installer.Id.ToString(System.Globalization.CultureInfo.InvariantCulture); wait.Environment["EWB_APP"] = app;
+            using var helper = Process.Start(wait);
+        }
+        return true;
+    }
 }
 
 // Use Windows' Authenticode/SIP validation, including trust status, and match a pinned SHA-256
-// digest of the actual signer's DER certificate. Never run unsigned or merely hash-matching packages.
+// digest of the actual signer's DER certificate. Used as soon as a certificate is pinned in UpdateChannel.
 internal static class WindowsPublisher
 {
     internal static async Task<bool> VerifyAsync(string file, string expectedSha256, CancellationToken cancellation)
