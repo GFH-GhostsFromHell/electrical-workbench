@@ -40,7 +40,7 @@ test('problems are reported', () => {
 test('ETAP workbook comes back as the same drawing, and its element sheets alone give the same loads', async () => {
   const sum = d => { const r = E.calculate(d); return d.items.map(i => { const x = r.items[i.id]; return [i.tag, i.type, x.live, E.fmt(x.amps), E.fmt(x.faultKA), E.fmt(x.drop), x.suggested ?? null, x.rating ?? null].join(); }).sort(); };
   for (const k of ['industrial', 'shop', 'standby']) {
-    const d = E.templates[k].make(), back = await X.open(X.toWorkbook(d), k + '.xlsx'); assert.deepEqual(sum(back.drawing), sum(d)); assert.deepEqual(back.notes, []);
+    const d = E.templates[k].make(); d.items.forEach(i => { i.x -= 400; i.y -= 200; }); const back = await X.open(X.toWorkbook(d), k + '.xlsx'); assert.deepEqual(sum(back.drawing), sum(d)); assert.deepEqual(back.drawing.items.map(i => [i.tag, i.x, i.y].join()).sort(), d.items.map(i => [i.tag, i.x, i.y].join()).sort()); assert.deepEqual(back.notes, []);
     const s = X.toSheets(d); for (const q of ['Drawing', 'Panels', 'Protection']) delete s[q]; const e = X.fromSheets(s, 'etap').drawing, source = q => { const r = E.calculate(q); return Math.max(...q.items.filter(i => E.TYPES[i.type].source).map(i => r.items[i.id].amps)); }; near(source(e), source(d), .01);
   }
   assert.deepEqual(X.toSheets(E.templates.industrial.make())['2-Winding Transformer'][0].slice(0, 7), ['Transformer ID', 'Primary Bus', 'Secondary Bus', 'Prim kV', 'Sec kV', 'kVA', '%Z']);

@@ -176,7 +176,7 @@ function fromSheets(sheets, name) {
     (data[kind] = data[kind] || []).push(...list);
   }
   const all = Object.values(data).reduce((s, l) => s + l.length, 0); if (!all) throw Error('No equipment was found. Each sheet needs a heading row, such as Bus ID, From Bus, To Bus, kVA.'); if (all > 3000) throw Error('The file is too large (500 items at most).');
-  const items = new Map(), get = (type, id, p, row) => { const i = engine.item(d, type, n(row && row.x) || 0, n(row && row.y) || 0, { ...p, tag: str(id).slice(0, 60) || engine.nextTag(d, type) }); const k = str(id).toUpperCase(); if (items.has(k) && type !== 'bus') { items.set(k + '|' + type, i); notes.push('Two items are named "' + str(id) + '".'); } else items.set(k, i); return i; };
+  const items = new Map(), get = (type, id, p, row) => { const i = engine.item(d, type, engine.num(row && row.x) || 0, engine.num(row && row.y) || 0, { ...p, tag: str(id).slice(0, 60) || engine.nextTag(d, type) }); const k = str(id).toUpperCase(); if (items.has(k) && type !== 'bus') { items.set(k + '|' + type, i); notes.push('Two items are named "' + str(id) + '".'); } else items.set(k, i); return i; };
   const has = (row, k) => row[k] !== null && row[k] !== undefined && row[k] !== '', put = (o, k, v) => { if (v !== null && v !== undefined && v !== '') o[k] = v; return o; };
   const volts = (row, a = 'kv', b = 'v') => n(row[a]) ? n(row[a]) * 1000 : n(row[b]), ph = row => /1|single/i.test(str(row.phase)) && !/3/.test(str(row.phase)) ? 1 : 3;
   const amps = (row, v, p, k) => n(row.amps) || (k && v ? k * 1000 / ((p === 3 ? Math.sqrt(3) : 1) * v) : null);
