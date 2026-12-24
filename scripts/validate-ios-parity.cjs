@@ -50,6 +50,17 @@ if(!rootUI.includes(pullRoute)||!navigation.includes(pullRoute)||
  !fs.readFileSync(path.join(ios,'..','project.yml'),'utf8').includes('GeneratedWorksheets/pull-box-calcs.html')){
  throw new Error('The iOS pull box must use the bundled shared worksheet.');
 }
+// WebKit answers confirm() with Cancel, and hides alert(), unless the app shows them itself.
+const browserCode = fs.readFileSync(path.join(ios, 'PortalBrowser.swift'), 'utf8');
+for (const panel of ['runJavaScriptAlertPanelWithMessage', 'runJavaScriptConfirmPanelWithMessage']) {
+  if (!browserCode.includes(panel)) throw new Error('Bundled worksheet questions would be ignored on iPhone: ' + panel);
+}
+// The app shows alert() and confirm() only, so a bundled page must not depend on prompt().
+const packaged = fs.readFileSync(path.join(root, 'scripts', 'prepare-ios-worksheets.py'), 'utf8').match(/^(?:PAGES|ASSETS)=.*$/gm).join().match(/[a-z0-9-]+\.(?:html|js)\b/g);
+for (const file of packaged) {
+  const code = fs.readFileSync(path.join(root, 'portal', 'src', 'main', 'resources', 'static', file), 'utf8');
+  if (/(?:^|[^\w.$])(?:window\.)?prompt\(/m.test(code)) throw new Error('Bundled iPhone worksheet uses prompt(): ' + file);
+}
 const requiredNative = [
   ['CloudAccountSession.swift', ['api/client/bootstrap', 'ELECTRICAL_CALCULATORS', 'CloudSignInView']],
   ['OfflinePowerCalculatorsView.swift', ['case transformer', 'case motor', 'case voltageDrop', 'case capacitor', 'case powerFactor', 'case fault']],

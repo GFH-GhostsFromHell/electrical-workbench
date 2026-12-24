@@ -57,6 +57,8 @@ final class PortalBrowserModel: ObservableObject {
     @Published var canGoForward = false
     @Published var errorMessage: String?
     weak var view: WKWebView?
+    /// Closes this screen when a worksheet's own "Tools" link is tapped.
+    var showToolList: (() -> Void)?
 
     func back() {
         guard view?.canGoBack == true else { return }
@@ -85,6 +87,7 @@ struct PortalScreen: View {
     let path: String
 
     @StateObject private var browser = PortalBrowserModel()
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
@@ -143,6 +146,7 @@ struct PortalScreen: View {
         .background(WorkbenchStyle.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { browser.showToolList = { dismiss() } }
     }
 }
 
@@ -293,6 +297,12 @@ struct PortalWebView: UIViewRepresentable {
                 decisionHandler(.cancel)
                 return
             }
+            if AppStorePolicy.opensToolList(url) {
+                decisionHandler(.cancel)
+                // The app's own tool list is the way back from a bundled worksheet.
+                Task { @MainActor in model.showToolList?() }
+                return
+            }
             if url.isFileURL {
                 if AppStorePolicy.allowsWorksheet("/" + url.lastPathComponent),
                    let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
@@ -331,5 +341,55 @@ struct PortalWebView: UIViewRepresentable {
             }
             return nil
         }
+
+        // Without these two methods WebKit shows nothing and answers every worksheet question with Cancel,
+        // so deleting, clearing and resetting saved work silently did nothing.
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping @MainActor @Sendable () -> Void) {
+            let reply = WorksheetDialogReply { _ in completionHandler() }
+            let dialog = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            dialog.addAction(UIAlertAction(title: "OK", style: .default) { _ in reply.send(true) })
+            present(dialog, over: webView, reply: reply)
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) {
+            let reply = WorksheetDialogReply(completionHandler)
+            let dialog = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            dialog.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in reply.send(false) })
+            dialog.addAction(UIAlertAction(title: "OK", style: .default) { _ in reply.send(true) })
+            present(dialog, over: webView, reply: reply)
+        }
+
+        private func present(_ dialog: UIAlertController, over webView: WKWebView, reply: WorksheetDialogReply) {
+            guard var presenter = webView.window?.rootViewController else {
+                reply.send(false)
+                return
+            }
+            while let next = presenter.presentedViewController, !next.isBeingDismissed { presenter = next }
+            presenter.present(dialog, animated: true)
+        }
+    }
+}
+
+/// Answers a worksheet question exactly once. WebKit stops the app if a question is never answered,
+/// so a dialog that goes away without a tap (for example on sign-out) counts as Cancel.
+@MainActor
+private final class WorksheetDialogReply {
+    private var answer: (@MainActor @Sendable (Bool) -> Void)?
+
+    init(_ answer: @escaping @MainActor @Sendable (Bool) -> Void) { self.answer = answer }
+
+    func send(_ accepted: Bool) {
+        let pending = answer
+        answer = nil
+        pending?(accepted)
+    }
+
+    deinit {
+        guard let pending = answer else { return }
+        Task { @MainActor in pending(false) }
     }
 }

@@ -16,6 +16,12 @@ import Foundation
         for path in ["/portal.html","/account.html","/api/profile/checkout/TIER_2","https://example.com/bend-calcs.html","/bend-calcs.html?checkout=1","/../portal.html","//bend-calcs.html","/calculators.html?section=../x","/calculators.html?tab=0&checkout=1","/start.html?category=calculations","/field-suite.html#projects"] {
             precondition(!AppStorePolicy.allowsWorksheet(path))
         }
+        for link in ["file:///start.html","file:///start.html?category=utility","file:///calculator-center.html?topic=busbar","file:///app/ElectricalWorkbench.app/start.html?category=installation"] {
+            precondition(AppStorePolicy.opensToolList(URL(string: link)!))
+        }
+        for link in ["https://example.com/start.html","file:///bend-calcs.html","file:///portal.html"] {
+            precondition(!AppStorePolicy.opensToolList(URL(string: link)!))
+        }
         print("App Store worksheet allowlist tests passed")
     }
 }

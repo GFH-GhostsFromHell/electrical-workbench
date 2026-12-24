@@ -59,6 +59,10 @@ enum AppStorePolicy {
         let file = String(path.prefix { $0 != "?" && $0 != "#" })
         return bundledPaths.contains(file) ? file : nil
     }
+    /// A bundled page's own link back to the tool list, such as /start.html?category=utility.
+    static func opensToolList(_ url: URL) -> Bool {
+        url.isFileURL && ["start.html", "calculator-center.html"].contains(url.lastPathComponent)
+    }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// The bundled file with its calculator selection. Nothing is loaded from the website.
     static func worksheetURL(_ path: String) -> URL? {
