@@ -13,7 +13,7 @@ function parse(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');retu
 function hash(value){return JSON.stringify(value)}
 function bucketKey(bucket){return PREFIX+bucket}
 async function json(url,options){
- const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});
+ const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options}).catch(()=>{throw Error('no connection. Your work is saved on this device')});
  if(!res.ok)throw Error(res.status===401?'Sign in to sync':res.status===403?'Account has no sync access':'Sync HTTP '+res.status);
  return res.json();
 }

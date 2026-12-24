@@ -317,10 +317,10 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("✓ Testing & Equipment Records","Nameplates, commissioning and inspection records",()->setWorkspace(buildPlatform("Field"))),
              tile("▣ Pull Box Dimensions","Multi-row entries, worked dimensions and rotatable 3D",()->setWorkspace(new PullBoxSizingPane())),
              tile("◉ Conduit & Box Fill","Conduit sizing with 2D cross-section, rotatable 3D and mixed conductor areas",()->setWorkspace(new FillCalculatorPane())),
-             tile("Wire Nut & Connector Sizing","Testing preview: compare wire nuts, Marrettes and lever splices (online)",()->openFieldPage("/wire-connector-selector.html")),
+             tile("Wire Nut & Connector Sizing","Testing preview: compare wire nuts, Marrettes and lever splices",()->openFieldPage("/wire-connector-selector.html")),
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
-             tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),
-             tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list (online)",()->openFieldPage("/strut-rack-builder.html")),
+             tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth",()->openFieldPage("/burial-depth.html")),
+             tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list",()->openFieldPage("/strut-rack-builder.html")),
              tile("🛠 Equipment Troubleshooting","Offline motor, VFD, PLC, protection and Epiroc-style mining diagnostic guides",()->{
                  VBox diagnostics=new VBox(8);
                  Button reference=new Button("Detailed reference (internet required)");
@@ -418,6 +418,8 @@ public final class ElectricalWorkbenchNativeApp extends Application {
 
     private void openFieldPage(String path) {
         if(path.equals("/electrician-calculator.html")){setWorkspace(buildLocalElectricianCalculator());return;}
+        // Project tools keep their account records on the portal while it can be reached.
+        if(PackagedWorksheets.has(path)&&!(cloudVerified&&path.startsWith("/field-suite.html"))){setWorkspace(PackagedWorksheets.open(path,this::openFieldPage));return;}
         if (!cloudVerified) {
             if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
             new Alert(Alert.AlertType.INFORMATION,"This cloud tool requires an internet connection. Local tools are available from Home.").show();
