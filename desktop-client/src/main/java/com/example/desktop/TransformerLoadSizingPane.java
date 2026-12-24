@@ -41,6 +41,7 @@ public final class TransformerLoadSizingPane extends BorderPane {
     private final VBox loadRows = new VBox(7);
     private final List<LoadRow> rows = new ArrayList<>();
     private final ChoiceBox<String> phase = choiceStatic("3φ","1φ","3φ");
+    private final CalculationPictureView picture = new CalculationPictureView();
     private final TextField primaryVoltage = field("600");
     private final TextField secondaryVoltage = field("208");
     private final TextField sparePercent = field("20");
@@ -97,10 +98,16 @@ public final class TransformerLoadSizingPane extends BorderPane {
         final String[] latest = {""};
 
         calculate.setOnAction(e -> {
+            picture.clear();
             try {
                 Result r = calculate();
                 latest[0] = r.text();
                 output.setText(r.text());
+                if(r.selectedKva()>0){
+                    String text=r.text();
+                    picture.show("n_loads",text,java.util.Map.of("phases",String.valueOf(phase.getValue()).startsWith("3")?"3":"1","primary",primaryVoltage.getText().trim(),"secondary",secondaryVoltage.getText().trim()),
+                        java.util.Map.of("size",r.selectedKva(),"required",r.requiredKva()),null);
+                }
                 totalBadge.setText(String.format(Locale.CANADA,"Calculated load: %.2f kVA",r.adjustedLoadKva()));
                 selectedBadge.setText(r.selectedKva() > 0
                     ? String.format(Locale.CANADA,"Recommended transformer: %s kVA",fmtKva(r.selectedKva()))
@@ -130,7 +137,9 @@ public final class TransformerLoadSizingPane extends BorderPane {
         });
 
         VBox result = card("3. Recommended transformer","The minimum standard size is selected from the design kVA after demand, continuous-load factors and spare capacity. The next larger standard size is also shown for comparison.");
-        result.getChildren().addAll(new HBox(9,totalBadge,selectedBadge),new HBox(8,calculate,save,copy),status,output);
+        result.getChildren().addAll(new HBox(9,totalBadge,selectedBadge),new HBox(8,calculate,save,copy),status,picture,output);
+        for (javafx.scene.Node input : new javafx.scene.Node[]{phase, primaryVoltage, secondaryVoltage, sparePercent}) picture.watch(input);
+        picture.watchRows(loadRows);
         page.getChildren().add(result);
 
         addRow("Lighting","Lighting","1","12","kW","0.95","100",true);

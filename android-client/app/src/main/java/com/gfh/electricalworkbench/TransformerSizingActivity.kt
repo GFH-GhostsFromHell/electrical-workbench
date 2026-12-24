@@ -95,6 +95,8 @@ private fun TransformerSizingScreen() {
     var spare by remember { mutableStateOf("20") }
     var latest by remember { mutableStateOf("Enter the loads served by the transformer, then calculate.") }
     var showLoadExamples by remember { mutableStateOf(false) }
+    var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
+    var picturedLoads by remember { mutableStateOf<List<TxLoad>>(emptyList()) }
     var idCounter by remember { mutableLongStateOf(4L) }
     val rows = remember {
         mutableStateListOf(
@@ -159,8 +161,12 @@ private fun TransformerSizingScreen() {
         }
         Button(
             onClick = {
+                picture = null
                 latest = runCatching {
-                    computeTransformer(phase, primary, secondary, spare, rows.toList())
+                    computeTransformer(phase, primary, secondary, spare, rows.toList()).also {
+                        picturedLoads = rows.toList()
+                        picture = CalculatedPicture("n_loads", it, transformerPictureFields(phase, primary, secondary, spare))
+                    }
                 }.getOrElse { ex -> "Check inputs: ${ex.message ?: "Invalid transformer load data"}" }
             },
             modifier = Modifier.fillMaxWidth()
@@ -169,6 +175,9 @@ private fun TransformerSizingScreen() {
         Card(colors = CardDefaults.cardColors(containerColor = EWColors.card)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 Text("3. Transformer recommendation", style = MaterialTheme.typography.titleMedium)
+                CalculationPicture(picture?.takeIf {
+                    it.fields == transformerPictureFields(phase, primary, secondary, spare) && picturedLoads == rows.toList()
+                })
                 SelectionContainer { Text(latest, style = MaterialTheme.typography.bodyMedium) }
             }
         }
@@ -253,6 +262,9 @@ private fun TxDropDown(label: String, selected: String, options: List<String>, o
         }
     }
 }
+
+private fun transformerPictureFields(phase: String, primary: String, secondary: String, spare: String) =
+    mapOf("phases" to if (phase == "1φ") "1" else "3", "primary" to primary.trim(), "secondary" to secondary.trim(), "spare" to spare.trim())
 
 private fun computeTransformer(phase: String, primary: String, secondary: String, spare: String, loads: List<TxLoad>): String {
     fun validPositive(value: String, title: String): Double {
