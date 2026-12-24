@@ -3,10 +3,15 @@ import org.junit.Assert.*
 import org.junit.Test
 class PlayTaskAvailabilityTest {
     @Test fun supportedRoutesAreSeparatedFromUnreviewedWebPages() {
-        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
+        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=service","/power-design.html#generator","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
             assertTrue(route,isPlayTaskAvailable(route))
         for (route in listOf("/portal.html","/account.html","/api/profile/checkout/TIER_2","/field-suite.html#quote","https://example.com/checkout"))
             assertFalse(route,isPlayTaskAvailable(route))
+    }
+    @Test fun worksheetsWithPicturesNeverNeedAConnection() {
+        for (route in listOf("/calculators.html?section=s4&tab=1","/guided-calculators.html?tool=refrig","/advanced-calculations.html?tool=hvac","/burial-depth.html","/field-suite.html#quote")) assertTrue(route,opensOffline(route,play=false))
+        for (route in listOf("/calculators.html?section=s4&tab=1","/advanced-calculations.html?tool=hvac","/existing-service-capacity.html")) assertTrue(route,opensOffline(route,play=true))
+        for (route in listOf("/news.html","/portal.html","https://example.com/calculators.html","/engineering-power.html")) {assertFalse(route,opensOffline(route,false));assertFalse(route,opensOffline(route,true))}
     }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)

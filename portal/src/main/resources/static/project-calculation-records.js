@@ -15,7 +15,7 @@ function record(s,project,user,id,notes){
 }
 if(typeof module==='object'&&module.exports){module.exports={snapshot,sameInputs,record};return}
 const $=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
-async function json(url,options){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});if(!r.ok)throw Error(r.status===401||r.status===403?'Sign in to your account.':'Request failed (HTTP '+r.status+').');return r.json()}
+async function json(url,options){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options}).catch(()=>{throw Error('Connect to the internet and sign in to use account projects.')});if(!r.ok)throw Error(r.status===401||r.status===403?'Sign in to your account.':'Request failed (HTTP '+r.status+').');return r.json()}
 async function account(){const p=await json('/api/profile');if(!p.username)throw Error('Sign in to your account.');return p.username}
 async function projects(){return (await json('/api/sync/projects')).filter(r=>!r.deleted&&r.data&&typeof r.data.name==='string').map(r=>({id:r.id,name:r.data.name}));}
 const uid=()=> 'calc-'+crypto.randomUUID();
@@ -31,7 +31,10 @@ function capture(raw){
  }
  return fields;
 }
+// Packaged pages with no route to the account service cannot save to an account project.
+const detached=location.protocol==='file:'||/(^|\.)appassets\.androidplatform\.net$/.test(location.hostname);
 function attach(host,raw,data,request,startFields,source){
+ if(detached)return null;
  const readFields=source?.capture||(()=>capture(raw));
  const fields=startFields||readFields(),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
  let savedSnapshot;

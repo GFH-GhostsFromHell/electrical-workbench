@@ -84,7 +84,7 @@ public partial class MainWindow
 
     private async Task SmokeOnlineAsync()
     {
-        _smokeOpen = false; var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/motor";
+        _smokeOpen = false; var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/catalog", packaged = "/api/calculators/motor"; // The first is answered by the portal, the second inside the app.
         var motors = PreviewPolicy.Tools.Single(t => t.Id == "calc-motors"); var career = PreviewPolicy.Tools.Single(t => t.Id == "trade-career");
         // Signed out: the calculator asks for sign-in, refuses a wrong password, then returns to the same calculator.
         await OpenToolAsync(motors); await SmokeSignInAsync("wrong");
@@ -113,12 +113,14 @@ public partial class MainWindow
         await OpenToolAsync(motors); await WaitPageAsync(motors); portal.Session = "JSESSIONID=ended-on-server";
         Check(await FetchAsync(calculator, "POST") == "200" && _username == "smoke-one", "worksheet session renewal");
 
-        // Restarting without internet: still signed in, worksheets open, server calculations explain themselves, records stay.
+        // Restarting without internet: still signed in, worksheets open, portal requests explain themselves, records stay.
         portal.Offline = true; _username = null; _session = null; _saved = null; _state = Link.None; await RestoreSignInAsync(); Check(HomePane.Visibility == Visibility.Visible && PageTitle.Text == "Welcome back, Smoke Person" && PageDetail.Text == "Business / Enterprise", "dashboard after restart");
         Check(_username == "smoke-one" && _state == Link.Offline && AccountText.Text.Contains("offline"), "offline start");
         await OpenToolAsync(motors); await WaitPageAsync(motors); await Task.Delay(600);
         Check(WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "offline worksheet");
-        Check(await FetchAsync(calculator, "POST") == "503" && _username == "smoke-one", "offline calculation");
+        Check(await FetchAsync(calculator, "POST") == "503" && _username == "smoke-one", "offline portal request");
+        await ScriptAsync("window.smokeText='';fetch('" + packaged + "',{method:'POST',body:'{\"flc\":20}'}).then(r=>r.json()).then(d=>window.smokeText=String(d.requiredConductorAmpacityA))"); await Task.Delay(400);
+        Check(await ScriptAsync("window.smokeText") == "\"25\"" && !portal.Calls.Any(c => c.Contains(packaged)), "a CEC calculation needed the internet");
         portal.Offline = false; _retryAfter = default; Check(await FetchAsync(calculator, "POST") == "200" && _state == Link.Online, "reconnect");
 
         // A changed password signs out here, removes the saved one, and keeps local records.

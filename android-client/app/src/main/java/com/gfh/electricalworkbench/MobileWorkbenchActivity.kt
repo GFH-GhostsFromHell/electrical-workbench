@@ -107,9 +107,19 @@ import java.util.Base64
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
+/** The worksheet file named by a route, without the question or tab it opens. */
+internal fun localWorksheetPage(path: String) = path.substringBefore('#').substringBefore('?')
+private const val PACKAGED_SIGN_IN_WAIT_MS = 4_000L
+private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.scheme == it.scheme && uri.host == it.host && uri.port == it.port }
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
-    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html")
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
+    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html")
+/** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
+internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
+/** Destinations that never need a connection in this edition. */
+internal fun opensOffline(destination: String, play: Boolean) =
+    destination.startsWith("native:") || localWorksheetPage(destination) in if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -357,7 +367,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            else if (!BuildConfig.PLAY_DISTRIBUTION || localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -864,7 +874,9 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+    // The packaged copy is shown at the portal address, so drafts and account projects keep working when online.
+    val packaged = !BuildConfig.PLAY_DISTRIBUTION && !offlineBender && localWorksheetPage(path) in PACKAGED_PORTAL_PAGES
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
     val conduitPlanner = path == PLAY_CONDUIT_ROUTE_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
@@ -909,7 +921,16 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
-        if (!offlineBender && !hasUsableInternet(context)) {
+        if (packaged) {
+            // Signing in is optional here: never hold up a packaged worksheet for a slow or missing connection.
+            if (!hasUsableInternet(context)) cookie = "" else {
+                Thread {
+                    val sessionCookie = runCatching { MobilePortalApi.webSession(session.username, session.password) }.getOrDefault("")
+                    mobileMainThread { if (cookie == null) cookie = sessionCookie }
+                }.start()
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (cookie == null) cookie = "" }, PACKAGED_SIGN_IN_WAIT_MS)
+            }
+        } else if (!offlineBender && !hasUsableInternet(context)) {
             error = "This cloud tool requires internet. Return to the tools list to use local calculators."
         } else if (engineering) Thread {
             try {
@@ -1002,6 +1023,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             settings.blockNetworkLoads = engineering
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            if (packaged) settings.userAgentString = settings.userAgentString + " ElectricalWorkbenchApp/Android"
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
                             settings.cacheMode = WebSettings.LOAD_NO_CACHE
@@ -1009,8 +1031,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                             webViewClient = object : WebViewClient() {
+                                @Volatile private var packagedPageOpen = false
+                                private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
+                                    if (file.isEmpty() || '/' in file) return null
+                                    val mime = when (file.substringAfterLast('.')) { "html" -> "text/html"; "css" -> "text/css"; "js" -> "application/javascript"; "json" -> "application/json"; else -> return null }
+                                    return runCatching { context.assets.open(file) }.getOrNull()?.let { android.webkit.WebResourceResponse(mime, "UTF-8", it) }
+                                }
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
+                                    if (packaged) {
+                                        if (request.method != "GET" || !isPortalAddress(uri)) return null
+                                        val file = uri.path.orEmpty().removePrefix("/")
+                                        if (request.isForMainFrame) packagedPageOpen = "/$file" in PACKAGED_PORTAL_PAGES
+                                        // Files of a page that is not packaged must come from the portal, so versions never mix.
+                                        return if (packagedPageOpen) worksheetAsset(file) else null
+                                    }
                                     if(conduitPlanner){
                                         return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
                                         else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
@@ -1035,6 +1070,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
                                     if (engineering) return true
+                                    // The app's own tool list is the way back from a packaged worksheet.
+                                    if ((packaged || offlineBender) && request.isForMainFrame && request.url?.host in setOf(assetHost, Uri.parse(MOBILE_PORTAL_URL).host) &&
+                                        request.url?.path in setOf("/start.html", "/calculator-center.html")) { onClose(); return true }
                                     if (conduitPlanner) return !isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
@@ -1078,7 +1116,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         } else if (offlineBender) {
                             webView.loadUrl(assetOrigin + path)
                         } else {
-                            CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
+                            if (!cookie.isNullOrEmpty()) CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
                             CookieManager.getInstance().flush()
                             webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
                         }

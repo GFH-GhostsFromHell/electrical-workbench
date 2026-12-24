@@ -20,3 +20,13 @@ Each result is drawn as equipment: service entrances, panels, transformers, moto
 - Changing the wording of a result can hide its picture. `portal/src/test/js/worksheet-visuals.test.cjs` checks sample wording and that every kind an app asks for exists. Update it with any wording change.
 
 Not drawn: electrode geometry, unit conversions, bender calibration and record-keeping tools. Tools that already had their own drawing keep it.
+
+## Built into the apps, not loaded from the website
+
+Every worksheet that draws a picture, `worksheet-visuals.js`, and the CEC arithmetic in `offline-calculators.js` ship inside each app. An installed app must be able to calculate and draw with no connection.
+
+- `offline-calculators.js` mirrors the Java calculators. `calculator-parity.json` holds recorded server answers; `OfflineCalculatorParityTest` (Java) and `offline-calculators.test.cjs` (JavaScript) both have to match it, so the two cannot drift apart.
+- Android direct download: packaged pages are shown at the portal address, so drafts and account projects still work when online. Google Play: packaged pages only.
+- Windows and JavaFX: packaged pages and arithmetic. In JavaFX the project tools (`field-suite.html`) use the portal while it can be reached.
+- The website itself still uses the server answer and falls back to the same arithmetic only when the connection is lost.
+- Live by nature, so still online: sign-in, account records and sync, code news, power system analysis and the conduit route planner.
