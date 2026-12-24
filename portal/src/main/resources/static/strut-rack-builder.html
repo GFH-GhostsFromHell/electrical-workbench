@@ -62,7 +62,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 #printHeading{display:none}
 @media(max-width:1030px){.layout{grid-template-columns:minmax(0,1fr)}.viewer{position:static}.metrics{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:680px){main{padding:14px 10px 40px}.panel{padding:13px}.tables{grid-template-columns:1fr}.device-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.device-fields .wide{grid-column:span 2}canvas{height:300px}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media print{header,.no-print,.actions,.view-tools,.lead{display:none!important}main{max-width:none;padding:0}.layout{display:block}.panel{break-inside:avoid;box-shadow:none}#printHeading{display:block}.canvas-shell{background:white}canvas{height:300px}.tables{display:block}.tables>.panel{margin-top:10px}body{background:#fff;color:#000}}
+@media print{header,.no-print,.actions,.view-tools,.lead{display:none!important}main{max-width:none;padding:0}.layout{display:block}.panel{box-shadow:none}.device{break-inside:avoid}#printHeading{display:block}.canvas-shell{background:white}canvas{height:300px}.tables{display:block}.tables>.panel{margin-top:10px}body{background:#fff;color:#000}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 </head>
@@ -131,7 +131,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <section class="panel"><h2>Stock cutting plan</h2><div class="tablewrap"><table><thead><tr><th>Bar</th><th>Cut sequence</th><th class="num">Remaining</th></tr></thead><tbody id="stockBody"></tbody></table></div><p id="stockSummary" class="work-note"></p></section>
 <section class="panel" id="warningPanel"><h2>Before installation</h2><ul id="warnings"></ul></section>
 </div>
-<section class="panel">
+<section class="panel no-print">
 <h2>7 · Save or export this layout</h2>
 <p class="work-note">Save on this device, export an editable project JSON, download a CSV material list, or print a field worksheet. Device saving remains local. Use Save layout to account project to retain a separate historical record in your account.</p>
 <div class="actions no-print"><button id="save" type="button">Save on this device</button><button id="rackPrepareRecord" type="button">Save layout to account project</button><button id="downloadJson" class="secondary" type="button">Export project JSON</button><button id="importJson" class="secondary" type="button">Import JSON</button><button id="downloadCsv" class="secondary" type="button">Download cut list + BOM CSV</button><button id="print" class="secondary" type="button">Print worksheet</button></div><input id="jsonFile" type="file" accept=".json,application/json" hidden>

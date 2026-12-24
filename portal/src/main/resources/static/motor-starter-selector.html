@@ -57,7 +57,7 @@ a{color:#135b80}.sources{font-size:13px}
 #saveStatus{font-size:13px;font-weight:650}
 @media(max-width:850px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.options{grid-template-columns:1fr}}
 @media(max-width:540px){main{padding:12px 10px 46px}section.card,fieldset.card{padding:12px}.fields,.metric-grid{grid-template-columns:1fr}.progress{display:grid;grid-template-columns:1fr 1fr}.actions button{flex:1 1 150px}header{padding:12px}#comparisonTable{min-width:620px}}
-@media print{header,.actions,#ewb-theme-host,form,.progress{display:none!important}body{background:white!important;color:black!important}main{padding:0}section.card,.option,.metric{border:1px solid #777;box-shadow:none!important;break-inside:avoid}#result{display:block!important}a{color:black!important}}
+@media print{header,.actions,#ewb-theme-host,.progress,.no-print{display:none!important}body{background:white!important;color:black!important}main{padding:0}section.card,.option,.metric{border:1px solid #777;box-shadow:none!important}#result{display:block!important}a{color:black!important}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
@@ -148,7 +148,7 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 <section class="card"><h2>Nameplate &amp; comparison values</h2><div class="metric-grid" id="metrics"></div><p class="muted" id="mathNote"></p></section>
 <section class="card"><h2>All starting and control methods</h2><div class="table-wrap"><table id="comparisonTable"><thead><tr><th scope="col">Method</th><th scope="col">Screening</th><th scope="col">Why / limitation</th></tr></thead><tbody id="methods"></tbody></table></div></section>
 <section class="card"><h2>4. Verify before ordering or wiring</h2><ol class="list" id="checks"></ol><h3>Engineering warnings</h3><ul class="list" id="warnings"></ul></section>
-<section class="card"><h2>Record your selection</h2><p class="muted">Drafts are saved on this browser only; they are not cloud-synced. Export a JSON record or print the results for review.</p>
+<section class="card no-print"><h2>Record your selection</h2><p class="muted">Drafts are saved on this browser only; they are not cloud-synced. Export a JSON record or print the results for review.</p>
 <div class="actions"><button id="save" type="button">Save on this device</button><button id="restore" type="button" class="secondary">Restore saved inputs</button><button id="export" type="button" class="secondary">Export selection JSON</button><button id="print" type="button" class="secondary">Print / PDF</button></div><p id="saveStatus" role="status"></p></section>
 </section>
 <section class="card sources"><h2>Selection references</h2>
