@@ -130,6 +130,19 @@ struct UnifiedCircuitSizingView: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("3 · Worked result").font(.headline)
+                    if let input=lastInput, let result=lastResult {
+                        if input==currentInput() {
+                            CalculationPicture(picture: CalculatedPicture(kind: "circuitOut", text: "reviewed", fields: [
+                                "voltageV": "\(input.voltageV)", "phases": "\(input.phases)", "loadA": "\(input.loadA)",
+                                "selectedOcpdA": "\(input.selectedOcpdA)", "oneWayLengthM": "\(input.oneWayLengthM)",
+                                "maxVoltageDropPercent": "\(input.maxVoltageDropPercent)"
+                            ], data: ["design": result.designCurrentA, "ampacity": result.adjustedAmpacityA,
+                                      "dropV": result.voltageDropV, "dropPercent": result.voltageDropPercent]))
+                        } else {
+                            Text("Inputs changed. Calculate again to update this result.")
+                                .font(.footnote.bold()).foregroundStyle(.orange)
+                        }
+                    }
                     Text(output)
                         .font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)

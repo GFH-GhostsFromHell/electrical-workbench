@@ -18,6 +18,8 @@ internal sealed record StagedUpdate(UpdateManifest Manifest, string File);
 
 internal sealed class PreviewUpdateClient
 {
+    // An ARM64 computer must never be offered the x64 package, or the reverse.
+    internal static readonly string Architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64 ? "arm64" : "x64";
     internal const int ManifestLimit = 32 * 1024;
     internal const long PackageLimit = 256L * 1024 * 1024;
     internal static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(30);
@@ -56,7 +58,7 @@ internal sealed class PreviewUpdateClient
             throw new CryptographicException("Update manifest signature invalid.");
         var manifest = JsonSerializer.Deserialize<UpdateManifest>(message, Json) ?? throw new InvalidDataException("Missing manifest.");
         var package = Https(manifest.Url);
-        if (manifest.Schema != 1 || manifest.Channel != "windows-preview" || manifest.Architecture != "win-x64" ||
+        if (manifest.Schema != 1 || manifest.Channel != "windows-preview" || manifest.Architecture != "win-" + Architecture ||
             !string.Equals(package.Host, feed.Host, StringComparison.OrdinalIgnoreCase) || !package.AbsolutePath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ||
             manifest.Bytes <= 0 || manifest.Bytes > PackageLimit || !Hex(manifest.Sha256) || manifest.ExpiresUtc <= now || manifest.ExpiresUtc > now.AddDays(31))
             throw new InvalidDataException("Update manifest constraints failed.");
@@ -103,7 +105,7 @@ internal sealed class PreviewUpdateClient
         string directory = Path.Combine(stageRoot, Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string partial = Path.Combine(directory, "download.partial");
-        string installer = Path.Combine(directory, "ElectricalWorkbench-WindowsPreview-x64.msi");
+        string installer = Path.Combine(directory, $"ElectricalWorkbench-WindowsPreview-{Architecture}.msi");
         try
         {
             using (var response = await GetAsync(Https(manifest.Url), ct).ConfigureAwait(false))

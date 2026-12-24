@@ -113,6 +113,7 @@ struct OfflinePowerCalculatorsView: View {
     @State private var kind: OfflineCalculation = .transformer
     @State private var values: [String: String] = [:]
     @State private var output = ""
+    @State private var picture: CalculatedPicture?
 
     var body: some View {
         ScrollView {
@@ -131,6 +132,7 @@ struct OfflinePowerCalculatorsView: View {
                     .onChange(of: kind) { _, _ in
                         values.removeAll()
                         output = ""
+                        picture = nil
                     }
                 }
                 .powerCard()
@@ -156,7 +158,11 @@ struct OfflinePowerCalculatorsView: View {
                         .font(.caption)
                         .foregroundStyle(WorkbenchStyle.muted)
                     Button {
-                        do { output = try calculate() }
+                        picture = nil
+                        do {
+                            output = try calculate()
+                            picture = CalculatedPicture(kind: "n_\(kind)", text: output, fields: values)
+                        }
                         catch let error as CalculationError { output = error.text }
                         catch { output = "Check the input measurements." }
                     } label: {
@@ -173,6 +179,12 @@ struct OfflinePowerCalculatorsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("WORKED RESULT")
                             .font(.caption.bold()).foregroundStyle(WorkbenchStyle.cyan)
+                        if let picture, picture.fields == values {
+                            CalculationPicture(picture: picture)
+                        } else if picture != nil {
+                            Text("Inputs changed. Calculate again to update this result.")
+                                .font(.footnote.bold()).foregroundStyle(.orange)
+                        }
                         Text(output)
                             .font(.subheadline.monospacedDigit())
                             .textSelection(.enabled)
