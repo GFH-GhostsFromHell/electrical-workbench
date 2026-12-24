@@ -47,9 +47,32 @@ const apps = {
       }
       await c.close();
     }
+    // A link to another website: opened by the device where the app allows it, otherwise the address is shown. The worksheet stays.
+    const outside = "a[href^='http']", pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && /href=["']https:/.test(fs.readFileSync(path.join(root, f), 'utf8')) && !/^(chatgpt|news|support|cec-reference-status)/.test(f)); let links = 0;
+    for (const [app, bridge] of Object.entries({ iphone: apps.iphone, play: () => { window.EWBFiles = { open: () => false }; }, desktop: () => { window.EWBFiles = { open: at => { (window.sent = window.sent || []).push(at); return true; } }; } })) {
+      const c = await browser.newContext({ viewport: { width: 320, height: 640 } }); await c.addInitScript(bridge); if (app === 'iphone') await c.addInitScript(script);
+      for (const name of pages) {
+        const p = await c.newPage(), where = `${app} ${name}`; let left = 0; c.on('page', () => left++); await p.goto(base + name); if (app !== 'iphone') await p.evaluate(script);
+        const hrefs = await p.$$eval(outside, a => a.map(x => x.href)); assert.ok(hrefs.length, where);
+        for (let i = 0; i < hrefs.length; i++) {
+          await p.evaluate(([s, i]) => document.querySelectorAll(s)[i].click(), [outside, i]);
+          if (app === 'desktop') assert.equal(await p.evaluate(() => sent.pop()), hrefs[i], where);
+          else {
+            const box = p.locator('dialog[aria-label="Website link"]'); assert.equal(await box.locator('textarea').inputValue(), hrefs[i], where);
+            const at = await box.boundingBox(); assert.ok(at.x >= 0 && at.x + at.width <= 320 && at.y >= 0 && at.y + at.height <= 640, where + ' address window leaves the screen');
+            for (const b of await box.locator('button').all()) assert.ok((await b.boundingBox()).height >= 44, where);
+            await box.getByText('Copy address').click(); assert.equal(await box.locator('#said').innerText(), 'Copied.', where);
+            await box.getByText('Close').click(); await box.waitFor({ state: 'detached', timeout: 5000 });
+          }
+          links++;
+        }
+        assert.equal(p.url(), base + name, where + ' was replaced'); assert.equal(left, 0, where + ' opened a window'); await p.close(); c.removeAllListeners('page');
+      }
+      await c.close();
+    }
     // The website keeps its normal downloads, and does not load this file.
     const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.fill('#asset', 'Harness 12');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]); assert.equal(file.suggestedFilename(), 'safety-inspection.json');
-    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, plus the website's own download.`);
+    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, plus the website's own download.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
