@@ -13,6 +13,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -105,9 +107,9 @@ import java.util.Base64
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
-internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
+internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
-    "/termination-torque.html", "/existing-service-capacity.html", "/panel-load-balancing.html", "/industrial-commissioning.html", "/overhead-layout.html")
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html")
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -147,7 +149,7 @@ internal data class MobileSession(
     val featureCount: Int
 )
 
-private enum class MobileTab { Home, Workbench, Safety, ChatGPT, More, Profile }
+private enum class MobileTab { Home, Workbench, Safety, Assistant, ChatGPT, More, Profile }
 
 @Composable
 private fun MobileWorkbenchTheme(content: @Composable () -> Unit) {
@@ -355,7 +357,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -541,6 +543,7 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
+                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb) { onSelected(MobileTab.Home) }
                     MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
@@ -666,6 +669,10 @@ private fun MobileHome(
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={onOpenWeb("/box-fill.html")},modifier=Modifier.weight(1f)){Text("Box fill")}
+            OutlinedButton(onClick={onOpenWeb("/conduit-fill.html")},modifier=Modifier.weight(1f)){Text("Conduit fill")}
+        }
         MWHubCard("Troubleshoot equipment", "Fault checks and work orders") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
@@ -673,6 +680,8 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
+        OutlinedButton(onClick={onSelected(MobileTab.Assistant)},modifier=Modifier.fillMaxWidth()){Text("Electrical Assistant (preview)")}
+        OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
             OutlinedButton(onClick={onOpenMore(MoreArea.PROJECTS)},modifier=Modifier.weight(1f)){
@@ -855,8 +864,9 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
+    val conduitPlanner = path == PLAY_CONDUIT_ROUTE_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
     val assetHost = remember(session.username) {
         if (BuildConfig.PLAY_DISTRIBUTION) {
@@ -869,6 +879,33 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val scope=rememberCoroutineScope()
+    var samplePdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    var sampleLoading by remember(path,session.username){mutableStateOf(false)}
+    var sampleAvailable by remember(path,session.username){mutableStateOf(false)}
+    var plannerView by remember(path,session.username){mutableStateOf<WebView?>(null)}
+    var conceptPdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    var conceptLoading by remember(path,session.username){mutableStateOf(false)}
+    val saveConcept=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes=conceptPdf
+        conceptPdf=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"Workbench concept PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val saveSample=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes=samplePdf
+        samplePdf=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"Revit sample PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
@@ -898,7 +935,44 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
         containerColor = MobileNavy,
         topBar = {
             TopAppBar(
-                title = { Text("Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if(conduitPlanner) "Conduit planner" else "Electrical Workbench", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                actions={
+                    if(conduitPlanner) OutlinedButton(enabled=!conceptLoading && conceptPdf==null && plannerView!=null && cookie!=null && error==null,onClick={
+                        val view=plannerView
+                        val url=view?.url
+                        if(view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
+                            conceptLoading=true
+                            view.evaluateJavascript("typeof window.EWBCurrentConceptPdf === 'function' ? window.EWBCurrentConceptPdf() : null") { value ->
+                                conceptLoading=false
+                                if(plannerView===view && view.url==url){
+                                    val bytes=runCatching {
+                                        require(value.length<=699060)
+                                        val encoded=org.json.JSONTokener(value).nextValue() as String
+                                        val data=android.util.Base64.decode(encoded,android.util.Base64.DEFAULT)
+                                        require(data.size in 20..524288)
+                                        require(data.copyOfRange(0,8).toString(Charsets.US_ASCII)=="%PDF-1.4")
+                                        require(data.copyOfRange(data.size-6,data.size).toString(Charsets.US_ASCII)=="%%EOF\n")
+                                        data
+                                    }.getOrNull()
+                                    if(bytes==null)android.widget.Toast.makeText(context,"Generate a current concept route first.",android.widget.Toast.LENGTH_LONG).show()
+                                    else {conceptPdf=bytes;saveConcept.launch("workbench-conduit-concept.pdf")}
+                                }
+                            }
+                        }
+                    }){Text("Save plan")}
+                    if(conduitPlanner && sampleAvailable) OutlinedButton(enabled=!sampleLoading && cookie!=null && error==null,onClick={
+                        scope.launch {
+                            sampleLoading=true
+                            try {
+                                samplePdf=withContext(Dispatchers.IO){MobilePortalApi.revitSamplePdf(session.username,session.password)}
+                                saveSample.launch("automatic-hallway-revit.pdf")
+                            } catch(ex:Exception){
+                                samplePdf=null
+                                android.widget.Toast.makeText(context,"Sample unavailable. Verify Tier 4 access and connection.",android.widget.Toast.LENGTH_LONG).show()
+                            } finally {sampleLoading=false}
+                        }
+                    }){Text("Sample PDF")}
+                },
                 navigationIcon = { OutlinedButton(onClick = onClose, modifier = Modifier.padding(start = 6.dp)) { Text("Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
             )
@@ -937,6 +1011,10 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
+                                    if(conduitPlanner){
+                                        return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
+                                        else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
+                                    }
                                     if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
@@ -957,13 +1035,14 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
                                     if (engineering) return true
+                                    if (conduitPlanner) return !isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
                                         return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
                                     }
                                     if (offlineBender && url.startsWith("$assetOrigin/")) {
                                         val localPath = request?.url?.path.orEmpty()
-                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/pull-box-calcs.html")) return false
+                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")) return false
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
                                         return true
                                     }
@@ -973,14 +1052,27 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     }
                                 }
 
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                                    super.onPageStarted(view,url,favicon)
+                                    if(conduitPlanner) sampleAvailable=false
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     view?.let(::applyMobileWebStyle)
+                                    // Read the exact authenticated planner page's server-rendered availability marker.
+                                    // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
+                                    if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
+                                        view.evaluateJavascript("document.body && document.body.dataset.revitSample === 'enabled'") { value ->
+                                            if(view.url==url) sampleAvailable=value=="true"
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                     DisposableEffect(webView) {
+                        if(conduitPlanner)plannerView=webView
                         if (engineering) {
                             webView.loadDataWithBaseURL(null, engineeringPage!!, "text/html", "UTF-8", null)
                         } else if (offlineBender) {
@@ -988,9 +1080,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         } else {
                             CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
                             CookieManager.getInstance().flush()
-                            webView.loadUrl(MOBILE_PORTAL_URL + path)
+                            webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
                         }
-                        onDispose { webView.stopLoading(); webView.destroy() }
+                        onDispose { if(plannerView===webView)plannerView=null;webView.stopLoading(); webView.destroy() }
                     }
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
                 }
@@ -1015,7 +1107,103 @@ private fun parseMobileSession(username: String, password: String, body: String)
     )
 }
 
+
+internal data class MobileAssistantTarget(val title:String,val sourcePath:String,val destination:String)
+private val mobileAssistantTargets=mapOf(
+    "conduit-marks" to MobileAssistantTarget("Bend conduit","/bend-calcs.html","/bend-calcs.html"),
+    "calc-box-fill" to MobileAssistantTarget("Box fill","/box-fill.html","/box-fill.html"),
+    "calc-conduit-fill" to MobileAssistantTarget("Conduit fill","/conduit-fill.html","/conduit-fill.html"),
+    "pull-box" to MobileAssistantTarget("Size a pull box","/pull-box-calcs.html","/pull-box-calcs.html"),
+    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","native:circuit"),
+    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","native:transformer"),
+    "calc-drives" to MobileAssistantTarget("Motor starter / VFD","/motor-starter-selector.html","/motor-starter-selector.html"),
+    "calc-existing-service-capacity" to MobileAssistantTarget("Service capacity","/existing-service-capacity.html","/existing-service-capacity.html"),
+    "guided-workflows" to MobileAssistantTarget("Guided workflows","/field-workflows.html","/field-workflows.html")
+)
+internal fun mobileAssistantTarget(id:String,path:String):MobileAssistantTarget? =
+    mobileAssistantTargets[id]?.takeIf{it.sourcePath==path}
+private data class MobileAssistantSuggestion(val target:MobileAssistantTarget,val reason:String)
+private data class MobileAssistantResponse(val message:String,val suggestions:List<MobileAssistantSuggestion>)
+
+@Composable
+private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onClose:()->Unit){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var task by remember(session.username){mutableStateOf("")}
+    var busy by remember(session.username){mutableStateOf(false)}
+    var message by remember(session.username){mutableStateOf("")}
+    var suggestions by remember(session.username){mutableStateOf(emptyList<MobileAssistantSuggestion>())}
+    BackHandler(onBack=onClose)
+    MWPage("Electrical Assistant","Free rules-based preview · Internet required") {
+        OutlinedButton(onClick=onClose){Text("Back to Quick Tools")}
+        Text("Describe the job to find an existing calculator. No live model calls. Do not enter personal or project-confidential information.",color=MobileMuted,fontSize=13.sp)
+        OutlinedTextField(value=task,onValueChange={task=it.take(600);suggestions=emptyList();message=""},
+            enabled=!busy,label={Text("What do you need to do?")},placeholder={Text("I need a 2-inch box offset")},
+            modifier=Modifier.fillMaxWidth(),maxLines=4)
+        Button(onClick={
+            val requested=task.trim()
+            if(requested.isNotEmpty()){
+                busy=true;message="Finding matching tools…";suggestions=emptyList()
+                scope.launch{
+                    val result=withContext(Dispatchers.IO){runCatching{MobilePortalApi.assistantPreview(session.username,session.password,requested)}}
+                    result.onSuccess{message=it.message;suggestions=it.suggestions}
+                        .onFailure{message="Assistant unavailable. Check internet and sign-in, or use Quick Tools."}
+                    busy=false
+                }
+            }
+        },enabled=!busy&&task.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text(if(busy)"Finding tools…" else "Find tools")}
+        if(message.isNotBlank())Text(message,color=MobileText,fontSize=13.sp)
+        for(suggestion in suggestions){
+            MWHubCard(suggestion.target.title,suggestion.reason+" · Enter and review measurements in the calculator."){
+                when(suggestion.target.destination){
+                    "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",session.username))
+                    "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
+                    else->onOpenWeb(suggestion.target.destination)
+                }
+            }
+        }
+        Text("Suggestions are not calculations or code approval. Android preview launches tools without overwriting or importing values.",color=MobileMuted,fontSize=12.sp)
+    }
+}
+
 private object MobilePortalApi {
+    fun assistantPreview(username:String,password:String,task:String):MobileAssistantResponse {
+        require(task.isNotBlank()&&task.length<=600)
+        val url=URL(MOBILE_PORTAL_URL+"/api/chatgpt/assistant-preview")
+        require(url.protocol=="https")
+        val c=url.openConnection() as HttpURLConnection
+        c.requestMethod="POST";c.instanceFollowRedirects=false;c.doOutput=true
+        c.connectTimeout=15_000;c.readTimeout=20_000
+        c.setRequestProperty("Authorization",basic(username,password))
+        c.setRequestProperty("Content-Type","application/json")
+        c.setRequestProperty("Accept","application/json")
+        val body=JSONObject().put("task",task).toString().toByteArray(StandardCharsets.UTF_8)
+        c.setFixedLengthStreamingMode(body.size)
+        try{
+            c.outputStream.use{it.write(body)}
+            require(c.responseCode==200&&c.contentType?.substringBefore(';')=="application/json")
+            val jsonText=c.inputStream.bufferedReader(StandardCharsets.UTF_8).use{reader->
+                val chars=CharArray(2048);val result=StringBuilder()
+                while(true){
+                    val count=reader.read(chars)
+                    if(count<0)break
+                    require(result.length+count<=32768)
+                    result.append(chars,0,count)
+                }
+                result.toString()
+            }
+            val json=JSONObject(jsonText);require(json.optString("mode")=="rules-preview")
+            val list=json.optJSONArray("suggestions")
+            val suggestions=mutableListOf<MobileAssistantSuggestion>()
+            if(list!=null)for(i in 0 until minOf(4,list.length())){
+                val item=list.optJSONObject(i)?:continue
+                val target=mobileAssistantTarget(item.optString("toolId"),item.optString("path"))?:continue
+                suggestions.add(MobileAssistantSuggestion(target,item.optString("reason").take(500)))
+            }
+            return MobileAssistantResponse(json.optString("message").take(500),suggestions)
+        }finally{c.disconnect()}
+    }
+
     fun health(): Boolean {
         val connection = URL("$MOBILE_PORTAL_URL/api/public/client-health").openConnection() as HttpURLConnection
         connection.requestMethod = "GET"
@@ -1033,6 +1221,34 @@ private object MobilePortalApi {
         connection.setRequestProperty("Authorization", basic(username, password))
         connection.setRequestProperty("Accept", accept)
         return read(connection)
+    }
+
+    fun revitSamplePdf(username:String,password:String):ByteArray {
+        val connection=URL(MOBILE_PORTAL_URL+CONDUIT_SAMPLE_PDF_PATH).openConnection() as HttpURLConnection
+        connection.requestMethod="GET"
+        connection.instanceFollowRedirects=false
+        connection.connectTimeout=30_000
+        connection.readTimeout=60_000
+        connection.setRequestProperty("Authorization",basic(username,password))
+        connection.setRequestProperty("Accept","application/pdf")
+        try {
+            require(connection.responseCode==200 && connection.contentType?.substringBefore(';')=="application/pdf")
+            val bytes=connection.inputStream.use { input ->
+                val output=java.io.ByteArrayOutputStream(42284)
+                val buffer=ByteArray(4096)
+                while(output.size()<=42284){
+                    val count=input.read(buffer,0,minOf(buffer.size,42285-output.size()))
+                    if(count<0)break
+                    if(count==0)throw java.io.IOException("Empty PDF read")
+                    output.write(buffer,0,count)
+                }
+                output.toByteArray()
+            }
+            require(bytes.size==42284)
+            val digest=java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+            require(digest=="897f5fecd9ba47e33b7a06809551f7e347d2bef5419acec9213aed30f4d9b596")
+            return bytes
+        } finally {connection.disconnect()}
     }
 
     fun requestAccountDeletion(username: String, password: String): String {

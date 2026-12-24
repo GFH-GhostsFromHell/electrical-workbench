@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" Name="Electrical Workbench Route Proposal" Description="2D concept proposal" Author="Electrical Workbench">
+  <Components Description="Synthetic route PDF">
+    <RuntimeRequirements SeriesMin="R2025" SeriesMax="R2025" Platform="Revit" OS="Win64"/>
+    <ComponentEntry AppName="EwbCloudRoute" ModuleName="./Contents/EwbCloudRoute.addin" LoadOnRevitStartup="True" LoadOnCommandInvocation="False" Version="1.0.0"/>
+  </Components>
+</ApplicationPackage>

@@ -48,6 +48,19 @@ const server = http.createServer((req, res) => {
     assert.ok(dims.scrollWidth<=dims.clientWidth+2,label+' horizontal overflow: '+JSON.stringify(dims));
   }
   async function visible(selector){assert.ok(await page.locator(selector).isVisible(),'Expected visible: '+selector);}
+  async function openBendInstructions(){
+    await page.locator('button[data-field-page="marks"]').click();
+    await visible('#bendInstructions');
+    if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
+    await visible('#fieldFocus');
+  }
+  async function openMultiFromMenu(){
+    await visible('#menuScreen.screen.active');
+    const more=page.locator('#bendMore');
+    if (!(await more.evaluate(e=>e.open))) await more.locator('summary').click();
+    await more.getByRole('button',{name:/Multiple bends \/ saved runs/}).click();
+    await visible('#multiScreen.screen.active');
+  }
   async function take(name){await page.screenshot({path:path.join(screenshots,name),fullPage:true,animations:'disabled'});}
   async function checkThemeNavContrast(theme){
     const values=await page.evaluate(()=>{
@@ -99,12 +112,12 @@ const server = http.createServer((req, res) => {
     await page.locator('input[value="daylight"][name="ewb-appearance"]').check();
     await page.locator('#ewb-theme-done').click();
     await page.waitForFunction(()=>document.getElementById('accountStatus').textContent.includes('qa-account-a'));
-    assert.equal(await page.locator('.task').count(),8,'Only common tasks should show initially');
+    assert.equal(await page.locator('.task').count(),6,'Only six common tasks should show initially');
     await page.locator('#showAllTools').click();
     const expectedCount=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>window.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id)).length);
     assert.equal(await page.locator('.task').count(),expectedCount,'Full catalog displays all canonical tasks');
     await page.locator('#showAllTools').click();
-    assert.equal(await page.locator('.task').count(),8,'Show common tools reduces screen length');
+    assert.equal(await page.locator('.task').count(),6,'Show common tools reduces screen length');
     await visible('#query');
     await page.locator('#query').fill('hospital');
     await visible('.task:has(h3:text-is("Service demand / occupancy"))');
@@ -201,6 +214,28 @@ const server = http.createServer((req, res) => {
     await page.locator('#ewbDelete').click();
     assert.equal(await page.locator('#ewbSaved option').count(),1,'Draft deleted');
 
+    await goto('/box-fill.html');
+    await visible('#boxQuickEditor');
+    assert.equal(await page.locator('#boxLayout').getAttribute('data-page'),'preview');
+    assert.equal(await page.locator('#quickCount').innerText(),'4');
+    assert.match(await page.locator('#summary').innerText(),/147.6 \/ 344.1 mL/);
+    await page.locator('#quickPlus').click();
+    assert.equal(await page.locator('#quickCount').innerText(),'5');
+    assert.equal(await page.locator('#n14').inputValue(),'5');
+    assert.match(await page.locator('#summary').innerText(),/172.2 \/ 344.1 mL/);
+    await page.locator('#quickMinus').click();
+    const boxView=await page.locator('#view').boundingBox();
+    await page.locator('#view').click({position:{x:boxView.width/2,y:boxView.height/2}});
+    assert.equal(await page.locator('#quickKind').inputValue(),'devices','Tap the device illustration to edit its count');
+    await page.locator('#quickPlus').click();
+    assert.equal(await page.locator('#devices').inputValue(),'2');
+    await page.locator('#changeBox').click();
+    await visible('#model');
+    await page.locator('#boxPreviewTab').click();
+    await visible('#boxQuickEditor');
+    await checkNoOverflow('Box Fill visual workspace @390px');
+    await take('box-fill-visual.png');
+
     // The motor/drive selector is a real interactive tool, not a catalog placeholder.
     await goto('/motor-starter-selector.html');
     await visible('#selector');
@@ -224,12 +259,54 @@ const server = http.createServer((req, res) => {
     await goto('/pull-box-calcs.html');
     await checkNoOverflow('Pull box @390px');
     assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
+    assert.equal(await page.locator('#quickX').innerText(),'424 mm');
+    await visible('#fieldQuickResult');
+    assert.ok(await page.evaluate(()=>document.querySelector('#fieldQuickResult').getBoundingClientRect().top < document.querySelector('.field-visual').getBoundingClientRect().top),'Mobile result precedes diagram');
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),false,'Editor starts compact');
+    assert.equal(await page.locator('#backWallOd').isVisible(),false,'Unused back-wall OD is not shown');
+    const pullTheme=await page.evaluate(()=>window.EWBTheme.get());
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:860});
+      for(const theme of ['daylight','midnight','workshop','contrast']){
+        await page.evaluate(t=>window.EWBTheme.set(t),theme);
+        await checkNoOverflow('Compact pull box '+theme+' @'+width);
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='150%');
+      await checkNoOverflow('Compact pull box enlarged root font @'+width);
+      await page.evaluate(()=>document.documentElement.style.fontSize='');
+    }
+    await page.evaluate(t=>window.EWBTheme.set(t),pullTheme);
+    await page.setViewportSize({width:390,height:860});
+    await take('pull-box-compact-initial.png');
+    assert.ok(await page.evaluate(()=>document.querySelector('.field-visual').getBoundingClientRect().top < document.querySelector('#entryWorkspace').getBoundingClientRect().top),'Diagram precedes entry form');
+    await page.locator('#diagram [data-wall="Right"]').click();
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),true,'Diagram wall opens entry editor');
+    assert.equal(await page.locator('#wall').inputValue(),'Right');
+    await page.locator('#diagram [data-wall="Left"]').click();
+    assert.equal(await page.locator('#wall').inputValue(),'Left');
     await page.locator('#entryRow').fill('2');
     await page.locator('#entryRow').press('Tab'); // commit row and let the automatic next-slot selection run
     await page.locator('#entryCol').fill('3');
     await page.getByRole('button',{name:'+ Add entry',exact:true}).click();
+    if (!(await page.locator('#entryList').evaluate(e=>e.open))) await page.locator('#entryList > summary').click();
     assert.ok((await page.locator('#entries').innerText()).includes('R2 / C3'));
     await page.locator('#face').selectOption('Left');
+    await page.locator('#entryEditor > summary').click();
+    await page.locator('#diagram [data-entry="2"]').click();
+    assert.equal(await page.locator('#entryEditor').evaluate(e=>e.open),true,'Diagram entry reopens editor');
+    assert.equal(await page.locator('#entryCommit').innerText(),'Update entry');
+    assert.equal(await page.locator('#entryRow').inputValue(),'2');
+    assert.equal(await page.locator('#entryCol').inputValue(),'3');
+    await page.locator('#trade').selectOption('41');
+    await page.locator('#entryCommit').click();
+    assert.equal(await page.locator('#entries .entry').count(),3,'Editing does not add a conduit');
+    assert.match(await page.locator('#entries .entry').last().innerText(),/41 mm trade/);
+    await page.locator('#diagram [data-entry="2"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#entryCommit').innerText(),'Update entry');
+    await page.locator('#trade').selectOption('53');
+    await page.locator('#entryCommit').click();
+    assert.equal(await page.locator('#entries .entry').count(),3);
     assert.ok((await page.locator('#diagram').innerText()).includes('R2'));
     await page.locator('#view3d').click();
     await visible('#boxCanvas');
@@ -240,6 +317,9 @@ const server = http.createServer((req, res) => {
     await take('pull-box-multi-row.png');
     assert.equal(await page.locator('#fabWall,#fabUnit').count(),0,'No repeated marking selectors');
     await page.locator('#wall').selectOption('Right');
+    // Field Edition intentionally collapses fabrication; reveal the worksheet before checking its visible contents.
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
+    await visible('#fabContext');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Right wall'));
     await page.locator('#unit').selectOption('in');
     assert.ok((await page.locator('#fabContext').innerText()).includes('Inches'));
@@ -250,6 +330,7 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fabContext').innerText()).includes('Left wall'));
     assert.ok((await page.locator('#fabStatus').innerText()).includes('ESTIMATED'));
     assert.ok((await page.locator('#fabSchedule').innerText()).includes('61.5 mm'));
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await page.locator('#fabOverrides summary').click();
     await page.locator('#fabHoleDetails summary').click();
     await page.locator('#fabW').fill('500');
@@ -281,12 +362,148 @@ const server = http.createServer((req, res) => {
     await visible('#scene');
     await goto('/calculators.html?section=s12&tab=2');
     await page.waitForURL('**/pull-box-calcs.html');
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
     await visible('#fabCard');
+    await goto('/pull-box-calcs.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.pullBoxDraft',JSON.stringify({mode:'straight',entries:[{wall:'Left',row:1,col:1,tradeMm:53},{wall:'Right',row:2,col:1,tradeMm:41}],conductorOdMm:null,expires:Date.now()+300000})));
+    await goto('/pull-box-calcs.html?assistantDraft=1');
+    await visible('#pullBoxAssistantOffer');
+    if (!(await page.locator('#entryList').evaluate(e=>e.open))) await page.locator('#entryList > summary').click();
+    await visible('#entries');
+    assert.equal(await page.locator('#entries .entry').count(),2,'Review offer leaves both example entries unchanged');
+    assert.deepEqual(await page.locator('#entries .entry strong').allTextContents(),['Left wall · 53 mm trade · R1 / C1','Right wall · 53 mm trade · R1 / C1']);
+    await page.locator('#pullBoxAssistantApply').click();
+    assert.equal(await page.locator('#mode').inputValue(),'Straight pull');
+    assert.ok((await page.locator('#entries').innerText()).includes('Right wall · 41 mm trade · R2 / C1'));
+    assert.equal(await page.locator('#od').inputValue(),'');
+    assert.equal(await page.locator('#x').innerText(),'Not set');
+    assert.equal(await page.locator('#fieldFab').isVisible(),false);
+    await page.locator('#pullBoxAssistantConfirmed').check();
+    assert.ok((await page.locator('#x').innerText()).includes('424 mm'));
+    await visible('#fieldFab');
+    await page.locator('#entries button').last().click();
+    assert.equal(await page.locator('#quickX').innerText(),'Not set','No stale quick dimension after changing imported entry');
+    assert.equal(await page.locator('#pullBoxAssistantConfirmed').isChecked(),false);
+    assert.equal(await page.locator('#x').innerText(),'Not set');
+    assert.equal(await page.locator('#fieldFab').isVisible(),false);
+    await page.locator('#pullBoxAssistantReset').click();
+    assert.equal(await page.locator('#pullBoxAssistantReview').isVisible(),false);
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.pullBoxDraft',JSON.stringify({mode:'back',entries:[{wall:'Back',row:1,col:1,tradeMm:53}],conductorOdMm:null,expires:Date.now()+300000})));
+    await goto('/pull-box-calcs.html?assistantDraft=1');
+    await page.locator('#pullBoxAssistantApply').click();
+    await page.locator('#pullBoxAssistantConfirmed').check();
+    assert.equal(await page.locator('#z').innerText(),'Not set','Back wall cannot use example OD');
+    await visible('#backWallOd');
+    await page.locator('#od').fill('20');
+    assert.equal(await page.locator('#pullBoxAssistantConfirmed').isChecked(),false);
+    await page.locator('#pullBoxAssistantConfirmed').check();
+    assert.ok((await page.locator('#z').innerText()).includes('173 mm'));
+    console.log('Assistant pull-box layout: acceptance, missing OD, review, fabrication gating and stale invalidation passed.');
+    await goto('/circuit-sizing.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.circuitDraft',JSON.stringify({voltage:600,load:40,phases:3,lengthM:30.48,expires:Date.now()+300000})));
+    await goto('/circuit-sizing.html?assistantDraft=1');
+    await visible('#circuitAssistantOffer');
+    await page.locator('#circuitAssistantApply').click();
+    assert.equal(await page.locator('#voltageV').inputValue(),'600');
+    assert.equal(await page.locator('#oneWayLengthM').inputValue(),'30.48');
+    assert.equal(await page.locator('#selectedOcpdA').inputValue(),'');
+    assert.equal(await page.locator('#tableReference').inputValue(),'');
+    await page.locator('#calculate').click();
+    assert.ok((await page.locator('#result').innerText()).includes('confirm review'));
+    await goto('/guided-calculators.html?tool=xfmr');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.transformerDraft',JSON.stringify({kva:75,primaryV:600,secondaryV:208,phases:3,expires:Date.now()+300000})));
+    await goto('/guided-calculators.html?tool=xfmr&assistantDraft=1');
+    await visible('#transformerAssistantOffer');
+    await page.locator('#transformerAssistantApply').click();
+    assert.equal(await page.locator('#x_kva').inputValue(),'75');
+    assert.equal(await page.locator('#x_bank').inputValue(),'');
+    assert.equal(await page.locator('#x_z').inputValue(),'');
+    await page.locator('#xfmr button').filter({hasText:'Calculate & explain'}).click();
+    assert.ok((await page.locator('#o_xfmr').innerText()).includes('confirm review'));
+    await goto('/box-fill.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.boxDraft',JSON.stringify({groups:[{count:6,awg:12},{count:4,awg:14}],expires:Date.now()+300000})));
+    await goto('/box-fill.html?assistantDraft=1');
+    await visible('#boxAssistantOffer');
+    await page.locator('#boxAssistantApply').click();
+    assert.equal(await page.locator('#n12').inputValue(),'6');
+    assert.equal(await page.locator('#n14').inputValue(),'4');
+    assert.equal(await page.locator('#n10').inputValue(),'0');
+    assert.equal(await page.locator('#vol').inputValue(),'');
+    assert.ok((await page.locator('#summary').innerText()).includes('confirm before calculating'));
+    await page.locator('#vol').fill('400');
+    await page.locator('#boxAssistantConfirmed').check();
+    assert.ok((await page.locator('#summary').innerText()).includes('Preliminary volume estimate fits'));
+    await page.locator('#boxPreviewTab').click();
+    await page.locator('#quickPlus').click();
+    assert.equal(await page.locator('#boxAssistantConfirmed').isChecked(),false,'Visual quantity edit invalidates review');
+    await page.locator('#boxInputsTab').click();
+    await page.locator('#boxAssistantConfirmed').check();
+    await page.locator('#n12').fill('7');
+    assert.equal(await page.locator('#boxAssistantConfirmed').isChecked(),false);
+    assert.ok((await page.locator('#summary').innerText()).includes('confirm before calculating'));
+    await goto('/conduit-fill.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.fillDraft',JSON.stringify({groups:[{count:4,awg:12},{count:2,awg:14}],tradeMm:21,expires:Date.now()+300000})));
+    await goto('/conduit-fill.html?assistantDraft=1');
+    await visible('#fillAssistantOffer');
+    await page.locator('#fillAssistantApply').click();
+    assert.equal(await page.locator('#groups .group').count(),2);
+    assert.deepEqual(await page.locator('#groups .qty').evaluateAll(els=>els.map(e=>e.value)),['4','2']);
+    assert.deepEqual(await page.locator('#groups .wire').evaluateAll(els=>els.map(e=>e.value)),['12 AWG','14 AWG']);
+    assert.deepEqual(await page.locator('#groups .wireArea').evaluateAll(els=>els.map(e=>e.value)),['','']);
+    assert.equal(await page.locator('#area').inputValue(),'');
+    assert.equal(await page.locator('#limit').inputValue(),'');
+    assert.ok((await page.locator('#fillStatus').innerText()).includes('confirm before calculating'));
+    await page.locator('#area').fill('500');
+    await page.locator('#limit').fill('40');
+    await page.locator('#groups .wireArea').nth(0).fill('12');
+    await page.locator('#groups .wireArea').nth(1).fill('20');
+    await page.locator('#fillAssistantConfirmed').check();
+    assert.ok((await page.locator('#fillStatus').innerText()).includes('Within entered fill limit'));
+    await page.locator('#plusWire').click();
+    assert.equal(await page.locator('#fillAssistantConfirmed').isChecked(),false,'Visual count edit invalidates review');
+    await page.locator('#subtractWire').click();
+    await page.locator('#fillAssistantConfirmed').check();
+    assert.ok((await page.locator('#metrics').innerText()).includes('88'),'Synthetic test occupied area: 4×12 + 2×20');
+    await page.locator('#groups .qty').nth(1).fill('3');
+    assert.equal(await page.locator('#fillAssistantConfirmed').isChecked(),false);
+    assert.ok((await page.locator('#fillStatus').innerText()).includes('confirm before calculating'));
+    // The legacy box-fill deep link now opens the canonical box worksheet.
     await goto('/calculators.html?section=s12&tab=1');
+    await page.waitForURL('**/box-fill.html');
+    await page.locator('#boxInputsTab').click();
+    await visible('#boxInputs');
+    await visible('#summary');
+    // Exercise the section menu itself, not a direct link that has already redirected.
+    await goto('/calculators.html?section=s12');
     await page.getByRole('button',{name:'Conduit Fill',exact:true}).click();
     await page.waitForURL('**/conduit-fill.html');
     await visible('#scene');
     assert.ok((await page.locator('#fillStatus').innerText()).includes('Within'));
+    await visible('#visualEditor');
+    assert.equal(await page.locator('#racewayDetails').evaluate(e=>e.open),false,'advanced settings initially collapsed');
+    assert.equal(await page.locator('#groupDetails').evaluate(e=>e.open),false,'detailed inputs initially collapsed');
+    await page.locator('#quickGroup').selectOption('1');
+    assert.equal(await page.locator('#selectedCount').innerText(),'1');
+    await page.locator('#plusWire').click();
+    assert.equal(await page.locator('.qty').nth(1).inputValue(),'2');
+    assert.ok((await page.locator('#fillPercent').innerText()).startsWith('12.28%'));
+    await page.locator('#subtractWire').click();
+    assert.equal(await page.locator('.qty').nth(1).inputValue(),'1');
+    await page.locator('#quickWire').selectOption('8 AWG');
+    assert.equal(await page.locator('.wireArea').nth(1).inputValue(),'28.2');
+    await page.locator('#quickWire').selectOption('10 AWG');
+    // Largest conductor is placed at the center of the 2D cross-section.
+    await page.locator('#quickGroup').selectOption('0');
+    const fillBounds=await page.locator('#scene').boundingBox();
+    await page.locator('#scene').click({position:{x:fillBounds.width/2,y:fillBounds.height*172/360}});
+    assert.equal(await page.locator('#quickGroup').inputValue(),'1','tap on drawing selects conductor group');
+    await page.locator('#add').click();
+    assert.equal(await page.locator('#quickGroup').inputValue(),'2');
+    assert.equal(await page.locator('.qty').count(),3);
+    await page.locator('#groupDetails > summary').click();
+    await page.locator('#reset').click();
+    await page.locator('#groupDetails > summary').click();
+    await page.locator('#racewayDetails > summary').click();
     await page.locator('#area').fill('100');
     assert.ok((await page.locator('#fillStatus').innerText()).includes('Over'));
     await page.locator('#three').click();
@@ -337,9 +554,14 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(()=>{const old=unit;unit='in';const value=bendEntry(0.625);unit=old;return value}),'5/8');
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
+    await page.locator('[data-field-page="marks"]').first().click();
     await page.locator('#marks .markitem').first().waitFor({state:'visible'});
     const regularMarks=await page.locator('#marks').innerText();
+    const regularMarkContent=await page.locator('#marks').textContent();
+    const regularDimensions=await page.locator('#marks .markitem[data-mark] > div > span').allTextContents();
+    assert.equal(regularDimensions.length,2,'Offset produces both physical mark dimensions');
     assert.ok(regularMarks.includes('FROM START END'),'Mark measurements do not rely on unexplained tape-zero jargon');
+    await page.locator('button[data-field-page="details"]').click();
     await page.locator('#toolScreen .bend-help-stack details').first().locator('summary').first().click();
     const beginnerStart=await page.locator('#toolScreen .bend-help-stack .start-quick').innerText();
     assert.ok(beginnerStart.includes('A = 15 in, B = 23 in')&&beginnerStart.includes('Do not measure 23 in from A'),'Beginner example explains measuring each mark from the same end');
@@ -347,7 +569,8 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
     // Compact mark cards deliberately show dimensions and shoe alignment only.
     // Exercise the actual visible guided instructions rather than expecting duplicate text in the mark cards.
-    await page.locator('#bendInstructions > summary').click();
+    await page.locator('button[data-field-page="marks"]').click();
+    if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
     await page.locator('#fieldFocusNext').click();
@@ -361,7 +584,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
 
-    await page.locator('#bendView3d').click();
+    await page.locator('button[data-field-page="preview"]').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
     assert.equal(await page.locator('#bendView3d').getAttribute('aria-pressed'),'true','3D toggle reports selection');
@@ -376,17 +599,20 @@ const server = http.createServer((req, res) => {
     await page.locator('#offsetPlane').selectOption('Up');
     await page.locator('#bend3dPanel button[aria-label="Rotate left"]').click();
     await page.locator('#bend3dPanel button[aria-label="Zoom in"]').click();
-    await page.locator('#bendView2d').click();
+    await page.locator('button[data-field-page="measure"]').click();
     await visible('#diagram');
     assert.equal(await page.locator('#bend3dPanel').isVisible(),false,'Switch back to original 2D diagram');
-    assert.equal(await page.locator('#marks').innerText(),regularMarks,'2D/3D mode and direction never change physical mark values');
+    // innerText changes whitespace when the marks tab is collapsed. Compare the
+    // underlying complete mark content, plus both displayed dimension values.
+    assert.equal(await page.locator('#marks').textContent(),regularMarkContent,'2D/3D mode and direction never change physical marks or instructions');
+    assert.deepEqual(await page.locator('#marks .markitem[data-mark] > div > span').allTextContents(),regularDimensions);
     await page.locator('#toolScreen .back').click();
     await visible('#benderConfig');
     assert.equal(await page.locator('#benderConfig').evaluate(el=>el.open),false,'Settings collapsed when returning');
     await page.locator('#benderConfig > summary').click();
     await page.locator('#shoeMethod').selectOption('other');
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const otherSteps=await page.locator('#stepList').innerText();
@@ -398,12 +624,19 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#off').fill('2');
     await page.locator('#dist').fill('30');
-    const farMarksBeforeGuidance=await page.locator('#marks').innerText();
+    // Compare the actual pencil-mark dimensions, not innerText of the whole (initially hidden) instruction panel.
+    // Chromium's innerText differs between hidden and rendered elements, even for unchanged DOM.
+    const farMarks=()=>page.locator('#marks .marklegend .markitem[data-mark]').evaluateAll(cards=>cards.map(card=>({mark:card.dataset.mark,distance:card.querySelector('div > span').textContent.trim()})));
+    const farMarksBeforeGuidance=await farMarks();
+    assert.deepEqual(farMarksBeforeGuidance.map(item=>item.mark),['A','B'],'Both physical offset marks must exist');
+    const farResultsBeforeGuidance=await page.locator('#results .result.cyan strong').allTextContents();
+    assert.equal(farResultsBeforeGuidance.length,2);
+    assert.deepEqual(farMarksBeforeGuidance.map(item=>item.distance),farResultsBeforeGuidance,'Pencil mark cards match the calculated dimensions');
     const stepTotal=await page.locator('#stepList li').count();
     assert.ok(stepTotal>=4,'Working calculator still has the complete field steps');
-    assert.equal(await page.locator('#bendInstructions').isVisible(),true,'Compact instructions control remains visible');
-    assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Instructions are collapsed until requested');
-    await page.locator('#bendInstructions > summary').click();
+    assert.equal(await page.locator('#bendInstructions').isVisible(),false,'Measure tab keeps instructions out of the way');
+    assert.equal(await page.locator('#fieldFocus').isVisible(),false,'Guide stays hidden until the Marks tab is requested');
+    await openBendInstructions();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusCount').innerText()).includes('Step 1 of'),'Beginner guide is already in one-step mode');
     assert.equal(await page.locator('#stepList').isVisible(),false,'One-step mode hides the full long list');
@@ -412,11 +645,12 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusText').innerText()).includes('START END'),'Step 2 explains measurements using START END');
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
-    assert.equal(await page.locator('#marks').innerText(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.deepEqual(await farMarks(),farMarksBeforeGuidance,'Guided mode never changes the physical mark calculation');
+    assert.deepEqual(await page.locator('#results .result.cyan strong').allTextContents(),farResultsBeforeGuidance,'Guidance never changes the calculated mark values');
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Three-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const saddleMarks=await page.locator('#stepList').innerText();
@@ -426,7 +660,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Four-bend saddle'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     await visible('#stepList');
     const fourMarks=await page.locator('#stepList').innerText();
@@ -436,30 +670,30 @@ const server = http.createServer((req, res) => {
     await page.locator('#toolScreen .back').click();
     await page.locator('button.bendbtn').filter({hasText:'Back-to-back 90s'}).first().click();
     await visible('#toolScreen.screen.active');
-    await page.locator('#bendInstructions > summary').click();
+    await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
     assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
-    await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await openMultiFromMenu();
     await visible('#multiScreen.screen.active');
     await page.locator('#mbMarkCanvas .mark-overview svg').first().waitFor({state:'visible'});
     const multiCount=await page.locator('#mbSteps .advanced-mark').count();
     assert.ok(multiCount>=2,'Working multi-bend example produces numbered marks');
-    const multiMarks=await page.locator('#mbMarkCanvas').innerText();
+    const multiMarks=await page.locator('#mbMarkCanvas').textContent();
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     assert.ok((await page.locator('#mb3dNote').innerText()).includes('SCHEMATIC ONLY'),'Advanced 3D states that the shape is not fabrication verified');
     assert.ok((await page.locator('#mb3dCanvas').evaluate(c=>c.width))>200,'Advanced 3D canvas renders');
     await page.locator('#mbView2d').click();
     await visible('#mb2dPanel');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Advanced switching preserves original stock marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Advanced switching preserves original stock marks');
     await visible('#mbFocusPanel');
     assert.equal(await page.locator('#mbSteps').isVisible(),false,'Focused multi-bend view reduces scrolling by default');
     await page.locator('#mbFocusNext').click();
     assert.ok((await page.locator('#mbFocusCount').innerText()).includes('Bend 2 of'),'Next highlights the second bend');
-    assert.equal(await page.locator('#mbMarkCanvas').innerText(),multiMarks,'Focused mode does not recalculate marks');
+    assert.equal(await page.locator('#mbMarkCanvas').textContent(),multiMarks,'Focused mode does not recalculate marks');
     await page.locator('#mbView3d').click();
     await visible('#mb3dPanel');
     await page.locator('#multiScreen details:has(#mbStock) > summary').click();
@@ -504,7 +738,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#mbStock').fill('72 1/2');
     await page.locator('#runSave').click();
     assert.match(await page.locator('#runTotals').innerText(),/2 pieces.*192 1\/2/);
-    await page.reload();await page.locator('button.bendbtn').filter({hasText:'Advanced · multiple bends on one pipe'}).click();
+    await page.reload();await openMultiFromMenu();
     await page.waitForFunction(()=>!document.getElementById('runOpen').disabled);
     await page.locator('#runSelect').selectOption({label:'QA conduit run · 2 pieces'});
     await page.locator('#runOpen').click();
@@ -538,7 +772,8 @@ const server = http.createServer((req, res) => {
     await page.locator('#receptacle-form button.primary').click();
     assert.match(await page.locator('#room-count').innerText(),/2 preliminary locations/);
     await checkNoOverflow('Receptacle planner mobile');
-    await goto('/overhead-layout.html');
+    await goto('/service-mast-planner.html');
+    assert.equal(await page.locator('#layout').count(),0);
     await page.locator('#mast button').click();
     assert.match(await page.locator('#mast-result').innerText(),/Guying check: unknown/);
     await page.locator('#mast [name="span"]').fill('31');
@@ -547,6 +782,13 @@ const server = http.createServer((req, res) => {
     await page.locator('#mast-view').selectOption('3d');
     assert.ok(await page.locator('#mast-drawing line').count()>0);
     await checkNoOverflow('Service mast planner mobile');
+    await goto('/overhead-layout.html');
+    assert.equal(await page.locator('#mast').count(),0);
+    assert.equal(await page.locator('a[href="/service-mast-planner.html"]').count(),1);
+    await page.locator('#layout button').click();
+    assert.match(await page.locator('#layout-result').innerText(),/Horizontal spans:/);
+    assert.equal(await page.locator('#pole-plan').isVisible(),true);
+    await checkNoOverflow('Overhead distribution planner mobile');
     await goto('/field-suite.html#bend');
     await page.waitForURL('**/bend-calcs.html');
     await goto('/field-suite.html#code');
@@ -757,6 +999,9 @@ const server = http.createServer((req, res) => {
     await page.locator('button.bendbtn').filter({hasText:'Offset · far bend critical'}).click();
     await page.locator('#diagramAngle').selectOption('30');
     await page.locator('#off').fill('2');await page.locator('#dist').fill('30');
+    // On narrow screens the archive action lives in the Details tab.
+    const bendDetails=page.locator('#fieldTabs button[data-field-page="details"]');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendPrepareRecord').click();
     const savedBend=await saveFieldSnapshot('bendRecordHost');
     assert.equal(savedBend.page,'/bend-calcs.html');
@@ -767,7 +1012,10 @@ const server = http.createServer((req, res) => {
     // Prepare then change an actual measurement; the archived snapshot must not be posted.
     await page.locator('#bendPrepareRecord').click();
     await page.locator('#bendRecordHost select').selectOption(projectFixture.id);
+    const bendMeasure=page.locator('#fieldTabs button[data-field-page="measure"]');
+    if(await bendMeasure.isVisible()) await bendMeasure.click();
     await page.locator('#off').fill('3');
+    if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,11);
     assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
@@ -778,6 +1026,9 @@ const server = http.createServer((req, res) => {
     assert.ok(savedMulti.reportedResults.operations.length>0);
     assert.ok(savedMulti.rawResult.includes('MULTI-BEND PIPE LAYOUT'));
     await goto('/pull-box-calcs.html');
+    // The archive action is inside the collapsed fabrication worksheet.
+    if (!(await page.locator('#fieldFab').evaluate(e=>e.open))) await page.locator('#fieldFab > summary').click();
+    await visible('#pullBoxPrepareRecord');
     await page.locator('#pullBoxPrepareRecord').click();
     const savedBox=await saveFieldSnapshot('pullBoxRecordHost');
     assert.equal(savedBox.reportedResults.kind,'pullBoxLayout');
@@ -906,6 +1157,36 @@ const server = http.createServer((req, res) => {
     await page.locator('#mfaCode').fill('123456');await page.getByRole('button',{name:'Verify authenticator'}).click();
     await page.waitForFunction(()=>document.getElementById('items').textContent.includes('No credentials currently shared'));
     console.log('Credential UI: private upload, explicit consent, read-only team view and revocation passed.');
+    await goto('/motor-starter-selector.html');
+    await page.evaluate(()=>sessionStorage.setItem('ewb.assistant.motorDraft',JSON.stringify({family:'ac_induction_3',motorVolts:575,fla:15,hp:10,expires:Date.now()+300000})));
+    await goto('/motor-starter-selector.html?assistantDraft=1');
+    await visible('#motorAssistantOffer');
+    assert.equal(await page.locator('#volts').inputValue(),'600','Offer does not replace example before acceptance');
+    assert.ok((await page.locator('#motorAssistantText').innerText()).includes('10 hp'),'Offered nameplate preserves optional horsepower');
+    await page.locator('#motorAssistantApply').click();
+    assert.equal(await page.locator('#motorVolts').inputValue(),'575');
+    assert.equal(await page.locator('#fla').inputValue(),'15');
+    const motorHp=await page.locator('#hp').inputValue();
+    const hpDiagnostic=await page.locator('#hp').evaluate(e=>({value:e.value,valueAsNumber:String(e.valueAsNumber),type:e.type,formFieldMatches:e.form?.elements.namedItem('hp')===e,idCount:document.querySelectorAll('[id="hp"]').length,offer:document.getElementById('motorAssistantText').textContent,offerHidden:document.getElementById('motorAssistantOffer').hidden}));
+    assert.equal(motorHp,'10','Horsepower import: '+JSON.stringify(hpDiagnostic)+'; runtime errors: '+issues.join(' | '));
+    assert.equal(await page.locator('#volts').inputValue(),'');
+    assert.equal(await page.locator('#supply').inputValue(),'');
+    await page.locator('#calculate').click();
+    assert.ok((await page.locator('#errors').innerText()).includes('confirm review'));
+    const motorChoices={supply:'ac3',leads:'3',goal:'simple',load:'normal',installation:'standard',motorDuty:'continuous'};
+    for(const [id,value] of Object.entries(motorChoices))await page.locator('#'+id).selectOption(value);
+    for(const [id,value] of Object.entries({volts:'600',startsHour:'2',startSeconds:'8',deratingPct:'100'}))await page.locator('#'+id).fill(value);
+    await page.locator('#motorAssistantConfirmed').check();
+    await page.locator('#calculate').click();
+    await visible('#result');
+    await page.locator('#fla').fill('16');
+    assert.equal(await page.locator('#motorAssistantConfirmed').isChecked(),false);
+    assert.equal(await page.locator('#result').isVisible(),false);
+    await page.locator('#reset').click();
+    assert.equal(await page.locator('#volts').inputValue(),'600','Reset restores the standalone supply example');
+    assert.equal(await page.locator('#hp').inputValue(),'','Reset clears imported optional horsepower');
+    assert.equal(await page.locator('#motorAssistantReview').isVisible(),false,'Reset exits assistant review mode');
+    assert.equal(await page.locator('#motorAssistantOffer').isVisible(),false);
     assert.equal(issues.length,0,'Unexpected browser runtime exceptions: '+issues.join(' | '));
     console.log('BROWSER QA PASS: search, categories, favourites, recent, account isolation, guided deep links, local draft save/restore/export/delete, field deep links, mobile overflow and keyboard focus.');
   } finally {

@@ -17,6 +17,18 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/circuit-visual.html
         buildPhase: resources
+      - path: GeneratedWorksheets/worksheet-visuals.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-design-drafts.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-wire-groups.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-fill-draft.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-bend-draft.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/field-workflow-return.js
+        buildPhase: resources
       - path: GeneratedWorksheets/pull-box-calcs.html
         buildPhase: resources
       - path: GeneratedWorksheets/conduit-fill.html

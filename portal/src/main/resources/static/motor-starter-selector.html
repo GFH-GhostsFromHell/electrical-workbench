@@ -85,6 +85,10 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 <h1>Pick the right motor starting method</h1>
 <p class="lead">Compare AC, DC, soft-start, VFD, wye–delta and capacitor-start arrangements. Start with actual motor nameplate data and the required machine behaviour. Results narrow down controller <em>types and ratings to verify</em>; they do not select a certified part number.</p>
 <div class="progress"><span>1 · Identify motor</span><span>2 · Describe starting duty</span><span>3 · Compare methods</span><span>4 · Verify equipment</span></div>
+<section id="motorAssistantOffer" class="card" hidden aria-label="Suggested motor nameplate">
+<h2>Review suggested nameplate</h2><p id="motorAssistantText"></p>
+<div class="actions"><button type="button" id="motorAssistantApply">Use these inputs</button><button type="button" class="secondary" id="motorAssistantIgnore">Ignore draft</button></div>
+</section>
 <form id="selector" novalidate>
 <fieldset class="card"><legend>1. Motor &amp; supply nameplate</legend>
 <div class="fields">
@@ -127,6 +131,9 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 </div>
 <div class="choices"><label><input type="checkbox" name="reversing" id="reversing"> Need forward and reverse</label><label><input type="checkbox" name="braking" id="braking"> Need controlled braking/stopping</label></div>
 </fieldset>
+<div id="motorAssistantReview" class="notice" hidden>
+<strong>Complete the missing inputs.</strong> Incoming voltage and phase, winding terminals, machine duty and manufacturer derating are not inferred from the motor nameplate.
+<div class="choices"><label><input type="checkbox" id="motorAssistantConfirmed"> I reviewed the actual nameplate, supply, operating duty, optional values and manufacturer data.</label></div></div>
 <div class="actions"><button type="submit" id="calculate">Compare starting options</button><button type="button" class="secondary" id="reset">Reset</button></div>
 <div id="errors" role="alert" hidden></div>
 </form>
@@ -159,7 +166,26 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 (function(){
 'use strict';
 const engine=window.EWBMotorSelector,form=document.getElementById('selector'),$=id=>document.getElementById(id),KEY='ewb.motor.selector.draft.v1';
-let latest=null,lastValues=null;
+let latest=null,lastValues=null,assistantActive=false;
+const requiredDraftFields=['family','supply','volts','motorVolts','fla','goal','load','startsHour','startSeconds','installation','motorDuty','deratingPct'];
+function clearResult(){latest=null;lastValues=null;$('result').hidden=true;$('errors').hidden=true;$('saveStatus').textContent='';}
+function blankSelect(id){const e=$(id);if(!Array.from(e.options).some(o=>o.value===''))e.add(new Option('Choose…',''));e.value='';}
+window.EWBApplyMotorAssistantDraft=d=>{
+ if(!window.EWBAssistantDrafts?.valid('motor',d))return false;
+ // Explicit acceptance replaces the example; no machine or incoming supply values are guessed.
+ HTMLFormElement.prototype.reset.call(form);$('family').value=d.family;
+ for(const id of ['supply','leads','goal','load','installation','motorDuty'])blankSelect(id);
+ for(const id of ['volts','nameplateRpm','deltaVolts','lraMultiple','startsHour','startSeconds','candidateAmps','deratingPct'])$(id).value='';
+ $('motorVolts').value=String(d.motorVolts);$('fla').value=String(d.fla);
+ $('reversing').checked=false;$('braking').checked=false;
+ assistantActive=true;$('motorAssistantConfirmed').checked=false;$('motorAssistantReview').hidden=false;$('reset').textContent='Reset to example';
+ clearResult();refresh();
+ // Set optional numeric nameplate field after refreshing dependent controls.
+ const horsepower=form.elements.namedItem('hp');if(d.hp==null)horsepower.value='';else horsepower.valueAsNumber=d.hp;
+ $('motorVolts').focus();return true;
+};
+function invalidateDraft(e){if(!assistantActive)return;if(e.target.id==='motorAssistantConfirmed'){if(!e.target.checked)clearResult();return;}$('motorAssistantConfirmed').checked=false;clearResult();}
+form.addEventListener('input',invalidateDraft);form.addEventListener('change',invalidateDraft);
 const labels={eligible:'Candidate method',conditional:'Conditional / OEM review',not_suitable:'Not suitable from these inputs'};
 function collect(){
  const fd=new FormData(form),values=Object.fromEntries(fd.entries());
@@ -183,6 +209,9 @@ function details(method){
  const list=node('ul');method.requirements.forEach(t=>list.append(node('li',t)));card.append(list);return card;
 }
 function show(){
+ if(assistantActive&&(!$('motorAssistantConfirmed').checked||requiredDraftFields.some(id=>!$(id).value.trim())||($('family').value==='ac_induction_3'&&!$('leads').value))){
+  clearResult();const error=$('errors');error.replaceChildren(node('p','Complete the missing inputs and confirm review before comparing starting options.'));error.hidden=false;return;
+ }
  const values=collect(),res=engine.compute(values);latest=res;lastValues=values;
  const error=$('errors');error.replaceChildren();error.hidden=res.valid;
  if(!res.valid){
@@ -224,9 +253,9 @@ function refresh(){
  if(f.startsWith('dc_')&&$('supply').value==='ac3')$('supply').value='dc';
  if(three && $('supply').value==='dc')$('supply').value='ac3';
 }
-form.addEventListener('submit',e=>{e.preventDefault();show();$('result').scrollIntoView({block:'start',behavior:'smooth'});});
+form.addEventListener('submit',e=>{e.preventDefault();show();($('result').hidden?$('errors'):$('result')).scrollIntoView({block:'start',behavior:'smooth'});});
 $('family').addEventListener('change',refresh);
-$('reset').addEventListener('click',()=>{form.reset();refresh();latest=null;lastValues=null;$('result').hidden=true;$('errors').hidden=true;$('saveStatus').textContent='';});
+$('reset').addEventListener('click',()=>{HTMLFormElement.prototype.reset.call(form);assistantActive=false;$('motorAssistantReview').hidden=true;$('motorAssistantConfirmed').checked=false;$('reset').textContent='Reset';$('motorAssistantOffer').hidden=true;refresh();clearResult();});
 $('save').addEventListener('click',()=>{
  if(!latest||!latest.valid)return;
  try{localStorage.setItem(KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),inputs:lastValues}));$('saveStatus').textContent='Saved motor inputs locally on this device.';}
@@ -242,6 +271,7 @@ $('restore').addEventListener('click',()=>{
    if(field.type==='checkbox')field.checked=Boolean(val);
    else field.value=String(val);
   }
+  if(assistantActive)$('motorAssistantConfirmed').checked=false;
   refresh();show();$('saveStatus').textContent='Restored saved inputs. Recheck before ordering or installing.';
  }catch(_){$('saveStatus').textContent='Saved draft could not be read.';}
 });
@@ -258,6 +288,7 @@ $('print').addEventListener('click',()=>window.print());
 refresh();
 })();
 </script>
+<script src="/electrical-assistant-design-drafts.js"></script>
 <script src="/equipment-visual.js" defer></script>
 <script>
 document.getElementById('visualController').addEventListener('change', event => {

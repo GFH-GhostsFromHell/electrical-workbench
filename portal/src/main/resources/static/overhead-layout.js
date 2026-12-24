@@ -12,7 +12,7 @@ function onCalculate(id, calculate) {
     }
   });
 }
-// Mast planning is handled by installation-planner-view.js; preserve distribution layout below.
+// Distribution line geometry only. Service mast planning has its own page.
 const plan = document.getElementById('pole-plan');
 document.getElementById('layout').addEventListener('input', () => {
   plan.setAttribute('hidden', '');

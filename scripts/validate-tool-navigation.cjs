@@ -67,7 +67,8 @@ assert.equal(catalogContext.window.EWBCanonicalToolId('jobsite'),'projects');
 assert.ok(!desktop.includes('tile("📐 Jobsite Tools · Web"'),'No secondary Windows jobsite dashboard');
 assert.ok(Array.isArray(tasks) && tasks.length>=20, 'Universal catalog has 20+ named tasks');
 assert.equal(new Set(tasks.map(t=>t.id)).size,tasks.length,'Tool IDs must be unique');
-const knownWebRoutes = ['engineering-power.html'];
+const knownWebRoutes = ['engineering-power.html','installation-route.html'];
+assert.ok(fs.existsSync('portal/src/main/resources/enterprise/installation-route.html'),'Gated conduit planner page exists');
 for(const task of tasks) {
   assert.ok(task.id && task.name && task.path.startsWith('/'), 'Every task has a stable identity and local path');
   assert.ok(Array.isArray(task.steps)&&task.steps.length===3, 'Each task has a usable 3-step action guide');
@@ -100,7 +101,9 @@ includes(start, '/workbench-flow.css', 'Readable styles are shared with task fin
 const androidHome = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MainActivity.kt');
 const iosHome = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift');
 for (const token of ['Find a tool for this job','COMMON WORKFLOWS','Resume saved work']) includes(androidHome, token, 'Android home workflow');
-includes(iosHome, 'title: "Find a Tool"', 'iOS home uses the canonical task finder');
+includes(iosHome, 'title: "Search all tools"', 'iOS home uses the canonical task finder');
+includes(iosHome, 'WorkbenchTools()', 'iOS home links to the searchable directory');
+includes(iosHome, 'LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]', 'iOS home retains compact two-column layout');
 assert.ok(!androidHome.includes('Mobile report history, saved calculations and usage statistics will appear here'), 'Remove unimplemented Android dashboard placeholders');
 assert.ok(!iosHome.includes('title: "Conduit Bends + 3D Preview"'), 'Alternate conduit view belongs in full catalog, not home');
 includes(read(root+'bend-instruction-lab.html'), 'location.replace("/bend-calcs.html")', 'Old bender links redirect without breaking bookmarks');

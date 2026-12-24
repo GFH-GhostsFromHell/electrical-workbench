@@ -317,6 +317,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("✓ Testing & Equipment Records","Nameplates, commissioning and inspection records",()->setWorkspace(buildPlatform("Field"))),
              tile("▣ Pull Box Dimensions","Multi-row entries, worked dimensions and rotatable 3D",()->setWorkspace(new PullBoxSizingPane())),
              tile("◉ Conduit & Box Fill","Conduit sizing with 2D cross-section, rotatable 3D and mixed conductor areas",()->setWorkspace(new FillCalculatorPane())),
+             tile("Wire Nut & Connector Sizing","Testing preview: compare wire nuts, Marrettes and lever splices (online)",()->openFieldPage("/wire-connector-selector.html")),
              tile("↪ Conduit Bend Marks & Calibration","Bend layouts, field instructions and saved bender measurements",()->setWorkspace(new ConduitBendingFieldPane())),
              tile("↓ Underground Burial Depth · LV & HV","Check CEC Table 53 cover, site/utility requirements and trench-bottom depth (online)",()->openFieldPage("/burial-depth.html")),
              tile("▤ 3D Strut Rack Builder","Plan panel and disconnect racks, rotate the layout, calculate channel cuts and export a hardware list (online)",()->openFieldPage("/strut-rack-builder.html")),
@@ -346,7 +347,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("🤖 Ask ChatGPT","Connect your ChatGPT account and use an eligible ChatGPT plan in a native JavaFX chat workspace",()->setWorkspace(AskChatGptView.create(currentUsername))),
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
         );
-        Set<String> represented=Set.of("electrician-calculator","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
+        Set<String> represented=Set.of("wire-connector-selector","electrician-calculator","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
         try(var stream=getClass().getResourceAsStream("/visual-tools/tool-directory.json")){
             if(stream!=null)for(JsonNode task:json.readTree(stream)){
                 if(represented.contains(task.path("id").asText()))continue;

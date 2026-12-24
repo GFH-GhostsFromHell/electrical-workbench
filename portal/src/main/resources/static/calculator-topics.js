@@ -22,12 +22,13 @@
     L('Current from bar dimensions',C('s4',1)),[L('Required width or thickness',C('s4',2),'Find the minimum bar dimensions for a given current.'),L('Number of parallel bars',C('s4',3),'Calculate a proposed quantity of parallel straps.'),L('Current density worksheet',C('s4',4),'Use a specified current-density design value.')]);
   add('neutral','Neutral current / conductor sizing','Conductors & Wiring','Split-phase imbalance and 3-phase 4-wire vector neutral calculations.','347 600 120 240 3phase vector neutral harmonic',
     L('Guided neutral sizing',G('neutral')),[],false);
+  add('soil-resistivity','Earth & Soil Resistivity','Conductors & Wiring','Wenner four-point soil resistivity, inverse formulas and two-direction survey graphs.','earth ground grounding soil resistivity wenner four probe fluke 1625 test',L('Earth & soil resistivity survey','/soil-resistivity.html'));
   add('grounding','Grounding and bonding','Conductors & Wiring','Select grounding or bonding path and verify electrode or conductor geometry.','electrode rod plate ring bond ground secondary jumper section 10',
     L('Guided grounding and bonding',G('ground')),[L('Rod, ground plate and ring geometry',A('ground')+'&focus=electrode','Calculate physical electrode dimensions and area; this is different from conductor sizing.')],false);
   add('conduit-fill','Conduit fill','Conductors & Wiring','Calculate raceway fill with editable areas, mixed conductors and 2D/3D visualization.','pipe pvc emt fill conductor count wiring raceway',
     L('Conduit fill & sizing','/conduit-fill.html'),[]);
-  add('box-fill','Outlet and junction box fill','Conductors & Wiring','Calculate conductor volume and box-fill allowances.','junction box cubic volume conductor device fill',
-    L('Box fill',C('s12',1)),[]);
+  add('box-fill','Outlet and junction box fill','Conductors & Wiring','Mixed conductors, fixture studs, hickeys, devices, box models and 2D/3D preview.','junction box cubic volume conductor device fill',
+    L('Size a Box','/box-fill.html'),[]);
   add('pull-box','Pull box dimensions','Conductors & Wiring','Straight, angle, U and back-wall pull dimensions.','12-3036 junction pull',
     L('Pull box sizing & marking','/pull-box-calcs.html'),[],false);
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',

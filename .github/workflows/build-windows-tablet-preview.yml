@@ -1,0 +1,202 @@
+name: Build Windows Tablet Preview
+on:
+  pull_request:
+    paths:
+      - 'windows-client-preview/**'
+      - 'portal/src/main/resources/static/**'
+      - '.github/workflows/build-windows-tablet-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # The app's sign-in, calculator and sync code against the real portal code, with disposable accounts. Never the live site.
+  real-portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ewb_desktop_ci
+          POSTGRES_USER: ewb_ci
+          POSTGRES_PASSWORD: ewb_ci_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ewb_ci -d ewb_desktop_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build portal
+        run: mvn -q -B -f portal/pom.xml -DskipTests package
+      - name: Sign in, calculate and sync against the real portal code
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CLIENT_USERNAME=desktopqa CLIENT_DISPLAY_NAME="Desktop QA" CLIENT_PASSWORD="$(openssl rand -hex 16)& é"
+          export ADMIN_USERNAME=desktopqa-other ADMIN_PASSWORD="$(openssl rand -hex 16)"
+          export SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 APP_BASE_URL=https://remote-javafx-portal.onrender.com SERVER_FORWARD_HEADERS_STRATEGY=framework
+          export SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/ewb_desktop_ci SPRING_DATASOURCE_USERNAME=ewb_ci SPRING_DATASOURCE_PASSWORD=ewb_ci_test_only SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+          nohup java -jar portal/target/remote-portal-0.1.0.jar > "$RUNNER_TEMP/portal.log" 2>&1 < /dev/null &
+          for attempt in $(seq 1 60); do curl -fsS http://127.0.0.1:18080/api/public/client-health >/dev/null 2>&1 && break; sleep 2; done
+          export EWB_QA_USER="$CLIENT_USERNAME" EWB_QA_PASSWORD="$CLIENT_PASSWORD" EWB_QA_OTHER="$ADMIN_USERNAME" EWB_QA_OTHER_PASSWORD="$ADMIN_PASSWORD"
+          dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --portal http://127.0.0.1:18080 || { echo "::error::$(grep -E 'ERROR|Caused by|APPLICATION FAILED' "$RUNNER_TEMP/portal.log" | tail -5 | cut -c1-400 | tr '\n' ' ')"; exit 1; }
+  windows-preview:
+    name: windows-preview (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact worksheet asset inventory
+        run: node windows-client-preview/verify-assets.cjs
+      - name: Test isolated navigation and local preference policy
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release
+      - name: Publish self-contained portable preview
+        shell: pwsh
+        run: dotnet publish windows-client-preview/Workbench.WindowsPreview.csproj -c Release -r win-${{ matrix.arch }} --self-contained true -o "$env:RUNNER_TEMP/ewb-win-preview"
+      - name: Actual Windows WebView2 worksheet smoke
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP/ewb-win-preview/ElectricalWorkbench.WindowsPreview.exe"
+          $report = "$env:RUNNER_TEMP/ewb-preview-smoke.json"
+          if (!(Test-Path $exe)) { throw 'Preview executable missing' }
+          $process = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', "`"$report`"") -PassThru
+          if (!$process.WaitForExit(240000)) { Stop-Process -Id $process.Id -Force; throw 'Windows smoke timed out' }
+          if (Test-Path $report) { Get-Content $report; $data = Get-Content $report -Raw | ConvertFrom-Json } else { throw "No smoke report, exit $($process.ExitCode)" }
+          if ($process.ExitCode -ne 0 -or !$data.passed) { Write-Host "::error::$((Get-Content $report -Raw) -replace '\s+',' ')"; throw 'Actual desktop smoke failed' }
+      - name: Upload smoke report (including failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-tablet-preview-smoke-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/ewb-preview-smoke.json
+            ${{ runner.temp }}/ewb-screen-*
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload unsigned portable preview only after success
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-${{ matrix.arch }}
+          path: ${{ runner.temp }}/ewb-win-preview/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Package unsigned Windows MSI
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi" -Arch x64
+      - name: Confirm real unsigned MSI is rejected by native update trust gate
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --reject-unsigned-msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi"
+      - name: Install, verify payload, launch and uninstall MSI
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+      - name: Upload installer test evidence
+        if: always() && matrix.arch == 'x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-msi-test-x64
+          path: ${{ runner.temp }}/ewb-msi-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Name the installer after its version
+        shell: pwsh
+        if: matrix.arch == 'x64'
+        run: |
+          $dll = "$env:RUNNER_TEMP/ewb-win-preview/ElectricalWorkbench.WindowsPreview.dll"; $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/ewb-final" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" "$env:RUNNER_TEMP/ewb-final/ElectricalWorkbench-$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)-x64.msi"
+      - name: Upload unsigned MSI after successful install and uninstall tests
+        if: matrix.arch == 'x64'
+        uses: actions/upload-artifact@v7
+        with:
+          # One file, downloaded as a plain .msi instead of a zip.
+          archive: false
+          path: ${{ runner.temp }}/ewb-final/*.msi
+          if-no-files-found: error
+          retention-days: 14
+  # The installer tools are only on the x64 runner, so the tested ARM64 app is packaged there and installed on ARM64.
+  package-arm64:
+    needs: windows-preview
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-arm64
+          path: ${{ runner.temp }}/ewb-win-preview
+      - name: Package unsigned ARM64 MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi" -Arch arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-msi-before-install-test
+          path: ${{ runner.temp }}/ewb-msi/
+          if-no-files-found: error
+          retention-days: 1
+  install-arm64:
+    needs: package-arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-arm64
+          path: ${{ runner.temp }}/ewb-win-preview
+      - uses: actions/download-artifact@v4
+        with:
+          name: arm64-msi-before-install-test
+          path: ${{ runner.temp }}/ewb-msi
+      - name: Install, verify payload, launch and uninstall MSI on ARM64
+        shell: pwsh
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-arm64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+      - name: Upload installer test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-msi-test-arm64
+          path: ${{ runner.temp }}/ewb-msi-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Name the installer after its version
+        shell: pwsh
+        run: |
+          $dll = "$env:RUNNER_TEMP/ewb-win-preview/ElectricalWorkbench.WindowsPreview.dll"; $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($dll)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/ewb-final" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-arm64.msi" "$env:RUNNER_TEMP/ewb-final/ElectricalWorkbench-$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)-arm64.msi"
+      - name: Upload unsigned MSI after successful install and uninstall tests
+        uses: actions/upload-artifact@v7
+        with:
+          # One file, downloaded as a plain .msi instead of a zip.
+          archive: false
+          path: ${{ runner.temp }}/ewb-final/*.msi
+          if-no-files-found: error
+          retention-days: 14
