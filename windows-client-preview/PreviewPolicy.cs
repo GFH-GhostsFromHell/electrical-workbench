@@ -27,7 +27,13 @@ public static class PreviewPolicy
         new Tool("termination-torque", "Termination torque", "Convert a verified source torque between units", "termination-torque.html", "Installation"),
         new Tool("burial-depth", "Underground burial planning", "Low/high-voltage cover reference and trench geometry", "burial-depth.html", "Installation"),
         new Tool("service-mast", "Service mast planner", "Service entrance geometry, schematic and preliminary materials", "service-mast-planner.html", "Installation"),
-        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Installation"),
+        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Powerline and utility"),
+        new Tool("conductor-weight", "Conductor Weight and Hoist Load", "Weight carried by a pole, crossarm or hoist from the two spans beside it", "conductor-weight.html", "Powerline and utility"),
+        new Tool("sag-tension", "Sag and Line Tension", "Line tension, support pull, ruling span, clearance, and sag change with temperature, ice and wind", "sag-tension.html", "Powerline and utility"),
+        new Tool("pole-guy-loading", "Pole Pull and Guy Tension", "Angle and dead-end pull on a pole, with guy tension, anchor load and down force", "pole-guy.html", "Powerline and utility"),
+        new Tool("transformer-taps", "Transformer Tap Selector", "See the secondary voltage at every tap and which tap is closest", "transformer-taps.html", "Powerline and utility"),
+        new Tool("transformer-connections", "Transformer Connections and Banking", "Join bushings, bank three units or parallel two, and see voltages, polarity and faults", "transformer-connections.html", "Powerline and utility"),
+        new Tool("service-voltage-feasibility", "Service Voltage Feasibility", "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance", "service-voltage.html", "Powerline and utility"),
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
         new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
         new Tool("calc-grounding", "Grounding and bonding", "Section 10 path and entered conductor-area comparison", "guided-calculators.html", "Calculations", "?tool=ground"),
@@ -117,6 +123,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);

@@ -114,7 +114,8 @@ private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.s
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
-    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html")
+    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
+    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
 /** Destinations that never need a connection in this edition. */
