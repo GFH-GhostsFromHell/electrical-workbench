@@ -1,10 +1,12 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.6.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.7.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.
+> - 0.7.0 uses the whole window. The dashboard, tool list and settings add columns as the window grows, one search box stays at the top, and the menu can shrink to icons. `Pages/page-fixes.js` gives every packaged calculator one on-screen layout: full width, inputs beside results, no repeated headings, and the app theme on every page. Printed worksheets keep their own layout.
+> - The installer closes a running copy first and carries its version in the file name.
 > - Every tool now needs an account, as on the web and in JavaFX. After one online sign-in, local tools also work offline.
 > - Sign-in is a native form that posts to the portal's existing `/login`. If the person chooses to stay signed in, the username, password and last verified profile are encrypted with Windows DPAPI for that Windows user (`sign-in.bin`, `RememberedSignIn.cs`), the same approach as JavaFX. Sign-out or a rejected password deletes the file.
 > - Offline, the last verified profile opens worksheets. The portal still checks every server calculation, record and online page.
@@ -17,7 +19,7 @@
 > - The Windows self-test uses an in-memory stand-in portal. It covers a wrong password, the encrypted file, session renewal, an offline restart, a changed password, sync, a second account and sign-out. It does not contact the real portal.
 > - CI also builds the real portal with PostgreSQL and two disposable accounts, then runs the app's own sign-in, calculator and sync code against it (`PortalTests.cs`): every request recorded from the calculator pages, every record type, conflicts and account separation. It refuses any address that is not on the same computer.
 > - x64 and ARM64 builds each run the full self-test and installer test on matching Windows hardware.
-> - `Pages/page-fixes.js` is added to packaged worksheets to name fields for screen readers and correct unreadable colours. It never changes an input, formula or result, and the portal files stay as published.
+> - `Pages/page-fixes.js` also names fields for screen readers. It never changes an input, formula or result, and the portal files stay as published.
 > - The JavaFX circuit and motor designers were not copied. They apply correction factors to the insulation-temperature column; the existing worksheets use the termination column. A qualified person should review that difference.
 > - Still open: a test against the live portal, Google sign-in inside the app, a signed installer and automatic updates, tablet QA, testing by a person using a screen reader, and independent CEC/OESC verification.
 

@@ -144,7 +144,7 @@ public partial class MainWindow
     }
 
     // Fills the window: common tools and your own on the left, shortcuts and types of work on the right.
-    private static readonly string[] Starters = ["calc-motors", "calc-transformer", "burial-depth", "quote", "takeoff", "calc-service", "strut-rack", "calc-grounding", "termination-torque", "nameplates", "code-reference", "calc-drives"];
+    private static readonly string[] Starters = ["calc-motors", "calc-transformer", "burial-depth", "quote", "takeoff", "calc-service", "strut-rack", "calc-grounding", "termination-torque", "nameplates", "code-reference", "calc-drives", "pull-box", "receptacle-installation", "calc-soil-resistivity", "one-line", "job-records", "panel-schedule", "service-mast", "calc-neutral"];
     private static readonly (string Id, string Name, string Icon)[] Everyday = [("study-centre", "Do today’s quiz", "study"), ("trade-career", "Log trade hours", "career"), ("commission", "Record a test", "check"), ("electrical-safety", "Check safety records", "shield"), ("quote", "Build a quote", "quote")];
     private static int Columns(double width) => Math.Clamp((int)(width / 312), 1, 6);
     private void RenderHome()
@@ -163,8 +163,8 @@ public partial class MainWindow
             var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
         main.Children.Add(quick);
-        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 420) / 104));
-        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(Math.Min(columns * rows, 12) / columns * columns).ToList();
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 410) / 126));
+        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
         Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
