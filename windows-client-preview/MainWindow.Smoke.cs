@@ -163,10 +163,11 @@ public partial class MainWindow
             foreach (var (id, press) in new[] { ("calc-transformer", "#xfmr .fields ~ .btn"), ("service-mast", "#mast button") })
             {
                 var tool = PreviewPolicy.Tools.Single(t => t.Id == id); await OpenToolAsync(tool); await WaitPageAsync(tool);
-                await ScriptAsync("document.querySelector('" + press + "').click()"); await Task.Delay(400);
+                Worksheet.ZoomFactor = id == "service-mast" ? .5 : 1; await Task.Delay(300);
+                await ScriptAsync("document.querySelector('" + press + "').click()"); await Task.Delay(1200);
                 using var picture = File.Create(Path.Combine(folder, "ewb-screen-8-" + id + ".jpg")); await Worksheet.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, picture);
             }
-            SetUser(null); _smokeOpen = true;
+            Worksheet.ZoomFactor = 1; SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }
     }

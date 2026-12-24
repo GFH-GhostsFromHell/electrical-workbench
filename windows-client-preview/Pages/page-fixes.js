@@ -61,7 +61,7 @@ html[data-app] :is(.workspace-tabs,#spliceViews,.filters){background:none!import
 html[data-app]{--v-ink:var(--a-text);--v-soft:var(--a-soft);--v-card:var(--a-card);--v-edge:#5d7080;--v-light:#e6ecf1;--v-mid:#b9c5cf;--v-dark:#34424f;--v-l2:#20272e;--v-track:#dbe4ec;--v-ok:#1c7a43;--v-bad:#b3282b}
 html[data-app]:is([data-app-theme=midnight],[data-app-theme=contrast]){--v-edge:#8fa3b5;--v-light:#93a5b5;--v-mid:#6d8193;--v-dark:#22303d;--v-l2:#e6ebf0;--v-track:#2b4258;--v-ok:#7fe0a5;--v-bad:#ff9c97}
 html[data-app-theme=workshop]{--v-track:#eadbc6}
-.ewb-visual{background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:14px 16px 10px;margin:0 0 14px;box-sizing:border-box;min-width:0;break-inside:avoid}
+.ewb-visual{scroll-margin-top:12px;background:var(--a-card);border:1px solid var(--a-line);border-radius:14px;padding:14px 16px 10px;margin:0 0 14px;box-sizing:border-box;min-width:0;break-inside:avoid}
 .ewb-visual-col{min-width:0;align-self:start}.ewb-visual-col>*{max-width:100%}
 html[data-app] .ewb-visual~.ewb-result-panel .ewb-result-diagram,.ewb-result-metric[hidden],.ewb-result-metrics[hidden],.ewb-result-row[hidden]{display:none!important}
 .ewb-visual-cols{gap:16px 22px}
@@ -123,6 +123,7 @@ html[data-app=electrician-calculator] .keypad button{min-height:52px!important;f
 .ewb-visual svg{width:100%;height:auto}.ewb-visual text{fill:#14283e;font-family:"Segoe UI",Arial,sans-serif}.ewb-visual .v-cap{font-size:14px}.ewb-visual .v-name{font-size:15px;font-weight:600}.ewb-visual .v-num{font-size:21px;font-weight:700}.ewb-visual :is(.v-onDark,.v-light){fill:#fff;font-size:13px}.ewb-visual .v-lcd{fill:#7ff0b0;font-size:19px}.ewb-visual .v-plate{font-size:13.5px;font-weight:700}
 .ewb-visual-tiles{display:flex;flex-wrap:wrap;gap:8px 22px}.ewb-visual-tiles b{display:block}.ewb-visual.is-waiting,.ewb-visual.is-stale{display:none}
 }
+@media screen and (min-width:600px){html[data-app] .fields{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important}}
 @media screen and (min-width:1080px){
 html[data-app] .fields,html[data-app] .grid:not(:has(>.card,>.panel,>section)){grid-template-columns:repeat(auto-fit,minmax(210px,1fr))!important}
 .app-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

@@ -264,6 +264,12 @@
   const field = key => document.getElementById(key) || document.querySelector(`[name="${CSS.escape(key)}"]`);
   const ctx = out => ({ t: (out.tagName === 'OUTPUT' && out.innerText || out.textContent).trim(), n: k => { const e = field(k), v = e && String(e.value).trim(); return e && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; }, v: k => field(k)?.value || '', s: k => { const e = field(k); return e ? (e.selectedOptions ? e.selectedOptions[0]?.textContent || '' : e.value) : ''; } });
 
+  // In a narrow window the results sit under the inputs, so bring the picture into view after a calculation.
+  let pressed = 0; document.addEventListener('click', e => { if (e.target.closest?.('button')) pressed = Date.now(); }, true); document.addEventListener('submit', () => { pressed = Date.now(); }, true);
+  function reveal(view) {
+    if (Date.now() - pressed > 8000) return; pressed = 0;
+    setTimeout(() => { const b = view.host.getBoundingClientRect(); if (b.width && (b.top < 0 || b.top > innerHeight * .6)) view.host.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60);
+  }
   function paint(view) {
     const { out, host, kind } = view; let r;
     try {
@@ -275,6 +281,7 @@
     const tiles = (r.tiles || []).filter(t => t && t[1] !== undefined && t[1] !== ''), words = tiles.filter(t => t[1] !== '—').map(t => t[0] + ' ' + t[1]).join(', ');
     host.classList.toggle('is-stale', view.stale && done); host.classList.toggle('is-waiting', !done);
     host.innerHTML = `<div class="ewb-visual-tiles" ${done ? '' : 'hidden'}>${tiles.map(([k, v, tone]) => `<div class="${tone || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><svg viewBox="0 0 ${r.svg.w} ${r.svg.h}" role="img" aria-label="${esc('Drawing of this worksheet. ' + (words || 'Calculate to fill in the results.'))}">${r.svg.body}</svg><p>${view.stale && (done || out.textContent.trim()) ? '<b>Inputs changed.</b> Calculate again to update.' : !done ? 'Calculate to fill in this picture.' : 'A picture of your numbers, not to scale and not a wiring diagram.'}</p>`; setTimeout(() => once(view), 0);
+    if (done && !view.stale) reveal(view);
   }
   // Field names and codes from the server, in words. The Detailed and Raw text views keep them exactly as reported.
   const names = { edition: 'Code edition', 'reference profile id': 'Code profile', 'numeric dataset verification status': 'Table values', 'numeric dataset verified': 'Table values verified', 'code compliance verified': 'Code compliance verified', 'starter conductor': 'Example conductor', 'primary conductor starter': 'Example primary conductor', 'secondary conductor starter': 'Example secondary conductor', 'ocpd selection status': 'How the device was chosen', 'code review required': 'Needs a Code review', 'termination temperature checked': 'Terminal temperature checked', 'reported references': 'References', 'worksheet note': 'Before you use this', 'table family hint': 'Cable table', 'disconnect minimum': 'Disconnect at least', 'motor flc': 'Motor full-load current', rla: 'Rated-load current', lra: 'Locked-rotor current', 'lra was derived': 'Locked-rotor current was estimated', phases: 'Phases', 'calculated before minimum': 'Load before the Code minimum', 'minimum rule load': 'Code minimum load', 'meets entered load arithmetically': 'Covers the entered load' };
