@@ -71,7 +71,12 @@ struct WorkbenchTools: View {
            let rows=(try? JSONSerialization.jsonObject(with:data)) as? [[String:Any]] {
             for row in rows {
                 guard let id=row["id"] as? String, let name=row["name"] as? String, let path=row["path"] as? String else { continue }
-                if let existing=native[aliases[id] ?? id] { shared.append(existing); continue }
+                if let existing=native[aliases[id] ?? id] {
+                    // The app's own entry keeps its name and also answers to the shared search words.
+                    shared.append(ElectricalTool(id:existing.id,name:existing.name,description:existing.description,category:existing.category,
+                        terms:existing.terms + " " + (row["keywords"] as? String ?? ""),icon:existing.icon,path:existing.path))
+                    continue
+                }
                 shared.append(ElectricalTool(id:id,name:name,description:row["description"] as? String ?? "",
                     category:groups[row["category"] as? String ?? ""] ?? "Calculations",
                     terms:row["keywords"] as? String ?? "",icon:"function",path:path))
