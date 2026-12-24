@@ -42,7 +42,7 @@ static class PortalTests
         foreach (var x in recorded.RootElement.EnumerateArray())
         {
             string method = x.GetProperty("method").GetString()!, path = x.GetProperty("path").GetString()!; var body = Encoding.UTF8.GetBytes(x.GetProperty("body").GetString() ?? "");
-            var reply = await gateway.SendAsync(method, L + path, body, cookie); Check(reply.Status == 200 && reply.Body.Length > 2, $"{path} answered {reply.Status} {Text(reply)}");
+            var reply = await gateway.SendAsync(method, L + path, body, cookie); Console.WriteLine("RESPONSE " + path + "\t" + x.GetProperty("body").GetString() + "\t" + Encoding.UTF8.GetString(reply.Body)); Check(reply.Status == 200 && reply.Body.Length > 2, $"{path} answered {reply.Status} {Text(reply)}");
         }
         Check((await gateway.SendAsync("POST", L + "/api/calculators/motor", "{}"u8.ToArray(), "JSESSIONID=ended")).Status == 401, "an ended session asks for sign-in");
 
