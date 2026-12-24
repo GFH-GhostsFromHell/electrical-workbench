@@ -222,6 +222,11 @@ struct PortalWebView: UIViewRepresentable {
             WKUserScript(source: mobileCSS, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
 
+        // Bundled worksheets hand finished files to the iOS share sheet, where the person picks what to do with them.
+        if AppStorePolicy.allowsWorksheet(path) {
+            config.userContentController.add(WorksheetFileSharing(), name: "ewbFiles")
+        }
+
         let browser = WKWebView(frame: .zero, configuration: config)
         browser.navigationDelegate = context.coordinator
         browser.uiDelegate = context.coordinator

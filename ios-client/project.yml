@@ -148,6 +148,44 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/circuit-project-archive.js
         buildPhase: resources
+      - path: GeneratedWorksheets/one-line.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/conductor-weight.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/sag-tension.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/pole-guy.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/transformer-taps.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/transformer-connections.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/service-voltage.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/health-safety.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/worker-timesheets.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-exchange.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/utility-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/utility-tools.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/utility-tools.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/health-safety.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/health-safety-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/worker-timesheet.js
+        buildPhase: resources
       - path: GeneratedWorksheets/offline-worksheet-manifest.json
         buildPhase: resources
     info:
