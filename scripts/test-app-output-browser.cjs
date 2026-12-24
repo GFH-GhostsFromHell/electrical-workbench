@@ -22,7 +22,7 @@ const jobs = [
 ];
 const apps = {
   android: () => { window.got = []; window.EWBFiles = { save: (name, mime, data) => got.push({ name, mime, data }), print: title => got.push({ title }) }; },
-  iphone: () => { window.got = []; const to = f => ({ postMessage: f }); Object.defineProperty(window, 'webkit', { value: { messageHandlers: { ewbFiles: to(x => got.push(x)), ewbPrint: to(title => got.push({ title })) } } }); },
+  iphone: () => { window.got = []; const to = f => ({ postMessage: f }); Object.defineProperty(window, 'webkit', { value: { messageHandlers: { ewbFiles: to(x => got.push(x)), ewbPrint: to(title => got.push({ title })), ewbLink: to(at => (window.sent = window.sent || []).push(at)) } } }); },
 };
 (async () => {
   const server = http.createServer((q, r) => { const f = path.join(root, path.basename(q.url.split('?')[0])); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain', 'content-security-policy': policy }); r.end(fs.readFileSync(f)); });
@@ -47,16 +47,16 @@ const apps = {
       }
       await c.close();
     }
-    // A link to another website: opened by the device where the app allows it, otherwise the address is shown. The worksheet stays.
+    // A link to another website: opened by the device, or the address is shown when the app may not open it. The worksheet stays.
     const outside = "a[href^='http']", pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && /href=["']https:/.test(fs.readFileSync(path.join(root, f), 'utf8')) && !/^(chatgpt|news|support|cec-reference-status)/.test(f)); let links = 0;
-    for (const [app, bridge] of Object.entries({ iphone: apps.iphone, play: () => { window.EWBFiles = { open: () => false }; }, desktop: () => { window.EWBFiles = { open: at => { (window.sent = window.sent || []).push(at); return true; } }; } })) {
+    for (const [app, bridge] of Object.entries({ iphone: apps.iphone, refused: () => { window.EWBFiles = { open: () => false }; }, desktop: () => { window.EWBFiles = { open: at => { (window.sent = window.sent || []).push(at); return true; } }; } })) {
       const c = await browser.newContext({ viewport: { width: 320, height: 640 } }); await c.addInitScript(bridge); if (app === 'iphone') await c.addInitScript(script);
       for (const name of pages) {
         const p = await c.newPage(), where = `${app} ${name}`; let left = 0; c.on('page', () => left++); await p.goto(base + name); if (app !== 'iphone') await p.evaluate(script);
         const hrefs = await p.$$eval(outside, a => a.map(x => x.href)); assert.ok(hrefs.length, where);
         for (let i = 0; i < hrefs.length; i++) {
           await p.evaluate(([s, i]) => document.querySelectorAll(s)[i].click(), [outside, i]);
-          if (app === 'desktop') assert.equal(await p.evaluate(() => sent.pop()), hrefs[i], where);
+          if (app !== 'refused') assert.equal(await p.evaluate(() => sent.pop()), hrefs[i], where);
           else {
             const box = p.locator('dialog[aria-label="Website link"]'); assert.equal(await box.locator('textarea').inputValue(), hrefs[i], where);
             const at = await box.boundingBox(); assert.ok(at.x >= 0 && at.x + at.width <= 320 && at.y >= 0 && at.y + at.height <= 640, where + ' address window leaves the screen');
@@ -65,6 +65,10 @@ const apps = {
             await box.getByText('Close').click(); await box.waitFor({ state: 'detached', timeout: 5000 });
           }
           links++;
+        }
+        if (app === 'iphone') for (const at of ['http://esasafe.com/', 'https://esasafe.com.evil.invalid/', 'https://a@esasafe.com/', 'https://esasafe.com:8443/', 'https://checkout.stripe.com/']) {
+          await p.evaluate(at => { const a = document.createElement('a'); a.href = at; document.body.append(a); a.click(); a.remove(); }, at);
+          assert.equal(await p.locator('dialog[aria-label="Website link"] textarea').inputValue(), at, where); assert.equal(await p.evaluate(() => sent.length), 0, where + ' opened ' + at); await p.keyboard.press('Escape'); await p.locator('dialog[aria-label="Website link"]').waitFor({ state: 'detached' });
         }
         assert.equal(p.url(), base + name, where + ' was replaced'); assert.equal(left, 0, where + ' opened a window'); await p.close(); c.removeAllListeners('page');
       }

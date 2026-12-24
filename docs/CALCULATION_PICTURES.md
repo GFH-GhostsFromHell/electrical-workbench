@@ -37,7 +37,7 @@ Page views in the Android, iPhone and JavaFX apps ignore file downloads and `win
 
 - Android: `WorksheetFiles.kt`. iPhone: `WorksheetFileSharing.swift`. JavaFX: `WorksheetOutput.java`, which also shows alerts and questions. Windows does all of this itself.
 - Files allowed: xlsx, csv, json, svg, png, txt, pdf. A control that only makes sense in a browser gets `data-browser-only` and is hidden in the apps.
-- Links to other websites: Windows, JavaFX and the direct Android download open them in the device's browser and keep the worksheet. The App Store and Google Play editions do not open websites from a worksheet, so `app-output.js` shows the address with a Copy button.
+- Links to other websites open in the device's browser and keep the worksheet. The App Store and Google Play editions open only the reference sites the worksheets already link to (owner's decision, 2026-12-24): the list is in `app-output.js`, `WorksheetFiles.kt` and `AppStorePolicy.swift`, and `app-output.test.cjs` keeps them equal to the links. Never add a site that sells access to this app. Any other address is shown with a Copy button.
 - `scripts/test-app-output-browser.cjs` presses the real buttons and reference links with a stand-in for the device. The real print and save windows need a check on a phone.
 
 ## Printing

@@ -72,6 +72,27 @@ enum AppStorePolicy {
     static func opensToolList(_ url: URL) -> Bool {
         url.isFileURL && ["start.html", "calculator-center.html"].contains(url.lastPathComponent)
     }
+    /// The reference sites the worksheets link to. A worksheet can open no other website.
+    static let referenceSites: Set<String> = [
+        "data.kleintools.com",
+        "el-sales.ca.abb.com",
+        "esasafe.com",
+        "handbook.ashrae.org",
+        "literature.rockwellautomation.com",
+        "ontariodigauthority.ca",
+        "productinfo.se.com",
+        "www.ccohs.ca",
+        "www.greenlee.com",
+        "www.manualslib.com",
+        "www.nexans.ca",
+        "www.ontario.ca"
+    ]
+    static func referenceSite(_ address: String) -> URL? {
+        guard let url = URL(string: address), let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme?.lowercased() == "https", let host = parts.host?.lowercased(), referenceSites.contains(host),
+              parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
+        return url
+    }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// The bundled file with its calculator selection. Nothing is loaded from the website.
     static func worksheetURL(_ path: String) -> URL? {

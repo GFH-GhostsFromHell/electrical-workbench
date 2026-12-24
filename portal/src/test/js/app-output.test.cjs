@@ -24,3 +24,16 @@ test('the website does not load it, and no worksheet prints through a second win
     assert.ok(!/window\.open\(\s*['"]{2}/.test(code), f + ' opens an empty window');
   }
 });
+
+test('the store editions may open exactly the reference sites the packaged worksheets link to', () => {
+  const list = text => [...text.matchAll(/["']([a-z0-9.-]+)["']/g)].map(m => m[1]).sort();
+  const page = list(read(pages + 'app-output.js').match(/SITES = \[(.*?)\]/)[1]);
+  assert.deepEqual(list(read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetFiles.kt').match(/WORKSHEET_SITES = setOf\(([^)]*)\)/)[1]), page);
+  // Only on the iPhone release branches until they are merged.
+  const iphone = read('ios-client/ElectricalWorkbench/PortalBrowser.swift').includes('WorksheetFileSharing') && read('ios-client/ElectricalWorkbench/AppStorePolicy.swift').match(/referenceSites: Set<String> = \[([^\]]*)\]/);
+  if (iphone !== false) assert.deepEqual(list(iphone[1]), page);
+  const linked = new Set(), online = /^(chatgpt|news|support|cec-reference-status)\.html$/;
+  for (const f of fs.readdirSync(pages).filter(f => /\.(html|js)$/.test(f) && !online.test(f)))
+    for (const m of fs.readFileSync(pages + f, 'utf8').matchAll(/href\s*=\s*["'`]https?:\/\/([^/"'`]+)/g)) linked.add(m[1]);
+  assert.deepEqual([...linked].sort(), page);
+});

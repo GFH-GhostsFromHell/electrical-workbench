@@ -22,6 +22,12 @@ import Foundation
         for link in ["https://example.com/start.html","file:///bend-calcs.html","file:///portal.html"] {
             precondition(!AppStorePolicy.opensToolList(URL(string: link)!))
         }
+        for site in ["https://esasafe.com/role/oesc/","https://www.ontario.ca/laws/regulation/910213","https://data.kleintools.com/a/ConduitBenderGuide.pdf#page=10"] {
+            precondition(AppStorePolicy.referenceSite(site) != nil)
+        }
+        for bad in ["http://esasafe.com/","https://esasafe.com.evil.invalid/","https://evil.invalid/?esasafe.com","https://evil.invalid@esasafe.com/","https://esasafe.com:8443/","https://remote-javafx-portal.onrender.com/portal.html","https://checkout.stripe.com/","javascript:alert(1)",""] {
+            precondition(AppStorePolicy.referenceSite(bad) == nil)
+        }
         print("App Store worksheet allowlist tests passed")
     }
 }
