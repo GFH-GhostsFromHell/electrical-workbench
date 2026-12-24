@@ -65,6 +65,7 @@ html[data-app-theme=workshop]{--v-track:#eadbc6}
 .ewb-visual-col{min-width:0;align-self:start}.ewb-visual-col>*{max-width:100%}
 html[data-app] .ewb-visual~.ewb-result-panel .ewb-result-diagram,.ewb-result-metric[hidden],.ewb-result-metrics[hidden],.ewb-result-row[hidden]{display:none!important}
 .ewb-visual-cols{gap:16px 22px}
+html[data-app] label[hidden]{display:none!important}
 html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) output{display:block;white-space:pre-line;margin:0 0 14px;line-height:1.5}
 html[data-app=overhead-layout] #pole-plan g{fill:var(--a-text)}html[data-app=overhead-layout] #pole-route{stroke:var(--a-accent)}
 .ewb-visual[hidden]{display:none!important}

@@ -97,11 +97,14 @@
 
   /* ---------- one drawing per worksheet ---------- */
   const K = {
-    MOTOR: (d, b) => ({
+    MOTOR: (d, b, out) => {
+      const own = out?.closest('.workspace'), two = !!own?.querySelector('[id^=dc_]') || /single[- ]phase/i.test(own?.querySelector('[id$=_type]')?.selectedOptions?.[0]?.textContent || ''), n = two ? 2 : 3;
+      return {
       svg: chain([{ kind: 'panel', name: 'Supply' }, { kind: 'disconnect', name: 'Disconnect', value: fmt(d.disconnectMinimumA, 'A'), note: 'at least', half: 48 }, { kind: 'starter', name: 'Starter overload', value: fmt(d.overloadSettingA, 'A'), half: 42 }, { kind: 'motor', name: 'Motor', value: fmt(b.flc, 'A'), note: 'full-load current', half: 70 }],
-        [{ device: /FUSE/.test(b.ocpdDeviceType || 'FUSE') ? 'fuse' : 1, low: ['Branch device', fmt(d.branchOcpdStandardA, 'A')] }, {}, { top: ['Conductors', fmt(d.requiredConductorAmpacityA, 'A')] }]),
+        [{ n, device: /FUSE/.test(b.ocpdDeviceType || 'FUSE') ? 'fuse' : 1, low: ['Branch device', fmt(d.branchOcpdStandardA, 'A')] }, { n }, { n, top: ['Conductors', fmt(d.requiredConductorAmpacityA, 'A')] }]),
       tiles: [['Conductors at least', fmt(d.requiredConductorAmpacityA, 'A')], ['Branch device, at most', fmt(d.branchOcpdStandardA, 'A')], ['Overload setting', fmt(d.overloadSettingA, 'A')], ...example(d.starterConductor)]
-    }),
+    };
+    },
     MULTI_MOTOR_DETAILED: d => {
       const m = d.motors || [{}, {}, {}, {}], w = 880 / Math.max(3, m.length), x = i => (880 - w * m.length) / 2 + w * (i + .5);
       return {
@@ -146,7 +149,7 @@
       tiles: [['Conductors at least', fmt(d.conductorAmpacityA, 'A')], ['Normal device', fmt(d.normalCommonOcpdA, 'A')], ['If it will not start', fmt(d.notStartingCommonOcpdA, 'A')]]
     }),
     WELDER_WORKSHEET: (d, b) => ({
-      svg: chain([{ kind: 'panel', name: 'Supply', value: fmt(b.voltage, 'V') }, { kind: 'welder', name: 'Welder', value: fmt(b.kva, 'kVA'), note: fmt(d.inputCurrentA ?? b.ratedPrimaryCurrentA, 'A rated input') }], [{ n: 3, device: 1, top: ['Conductor load after duty cycle', fmt(d.dutyAdjustedConductorLoadA, 'A')], low: ['Device, at most', fmt(d.startingOutcomeA, 'A')] }]),
+      svg: chain([{ kind: 'panel', name: 'Supply', value: fmt(b.voltage, 'V') }, { kind: 'welder', name: 'Welder', value: fmt(b.kva, 'kVA'), note: fmt(d.inputCurrentA ?? b.ratedPrimaryCurrentA, 'A rated input') }], [{ n: b.phases === 1 ? 2 : 3, device: 1, top: ['Conductor load after duty cycle', fmt(d.dutyAdjustedConductorLoadA, 'A')], low: ['Device, at most', fmt(d.startingOutcomeA, 'A')] }]),
       tiles: [['Rated input', fmt(d.inputCurrentA, 'A')], ['Conductor load after duty cycle', fmt(d.dutyAdjustedConductorLoadA, 'A')], ['Selected conductor', fmt(d.selectedConductorAmpacityA, 'A'), has(d.selectedConductorAmpacityA) ? (d.selectedConductorAmpacityA >= d.dutyAdjustedConductorLoadA ? 'ok' : 'bad') : '']]
     }),
     CONDUCTOR_REVIEW: (d, b) => {
@@ -275,7 +278,7 @@
     try {
       const saved = facts.get(out); const c = ctx(out); if (/^(Calculating|Calculation failed|Check inputs|Enter |Run the worksheet)/.test(c.t)) c.t = '';
       if (view.stale) c.t = ''; // never pair new inputs with an old answer
-      r = W[kind] ? W[kind](c) : K[kind](saved?.data || {}, saved?.body || {});
+      r = W[kind] ? W[kind](c) : K[kind](saved?.data || {}, saved?.body || {}, out);
     } catch (e) { host.hidden = true; return; }
     host.hidden = false; const blank = r.tiles?.length && r.tiles.every(t => !t || !has(t[1]) || t[1] === '—'); const done = blank ? false : W[kind] ? !view.stale && !!ctx(out).t && !/^(Enter the question|Run the worksheet|Recalculate|No calculation|Calculating)/.test(ctx(out).t) : facts.has(out);
     const tiles = (r.tiles || []).filter(t => t && t[1] !== undefined && t[1] !== ''), words = tiles.filter(t => t[1] !== '—').map(t => t[0] + ' ' + t[1]).join(', ');
