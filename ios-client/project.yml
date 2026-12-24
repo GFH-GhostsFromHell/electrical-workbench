@@ -172,6 +172,10 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-engine.js
         buildPhase: resources
+      - path: GeneratedWorksheets/one-line-studies.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-reports.js
+        buildPhase: resources
       - path: GeneratedWorksheets/one-line-exchange.js
         buildPhase: resources
       - path: GeneratedWorksheets/utility-math.js
