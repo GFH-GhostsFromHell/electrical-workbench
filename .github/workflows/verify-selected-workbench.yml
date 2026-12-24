@@ -5,6 +5,8 @@ on:
     paths:
       - 'portal/src/main/resources/static/**'
       - 'scripts/test-selected-workbench-browser.cjs'
+      - 'scripts/test-app-output-browser.cjs'
+      - 'portal/src/test/js/app-output.test.cjs'
       - '.github/workflows/verify-selected-workbench.yml'
   workflow_dispatch:
 permissions:
@@ -26,3 +28,5 @@ jobs:
           echo "CHROME_BIN=$CHROME" >> "$GITHUB_ENV"
           "$CHROME" --version
       - run: node scripts/test-selected-workbench-browser.cjs
+      - name: Export and print buttons inside the apps
+        run: node --test portal/src/test/js/app-output.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-app-output-browser.cjs

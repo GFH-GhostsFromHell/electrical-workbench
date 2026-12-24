@@ -44,6 +44,7 @@ def verify(bundle, manifest, version_code, sandbox=False):
     pages = re.findall(r'"/([^"]+\.html)"', paths.group(1))
     assert pages, "No Play worksheets found"
     with zipfile.ZipFile(bundle) as archive:
+        assert "base/assets/app-output.js" in archive.namelist(), "Worksheet save and print file missing"
         for page in pages:
             parser = Resources()
             parser.feed(archive.read("base/assets/" + page).decode("utf-8"))

@@ -22,7 +22,7 @@
     <OfflineAsset Include="$(DesktopPages)/study-centre.html;$(DesktopPages)/electrical-safety.html;$(DesktopPages)/trade-career.html;$(DesktopPages)/job-records.html;$(DesktopPages)/design-desk.html;$(DesktopPages)/guided-worksheets.html;$(DesktopPages)/desktop-pages.css;$(DesktopPages)/desktop-pages.js;$(DesktopPages)/question-bank.js" />
     <Content Include="@(OfflineAsset)" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <ItemGroup><Resource Include="Workbench.ico" /><EmbeddedResource Include="Pages/page-fixes.js" LogicalName="page-fixes.js" /></ItemGroup>
+  <ItemGroup><Resource Include="Workbench.ico" /><EmbeddedResource Include="Pages/page-fixes.js" LogicalName="page-fixes.js" /><EmbeddedResource Include="../portal/src/main/resources/static/tool-directory.json" LogicalName="tool-directory.json" /></ItemGroup>
   <Target Name="VerifyOfflineAssets" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('%(OfflineAsset.Identity)')" Text="Required offline worksheet dependency missing: %(OfflineAsset.Identity)" />
   </Target>

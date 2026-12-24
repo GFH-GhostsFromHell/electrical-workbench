@@ -45,9 +45,17 @@ async function verifyContrast(page,label,foreground,background){
    assert.ok(response&&response.ok());
    await page.waitForSelector('#catalog article.task');
    assert.equal(await page.locator('button[data-category="calculations"]').getAttribute('aria-pressed'),'true');
-   const expected=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>t.category==='calculations').map(t=>t.name).sort());
+   // Older duplicate entries are folded into the card of the calculation they repeat, and links to this page are left out.
+   const {expected,lost}=await page.evaluate(()=>{
+    const all=window.EWBTaskCatalog.filter(t=>t.category==='calculations'&&!t.path.startsWith('/start.html')),aliases=window.EWBToolAliases;
+    const shown=[...document.querySelectorAll('#catalog article.task h3')].map(h=>h.textContent);
+    const target=t=>window.EWBTaskCatalog.find(x=>x.id===window.EWBCanonicalToolId(t.id));
+    return {expected:all.filter(t=>!aliases[t.id]).map(t=>t.name).sort(),
+     lost:all.filter(t=>aliases[t.id]&&target(t)?.category==='calculations'&&!shown.includes(target(t).name)).map(t=>t.id)};
+   });
    assert.deepEqual((await page.locator('#catalog article.task h3').allTextContents()).sort(),expected,'Every catalog calculation should be displayed exactly once');
-   assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Conductor ampacity and derating'}).count(),1);
+   assert.deepEqual(lost,[],'Every folded entry must lead to a displayed calculation');
+   assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Circuit sizing, ampacity & voltage drop'}).count(),1);
    assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Neutral current / conductor sizing'}).count(),1);
    console.log('Theme '+theme);
    await verifyContrast(page,'Task name','#catalog article.task h3','#catalog article.task');

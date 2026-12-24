@@ -18,6 +18,7 @@ on:
       - 'portal/src/main/resources/static/start.html'
       - 'portal/src/main/resources/static/portal.html'
       - 'portal/src/test/js/calculator-navigation.test.cjs'
+      - 'portal/src/test/js/tool-search-words.test.cjs'
       - 'portal/src/main/resources/static/wire-connector-selector.*'
       - 'portal/src/test/js/wire-connector-selector.test.cjs'
       - 'portal/src/main/resources/static/soil-resistivity.*'
@@ -44,6 +45,7 @@ on:
       - 'portal/src/main/resources/static/start.html'
       - 'portal/src/main/resources/static/portal.html'
       - 'portal/src/test/js/calculator-navigation.test.cjs'
+      - 'portal/src/test/js/tool-search-words.test.cjs'
       - 'portal/src/main/resources/static/wire-connector-selector.*'
       - 'portal/src/test/js/wire-connector-selector.test.cjs'
       - 'portal/src/main/resources/static/soil-resistivity.*'
@@ -70,4 +72,4 @@ jobs:
           node --check portal/src/main/resources/static/wire-connector-selector.js
           node --check portal/src/main/resources/static/soil-resistivity.js
       - name: Verify link mappings and discoverability
-        run: node --test portal/src/test/js/calculator-navigation.test.cjs portal/src/test/js/electrician-calculator.test.cjs portal/src/test/js/installation-planner-math.test.cjs portal/src/test/js/wire-connector-selector.test.cjs portal/src/test/js/soil-resistivity.test.cjs portal/src/test/js/meter-panel.test.cjs
+        run: node --test portal/src/test/js/calculator-navigation.test.cjs portal/src/test/js/tool-search-words.test.cjs portal/src/test/js/electrician-calculator.test.cjs portal/src/test/js/installation-planner-math.test.cjs portal/src/test/js/wire-connector-selector.test.cjs portal/src/test/js/soil-resistivity.test.cjs portal/src/test/js/meter-panel.test.cjs

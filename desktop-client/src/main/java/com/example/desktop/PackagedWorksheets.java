@@ -84,6 +84,7 @@ final class PackagedWorksheets {
                 String next = "/" + Path.of(link.getPath()).getFileName() + (link.getRawQuery() == null ? "" : "?" + link.getRawQuery()) + (link.getRawFragment() == null ? "" : "#" + link.getRawFragment());
                 javafx.application.Platform.runLater(() -> { engine.getLoadWorker().cancel(); elsewhere.accept(next); });
             });
+            WorksheetOutput.attach(web, new WorksheetOutput(web), text("app-output.js"));
             engine.load(folder.toUri() + route.replaceFirst("^/", ""));
             return web;
         } catch (IOException e) { return new Label("Worksheet unavailable: " + e.getMessage()); }
