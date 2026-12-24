@@ -171,7 +171,19 @@ public static class PreviewPolicy
     public static IEnumerable<Tool> Search(string? query)
     {
         var words = (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return AllTools.Where(t => { var text = t.Name + " " + t.Description + " " + t.Category + " " + t.Id; return words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase)); });
+        bool Has(string text) => words.All(w => text.Contains(w, StringComparison.OrdinalIgnoreCase));
+        string Shown(Tool t) => t.Name + " " + t.Description + " " + t.Category + " " + t.Id;
+        // Enter opens the first match, so tools that show the words come before tools that only know them.
+        return AllTools.Where(t => Has(Shown(t))).Concat(AllTools.Where(t => !Has(Shown(t)) && Has(Shown(t) + " " + SearchWords.GetValueOrDefault(t.Id))));
     }
+    // Search words from the shared tool directory that the web, iPhone and Android apps use.
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> Words = new(() =>
+    {
+        using var stream = typeof(PreviewPolicy).Assembly.GetManifestResourceStream("tool-directory.json");
+        if (stream is null) return new Dictionary<string, string>();
+        using var directory = System.Text.Json.JsonDocument.Parse(stream);
+        return directory.RootElement.EnumerateArray().ToDictionary(t => t.GetProperty("id").GetString()!, t => t.GetProperty("keywords").GetString()!);
+    });
+    public static IReadOnlyDictionary<string, string> SearchWords => Words.Value;
     public static int Columns(double width) => width >= 1100 ? 3 : width >= 660 ? 2 : 1;
 }

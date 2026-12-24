@@ -348,11 +348,19 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             tile("⚡ CEC / OESC Code News","Live ESA/OESC bulletins and code notices in native JavaFX",()->setWorkspace(buildNews()))
         );
         Set<String> represented=Set.of("wire-connector-selector","electrician-calculator","calc-voltage","calc-conduit-fill","calc-box-fill","conduit-marks","bender-calibrate","pull-box","burial-depth","strut-rack","calc-drives","power","fault","takeoff","quote","motor-control","one-line","code-reference","projects","commission","nameplates","code-updates");
+        // Tiles that stand for a shared tool also answer to its search words.
+        Map<String,String> sharedTiles=Map.of("calc-voltage","Size a Circuit","calc-conduit-fill","◉ Conduit & Box Fill","calc-box-fill","◉ Conduit & Box Fill","conduit-marks","↪ Conduit Bend Marks & Calibration","bender-calibrate","↪ Conduit Bend Marks & Calibration","pull-box","▣ Pull Box Dimensions","calc-drives","⚙ Motor Starter & Drive Selector","fault","🛠 Equipment Troubleshooting","commission","✓ Testing & Equipment Records","motor-control","Motor Control Simulator");
         try(var stream=getClass().getResourceAsStream("/visual-tools/tool-directory.json")){
             if(stream!=null)for(JsonNode task:json.readTree(stream)){
-                if(represented.contains(task.path("id").asText()))continue;
+                String id=task.path("id").asText(),words=task.path("keywords").asText();
+                if(represented.contains(id)){
+                    for(Node n:tiles.getChildren())if(n.getProperties().getOrDefault("toolTitle","").equals(sharedTiles.get(id)))n.setUserData(n.getUserData()+" "+words);
+                    continue;
+                }
                 String route=task.path("path").asText(),title=task.path("name").asText();
-                tiles.getChildren().add(tile(title,task.path("description").asText()+" · "+task.path("keywords").asText(),()->openFieldPage(route)));
+                Node added=tile(title,task.path("description").asText(),()->openFieldPage(route));
+                added.setUserData(added.getUserData()+" "+words);
+                tiles.getChildren().add(added);
             }
         }catch(Exception ignored){/* Native directory remains available. */}
         if(isEnterpriseOwner()) tiles.getChildren().add(tile("🏢 Business / Enterprise","Manage electricians, apprentices, field roles and Tier 1–3 business seats",()->setWorkspace(new EnterpriseTeamPane(portal,currentUsername,currentPassword))));

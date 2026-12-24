@@ -459,7 +459,38 @@
  }));
  // Stable aliases preserve favourites and recent history without exposing duplicate cards.
  g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','advanced-code':'cec-sections'});
- const all=base.concat(direct,extra);
+ // Everyday words people type that the names above do not use. Search only; nothing here is shown.
+ const everydayWords={
+  'calc-voltage':'wire size cable gauge awg temperature correction ambient breaker',
+  'conduit-marks':'emt conduit pipe bending bends bender rolling back to back',
+  'calc-conduit-fill':'pipe conduit size sizing',
+  'calc-box-fill':'octagon 1900 device box size sizing',
+  'pull-box':'size sizing',
+  'calc-motors':'full load amps current fuse breaker size sizing disconnect',
+  'calc-drives':'soft starter softstarter',
+  'calc-transformer':'fuse breaker size sizing',
+  'calc-grounding':'ground rod bonding jumper earthing',
+  'calc-service':'house home residential schools hotels hospitals dwellings load calculation service size',
+  'calc-supports':'strap spacing distance support',
+  'receptacle-installation':'receptacles plugs spacing',
+  'burial-depth':'buried cable underground wire',
+  'commission':'megger meggering',
+  'motor-control':'ladder diagram schematic wiring',
+  'service-mast':'service mast height'
+ };
+ const allTools=base.concat(direct,extra);
+ const resolve=id=>g.EWBToolAliases[id];
+ // A folded duplicate hands its own search words to the tool that replaced it, so no search goes empty.
+ const all=allTools.map(tool=>{
+  if(resolve(tool.id))return tool;
+  const known=new Set((tool.name+' '+tool.description+' '+tool.keywords).toLowerCase().split(/[^a-z0-9.-]+/)),added=[];
+  const folded=allTools.filter(t=>resolve(t.id)===tool.id&&t.id!=='jobsite').map(t=>t.keywords.replace(/ [^ ]+ & [^ ]+ calculator$/,''));
+  for(const word of folded.concat(everydayWords[tool.id]||[]).join(' ').toLowerCase().split(/[^a-z0-9.-]+/)){
+   if(word.length<3||/^\d{1,3}$/.test(word)||known.has(word))continue;
+   known.add(word);added.push(word);
+  }
+  return added.length?Object.assign({},tool,{keywords:tool.keywords+' '+added.join(' ')}):tool;
+ });
  g.EWBTaskCatalog=Object.freeze(all);
  g.EWBCanonicalToolId=function(id){const next=g.EWBToolAliases[id];return next&&all.some(t=>t.id===next)?next:id;};
 })(window);
