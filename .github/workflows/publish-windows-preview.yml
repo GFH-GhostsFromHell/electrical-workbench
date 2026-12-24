@@ -16,28 +16,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51537883877.
+          get() { # name, artifact id, expected size. The files come from tested build 51550597799.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.0-x64.msi 17748516055
-          get ElectricalWorkbench-0.8.0-arm64.msi 17748461531
+          get ElectricalWorkbench-0.8.1-x64.msi 17753254367
+          get ElectricalWorkbench-0.8.1-arm64.msi 17752159611
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.0**
-          - Results are drawn as equipment beside the inputs: service entrances, panels, transformers, motor circuits, pumps, generators, taps and more.
-          - Key figures in large tiles, and plain words instead of field names.
-          - A picture is marked out of date as soon as an input changes.
+          **New in 0.8.1**
+          - In a narrow window, pictures switch to a taller layout with larger text.
+          - Picture colours change with the theme straight away.
+          - The website, iPhone, Android and JavaFX apps now share the same pictures.
 
           **Before you install**
           - The installer is not code-signed yet, so Windows may show a warning. Compare the file with `SHA256SUMS.txt` if you want to check it.
           - The app does not update itself yet.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.0 ElectricalWorkbench-0.8.0-x64.msi ElectricalWorkbench-0.8.0-arm64.msi SHA256SUMS.txt --target f11e19fcdbc456335ebd62dd7a68d0582a3776ef --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.0 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.1 ElectricalWorkbench-0.8.1-x64.msi ElectricalWorkbench-0.8.1-arm64.msi SHA256SUMS.txt --target 407e49dcdd8745992b4a990740d9e23e3a3e9d00 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.1 (preview)" --notes-file notes.md
