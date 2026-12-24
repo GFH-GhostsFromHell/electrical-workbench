@@ -615,3 +615,17 @@ html[data-ewb-theme] body header:not(.hero) details:not(.warning) summary {
  html:root .hero :is(h1,h2,h3,p,small,.lead,.muted,.eyebrow,.brandline strong) {color:#14283e!important}
  html:root :is(svg,canvas) {-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* PAPER LAYOUT: a printout is a record. Entered values stay; controls that do nothing on paper go. The chosen
+   option of a set (aria-pressed, aria-selected, .active) stays, because it is an entry. Worksheets without this
+   file carry a short copy. Checked by scripts/test-print-browser.cjs. */
+@media print {
+ html:root:root:root:root:root body button:not([aria-pressed=true]):not([aria-selected=true]):not(.active):not([data-print]),
+ html:root body :is(input[type=file],nav,header a,main>a[href^="/start.html"],main>a[href^="/calculator"]) {display:none!important}
+ /* An example hint must not look like an entered value. */
+ html:root body :is(input,textarea)::placeholder {color:transparent!important}
+ /* Large cards may run on to the next page; rows, fields and pictures may not be cut. */
+ html:root body :is(section,.card,.panel,fieldset) {break-inside:auto;-webkit-box-decoration-break:clone;box-decoration-break:clone;box-shadow:none!important}
+ html:root body :is(tr,svg,canvas,img,label,.field,.metric,.option) {break-inside:avoid}
+ html:root body :is(h1,h2,h3,h4,legend,thead) {break-after:avoid}
+}
