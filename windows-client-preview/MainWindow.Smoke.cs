@@ -154,7 +154,13 @@ public partial class MainWindow
             _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); HomePane.ScrollToTop(); await Shot("2-home");
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings");
             _prefs.Theme = "midnight"; ApplyTheme(); ShowHome(); await Shot("5-midnight"); _prefs.Theme = "workshop"; ApplyTheme(); ShowTools("all", "motor"); await Shot("6-workshop");
-            _prefs.Theme = "daylight"; ApplyTheme(); Width = 700; ShowHome(); await Shot("7-narrow"); Width = 1280; SetUser(null); _smokeOpen = true;
+            _prefs.Theme = "daylight"; ApplyTheme(); Width = 700; ShowHome(); await Shot("7-narrow"); Width = 1280;
+            foreach (var id in new[] { "calc-voltage", "study-centre" })
+            {
+                var tool = PreviewPolicy.Tools.Single(t => t.Id == id); await OpenToolAsync(tool); await WaitPageAsync(tool); await Task.Delay(900); await Shot("8-" + id + "-window");
+                using var page = File.Create(Path.Combine(folder, "ewb-screen-8-" + id + ".jpg")); await Worksheet.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, page);
+            }
+            SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }
     }

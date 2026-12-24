@@ -75,7 +75,8 @@ public partial class MainWindow
     {
         bool narrow = (ActualWidth > 0 ? ActualWidth : Width) < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
         if (_arranged == Compact) return; _arranged = Compact;
-        Sidebar.Width = Compact ? 70 : 248; BrandWords.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; CloudText.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible;
+        Sidebar.Width = Compact ? 72 : 248; BrandWords.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; CloudText.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible;
+        NavScroll.VerticalScrollBarVisibility = Compact ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
         RenderNav(); DressButtons();
     }
     private void RenderNav()
@@ -83,8 +84,8 @@ public partial class MainWindow
         NavHost.Children.Clear();
         Border Row(string icon, string name, bool on)
         {
-            var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(Compact ? 10 : 11, 0, 6, 0); words.VerticalAlignment = VerticalAlignment.Center;
-            var row = new Border { CornerRadius = new CornerRadius(10), MinHeight = 44, BorderThickness = new Thickness(1), Child = words };
+            var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(Compact ? 12 : 11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
+            var row = new Border { CornerRadius = new CornerRadius(10), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
             if (on) { row.Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)); row.BorderBrush = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)); }
             return row;
         }

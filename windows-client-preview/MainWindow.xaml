@@ -3,10 +3,10 @@
   <!-- Workspace. Hidden until someone signs in. -->
   <Grid x:Name="Shell" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <Border x:Name="Sidebar" Width="248" Background="{DynamicResource NavBrush}" BorderBrush="#33FFFFFF" BorderThickness="0,0,1,0" TextElement.Foreground="{DynamicResource NavTextBrush}">
-    <DockPanel Margin="12,18,12,14">
+    <DockPanel Margin="12,16,12,10">
      <StackPanel DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="8,0,0,16"><Viewbox Width="30" Height="30"><Path Data="M13.5,2 L4.5,13.5 H11 L9.5,22 L19.5,9.5 H12.5 Z" Fill="#FFC83D"/></Viewbox><StackPanel x:Name="BrandWords" Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="Electrical Workbench" FontSize="16" FontWeight="Bold"/><TextBlock Text="CEC 2024 · CANADA" FontSize="10.5" FontWeight="Bold" Opacity="0.85"/></StackPanel></StackPanel><Border Height="1" Background="#33FFFFFF" Margin="0,0,0,12"/></StackPanel>
      <StackPanel DockPanel.Dock="Bottom"><Border Height="1" Background="#33FFFFFF" Margin="0,10,0,10"/><StackPanel x:Name="PersonWords" Margin="10,0,0,8"><TextBlock x:Name="PersonName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/><TextBlock x:Name="AccountText" FontSize="12.5" Opacity="0.85" AutomationProperties.LiveSetting="Polite"/></StackPanel><Button x:Name="SideSignOut" Style="{StaticResource Nav}" Click="SignOutClicked" AutomationProperties.Name="Sign out"/></StackPanel>
-     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel x:Name="NavHost"/></ScrollViewer>
+     <ScrollViewer x:Name="NavScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel x:Name="NavHost"/></ScrollViewer>
     </DockPanel>
    </Border>
    <Grid Grid.Column="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -21,15 +21,15 @@
     </DockPanel></Border>
     <Grid Grid.Row="1">
      <ScrollViewer x:Name="HomePane" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel MaxWidth="1240" Margin="26,22,22,24">
-       <DockPanel Margin="0,0,0,14"><Border x:Name="PlanBadge" DockPanel.Dock="Right" CornerRadius="12" Background="{DynamicResource RaisedBrush}" Padding="12,5" VerticalAlignment="Center"><TextBlock x:Name="PlanText" FontSize="12.5" FontWeight="Bold"/></Border><TextBlock x:Name="WelcomeText" FontSize="26" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1"/></DockPanel>
+       <DockPanel Margin="0,0,0,14"><Border x:Name="PlanBadge" DockPanel.Dock="Right" CornerRadius="13" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="{DynamicResource RaisedBrush}" Padding="12,5" VerticalAlignment="Center"><TextBlock x:Name="PlanText" FontSize="12.5" FontWeight="Bold"/></Border><TextBlock x:Name="WelcomeText" FontSize="26" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1"/></DockPanel>
        <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="What are you working on?" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/><DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Margin="10,0,0,0" MinHeight="50" Click="FindClicked" Content="Find tool"/><TextBox x:Name="HomeSearch" Tag="Conduit, motor, voltage drop, quote…" KeyDown="HomeSearchKey" AutomationProperties.Name="Search tools"/></DockPanel></StackPanel></Border>
        <StackPanel x:Name="HomeHost"/>
        <TextBlock Text="Verify the applicable code, equipment ratings and site conditions before using results." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="4,12,0,0"/>
      </StackPanel></ScrollViewer>
-     <Grid x:Name="ToolsPane" Visibility="Collapsed" Margin="26,20,8,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-       <Border Style="{StaticResource Card}" Margin="0,0,18,10"><StackPanel><TextBox x:Name="SearchBox" Tag="Search electrical tools" AutomationProperties.Name="Search electrical tools" TextChanged="SearchChanged" Margin="0,0,0,12"/><WrapPanel x:Name="FilterBar"/><TextBlock x:Name="CountText" FontSize="13" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/></StackPanel></Border>
-       <ScrollViewer x:Name="ToolScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel MaxWidth="1240" Margin="0,0,2,20"><StackPanel x:Name="ToolHost"/><TextBlock x:Name="EmptyText" Margin="6,16" Visibility="Collapsed" Text="No matching tools. Try a shorter word, or choose All tools."/></StackPanel></ScrollViewer>
-     </Grid>
+     <Grid x:Name="ToolsPane" Visibility="Collapsed"><ScrollViewer x:Name="ToolScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel MaxWidth="1240" Margin="26,20,22,24">
+       <Border Style="{StaticResource Card}"><StackPanel><TextBox x:Name="SearchBox" Tag="Search electrical tools" AutomationProperties.Name="Search electrical tools" TextChanged="SearchChanged" Margin="0,0,0,12"/><WrapPanel x:Name="FilterBar"/><TextBlock x:Name="CountText" FontSize="13" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/></StackPanel></Border>
+       <StackPanel x:Name="ToolHost"/><TextBlock x:Name="EmptyText" Margin="6,16" Visibility="Collapsed" Text="No matching tools. Try a shorter word, or choose All tools."/>
+     </StackPanel></ScrollViewer></Grid>
      <Grid x:Name="WorksheetPane" Visibility="Collapsed"><wv:WebView2 x:Name="Worksheet"/></Grid>
      <Grid x:Name="OnlinePane" Visibility="Collapsed"><wv:WebView2 x:Name="Online"/></Grid>
      <ScrollViewer x:Name="SettingsPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="26,22,22,20">
