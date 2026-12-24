@@ -125,5 +125,6 @@
  [save,restore,exp,del].forEach(function(b){b.disabled=true;});
  // The Google Play app gives each signed-in person a private worksheet address, so drafts can stay on the device.
  if(/^u-[0-9a-f]+\.appassets\.androidplatform\.net$/.test(location.hostname)){setAccount({username:'this device'});status('Drafts stay on this device.');return;}
+ if(location.protocol==='file:'){box.remove();return;}
  fetch('/api/profile',{credentials:'same-origin'}).then(function(r){if(!r.ok)throw Error('Not signed in');return r.json();}).then(setAccount).catch(function(){status('Sign in to save or restore local drafts. Calculations still work without this panel.');});
 })();
