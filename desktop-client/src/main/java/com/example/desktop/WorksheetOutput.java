@@ -9,13 +9,17 @@ import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import netscape.javascript.JSObject;
 
+import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 /**
  * Gives a packaged worksheet a save window, a print window and visible questions. JavaFX's page view has none of them,
@@ -27,10 +31,11 @@ public final class WorksheetOutput {
     private static final int MAX_BASE64 = 40_000_000;
     private final BiConsumer<String, byte[]> keep;
     private final Runnable paper;
+    private final Predicate<URI> browser;
 
-    WorksheetOutput(WebView web) { this((name, bytes) -> choose(web, name, bytes), () -> paper(web)); }
+    WorksheetOutput(WebView web) { this((name, bytes) -> choose(web, name, bytes), () -> paper(web), WorksheetOutput::browse); }
 
-    WorksheetOutput(BiConsumer<String, byte[]> keep, Runnable paper) { this.keep = keep; this.paper = paper; }
+    WorksheetOutput(BiConsumer<String, byte[]> keep, Runnable paper, Predicate<URI> browser) { this.keep = keep; this.paper = paper; this.browser = browser; }
 
     /** Called by app-output.js. The window opens after the page's own code has finished. */
     public void save(String name, String mime, String base64) {
@@ -43,6 +48,30 @@ public final class WorksheetOutput {
 
     /** Called by app-output.js. */
     public void print(String title) { Platform.runLater(paper); }
+
+    /** Called by app-output.js for a link to another website. False when no browser could be asked, so the page shows the address. */
+    public boolean open(String address) {
+        URI site = website(address);
+        return site != null && browser.test(site);
+    }
+
+    /** An ordinary website address, or null for a file, a script or anything else. */
+    static URI website(String address) {
+        try {
+            URI site = new URI(address == null ? "" : address);
+            String scheme = site.getScheme();
+            return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) && site.getHost() != null && site.getRawUserInfo() == null ? site : null;
+        } catch (URISyntaxException e) { return null; }
+    }
+
+    private static boolean browse(URI site) {
+        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) return false;
+        // Asking the system can take a moment, so the window is not held up.
+        Thread ask = new Thread(() -> { try { Desktop.getDesktop().browse(site); } catch (IOException | RuntimeException ignored) { } }, "open-website");
+        ask.setDaemon(true);
+        ask.start();
+        return true;
+    }
 
     /** A plain file name of a kind the worksheets make, or null. */
     static String fileName(String raw) {

@@ -11,9 +11,18 @@ import android.widget.Toast
  * Hands a file made by a packaged worksheet to Android's save screen, and its print button to Android's print screen.
  * It cannot read files or choose where they go. app-output.js connects the worksheets' buttons to it.
  */
-internal class WorksheetFiles(private val onPrint: (String) -> Unit, private val onSave: (String, ByteArray) -> Unit) {
+internal class WorksheetFiles(private val onPrint: (String) -> Unit, private val onOpen: ((String) -> Unit)?, private val onSave: (String, ByteArray) -> Unit) {
     @JavascriptInterface
     fun print(title: String) = onPrint(worksheetPrintName(title))
+
+    /** Opens a reference website in the browser. False when this edition does not, so the page shows the address instead. */
+    @JavascriptInterface
+    fun open(address: String): Boolean {
+        val browser = onOpen ?: return false
+        if (!isWorksheetWebsite(address)) return false
+        browser(address)
+        return true
+    }
 
     @JavascriptInterface
     fun save(name: String, mime: String, base64: String) {
@@ -30,6 +39,12 @@ internal fun worksheetFileName(name: String): String? {
     val clean = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "-").trim(' ', '.').take(120)
     return clean.takeIf { it.substringAfterLast('.', "").lowercase() in setOf("xlsx", "csv", "json", "svg", "png", "txt", "pdf") && it.substringBeforeLast('.').isNotBlank() }
 }
+
+/** An ordinary website address, never another app, a file or a script. */
+internal fun isWorksheetWebsite(address: String): Boolean = runCatching {
+    val uri = java.net.URI(address)
+    uri.scheme.lowercase() in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.rawUserInfo == null
+}.getOrDefault(false)
 
 /** The name Android shows for the print job and suggests for a PDF. */
 internal fun worksheetPrintName(title: String): String =

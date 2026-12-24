@@ -3,6 +3,9 @@
  * Their page views ignore file downloads and window.print(), so those buttons did nothing.
  * Each app adds this file to its packaged pages. The website does not load it, and it never sends anything over a network.
  * The app side is EWBFiles.save(name, type, base64) and EWBFiles.print(title), or the ewbFiles and ewbPrint handlers on iPhone.
+ *
+ * Links to other websites: EWBFiles.open(address) opens the device's browser and answers true. The store editions do not open
+ * websites from a worksheet, so there the tap shows the address and a Copy button instead of doing nothing.
  */
 (function (root) {
   'use strict';
@@ -49,6 +52,47 @@
     const title = root.document.title || 'Electrical Workbench';
     if (root.EWBFiles) root.EWBFiles.print(title); else ios().ewbPrint.postMessage(title);
   };
+
+  /** The address when this link leaves the worksheets for another website, or ''. */
+  function outside(link) {
+    const at = typeof link.href === 'string' ? link.href : '';
+    if (!/^https?:\/\//i.test(at) || link.hasAttribute('download')) return '';
+    return link.host === root.location.host ? '' : at;
+  }
+
+  function copy(field) {
+    field.focus(); field.select(); field.setSelectionRange(0, field.value.length);
+    try { return root.document.execCommand('copy'); } catch (e) { return false; }
+  }
+
+  /** Shows an address the app does not open itself. The shadow root keeps every worksheet's own styles out. */
+  function show(address, from) {
+    const doc = root.document, dialog = doc.createElement('dialog');
+    if (!dialog.showModal || !dialog.attachShadow) { root.alert('This page is on the internet. Open it in your browser:\n' + address); return; }
+    dialog.className = 'no-print'; dialog.setAttribute('aria-label', 'Website link');
+    dialog.style.cssText = 'all:revert;box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-width:none;padding:0;border:2px solid #67d5e8;border-radius:14px;background:#10283b;color:#fff;overflow:auto';
+    const box = doc.createElement('div'), page = box.attachShadow({ mode: 'open' });
+    page.innerHTML = '<style>:host{all:initial;display:block;font:16px/1.45 system-ui,sans-serif;color:#fff}div{padding:18px}h2{font-size:19px;margin:0 0 8px}p{margin:0 0 12px}'
+      + 'textarea{box-sizing:border-box;display:block;width:100%;padding:10px;border:1px solid #8fb3c7;border-radius:8px;background:#fff;color:#111;font:16px/1.4 system-ui,sans-serif;resize:none;word-break:break-all}'
+      + 'button{min-height:48px;padding:10px 18px;border:1px solid #67d5e8;border-radius:10px;background:#10283b;color:#fff;font:700 16px system-ui,sans-serif}button.main{background:#67d5e8;color:#06202c}'
+      + 'button:focus-visible,textarea:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:10px;padding:0}#said{min-height:1.45em;margin:12px 0}</style>'
+      + '<div><h2>This page is on the internet</h2><p>This app does not open websites from a worksheet. Copy the address and paste it into your browser.</p>'
+      + '<textarea readonly aria-label="Website address"></textarea><p id="said" role="status"></p><div class="row"><button class="main" type="button">Copy address</button><button type="button">Close</button></div></div>';
+    const field = page.querySelector('textarea'), said = page.querySelector('#said'), [take, close] = page.querySelectorAll('button');
+    field.value = address;
+    take.addEventListener('click', () => { const ok = copy(field); said.textContent = ok ? 'Copied.' : 'Press and hold the address to copy it.'; if (ok) take.focus(); });
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { dialog.remove(); if (from.isConnected) from.focus(); });
+    dialog.appendChild(box); doc.body.appendChild(dialog); dialog.showModal();
+    field.style.height = field.scrollHeight + 2 + 'px'; take.focus();
+  }
+
+  root.document.addEventListener('click', e => {
+    const link = e.target.closest && e.target.closest('a[href]'), address = link ? outside(link) : '';
+    if (!address) return;
+    e.preventDefault();
+    if (!(root.EWBFiles && root.EWBFiles.open && root.EWBFiles.open(address))) show(address, link);
+  }, true);
 
   // Making an offline copy only helps in a browser. The app already holds the page.
   const hide = () => root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; });
