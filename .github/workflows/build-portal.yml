@@ -61,6 +61,8 @@ jobs:
         run: node --test portal/src/test/js/electrical-assistant-draft.test.cjs
       - name: Test cable tray planning geometry
         run: node --test portal/src/test/js/cable-tray-planner.test.cjs
+      - name: Test the calculation pictures shared by every app
+        run: node --test portal/src/test/js/worksheet-visuals.test.cjs
       - name: Validate static field tools and troubleshooting KB
         run: node scripts/validate-field-tools.cjs
       - name: Validate clear cross-platform tool names and quick links

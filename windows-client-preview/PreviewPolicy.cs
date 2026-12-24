@@ -113,7 +113,7 @@ public static class PreviewPolicy
         "soil-resistivity.html", "soil-resistivity.js", "termination-torque.html", "termination-torque.js", "burial-depth.html",
         "burial-depth.js", "burial-depth-math.js", "underground-appendix.js", "service-mast-planner.html", "overhead-layout.html",
         "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js", "guided-calculators.html",
-        "calculation-results.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js", "power-design.html",
+        "calculation-results.js", "worksheet-visuals.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js", "power-design.html",
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",

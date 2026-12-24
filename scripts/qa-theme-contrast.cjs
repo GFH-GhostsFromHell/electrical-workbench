@@ -134,11 +134,17 @@ async function inspect(page){
    const source=page.locator('#'+scenario.id),view=page.locator('.ewb-result-panel:has(+ #'+scenario.id+')');
    await view.waitFor({state:'visible'});
    assert.ok(await view.locator('.ewb-result-metric').count()>=scenario.metrics,'Guided '+scenario.tool+' visual metrics');
-   assert.ok(await view.locator(scenario.visual).isVisible(),'Guided '+scenario.tool+' visual diagram or comparison');
+   // The shared equipment picture (worksheet-visuals.js) stands above every guided result and replaces the small transformer symbol.
+   const picture=page.locator('.ewb-visual:has(~ #'+scenario.id+')');
+   assert.ok(await picture.locator('svg').isVisible(),'Guided '+scenario.tool+' equipment picture');
+   assert.ok(!(await picture.getAttribute('class')).match(/is-(waiting|stale)/),'Guided '+scenario.tool+' picture shows the current answer');
+   const shown=scenario.tool==='xfmr'?picture.locator('svg'):view.locator(scenario.visual);
+   assert.ok(await shown.isVisible(),'Guided '+scenario.tool+' visual diagram or comparison');
    if(scenario.tool==='xfmr'){
     assert.equal(await view.locator('svg.ewb-transformer-schematic').count(),1,'Actual electrical schematic rather than placeholder');
     assert.equal(await view.locator('.ewb-result-table').count(),2,'Separate conductor and protection comparison tables');
-    const visualText=await view.innerText();
+    assert.ok(!(await view.locator(scenario.visual).isVisible()),'One transformer drawing, not two');
+    const visualText=((await picture.innerText())+' '+(await picture.locator('svg').textContent())+' '+(await view.innerText())).replace(/(\d),(\d{3})/g,'$1$2');
     for(const value of ['72.17 A','208.18 A','90.21 A','260.22 A','90 A','250 A','100 A','300 A','6939 A','75.00 kVA'])assert.ok(visualText.includes(value),'Missing screenshot result '+value);
     assert.equal(await view.locator('.ewb-result-prose').count(),0,'Visual transformer does not repeat the worked text');
     assert.ok(visualText.includes('Verification required'));
@@ -150,7 +156,7 @@ async function inspect(page){
    assert.ok(await source.isVisible());
    assert.equal(await source.textContent(),initial);
    await view.getByRole('button',{name:'Visual',exact:true}).click();
-   assert.ok(await view.locator(scenario.visual).isVisible());
+   assert.ok(await shown.isVisible());
    for(const width of [320,390,1280]){
     await page.setViewportSize({width,height:860});
     const d=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
@@ -164,6 +170,8 @@ async function inspect(page){
      if(r.count)findings.push({page:scenario.tool+' visual @'+width,theme,checked:r.checked,count:r.count,worst:r.worst});
     }
    }
+   await page.locator({xfmr:'#x_kva',ground:'#g_sel',service:'#s_v'}[scenario.tool]).fill('55');
+   assert.ok((await picture.innerText()).includes('Inputs changed')&&(await picture.getAttribute('class')).includes('is-waiting'),'An edited input must clear the old answer from the picture');
   }
   console.log('Guided transformer, ground and service: real calculator click, distinct visual modes, source parity and responsive results tested.');
   console.log('Audited '+checked+' text elements across '+pages.length+' pages in four themes + '+mobilePages.length+' small-screen checks');

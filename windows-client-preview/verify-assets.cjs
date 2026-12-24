@@ -10,7 +10,7 @@ const permitted=set('Assets'),desktop=set('DesktopPages');
 assert.equal(new Set(listed).size,listed.length,'MSBuild asset duplicates');assert.deepEqual([...listed].sort(),[...permitted].sort(),'Policy/MSBuild exact manifest mismatch');
 assert.deepEqual(entries.filter(e=>e.root==='DesktopPages').map(e=>e.name).sort(),[...desktop].sort(),'Desktop page list mismatch');
 // These scripts are embedded in the app and added to worksheets, not served as pages.
-assert.deepEqual(fs.readdirSync(roots.DesktopPages).filter(f=>!['page-fixes.js','worksheet-visuals.js'].includes(f)).sort(),[...desktop].sort(),'Unlisted file in Pages');assert.ok(fs.readFileSync(path.join(__dirname,'Workbench.WindowsPreview.csproj'),'utf8').includes('EmbeddedResource Include="Pages/page-fixes.js"')&&fs.readFileSync(path.join(__dirname,'Workbench.WindowsPreview.csproj'),'utf8').includes('EmbeddedResource Include="Pages/worksheet-visuals.js"'),'Page scripts are not embedded');
+assert.deepEqual(fs.readdirSync(roots.DesktopPages).filter(f=>f!=='page-fixes.js').sort(),[...desktop].sort(),'Unlisted file in Pages');assert.ok(fs.readFileSync(path.join(__dirname,'Workbench.WindowsPreview.csproj'),'utf8').includes('EmbeddedResource Include="Pages/page-fixes.js"'),'Page scripts are not embedded');
 for(const name of desktop)assert.ok(!fs.existsSync(path.join(roots.PortalAssets,name)),'Desktop page shadows a portal file: '+name);
 const local=policy.split('Tools = Array.AsReadOnly(new[] {')[1].split('});')[0];
 const routes=[...local.matchAll(/new Tool\([^\n]+?"([a-z0-9-]+\.html)"/g)].map(m=>m[1]);assert.equal(routes.length,69);for(const route of routes)assert.ok(permitted.includes(route),route);

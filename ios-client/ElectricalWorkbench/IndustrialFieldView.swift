@@ -4,6 +4,7 @@ import SwiftUI
 struct IndustrialFieldView: View {
     @State private var selected:IndustrialWorksheet = .ct
     @State private var entries:[String:String] = [:]
+    @State private var picture:CalculatedPicture?
     @State private var output="Choose a calculation and replace all example measurements."
     @State private var status="Example data; not verified."
 
@@ -58,6 +59,12 @@ struct IndustrialFieldView: View {
                 VStack(alignment:.leading,spacing:10){
                     Text("3 · Calculation result").font(.headline)
                     Text(status).font(.footnote).foregroundStyle(.orange)
+                    if let picture,picture.fields==pictureFields {
+                        CalculationPicture(picture:picture)
+                    } else if picture != nil {
+                        Text("Inputs changed. Calculate again to update this result.")
+                            .font(.footnote.bold()).foregroundStyle(.orange)
+                    }
                     Text(output).font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal:false,vertical:true)
                         .textSelection(.enabled)
@@ -81,13 +88,19 @@ struct IndustrialFieldView: View {
         .onChange(of:selected){ _,_ in reset() }
     }
 
+    private var pictureFields:[String:String] {
+        entries.merging(["mode":selected.rawValue]){ _,mode in mode }
+    }
+
     private func reset(){
+        picture=nil
         entries=Dictionary(uniqueKeysWithValues:selected.fields.map{($0.id,$0.example)})
         output="No calculation performed. Verify all example numbers."
         status="Sample measurements; replace for field use."
     }
 
     private func calculate(){
+        picture=nil
         var inputs:[String:Double]=[:]
         for field in selected.fields{
             let raw=entries[field.id]?.trimmingCharacters(in:.whitespaces) ?? ""
@@ -109,6 +122,7 @@ struct IndustrialFieldView: View {
                 "Numeric Code table source: verification required.",
                 "NOT CODE VERIFIED / NO RELAY SETTING APPROVED."
             ]).joined(separator:"\n")
+            picture=CalculatedPicture(kind:"relayOut",text:output,fields:pictureFields)
             status="Arithmetic calculated. Verify independently."
         }catch{
             status="Cannot calculate; correct the field inputs."
