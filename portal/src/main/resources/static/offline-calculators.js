@@ -328,7 +328,7 @@ function calculate(route, request) {
   if (!Object.prototype.hasOwnProperty.call(routes, route)) bad('This calculator is not available offline.');
   return routes[route](request && typeof request === 'object' ? request : {});
 }
-const api = Object.freeze({ calculate, routes: Object.freeze(Object.keys(routes)) });
+const api = Object.freeze({ calculate, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
 if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 root.EWBOfflineCalculators = api;
 if (typeof root.fetch !== 'function' || root.fetch.ewbOffline) return;

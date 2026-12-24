@@ -4,6 +4,7 @@
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.3 replaces the one-line sketch with a drag-and-drop drawing tool (`one-line.html`): from/to connections, live load, size, fault and voltage estimates, and ETAP-ready Excel files in and out.
 > - 0.8.2 calculates every CEC worksheet inside the app (`offline-calculators.js`), so the CEC calculators and their pictures no longer need internet. The portal is used only for accounts, saved records and live pages.
 > - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.
 > - 0.7.0 uses the whole window. The dashboard, tool list and settings add columns as the window grows, one search box stays at the top, and the menu can shrink to icons. `Pages/page-fixes.js` gives every packaged calculator one on-screen layout: full width, inputs beside results, no repeated headings, and the app theme on every page. Printed worksheets keep their own layout.

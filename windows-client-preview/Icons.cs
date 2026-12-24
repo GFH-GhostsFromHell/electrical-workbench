@@ -62,7 +62,7 @@ internal static class Icons
     };
     internal static string ForCategory(string category) => category switch
     {
-        "Installation" => "bend", "Calculations" => "calculator", "CEC calculators" => "code", "Power design" => "power", "Engineering and testing" => "check", "Projects and estimating" => "folder", "Study, safety and career" => "study", _ => "globe"
+        "Installation" => "bend", "Powerline and utility" => "pole", "Calculations" => "calculator", "CEC calculators" => "code", "Power design" => "power", "Engineering and testing" => "check", "Projects and estimating" => "folder", "Study, safety and career" => "study", _ => "globe"
     };
     internal static string For(Tool tool) => ByTool.TryGetValue(tool.Id, out var name) ? name : ForCategory(tool.Category);
     internal static FrameworkElement Draw(string name, double size, string? brush = null, bool fill = false)

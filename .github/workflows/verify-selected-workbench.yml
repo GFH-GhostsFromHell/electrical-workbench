@@ -1,0 +1,28 @@
+name: Verify selected Workbench additions
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/src/main/resources/static/**'
+      - 'scripts/test-selected-workbench-browser.cjs'
+      - '.github/workflows/verify-selected-workbench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0
+      - name: Use runner Chrome
+        run: |
+          set -e
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          echo "CHROME_BIN=$CHROME" >> "$GITHUB_ENV"
+          "$CHROME" --version
+      - run: node scripts/test-selected-workbench-browser.cjs
