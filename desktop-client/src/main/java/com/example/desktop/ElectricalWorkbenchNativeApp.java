@@ -426,7 +426,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
 
     private void openFieldPage(String path) {
         if(path.equals("/electrician-calculator.html")){setWorkspace(buildLocalElectricianCalculator());return;}
-        // Project tools keep their account records on the portal while it can be reached. The one-line tool saves files, which this app's own view cannot.
+        // Project tools keep their account records on the portal while it can be reached. One-line drawings made while online are kept in the browser, so online use stays there.
         if(PackagedWorksheets.has(path)&&!(cloudVerified&&(path.startsWith("/field-suite.html")||path.startsWith("/one-line.html")))){setWorkspace(PackagedWorksheets.open(path,this::openFieldPage));return;}
         if (!cloudVerified) {
             if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
