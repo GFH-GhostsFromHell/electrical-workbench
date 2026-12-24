@@ -1,13 +1,14 @@
 /* One-line drawing screen: drag, drop, connect. Arithmetic is in one-line-engine.js, files in one-line-exchange.js. */
 (function () {
 'use strict';
-const E = window.EWBOneLine, X = window.EWBOneLineExchange, T = E.TYPES, f = E.fmt, pos = E.pos;
+const E = window.EWBOneLine, X = window.EWBOneLineExchange, Q = window.EWBStudies, W = window.EWBReports, T = E.TYPES, f = E.fmt, pos = E.pos;
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KEY = 'ewb.oneLine.v1', svg = $('olCanvas'), pane = $('olPane'), dialog = $('olDialog');
-let d, r, sel = null, mode = 'load', tab = 'item', view = { x: 0, y: 0, k: 1 }, past = [], future = [], store = { current: null, drawings: {} }, drag = null, dropWire = null, target = null, toastTimer;
+let d, r, sel = null, mode = 'load', tab = 'item', view = { x: 0, y: 0, k: 1 }, past = [], future = [], store = { current: null, drawings: {} }, drag = null, dropWire = null, target = null, toastTimer, study = 'equipment', late;
+const ui = { caps: null, capBuses: null, rev: -1, bus: null, names: (type, k) => FIELDS[type].find(q => q[0] === k)?.[1] };
 
 // ---- symbols, drawn around 0,0 ----
-const H = { utility: 24, generator: 22, transformer: 28, bus: 4, panel: 4, breaker: 14, fuse: 18, switch: 18, vfd: 20, motor: 22, load: 22, capacitor: 16 };
+const H = { switchgear: 4, mcc: 4, recloser: 18, ats: 20, starter: 18, line: 26, utility: 24, generator: 22, transformer: 28, bus: 4, panel: 4, breaker: 14, fuse: 18, switch: 18, vfd: 20, motor: 22, load: 22, capacitor: 16 };
 const S = {
   utility: '<path d="M-20-22H20V22H-20Z" class="s-fill"/><path d="M-20-8H20M-20 7H20M-7-22V22M7-22V22"/>',
   generator: '<circle r="22" class="s-fill"/><path d="M-11 0q5.5-12 11 0t11 0"/>',
@@ -15,6 +16,12 @@ const S = {
   breaker: '<rect x="-14" y="-14" width="28" height="28" rx="2" class="s-fill"/><path d="M-7 7L7-7" class="s-closed"/><path d="M-7 7V-8" class="s-open"/>',
   fuse: '<path d="M0-18V18"/><rect x="-6" y="-12" width="12" height="24" rx="2" class="s-fill"/><path d="M0-12V12" class="s-closed"/><path d="M-6-8L6 8" class="s-open"/>',
   switch: '<path d="M0-18V-10M0 18V10"/><path d="M0 10V-10" class="s-closed"/><path d="M0 10L-13-8" class="s-open"/><circle cy="-10" r="2.6" class="s-dot"/><circle cy="10" r="2.6" class="s-dot"/>',
+  recloser: '<rect x="-16" y="-18" width="32" height="36" rx="2" class="s-fill"/><text y="7" text-anchor="middle" class="s-letter s-closed">R</text><path d="M-8 10L-2-10M8 10V-10" class="s-open"/>',
+  ats: '<path d="M-14-20V-8M14-20V-8M0 20V10"/><path d="M0 10L-13-7" class="s-closed"/><path d="M0 10L13-7" class="s-other"/><circle cx="-14" cy="-8" r="2.6" class="s-dot"/><circle cx="14" cy="-8" r="2.6" class="s-dot"/><circle cy="10" r="2.6" class="s-dot"/>',
+  starter: '<path d="M0-18V-6M0 6V18"/><path d="M-10-6H10M-10 6H10"/><path d="M-10 6L10-6" class="s-open"/>',
+  line: '<path d="M0-26V-20L-7-17L7-12L-7-7L7-2L0 1V4a4.5 4.5 0 0 1 0 7a4.5 4.5 0 0 1 0 7V26" fill="none"/>',
+  switchgear: '<rect x="-23" y="-24" width="46" height="48" rx="2" stroke-dasharray="5 4"/><path d="M-18-12H18" class="s-bar"/><path d="M-10-12V-4M10-12V-4M-10 8V17M10 8V17"/><rect x="-16" y="-4" width="12" height="12"/><rect x="4" y="-4" width="12" height="12"/>',
+  mcc: '<rect x="-23" y="-25" width="46" height="50" rx="2" class="s-fill"/><path d="M-8-25V25M8-25V25M-23-9H23M-23 8H23"/><path d="M-18-17h5M-3-17h5M13-17h5M-18-1h5M-3-1h5M13-1h5M-18 16h5M-3 16h5M13 16h5"/>',
   vfd: '<rect x="-20" y="-20" width="40" height="40" rx="3" class="s-fill"/><path d="M-20 20L20-20M-14-12h12M2 12q3-7 6 0t6 0"/>',
   motor: '<circle r="22" class="s-fill"/><text y="7" text-anchor="middle" class="s-letter">M</text>',
   load: '<path d="M0-22V6"/><path d="M-10 4H10L0 21Z" class="s-solid"/>',
@@ -23,7 +30,7 @@ const S = {
 };
 const icon = t => '<svg viewBox="-26 -30 52 60" class="ol-sym" aria-hidden="true">' + S[t] + '</svg>';
 const CSS = `.ol-sym,.ol-draw{stroke:var(--ewb-text);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}.ol-draw text,.ol-sym text{stroke:none;fill:var(--ewb-text);font-family:system-ui,sans-serif}
-.s-fill{fill:var(--ewb-surface)}.s-solid{fill:currentColor}.s-dot{fill:var(--ewb-surface)}.s-bar{stroke-width:8;stroke-linecap:butt}.s-letter{font-size:21px;font-weight:700}.s-open{display:none}.is-open .s-open{display:inline;stroke:var(--ewb-bad)}.is-open .s-closed{display:none}
+.s-fill{fill:var(--ewb-surface)}.s-solid{fill:currentColor}.s-dot{fill:var(--ewb-surface)}.s-bar{stroke-width:8;stroke-linecap:butt}.s-letter{font-size:21px;font-weight:700}.s-open{display:none}.is-emergency .s-closed,.is-off .s-closed,.s-other{display:none}.is-emergency .s-other{display:inline}.encl{stroke:var(--ewb-muted);stroke-width:1.6;stroke-dasharray:9 6}.t-kind{font-size:11px;font-weight:700;letter-spacing:.06em}.is-open .s-open{display:inline;stroke:var(--ewb-bad)}.is-open .s-closed{display:none}
 .is-dead{stroke:var(--ewb-muted);opacity:.62}.is-dead.w{stroke-dasharray:7 6}.v-hi{stroke:var(--v-hi)}.v-mid{stroke:var(--v-mid)}.v-low{stroke:var(--v-low)}.w{stroke-width:2.6}.w-hit{stroke:transparent;stroke-width:26;cursor:pointer}.is-bad{stroke:var(--ewb-bad)}.is-warn{stroke:var(--ewb-warn)}
 .t-tag{font-size:14px;font-weight:700}.t-val{font-size:13px}.t-back{fill:var(--ewb-bg);opacity:.88;stroke:none}.t-sub{fill:var(--ewb-muted)!important}.t-bad{fill:var(--ewb-bad)!important;font-weight:700}.t-letter{font-size:13px;font-weight:700}.w-tag{fill:var(--ewb-surface);stroke-width:1.5}`;
 const uiCss = document.createElement('style'); uiCss.textContent = CSS + `.i{cursor:move}.is-sel>.sym{stroke:var(--ewb-accent);stroke-width:3}.w.is-sel{stroke:var(--ewb-accent);stroke-width:5}.sel-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.07}.is-target>.sel-box{stroke-width:3;stroke:var(--ewb-ok);fill:var(--ewb-ok);fill-opacity:.18}.w.is-target{stroke:var(--ewb-ok);stroke-width:7}.port{fill:var(--ewb-accent);stroke:var(--ewb-surface);stroke-width:2.5;cursor:crosshair}.port-plus{stroke:var(--ewb-accent-text);stroke-width:2.5;pointer-events:none}.rubber{stroke:var(--ewb-ok);stroke-width:3;stroke-dasharray:6 5}.i:focus{outline:none}.i:focus-visible>.sel-box{stroke-width:3;stroke:var(--ewb-focus)}`; document.head.append(uiCss);
@@ -38,14 +45,22 @@ let last = '';
 function changed(keepPane) { const now = snap(); if (now !== last) { past.push(last); if (past.length > 100) past.shift(); future = []; last = now; save(); } render(keepPane); }
 /** Undo and redo keep the view where it is. */
 function step(from, to) { if (!from.length) return; to.push(last); last = from.pop(); d = JSON.parse(last); if (!find(sel)) sel = null; save(); render(); }
-function use(drawing, fresh) { d = drawing; if (fresh) { past = []; future = []; } last = snap(); sel = null; save(); render(); fit(); }
+function use(drawing, fresh) { d = drawing; if (fresh) { past = []; future = []; } last = snap(); sel = null; ui.caps = null; ui.capBuses = null; ui.rev = -1; ui.bus = null; save(); render(); fit(); }
 const find = id => d.items.find(i => i.id === id) || d.wires.find(w => w.id === id) || null, isWire = x => !!(x && x.from);
 function toast(text) { const t = $('olToast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800); }
 
 // ---- drawing ----
-function span(i) { const xs = []; for (const w of d.wires) { const o = w.from === i.id ? w.to : w.to === i.id ? w.from : null, q = o && find(o); if (q && !T[q.type].bar) xs.push(q.x); } return [Math.min(i.x - 55, ...xs.map(x => x - 26)), Math.max(i.x + 55, ...xs.map(x => x + 26))]; }
+let ties = new Map();
+/** Ties between two bars drawn side by side, worked out once per redraw. */
+const findTies = () => { ties = new Map(d.items.flatMap(i => { const b = E.tie(d, i); return b ? [[i.id, b]] : []; })); };
+function span(i) { const xs = []; for (const w of d.wires) { const o = w.from === i.id ? w.to : w.to === i.id ? w.from : null, q = o && find(o); if (q && !T[q.type].bar && !ties.has(q.id)) xs.push(q.x); } return [Math.min(i.x - 55, ...xs.map(x => x - 26)), Math.max(i.x + 55, ...xs.map(x => x + 26))]; }
+/** The cubicle around a switchgear or MCC bar and the devices on it. */
+function cubicle(i) { let [l, q] = span(i), a = i.y - 26, b = i.y + 26; for (const w of d.wires) { const o = w.from === i.id ? w.to : w.to === i.id ? w.from : null, k = o && find(o); if (!k || !T[k.type].device || ties.has(k.id) || Math.abs(k.y - i.y) > 130) continue; if (k.y > i.y) { b = Math.max(b, k.y + H[k.type] + 12); q = Math.max(q, k.x + 100); } } const left = leftName(i), name = Math.max(wide(E.tag(i)), wide(barText(i))); return { l: l - 14, r: Math.max(q + 14, (left ? l : span(i)[1] + 9) + name + 4), a: left ? i.y - 50 : a, b }; }
+const leftName = i => [...ties.values()].some(b => b[0] === i), barText = i => { const x = r.items[i.id]; return [x.live ? volt(x.v) + (x.p === 1 ? '1Φ' : '3Φ') : '', ...values(i).map(z => z[0])].filter(Boolean).join(' · '); };
 function route(w) {
-  let a = find(w.from), b = find(w.to); if (a.y > b.y) [a, b] = [b, a];
+  let a = find(w.from), b = find(w.to); const tie = ties.get(w.from) ? [a, b] : ties.get(w.to) ? [b, a] : null;
+  if (tie) { const [i, bar] = tie, [l, q] = span(bar), x1 = bar.x < i.x ? q : l, x2 = i.x + (bar.x < i.x ? -1 : 1) * H[i.type]; return { ax: x1, bx: x2, y1: bar.y, y2: bar.y, my: bar.y, path: `M${x1} ${bar.y}H${x2}`, lx: (x1 + x2) / 2 - 10, ly: bar.y }; }
+  if (a.y > b.y) [a, b] = [b, a];
   const inBar = (i, x) => { if (!T[i.type].bar) return false; const [l, q] = span(i); return x >= l && x <= q; };
   const ax = inBar(a, b.x) ? b.x : a.x, bx = inBar(b, a.x) ? a.x : b.x, y1 = a.y + H[a.type], y2 = b.y - H[b.type], my = (y1 + y2) / 2;
   return { ax, bx, y1, y2, my, path: ax === bx ? `M${ax} ${y1}V${y2}` : `M${ax} ${y1}V${my}H${bx}V${y2}`, lx: bx, ly: ax === bx ? my : (my + y2) / 2 };
@@ -54,31 +69,35 @@ const sizeText = x => x.high ? 'MV cable' : x.size ? (x.sets > 1 ? x.sets + ' ×
 function values(i) {
   const x = r.items[i.id]; if (!x.live) return [['Not live', 't-sub']];
   const v = [], push = (t, c) => t && v.push([t, c]), end = T[i.type].end;
-  if (mode === 'load') { if (i.type === 'transformer') { push(x.rating ? f(x.rating) + ' kVA' : ''); push(x.loading ? f(x.loading) + '% loaded' : '', x.loading > 100.05 ? 't-bad' : ''); } else { push(f(x.amps) + ' A'); if (T[i.type].source || T[i.type].bar) push(f(x.kva) + ' kVA'); } }
-  if (mode === 'size') { if (i.type === 'transformer') { push(x.rating ? f(x.rating) + ' kVA' + (x.sized ? ' *' : '') : ''); push(f(x.vp) + ' / ' + f(x.outV) + ' V'); } else if (T[i.type].device) push(x.useRating ? f(x.useRating) + ' A' + (x.sized ? ' *' : '') : pos(i.rating) ? f(pos(i.rating)) + ' A' : ''); else if (T[i.type].bar) push(pos(i.rating) ? f(pos(i.rating)) + ' A' : ''); else if (end) push(f(x.amps) + ' A'); else push(f(x.v) + ' V'); }
-  if (mode === 'fault') { const k = i.type === 'transformer' ? x.outFaultKA : x.faultKA; push(k ? f(k) + ' kA' : T[i.type].source ? 'Unlimited' : '', pos(i.kaic) && k > pos(i.kaic) ? 't-bad' : ''); if (pos(i.kaic)) push('rated ' + f(pos(i.kaic)) + ' kA', 't-sub'); }
-  if (mode === 'volt') { const drop = i.type === 'transformer' ? x.outDrop : x.drop, vn = i.type === 'transformer' ? x.outV * (1 - drop / 100) : x.voltsNow; push(f(vn) + ' V'); if (drop > .005) push('−' + f(drop) + '%', drop > 5 ? 't-bad' : 't-sub'); }
+  if (mode === 'load') { if (i.type === 'transformer') { push(x.rating ? f(x.rating) + ' kVA' : ''); push(x.loading ? f(x.loading) + '% loaded' : '', x.loading > 100.05 ? 't-bad' : ''); } else { push(f(x.amps) + ' A'); if (T[i.type].source || T[i.type].bar) push(f(x.kva) + ' kVA'); } if (i.type === 'transformer' && Number(i.tap)) push('tap ' + (i.tap > 0 ? '+' : '−') + f(Math.abs(i.tap)) + '%', 't-sub'); }
+  if (mode === 'size') { if (i.type === 'transformer') { push(x.rating ? f(x.rating) + ' kVA' + (x.sized ? ' *' : '') : ''); push(f(x.vp) + ' / ' + f(x.outV) + ' V'); } else if (T[i.type].device) push(x.useRating ? f(x.useRating) + ' A' + (x.sized ? ' *' : '') : pos(i.rating) ? f(pos(i.rating)) + ' A' : ''); else if (T[i.type].bar) push(pos(i.rating) ? f(pos(i.rating)) + ' A' : ''); else if (end) push(pos(i.hp) ? f(pos(i.hp)) + ' HP' : f(x.amps) + ' A'); else if (i.type === 'line') { const q = E.lineOhms(i); push(f(q.r) + ' + j' + f(q.x) + ' Ω'); } else push(f(x.v) + ' V'); }
+  if (mode === 'fault') { const k = i.type === 'transformer' || i.type === 'line' ? x.outFaultKA : x.faultKA; push(k ? f(k) + ' kA' : T[i.type].source ? 'Unlimited' : '', pos(i.kaic) && k > pos(i.kaic) ? 't-bad' : ''); if (T[i.type].bar && x.lgKA > .005) push('L-G ' + f(x.lgKA) + ' kA', 't-sub'); if (pos(i.kaic)) push('rated ' + f(pos(i.kaic)) + ' kA', 't-sub'); }
+  if (mode === 'volt') { const two = i.type === 'transformer' || i.type === 'line', m = two ? x.outMag : x.mag; if (m !== undefined) { const bad = r.alerts?.some(a => a.id === i.id && a.type === 'Bus'); push(Number(m).toFixed(2) + '%', bad ? 't-bad' : ''); const vn = (two ? x.outV : x.v) * m / 100; push(vn > 9999 ? f(vn / 1000) + ' kV' : f(vn) + ' V', 't-sub'); } else { const drop = i.type === 'transformer' ? x.outDrop : x.drop; push(f(100 - drop) + '%'); } }
+  if (mode === 'flow' && x.kw !== undefined && !(T[i.type].device && ties.has(i.id) && i.open)) { const big = Math.abs(x.kva) >= 10000, k = big ? 1000 : 1; push(f(Math.abs(x.kw) / k) + (big ? ' MW' : ' kW')); push((x.kvar < -.05 ? '−' : '') + f(Math.abs(x.kvar || 0) / k) + (big ? ' Mvar' : ' kvar'), 't-sub'); if (T[i.type].bar && x.mag) push(x.mag.toFixed(1) + '%', r.alerts?.some(a => a.id === i.id) ? 't-bad' : ''); }
   return v;
 }
 function level(id) { const x = r.issues.filter(q => q.id === id); return x.some(q => q.level === 'bad') ? ' is-bad' : x.some(q => q.level === 'warn') ? ' is-warn' : ''; }
+const volt = v => v >= 10000 ? f(v / 1000) + ' kV ' : f(v) + ' V ';
 const zone = v => !v ? '' : v > 750 ? ' v-hi' : v > 250 ? ' v-mid' : ' v-low';
 const wide = s => s.length * 7.6 + 8;
 function drawing(plain) {
-  const out = [];
+  findTies(); const out = [];
+  for (const i of d.items) if (T[i.type].box) { const c = cubicle(i); out.push(`<rect x="${c.l}" y="${c.a}" width="${c.r - c.l}" height="${c.b - c.a}" rx="6" class="encl"/><text x="${c.r - 4}" y="${c.a - 6}" text-anchor="end" class="t-kind t-sub">${i.type === 'mcc' ? 'MCC' : 'SWITCHGEAR'}</text>`); }
   for (const w of d.wires) { const p = route(w), x = r.wires[w.id], cls = (x.live ? zone(x.v) : ' is-dead') + level(w.id) + (!plain && sel === w.id ? ' is-sel' : '') + (!plain && dropWire === w.id ? ' is-target' : '');
     out.push(`<path d="${p.path}" class="w${cls}"/>`); if (!plain) out.push(`<path d="${p.path}" class="w-hit" data-id="${w.id}"/>`); }
   for (const w of d.wires) { const p = route(w), x = r.wires[w.id], show = w.tag || pos(w.lenM) || w.size || sel === w.id; if (!show) continue; const t = [];
-    if (x.live && mode === 'load') t.push(f(x.amps) + ' A'); if (x.live && mode === 'size') { const s = sizeText(x); if (s) t.push(s + (x.sized ? ' *' : '')); } if (x.live && mode === 'volt' && x.drop) t.push('−' + f(x.drop) + '%'); if (pos(w.lenM) && mode !== 'fault') t.push(length(w.lenM));
+    if (x.live && mode === 'load') t.push(f(x.amps) + ' A'); if (x.live && mode === 'size') { const s = sizeText(x); if (s) t.push(s + (x.sized ? ' *' : '')); } if (x.live && mode === 'volt' && x.drop) t.push('−' + f(x.drop) + '%'); if (x.live && mode === 'flow' && x.kw !== undefined) t.push(Math.abs(x.kw) >= 10000 ? f(Math.abs(x.kw) / 1000) + ' MW' : f(Math.abs(x.kw)) + ' kW'); if (pos(w.lenM) && mode !== 'fault') t.push(length(w.lenM));
     const lx = p.lx, s = t.join(' · '); out.push(`<g transform="translate(${lx} ${p.ly})"${plain ? '' : ` data-id="${w.id}"`}>` + (w.tag ? `<rect x="${-Math.max(10, w.tag.length * 4.5 + 5)}" y="-10" width="${Math.max(20, w.tag.length * 9 + 10)}" height="20" rx="10" class="w-tag"/><text y="4.5" text-anchor="middle" class="t-letter">${esc(w.tag)}</text>` : '') + (s ? `<rect x="${w.tag ? Math.max(13, w.tag.length * 4.5 + 8) : 6}" y="-10" width="${wide(s)}" height="20" rx="4" class="t-back"/><text x="${w.tag ? Math.max(16, w.tag.length * 4.5 + 11) : 10}" y="4.5" class="t-val">${esc(s)}</text>` : '') + '</g>'); }
   for (const i of d.items) {
     const x = r.items[i.id], bar = T[i.type].bar, chosen = !plain && sel === i.id, [l, q] = bar ? span(i) : [i.x - 28, i.x + 28], h = Math.max(20, H[i.type] + 6), v = values(i), name = E.tag(i);
-    const sub = T[i.type].source ? f(pos(i.volts)) + ' V ' + (Number(i.phase) === 1 ? '1Φ' : '3Φ') : bar && x.live ? f(x.v) + ' V ' + (x.p === 1 ? '1Φ' : '3Φ') : '';
+    const sub = T[i.type].source ? volt(pos(i.volts)) + (Number(i.phase) === 1 ? '1Φ' : '3Φ') : bar && x.live ? volt(x.v) + (x.p === 1 ? '1Φ' : '3Φ') : '';
     const box = plain ? '' : `<rect x="${l - i.x - 4}" y="${-h}" width="${q - l + 8}" height="${2 * h}" rx="8" class="sel-box" ${chosen || target === i.id ? '' : 'style="stroke:transparent;fill-opacity:0"'}/>`;
     const sym = bar ? `<path d="M${l - i.x} 0H${q - i.x}" class="s-bar"/>` : S[i.type];
     // Bars are labelled above their left end; everything else to the right.
-    const text = bar ? (() => { const s = [sub, ...v.map(z => z[0])].filter(Boolean).join(' · '), bad = v.some(z => z[1] === 't-bad'); return `<rect x="${q - i.x + 6}" y="-18" width="${Math.max(wide(name), wide(s))}" height="37" rx="4" class="t-back"/><text x="${q - i.x + 9}" y="-4" class="t-tag">${esc(name)}</text><text x="${q - i.x + 9}" y="13" class="t-val${bad ? ' t-bad' : ''}">${esc(s)}</text>`; })()
+    const left = bar && leftName(i), tied = ties.has(i.id), turn = tied ? ' transform="rotate(90)"' : '';
+    const text = tied ? `<text y="${-H[i.type] - 8}" text-anchor="middle" class="t-tag">${esc(name)}</text>` + (v.length ? `<text y="${H[i.type] + 18}" text-anchor="middle" class="t-val ${v[0][1] || ''}">${esc(i.open ? 'Open' : v[0][0])}</text>` : '') : bar ? (() => { const s = [sub, ...v.map(z => z[0])].filter(Boolean).join(' · '), bad = v.some(z => z[1] === 't-bad'); const X0 = left ? l - i.x : q - i.x + 9, Y0 = left ? -26 : -4; return `<rect x="${X0 - 3}" y="${Y0 - 14}" width="${Math.max(wide(name), wide(s))}" height="${left ? 34 : 37}" rx="4" class="t-back"/><text x="${X0}" y="${Y0}" class="t-tag">${esc(name)}</text><text x="${X0}" y="${Y0 + 16}" class="t-val${bad ? ' t-bad' : ''}">${esc(s)}</text>`; })()
       : (() => { const rows = [[name, 't-tag'], ...(sub ? [[sub, 't-sub']] : []), ...v], top = -(rows.length - 1) * 8 + 4; return `<rect x="29" y="${top - 13}" width="${Math.max(...rows.map(z => wide(z[0])))}" height="${rows.length * 16 + 3}" rx="4" class="t-back"/>` + rows.map((z, k) => `<text x="31" y="${top + k * 16}" class="${k ? 't-val ' : ''}${z[1] || ''}">${esc(z[0])}</text>`).join(''); })();
-    out.push(`<g transform="translate(${i.x} ${i.y})" class="i${x.live ? zone(x.outV || x.v) : ' is-dead'}${i.open ? ' is-open' : ''}${level(i.id)}${chosen ? ' is-sel' : ''}${!plain && target === i.id ? ' is-target' : ''}"${plain ? '' : ` data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(T[i.type].name + ' ' + name + ', ' + v.map(z => z[0]).join(', '))}"`}>${box}<g class="sym">${sym}</g>${text}</g>`);
+    out.push(`<g transform="translate(${i.x} ${i.y})" class="i${x.live ? zone(x.outV || x.v) : ' is-dead'}${i.open ? ' is-open' : ''}${i.type === 'ats' && i.position !== 'normal' ? ' is-' + i.position : ''}${level(i.id)}${chosen ? ' is-sel' : ''}${!plain && target === i.id ? ' is-target' : ''}"${plain ? '' : ` data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(T[i.type].name + ' ' + name + ', ' + v.map(z => z[0]).join(', '))}"`}>${box}<g class="sym"${turn}>${sym}</g>${text}</g>`);
   }
   const i = !plain && find(sel); if (i && !isWire(i) && !drag?.moved) { const p = portAt(i); if (!T[i.type].end) out.push(`<g data-port="${i.id}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="12" class="port"/><path d="M${p.x - 5} ${p.y}h10M${p.x} ${p.y - 5}v10" class="port-plus"/></g>`); }
   if (!plain && drag?.link) out.push(`<path d="M${drag.link.x} ${drag.link.y}L${drag.at.x} ${drag.at.y}" class="rubber"/>`);
@@ -87,7 +106,7 @@ function drawing(plain) {
 const portAt = i => T[i.type].bar ? { x: span(i)[0] - 20, y: i.y } : d.wires.some(w => w.from === i.id) ? { x: i.x - 40, y: i.y + 14 } : { x: i.x, y: i.y + H[i.type] + 20 };
 const length = m => (d.unit === 'm' ? f(m) + ' m' : f(m / E.FT) + ' ft');
 function paint() { svg.innerHTML = `<g class="ol-draw" transform="translate(${view.x} ${view.y}) scale(${view.k})">${drawing()}</g>`; }
-function bounds() { if (!d.items.length) return { x: 0, y: 0, w: 400, h: 300 }; let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const i of d.items) { const [l, q] = T[i.type].bar ? span(i) : [i.x - 30, i.x + 30], text = Math.max(wide(E.tag(i)), T[i.type].bar ? wide([f(r.items[i.id].v || 0) + ' V 3Φ', ...values(i).map(z => z[0])].join(' · ')) : 95); a = Math.min(a, l - 10); c = Math.max(c, q + text + 8); b = Math.min(b, i.y - 40); e = Math.max(e, i.y + 48); } return { x: a, y: b, w: c - a, h: e - b }; }
+function bounds() { findTies(); if (!d.items.length) return { x: 0, y: 0, w: 400, h: 300 }; let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const i of d.items) { const [l, q] = T[i.type].bar ? span(i) : [i.x - 30, i.x + 30], text = Math.max(wide(E.tag(i)), T[i.type].bar ? wide([volt(r.items[i.id].v || 0) + '3Φ', ...values(i).map(z => z[0])].join(' · ')) : 95); a = Math.min(a, l - 10); c = Math.max(c, q + text + 8); b = Math.min(b, i.y - 40); e = Math.max(e, i.y + 48); if (T[i.type].box) { const z = cubicle(i); a = Math.min(a, z.l - 6); b = Math.min(b, z.a - 22); c = Math.max(c, z.r + 6); e = Math.max(e, z.b + 6); } } return { x: a, y: b, w: c - a, h: e - b }; }
 function fit() { const b = bounds(), w = svg.clientWidth, h = svg.clientHeight - 52; if (!w || h < 20) return; view.k = Math.max(.12, Math.min(1.25, (w - 16) / b.w, (h - 12) / b.h)); view.x = (w - b.w * view.k) / 2 - b.x * view.k; view.y = 52 + Math.max(0, (h - b.h * view.k) / 2) - b.y * view.k; paint(); }
 function zoom(k, cx = svg.clientWidth / 2, cy = svg.clientHeight / 2) { const n = Math.max(.12, Math.min(3, view.k * k)); view.x = cx - (cx - view.x) * n / view.k; view.y = cy - (cy - view.y) * n / view.k; view.k = n; paint(); }
 const world = (x, y) => { const b = svg.getBoundingClientRect(); return { x: (x - b.left - view.x) / view.k, y: (y - b.top - view.y) / view.k }; };
@@ -95,15 +114,18 @@ function reveal(i) { const b = { x: i.x * view.k + view.x, y: i.y * view.k + vie
 
 // ---- editing ----
 const free = (x, y, skip) => !d.items.some(i => i !== skip && Math.abs(i.y - y) < 56 && (T[i.type].bar ? x > span(i)[0] - 30 && x < span(i)[1] + 60 : Math.abs(i.x - x) < 118));
-function below(p) { const kids = d.wires.map(w => w.from === p.id ? w.to : w.to === p.id ? w.from : null).map(k => k && find(k)).filter(k => k && k.y > p.y); let x = kids.length ? Math.max(...kids.map(k => k.x)) + 150 : p.x; const y = p.y + 104; while (!free(x, y)) x += 150; return { x, y }; }
+function below(p) {
+  // A tie breaker on the right marks the end of this bar: move it and everything past it along to make room.
+  findTies(); const t = [...ties].find(([, b]) => b[0] === p), cut = t && find(t[0]).x; if (cut) { const last = Math.max(p.x, ...d.wires.flatMap(w => w.from === p.id ? [w.to] : w.to === p.id ? [w.from] : []).map(find).filter(k => !ties.has(k.id) && k.y > p.y).map(k => k.x)); if (last + 150 > cut - 90) for (const i of d.items) if (i.x >= cut) i.x += 150; }
+  const kids = d.wires.map(w => w.from === p.id ? w.to : w.to === p.id ? w.from : null).map(k => k && find(k)).filter(k => k && k.y > p.y); let x = kids.length ? Math.max(...kids.map(k => k.x)) + 150 : p.x; const y = p.y + 104; while (!free(x, y)) x += 150; return { x, y }; }
 /** Adds equipment under what is selected, with a breaker when it is tapped from a bus. */
 function addTo(type, parent) {
   if (parent && T[type].source) { const y = parent.y - 104, i = E.item(d, type, parent.x, y, voltsLike(parent)); while (!free(i.x, y, i)) i.x += 150; if (!E.trace(d).node.has(parent.id)) E.wire(d, i.id, parent.id, { tag: '' }); sel = i.id; changed(); return; }
   let extra = false;
-  if (parent && T[parent.type].bar && ['motor', 'load', 'transformer', 'panel'].includes(type)) { const p = below(parent); parent = E.item(d, 'breaker', p.x, p.y); E.wire(d, arguments[1].id, parent.id, { tag: '' }); extra = true; }
+  if (parent && T[parent.type].bar && ['motor', 'load', 'transformer', 'panel', 'mcc', 'line', 'capacitor'].includes(type)) { const p = below(parent); parent = E.item(d, parent.type === 'mcc' && type === 'motor' ? 'starter' : 'breaker', p.x, p.y); E.wire(d, arguments[1].id, parent.id, { tag: '' }); extra = true; }
   let at; if (parent) at = below(parent); else { const c = world(svg.getBoundingClientRect().left + svg.clientWidth / 2, svg.getBoundingClientRect().top + svg.clientHeight / 2); at = { x: Math.round(c.x), y: Math.round(c.y) }; while (!free(at.x, at.y)) at.x += 150; }
   const i = E.item(d, type, at.x, at.y); if (parent) E.wire(d, parent.id, i.id, { tag: '' }); sel = i.id; reveal(i); changed();
-  toast(extra ? i.tag + ' added with its breaker.' : i.tag + ' added.');
+  toast(extra ? i.tag + ' added with its ' + (parent.type === 'starter' ? 'starter.' : 'breaker.') : i.tag + ' added.');
 }
 const voltsLike = p => { const x = r.items[p.id]; return x && x.v ? { volts: x.v } : {}; };
 function insert(type, w, x, y) { const a = w.from, b = w.to, keep = { ...w }; d.wires = d.wires.filter(q => q !== w); const i = E.item(d, type, x, y); E.wire(d, a, i.id, { tag: '' }); E.wire(d, i.id, b, keep); return i; }
@@ -125,7 +147,7 @@ function remove(id) {
   if (isWire(x)) d.wires = d.wires.filter(w => w !== x); else {
     const mine = d.wires.filter(w => w.from === id || w.to === id), ends = mine.map(w => w.from === id ? w.to : w.from); d.wires = d.wires.filter(w => !mine.includes(w)); d.items = d.items.filter(i => i !== x);
     // Taking a device out of a run leaves the run joined.
-    if (ends.length === 2 && x.type !== 'transformer') E.wire(d, ends[0], ends[1], { ...mine[1], tag: mine[1].tag || mine[0].tag, lenM: (pos(mine[0].lenM) || 0) + (pos(mine[1].lenM) || 0) || null });
+    if (ends.length === 2 && x.type !== 'transformer' && x.type !== 'line' && !ties.has(id)) E.wire(d, ends[0], ends[1], { ...mine[1], tag: mine[1].tag || mine[0].tag, lenM: (pos(mine[0].lenM) || 0) + (pos(mine[1].lenM) || 0) || null });
   }
   sel = null; changed(); toast('Deleted. Undo brings it back.');
 }
@@ -172,7 +194,7 @@ document.addEventListener('keydown', e => {
 const focusItem = () => svg.querySelector('.i[data-id="' + sel + '"]')?.focus();
 
 // ---- palette: drag to place, tap to add under the selection ----
-const SHORT = { utility: 'Utility', bus: 'Bus', vfd: 'Drive', fuse: 'Fuse' };
+const SHORT = { utility: 'Utility', vfd: 'Drive', fuse: 'Fuse', switch: 'Switch', mcc: 'MCC', ats: 'Transfer', starter: 'Starter', line: 'Line' };
 $('olPalette').innerHTML = Object.keys(T).map(t => `<button type="button" data-type="${t}">${icon(t)}${esc(SHORT[t] || T[t].name)}</button>`).join('');
 let carry = null, pressed = null;
 $('olPalette').addEventListener('pointerdown', e => { const b = e.target.closest('button'); pressed = b; if (!b || e.button > 0) return; carry = { type: b.dataset.type, x: e.clientX, y: e.clientY, id: e.pointerId, button: b, ghost: null }; });
@@ -193,18 +215,19 @@ function choose(from, at) {
   const s = dialog.querySelector('select'); if (s) s.onchange = () => { dialog.close(); join(from.id, s.value); };
 }
 function others(from, label) { const joined = new Set(d.wires.flatMap(w => w.from === from.id ? [w.to] : w.to === from.id ? [w.from] : [])), list = d.items.filter(i => i !== from && !joined.has(i.id) && !(T[i.type].end && T[from.type].end)); return list.length ? `<h3>${label}</h3><select aria-label="${label}" style="width:100%"><option value="">Choose equipment</option>${list.map(i => `<option value="${i.id}">${esc(E.tag(i))} (${esc(T[i.type].name.toLowerCase())})</option>`).join('')}</select>` : ''; }
-function ask(html, pick) { dialog.innerHTML = html + '<div class="ol-row"><button type="button" data-close>Close</button></div>'; dialog.onclick = e => { const b = e.target.closest('button'); if (e.target === dialog || b?.hasAttribute('data-close')) { dialog.close(); return; } if (b && !b.disabled) { if (!b.hasAttribute('data-stay')) dialog.close(); pick(b); } }; if (!dialog.open) dialog.showModal(); }
+function ask(html, pick) { dialog.innerHTML = html + '<div class="ol-row"><button type="button" data-close>Close</button></div>'; dialog.onclick = e => { const b = e.target.closest('button'); if (e.target === dialog || b?.hasAttribute('data-close')) { dialog.close(); return; } if (b && $('olBig')?.contains(b)) { studyClick(b); return; } if (b && !b.disabled) { if (!b.hasAttribute('data-stay')) dialog.close(); pick(b); } }; if (!dialog.open) dialog.showModal(); }
 
 // ---- details ----
-const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 27600, 44000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], PAIR = [['', 'Balance for me'], ['AB', 'A–B'], ['BC', 'B–C'], ['CA', 'C–A']];
+const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 20000, 27600, 44000, 46000, 115000, 230000, 345000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], CONNS = [['D-YG', 'Delta – wye grounded'], ['D-D', 'Delta – delta'], ['YG-YG', 'Wye grounded – wye grounded'], ['YG-D', 'Wye grounded – delta'], ['Y-YG', 'Wye – wye grounded'], ['D-Y', 'Delta – wye']], RELAYS = [['curve', 'Relay curve', [['', 'None'], ...Object.entries(Q.CURVES).map(([k, v]) => [k, v[0]])], 0, 'relay'], ['pickup', '51 pickup (A)', 0, 0, 'relay'], ['dial', 'Time dial', 0, 0, 'relay'], ['inst', '50A instantaneous (A)', 0, 0, 'relay'], ['instB', '50B low set (A)', 0, 0, 'relay']],
+  PAIR = [['', 'Balance for me'], ['AB', 'A–B'], ['BC', 'B–C'], ['CA', 'C–A']];
 const FIELDS = {
-  utility: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['faultKA', 'Fault level (kA)', 0, 'From the utility. Blank means unlimited'], ['xr', 'X/R ratio']],
-  generator: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['kva', 'Rating (kVA)'], ['xd', 'Subtransient reactance (%)']],
-  transformer: [['volts', 'Secondary voltage (V)', 'v'], ['phase', 'Secondary phases', PHASE], ['kva', 'Rating (kVA)', 0, 'Blank picks a size'], ['z', 'Impedance (%Z)'], ['xr', 'X/R ratio'], ['ocf', 'Primary protection factor', 0, '1.25 means 125%'], ['pair', 'Supply phases', PAIR, 'For a single-phase secondary']],
-  bus: [['rating', 'Bus rating (A)']], panel: [['rating', 'Panel rating (A)'], ['amps', 'Its own load (A)', 0, 'Leave out loads you drew below it'], ['pf', 'Power factor']],
-  breaker: [['rating', 'Rating (A)', 0, 'Blank picks a size'], ['kaic', 'Interrupting rating (kA)'], ['open', 'Open (off)', 'c']], fuse: [['rating', 'Fuse rating (A)', 0, 'Blank picks a size'], ['kaic', 'Interrupting rating (kA)'], ['open', 'Open (off)', 'c']], switch: [['rating', 'Rating (A)'], ['open', 'Open (off)', 'c']], vfd: [['rating', 'Rating (A)']],
-  motor: [['fla', 'Full load amps'], ['hp', 'Horsepower', 0, 'Used only if amps are blank'], ['pf', 'Power factor'], ['eff', 'Efficiency'], ['duty', 'Conductor factor', 0, '1.25 continuous, or Table 27'], ['ocf', 'Overcurrent factor', 0, 'From Table 29: 1.75, 2.5, 3'], ['continuous', 'Continuous duty', 'c']],
-  load: [['amps', 'Load (A)'], ['kw', 'Load (kW)', 0, 'Used only if amps are blank'], ['pf', 'Power factor'], ['phase', 'Phases', [['', 'Same as supply'], [1, 'Single-phase']]], ['pair', 'Supply phases', PAIR]], capacitor: [['kvar', 'Rating (kvar)']]
+  utility: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['faultKA', 'Fault level (kA)', 0, 'From the utility. Blank means unlimited'], ['xr', 'X/R ratio'], ['vset', 'Held at (% V)', 0, 0, 'more'], ['faultLG', 'Line-ground fault (kA)', 0, 'Blank uses the three-phase value', 'more']],
+  generator: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['kva', 'Rating (kVA)'], ['xd', 'Subtransient reactance Xd″ (%)'], ['mode', 'Control', [['swing', 'Swing: makes up the difference'], ['voltage', 'Holds voltage at a set MW'], ['mvar', 'Fixed MW and Mvar']], 0, 'more'], ['vset', 'Held at (% V)', 0, 0, 'more'], ['mw', 'Output (MW)', 0, 'Not used for swing', 'more'], ['mvar', 'Output (Mvar)', 0, 'Fixed Mvar only', 'more'], ['x2', 'Negative sequence X2 (%)', 0, 'Blank uses Xd″', 'more'], ['x0', 'Zero sequence X0 (%)', 0, 'Blank uses half of Xd″', 'more'], ['ground', 'Neutral', [['YG', 'Solidly grounded'], ['N', 'Not grounded']], 0, 'more']],
+  transformer: [['volts', 'Secondary voltage (V)', 'v'], ['phase', 'Secondary phases', PHASE], ['kva', 'Rating (kVA)', 0, 'Blank picks a size'], ['z', 'Impedance (%Z)'], ['xr', 'X/R ratio'], ['ocf', 'Primary protection factor', 0, '1.25 means 125%'], ['tap', 'Primary tap (%)', 0, '+5 lowers the secondary, −5 raises it'], ['tapS', 'Secondary tap (%)', 0, 0, 'more'], ['conn', 'Windings', CONNS, 'Decides ground faults', 'more'], ['vp', 'Rated primary voltage (V)', 'v', 'Blank uses the supply voltage', 'more'], ['pair', 'Supply phases', PAIR, 'For a single-phase secondary', 'more']],
+  bus: [['rating', 'Bus rating (A)']], switchgear: [['rating', 'Bus rating (A)'], ['kaic', 'Fault rating (kA)']], mcc: [['rating', 'Bus rating (A)'], ['kaic', 'Fault rating (kA)']], line: [['len', 'Length'], ['per', 'Values are', [['km', 'Ohms per km'], ['mile', 'Ohms per mile'], ['total', 'Ohms for the whole line']]], ['r', 'Resistance R (Ω)'], ['xl', 'Reactance X (Ω)'], ['r0', 'Zero sequence R0 (Ω)', 0, 'Blank uses 3 × R', 'more'], ['x0', 'Zero sequence X0 (Ω)', 0, 'Blank uses 3 × X', 'more'], ['b', 'Charging B (µS)', 0, 0, 'more']], ats: [['rating', 'Rating (A)'], ['position', 'Position', [['normal', 'Normal (first wire in)'], ['emergency', 'Emergency (second wire in)'], ['off', 'Off']]]], starter: [['rating', 'Rating (A)'], ['open', 'Open (off)', 'c']], panel: [['rating', 'Panel rating (A)'], ['amps', 'Its own load (A)', 0, 'Leave out loads you drew below it'], ['pf', 'Power factor']],
+  breaker: [['rating', 'Rating (A)', 0, 'Blank picks a size'], ['kaic', 'Interrupting rating (kA)'], ['open', 'Open (off)', 'c'], ...RELAYS], recloser: [['rating', 'Rating (A)'], ['kaic', 'Interrupting rating (kA)'], ['open', 'Open (off)', 'c'], ...RELAYS], fuse: [['rating', 'Fuse rating (A)', 0, 'Blank picks a size'], ['kaic', 'Interrupting rating (kA)'], ['open', 'Open (off)', 'c']], switch: [['rating', 'Rating (A)'], ['open', 'Open (off)', 'c']], vfd: [['rating', 'Rating (A)']],
+  motor: [['fla', 'Full load amps'], ['hp', 'Horsepower', 0, 'Used only if amps are blank'], ['pf', 'Power factor'], ['eff', 'Efficiency'], ['duty', 'Conductor factor', 0, '1.25 continuous, or Table 27'], ['ocf', 'Overcurrent factor', 0, 'From Table 29: 1.75, 2.5, 3'], ['lrc', 'Fault current (× FLA)', 0, 'Used when motor faults are on', 'more'], ['continuous', 'Continuous duty', 'c']],
+  load: [['amps', 'Load (A)'], ['kva', 'Load (kVA)', 0, 'Used if amps are blank'], ['kw', 'Load (kW)', 0, 'Used if amps and kVA are blank'], ['pf', 'Power factor'], ['cp', 'Constant kVA (%)', 0, '100 motor-like, 0 heaters and static loads', 'more'], ['phase', 'Phases', [['', 'Same as supply'], [1, 'Single-phase']]], ['pair', 'Supply phases', PAIR]], capacitor: [['kvar', 'Rating (kvar)']]
 };
 function field(o, [k, label, kind, hint], worked) {
   const v = o[k] ?? '', id = 'olf-' + k, at = `id="${id}" data-key="${k}"`; if (kind === 'c') return `<label class="is-check is-wide"><input type="checkbox" ${at}${v === true ? ' checked' : ''}>${label}</label>`;
@@ -213,13 +236,14 @@ function field(o, [k, label, kind, hint], worked) {
 }
 const facts = list => '<div class="ol-facts">' + list.filter(x => x[0] && x[0] !== '—').map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('') + '</div>', u = (v, unit) => { const s = f(v); return s === '—' ? s : s + ' ' + unit; };
 const mine = id => r.issues.filter(q => q.id === id), notes = id => mine(id).length ? '<ul class="ol-list">' + mine(id).map(q => `<li class="is-${q.level}" style="padding:4px 8px">${esc(q.text)}</li>`).join('') + '</ul>' : '';
+const more = {}, fields = (i, x, group) => FIELDS[i.type].filter(q => (q[4] || '') === group).map(q => field(i, q, q[0] === 'kva' && x.rating ? 'Using ' + f(x.rating) : q[0] === 'rating' && x.suggested ? 'Using ' + f(x.suggested) : '')).join('');
 function itemPane(i) {
   const x = r.items[i.id], up = d.wires.filter(w => w.to === i.id), down = d.wires.filter(w => w.from === i.id), three = x.live && x.p === 3 && x.phases && Math.max(...x.phases) - Math.min(...x.phases) > .5; let list = [], why = '';
-  if (x.live) { list = i.type === 'transformer' ? [[u(x.rating, 'kVA'), x.sized ? 'Starting size' : 'Rating'], [x.loading ? f(x.loading) + '%' : '', 'Loading'], [u(x.fullPrimary, 'A'), 'Rated primary'], [u(x.fullSecondary, 'A'), 'Rated secondary'], [u(x.outAmps, 'A'), 'Secondary load'], [u(x.outFaultKA, 'kA'), 'Fault at secondary']]
-    : [[u(x.amps, 'A'), 'Load current'], [u(x.kva, 'kVA'), 'Load'], [u(x.faultKA, 'kA'), 'Fault level'], [u(x.voltsNow, 'V'), x.drop > .005 ? 'Voltage, down ' + f(x.drop) + '%' : 'Voltage']];
+  if (x.live) { list = i.type === 'transformer' ? [[u(x.rating, 'kVA'), x.sized ? 'Starting size' : 'Rating'], [x.loading ? f(x.loading) + '%' : '', 'Loading'], [u(x.fullPrimary, 'A'), 'Rated primary'], [u(x.fullSecondary, 'A'), 'Rated secondary'], [u(x.outAmps, 'A'), 'Secondary load'], [u(x.outFaultKA, 'kA'), 'Fault at secondary'], [x.outMag ? f(x.outMag) + '%' : '', 'Secondary voltage'], [u(x.lossKW, 'kW'), 'Loss']]
+    : [[u(x.amps, 'A'), 'Load current'], [u(x.kva, 'kVA'), 'Load'], [x.kva && x.kw !== undefined ? f(Math.abs(x.kw)) + ' kW' : '', 'Real power, ' + (x.kvar < 0 ? '−' : '') + f(Math.abs(x.kvar || 0)) + ' kvar'], [u(x.faultKA, 'kA'), 'Fault level'], [T[i.type].bar && x.lgKA > .005 ? f(x.lgKA) + ' kA' : '', 'Line-to-ground fault'], [u(x.voltsNow, 'V'), x.drop > .005 ? 'Voltage, down ' + f(x.drop) + '%' : 'Voltage']];
     if (T[i.type].device && x.suggested) { list.unshift([u(x.suggested, 'A'), 'Starting size']); } if (x.why) why = x.why + '.'; if (x.startDip > .05) list.push([f(x.startDip) + '%', 'Voltage dip starting (6 × FLA)']); if (x.estimatedFla) why = 'Amps are worked out from horsepower. Use the nameplate or Code table value instead.'; if (three) why += (why ? ' ' : '') + 'Phases A, B, C: ' + x.phases.map(f).join(', ') + ' A.'; }
   const links = (ws, k) => ws.map(w => `<li><button type="button" data-go="${w.id}">${esc(E.tag(find(w[k])))}${w.tag ? ' · wire ' + esc(w.tag) : ''}</button></li>`).join('');
-  return `<h2>${esc(T[i.type].name)}</h2>${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${FIELDS[i.type].map(q => field(i, q, q[0] === 'kva' && x.rating ? 'Using ' + f(x.rating) : q[0] === 'rating' && x.suggested ? 'Using ' + f(x.suggested) : '')).join('')}</div>
+  return `<h2>${esc(T[i.type].name)}</h2>${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${fields(i, x, '')}</div>${'curve' in i ? `<details class="ol-more" data-more="relay"${i.curve || more.relay ? ' open' : ''}><summary id="olf-z-relay">Relay settings</summary><div class="ol-fields">${fields(i, x, 'relay')}</div><div class="ol-row"><button type="button" data-do="suggest">Suggest relay settings</button></div></details>` : ''}${FIELDS[i.type].some(q => q[4] === 'more') ? `<details class="ol-more" data-more="more"${more.more ? ' open' : ''}><summary id="olf-z-more">More values</summary><div class="ol-fields">${fields(i, x, 'more')}</div></details>` : ''}
 <h3>Connections</h3>${up.length ? '<p>Fed from</p><ul class="ol-list">' + links(up, 'from') + '</ul>' : T[i.type].source ? '' : '<p>Fed from nothing yet.</p>'}${down.length ? '<p>Feeds</p><ul class="ol-list">' + links(down, 'to') + '</ul>' : ''}${others(i, 'Connect to')}<div class="ol-row"><button type="button" data-do="copy">Duplicate</button><button type="button" data-do="delete" class="ol-danger">Delete</button></div>`;
 }
 function wirePane(w) {
@@ -239,33 +263,58 @@ function tables() {
     + t('Wires', ['Wire', 'Load A', 'Needs A', 'Size', 'Length', 'Drop'], d.wires.filter(w => r.wires[w.id].live && (w.tag || pos(w.lenM) || w.size)).map(w => { const x = r.wires[w.id]; return [E.wireName(d, w).replace('Wire ', ''), f(x.amps), f(x.need), sizeText(x) + (x.sized && x.size ? ' *' : ''), pos(w.lenM) ? length(w.lenM) : '—', x.drop ? f(x.drop) + '%' : '—']; }))
     + t('Motors and loads', ['Name', 'A', 'kVA', 'Volts now', 'Starting dip'], of(i => T[i.type].end).map(i => { const x = r.items[i.id]; return [E.tag(i), f(x.amps), f(x.kva), f(x.voltsNow), x.startDip ? f(x.startDip) + '%' : '—']; }));
 }
-const METHOD = '* Starting size worked out by the app because the drawing left it blank. Currents use nominal voltage and the highest-loaded phase. Faults are bolted and symmetrical. Transformer losses, harmonics and unbalanced voltages are left out.';
-function resultsPane() { return `<h2>Results</h2><div class="ol-fields"><label>Lengths in<select id="olUnit"><option value="ft">Feet</option><option value="m"${d.unit === 'm' ? ' selected' : ''}>Metres</option></select></label><label class="is-check"><input type="checkbox" id="olMotorFault"${d.motorFault ? ' checked' : ''}>Add motor fault current (4 × FLA)</label></div>${tables() || '<p>Nothing is live yet.</p>'}<p class="ol-why">${METHOD}</p>`; }
+const METHOD = '* Starting size worked out by the app because the drawing left it blank. Sizes use nominal voltage and the highest-loaded phase. Load flow is balanced three-phase (Newton-Raphson). Faults are bolted, by symmetrical components, at 100% voltage, with no decay or DC offset. Harmonics and arc flash are left out.';
+/** One study, for the side panel, the large view or print. */
+function studyBody(k) { return k === 'equipment' ? `<div class="ol-fields"><label>Lengths in<select id="olUnit"><option value="ft">Feet</option><option value="m"${d.unit === 'm' ? ' selected' : ''}>Metres</option></select></label><label class="is-check"><input type="checkbox" id="olMotorFault"${d.motorFault ? ' checked' : ''}>Add motor fault current</label></div>${tables() || '<p>Nothing is live yet.</p>'}` : k === 'fault' ? W.fault(d, r, ui.bus) : W[k](d, r, ui); }
+function resultsPane(big) { if (!r.flow) return '<h2>Studies</h2><p>Working it out…</p>'; return `<h2>${big ? esc(W.kinds[study]) : 'Studies'}</h2><div class="ol-pickrow"><select id="olStudy" aria-label="Study">${Object.entries(W.kinds).map(([k, n]) => `<option value="${k}"${k === study ? ' selected' : ''}>${n}</option>`).join('')}</select>${big ? '' : '<button type="button" data-do="large">Larger</button>'}</div>${studyBody(study)}<p class="ol-why">${METHOD}</p>`; }
+/** The same study in a full window, with the same controls. */
+function large() { ask(`<div id="olBig">${resultsPane(true)}</div>`, () => {}); dialog.classList.add('is-large'); }
+dialog.addEventListener('close', () => dialog.classList.remove('is-large'));
 function issuesPane() { return '<h2>Checks</h2>' + (r.issues.length ? '<ul class="ol-list">' + r.issues.map(q => `<li><button type="button" class="is-${q.level}"${q.id ? ` data-go="${q.id}"` : ''}><b>${{ bad: 'Fix', warn: 'Check', info: 'Note' }[q.level]}:</b> ${esc(q.text)}</button></li>`).join('') + '</ul>' : '<p>' + (d.items.length ? 'Nothing stands out in the values you entered. This is not an approval of the design.' : 'Add equipment to begin.') + '</p>'); }
+const CSS_ID = s => window.CSS.escape(s);
 const unfold = () => { $('olSide').classList.remove('is-folded'); $('olFold').setAttribute('aria-expanded', 'true'); };
 function render(keepPane) {
-  r = E.calculate(d); paint(); $('olName').value !== d.name && ($('olName').value = d.name); $('olUndo').disabled = !past.length; $('olRedo').disabled = !future.length; $('olEmpty').hidden = d.items.length > 0;
+  clearTimeout(late); if (d.items.length > 220) { r = E.calculate(d); late = setTimeout(() => { r = Q.apply(d); paint(); if (!/^olf-/.test(document.activeElement?.id || '')) render2(); }, 350); } else r = Q.apply(d);
+  paint(); render2(keepPane);
+}
+function render2(keepPane) {
+   $('olName').value !== d.name && ($('olName').value = d.name); $('olUndo').disabled = !past.length; $('olRedo').disabled = !future.length; $('olEmpty').hidden = d.items.length > 0;
   const n = r.issues.filter(q => q.level !== 'info').length, c = $('olCount'); c.textContent = n || ''; c.classList.toggle('is-warn', !r.issues.some(q => q.level === 'bad'));
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode)); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel;
+  if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel + study;
   pane.innerHTML = tab === 'links' ? linksPane() : tab === 'results' ? resultsPane() : tab === 'issues' ? issuesPane() : x ? (isWire(x) ? wirePane(x) : itemPane(x)) : '<h2>Details</h2><p>Tap any equipment or wire to see its values and change them.</p><p>Drag from the list, or tap to add under what is selected. Pull the round handle to connect. Double-tap a breaker to open or close it.</p>';
-  pane.dataset.for = tab + sel; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
+  if ($('olBig') && dialog.open) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olBig').innerHTML = resultsPane(true); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
+  pane.dataset.for = tab + sel + study; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
 }
 function setValue(o, k, input) {
-  const raw = input.type === 'checkbox' ? input.checked : input.value.trim(), text = ['tag', 'size', 'material', 'pair'];
-  if (typeof raw === 'boolean' || text.includes(k)) o[k] = raw; else if (raw === '') o[k === 'len' ? 'lenM' : k] = k === 'phase' ? '' : null; else { const v = Number(raw.replace(/,/g, '')); if (!Number.isFinite(v) || v < 0) { toast('Enter a number.'); render(); return; } if (k === 'len') o.lenM = d.unit === 'm' ? v : v * E.FT; else if (k === 'pf' || k === 'eff') o[k] = v > 1 ? Math.min(1, v / 100) : v; else if (k === 'sets') o[k] = Math.max(1, Math.round(v)); else o[k] = v; }
+  const raw = input.type === 'checkbox' ? input.checked : input.value.trim(), text = ['tag', 'size', 'material', 'pair', 'conn', 'curve', 'mode', 'ground', 'per', 'position'];
+  if (typeof raw === 'boolean' || text.includes(k)) o[k] = raw; else if (raw === '') o[k === 'len' ? 'lenM' : k] = k === 'phase' ? '' : null; else { const v = Number(raw.replace(/,/g, '').replace(/^[−–]/, '-')); if (!Number.isFinite(v) || (v < 0 && !['tap', 'tapS', 'mvar', 'mw'].includes(k)) || (/^tap/.test(k) && Math.abs(v) > 25)) { toast('Enter a number.'); render(); return; } if (k === 'len') o.lenM = d.unit === 'm' ? v : v * E.FT; else if (k === 'pf' || k === 'eff') o[k] = v > 1 ? Math.min(1, v / 100) : v; else if (k === 'sets') o[k] = Math.max(1, Math.round(v)); else o[k] = v; }
   if (k === 'material' && !E.sizes(o.material).includes(o.size)) o.size = ''; changed(true); setTimeout(() => render(), 0); // the next field has focus by then
 }
+for (const box of [pane, dialog]) box.addEventListener('toggle', e => { if (e.target.dataset?.more) more[e.target.dataset.more] = e.target.open; }, true);
+const studyChange = t => {
+  if (t.id === 'olStudy') { study = t.value; render2(); } else if (t.id === 'olFaultBus') { ui.bus = t.value; render2(); } else if (t.id === 'olRev') { ui.rev = Number(t.value); render2(); }
+  else if (t.dataset.cap) { ui.capBuses = [...t.closest('.ol-checks').querySelectorAll('input:checked')].map(q => q.dataset.cap); }
+  else if (t.dataset.study || t.dataset.bank) { const v = Number(t.value.replace(/,/g, '')), k = t.dataset.study; if (t.value.trim() === '' || !Number.isFinite(v) || v < 0 || (!v && k && !k.startsWith('share')) || (k === 'loading' || k === 'high' || k === 'low' ? v > 300 : k === 'years' && v > 40)) { toast('Enter a number that fits.'); render2(); return true; } if (k === 'vmin' && v >= d.study.vmax || k === 'vmax' && v <= d.study.vmin) { toast('The low limit must be under the high limit.'); render2(); return true; } if (k) d.study[k] = v; else { const [i, j] = t.dataset.bank.split(',').map(Number); d.study.banks = (d.study.banks || Q.BANKS).map(b => [...b]); d.study.banks[i][j] = v; } ui.caps = null; changed(true); setTimeout(() => render2(), 0); }
+  else if (t.id === 'olUnit') { d.unit = t.value; changed(); } else if (t.id === 'olMotorFault') { d.motorFault = t.checked; changed(); } else return false; return true; };
+dialog.addEventListener('change', e => studyChange(e.target));
+/** Buttons inside a study, in the panel or the large view. */
+function studyClick(b) {
+  const k = b.dataset.do; if (k === 'caps') { const ids = [...b.closest('.ol-pane,.ol-dialog').querySelectorAll('[data-cap]:checked')].map(q => q.dataset.cap); b.textContent = 'Working…'; b.disabled = true; setTimeout(() => { ui.caps = Q.placeCapacitors(d, ids); render2(); }, 30); }
+  else if (k === 'addcaps') { for (const p of ui.caps.plan) { const bus = find(p.id); if (!bus) continue; const at = below(bus), q = E.item(d, 'breaker', at.x, at.y); E.wire(d, bus.id, q.id, { tag: '' }); const c = E.item(d, 'capacitor', at.x, at.y + 104, { kvar: p.count * p.bank[1] }); E.wire(d, q.id, c.id, { tag: '' }); } const n = ui.caps.plan.length; ui.caps = null; changed(); fit(); toast(n + ' capacitor' + (n > 1 ? 's' : '') + ' added.'); }
+  else if (k === 'keep') { d.revisions = [...(d.revisions || []), { name: 'Revision ' + ((d.revisions || []).reduce((n, q) => Math.max(n, Number(/\d+$/.exec(q.name)) || 0), 0) + 1), at: Date.now(), items: JSON.parse(JSON.stringify(d.items)), wires: JSON.parse(JSON.stringify(d.wires)) }].slice(-10); ui.rev = d.revisions.length - 1; changed(); toast(d.revisions.at(-1).name + ' saved.'); }
+  else if (k === 'back' || k === 'forget') { const i = d.revisions[ui.rev] ? ui.rev : d.revisions.length - 1, v = d.revisions[i]; if (k === 'back') { d.items = JSON.parse(JSON.stringify(v.items)); d.wires = JSON.parse(JSON.stringify(v.wires)); sel = null; } else { d.revisions = d.revisions.filter(q => q !== v); ui.rev = -1; } changed(); toast(k === 'back' ? 'Back to ' + v.name + '. Undo returns to your last drawing.' : 'Deleted. Undo brings it back.'); }
+  else if (k === 'large') large(); else return false; return true;
+}
 pane.addEventListener('change', e => {
-  const t = e.target, w = t.closest('[data-wire]'), x = find(sel);
-  if (t.id === 'olUnit') { d.unit = t.value; changed(); } else if (t.id === 'olMotorFault') { d.motorFault = t.checked; changed(); }
-  else if (w && t.dataset.end) { const q = find(w.dataset.wire), other = t.dataset.end === 'from' ? q.to : q.from; if (t.value === other || d.wires.some(z => z !== q && ((z.from === t.value && z.to === other) || (z.to === t.value && z.from === other)))) { toast(t.value === other ? 'A wire needs two different ends.' : 'These are already connected.'); render(); return; } q[t.dataset.end] = t.value; changed(); }
+  if (studyChange(e.target)) return; const t = e.target, w = t.closest('[data-wire]'), x = find(sel);
+  if (w && t.dataset.end) { const q = find(w.dataset.wire), other = t.dataset.end === 'from' ? q.to : q.from; if (t.value === other || d.wires.some(z => z !== q && ((z.from === t.value && z.to === other) || (z.to === t.value && z.from === other)))) { toast(t.value === other ? 'A wire needs two different ends.' : 'These are already connected.'); render(); return; } q[t.dataset.end] = t.value; changed(); }
   else if (w && t.dataset.w) setValue(find(w.dataset.wire), t.dataset.w, t); else if (t.dataset.key && x) setValue(x, t.dataset.key, t);
   else if (t.tagName === 'SELECT' && tab === 'item' && x && !isWire(x) && t.value) join(x.id, t.value);
 });
-pane.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const x = find(sel);
+pane.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || studyClick(b)) return; const x = find(sel);
   if (b.dataset.go) { sel = b.dataset.go; tab = 'item'; const i = find(sel); if (i) reveal(isWire(i) ? find(i.to) : i); render(); } else if (b.dataset.cut) remove(b.dataset.cut);
-  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate(x); else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
+  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate(x); else if (b.dataset.do === 'suggest') { const s = Q.suggestRelay(d, x); if (!s) toast('Draw the line and transformer it protects first.'); else { for (const k of ['curve', 'pickup', 'dial', 'inst', 'instB']) x[k] = s[k]; changed(); toast('Starting settings filled in from rules of thumb. Check each one.'); } } else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
 
 // ---- files ----
 const safeName = () => (d.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() || 'one-line').slice(0, 80);
@@ -277,7 +326,8 @@ function give(data, ext, mime) {
 /** The drawing alone, in fixed print colours. */
 function picture() { const b = bounds(), c = { text: '#111', surface: '#fff', bg: '#fff', muted: '#555', bad: '#b3261e', warn: '#8a4b00', accent: '#145a7f', 'v-hi': '#8a2f9e', 'v-mid': '#1f5fae', 'v-low': '#0b7263' }; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.x - 12} ${b.y - 12} ${b.w + 24} ${b.h + 24}" width="${Math.round(b.w + 24)}" height="${Math.round(b.h + 24)}"><style>${CSS.replace(/var\(--(?:ewb-)?([\w-]+)\)/g, (_, k) => c[k] || '#111')}</style><rect x="${b.x - 12}" y="${b.y - 12}" width="100%" height="100%" fill="#fff"/><g class="ol-draw">${drawing(true)}</g></svg>`; }
 function png() { const s = picture(), img = new Image(); img.onload = () => { const k = Math.min(3, 6000 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? b.arrayBuffer().then(q => give(q, '.png', 'image/png')) : toast('The picture could not be made.'), 'image/png'); }; img.onerror = () => toast('The picture could not be made.'); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }
-function print() { const p = $('olPrint'); p.innerHTML = `<h1>${esc(d.name)}</h1><p>${new Date().toLocaleString('en-CA')} · Planning estimate only. Not a Code approval, coordination or arc flash study.</p>${picture()}${tables().replace(/h3>/g, 'h2>')}<h2>Checks</h2><ul>${r.issues.map(q => `<li>${esc(q.text)}</li>`).join('') || '<li>None from the entered values.</li>'}</ul><p>${METHOD}</p>`; p.hidden = false; window.print(); p.hidden = true; }
+function print() { const p = $('olPrint'); const extra = r.flow?.ok && d.items.length ? ['loadflow', 'fault', ...(d.items.some(i => i.curve || pos(i.inst)) ? ['protection'] : []), 'schedules'].map(k => `<h2 class="is-study">${W.kinds[k]}</h2>` + studyBody(k).replace(/<label class="ol-pick[\s\S]*?<\/label>/g, '').replace(/<div class="ol-fields">[\s\S]*?<\/div>/g, '')).join('') : '';
+  p.innerHTML = `<h1>${esc(d.name)}</h1><p>${new Date().toLocaleString('en-CA')} · Planning estimate only. Not a Code approval, stamped study or arc flash study.</p>${picture()}${tables().replace(/h3>/g, 'h2>')}<h2>Checks</h2><ul>${r.issues.map(q => `<li>${esc(q.text)}</li>`).join('') || '<li>None from the entered values.</li>'}</ul>${extra}<p>${METHOD}</p>`; p.hidden = false; window.print(); p.hidden = true; }
 async function openFile(file) {
   if (!file) return; try { const got = await X.open(new Uint8Array(await file.arrayBuffer()), file.name); use(got.drawing, true); const say = [d.items.length + ' items and ' + d.wires.length + ' wires opened. Your earlier drawing is still in File, My drawings.'];
     ask(`<h2>${esc(d.name)}</h2><p>${say}</p>${got.notes.length ? '<h3>Please check</h3><ul>' + got.notes.slice(0, 30).map(n => `<li>${esc(n)}</li>`).join('') + '</ul>' : ''}`, () => {}); } catch (e) { ask('<h2>That file could not be opened</h2><p>' + esc(e.message) + '</p><p>Your current drawing was not changed.</p>', () => {}); }
@@ -300,7 +350,7 @@ function fileMenu() {
     if (b.dataset.drop) { if (b.dataset.sure) { delete store.drawings[b.dataset.drop]; save(); fileMenu(); } else { b.dataset.sure = '1'; b.textContent = 'Delete for good?'; } } });
 }
 const starts = () => Object.entries(E.templates).map(([k, t]) => `<button type="button" data-start="${k}">${esc(t.name)}</button>`).join('');
-function start(k) { use(E.templates[k].make(), true); }
+function start(k) { use(E.templates[k].make(), true); if (k === 'feeder') study = 'protection'; else if (k === 'plant' || k === 'transmission') study = 'loadflow'; if (k !== 'blank' && k !== 'industrial' && k !== 'shop' && k !== 'standby' && k !== 'mcc') { tab = 'results'; render(); } }
 function tidy() { E.arrange(d); changed(); fit(); }
 
 // ---- start ----
