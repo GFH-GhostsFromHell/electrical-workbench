@@ -114,7 +114,8 @@ private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.s
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
-    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html")
+    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
 /** Destinations that never need a connection in this edition. */
@@ -513,9 +514,15 @@ private fun MobileShell(
                         Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan)
                         Spacer(Modifier.width(8.dp))
                         Column {
-                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(connectionStatus, color = MobileMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                },
+                actions = {
+                    if (selected != MobileTab.Assistant && selected != MobileTab.ChatGPT) {
+                        androidx.compose.material3.TextButton(onClick = { onSelected(MobileTab.Assistant) },
+                            modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
@@ -552,9 +559,17 @@ private fun MobileShell(
                         },
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
-                    MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
-                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb) { onSelected(MobileTab.Home) }
-                    MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
+                    MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
+                    }
+                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb,
+                        onOpenChat = { onSelected(MobileTab.ChatGPT) },
+                        onClose = { onSelected(MobileTab.Home) })
+                    MobileTab.ChatGPT -> {
+                        BackHandler { onSelected(MobileTab.Assistant) }
+                        AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })
+                    }
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
@@ -690,7 +705,6 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
-        OutlinedButton(onClick={onSelected(MobileTab.Assistant)},modifier=Modifier.fillMaxWidth()){Text("Electrical Assistant (preview)")}
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -918,6 +932,23 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
             android.widget.Toast.makeText(context,if(saved)"Revit sample PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
         }
     }
+    // Packaged worksheets can open and save files. Android asks the person to pick the file or folder every time.
+    var chosenFile by remember(path,session.username){mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null)}
+    var worksheetFile by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    val openWorksheetFile=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        chosenFile?.onReceiveValue(if(uri==null) null else arrayOf(uri))
+        chosenFile=null
+    }
+    val saveWorksheetFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val bytes=worksheetFile
+        worksheetFile=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"File saved" else "Unable to save the file",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
@@ -1030,6 +1061,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             settings.textZoom = 105
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                            if (packaged || offlineBender) {
+                                webChromeClient = object : android.webkit.WebChromeClient() {
+                                    override fun onShowFileChooser(view: WebView?, callback: android.webkit.ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
+                                        chosenFile?.onReceiveValue(null)
+                                        chosenFile = callback
+                                        return runCatching { openWorksheetFile.launch(arrayOf("*/*")) }.onFailure { chosenFile = null; callback?.onReceiveValue(null) }.isSuccess
+                                    }
+                                }
+                                addJavascriptInterface(WorksheetFiles { name, bytes ->
+                                    mobileMainThread {
+                                        worksheetFile = bytes
+                                        if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
+                                    }
+                                }, "EWBFiles")
+                            }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
                                 private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
@@ -1164,7 +1210,7 @@ private data class MobileAssistantSuggestion(val target:MobileAssistantTarget,va
 private data class MobileAssistantResponse(val message:String,val suggestions:List<MobileAssistantSuggestion>)
 
 @Composable
-private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onClose:()->Unit){
+private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onOpenChat:()->Unit,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var task by remember(session.username){mutableStateOf("")}
@@ -1172,8 +1218,12 @@ private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->
     var message by remember(session.username){mutableStateOf("")}
     var suggestions by remember(session.username){mutableStateOf(emptyList<MobileAssistantSuggestion>())}
     BackHandler(onBack=onClose)
-    MWPage("Electrical Assistant","Free rules-based preview · Internet required") {
+    MWPage("AI Assist","Choose live chat or a rules-based tool finder. Internet required.") {
         OutlinedButton(onClick=onClose){Text("Back to Quick Tools")}
+        MWHubCard("Ask ChatGPT", "Live chat with your own eligible ChatGPT account. Separate authorization required.") {
+            onOpenChat()
+        }
+        Text("Electrical Assistant (rules-based preview)",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Text("Describe the job to find an existing calculator. No live model calls. Do not enter personal or project-confidential information.",color=MobileMuted,fontSize=13.sp)
         OutlinedTextField(value=task,onValueChange={task=it.take(600);suggestions=emptyList();message=""},
             enabled=!busy,label={Text("What do you need to do?")},placeholder={Text("I need a 2-inch box offset")},

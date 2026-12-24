@@ -86,7 +86,7 @@ private val nativeTasks = listOf(
     MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
     MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
     MobileTask("motor-control", "Motor Control Simulator", "Starter logic, timers and interlocks", "Power & Protection", "ladder control simulation", "/field-suite.html#controls"),
-    MobileTask("one-line", "One-line Drawing", "Distribution-chain schematic", "Power & Protection", "sld diagram", "/field-suite.html#sld"),
+    MobileTask("one-line", "One-line Drawing", "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", "Power & Protection", "sld diagram", "/one-line.html"),
     MobileTask("code-reference", "Electrical Code Reference", "Rule starting points and related calculators", "Code Reference", "cec oesc rule section", "/field-suite.html#code"),
     MobileTask("quote", "Build a Job Quote", "Materials, labour and taxes", "Projects & Learning", "estimate contractor", "/field-suite.html#quote"),
     MobileTask("local-projects", "Projects & Saved Work", "Project log, material takeoff and synchronized records", "Projects & Learning", "cable records", "native:projects", true),
@@ -144,7 +144,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         favourites = if (task.id in favourites) favourites - task.id else favourites + task.id
         preferences.edit().putStringSet("favourites", favourites.toSet()).apply()
     }
-    val categories=listOf("All","Installation","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference")
+    val categories=listOf("All","Installation","Powerline & Utility","Calculations","Power & Protection","Troubleshooting","Testing & Commissioning","Projects & Learning","Code Reference","Health & Safety")
     val alternateIds=setOf("advanced-code")
     val filtered=allTasks.filter{ task->
         (group=="All"||group==task.group)&&
@@ -275,7 +275,7 @@ internal fun isPlayTaskAvailable(destination: String): Boolean =
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
     val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
-    val groups=mapOf("installation" to "Installation","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference")
+    val groups=mapOf("installation" to "Installation","utility" to "Powerline & Utility","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference","safety" to "Health & Safety")
     val native=nativeTasks.associateBy { it.id }
     val shared=runCatching {
         val json=org.json.JSONArray(context.assets.open("tool-directory.json").bufferedReader().use { it.readText() })

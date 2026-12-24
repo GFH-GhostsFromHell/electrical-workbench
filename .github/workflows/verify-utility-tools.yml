@@ -1,0 +1,40 @@
+name: Verify powerline and utility tools
+on:
+  pull_request:
+    paths: &paths
+      - 'portal/src/main/resources/static/utility-*'
+      - 'portal/src/main/resources/static/conductor-weight.html'
+      - 'portal/src/main/resources/static/sag-tension.html'
+      - 'portal/src/main/resources/static/pole-guy.html'
+      - 'portal/src/main/resources/static/transformer-*.html'
+      - 'portal/src/main/resources/static/service-voltage.html'
+      - 'portal/src/main/resources/static/tool-catalog.js'
+      - 'portal/src/main/resources/static/workbench-themes.css'
+      - 'portal/src/test/js/utility-math.test.cjs'
+      - 'scripts/test-utility-tools-browser.cjs'
+      - '.github/workflows/verify-utility-tools.yml'
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test portal/src/test/js/utility-math.test.cjs portal/src/test/js/calculator-navigation.test.cjs
+      - name: Browser check
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-utility-tools-browser.cjs "$RUNNER_TEMP/screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: utility-tools-screens
+          path: ${{ runner.temp }}/screens

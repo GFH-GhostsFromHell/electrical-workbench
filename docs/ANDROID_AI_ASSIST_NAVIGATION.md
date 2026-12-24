@@ -1,0 +1,11 @@
+# Android AI Assist recovery (candidate only)
+
+Baseline: main `8c280dd476b93528788f9e9db6a7cfe1451db9ab`.
+- Play candidate [run 51185788537](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51185788537) passed bundle and emulator smoke; publishing job reported Play accepted version code 580 on the internal track. Actual device rollout not verified.
+- [Production verification 51195870992](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51195870992) checked the exact commit and health UP. No authenticated production assistant request was made.
+- Play manifest/Gradle and bundle verification identify the actual package as `com.gfh.electricalworkbench` (not `ca.gfh.electricalworkbench`). No package identity change.
+- Root cause: existing native ChatGPT workspace has no reachable menu route. The rules-preview assistant is labelled Electrical Assistant and was buried below Home tools.
+- Candidate: persistent signed-in toolbar AI Assist entry, optional authenticated deterministic tool finder, and explicit Ask ChatGPT handoff to the existing user-authorized live conversation screen. Back navigation returns to the hub. In disconnected chat, scrolling keeps the authorization controls reachable.
+- Provider authorization/plan scope, existing encrypted token storage, allowed calculator routes, Workbench subscription rules, and Play usage-management-link restriction are unchanged. No model calls or external sign-in in automated tests. No changes to calculator engines, account, billing, signing, or release settings.
+- Release gate: review provider's live-use approval, data disclosure and Play payment/authorization compliance (including external authorization pages); verify real device provider sign-in, cancellation, reconnect, errors and entitlement limits with authorized test account; verify normal and large fonts, all themes and offline navigation. Do not upload or merge without explicit owner authorization. The rules-preview endpoint uses authenticated Render HTTPS; live ChatGPT uses existing direct provider authorization, not Render. No paid inference or new account integration enabled.
+- This change is Android only. Web, iOS, desktop and C# integrations are unchanged.

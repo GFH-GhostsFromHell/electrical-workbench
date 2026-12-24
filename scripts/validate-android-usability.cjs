@@ -77,6 +77,15 @@ for(const task of ['conduit-marks','conductor-drop','pull-box','motor','fault','
 for(const area of ['LEARN','FIELD','PROJECTS','CAREER'])must(finder,'MoreArea.'+area,'Direct section links');
 must(shell,'onOpenWeb("/bend-calcs.html")','Home opens the full conduit bender with 3D');
 must(shell,'MWHubCard("Size a circuit"','Native circuit quick start');
+must(shell,'TextButton(onClick = { onSelected(MobileTab.Assistant) }','AI Assist is visible from the signed-in toolbar including Play');
+must(shell,'MWHubCard("Ask ChatGPT"','Assistant has a distinct live chat entry');
+must(shell,'onOpenChat = { onSelected(MobileTab.ChatGPT) }','ChatGPT navigation is reachable');
+must(shell,'AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })','ChatGPT returns to the AI Assist hub');
+must(shell,'Electrical Assistant (rules-based preview)','Deterministic assistant remains explicitly labelled');
+const chat=read(a+'ChatGptWorkspace.kt');
+must(chat,'if (!BuildConfig.PLAY_DISTRIBUTION) OutlinedButton','Keep Play external usage-management link hidden');
+must(chat,'scopes.contains("chatgpt.tokens.use.direct")','Require provider-authorized plan access');
+must(chat,'Messages you choose to send go to OpenAI','Explicit data-sharing disclosure');
 must(circuit,'if (showArchive) CircuitInputCard','Hide long history until requested');
 must(circuit,'if(currentStep==0) {','First wizard page must contain circuit inputs');
 must(circuit,'if(currentStep==1) {','Second wizard page must contain conductor inputs');

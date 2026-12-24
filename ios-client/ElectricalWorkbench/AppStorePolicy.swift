@@ -50,7 +50,16 @@ enum AppStorePolicy {
         "/box-fill.html",
         "/cable-tray-planner.html",
         "/wire-connector-selector.html",
-        "/circuit-sizing.html"
+        "/circuit-sizing.html",
+        "/one-line.html",
+        "/conductor-weight.html",
+        "/sag-tension.html",
+        "/pole-guy.html",
+        "/transformer-taps.html",
+        "/transformer-connections.html",
+        "/service-voltage.html",
+        "/health-safety.html",
+        "/worker-timesheets.html"
     ]
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
     private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus)=[a-z0-9]+(&(section|tab|tool|focus)=[a-z0-9]+)*)?(#[a-z-]+)?$"

@@ -18,7 +18,7 @@ struct WorkbenchTools: View {
     @State private var recent: [String] = []
     @State private var showAll = false
 
-    private let categories = ["All tools", "Installation", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
+    private let categories = ["All tools", "Installation", "Powerline & Utility", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
@@ -52,7 +52,7 @@ struct WorkbenchTools: View {
         .init(id: "jobsite", name: "Testing & Equipment Records", description: "Offline inspections, nameplates and commissioning", category: "Projects", terms: "field inspection", icon: "folder", path: nil),
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
-        .init(id: "one-line", name: "One-line Drawing", description: "Distribution-chain schematic", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/field-suite.html#sld"),
+        .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
         .init(id: "code-reference", name: "Electrical Code Reference", description: "CEC/OESC rule starting points", category: "Study & Safety", terms: "cec rules section", icon: "book", path: "/field-suite.html#code"),
         .init(id: "quote", name: "Build a Job Quote", description: "Materials, labour, taxes and margins", category: "Projects", terms: "estimating contractor", icon: "doc.plaintext", path: "/field-suite.html#quote"),
         .init(id: "saved", name: "Projects & Saved Work", description: "Local project log, takeoff, account records and exports", category: "Projects", terms: "projects backup sync", icon: "icloud", path: "/account-records.html"),
@@ -64,7 +64,7 @@ struct WorkbenchTools: View {
 
     private var tools: [ElectricalTool] {
         let aliases = ["calc-voltage":"conductor-drop","calc-service":"service-demand","calc-transformer":"transformer","calc-motors":"motor","calc-drives":"motor-drive-select","calc-refrigeration":"refrigeration","calc-grounding":"grounding","calc-firepump":"fire-pump","calc-busbar":"calc-busbar","calc-welders":"calc-welders","calc-capacitor":"calc-capacitor","calc-conduit-fill":"conduit-fill","calc-box-fill":"box-fill","calc-heating":"heating","projects":"saved","commission":"jobsite","nameplates":"jobsite"]
-        let groups = ["installation":"Installation","calculations":"Calculations","engineering":"Power & Protection","troubleshooting":"Troubleshooting","testing":"Testing & Commissioning","projects":"Projects","reference":"Code Reference"]
+        let groups = ["safety":"Study & Safety","installation":"Installation","utility":"Powerline & Utility","calculations":"Calculations","engineering":"Power & Protection","troubleshooting":"Troubleshooting","testing":"Testing & Commissioning","projects":"Projects","reference":"Code Reference"]
         let native = Dictionary(uniqueKeysWithValues: nativeTools.map { ($0.id,$0) })
         var shared: [ElectricalTool] = []
         if let url=Bundle.main.url(forResource:"tool-directory",withExtension:"json"), let data=try? Data(contentsOf:url),
@@ -79,7 +79,7 @@ struct WorkbenchTools: View {
                 }
                 shared.append(ElectricalTool(id:id,name:name,description:row["description"] as? String ?? "",
                     category:groups[row["category"] as? String ?? ""] ?? "Calculations",
-                    terms:row["keywords"] as? String ?? "",icon:"function",path:path))
+                    terms:row["keywords"] as? String ?? "",icon:row["category"] as? String == "utility" ? "bolt.horizontal" : "function",path:path))
             }
         }
         var seen=Set<String>()

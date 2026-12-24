@@ -95,8 +95,35 @@ time.sleep(1)
 tap(scroll_to("Sign in to Electrical Workbench"))
 find("Ready for the job?")
 capture("authenticated-home")
+tap(find("AI Assist"))
+find("Electrical Assistant (rules-based preview)")
+capture("ai-assist-hub")
+tap(find("Ask ChatGPT"))
+scroll_to("Continue with ChatGPT")
+capture("ai-assist-chatgpt-authorization")
+# Never launch real provider sign-in or issue a model request in CI.
+adb("shell", "input", "keyevent", "4")
+find("Electrical Assistant (rules-based preview)")
+tap(find("Back to Quick Tools"))
+find("Ready for the job?")
+
+# The staging portal is an isolated loopback instance. Verify its authenticated
+# deterministic endpoint without relaxing the Android production HTTPS check.
+pair = os.environ["PLAY_QA_USER"] + ":" + os.environ["PLAY_QA_PASSWORD"]
+header = "Basic " + base64.b64encode(pair.encode()).decode()
+request = urllib.request.Request(
+    "http://127.0.0.1:18080/api/chatgpt/assistant-preview",
+    data=json.dumps({"task": "I need conduit box offset"}).encode(),
+    headers={"Authorization": header, "Content-Type": "application/json", "Accept": "application/json"},
+    method="POST",
+)
+with urllib.request.urlopen(request, timeout=20) as response:
+    preview = json.load(response)
+assert preview["mode"] == "rules-preview"
+assert any(item["toolId"] == "conduit-marks" and item["path"] == "/bend-calcs.html"
+           for item in preview["suggestions"]), "Missing allowed bender suggestion"
 tap(find("Bend conduit"))
-find("Conduit bending, step by step.")
+find("Choose a bend")
 capture("conduit-worksheet")
 adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
@@ -107,7 +134,7 @@ adb("reverse", "--remove", "tcp:18080")
 launch()
 find("Ready for the job?")
 tap(find("Bend conduit"))
-find("Conduit bending, step by step.")
+find("Choose a bend")
 capture("offline-worksheet")
 adb("shell", "input", "keyevent", "4")
 adb("reverse", "tcp:18080", "tcp:18080")

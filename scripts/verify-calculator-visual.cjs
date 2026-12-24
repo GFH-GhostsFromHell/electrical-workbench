@@ -45,7 +45,8 @@ async function verifyContrast(page,label,foreground,background){
    assert.ok(response&&response.ok());
    await page.waitForSelector('#catalog article.task');
    assert.equal(await page.locator('button[data-category="calculations"]').getAttribute('aria-pressed'),'true');
-   assert.equal(await page.locator('#catalog article.task').count(),25,'All 25 calculation families should be listed once');
+   const expected=await page.evaluate(()=>window.EWBTaskCatalog.filter(t=>t.category==='calculations').map(t=>t.name).sort());
+   assert.deepEqual((await page.locator('#catalog article.task h3').allTextContents()).sort(),expected,'Every catalog calculation should be displayed exactly once');
    assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Conductor ampacity and derating'}).count(),1);
    assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Neutral current / conductor sizing'}).count(),1);
    console.log('Theme '+theme);
@@ -70,7 +71,7 @@ async function verifyContrast(page,label,foreground,background){
    }
    await page.setViewportSize({width:390,height:844});
    await page.reload({waitUntil:'networkidle'});
-   assert.equal(await page.locator('#catalog article.task').count(),25);
+   assert.deepEqual((await page.locator('#catalog article.task h3').allTextContents()).sort(),expected,'Every catalog calculation should be displayed on mobile');
    const size=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:window.innerWidth}));
    assert.ok(size.document<=size.viewport+3,'Horizontal overflow: '+JSON.stringify(size));
    assert.deepEqual(errors,[],'Page JavaScript error');

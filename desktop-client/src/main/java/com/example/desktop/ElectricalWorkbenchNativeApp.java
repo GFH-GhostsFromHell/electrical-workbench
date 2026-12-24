@@ -331,7 +331,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
              tile("📐 Drawing Takeoff","Scale drawing runs and estimate materials",()->openFieldPage("/field-suite.html#blueprint")),
              tile("Build a Job Quote","Materials, labour and tax",()->openFieldPage("/field-suite.html#quote")),
              tile("Motor Control Simulator","Starter logic and interlocks",()->openFieldPage("/field-suite.html#controls")),
-             tile("One-line Drawing","Distribution-chain schematic",()->openFieldPage("/field-suite.html#sld")),
+             tile("One-line Drawing","Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files",()->openFieldPage("/one-line.html")),
              tile("Electrical Code Reference","CEC/OESC rule starting points and related tools",()->openFieldPage("/field-suite.html#code")),
 
             tile("🦺 Electrical Safety","PPE rating checks, approach-distance planning, unsafe-condition photos, glove testing and safety-equipment maintenance",()->setWorkspace(buildSafety())),
@@ -418,8 +418,8 @@ public final class ElectricalWorkbenchNativeApp extends Application {
 
     private void openFieldPage(String path) {
         if(path.equals("/electrician-calculator.html")){setWorkspace(buildLocalElectricianCalculator());return;}
-        // Project tools keep their account records on the portal while it can be reached.
-        if(PackagedWorksheets.has(path)&&!(cloudVerified&&path.startsWith("/field-suite.html"))){setWorkspace(PackagedWorksheets.open(path,this::openFieldPage));return;}
+        // Project tools keep their account records on the portal while it can be reached. The one-line tool saves files, which this app's own view cannot.
+        if(PackagedWorksheets.has(path)&&!(cloudVerified&&(path.startsWith("/field-suite.html")||path.startsWith("/one-line.html")))){setWorkspace(PackagedWorksheets.open(path,this::openFieldPage));return;}
         if (!cloudVerified) {
             if (path.startsWith("/start.html")) { setWorkspace(buildCalculators()); return; }
             new Alert(Alert.AlertType.INFORMATION,"This cloud tool requires an internet connection. Local tools are available from Home.").show();
@@ -466,7 +466,11 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         return root;
     }
 
-    private Node buildSafety(){return new SafetyPane(json,currentUsername);}
+    private Node buildSafety(){
+        Button tools=new Button("Working at Heights & Safety Tools · Online");
+        tools.setOnAction(e->openFieldPage("/health-safety.html"));
+        Node existing=new SafetyPane(json,currentUsername);VBox wrapper=new VBox(10,tools,existing);VBox.setVgrow(existing,Priority.ALWAYS);return wrapper;
+    }
     private Node buildPlatform(String area){return new ElectricianPlatformPane(json,currentUsername,area);}
 
     private Node buildNews() {
