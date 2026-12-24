@@ -33,7 +33,7 @@ public partial class MainWindow
     {
         string login = LoginBox.Text.Trim(), secret = SecretBox.Password; bool remember = RememberBox.IsChecked == true;
         if (login.Length == 0 || secret.Length == 0) { SignInMessage.Text = "Enter your username and password."; return; }
-        SignInButton.IsEnabled = false; SignInButton.Content = "Signing in…"; SignInMessage.Text = "The first sign-in of the day can take up to a minute while the server starts.";
+        SignInButton.IsEnabled = false; SignInLabel.Text = "Signing in…"; SignInMessage.Text = "The first sign-in of the day can take up to a minute while the server starts.";
         try
         {
             var reply = await Gateway.SignInAsync(login, secret, _stop.Token); if (_stop.IsCancellationRequested) return;
@@ -46,7 +46,7 @@ public partial class MainWindow
             }
             await SignedInAsync(reply.Username!, false);
         }
-        finally { SignInButton.IsEnabled = true; SignInButton.Content = "Sign in"; }
+        finally { SignInButton.IsEnabled = true; SignInLabel.Text = "Sign in"; }
     }
     private async void WebSignInClicked(object s, RoutedEventArgs e) => await OpenOnlineAsync("/", null, true);
 

@@ -21,7 +21,7 @@
     <Label Content="_Password" Target="{Binding ElementName=SecretBox}" Foreground="{DynamicResource TextBrush}" Padding="0,12,0,4"/><PasswordBox x:Name="SecretBox" MinHeight="48" FontSize="16" Padding="12,10" MaxLength="1024" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
     <CheckBox x:Name="RememberBox" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,14,0,0" VerticalContentAlignment="Center"><TextBlock Text="Keep me signed in on this PC. Windows encrypts it for your Windows account. Clear this on a shared PC."/></CheckBox>
     <TextBlock x:Name="SignInMessage" Margin="0,12,0,0" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive"/>
-    <Button x:Name="SignInButton" Click="SignInClicked" IsDefault="True" Content="Sign in" Margin="0,12,0,0" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"/>
+    <Button x:Name="SignInButton" Click="SignInClicked" IsDefault="True" Margin="0,12,0,0" Background="{DynamicResource AccentBrush}" AutomationProperties.Name="Sign in"><TextBlock x:Name="SignInLabel" Text="Sign in" FontWeight="SemiBold" Foreground="{DynamicResource OnAccentBrush}"/></Button>
     <WrapPanel Margin="0,14,0,0"><Button Click="WebSignInClicked" Content="Use Google or create an account"/><Button Click="HomeClicked" Content="Continue without signing in" Margin="0,0,0,4"/></WrapPanel>
    </StackPanel></Border></ScrollViewer>
    <ScrollViewer x:Name="SettingsPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly"><StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="6,0,16,20">

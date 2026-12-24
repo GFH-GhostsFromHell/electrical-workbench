@@ -1,17 +1,20 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.3.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.4.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 64 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
-> - `Pages/` holds the study centre, electrical safety, trade career and job record pages that previously existed only in JavaFX. They store records under the JavaFX field names and account buckets. `Pages/question-bank.js` is exported from the Java bank by `tools/ExportQuestionBank.java`.
-> - The online workspace is the existing portal in a separate WebView2 profile. `OnlinePolicy.cs` lists every allowed address and API route. The portal still decides sign-in, plan and data access.
-> - Packaged pages are answered by the app itself, not a WebView2 folder mapping. A mapping owns the whole host, so in 0.2.0 `/api/` requests never reached the portal bridge and sign-in tools, sync and news did not work.
-> - The Windows self-test signs in to an in-memory stand-in portal and covers return to a calculator, sync, sign-out, a second account and an expired session. It does not contact the real portal.
-> - Packaged worksheets reach only the listed calculator, profile, news and sync services, through `PortalGateway.cs`. The session cookie stays in the app process.
+> - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - Sign-in is a native form that posts to the portal's existing `/login`. If the person chooses to stay signed in, the username, password and last verified profile are encrypted with Windows DPAPI for that Windows user (`sign-in.bin`, `RememberedSignIn.cs`), the same approach as JavaFX. Sign-out or a rejected password deletes the file.
+> - Offline, the last verified profile opens worksheets. The portal still checks every server calculation, record and online page.
+> - Ended sessions are renewed once without asking. Online pages receive the same session through the WebView2 cookie store.
+> - Settings holds the account, sync, five themes shared with the web app, large targets, updates, data folder, shortcuts and version.
+> - One copy runs at a time, the window position is remembered, and errors are written to `errors.log` without records or passwords.
+> - Packaged pages are answered by the app itself, not a WebView2 folder mapping. A mapping owns the whole host, so in 0.2.0 `/api/` requests never reached the portal bridge.
+> - Worksheets reach only the listed calculator, profile, news, lightning map and sync services, through `PortalGateway.cs`. `OnlinePolicy.cs` lists every allowed address.
 > - Records sync only after the person agrees, and only with the one account they were linked to.
-> - Exports and PDFs always ask where to save, and only document types are accepted.
-> - The fictional drawing prototype was removed. Drawing takeoff uses the existing measured worksheet.
-> - Still open: Google sign-in inside the app is untested, no signed installer or automatic updates, no ARM64 build, no tablet or accessibility QA, and no independent CEC/OESC verification.
+> - The Windows self-test uses an in-memory stand-in portal. It covers a wrong password, the encrypted file, session renewal, an offline restart, a changed password, sync, a second account and sign-out. It does not contact the real portal.
+> - The JavaFX circuit and motor designers were not copied. They apply correction factors to the insulation-temperature column; the existing worksheets use the termination column. A qualified person should review that difference.
+> - Still open: a test against the live portal, Google sign-in inside the app, a signed installer and automatic updates, an ARM64 build, tablet and accessibility QA, and independent CEC/OESC verification.
 
 **Unsigned development preview only. Not a replacement for JavaFX or a field-approved engineering tool.**
 
