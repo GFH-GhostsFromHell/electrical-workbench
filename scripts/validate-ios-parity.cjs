@@ -55,6 +55,12 @@ const browserCode = fs.readFileSync(path.join(ios, 'PortalBrowser.swift'), 'utf8
 for (const panel of ['runJavaScriptAlertPanelWithMessage', 'runJavaScriptConfirmPanelWithMessage']) {
   if (!browserCode.includes(panel)) throw new Error('Bundled worksheet questions would be ignored on iPhone: ' + panel);
 }
+// The page view ignores downloads and window.print(), so Export and Print need app-output.js and its two handlers.
+const sharing = fs.readFileSync(path.join(ios, 'WorksheetFileSharing.swift'), 'utf8');
+if (!browserCode.includes('WorksheetFileSharing.connect(') || !['"app-output.js"', '"ewbFiles"', '"ewbPrint"'].every(x => sharing.includes(x)) ||
+    !fs.readFileSync(path.join(ios, '..', 'project.yml'), 'utf8').includes('GeneratedWorksheets/app-output.js')) {
+  throw new Error('Export and Print would do nothing in the bundled iPhone worksheets.');
+}
 // The app shows alert() and confirm() only, so a bundled page must not depend on prompt().
 const packaged = fs.readFileSync(path.join(root, 'scripts', 'prepare-ios-worksheets.py'), 'utf8').match(/^(?:PAGES|ASSETS)=.*$/gm).join().match(/[a-z0-9-]+\.(?:html|js)\b/g);
 for (const file of packaged) {

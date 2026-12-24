@@ -166,6 +166,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/worker-timesheets.html
         buildPhase: resources
+      - path: GeneratedWorksheets/app-output.js
+        buildPhase: resources
       - path: GeneratedWorksheets/one-line.css
         buildPhase: resources
       - path: GeneratedWorksheets/one-line.js

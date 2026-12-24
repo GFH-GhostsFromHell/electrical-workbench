@@ -1,8 +1,35 @@
 import UIKit
 import WebKit
 
-/// Receives a file made by a bundled worksheet and offers it in the share sheet. It never reads files or sends anything itself.
+/// Receives a file made by a bundled worksheet and offers it in the share sheet, and opens the print window for its print button.
+/// It never reads files or sends anything itself. app-output.js connects the worksheets' buttons to it.
 final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
+    /// Adds the save and print connections to a bundled worksheet's page view.
+    static func connect(to controller: WKUserContentController) {
+        let output = WorksheetFileSharing()
+        controller.add(output, name: "ewbFiles")
+        controller.add(output, name: "ewbPrint")
+        guard let file = Bundle.main.url(forResource: "app-output.js", withExtension: nil),
+              let script = try? String(contentsOf: file, encoding: .utf8) else { return }
+        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private func printPage(_ view: WKWebView, title: String) {
+        guard UIPrintInteractionController.isPrintingAvailable else { return }
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = title.isEmpty ? "Electrical Workbench" : String(title.prefix(80))
+        info.outputType = .general
+        let job = UIPrintInteractionController.shared
+        job.printInfo = info
+        job.printFormatter = view.viewPrintFormatter()
+        // An iPad shows the print window beside a point on the page; an iPhone shows it over the page.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            _ = job.present(from: CGRect(x: view.bounds.midX, y: 60, width: 1, height: 1), in: view, animated: true, completionHandler: nil)
+        } else {
+            _ = job.present(animated: true, completionHandler: nil)
+        }
+    }
+
     static let kinds: Set<String> = ["xlsx", "csv", "json", "svg", "png", "txt", "pdf"]
 
     /// A plain file name of a kind the worksheets make, or nil.
@@ -15,8 +42,12 @@ final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
-              let body = message.body as? [String: Any], let raw = body["name"] as? String, let name = Self.fileName(raw),
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true else { return }
+        if message.name == "ewbPrint" {
+            if let view = message.webView { printPage(view, title: message.body as? String ?? "") }
+            return
+        }
+        guard let body = message.body as? [String: Any], let raw = body["name"] as? String, let name = Self.fileName(raw),
               let base64 = body["data"] as? String, base64.count < 40_000_000, let data = Data(base64Encoded: base64),
               let view = message.webView, let window = view.window, var presenter = window.rootViewController else { return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
