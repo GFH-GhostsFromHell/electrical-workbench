@@ -131,6 +131,7 @@ public partial class MainWindow
         return parts.Count == 0 ? null : string.Join("; ", parts);
     }
 
+    private string _bridgeProblem = "none";
     // Answers /api/ calls made by packaged worksheets. Everything not listed in OnlinePolicy is refused.
     private async Task AnswerAccountRequestAsync(CoreWebView2Environment environment, CoreWebView2WebResourceRequestedEventArgs e)
     {
@@ -148,18 +149,19 @@ public partial class MainWindow
                 else
                 {
                     byte[]? body = null;
-                    if (e.Request.Content is { } content) { using var copy = new MemoryStream(); await content.CopyToAsync(copy, _stop.Token); body = copy.ToArray(); }
+                    if (e.Request.Method == "POST" && e.Request.Content is { } content) { using var copy = new MemoryStream(); await content.CopyToAsync(copy, _stop.Token); body = copy.ToArray(); }
                     var asked = _username;
                     reply = await (_gateway ??= new PortalGateway()).SendAsync(e.Request.Method, e.Request.Uri, body, kind == OnlinePolicy.Api.Public ? null : await SessionCookieAsync(), _stop.Token);
+                    _bridgeProblem = "last " + e.Request.Method + " " + new Uri(e.Request.Uri).AbsolutePath + " " + reply.Status;
                     if (reply.Status == 401 && kind != OnlinePolicy.Api.Public && asked == _username) { SetUser(null); StatusText.Text = "Your sign-in expired. Records stay on this PC until you sign in again."; }
                 }
             }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Runtime.InteropServices.COMException or OperationCanceledException) { reply = PortalGateway.Error(503, "Portal unavailable."); }
+            catch (Exception ex) { _bridgeProblem = ex.GetType().Name + ": " + ex.Message; reply = PortalGateway.Error(503, "Portal unavailable."); }
             if (_stop.IsCancellationRequested) return;
             var reason = Enum.IsDefined((HttpStatusCode)reply.Status) ? ((HttpStatusCode)reply.Status).ToString() : "Error";
             e.Response = environment.CreateWebResourceResponse(new MemoryStream(reply.Body), reply.Status, reason, "Content-Type: application/json\r\nCache-Control: no-store");
         }
-        catch (Exception) when (_stop.IsCancellationRequested) { }
+        catch (Exception ex) { _bridgeProblem = ex.GetType().Name + ": " + ex.Message; }
         finally { hold.Complete(); }
     }
 

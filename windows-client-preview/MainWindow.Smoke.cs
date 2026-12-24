@@ -53,10 +53,11 @@ internal sealed class SmokePortal : HttpMessageHandler
 
 public partial class MainWindow
 {
-    private static async Task UntilAsync(Func<bool> done, string what)
+    private async Task UntilAsync(Func<bool> done, string what)
     {
         for (int i = 0; i < 150; i++) { if (done()) return; await Task.Delay(100); }
-        throw new TimeoutException("Online self-test stopped at: " + what);
+        string page; try { page = await ScriptAsync("location.href+' '+document.readyState+' '+document.title+' '+(document.querySelector('.section.active')?.id||'')"); } catch (Exception ex) { page = ex.Message; }
+        throw new TimeoutException("Online self-test stopped at: " + what + " | user " + _username + " | active " + _active?.Id + " | status " + StatusText.Text + " | bridge " + _bridgeProblem + " | calls " + string.Join(", ", _smokePortal?.Calls.TakeLast(12) ?? []) + " | worksheet " + page + " | online " + Online.CoreWebView2?.Source);
     }
     private async Task<string> ScriptAsync(string js) => await Worksheet.CoreWebView2.ExecuteScriptAsync(js);
     private async Task SmokeSignInAsync()
