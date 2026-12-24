@@ -96,6 +96,58 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/calculation-results.css
         buildPhase: resources
+      - path: GeneratedWorksheets/calculators.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/guided-calculators.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/advanced-calculations.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-design.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/service-mast-planner.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/soil-resistivity.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/box-fill.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/cable-tray-planner.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/wire-connector-selector.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/circuit-sizing.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/offline-calculators.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calculation-results.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/worksheet-actions.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-transformer-apply.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/electrical-assistant-box-draft.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-design.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-design.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/soil-resistivity.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/box-fill-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/box-fill-field.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/cable-tray-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/cable-tray-planner.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/wire-connector-selector.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/circuit-review-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/circuit-project-print.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/circuit-project-archive.js
+        buildPhase: resources
       - path: GeneratedWorksheets/offline-worksheet-manifest.json
         buildPhase: resources
     info:

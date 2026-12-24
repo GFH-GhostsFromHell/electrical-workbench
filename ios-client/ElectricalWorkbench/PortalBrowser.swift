@@ -231,8 +231,7 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        if AppStorePolicy.allowsWorksheet(path),
-           let local = Bundle.main.url(forResource: String(path.dropFirst()), withExtension: nil) {
+        if AppStorePolicy.allowsWorksheet(path), let local = AppStorePolicy.worksheetURL(path) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
         } else if AppStorePolicy.enabled {
             model.loading = false
@@ -301,7 +300,11 @@ struct PortalWebView: UIViewRepresentable {
                     decisionHandler(.allow)
                 } else {
                     decisionHandler(.cancel)
-                    if !AppStorePolicy.enabled { UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent)) }
+                    // A link such as /circuit-sizing.html points at the disk root here; open the bundled page it names.
+                    let route = "/" + url.lastPathComponent + (url.query.map { "?" + $0 } ?? "") + (url.fragment.map { "#" + $0 } ?? "")
+                    if let local = AppStorePolicy.worksheetURL(route) {
+                        webView.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
+                    } else if !AppStorePolicy.enabled { UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent)) }
                 }
             } else if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
                 decisionHandler(.allow)

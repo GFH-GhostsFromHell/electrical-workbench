@@ -207,7 +207,7 @@ struct OfflinePowerCalculatorsView: View {
                     NavigationLink {
                         PortalScreen(title: "CEC 2024 worksheets", path: "/calculators.html")
                     } label: {
-                        Label("Open the full cloud CEC calculators", systemImage: "arrow.up.right.square")
+                        Label("Open the full CEC calculators", systemImage: "arrow.up.right.square")
                     }
                     NavigationLink {
                         PortalScreen(title: "Advanced engineering", path: "/advanced-calculations.html")

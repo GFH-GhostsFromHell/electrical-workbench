@@ -225,7 +225,7 @@ struct NativeLearnView: View {
                 NavigationLink {
                     PortalScreen(title: "Full calculators", path: "/calculators.html")
                 } label: {
-                    Label("Open the full web CEC reference and worksheets", systemImage: "book.pages")
+                    Label("Open the full CEC worksheets", systemImage: "book.pages")
                 }
                 Text("Ontario/OESC provincial amendments and ESA bulletins may modify the installation requirements. Verify the applicable adopted Code.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)

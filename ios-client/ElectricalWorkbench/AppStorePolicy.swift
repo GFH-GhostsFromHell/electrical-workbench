@@ -40,9 +40,29 @@ enum AppStorePolicy {
         "/existing-service-capacity.html",
         "/panel-load-balancing.html",
         "/industrial-commissioning.html",
-        "/overhead-layout.html"
+        "/overhead-layout.html",
+        "/calculators.html",
+        "/guided-calculators.html",
+        "/advanced-calculations.html",
+        "/power-design.html",
+        "/service-mast-planner.html",
+        "/soil-resistivity.html",
+        "/box-fill.html",
+        "/cable-tray-planner.html",
+        "/wire-connector-selector.html",
+        "/circuit-sizing.html"
     ]
-    static func allowsWorksheet(_ path: String) -> Bool {
-        bundledPaths.contains(path)
+    /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus)=[a-z0-9]+(&(section|tab|tool|focus)=[a-z0-9]+)*)?(#[a-z-]+)?$"
+    static func worksheetFile(_ path: String) -> String? {
+        guard path.range(of: route, options: .regularExpression) != nil else { return nil }
+        let file = String(path.prefix { $0 != "?" && $0 != "#" })
+        return bundledPaths.contains(file) ? file : nil
+    }
+    static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
+    /// The bundled file with its calculator selection. Nothing is loaded from the website.
+    static func worksheetURL(_ path: String) -> URL? {
+        guard let file = worksheetFile(path), let local = Bundle.main.url(forResource: String(file.dropFirst()), withExtension: nil) else { return nil }
+        return URL(string: local.absoluteString + path.dropFirst(file.count))
     }
 }
