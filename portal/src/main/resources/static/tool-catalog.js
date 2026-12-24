@@ -401,10 +401,10 @@
   {
     "id": "one-line",
     "name": "One-line Drawing",
-    "description": "Draw a distribution-chain schematic.",
+    "description": "Drag and drop equipment, connect it, and see load, sizes, faults and voltage. ETAP-ready Excel import and export.",
     "category": "engineering",
-    "keywords": "sld single line diagram distribution",
-    "path": "/field-suite.html#sld",
+    "keywords": "sld single line one line diagram distribution etap excel import export drag drop short circuit fault load flow voltage drop transformer motor bus",
+    "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",
       "Enter and verify the required information.",

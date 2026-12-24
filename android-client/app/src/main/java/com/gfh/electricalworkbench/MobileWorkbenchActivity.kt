@@ -115,7 +115,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
 /** Destinations that never need a connection in this edition. */
@@ -932,6 +932,23 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
             android.widget.Toast.makeText(context,if(saved)"Revit sample PDF saved" else "Unable to save PDF",android.widget.Toast.LENGTH_LONG).show()
         }
     }
+    // Packaged worksheets can open and save files. Android asks the person to pick the file or folder every time.
+    var chosenFile by remember(path,session.username){mutableStateOf<android.webkit.ValueCallback<Array<Uri>>?>(null)}
+    var worksheetFile by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
+    val openWorksheetFile=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        chosenFile?.onReceiveValue(if(uri==null) null else arrayOf(uri))
+        chosenFile=null
+    }
+    val saveWorksheetFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val bytes=worksheetFile
+        worksheetFile=null
+        if(uri!=null && bytes!=null)scope.launch {
+            val saved=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(bytes) }
+            }.isSuccess}
+            android.widget.Toast.makeText(context,if(saved)"File saved" else "Unable to save the file",android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
@@ -1044,6 +1061,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             settings.textZoom = 105
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+                            if (packaged || offlineBender) {
+                                webChromeClient = object : android.webkit.WebChromeClient() {
+                                    override fun onShowFileChooser(view: WebView?, callback: android.webkit.ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
+                                        chosenFile?.onReceiveValue(null)
+                                        chosenFile = callback
+                                        return runCatching { openWorksheetFile.launch(arrayOf("*/*")) }.onFailure { chosenFile = null; callback?.onReceiveValue(null) }.isSuccess
+                                    }
+                                }
+                                addJavascriptInterface(WorksheetFiles { name, bytes ->
+                                    mobileMainThread {
+                                        worksheetFile = bytes
+                                        if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
+                                    }
+                                }, "EWBFiles")
+                            }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
                                 private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
