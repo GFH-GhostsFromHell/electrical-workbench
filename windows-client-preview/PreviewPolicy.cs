@@ -59,7 +59,7 @@ public static class PreviewPolicy
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
         new Tool("fault", "Equipment troubleshooting", "Diagnostic guides for motors, drives, PLCs and relays", "troubleshooting-kb.html", "Engineering and testing"),
         new Tool("motor-control", "Motor control simulator", "Starter logic, interlocks and timers", "field-suite.html", "Engineering and testing", "", "#controls"),
-        new Tool("one-line", "One-line drawing", "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", "one-line.html", "Engineering and testing"),
+        new Tool("one-line", "One-line drawing", "One-lines with switchgear and MCCs; load flow, faults, coordination and ETAP Excel files", "one-line.html", "Engineering and testing"),
         new Tool("commission", "Testing and commissioning", "Measurements, sign-off and inspection details", "field-suite.html", "Engineering and testing", "", "#commission"),
         new Tool("nameplates", "Equipment nameplates", "Record equipment ratings with a photo", "field-suite.html", "Engineering and testing", "", "#capture"),
         new Tool("projects", "Projects and saved work", "Create projects and review saved records", "field-suite.html", "Projects and estimating", "", "#projects"),
@@ -112,7 +112,7 @@ public static class PreviewPolicy
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
-        "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-exchange.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
+        "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
         "bend-view-3d.js", "field-workflow-return.js", "electrical-assistant-bend-draft.js", "account-sync.js", "electrical-assistant-design-drafts.js",

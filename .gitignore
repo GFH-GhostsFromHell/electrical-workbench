@@ -8,3 +8,5 @@
 !deploy/render/.env.example
 **/target/
 **/node_modules/
+windows-client-preview/**/bin/
+windows-client-preview/**/obj/

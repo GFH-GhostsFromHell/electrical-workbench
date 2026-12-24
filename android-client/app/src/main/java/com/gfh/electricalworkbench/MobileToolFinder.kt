@@ -86,7 +86,7 @@ private val nativeTasks = listOf(
     MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
     MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
     MobileTask("motor-control", "Motor Control Simulator", "Starter logic, timers and interlocks", "Power & Protection", "ladder control simulation", "/field-suite.html#controls"),
-    MobileTask("one-line", "One-line Drawing", "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", "Power & Protection", "sld diagram", "/one-line.html"),
+    MobileTask("one-line", "One-line Drawing", "One-lines with switchgear and MCCs; load flow, faults, coordination and ETAP Excel files", "Power & Protection", "sld diagram", "/one-line.html"),
     MobileTask("code-reference", "Electrical Code Reference", "Rule starting points and related calculators", "Code Reference", "cec oesc rule section", "/field-suite.html#code"),
     MobileTask("quote", "Build a Job Quote", "Materials, labour and taxes", "Projects & Learning", "estimate contractor", "/field-suite.html#quote"),
     MobileTask("local-projects", "Projects & Saved Work", "Project log, material takeoff and synchronized records", "Projects & Learning", "cable records", "native:projects", true),
