@@ -94,7 +94,8 @@ public partial class MainWindow : Window
         web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;web.Settings.AreDevToolsEnabled=false;web.Settings.AreDefaultContextMenusEnabled=false;web.Settings.IsPasswordAutosaveEnabled=false;web.Settings.IsGeneralAutofillEnabled=false;
         web.SetVirtualHostNameToFolderMapping("ewb-preview.invalid",_assets,CoreWebView2HostResourceAccessKind.Deny);
         web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}
-            if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
+            if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;if(back==null)return;_active=null; // worksheets can redirect twice for one 401; open sign-in once
+                Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
             if(OnlineReady&&OnlinePolicy.OnlinePathFor(e.Uri) is { } online){e.Cancel=true;Dispatcher.BeginInvoke(async()=>await OpenOnlineAsync(online,null));return;}
             if(!PreviewPolicy.NavigationAllowed(e.Uri)){e.Cancel=true;_lastBlockedNavigation=e.Uri;if(e.IsUserInitiated)OpenExternal(e.Uri);}};
         web.FrameNavigationStarting+=(_,e)=>{e.Cancel=!PreviewPolicy.FrameAllowed(e.Uri);};

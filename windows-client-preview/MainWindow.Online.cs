@@ -24,9 +24,10 @@ public partial class MainWindow
     private bool OnlineReady => !_isSmoke || _smokePortal != null;
     private bool Confirm(string text, string title) => _isSmoke || MessageBox.Show(this, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
+    private PortalGateway Gateway => _gateway ??= _isSmoke ? new PortalGateway(_smokePortal ?? throw new InvalidOperationException("Online is off during self-tests.")) : new PortalGateway();
+
     private async Task InitializeOnlineAsync()
     {
-        _gateway ??= _isSmoke ? new PortalGateway(_smokePortal ?? throw new InvalidOperationException("Online is off during self-tests.")) : new PortalGateway();
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(_data, "online"));
         await Online.EnsureCoreWebView2Async(environment);
         var web = Online.CoreWebView2;
@@ -72,7 +73,7 @@ public partial class MainWindow
         if (!OnlinePolicy.IsPortal(at) || OnlinePolicy.IsPublicPage(at)) return;
         if (_username == null)
         {
-            var name = await _gateway!.UsernameAsync(await SessionCookieAsync(), _stop.Token);
+            var name = await Gateway.UsernameAsync(await SessionCookieAsync(), _stop.Token);
             if (_stop.IsCancellationRequested) return;
             SetUser(name);
             if (name != null) AskToSync();
@@ -151,7 +152,7 @@ public partial class MainWindow
                     byte[]? body = null;
                     if (e.Request.Method == "POST" && e.Request.Content is { } content) { using var copy = new MemoryStream(); await content.CopyToAsync(copy, _stop.Token); body = copy.ToArray(); }
                     var asked = _username;
-                    reply = await (_gateway ??= new PortalGateway()).SendAsync(e.Request.Method, e.Request.Uri, body, kind == OnlinePolicy.Api.Public ? null : await SessionCookieAsync(), _stop.Token);
+                    reply = await Gateway.SendAsync(e.Request.Method, e.Request.Uri, body, kind == OnlinePolicy.Api.Public ? null : await SessionCookieAsync(), _stop.Token);
                     _bridgeProblem = "last " + e.Request.Method + " " + new Uri(e.Request.Uri).AbsolutePath + " " + reply.Status;
                     if (reply.Status == 401 && kind != OnlinePolicy.Api.Public && asked == _username) { SetUser(null); StatusText.Text = "Your sign-in expired. Records stay on this PC until you sign in again."; }
                 }
