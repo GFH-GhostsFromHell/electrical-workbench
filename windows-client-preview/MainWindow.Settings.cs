@@ -44,7 +44,7 @@ public partial class MainWindow
         AboutText.Text = "Electrical Workbench for Windows (C#) " + InstalledPreviewVersion + " (" + PreviewUpdateClient.Architecture + ")\nInstalled separately from the JavaFX app. The calculators are the same worksheets as the web app.\n\nResults are planning and study aids. Check them against the current CEC/OESC, equipment markings and your inspection authority.";
         UserPreferenceChangedEventHandler changed = (_, e) => { if (e.Category == UserPreferenceCategory.General && _prefs.Theme == "system") Dispatcher.BeginInvoke(ApplyTheme); };
         SystemEvents.UserPreferenceChanged += changed; Closed += (_, _) => SystemEvents.UserPreferenceChanged -= changed;
-        ApplyTheme();
+        ApplyTheme(); SourceInitialized += (_, _) => ApplyTheme();
     }
 
     private static bool WindowsIsDark() { try { return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0; } catch { return false; } }
@@ -53,7 +53,17 @@ public partial class MainWindow
         var id = _prefs.Theme == "system" ? SystemParameters.HighContrast ? "contrast" : WindowsIsDark() ? "midnight" : "daylight" : _prefs.Theme;
         var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
         for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
+        PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
+    }
+    // The Windows title bar follows the theme. Older versions of Windows ignore the parts they do not support.
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+    private void PaintTitleBar(string back, string text)
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle; if (handle == IntPtr.Zero) return;
+        static int Bgr(string c) { var v = (Color)ColorConverter.ConvertFromString(c); return v.R | v.G << 8 | v.B << 16; }
+        int dark = 1, caption = Bgr(back), words = Bgr(text);
+        try { DwmSetWindowAttribute(handle, 20, ref dark, 4); DwmSetWindowAttribute(handle, 35, ref caption, 4); DwmSetWindowAttribute(handle, 36, ref words, 4); } catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
     }
     private async Task ChooseThemeAsync(string id)
     {
@@ -86,7 +96,7 @@ public partial class MainWindow
         var ctrl = Keyboard.Modifiers == ModifierKeys.Control; var key = e.Key == Key.System ? e.SystemKey : e.Key;
         bool page = WorksheetPane.Visibility == Visibility.Visible, online = OnlinePane.Visibility == Visibility.Visible, home = HomePane.Visibility == Visibility.Visible;
         if (SignInPane.Visibility == Visibility.Visible) return;
-        if (ctrl && (key == Key.K || key == Key.F && !page && !online)) { if (ToolsPane.Visibility != Visibility.Visible) ShowTools(); SearchBox.Focus(); SearchBox.SelectAll(); }
+        if (ctrl && (key == Key.K || key == Key.F && !page && !online)) { SearchBox.Focus(); SearchBox.SelectAll(); }
         else if (Keyboard.Modifiers == ModifierKeys.Alt && key == Key.Left && !home) { if (page || online) HomeClicked(this, e); else ShowHome(); }
         else if (key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && !page && !online && !home) { if (ToolsPane.Visibility == Visibility.Visible && SearchBox.Text.Length > 0) SearchBox.Clear(); else ShowHome(); }
         else if (ctrl && key == Key.P && page) PrintClicked(this, e);

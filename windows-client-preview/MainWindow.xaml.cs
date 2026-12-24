@@ -36,11 +36,11 @@ public partial class MainWindow : Window
         if(!smoke)Loaded+=async(_,_)=>await RestoreSignInAsync();
     }
     private void SavePrefs(){if(!_prefs.Save(_prefsFile))StatusText.Text="Could not save local preview preferences.";}
-    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;Arrange();if(_shape==(ToolColumns(),RoomWidth<560))return;_shape=(ToolColumns(),RoomWidth<560);if(HomePane.Visibility==Visibility.Visible&&!Locked)RenderHome();else if(ToolsPane.Visibility==Visibility.Visible)RenderTools();}
-    private void SearchChanged(object s,TextChangedEventArgs e){if(_ready)RenderTools();}
+    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;Arrange();if(_shape!=Shape())Reflow();}
+    private void SearchChanged(object s,TextChangedEventArgs e){if(!_ready||Locked)return;if(ToolsPane.Visibility==Visibility.Visible)RenderTools();else if(SearchBox.Text.Trim().Length>0&&SearchBox.IsKeyboardFocusWithin||_isSmoke&&SearchBox.Text.Length>0)ShowTools("all",SearchBox.Text);}
     private static TextBlock Label(string text,double size=15,bool bold=false,string? brush=null){var b=new TextBlock{Text=text,FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap};if(brush!=null)b.SetResourceReference(TextBlock.ForegroundProperty,brush);return b;}
-    private (int,bool) _shape;
-    private int ToolColumns()=>RoomWidth<560?1:RoomWidth<980?2:3;
+    private (int,bool,int) _shape;
+    private int ToolColumns()=>Columns(RoomWidth);
     private void RenderFilters(){
         FilterBar.Children.Clear();
         foreach(var (key,text) in new[]{("all","All tools"),("fav","★ Favourites"),("recent","Recent")}.Concat(PreviewPolicy.AllTools.Select(t=>t.Category).Distinct().Select(c=>(c,c)))){
@@ -57,17 +57,17 @@ public partial class MainWindow : Window
         else if(_filter=="recent")list=_prefs.Recent.Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>().ToList();
         else if(_filter!="all")list=list.Where(t=>t.Category==_filter).ToList();
         ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count+" tools shown";
-        if(list.Count>0)ToolHost.Children.Add(Cards(list));
+        if(list.Count>0)ToolHost.Children.Add(Cards(list,ToolColumns()));
     }
-    private UniformGrid Cards(IEnumerable<Tool> tools){
-        var grid=new UniformGrid{Columns=ToolColumns(),Margin=new Thickness(-5,0,-5,6)};
+    private UniformGrid Cards(IEnumerable<Tool> tools,int columns){
+        var grid=new UniformGrid{Columns=columns,Margin=new Thickness(-4,0,-4,0)};
         foreach(var tool in tools){
             var card=new Grid();var row=new DockPanel{Margin=new Thickness(0,0,34,0)};
-            var icon=Icons.Draw(Icons.For(tool),28,"AccentBrush");icon.Margin=new Thickness(2,2,15,0);icon.VerticalAlignment=VerticalAlignment.Top;row.Children.Add(icon);
-            var words=new StackPanel();var kind=Label(tool.Category.ToUpperInvariant(),11,true,"AccentBrush");kind.FontWeight=FontWeights.Bold;words.Children.Add(kind);
-            var title=Label(tool.Name,16.5,true);title.Margin=new Thickness(0,2,0,3);words.Children.Add(title);var about=Label(tool.Description,13.5,false,"MutedBrush");words.Children.Add(about);row.Children.Add(words);
-            var open=new Button{Content=row,Style=(Style)FindResource("Tile"),MinHeight=108,VerticalContentAlignment=VerticalAlignment.Top,FontWeight=FontWeights.Normal};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
-            var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=Icons.Draw("star",20,isFav?"AccentBrush":"MutedBrush",isFav),BorderThickness=new Thickness(0),Background=Brushes.Transparent,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,9,9,0),Padding=new Thickness(0),ToolTip=isFav?"Remove favourite":"Add favourite"};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);
+            var icon=Chip(Icons.For(tool),40,24);icon.VerticalAlignment=VerticalAlignment.Top;row.Children.Add(icon);
+            var words=new StackPanel();var kind=Label(tool.Category,12,true,"AccentBrush");kind.FontWeight=FontWeights.Bold;words.Children.Add(kind);
+            var title=Label(tool.Name,15.5,true);title.Margin=new Thickness(0,0,0,2);words.Children.Add(title);var about=Label(tool.Description,13,false,"MutedBrush");words.Children.Add(about);row.Children.Add(words);
+            var open=new Button{Content=row,Style=(Style)FindResource("Tile"),MinHeight=96,Margin=new Thickness(4),Padding=new Thickness(13,11,12,10),VerticalContentAlignment=VerticalAlignment.Top,FontWeight=FontWeights.Normal};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
+            var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=Icons.Draw("star",20,isFav?"AccentBrush":"MutedBrush",isFav),BorderThickness=new Thickness(0),Background=Brushes.Transparent,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,6,6,0),Padding=new Thickness(0),ToolTip=isFav?"Remove favourite":"Add favourite"};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);
             fav.Click+=(_,_)=>{if(!_prefs.Favorites.Remove(tool.Id))_prefs.Favorites.Insert(0,tool.Id);SavePrefs();if(HomePane.Visibility==Visibility.Visible)RenderHome();else RenderTools();};
             card.Children.Add(open);card.Children.Add(fav);grid.Children.Add(card);
         }

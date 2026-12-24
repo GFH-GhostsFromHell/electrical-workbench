@@ -142,7 +142,7 @@ public partial class MainWindow
         AccountDetail.Text = !on ? "Not signed in. Local tools and records work without an account. Sign in for the CEC calculators, online tools and sync."
             : "Signed in as " + _username + (_saved != null ? ", and remembered on this PC. " : ". You will need to sign in again after closing the app. ") + (_state == Link.Offline ? "Working offline: records sync when the connection returns." : other ? "Records on this PC belong to " + _prefs.SyncAccount + ", so they do not sync with this account." : char.ToUpper(sync[0]) + sync[1..] + ".");
         SyncButton.Content = SyncOn ? "Turn off sync" : "Turn on sync"; CloudChanged();
-        if (on && HomePane.Visibility == Visibility.Visible) { PageDetail.Text = Who(); PageDetail.Visibility = Visibility.Visible; RenderHome(); }
+        if (on && HomePane.Visibility == Visibility.Visible) SetPage("home", Greeting(), Person().Plan);
     }
 
     private async void SignOutClicked(object s, RoutedEventArgs e) => await SignOutAsync();

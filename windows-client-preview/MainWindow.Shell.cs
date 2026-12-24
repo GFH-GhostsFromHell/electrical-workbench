@@ -37,8 +37,12 @@ public partial class MainWindow
     private bool _smokeOpen;
     private bool Locked => _username == null && !_smokeOpen;
 
-    private double RoomWidth => (ActualWidth > 0 ? ActualWidth : Width) - Sidebar.Width - 52;
-    private bool Compact => (ActualWidth > 0 ? ActualWidth : Width) < 980;
+    private double FullWidth => ActualWidth > 0 ? ActualWidth : Width;
+    private double RoomWidth => FullWidth - Sidebar.Width - 48;
+    private bool Narrow => FullWidth < 980;
+    // Icons only: always when narrow, otherwise by choice.
+    private bool Compact => Narrow || _prefs.SmallMenu;
+    private bool TwoColumns => RoomWidth >= 1080;
     private (string Name, string Plan) Person()
     {
         string name = _username ?? "", tier = "";
@@ -59,9 +63,9 @@ public partial class MainWindow
     }
     private void DressButtons()
     {
-        bool small = Compact; string T(string s) => small ? "" : s;
+        string T(string s) => Narrow ? "" : s;
         BackButton.Content = Words("back", ""); OnlineVersionButton.Content = Words("globe", T("Online version")); PrintButton.Content = Words("print", T("Print")); PdfButton.Content = Words("save", T("Save PDF"));
-        OnlinePdfButton.Content = Words("save", T("Save PDF")); ReloadButton.Content = Words("reload", T("Reload")); ThemeButton.Content = Words("theme", T("Theme"));
+        OnlinePdfButton.Content = Words("save", T("Save PDF")); ReloadButton.Content = Words("reload", T("Reload")); ThemeButton.Content = Words("theme", ""); MenuButton.Content = Icons.Draw("menu", 20);
     }
     private void BuildShell()
     {
@@ -70,23 +74,27 @@ public partial class MainWindow
         Arrange();
     }
     // The sidebar shrinks to icons and the sign-in picture hides when the window is narrow.
-    private bool? _arranged;
+    private (bool, bool)? _arranged;
     private void Arrange()
     {
         bool narrow = (ActualWidth > 0 ? ActualWidth : Width) < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
-        if (_arranged == Compact) return; _arranged = Compact;
-        Sidebar.Width = Compact ? 72 : 248; BrandWords.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; CloudText.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible;
-        NavScroll.VerticalScrollBarVisibility = Compact ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
-        RenderNav(); DressButtons();
+        if (_arranged != (Compact, Narrow))
+        {
+            _arranged = (Compact, Narrow); Sidebar.Width = Compact ? 64 : 232; Brand.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; MenuButton.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
+            CloudText.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible; NavScroll.VerticalScrollBarVisibility = Compact ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto; RenderNav(); DressButtons();
+        }
+        SearchBox.Width = Math.Clamp(RoomWidth * 0.3, 150, 480);
+        SettingsSecond.Width = TwoColumns ? new GridLength(1, GridUnitType.Star) : new GridLength(0); Grid.SetColumn(SettingsB, TwoColumns ? 1 : 0); Grid.SetRow(SettingsB, TwoColumns ? 0 : 1); SettingsB.Margin = new Thickness(TwoColumns ? 14 : 0, 0, 0, 0);
     }
+    private void MenuClicked(object s, RoutedEventArgs e) { _prefs.SmallMenu = !_prefs.SmallMenu; SavePrefs(); Arrange(); Reflow(); }
     private void RenderNav()
     {
         NavHost.Children.Clear();
         Border Row(string icon, string name, bool on)
         {
-            var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(Compact ? 12 : 11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
+            var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
             var row = new Border { CornerRadius = new CornerRadius(10), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
-            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)); row.BorderBrush = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)); }
+            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)); row.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)); }
             return row;
         }
         foreach (var place in Places)
@@ -110,50 +118,72 @@ public partial class MainWindow
         WorksheetActions.Visibility = sheet ? Visibility.Visible : Visibility.Collapsed; OnlineActions.Visibility = online ? Visibility.Visible : Visibility.Collapsed; HomeActions.Visibility = sheet || online ? Visibility.Collapsed : Visibility.Visible;
         BackButton.Visibility = sheet || online ? Visibility.Visible : Visibility.Collapsed;
         // Creating an account happens on the portal page before anyone is signed in, so there is nowhere to navigate yet.
-        Sidebar.Visibility = Locked ? Visibility.Collapsed : Visibility.Visible;
+        Sidebar.Visibility = SearchBox.Visibility = Locked ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ShowHome()
     {
         if (Locked) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); return; }
-        ++_epoch; _active = null; ShowPane(HomePane); SetPage("home", "Dashboard", Who()); StatusText.Text = "Local tools work offline. Results still need qualified review."; RenderHome();
+        ++_epoch; _active = null; _filter = "all"; ShowPane(HomePane); SearchBox.Text = ""; SetPage("home", Greeting(), Person().Plan); StatusText.Text = Reminder; RenderHome();
     }
+    private const string Reminder = "Verify the applicable code, equipment ratings and site conditions before using results. Local tools work offline.";
+    private string Greeting() { var name = Person().Name; return name.Length == 0 ? "Welcome" : "Welcome back, " + name; }
     private string Who() { var (name, plan) = Person(); return plan.Length == 0 ? name : name + " · " + plan; }
     private void ShowTools(string filter = "all", string search = "", string place = "tools")
     {
         if (Locked) { ShowSignIn("Sign in to use your tools.", null, null); return; }
-        ++_epoch; _active = null; _filter = filter; SearchBox.Text = search; ShowPane(ToolsPane); SetPage(place, Places.First(p => p.Key == place).Name, "Search calculations, installation, testing, projects and Code references"); StatusText.Text = "Local tools work offline. Results still need qualified review."; RenderTools(); ToolScroll.ScrollToTop();
+        ++_epoch; _active = null; _filter = filter; ShowPane(ToolsPane); if (SearchBox.Text != search) SearchBox.Text = search; SetPage(place, Places.First(p => p.Key == place).Name, "Choose a type of work, or search at the top"); StatusText.Text = Reminder; RenderTools(); ToolScroll.ScrollToTop();
     }
     private void HomeClicked(object s, RoutedEventArgs e) { if (Locked || _place == "home") ShowHome(); else ShowTools(_filter, SearchBox.Text); }
-    private void FindClicked(object s, RoutedEventArgs e) { var words = HomeSearch.Text; HomeSearch.Clear(); ShowTools("all", words); }
-    private void HomeSearchKey(object s, KeyEventArgs e) { if (e.Key != Key.Enter) return; e.Handled = true; FindClicked(s, e); }
+    private async void SearchKey(object s, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || Locked || SearchBox.Text.Trim().Length == 0) return; e.Handled = true;
+        if (PreviewPolicy.Search(SearchBox.Text).FirstOrDefault() is { } first) await LaunchAsync(first);
+    }
 
+    // Fills the window: common tools and your own on the left, shortcuts and types of work on the right.
+    private static readonly string[] Starters = ["calc-motors", "calc-transformer", "burial-depth", "quote", "takeoff", "calc-service", "strut-rack", "calc-grounding", "termination-torque", "nameplates", "code-reference", "calc-drives"];
+    private static readonly (string Id, string Name, string Icon)[] Everyday = [("study-centre", "Do today’s quiz", "study"), ("trade-career", "Log trade hours", "career"), ("commission", "Record a test", "check"), ("electrical-safety", "Check safety records", "shield"), ("quote", "Build a quote", "quote")];
+    private static int Columns(double width) => Math.Clamp((int)(width / 312), 1, 6);
     private void RenderHome()
     {
-        var (name, plan) = Person(); WelcomeText.Text = name.Length == 0 ? "Welcome" : "Welcome back, " + name; PlanText.Text = plan; PlanBadge.Visibility = plan.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        HomeHost.Children.Clear();
-        void Heading(string text) { var h = Label(text, 18, true); h.Margin = new Thickness(4, 8, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); HomeHost.Children.Add(h); }
-        Heading("Quick tools");
-        var quick = new UniformGrid { Columns = RoomWidth < 560 ? 2 : 4, Margin = new Thickness(-5, 0, -5, 6) };
+        HomeHost.Children.Clear(); HomeHost.ColumnDefinitions.Clear(); HomeHost.RowDefinitions.Clear();
+        const double side = 330; double room = TwoColumns ? RoomWidth - side - 22 : RoomWidth; var main = new StackPanel(); var right = new StackPanel { Margin = new Thickness(TwoColumns ? 22 : 0, 0, 0, 0) };
+        if (TwoColumns) { HomeHost.ColumnDefinitions.Add(new ColumnDefinition()); HomeHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(side + 22) }); Grid.SetColumn(right, 1); }
+        else { HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grid.SetRow(right, 1); }
+        HomeHost.Children.Add(main); HomeHost.Children.Add(right);
+        void Heading(Panel host, string text) { var h = Label(text, 16.5, true); h.Margin = new Thickness(2, host.Children.Count == 0 ? 0 : 14, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); host.Children.Add(h); }
+        Heading(main, "Quick tools");
+        var quick = new UniformGrid { Columns = room < 560 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
         foreach (var (id, shown) in QuickTools)
         {
-            var tool = PreviewPolicy.Tools.Single(t => t.Id == id); var stack = new StackPanel(); var icon = Icons.Draw(Icons.For(tool), 34, "AccentBrush"); icon.Margin = new Thickness(0, 4, 0, 9); stack.Children.Add(icon);
-            var words = Label(shown, 14.5, true); words.TextAlignment = TextAlignment.Center; stack.Children.Add(words);
-            var b = new Button { Style = (Style)FindResource("Tile"), Content = stack, MinHeight = 98 }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
+            var tool = PreviewPolicy.Tools.Single(t => t.Id == id); var row = new DockPanel(); var chip = Chip(Icons.For(tool), 42, 25); row.Children.Add(chip); var words = Label(shown, 15, true); words.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(words);
+            var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
-        HomeHost.Children.Add(quick);
-        var mine = _prefs.Favorites.Concat(_prefs.Recent).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(ToolColumns() * 2).ToList();
-        if (mine.Count > 0) { Heading("★  Favourites and recent"); HomeHost.Children.Add(Cards(mine)); }
-        Heading("Browse by type of work");
-        var areas = new UniformGrid { Columns = ToolColumns(), Margin = new Thickness(-5, 0, -5, 0) };
-        foreach (var group in PreviewPolicy.AllTools.GroupBy(t => t.Category))
-        {
-            var row = new DockPanel(); var icon = Icons.Draw(Icons.ForCategory(group.Key), 26, "AccentBrush"); icon.Margin = new Thickness(0, 0, 14, 0); row.Children.Add(icon);
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; words.Children.Add(Label(group.Key, 15.5, true)); words.Children.Add(Label(group.Count() + " tools", 13, false, "MutedBrush")); row.Children.Add(words);
-            var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 72 }; AutomationProperties.SetName(b, "Browse " + group.Key + ", " + group.Count() + " tools"); b.Click += (_, _) => ShowTools(group.Key); areas.Children.Add(b);
-        }
-        HomeHost.Children.Add(areas);
+        main.Children.Add(quick);
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, ActualHeight) - 420) / 104));
+        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(Math.Min(columns * rows, 12) / columns * columns).ToList();
+        Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
+        Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
+        Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
     }
+    private static Border Chip(string icon, double size, double drawing)
+    {
+        var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
+    }
+    private Border List(IEnumerable<(string Icon, string Name, string Note, Action Open)> items)
+    {
+        var stack = new StackPanel();
+        foreach (var (icon, name, note, open) in items)
+        {
+            var row = new DockPanel(); var drawing = Icons.Draw(icon, 20, "AccentBrush"); drawing.Margin = new Thickness(0, 0, 12, 0); row.Children.Add(drawing);
+            var count = Label(note, 13, false, "MutedBrush"); count.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(count, Dock.Right); row.Children.Add(count); var words = Label(name, 14.5, true); words.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(words);
+            var b = new Button { Style = (Style)FindResource("Nav"), Content = row, Padding = new Thickness(10, 7, 12, 7), Margin = new Thickness(0) }; b.SetResourceReference(ForegroundProperty, "TextBrush"); AutomationProperties.SetName(b, note.Length > 0 ? name + ", " + note + " tools" : name); b.Click += (_, _) => open(); stack.Children.Add(b);
+        }
+        var card = new Border { Style = (Style)FindResource("Card"), Padding = new Thickness(6), Child = stack, Margin = new Thickness(0) }; return card;
+    }
+    private void Reflow() { _shape = Shape(); if (HomePane.Visibility == Visibility.Visible && !Locked) RenderHome(); else if (ToolsPane.Visibility == Visibility.Visible) RenderTools(); }
+    private (int, bool, int) Shape() => (ToolColumns(), RoomWidth < 560, HomePane.Visibility == Visibility.Visible ? (int)(ActualHeight / 104) * 2 + (TwoColumns ? 1 : 0) : 0);
 
     private void ThemeClicked(object s, RoutedEventArgs e)
     {

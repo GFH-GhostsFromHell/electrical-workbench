@@ -10,6 +10,7 @@ internal static class Icons
 {
     internal static readonly IReadOnlyDictionary<string, string> Shapes = new Dictionary<string, string>
     {
+        ["menu"] = "M4,6.5 H20 M4,12 H20 M4,17.5 H20",
         ["home"] = "M3,11 L12,3 L21,11 M5.5,9.5 V20.5 H18.5 V9.5 M10,20.5 V14 H14 V20.5",
         ["search"] = "M10.5,4 A6.5,6.5 0 1 1 10.5,17 A6.5,6.5 0 1 1 10.5,4 M15.3,15.3 L21,21",
         ["bolt"] = "M13.5,2 L4.5,13.5 H11 L9.5,22 L19.5,9.5 H12.5 Z",

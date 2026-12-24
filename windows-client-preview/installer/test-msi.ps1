@@ -38,7 +38,13 @@ try {
     if (!$p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; throw 'Installed app timed out' }
     if (!(Test-Path $smoke) -or $p.ExitCode -ne 0 -or !(Get-Content $smoke -Raw | ConvertFrom-Json).passed) { if (Test-Path $smoke) { Write-Host "::error::$((Get-Content $smoke -Raw) -replace '\s+',' ')" }; throw 'Installed application smoke failed' }
     $report.launch = $true
+    # A running copy must be closed by the installer, not left showing the old version.
+    $running = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + (Join-Path $EvidenceDir 'closed-by-installer.json') + '"')) -PassThru
+    Start-Sleep -Seconds 8
+    if ($running.HasExited) { throw 'The app closed before the installer was tested' }
     Invoke-Msi '/x' 'uninstall.log'
+    if (!$running.WaitForExit(15000)) { Stop-Process -Id $running.Id -Force; throw 'The installer left the running app open' }
+    $report.closesRunningApp = $true
     $installed = $false
     if ((Test-Path -LiteralPath $installDir) -or (Test-Path -LiteralPath $shortcut) -or (Test-Path -LiteralPath $desktop)) { throw 'Uninstall left program files or Start menu shortcut' }
     $report.uninstall = $true

@@ -12,6 +12,7 @@ public sealed class LocalPreferences
     public bool LargeTargets { get; set; } = true;
     public double[]? Window { get; set; } // left, top, width, height
     public bool Maximized { get; set; }
+    public bool SmallMenu { get; set; }
     // The one portal account this PC's local records sync with. Null until the person agrees.
     public string? SyncAccount { get; set; }
     public bool SyncPaused { get; set; }
