@@ -86,7 +86,8 @@ public partial class MainWindow : Window
         // Pages are answered here rather than through SetVirtualHostNameToFolderMapping: a folder mapping handles the
         // whole host itself, so /api/ requests would get "not found" and never reach AnswerAccountRequestAsync.
         var files=PreviewPolicy.Assets.ToDictionary(n=>n,n=>File.ReadAllBytes(Path.Combine(_assets,n)),StringComparer.Ordinal);
-        web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}
+        web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowTools();return;}
+            if(OnlinePolicy.OnlinePathFor(e.Uri) is "/portal.html"){e.Cancel=true;ShowHome();return;} // a worksheet's own Home link
             if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;if(back==null)return;_active=null; // worksheets can redirect twice for one 401; open sign-in once
                 Dispatcher.BeginInvoke(()=>{if(_username!=null)SetUser(null);ShowSignIn("Sign in to use "+back.Name+".",back,null);});return;}
             if(OnlineReady&&OnlinePolicy.OnlinePathFor(e.Uri) is { } online){e.Cancel=true;Dispatcher.BeginInvoke(async()=>await OpenOnlineAsync(online,null));return;}
@@ -177,7 +178,8 @@ public partial class MainWindow : Window
             if(fixture.Expected.Any(v=>!guidedText.Contains(v)))throw new Exception("Guided worksheet fixture mismatch: "+fixture.Id+" "+guidedText);
         }
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/start.html?category=calculations");await Task.Delay(500);
-        if(HomePane.Visibility!=Visibility.Visible||PreviewPolicy.AssetName(Worksheet.CoreWebView2.Source)!="guided-calculators.html")throw new Exception("All tools did not return to the native launcher.");
+        if(ToolsPane.Visibility!=Visibility.Visible||PreviewPolicy.AssetName(Worksheet.CoreWebView2.Source)!="guided-calculators.html")throw new Exception("All tools did not return to the native launcher.");
+        Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/portal.html");await Task.Delay(500);if(HomePane.Visibility!=Visibility.Visible)throw new Exception("A worksheet Home link did not open the dashboard.");
         // Tools that share one page must each open their own section.
         foreach(var (id,script) in new[]{("quote","document.querySelector('#view-quote.active')!==null"),("motor-control","document.querySelector('#view-controls.active')!==null"),("full-path-voltage-drop","!document.querySelector('#drop').hidden"),("standby-generator","!document.querySelector('#generator').hidden")}){
             var shared=PreviewPolicy.Tools.Single(t=>t.Id==id);await OpenToolAsync(shared);await WaitPageAsync(shared);if(await Worksheet.CoreWebView2.ExecuteScriptAsync(script)!="true")throw new Exception("Shared page opened the wrong tool: "+id);

@@ -1,14 +1,14 @@
 /* Shared styling for the desktop-only pages. Theme names come from workbench-theme.js. */
-:root{--bg:#eef3f8;--card:#fff;--text:#142438;--muted:#4c6175;--line:#c6d4e0;--accent:#126c85;--on:#fff;--ok:#14653a;--okbg:#dcf5e5;--bad:#a11d1d;--badbg:#fde5e5;--warn:#7a4300;--warnbg:#fdf0d2;--field:#fff}
-html[data-ewb-theme=midnight]{--bg:#0d1a28;--card:#182c40;--text:#f4f8ff;--muted:#c3d3e2;--line:#4a677f;--accent:#70c9e2;--on:#08202b;--ok:#a5ecc1;--okbg:#123c29;--bad:#ffc2c2;--badbg:#4b1c20;--warn:#ffe0a0;--warnbg:#49360f;--field:#0d1a28}
-html[data-ewb-theme=workshop]{--bg:#f8f0e6;--card:#fffaf2;--text:#392b20;--muted:#64503e;--line:#cdb99f;--accent:#79411c;--field:#fffdf8}
+:root{--bg:#f2f6fb;--card:#fff;--text:#14283e;--muted:#455b70;--line:#aabfd0;--accent:#145a7f;--on:#fff;--ok:#14653a;--okbg:#dcf5e5;--bad:#a11d1d;--badbg:#fde5e5;--warn:#7a4300;--warnbg:#fdf0d2;--field:#fff}
+html[data-ewb-theme=midnight]{--bg:#0a1625;--card:#182c40;--text:#f2f7ff;--muted:#d0dfec;--line:#69859b;--accent:#78dff2;--on:#08222e;--ok:#a5ecc1;--okbg:#123c29;--bad:#ffc2c2;--badbg:#4b1c20;--warn:#ffe0a0;--warnbg:#49360f;--field:#0d1a28}
+html[data-ewb-theme=workshop]{--bg:#f8f0e6;--card:#fffaf2;--text:#392b20;--muted:#604e3c;--line:#bda78e;--accent:#79411c;--field:#fffdf8}
 html[data-ewb-theme=contrast]{--bg:#000;--card:#080808;--text:#fff;--muted:#fff;--line:#ffe15c;--accent:#ffe15c;--on:#000;--ok:#b7ffcf;--okbg:#002e14;--bad:#ffc9c9;--badbg:#3d0000;--warn:#ffe15c;--warnbg:#2b2200;--field:#000}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
 .page{max-width:1080px;margin:auto;padding:22px 20px 90px}
 h1{font-size:26px;line-height:1.25;margin:0 0 4px}h2{font-size:19px;line-height:1.3;margin:0 0 6px}p{margin:0 0 12px}.lead,.hint{color:var(--muted)}.hint{font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-button,.btn{font:inherit;font-weight:600;min-height:46px;padding:9px 15px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button,.btn{font:inherit;font-weight:600;min-height:46px;padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
 button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}
 button.primary,.tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 button.danger{background:#a11d1d;border-color:#a11d1d;color:#fff}

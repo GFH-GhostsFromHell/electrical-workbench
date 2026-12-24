@@ -1,9 +1,11 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.5.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.6.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.
+> - Every tool now needs an account, as on the web and in JavaFX. After one online sign-in, local tools also work offline.
 > - Sign-in is a native form that posts to the portal's existing `/login`. If the person chooses to stay signed in, the username, password and last verified profile are encrypted with Windows DPAPI for that Windows user (`sign-in.bin`, `RememberedSignIn.cs`), the same approach as JavaFX. Sign-out or a rejected password deletes the file.
 > - Offline, the last verified profile opens worksheets. The portal still checks every server calculation, record and online page.
 > - Ended sessions are renewed once without asking. Online pages receive the same session through the WebView2 cookie store.
