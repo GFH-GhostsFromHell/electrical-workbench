@@ -35,15 +35,26 @@ public partial class MainWindow : Window
         InitializeUpdates();
     }
     private void SavePrefs(){if(!_prefs.Save(_prefsFile))StatusText.Text="Could not save local preview preferences.";}
-    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;foreach(var g in ToolHost.Children.OfType<UniformGrid>())g.Columns=PreviewPolicy.Columns(ActualWidth-32);}
+    private void WindowSized(object s,SizeChangedEventArgs e){if(!_ready)return;ArrangeHome();foreach(var g in ToolHost.Children.OfType<UniformGrid>())g.Columns=ToolColumns();}
     private void SearchChanged(object s,TextChangedEventArgs e){if(_ready)RenderTools();}
     private static TextBlock Label(string text,double size=15,bool bold=false,string? brush=null){var b=new TextBlock{Text=text,FontSize=size,FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap};if(brush!=null)b.SetResourceReference(TextBlock.ForegroundProperty,brush);return b;}
+    // Categories sit beside the tools on a wide window and above them on a narrow one.
+    private const double SidebarWidth=214;
+    private bool Wide=>(ActualWidth>0?ActualWidth:Width)>=860;
+    private int ToolColumns()=>PreviewPolicy.Columns((ActualWidth>0?ActualWidth:Width)-48-(Wide?SidebarWidth:0));
+    private void ArrangeHome(){
+        bool wide=Wide;FilterHost.Width=wide?SidebarWidth:double.NaN;
+        Grid.SetRowSpan(FilterHost,wide?2:1);Grid.SetColumnSpan(FilterHost,wide?1:2);
+        Grid.SetRow(ToolScroll,wide?1:2);Grid.SetRowSpan(ToolScroll,wide?2:1);Grid.SetColumn(ToolScroll,wide?1:0);Grid.SetColumnSpan(ToolScroll,wide?1:2);
+        foreach(var b in FilterBar.Children.OfType<Button>()){b.Width=wide?SidebarWidth-22:double.NaN;b.HorizontalContentAlignment=wide?HorizontalAlignment.Left:HorizontalAlignment.Center;}
+    }
     private void RenderFilters(){
         FilterBar.Children.Clear();
         foreach(var (key,text) in new[]{("all","All"),("fav","☆  Favourites"),("recent","Recent")}.Concat(PreviewPolicy.AllTools.Select(t=>t.Category).Distinct().Select(c=>(c,c)))){
             var chosen=_filter==key;var b=new Button{Content=text,FontWeight=chosen?FontWeights.Bold:FontWeights.Normal};if(chosen){b.SetResourceReference(BorderBrushProperty,"AccentBrush");b.SetResourceReference(ForegroundProperty,"AccentBrush");}
             AutomationProperties.SetName(b,(chosen?"Selected filter ":"Show ")+text);b.Click+=(_,_)=>{_filter=key;RenderTools();ToolScroll.ScrollToTop();};FilterBar.Children.Add(b);
         }
+        ArrangeHome();
     }
     private void RenderTools()
     {
@@ -60,7 +71,7 @@ public partial class MainWindow : Window
         }
     }
     private UniformGrid Cards(IEnumerable<Tool> tools){
-        var grid=new UniformGrid{Columns=PreviewPolicy.Columns(ActualWidth>0?ActualWidth-32:1168)};
+        var grid=new UniformGrid{Columns=ToolColumns()};
         foreach(var tool in tools){
             var card=new Grid{Margin=new Thickness(4),MinHeight=96};card.ColumnDefinitions.Add(new ColumnDefinition());card.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             var words=new StackPanel();var title=Label(tool.Name,17,true);title.Margin=new Thickness(0,0,0,4);words.Children.Add(title);words.Children.Add(Label(tool.Description,13,false,"MutedBrush"));

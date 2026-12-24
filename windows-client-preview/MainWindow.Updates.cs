@@ -22,7 +22,7 @@ public partial class MainWindow
     {
         UpdateButton.Content = "Check updates";
         if (_isSmoke) { UpdateStatus.Text = "Update networking disabled during smoke tests."; return; }
-        if (!UpdateChannel.Trust.Enabled) { UpdateStatus.Text = "Preview " + InstalledPreviewVersion + " · signed update channel not configured"; return; }
+        if (!UpdateChannel.Trust.Enabled) { UpdateStatus.Text = "Version " + InstalledPreviewVersion + " · automatic updates are not set up yet"; return; }
         string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "GFH Electrical Workbench Windows Preview");
         if (!string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory)), expected, StringComparison.OrdinalIgnoreCase))
         { UpdateStatus.Text = "Install the MSI preview to enable automatic updates."; return; }

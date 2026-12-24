@@ -1,10 +1,12 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.2.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.3.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 60 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 64 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the study centre, electrical safety, trade career and job record pages that previously existed only in JavaFX. They store records under the JavaFX field names and account buckets. `Pages/question-bank.js` is exported from the Java bank by `tools/ExportQuestionBank.java`.
 > - The online workspace is the existing portal in a separate WebView2 profile. `OnlinePolicy.cs` lists every allowed address and API route. The portal still decides sign-in, plan and data access.
+> - Packaged pages are answered by the app itself, not a WebView2 folder mapping. A mapping owns the whole host, so in 0.2.0 `/api/` requests never reached the portal bridge and sign-in tools, sync and news did not work.
+> - The Windows self-test signs in to an in-memory stand-in portal and covers return to a calculator, sync, sign-out, a second account and an expired session. It does not contact the real portal.
 > - Packaged worksheets reach only the listed calculator, profile, news and sync services, through `PortalGateway.cs`. The session cookie stays in the app process.
 > - Records sync only after the person agrees, and only with the one account they were linked to.
 > - Exports and PDFs always ask where to save, and only document types are accepted.
