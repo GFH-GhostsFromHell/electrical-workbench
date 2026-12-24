@@ -73,7 +73,7 @@ public partial class MainWindow : Window
         }
         return grid;
     }
-    private static bool NeedsSignIn(Tool t)=>t.Page=="calculators.html"||PreviewPolicy.OnlineTools.Contains(t);
+    private static bool NeedsSignIn(Tool t)=>PreviewPolicy.OnlineTools.Contains(t);
     private Task LaunchAsync(Tool tool)=>PreviewPolicy.OnlineTools.Contains(tool)?OpenOnlineAsync("/"+tool.Route,tool):OpenToolAsync(tool);
     private async Task InitializeWorksheetAsync(){
         if(!Directory.Exists(_assets) || PreviewPolicy.Assets.Any(n=>!File.Exists(Path.Combine(_assets,n))))throw new IOException("A required preview worksheet file is missing.");

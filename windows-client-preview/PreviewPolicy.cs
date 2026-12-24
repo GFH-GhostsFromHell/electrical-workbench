@@ -27,7 +27,13 @@ public static class PreviewPolicy
         new Tool("termination-torque", "Termination torque", "Convert a verified source torque between units", "termination-torque.html", "Installation"),
         new Tool("burial-depth", "Underground burial planning", "Low/high-voltage cover reference and trench geometry", "burial-depth.html", "Installation"),
         new Tool("service-mast", "Service mast planner", "Service entrance geometry, schematic and preliminary materials", "service-mast-planner.html", "Installation"),
-        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Installation"),
+        new Tool("overhead-line-layout", "Overhead line layout", "Pole span, deflection and guy geometry", "overhead-layout.html", "Powerline and utility"),
+        new Tool("conductor-weight", "Conductor Weight and Hoist Load", "Weight carried by a pole, crossarm or hoist from the two spans beside it", "conductor-weight.html", "Powerline and utility"),
+        new Tool("sag-tension", "Sag and Line Tension", "Line tension, support pull, ruling span, clearance, and sag change with temperature, ice and wind", "sag-tension.html", "Powerline and utility"),
+        new Tool("pole-guy-loading", "Pole Pull and Guy Tension", "Angle and dead-end pull on a pole, with guy tension, anchor load and down force", "pole-guy.html", "Powerline and utility"),
+        new Tool("transformer-taps", "Transformer Tap Selector", "See the secondary voltage at every tap and which tap is closest", "transformer-taps.html", "Powerline and utility"),
+        new Tool("transformer-connections", "Transformer Connections and Banking", "Join bushings, bank three units or parallel two, and see voltages, polarity and faults", "transformer-connections.html", "Powerline and utility"),
+        new Tool("service-voltage-feasibility", "Service Voltage Feasibility", "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance", "service-voltage.html", "Powerline and utility"),
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
         new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
         new Tool("calc-grounding", "Grounding and bonding", "Section 10 path and entered conductor-area comparison", "guided-calculators.html", "Calculations", "?tool=ground"),
@@ -45,6 +51,9 @@ public static class PreviewPolicy
         new Tool("full-path-voltage-drop", "Full-path voltage drop", "Feeder and branch voltage drop together", "power-design.html", "Power design", "", "#drop"),
         new Tool("calc-drives", "Motor starter and drive selector", "DOL, wye-delta, soft starter, VFD and DC options", "motor-starter-selector.html", "Calculations"),
         new Tool("calc-existing-service-capacity", "Existing service and panel capacity", "Interval readings and spare capacity", "existing-service-capacity.html", "Calculations"),
+        new Tool("calc-panel-load-balancing", "Panel schedule and load balancing", "120/240 V breaker layout, line currents and capacity", "panel-load-balancing.html", "Calculations"),
+        new Tool("health-safety", "Health and safety", "Draft working-at-heights inspections and hazard planning", "health-safety.html", "Study, safety and career"),
+        new Tool("worker-timesheets", "Timesheets and pay review", "Hours, expected pay and local export", "worker-timesheets.html", "Projects and estimating"),
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
         new Tool("receptacle-installation", "Receptacle planner", "Dwelling room, hallway and kitchen outlet layout", "receptacle-planner.html", "Installation"),
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
@@ -103,7 +112,7 @@ public static class PreviewPolicy
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
-        "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
+        "offline-calculators.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
         "bend-view-3d.js", "field-workflow-return.js", "electrical-assistant-bend-draft.js", "account-sync.js", "electrical-assistant-design-drafts.js",
@@ -117,6 +126,8 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html",
+        "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);

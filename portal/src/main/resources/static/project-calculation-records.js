@@ -1,7 +1,7 @@
 /* Save exact worksheet snapshots to private account projects. No formula changes. */
 (function(root){
 'use strict';
-const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html','/power-design.html','/bend-calcs.html','/pull-box-calcs.html','/burial-depth.html','/strut-rack-builder.html','/existing-service-capacity.html']);
+const allowed=new Set(['/calculators.html','/guided-calculators.html','/advanced-calculations.html','/power-design.html','/bend-calcs.html','/pull-box-calcs.html','/burial-depth.html','/strut-rack-builder.html','/existing-service-capacity.html','/panel-load-balancing.html']);
 function snapshot(raw,data,request,fields,meta){
  if(!meta||!allowed.has(meta.page)||!fields||!Object.keys(fields).length||typeof raw!=='string'||!raw.trim()||/^(?:Calculating|Calculation failed|Check inputs|Invalid |Enter the question facts|Run the worksheet|Error:)/i.test(raw.trim()))throw Error('Run the worksheet before saving.');
  return JSON.parse(JSON.stringify({kind:'projectCalculation',schemaVersion:1,page:meta.page,route:meta.route,title:meta.title,calculatedAt:meta.calculatedAt,buildCommit:meta.buildCommit||null,codeEditionReported:data?.edition??null,inputs:fields,request:request??null,reportedResults:data??null,rawResult:raw,mathEvidence:data?'Reported structured result and original worksheet text; intermediate math only where supplied by the calculator.':'Original worksheet output; intermediate math only where supplied by the calculator.',codeComplianceVerified:false}));
@@ -15,7 +15,7 @@ function record(s,project,user,id,notes){
 }
 if(typeof module==='object'&&module.exports){module.exports={snapshot,sameInputs,record};return}
 const $=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el};
-async function json(url,options){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});if(!r.ok)throw Error(r.status===401||r.status===403?'Sign in to your account.':'Request failed (HTTP '+r.status+').');return r.json()}
+async function json(url,options){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options}).catch(()=>{throw Error('Connect to the internet and sign in to use account projects.')});if(!r.ok)throw Error(r.status===401||r.status===403?'Sign in to your account.':'Request failed (HTTP '+r.status+').');return r.json()}
 async function account(){const p=await json('/api/profile');if(!p.username)throw Error('Sign in to your account.');return p.username}
 async function projects(){return (await json('/api/sync/projects')).filter(r=>!r.deleted&&r.data&&typeof r.data.name==='string').map(r=>({id:r.id,name:r.data.name}));}
 const uid=()=> 'calc-'+crypto.randomUUID();
@@ -31,7 +31,10 @@ function capture(raw){
  }
  return fields;
 }
+// Packaged pages with no route to the account service cannot save to an account project.
+const detached=location.protocol==='file:'||/(^|\.)appassets\.androidplatform\.net$/.test(location.hostname);
 function attach(host,raw,data,request,startFields,source){
+ if(detached)return null;
  const readFields=source?.capture||(()=>capture(raw));
  const fields=startFields||readFields(),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
  let savedSnapshot;

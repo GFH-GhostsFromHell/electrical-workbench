@@ -33,26 +33,29 @@ val enablePlayQa = providers.gradleProperty("enablePlayQa").orElse("false").get(
 val androidKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
-        include("worksheet-visuals.js", "electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "electrical-assistant-design-drafts.js", "conduit-fill.html", "electrical-assistant-fill-draft.js", "electrical-assistant-wire-groups.js", "box-fill.html", "box-fill-engine.js", "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js", "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js", "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json", "cable-tray-planner.html", "cable-tray-math.js", "cable-tray-planner.js")
+        // Every worksheet with a picture is packaged for both editions, so it opens without a connection.
+        include(
+            "worksheet-visuals.js", "electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "electrical-assistant-design-drafts.js",
+            "conduit-fill.html", "electrical-assistant-fill-draft.js", "electrical-assistant-wire-groups.js", "box-fill.html", "box-fill-engine.js",
+            "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js",
+            "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js",
+            "workbench-theme.js", "workbench-themes.css", "readable-daylight.css", "account-sync.js", "tool-directory.json",
+            "cable-tray-planner.html", "cable-tray-math.js", "cable-tray-planner.js", "burial-depth.html", "burial-depth.js",
+            "burial-depth-math.js", "underground-appendix.js", "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
+            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js", "receptacle-planner.html", "installation-planner-math.js",
+            "installation-planner-view.js", "termination-torque.html", "termination-torque.js", "existing-service-capacity.html", "industrial-commissioning.html",
+            "industrial-commissioning-math.js", "overhead-layout.html", "overhead-layout.js", "overhead-layout-math.js", "project-calculation-records.js",
+            "calculation-results.css", "wire-connector-selector.html", "wire-connector-selector.js", "offline-calculators.js", "calculators.html",
+            "guided-calculators.html", "advanced-calculations.html", "power-design.html", "power-design.js", "power-design.css",
+            "service-mast-planner.html", "soil-resistivity.html", "soil-resistivity.js", "field-suite.html", "circuit-sizing.html",
+            "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
+            "electrical-assistant-transformer-apply.js",
+            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html",
+            "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js"
+        )
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
 }
-val playWorksheetAssets = tasks.register<Sync>("playWorksheetAssets") {
-    from(rootProject.file("../portal/src/main/resources/static")) {
-        include(
-            "burial-depth.html", "burial-depth.js", "burial-depth-math.js", "underground-appendix.js",
-            "strut-rack-builder.html", "strut-rack-builder.js", "strut-rack-math.js",
-            "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
-            "receptacle-planner.html", "installation-planner-math.js", "installation-planner-view.js",
-            "termination-torque.html", "termination-torque.js", "existing-service-capacity.html",
-            "industrial-commissioning.html", "industrial-commissioning-math.js",
-            "overhead-layout.html", "overhead-layout.js", "overhead-layout-math.js",
-            "project-calculation-records.js", "calculation-results.css", "wire-connector-selector.html", "wire-connector-selector.js"
-        )
-    }
-    into(layout.buildDirectory.dir("generated/playWorksheetAssets"))
-}
-tasks.matching { it.name == "prePlayReleaseBuild" || it.name == "prePlayQaBuild" }.configureEach { dependsOn(playWorksheetAssets) }
 
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
@@ -128,11 +131,9 @@ android {
 
     if (enablePlayQa) sourceSets.getByName("playQa") {
         assets.srcDir("src/playRelease/assets")
-        assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
         res.srcDir("src/playRelease/res")
     }
 
-    sourceSets.getByName("playRelease").assets.srcDir(layout.buildDirectory.dir("generated/playWorksheetAssets").get().asFile)
 
     buildFeatures {
         compose = true

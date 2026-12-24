@@ -107,9 +107,20 @@ import java.util.Base64
 private const val MOBILE_PORTAL_URL = BuildConfig.PORTAL_ORIGIN
 internal const val PLAY_ENGINEERING_PATH = "/engineering-power/play"
 internal const val PLAY_RECORDS_PATH = "/play-native-records"
+/** The worksheet file named by a route, without the question or tab it opens. */
+internal fun localWorksheetPage(path: String) = path.substringBefore('#').substringBefore('?')
+private const val PACKAGED_SIGN_IN_WAIT_MS = 4_000L
+private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.scheme == it.scheme && uri.host == it.host && uri.port == it.port }
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
-    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html")
+    "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
+    "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
+    "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
+/** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
+internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
+/** Destinations that never need a connection in this edition. */
+internal fun opensOffline(destination: String, play: Boolean) =
+    destination.startsWith("native:") || localWorksheetPage(destination) in if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -357,7 +368,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
             } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || path in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            else if (!BuildConfig.PLAY_DISTRIBUTION || localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -503,9 +514,15 @@ private fun MobileShell(
                         Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan)
                         Spacer(Modifier.width(8.dp))
                         Column {
-                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(connectionStatus, color = MobileMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                },
+                actions = {
+                    if (selected != MobileTab.Assistant && selected != MobileTab.ChatGPT) {
+                        androidx.compose.material3.TextButton(onClick = { onSelected(MobileTab.Assistant) },
+                            modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
@@ -542,9 +559,17 @@ private fun MobileShell(
                         },
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
-                    MobileTab.Safety -> SafetyWorkspaceScreen(session.username)
-                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb) { onSelected(MobileTab.Home) }
-                    MobileTab.ChatGPT -> AskChatGptWorkspace(session.username)
+                    MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
+                    }
+                    MobileTab.Assistant -> MobileElectricalAssistant(session, onOpenWeb,
+                        onOpenChat = { onSelected(MobileTab.ChatGPT) },
+                        onClose = { onSelected(MobileTab.Home) })
+                    MobileTab.ChatGPT -> {
+                        BackHandler { onSelected(MobileTab.Assistant) }
+                        AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })
+                    }
                     MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
@@ -680,7 +705,6 @@ private fun MobileHome(
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
             onSelected(MobileTab.Workbench)
         }
-        OutlinedButton(onClick={onSelected(MobileTab.Assistant)},modifier=Modifier.fillMaxWidth()){Text("Electrical Assistant (preview)")}
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -864,7 +888,9 @@ private fun MobileProfile(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) path in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+    // The packaged copy is shown at the portal address, so drafts and account projects keep working when online.
+    val packaged = !BuildConfig.PLAY_DISTRIBUTION && !offlineBender && localWorksheetPage(path) in PACKAGED_PORTAL_PAGES
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
     val conduitPlanner = path == PLAY_CONDUIT_ROUTE_PATH
     var engineeringPage by remember(path, session.username) { mutableStateOf<String?>(null) }
@@ -909,7 +935,16 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
     BackHandler { onClose() }
 
     DisposableEffect(path, session.username) {
-        if (!offlineBender && !hasUsableInternet(context)) {
+        if (packaged) {
+            // Signing in is optional here: never hold up a packaged worksheet for a slow or missing connection.
+            if (!hasUsableInternet(context)) cookie = "" else {
+                Thread {
+                    val sessionCookie = runCatching { MobilePortalApi.webSession(session.username, session.password) }.getOrDefault("")
+                    mobileMainThread { if (cookie == null) cookie = sessionCookie }
+                }.start()
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (cookie == null) cookie = "" }, PACKAGED_SIGN_IN_WAIT_MS)
+            }
+        } else if (!offlineBender && !hasUsableInternet(context)) {
             error = "This cloud tool requires internet. Return to the tools list to use local calculators."
         } else if (engineering) Thread {
             try {
@@ -1002,6 +1037,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             settings.blockNetworkLoads = engineering
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            if (packaged) settings.userAgentString = settings.userAgentString + " ElectricalWorkbenchApp/Android"
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
                             settings.cacheMode = WebSettings.LOAD_NO_CACHE
@@ -1009,8 +1045,21 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
                             webViewClient = object : WebViewClient() {
+                                @Volatile private var packagedPageOpen = false
+                                private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
+                                    if (file.isEmpty() || '/' in file) return null
+                                    val mime = when (file.substringAfterLast('.')) { "html" -> "text/html"; "css" -> "text/css"; "js" -> "application/javascript"; "json" -> "application/json"; else -> return null }
+                                    return runCatching { context.assets.open(file) }.getOrNull()?.let { android.webkit.WebResourceResponse(mime, "UTF-8", it) }
+                                }
                                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): android.webkit.WebResourceResponse? {
                                     val uri = request?.url ?: return null
+                                    if (packaged) {
+                                        if (request.method != "GET" || !isPortalAddress(uri)) return null
+                                        val file = uri.path.orEmpty().removePrefix("/")
+                                        if (request.isForMainFrame) packagedPageOpen = "/$file" in PACKAGED_PORTAL_PAGES
+                                        // Files of a page that is not packaged must come from the portal, so versions never mix.
+                                        return if (packagedPageOpen) worksheetAsset(file) else null
+                                    }
                                     if(conduitPlanner){
                                         return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
                                         else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
@@ -1035,6 +1084,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                     val url = request?.url?.toString() ?: return false
                                     if (engineering) return true
+                                    // The app's own tool list is the way back from a packaged worksheet.
+                                    if ((packaged || offlineBender) && request.isForMainFrame && request.url?.host in setOf(assetHost, Uri.parse(MOBILE_PORTAL_URL).host) &&
+                                        request.url?.path in setOf("/start.html", "/calculator-center.html")) { onClose(); return true }
                                     if (conduitPlanner) return !isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
@@ -1078,7 +1130,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                         } else if (offlineBender) {
                             webView.loadUrl(assetOrigin + path)
                         } else {
-                            CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
+                            if (!cookie.isNullOrEmpty()) CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
                             CookieManager.getInstance().flush()
                             webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
                         }
@@ -1126,7 +1178,7 @@ private data class MobileAssistantSuggestion(val target:MobileAssistantTarget,va
 private data class MobileAssistantResponse(val message:String,val suggestions:List<MobileAssistantSuggestion>)
 
 @Composable
-private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onClose:()->Unit){
+private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onOpenChat:()->Unit,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var task by remember(session.username){mutableStateOf("")}
@@ -1134,8 +1186,12 @@ private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->
     var message by remember(session.username){mutableStateOf("")}
     var suggestions by remember(session.username){mutableStateOf(emptyList<MobileAssistantSuggestion>())}
     BackHandler(onBack=onClose)
-    MWPage("Electrical Assistant","Free rules-based preview · Internet required") {
+    MWPage("AI Assist","Choose live chat or a rules-based tool finder. Internet required.") {
         OutlinedButton(onClick=onClose){Text("Back to Quick Tools")}
+        MWHubCard("Ask ChatGPT", "Live chat with your own eligible ChatGPT account. Separate authorization required.") {
+            onOpenChat()
+        }
+        Text("Electrical Assistant (rules-based preview)",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
         Text("Describe the job to find an existing calculator. No live model calls. Do not enter personal or project-confidential information.",color=MobileMuted,fontSize=13.sp)
         OutlinedTextField(value=task,onValueChange={task=it.take(600);suggestions=emptyList();message=""},
             enabled=!busy,label={Text("What do you need to do?")},placeholder={Text("I need a 2-inch box offset")},
