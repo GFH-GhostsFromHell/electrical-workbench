@@ -106,28 +106,84 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Package unsigned Windows MSI
+        if: matrix.arch == 'x64'
         shell: pwsh
-        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi" -Arch ${{ matrix.arch }}
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi" -Arch x64
       - name: Confirm real unsigned MSI is rejected by native update trust gate
+        if: matrix.arch == 'x64'
         shell: pwsh
-        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --reject-unsigned-msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-${{ matrix.arch }}.msi"
+        run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --reject-unsigned-msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi"
       - name: Install, verify payload, launch and uninstall MSI
+        if: matrix.arch == 'x64'
         shell: pwsh
-        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-${{ matrix.arch }}.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-x64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
+      - name: Upload installer test evidence
+        if: always() && matrix.arch == 'x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-preview-msi-test-x64
+          path: ${{ runner.temp }}/ewb-msi-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload unsigned MSI after successful install and uninstall tests
+        if: matrix.arch == 'x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-MSI-x64
+          path: |
+            ${{ runner.temp }}/ewb-msi/*.msi
+            ${{ runner.temp }}/ewb-msi/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+  # The installer tools are only on the x64 runner, so the tested ARM64 app is packaged there and installed on ARM64.
+  package-arm64:
+    needs: windows-preview
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-arm64
+          path: ${{ runner.temp }}/ewb-win-preview
+      - name: Package unsigned ARM64 MSI
+        shell: pwsh
+        run: ./windows-client-preview/installer/build-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -OutputDir "$env:RUNNER_TEMP/ewb-msi" -Arch arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm64-msi-before-install-test
+          path: ${{ runner.temp }}/ewb-msi/
+          if-no-files-found: error
+          retention-days: 1
+  install-arm64:
+    needs: package-arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ElectricalWorkbench-WindowsPreview-arm64
+          path: ${{ runner.temp }}/ewb-win-preview
+      - uses: actions/download-artifact@v4
+        with:
+          name: arm64-msi-before-install-test
+          path: ${{ runner.temp }}/ewb-msi
+      - name: Install, verify payload, launch and uninstall MSI on ARM64
+        shell: pwsh
+        run: ./windows-client-preview/installer/test-msi.ps1 -PublishDir "$env:RUNNER_TEMP/ewb-win-preview" -Msi "$env:RUNNER_TEMP/ewb-msi/ElectricalWorkbench-WindowsPreview-arm64.msi" -EvidenceDir "$env:RUNNER_TEMP/ewb-msi-evidence"
       - name: Upload installer test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-preview-msi-test-${{ matrix.arch }}
+          name: windows-preview-msi-test-arm64
           path: ${{ runner.temp }}/ewb-msi-evidence/
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload unsigned MSI after successful install and uninstall tests
         uses: actions/upload-artifact@v4
         with:
-          name: ElectricalWorkbench-WindowsPreview-MSI-${{ matrix.arch }}
-          path: |
-            ${{ runner.temp }}/ewb-msi/*.msi
-            ${{ runner.temp }}/ewb-msi/*.sha256
+          name: ElectricalWorkbench-WindowsPreview-MSI-arm64
+          path: ${{ runner.temp }}/ewb-msi/
           if-no-files-found: error
           retention-days: 14

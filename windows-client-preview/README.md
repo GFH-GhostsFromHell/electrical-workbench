@@ -1,6 +1,6 @@
 # Electrical Workbench Windows tablet prototype
 
-> **Current state: 0.4.0.** The sections below record earlier versions. Where they differ, this summary applies.
+> **Current state: 0.5.0.** The sections below record earlier versions. Where they differ, this summary applies.
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
@@ -13,8 +13,11 @@
 > - Worksheets reach only the listed calculator, profile, news, lightning map and sync services, through `PortalGateway.cs`. `OnlinePolicy.cs` lists every allowed address.
 > - Records sync only after the person agrees, and only with the one account they were linked to.
 > - The Windows self-test uses an in-memory stand-in portal. It covers a wrong password, the encrypted file, session renewal, an offline restart, a changed password, sync, a second account and sign-out. It does not contact the real portal.
+> - CI also builds the real portal with PostgreSQL and two disposable accounts, then runs the app's own sign-in, calculator and sync code against it (`PortalTests.cs`): every request recorded from the calculator pages, every record type, conflicts and account separation. It refuses any address that is not on the same computer.
+> - x64 and ARM64 builds each run the full self-test and installer test on matching Windows hardware.
+> - `Pages/page-fixes.js` is added to packaged worksheets to name fields for screen readers and correct unreadable colours. It never changes an input, formula or result, and the portal files stay as published.
 > - The JavaFX circuit and motor designers were not copied. They apply correction factors to the insulation-temperature column; the existing worksheets use the termination column. A qualified person should review that difference.
-> - Still open: a test against the live portal, Google sign-in inside the app, a signed installer and automatic updates, an ARM64 build, tablet and accessibility QA, and independent CEC/OESC verification.
+> - Still open: a test against the live portal, Google sign-in inside the app, a signed installer and automatic updates, tablet QA, testing by a person using a screen reader, and independent CEC/OESC verification.
 
 **Unsigned development preview only. Not a replacement for JavaFX or a field-approved engineering tool.**
 
