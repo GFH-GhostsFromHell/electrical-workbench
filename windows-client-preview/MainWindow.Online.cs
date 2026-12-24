@@ -19,9 +19,14 @@ public partial class MainWindow
     private bool _askedToSync;
     private bool SyncOn => !_prefs.SyncPaused && OnlinePolicy.SyncAllowed(_username, _prefs.SyncAccount);
 
+    private SmokePortal? _smokePortal;
+    // Self-tests never reach the network: online features stay off unless the built-in stand-in is active.
+    private bool OnlineReady => !_isSmoke || _smokePortal != null;
+    private bool Confirm(string text, string title) => _isSmoke || MessageBox.Show(this, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+
     private async Task InitializeOnlineAsync()
     {
-        _gateway ??= new PortalGateway();
+        _gateway ??= _isSmoke ? new PortalGateway(_smokePortal ?? throw new InvalidOperationException("Online is off during self-tests.")) : new PortalGateway();
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(_data, "online"));
         await Online.EnsureCoreWebView2Async(environment);
         var web = Online.CoreWebView2;
@@ -39,11 +44,12 @@ public partial class MainWindow
         web.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         web.DownloadStarting += SaveDownload;
         web.NavigationCompleted += async (_, e) => await OnlineArrivedAsync(e);
+        _smokePortal?.Attach(environment, web);
     }
 
     private async Task OpenOnlineAsync(string path, Tool? tool)
     {
-        if (_isSmoke) return;
+        if (!OnlineReady) return;
         int epoch = ++_epoch; _active = null; ShowPane(OnlinePane); OnlineTitle.Text = tool?.Name ?? "Online workspace"; OnlineAddress.Text = "";
         if (tool != null) { _prefs.Remember(tool.Id); SavePrefs(); _returnTool = null; }
         _pendingOnline = path == "/" ? null : path;
@@ -90,7 +96,7 @@ public partial class MainWindow
     {
         if (_askedToSync || SyncOn || _prefs.SyncPaused) return; _askedToSync = true;
         if (_prefs.SyncAccount is { } other) { StatusText.Text = "Records on this PC belong to " + other + ", so they will not sync with " + _username + "."; return; }
-        if (MessageBox.Show(this, "Sync the records saved on this PC with your account, " + _username + "?\n\nThis covers projects, hours, test sheets, safety records and hazard photos, and brings in records from your other Workbench apps. Choose No on a shared PC. You can change this later with the Sync button.", "Sync records", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!Confirm("Sync the records saved on this PC with your account, " + _username + "?\n\nThis covers projects, hours, test sheets, safety records and hazard photos, and brings in records from your other Workbench apps. Choose No on a shared PC. You can change this later with the Sync button.", "Sync records")) return;
         _prefs.SyncAccount = _username; _prefs.SyncPaused = false; SavePrefs(); AccountChanged();
     }
 
@@ -99,7 +105,7 @@ public partial class MainWindow
         if (_username == null) return;
         if (SyncOn)
         {
-            if (MessageBox.Show(this, "Stop syncing this PC's records? Records already saved here and in your account stay where they are.", "Sync records", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (!Confirm("Stop syncing this PC's records? Records already saved here and in your account stay where they are.", "Sync records")) return;
             // The link to the account is kept as a marker, so another account can never receive these records.
             _prefs.SyncPaused = true; SavePrefs(); AccountChanged(); return;
         }
@@ -107,9 +113,12 @@ public partial class MainWindow
         _askedToSync = false; AskToSync();
     }
 
-    private async void SignOutClicked(object s, RoutedEventArgs e)
+    private async void SignOutClicked(object s, RoutedEventArgs e) => await SignOutAsync();
+    private async Task SignOutAsync()
     {
-        try { if (_initializeOnline != null) { await _initializeOnline; await Online.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies); } }
+        var clear = CoreWebView2BrowsingDataKinds.Cookies;
+        if (Confirm("Also remove any password saved for the portal on this PC?\n\nChoose Yes on a shared PC.", "Sign out")) clear |= CoreWebView2BrowsingDataKinds.PasswordAutosave;
+        try { if (_initializeOnline != null) { await _initializeOnline; await Online.CoreWebView2.Profile.ClearBrowsingDataAsync(clear); } }
         catch (Exception ex) { StatusText.Text = "Sign out did not finish: " + ex.Message; return; }
         SetUser(null); _pendingOnline = null; _returnTool = null; ShowHome(); StatusText.Text = "Signed out on this PC. Saved records stay here.";
     }
@@ -132,7 +141,7 @@ public partial class MainWindow
             try
             {
                 var kind = OnlinePolicy.Classify(e.Request.Method, e.Request.Uri);
-                if (_isSmoke) reply = PortalGateway.Error(401, "Sign in to your account.");
+                if (!OnlineReady) reply = PortalGateway.Error(401, "Sign in to your account.");
                 else if (kind == OnlinePolicy.Api.Refused) reply = PortalGateway.Error(403, "Not available in this app.");
                 else if (kind != OnlinePolicy.Api.Public && _username == null) reply = PortalGateway.Error(401, "Sign in to your account.");
                 else if (kind == OnlinePolicy.Api.Sync && !SyncOn) reply = PortalGateway.Error(403, "Sync is off for this account on this PC.");
@@ -191,9 +200,10 @@ public partial class MainWindow
     }
     private void PrintClicked(object s, RoutedEventArgs e) { try { Worksheet.CoreWebView2?.ShowPrintUI(); } catch (Exception ex) { StatusText.Text = "Print could not start: " + ex.Message; } }
 
+    private string? _smokeOpened;
     private void OpenExternal(string? url)
     {
-        if (_isSmoke) return;
+        if (_isSmoke) { _smokeOpened = url; return; }
         if (!OnlinePolicy.ExternalAllowed(url)) { StatusText.Text = "That link is not a secure web address, so it was not opened."; return; }
         try { using var p = Process.Start(new ProcessStartInfo(new Uri(url!).AbsoluteUri) { UseShellExecute = true }); StatusText.Text = "Opened " + OnlinePolicy.AddressHost(url) + " in your browser."; }
         catch (Exception ex) { StatusText.Text = "The link could not be opened: " + ex.Message; }

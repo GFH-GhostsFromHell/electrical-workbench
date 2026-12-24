@@ -94,8 +94,8 @@ public partial class MainWindow : Window
         web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;web.Settings.AreDevToolsEnabled=false;web.Settings.AreDefaultContextMenusEnabled=false;web.Settings.IsPasswordAutosaveEnabled=false;web.Settings.IsGeneralAutofillEnabled=false;
         web.SetVirtualHostNameToFolderMapping("ewb-preview.invalid",_assets,CoreWebView2HostResourceAccessKind.Deny);
         web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowHome();return;}
-            if(!_isSmoke&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
-            if(!_isSmoke&&OnlinePolicy.OnlinePathFor(e.Uri) is { } online){e.Cancel=true;Dispatcher.BeginInvoke(async()=>await OpenOnlineAsync(online,null));return;}
+            if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;Dispatcher.BeginInvoke(async()=>{_username=null;AccountChanged();_returnTool=back;await OpenOnlineAsync("/",null);});return;}
+            if(OnlineReady&&OnlinePolicy.OnlinePathFor(e.Uri) is { } online){e.Cancel=true;Dispatcher.BeginInvoke(async()=>await OpenOnlineAsync(online,null));return;}
             if(!PreviewPolicy.NavigationAllowed(e.Uri)){e.Cancel=true;_lastBlockedNavigation=e.Uri;if(e.IsUserInitiated)OpenExternal(e.Uri);}};
         web.FrameNavigationStarting+=(_,e)=>{e.Cancel=!PreviewPolicy.FrameAllowed(e.Uri);};
         web.NewWindowRequested+=(_,e)=>{e.Handled=true;if(e.IsUserInitiated)OpenExternal(e.Uri);};
@@ -188,6 +188,9 @@ public partial class MainWindow : Window
         await OpenToolAsync(career);await WaitPageAsync(career);if(!(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('tot').textContent")).Contains("7.5"))throw new Exception("Saved hours were lost after reopening.");
         var study=PreviewPolicy.Tools.Single(t=>t.Id=="study-centre");await OpenToolAsync(study);await WaitPageAsync(study);
         var bank=await Worksheet.CoreWebView2.ExecuteScriptAsync("window.EWBQuestionBank.length===165&&document.querySelectorAll('#dq input').length>=3");if(bank!="true")throw new Exception("Study bank did not load.");
+        var transformer=PreviewPolicy.Tools.Single(t=>t.Id=="transformer-from-loads");await OpenToolAsync(transformer);await WaitPageAsync(transformer);
+        var sized=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('tCalc').click();document.getElementById('tOut').textContent"))??"";
+        if(!sized.Contains("With 20% spare: 50.15 kVA")||!sized.Contains("Next common size: 75 kVA"))throw new Exception("Transformer sizing fixture mismatch: "+sized);
         var pdf=Path.Combine(_data,"smoke.pdf");if(!await Worksheet.CoreWebView2.PrintToPdfAsync(pdf)||new FileInfo(pdf).Length<1000)throw new Exception("PDF export failed.");
         var calc=PreviewPolicy.Tools[0];await OpenToolAsync(calc);await WaitPageAsync(calc);
         string result=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('expr').value='(120 + 24) / 3'; [...document.querySelectorAll('#keys button')].find(b=>b.textContent==='=').click(); document.getElementById('result').textContent.trim()");
@@ -198,8 +201,9 @@ public partial class MainWindow : Window
         // ExecuteScriptAsync does not await unresolved promises in all runtime versions;
         // check the observed WebResourceRequested event instead.
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
+        await SmokeOnlineAsync();
         ShowHome();SearchBox.Text="conduit";if(_shown<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
         if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");
-        return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",soilFixture="62.83 ohm-m",strutFixtureCutHardwareCanvas=true,torqueFixture=true,burialGeometryFixture=true,mastGeometryAndInvalidationFixture=true,overheadGeometryAndInvalidationFixture=true,guidedWorksheetFixtures=guidedFixtures.Length,launcherReturnFixture=true,sharedPageFixtures=4,recordsAndCsvFixture=true,studyBankFixture=true,pdfFixture=true,localTools=PreviewPolicy.Tools.Count,onlineTools=PreviewPolicy.OnlineTools.Count,externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
+        return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",soilFixture="62.83 ohm-m",strutFixtureCutHardwareCanvas=true,torqueFixture=true,burialGeometryFixture=true,mastGeometryAndInvalidationFixture=true,overheadGeometryAndInvalidationFixture=true,guidedWorksheetFixtures=guidedFixtures.Length,launcherReturnFixture=true,sharedPageFixtures=4,recordsAndCsvFixture=true,studyBankFixture=true,pdfFixture=true,signInSyncAndAccountSeparationFixture=true,designDeskFixture=true,localTools=PreviewPolicy.Tools.Count,onlineTools=PreviewPolicy.OnlineTools.Count,externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
     }
 }

@@ -15,6 +15,7 @@ public partial class App : Application
             try {
                 var results = await window.RunSmokeAsync();
                 File.WriteAllText(report,JsonSerializer.Serialize(results,new JsonSerializerOptions { WriteIndented=true }));
+                await window.SaveScreensAsync(Path.GetDirectoryName(report)!);
                 Shutdown(0);
             } catch(Exception ex) {
                 File.WriteAllText(report,JsonSerializer.Serialize(new {passed=false,error=ex.ToString()}));

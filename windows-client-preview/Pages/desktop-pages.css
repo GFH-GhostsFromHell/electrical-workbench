@@ -33,3 +33,6 @@ img.photo{max-width:220px;border-radius:8px;border:1px solid var(--line)}
 #ewb-theme-host{position:fixed;right:16px;bottom:16px;z-index:9}#ewb-theme-panel{position:absolute;right:0;bottom:56px;width:330px;max-height:75vh;overflow:auto;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.3)}
 #ewb-theme-panel fieldset{border:0;padding:0;margin:0}.ewb-theme-option{display:flex;gap:10px;align-items:center;min-height:46px;cursor:pointer}.ewb-theme-option small{display:block;color:var(--muted)}.ewb-theme-swatches i{display:inline-block;width:14px;height:22px;border:1px solid var(--line)}
 .answer.ok{background:var(--okbg)}.answer.bad{background:var(--badbg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}td input,td select{min-height:42px!important;padding:6px 8px!important}td select{min-width:78px}
+.scroll{position:relative}td:has(input,select){padding:7px 5px}td button{min-height:42px;min-width:42px;padding:6px 11px}#rOut h2{margin-top:20px}#rOut .question{font-size:16px;margin:12px 0 4px}#rOut pre{margin-top:4px}
+@media print{[data-pane=report]:has(#rOut:not([hidden]))>.card:not(#rOut),main:has([data-pane=report]:not([hidden]) #rOut:not([hidden]))>:is(h1,.lead,#sync){display:none!important}#rOut{border:0;padding:0}pre{background:none;border:0;padding:0}}
