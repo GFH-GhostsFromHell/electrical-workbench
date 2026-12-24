@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         bool wide=Wide;FilterHost.Width=wide?SidebarWidth:double.NaN;
         Grid.SetRowSpan(FilterHost,wide?2:1);Grid.SetColumnSpan(FilterHost,wide?1:2);
         Grid.SetRow(ToolScroll,wide?1:2);Grid.SetRowSpan(ToolScroll,wide?2:1);Grid.SetColumn(ToolScroll,wide?1:0);Grid.SetColumnSpan(ToolScroll,wide?1:2);
-        foreach(var b in FilterBar.Children.OfType<Button>()){b.Width=wide?SidebarWidth-22:double.NaN;b.HorizontalContentAlignment=wide?HorizontalAlignment.Left:HorizontalAlignment.Center;}
+        foreach(var b in FilterBar.Children.OfType<Button>()){b.Width=wide?SidebarWidth-30:double.NaN;b.HorizontalContentAlignment=wide?HorizontalAlignment.Left:HorizontalAlignment.Center;}
     }
     private void RenderFilters(){
         FilterBar.Children.Clear();

@@ -37,55 +37,6 @@ jobs:
           if (!$process.WaitForExit(240000)) { Stop-Process -Id $process.Id -Force; throw 'Windows smoke timed out' }
           if (Test-Path $report) { Get-Content $report; $data = Get-Content $report -Raw | ConvertFrom-Json } else { throw "No smoke report, exit $($process.ExitCode)" }
           if ($process.ExitCode -ne 0 -or !$data.passed) { Write-Host "::error::$((Get-Content $report -Raw) -replace '\s+',' ')"; throw 'Actual desktop smoke failed' }
-      - name: Prepare screens
-        if: always()
-        shell: python
-        run: |
-          import glob,os,base64,io,subprocess,sys
-          subprocess.check_call([sys.executable,'-m','pip','install','-q','pillow'])
-          from PIL import Image
-          fs=sorted(glob.glob(os.path.join(os.environ['RUNNER_TEMP'],'ewb-screen-*.jpg')));ims=[Image.open(f).convert('L') for f in fs]
-          w=900;ims=[i.resize((min(w,i.width),i.height*min(w,i.width)//i.width)) for i in ims]
-          o=Image.new('L',(w,sum(i.height for i in ims)),255);y=0
-          for i in ims:o.paste(i,(0,y));y+=i.height
-          b=io.BytesIO();q=45
-          while True:
-              b=io.BytesIO();o.save(b,'WEBP',quality=q)
-              if b.tell()<118000 or q<12:break
-              q-=6
-          open('s.b64','w').write(base64.b64encode(b.getvalue()).decode())
-      - name: Screens 0
-        if: always()
-        shell: python
-        run: |
-          s=open('s.b64').read()
-          for i in range(0,10):
-              c=s[i*4000:i*4000+4000]
-              if c:print(f'::notice title=S{i:03d}::{c}')
-      - name: Screens 1
-        if: always()
-        shell: python
-        run: |
-          s=open('s.b64').read()
-          for i in range(10,20):
-              c=s[i*4000:i*4000+4000]
-              if c:print(f'::notice title=S{i:03d}::{c}')
-      - name: Screens 2
-        if: always()
-        shell: python
-        run: |
-          s=open('s.b64').read()
-          for i in range(20,30):
-              c=s[i*4000:i*4000+4000]
-              if c:print(f'::notice title=S{i:03d}::{c}')
-      - name: Screens 3
-        if: always()
-        shell: python
-        run: |
-          s=open('s.b64').read()
-          for i in range(30,40):
-              c=s[i*4000:i*4000+4000]
-              if c:print(f'::notice title=S{i:03d}::{c}')
       - name: Upload smoke report (including failure)
         if: always()
         uses: actions/upload-artifact@v4
