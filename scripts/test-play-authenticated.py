@@ -123,7 +123,7 @@ assert preview["mode"] == "rules-preview"
 assert any(item["toolId"] == "conduit-marks" and item["path"] == "/bend-calcs.html"
            for item in preview["suggestions"]), "Missing allowed bender suggestion"
 tap(find("Bend conduit"))
-find("Conduit bending, step by step.")
+find("Choose a bend")
 capture("conduit-worksheet")
 adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
@@ -134,7 +134,7 @@ adb("reverse", "--remove", "tcp:18080")
 launch()
 find("Ready for the job?")
 tap(find("Bend conduit"))
-find("Conduit bending, step by step.")
+find("Choose a bend")
 capture("offline-worksheet")
 adb("shell", "input", "keyevent", "4")
 adb("reverse", "tcp:18080", "tcp:18080")
