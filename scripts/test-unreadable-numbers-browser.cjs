@@ -58,6 +58,11 @@ const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../po
     p = await open('one-line.html'); const source = fs.readFileSync(path.join(root, 'one-line.js'), 'utf8'), line = /^const typed = .*$/m.exec(source)[0];
     const read = await p.evaluate(l => { const typed = new Function(l + ';return typed')(); return ['1,500', '12,5', '1,5', '13.8', '-2.5', '\u22122.5', '1,234,567.5', '40 A', ''].map(v => String(typed(v))); }, line);
     assert.deepEqual(read, ['1500', 'NaN', 'NaN', '13.8', '-2.5', '-2.5', '1234567.5', 'NaN', 'NaN']); assert.ok(!/Number\([^;]*replace\(\/,\/g/.test(source.replace(line, '')), 'every one-line entry must use typed()');
+    // Opening a spreadsheet with an unclear number names the cell and leaves the drawing alone.
+    const give = csv => p.setInputFiles('#olOpen', { name: 'loads.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }), box = p.locator('dialog[open]'), drawn = () => p.locator('#olName').inputValue(), before = await drawn();
+    await give('Load ID,Bus,kVA,kV\nHeater,LP1,"12,5",0.6\n'); await box.waitFor(); assert.match(await box.innerText(), /could not be opened[\s\S]*Heater, kVA "12,5"/); assert.equal(await drawn(), before);
+    assert.ok(await box.evaluate(e => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth), 'the message must fit a phone'); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/refused.png' });
+    p = await open('one-line.html'); await p.setInputFiles('#olOpen', { name: 'loads.csv', mimeType: 'text/csv', buffer: Buffer.from('Load ID;Bus;kVA\nHeater;LP1;12,5\n') }); const ok = p.locator('dialog[open]'); await ok.waitFor(); assert.match(await ok.innerText(), /decimal sign: "12,5" as 12\.5/); if (process.env.SHOTS) { await p.screenshot({ path: process.env.SHOTS + '/opened.png' }); await p.setViewportSize({ width: 1280, height: 800 }); await p.screenshot({ path: process.env.SHOTS + '/opened-wide.png' }); }
     assert.deepEqual(errors, []); console.log('Unreadable numbers passed: quote, takeoff, panel balancing, service capacity, connectors, timesheets, motor starter, cable tray and one-line.');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
