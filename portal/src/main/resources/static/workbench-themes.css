@@ -132,6 +132,8 @@ html[data-ewb-theme] #ewb-theme-done {
 }
 @media(max-width:640px){#ewb-theme-host:not(.ewb-theme-floating){margin-left:auto}html[data-ewb-theme] #ewb-theme-panel{top:62px;max-height:calc(100dvh - 76px)}}
 @media print{#ewb-theme-host{display:none!important}}
+/* A line that only appears on paper, such as on a menu, where every choice is a button and buttons do not print. */
+@media screen{html body .print-only{display:none!important}}
 
 /* Header text must stay readable on the dark navigation surface.
    These selectors intentionally outrank the generic link colour override. */

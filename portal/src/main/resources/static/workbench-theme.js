@@ -88,5 +88,9 @@
   if(query.addEventListener)query.addEventListener('change',()=>{if(selection==='system')apply();});
   else if(query.addListener)query.addListener(()=>{if(selection==='system')apply();});
  }
+ // A closed section marked data-print-open holds entries that belong on the printout.
+ let opened=[];
+ w.addEventListener('beforeprint',()=>{const shut=[...w.document.querySelectorAll('details[data-print-open]:not([open])')];shut.forEach(e=>{e.open=true;});opened.push(...shut);});
+ w.addEventListener('afterprint',()=>{opened.forEach(e=>{e.open=false;});opened=[];});
  w.addEventListener('storage',e=>{if(e.key===KEY){selection=read();apply();}else if(e.key===TOUCH)applyTouch();});
 })(window);
