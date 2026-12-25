@@ -15,6 +15,7 @@ class PackagedWorksheetsTest {
     @Test void onlyPackagedPagesOpenHere() {
         assertTrue(PackagedWorksheets.has("/calculators.html?section=s28&tab=0"));
         assertTrue(PackagedWorksheets.has("/power-design.html#generator"));
+        assertTrue(PackagedWorksheets.has("/unit-conversions.html"));
         for (String route : new String[]{"/portal.html", "/../secret.html", "/news.html", "https://example.com/calculators.html"}) assertFalse(PackagedWorksheets.has(route), route);
     }
 

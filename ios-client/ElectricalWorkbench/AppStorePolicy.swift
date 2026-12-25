@@ -58,6 +58,7 @@ enum AppStorePolicy {
         "/transformer-taps.html",
         "/transformer-connections.html",
         "/service-voltage.html",
+        "/unit-conversions.html",
         "/health-safety.html",
         "/worker-timesheets.html",
         "/field-workflows.html"

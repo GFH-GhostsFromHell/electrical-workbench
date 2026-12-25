@@ -13,7 +13,8 @@ test('words an electrician would type find the right tool', () => {
     'motor breaker size': 'calc-motors', 'full load amps': 'calc-motors', 'softstarter': 'calc-drives', 'soft starter': 'calc-drives', 'vfd': 'calc-drives', 'transformer size': 'calc-transformer',
     'ground rod': 'calc-grounding', 'electrode': 'calc-grounding', 'house load': 'calc-service', 'schools': 'calc-service', 'residential': 'calc-service',
     'trench depth': 'burial-depth', 'marrette': 'wire-connector-selector', 'ev charger': 'calc-existing-service-capacity', 'megger': 'commission', 'ct ratio': 'relay', 'backup': 'projects',
-    'ladder diagram': 'motor-control', 'fault current': 'calc-transformer', 'hoist': 'conductor-weight', 'line sag': 'sag-tension', 'guy wire': 'pole-guy-loading'
+    'ladder diagram': 'motor-control', 'fault current': 'calc-transformer', 'hoist': 'conductor-weight', 'line sag': 'sag-tension', 'guy wire': 'pole-guy-loading',
+    'convert units': 'unit-conversions', 'kcmil to mm2': 'unit-conversions', 'feet to metres': 'unit-conversions', 'hp to kw': 'unit-conversions', 'kva to amps': 'unit-conversions'
   };
   for (const [typed, id] of Object.entries(expected)) assert.ok(find(typed).includes(id), `"${typed}" should find ${id}, found: ${find(typed).join(', ') || 'nothing'}`);
 });

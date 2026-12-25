@@ -168,6 +168,10 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/service-voltage.html
         buildPhase: resources
+      - path: GeneratedWorksheets/unit-conversions.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/unit-conversions.js
+        buildPhase: resources
       - path: GeneratedWorksheets/health-safety.html
         buildPhase: resources
       - path: GeneratedWorksheets/worker-timesheets.html
