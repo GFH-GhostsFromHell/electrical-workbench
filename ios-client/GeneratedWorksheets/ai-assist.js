@@ -1,0 +1,144 @@
+/*
+ * AI Assist: the same helper inside every calculator. Load it with one tag: <script src="/ai-assist.js" defer></script>
+ *
+ * It reads the labels, inputs, warnings and results that are on the page, so a new calculator needs no code here: label the inputs, and put
+ * results in an <output>, or an element whose id or class says "result", "answer" or "summary". ai-assist.test.cjs lists pages without it.
+ *
+ * It works on the device, offline, and sends nothing. It proposes inputs from the person's own words, waits for them to agree, fills the
+ * page's real inputs and presses its real button. It never works out a result. ai-assist-engine.js holds the language part.
+ * A live model is used only on the website, only through the person's own connected ChatGPT account, and only when they press that button.
+ */
+(function (w) {
+'use strict';
+const d = w.document; if (w.EWBAssistPage || w.self !== w.top || !d.documentElement.attachShadow || /JavaFX\//.test(w.navigator.userAgent)) return; // The JavaFX app is retired.
+/* The iPhone app opens pages from its own folder, so files are found beside this one and pages are known by name. */
+const BESIDE = String(d.currentScript?.src || '').replace(/[^/]*$/, ''), HERE = '/' + w.location.pathname.split('/').pop();
+const KEEP = 'ewb.assist.request', MINUTES = 5, RESULT = 'output,[id*=result i],[class*=result i],[id*=answer i],[id=summary],[class*=warning i],[class*=assessment i]';
+const PRIVATE = /\b(name|e-?mail|phone|address|password|passcode|project|customer|client|serial|inspector|notes?|comment|worker|licen[cs]e|search|find a|saved drafts?|theme|colou?r theme|file)\b/i;
+/* A person has to look at the equipment before ticking these, so words alone never do it. */
+const OATH = /\b(i (?:have|verified|confirm|checked|reviewed)|verified|confirmed?|inspected|not inspected|approved|acknowledge)\b/i;
+const seen = e => e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0, text = e => String(e?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+let host, ui, engine, changes = [], openers = [], lastFocus = null, chat = null, asked = '';
+
+// ---- what is on the page ----------------------------------------------------------------------------------------------------
+function label(e) {
+  const from = e.labels?.[0] || (e.getAttribute('aria-labelledby') && d.getElementById(e.getAttribute('aria-labelledby').split(' ')[0])); let s = '';
+  if (from) { const c = from.cloneNode(true); c.querySelectorAll('input,select,textarea,button,option,output').forEach(x => x.remove()); s = c.textContent; }
+  return (s.replace(/\s+/g, ' ').trim() || e.getAttribute('aria-label') || e.placeholder || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+}
+function group(e) { const f = e.closest('fieldset'), legend = f && text(f.querySelector('legend')); if (legend) return legend.slice(0, 60); const box = e.closest('article,section,.card,details,tr'), head = box && box.querySelector('h2,h3,h4,summary,th'); return head ? text(head).slice(0, 60) : ''; }
+function fields() {
+  const list = []; for (const e of d.querySelectorAll('input,select')) {
+    const type = (e.type || '').toLowerCase(); if (!seen(e) || e.disabled || e.readOnly || e.closest('[role=dialog],dialog,#ewb-theme-panel') || /^(password|email|tel|file|hidden|submit|button|reset|image|search|url|date|time|month|datetime-local|color|radio)$/.test(type)) continue;
+    const name = label(e); if (!name || PRIVATE.test(name)) continue; const base = { el: e, label: name, id: String(list.length) };
+    if (e.tagName === 'SELECT') { if (e.multiple || e.options.length > 400) continue; const options = [...e.options].filter(o => !o.disabled).map(o => ({ value: o.value, text: text(o).slice(0, 90) })); if (options.some(o => /not inspected/i.test(o.text))) continue; list.push({ ...base, kind: 'choice', value: e.value, options }); }
+    else if (type === 'checkbox') { if (!OATH.test(name)) list.push({ ...base, kind: 'check', value: e.checked }); }
+    else if (type === 'number' || (type === 'text' && ((e.value.trim() !== '' && Number.isFinite(Number(e.value))) || engine?.fieldUnit({ label: name }))) || type === 'range' || /decimal|numeric/.test(e.inputMode || '')) { const n = v => v === '' || v === null || !Number.isFinite(Number(v)) ? null : Number(v); list.push({ ...base, kind: 'number', value: e.value, min: n(e.getAttribute('min')), max: n(e.getAttribute('max')) }); }
+  }
+  // Repeated labels need their heading to tell them apart.
+  const count = new Map(); for (const f of list) count.set(f.label, (count.get(f.label) || 0) + 1); for (const f of list) if (count.get(f.label) > 1 || f.el.closest('fieldset')) f.group = group(f.el);
+  const twins = new Map(); for (const f of list) { const k = f.label + '|' + (f.group || ''), n = (twins.get(k) || 0) + 1; twins.set(k, n); if (n > 1) f.group = ((f.group || '') + ' ' + n).trim(); } return list;
+}
+function results() {
+  const all = [...d.querySelectorAll(RESULT)].filter(e => seen(e) && !e.closest('[role=dialog],dialog,form.search') && !e.querySelector('input,select,textarea') && !/^(script|style|button|input|label|a)$/i.test(e.tagName)), top = all.filter(e => !all.some(o => o !== e && o.contains(e))), out = [];
+  for (const e of top) for (const line of String(e.innerText || '').split('\n').map(s => s.replace(/\s+/g, ' ').trim())) if (line.length > 1 && !out.includes(line)) out.push(line.slice(0, 240)); return out.slice(0, 40);
+}
+const title = () => { const h = [...d.querySelectorAll('main h1,h1,main h2,h2')].find(e => seen(e) && text(e)); return (text(h) || d.title.split(/[·|–—]/)[0]).trim().slice(0, 90); };
+/** What this calculator is and holds right now. */
+const context = () => ({ id: (engineTool() || {}).id || HERE.replace(/^\/|\.html$/g, ''), name: (engineTool() || {}).name || title(), path: HERE, fields: fields(), results: results(), warnings: results().filter(s => /warn|check|verify|exceed|not permitted|too (?:small|high|low)|outside|review/i.test(s)) });
+const engineTool = () => { const here = HERE + w.location.search, tools = w.EWBAssistTools || []; return tools.find(t => t.path === here) || (tools.filter(t => t.path.split(/[?#]/)[0] === HERE).length === 1 ? tools.find(t => t.path.split(/[?#]/)[0] === HERE) : null); };
+
+// ---- filling the page ---------------------------------------------------------------------------------------------------------
+function fill(c) {
+  const e = c.field.el; if (!e.isConnected || e.disabled) return false; if (c.field.kind === 'check') { if (e.checked !== c.value) e.click(); return e.checked === c.value; }
+  const proto = e.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : w.HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, c.value); e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); return !e.isConnected || e.value === c.value;
+}
+/** The page's own calculate button, looking outward from the inputs that changed. */
+function runner(e) { const is = b => seen(b) && !b.disabled && /^(calculate|size|review this|compare starting|check|convert torque|work out|run)\b/i.test(text(b) || b.value || ''); for (let at = e?.parentElement; at; at = at.parentElement) { const b = [...at.querySelectorAll('button,input[type=submit]')].find(is); if (b) return b; } return null; }
+const wait = ms => new Promise(r => w.setTimeout(r, ms));
+
+// ---- the panel ----------------------------------------------------------------------------------------------------------------
+const THEMES = { daylight: ['#ffffff', '#10273a', '#4a6072', '#c3d3df', '#eef5fa', '#14557b', '#ffffff', '#8a2b00'], midnight: ['#15283b', '#f4f8ff', '#c3d5e4', '#56738b', '#1d3850', '#75daf0', '#06202c', '#ffcf8a'], workshop: ['#fffaf2', '#392b20', '#64503e', '#cdb99c', '#f6ead9', '#74411e', '#ffffff', '#8a2b00'], contrast: ['#050505', '#ffffff', '#ffffff', '#ffe15c', '#111111', '#ffe15c', '#000000', '#ffe15c'] };
+const CSS = `:host{all:initial;position:fixed;z-index:9000;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--t)}*{box-sizing:border-box}[hidden]{display:none!important}
+button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
+#panel{position:fixed;right:12px;bottom:12px;top:12px;width:400px;display:flex;flex-direction:column;background:var(--b);border:1px solid var(--l);border-radius:16px;box-shadow:0 8px 40px #0006;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}#body{padding:14px 16px 20px;overflow:auto;flex:1;overscroll-behavior:contain}
+textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
+ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
+@media(max-width:640px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;max-height:78dvh;border-radius:16px 16px 0 0;border-width:1px 0 0}}@media print{:host{display:none}}`;
+const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
+function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
+function mount() {
+  host = make('div', { id: 'ewb-assist', className: 'no-print' }); ui = host.attachShadow({ mode: 'open' });
+  ui.innerHTML = `<style>${CSS}</style><section id="panel" role="dialog" aria-label="AI Assist" hidden><header><h2>AI Assist<small id="where"></small></h2><button id="shut" type="button">Close</button></header><div id="body"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button><button id="explain" type="button">Read the result</button></div><p class="dim">Reads your words on this device and fills this calculator. It is not a live AI and sends nothing.</p><div id="say" role="status"></div><div id="more"></div></div></section>`;
+  d.body.append(host); place(); paint(); w.addEventListener('ewb-theme-change', paint);
+  openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; }); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = () => { asked = $('ask').value; say(); more(report()); };
+  $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
+  try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+}
+/** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
+function place() {
+  const marked = [...d.querySelectorAll('[data-ai-assist]')], head = d.querySelector('.top-actions') || d.querySelector('header nav') || d.querySelector('header .toplinks') || row(), spots = [...marked, head.appendChild(make('span'))];
+  for (const s of spots) { s.classList.add('ewb-assist-spot', 'no-print'); s.style.cssText += ';display:inline-block;flex:none'; const r = s.attachShadow({ mode: 'open' }); r.innerHTML = `<style>:host{font:16px/1.2 Inter,system-ui,sans-serif}button{font:700 15px Inter,system-ui,sans-serif;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--b);background:var(--a);color:var(--o);cursor:pointer;white-space:nowrap}button:focus-visible{outline:3px solid #c77700;outline-offset:2px}@media print{:host{display:none}}</style><button type="button" class="opener" aria-expanded="false">✦ Assist</button>`; openers.push(r.querySelector('button')); }
+}
+function row() {
+  const bar = make('div', { id: 'ewb-top-row', className: 'no-print' }); bar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 12px 4px;grid-column:1/-1;width:100%;box-sizing:border-box'; d.body.prepend(bar);
+  const theme = () => { const t = d.getElementById('ewb-theme-host'); if (t && t.parentElement !== bar) { t.classList.remove('ewb-theme-floating'); bar.append(t); } }; theme(); w.setTimeout(theme, 0); return bar;
+}
+const load = src => new Promise((ok, no) => d.head.append(make('script', { src, onload: ok, onerror: () => no(Error('AI Assist could not load. Reload the page and try again.')) })));
+async function ready() { if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); engine = w.EWBAssist; }
+async function show(on) {
+  $('panel').hidden = !on; for (const b of openers) { b.setAttribute('aria-expanded', String(on)); } if (!on) { (lastFocus || openers.find(b => seen(b)))?.focus(); return; } paint(); $('ask').focus();
+  try { await ready(); $('where').textContent = context().name; if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
+}
+const say = (s = '', bad) => { $('say').replaceChildren(...(s ? [make('p', { className: bad ? 'bad' : '' }, s)] : [])); }, more = (...x) => $('more').replaceChildren(...x.flat().filter(Boolean));
+const nameOf = f => f.label + (f.group ? ' · ' + f.group : ''), now = f => f.kind === 'choice' ? f.options.find(o => o.value === f.value)?.text || 'not chosen' : f.kind === 'check' ? (f.value ? 'On' : 'Off') : f.value === '' ? 'blank' : f.value;
+
+/** Shows what the words would change. Nothing on the page changes here. */
+async function read(words) {
+  asked = words.trim(); if (!asked) { say('Type what you know, such as volts, amps, distance or material.', true); $('ask').focus(); return; } try { await ready(); } catch (e) { say(e.message, true); return; }
+  const list = fields(), r = engine.understand(asked, list); offer(r.changes, r.questions, r.unused, list, r.same);
+}
+function offer(found, questions, unused, list, same = []) {
+  changes = found; const rows = make('ul'), add = c => { const box = make('input', { type: 'checkbox', checked: !c.note, disabled: !!c.note }); c.box = box; rows.append(make('li', {}, make('label', { className: 'pick' }, box, make('span', {}, make('b', {}, c.shown), nameOf(c.field), make('span', { className: 'dim', style: 'display:block' }, 'Now: ' + now(c.field)), c.note ? make('span', { className: 'bad', style: 'display:block' }, c.note) : null)))); };
+  found.forEach(add); const asks = questions.map(q => { const box = make('div', {}, make('h3', {}, q.text), make('div', { className: 'row' }, ...q.options.map(c => make('button', { type: 'button', onclick: () => { changes.push(c); add(c); box.remove(); finish(); } }, nameOf(c.field) + (c.field.kind === 'choice' ? ': ' + c.shown : ''))))); return box; });
+  const act = make('div', { className: 'row' }), finish = () => { act.replaceChildren(...(changes.length ? [make('button', { type: 'button', className: 'main', onclick: () => apply() }, runner(changes[0].field.el) ? 'Fill in and calculate' : 'Fill in')] : [])); head.hidden = !changes.length; miss(); };
+  const head = make('h3', {}, 'Inputs to change'), left = make('p', { className: 'dim' }), miss = () => { const blank = list.filter(f => f.kind === 'number' && f.value === '' && !/optional|if known/i.test(f.label) && !changes.some(c => c.field === f)).map(f => f.label); left.textContent = blank.length && changes.length ? 'Still blank: ' + blank.slice(0, 6).join(', ') + '.' : ''; };
+  const kept = same.length ? make('p', { className: 'dim' }, 'Already set: ' + same.map(c => c.field.label + ' ' + c.shown).join(', ') + '.') : null;
+  say(found.length || questions.length ? 'Check these before anything changes.' : same.length ? 'The calculator already has that.' : list.length < 2 ? 'Choose what to work out on this page first, then ask again.' : unused.length ? 'This calculator has no input for ' + unused.join(', ') + '.' : 'I could not match that to an input here. Name the input, such as "voltage 600 V".');
+  more(head, rows, ...asks, kept, left, act, unused.length && (found.length || questions.length) ? make('p', { className: 'dim' }, 'Not used here: ' + unused.join(', ') + '.') : null, tools((!found.length && !questions.length && !same.length) || unused.length ? 'A better fit may be' : '')); finish();
+}
+async function apply() {
+  const picked = changes.filter(c => c.box.checked && !c.note); if (!picked.length) { say('Tick at least one input.', true); return; } const before = results().join('|'), first = picked[0].field.el, missed = [];
+  // Choices first: picking a method can redraw or limit the number inputs.
+  for (const c of [...picked].sort((a, b) => (a.field.kind === 'number') - (b.field.kind === 'number'))) { if (!c.field.el.isConnected) { const again = fields().find(f => f.label === c.field.label && f.group === c.field.group && f.kind === c.field.kind); if (again) c.field = again; } if (!fill(c)) missed.push(c.field.label); await wait(20); }
+  say('Working…'); const button = runner(first.isConnected ? first : fields()[0]?.el); if (button) button.click(); for (let i = 0; i < 25; i++) { await wait(100); if (results().join('|') !== before) { await wait(120); break; } }
+  const need = [...d.querySelectorAll('input:invalid,select:invalid')].filter(seen).map(label).filter(Boolean).slice(0, 5);
+  say(missed.length ? 'Not changed: ' + missed.join(', ') + '. Enter it by hand.' : need.length ? 'Filled in. The calculator still needs: ' + need.join(', ') + '.' : button ? 'Filled in and calculated.' : 'Filled in.', !!missed.length); more(report(), undo(picked));
+}
+function undo(picked) { return make('div', { className: 'row' }, make('button', { type: 'button', onclick: () => { for (const c of picked) fill({ field: c.field, value: c.field.value }); const b = runner(picked[0].field.el); if (b) b.click(); say('Put back the way it was.'); more(); } }, 'Undo')); }
+/** The page's own words, with what it was given. */
+function report() {
+  const c = context(), out = c.results.length ? make('ul', { className: 'out' }, ...c.results.map(s => make('li', { className: c.warnings.includes(s) ? 'bad' : '' }, s))) : make('p', {}, 'No result yet. Fill in the inputs, then calculate.');
+  const button = make('button', { type: 'button', onclick: () => ask(button) }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
+  return [make('h3', {}, 'What this calculator reported'), out, make('p', { className: 'dim' }, 'These are the calculator’s own results. Check them against the Code and the equipment before you rely on them.'), make('div', { className: 'row' }, button), make('p', { className: 'dim' }, chat ? 'Sends the inputs and results on this page to OpenAI through your own ChatGPT account.' : 'Copies the inputs and results on this page so you can paste them into ChatGPT or another assistant.'), tools('')];
+}
+const question = () => asked || 'Explain this result in plain words for an electrician, and what to check next.';
+async function ask(button) {
+  await ready(); const c = context(), message = engine.describe(c, question()); if (!chat) { let ok = false; try { await w.navigator.clipboard.writeText(message); ok = true; } catch (e) { const t = make('textarea', { value: message }); ui.append(t); t.select(); try { ok = d.execCommand('copy'); } catch (x) { ok = false; } t.remove(); } if (ok) say('Copied. Paste it into ChatGPT.'); else { say('Copy this text:'); more(make('pre', {}, message)); } return; }
+  button.disabled = true; say('ChatGPT is reading this page…'); try {
+    const call = async (path, body) => { const r = await w.fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.detail || j.message || 'ChatGPT did not answer. Try again.'); return j; };
+    const model = (await call('/api/chatgpt/models')).models?.[0]?.slug; if (!model) throw Error('ChatGPT offered no model for this account.'); const answer = String((await call('/api/chatgpt/respond', { model, messages: [{ role: 'user', text: message }] })).text || ''), list = fields(), found = engine.suggested(answer, list);
+    if (found.length) offer(found, [], [], list); else more(); say('ChatGPT can be wrong. The calculator’s results are the ones to use.'); $('more').prepend(make('pre', {}, answer.replace(/^\W*SET:.*$/gim, '').trim()));
+  } catch (e) { say(e.message, true); } finally { button.disabled = false; }
+}
+/** Presses a real link, which every app already sends to the right page. */
+function go(path) { const a = make('a', { href: path, hidden: true }); d.body.append(a); a.click(); a.remove(); }
+/** Other tools for these words. The words are kept on this device for a few minutes so the next page can read them. */
+function tools(heading) {
+  const here = engineTool(), held = Array.isArray(w.EWBPages) ? w.EWBPages : null, list = engine.findTools(heading ? asked : title(), w.EWBAssistTools || [], here?.id).filter(t => t.path.split(/[?#]/)[0] !== HERE && (!held || held.includes(t.path.split(/[?#]/)[0]))).slice(0, 3); if (!list.length) return null;
+  return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } go(t.path); } }, t.name, make('small', {}, t.description))));
+}
+w.EWBAssistPage = { context, open: () => show(true) };
+if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
+})(window);
