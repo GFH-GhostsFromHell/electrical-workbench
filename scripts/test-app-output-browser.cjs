@@ -17,6 +17,8 @@ const jobs = [
   ['motor-starter-selector', press('calculate'), 'export', /^motor-starter-drive-selection\.json$/, /^\{/, 'print'],
   ['receptacle-planner', press('Calculate layout'), 'room-export', /^receptacle-plan\.json$/, /^\{/, 'room-print'],
   ['service-mast-planner', press('Calculate installation pl'), 'mast-export', /^mast-planning-record\.json$/, /^\{/, 'mast-print'],
+  ['field-suite.html#quote', null, 'exportQuote', /^electrical-quote\.csv$/, /TOTAL/, 'printQuote'],
+  ['field-suite.html#projects', async p => { await p.fill('#projectName', 'Site B'); await press('createProject')(p); }, 'exportProjects', /^electrical-workbench-projects\.json$/, /Site B/, null],
   ['health-safety', p => p.fill('#asset', 'Harness 12'), 'export', /^safety-inspection\.json$/, /Harness 12/, 'printInspection'],
   ['health-safety', p => p.fill('#hazards', 'Open edge'), 'planExport', /^safety-planning\.json$/, /Open edge/, 'printPlan'],
 ];
@@ -35,7 +37,7 @@ const apps = {
       if (app === 'iphone') await c.addInitScript(script);
       for (const [name, first, save, file, words, print] of jobs) {
         const where = `${app} ${name} ${save}`, p = await c.newPage(); let downloads = 0; p.on('download', () => downloads++); p.on('dialog', d => { console.error(where + ' said: ' + d.message()); d.dismiss(); });
-        await p.goto(base + name + '.html'); if (app !== 'iphone') await p.evaluate(script);
+        await p.goto(base + (name.includes('.html') ? name : name + '.html')); if (app !== 'iphone') await p.evaluate(script);
         if (first) await first(p);
         await press(save)(p); await p.waitForFunction(() => got.length > 0, null, { timeout: 5000 }).catch(() => assert.fail(where + ' saved nothing'));
         const saved = await p.evaluate(() => got.shift()); assert.match(saved.name, file, where); assert.match(Buffer.from(saved.data, 'base64').toString('utf8'), words, where); checked++;
@@ -84,7 +86,7 @@ const apps = {
     for (const [app, held] of Object.entries(editions)) {
       assert.ok(held.length > 30, app); const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
       for (const name of held) {
-        const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name);
+        const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name + (name === '/field-suite.html' ? '#quote' : ''));
         if (name === '/field-workflows.html') {
           await p.locator('.job').first().click();
           for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) {
