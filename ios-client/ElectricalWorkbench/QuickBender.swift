@@ -293,8 +293,8 @@ struct QuickBenderView: View {
                             .buttonStyle(.bordered)
                         }
                     }
-                    NavigationLink { PortalScreen(title: "3D advanced bender", path: "/bend-instruction-lab.html") } label: {
-                        Label("Open 3D conduit preview", systemImage: "cube.transparent")
+                    NavigationLink { PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html") } label: {
+                        Label("Open bend pictures and 3D view", systemImage: "cube.transparent")
                             .font(.subheadline)
                     }
                     Text("One straight 10-ft EMT length: \(units.stock.measurement(units)). Marks outside stock or overlapping marks are rejected; optional measured spacing checks are applied when entered. Bend arcs, hook access and springback still require a field check.")

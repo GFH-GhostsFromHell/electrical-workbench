@@ -450,9 +450,11 @@ struct NativeProjectView: View {
                 } label: {
                     Label("Open quotes and worksheet projects (this device)", systemImage: "folder.badge.plus")
                 }
-                NavigationLink {
-                    PortalScreen(title: "Account records & export", path: "/account-records.html")
-                } label: { Label("Account records & export (online)", systemImage: "icloud") }
+                if AppStorePolicy.opensPage("/account-records.html") {
+                    NavigationLink {
+                        PortalScreen(title: "Account records & export", path: "/account-records.html")
+                    } label: { Label("Account records & export (online)", systemImage: "icloud") }
+                }
                 Text("Account records synchronize when online. Quotes and worksheet projects stay on this device; export them to keep a copy.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)
             }

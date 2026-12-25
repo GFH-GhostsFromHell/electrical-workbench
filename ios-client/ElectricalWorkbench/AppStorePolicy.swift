@@ -61,6 +61,7 @@ enum AppStorePolicy {
         "/unit-conversions.html",
         "/health-safety.html",
         "/equipment-checks.html",
+        "/troubleshooting-kb.html",
         "/worker-timesheets.html",
         "/field-workflows.html",
         "/field-suite.html"
@@ -107,6 +108,8 @@ enum AppStorePolicy {
         return url
     }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
+    /// False when a button to this page would only reach "unavailable in this edition". Such buttons are not shown.
+    static func opensPage(_ path: String) -> Bool { !enabled || allowsWorksheet(path) }
     /// The bundled file with its calculator selection. Nothing is loaded from the website.
     static func worksheetURL(_ path: String) -> URL? {
         guard let file = worksheetFile(path), let local = Bundle.main.url(forResource: String(file.dropFirst()), withExtension: nil) else { return nil }

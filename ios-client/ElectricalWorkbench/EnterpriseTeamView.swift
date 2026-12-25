@@ -65,7 +65,7 @@ struct EnterpriseTeamView: View {
                     .enterpriseCard()
                 }
 
-                if membership?.managed == true || account.feature("ENTERPRISE_TEAM_MANAGEMENT") {
+                if AppStorePolicy.opensPage("/field-operations.html"), membership?.managed == true || account.feature("ENTERPRISE_TEAM_MANAGEMENT") {
                     VStack(alignment: .leading, spacing: 8) {
                         NavigationLink {
                             PortalScreen(title: "Field Operations", path: "/field-operations.html")
@@ -90,12 +90,14 @@ struct EnterpriseTeamView: View {
                         enterpriseStat("Tier 1", dashboard.tier1Count)
                         enterpriseStat("Tier 2", dashboard.tier2Count)
                         enterpriseStat("Tier 3", dashboard.tier3Count)
-                        NavigationLink {
-                            PortalScreen(title: "Business Team Manager", path: "/portal.html#enterprise")
-                        } label: {
-                            Label("Manage team members and seats", systemImage: "person.3")
+                        if AppStorePolicy.opensPage("/portal.html#enterprise") {
+                            NavigationLink {
+                                PortalScreen(title: "Business Team Manager", path: "/portal.html#enterprise")
+                            } label: {
+                                Label("Manage team members and seats", systemImage: "person.3")
+                            }
+                            .font(.subheadline.weight(.semibold))
                         }
-                        .font(.subheadline.weight(.semibold))
                         Text("Team mutations remain on the server and require the connected business owner's permissions.")
                             .font(.caption)
                             .foregroundStyle(WorkbenchStyle.muted)

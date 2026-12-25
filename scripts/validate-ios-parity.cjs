@@ -61,6 +61,18 @@ if (!browserCode.includes('WorksheetFileSharing.connect(') || !['"app-output.js"
     !fs.readFileSync(path.join(ios, '..', 'project.yml'), 'utf8').includes('GeneratedWorksheets/app-output.js')) {
   throw new Error('Export and Print would do nothing in the bundled iPhone worksheets.');
 }
+// A button to a page the App Store edition does not hold would only reach "unavailable in this edition".
+const editionPages = fs.readFileSync(path.join(ios, 'AppStorePolicy.swift'), 'utf8').match(/bundledPaths: Set<String> = \[([^\]]+)\]/)[1].match(/\/[a-z0-9-]+\.html/g);
+// These two screens show other choices in the App Store edition.
+const otherChoice = { 'AccountCentreView.swift': ['/portal.html', '/account.html'], 'CloudAccountSession.swift': ['/account.html'] };
+for (const file of fs.readdirSync(ios).filter(f => f.endsWith('.swift'))) {
+  const code = fs.readFileSync(path.join(ios, file), 'utf8');
+  for (const [, page] of code.matchAll(/PortalScreen\(title: "[^"]*", path: "([^"]+)"/g)) {
+    if (!editionPages.includes(page.split(/[?#]/)[0]) && !otherChoice[file]?.includes(page) && !code.includes(`AppStorePolicy.opensPage("${page}")`)) {
+      throw new Error(`${file} has a button to ${page}, which the App Store edition does not hold.`);
+    }
+  }
+}
 // The app shows alert() and confirm() only, so a bundled page must not depend on prompt().
 const packaged = fs.readFileSync(path.join(root, 'scripts', 'prepare-ios-worksheets.py'), 'utf8').match(/^(?:PAGES|ASSETS)=.*$/gm).join().match(/[a-z0-9-]+\.(?:html|js)\b/g);
 for (const file of packaged) {
