@@ -49,7 +49,7 @@ const server = http.createServer((req, res) => {
   }
   async function visible(selector){assert.ok(await page.locator(selector).isVisible(),'Expected visible: '+selector);}
   async function openBendInstructions(){
-    await page.locator('button[data-field-page="marks"]').click();
+    await page.locator('button[data-field-page="bend"]').click();
     await visible('#bendInstructions');
     if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
@@ -569,7 +569,7 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#toolScreen details.beginner-key').innerText()).includes('Measuring tape hook'),'Jargon glossary distinguishes tape hook from bender hook');
     // Compact mark cards deliberately show dimensions and shoe alignment only.
     // Exercise the actual visible guided instructions rather than expecting duplicate text in the mark cards.
-    await page.locator('button[data-field-page="marks"]').click();
+    await page.locator('button[data-field-page="bend"]').click();
     if (!(await page.locator('#bendInstructions').evaluate(e=>e.open))) await page.locator('#bendInstructions > summary').click();
     await visible('#fieldFocus');
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('CHOOSE START END'),'Guided mode begins with plain-language measurement setup');
@@ -581,10 +581,10 @@ const server = http.createServer((req, res) => {
     assert.ok((await page.locator('#fieldFocusHeading').innerText()).includes('FLIP, THEN BEND B'),'Visible action step identifies the exact bend to flip before');
     const returnBend=await page.locator('#fieldFocusText').innerText();
     assert.ok(returnBend.includes('HANDLE DOWN')&&returnBend.includes('roll the conduit 180°')&&returnBend.includes('HOOK still LEFT'),'Visible return-bend instruction identifies flip, roll and hook direction');
-    await page.locator('#bendInstructions > summary').click();
     assert.ok(!regularMarks.includes('? VERIFY HOOK'),'No generic verify hook warning');
 
-    await page.locator('button[data-field-page="preview"]').click();
+    await page.locator('button[data-field-page="measure"]').click();
+    await page.locator('#bendView3d').click();
     await visible('#bend3dPanel');
     assert.equal(await page.locator('#diagram').isVisible(),false,'3D selection hides only the original 2D illustration');
     assert.equal(await page.locator('#bendView3d').getAttribute('aria-pressed'),'true','3D toggle reports selection');
