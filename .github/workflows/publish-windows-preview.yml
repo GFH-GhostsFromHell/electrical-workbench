@@ -16,23 +16,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51692358357.
+          get() { # name, artifact id, expected size. The files come from tested build 51714630078.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.7-x64.msi 17811961105
-          get ElectricalWorkbench-0.8.7-arm64.msi 17811818732
+          get ElectricalWorkbench-0.8.8-x64.msi 17820641970
+          get ElectricalWorkbench-0.8.8-arm64.msi 17820089113
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.7**
-          - One-line drawing: New, Drawings and Clear buttons. Drawings save by themselves; reopen, copy or delete them from Drawings.
-          - Includes the 0.8.6 printing fixes.
+          **New in 0.8.8**
+          - One-line drawing: ETAP one-line XML in and out, panels with branch circuits, and transformer sizing before, after or between panels.
+          - One-line drawing: motor starting, breaker fault ratings, feeder conduit size, correction factors and a material list.
+          - Unit conversions, and pictures for bender calibration.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -40,4 +41,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.7 ElectricalWorkbench-0.8.7-x64.msi ElectricalWorkbench-0.8.7-arm64.msi SHA256SUMS.txt --target dac71a1b73b0c0dea5c76f100653fb52cf11670d --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.7 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.8 ElectricalWorkbench-0.8.8-x64.msi ElectricalWorkbench-0.8.8-arm64.msi SHA256SUMS.txt --target 92a87bfa3bc5758342b1e0b895f7a65c7e45b164 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.8 (preview)" --notes-file notes.md
