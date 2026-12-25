@@ -143,7 +143,7 @@ const routes = {
     if (!list.length) bad('Enter motor FLC values');
     let sum = 0, largest = 0; for (const v of list) { pos(v, 'Motor FLC'); sum += v; largest = Math.max(largest, v); }
     const others = sum - largest, extra = largest * ss, feeder = largest * cf + others + extra, protection = largest * oc + others + extra;
-    return Object.assign(out, { motorCount: list.length, largestMotorFLC_A: rd(largest), otherMotorsFLC_A: rd(others), simultaneousStartExtraA: rd(extra), feederAmpacityA: rd(feeder), starterFeederConductor: cond(feeder), feederOcpdCalculatedA: rd(protection), feederOcpdStandardA: next(protection),
+    return Object.assign(out, { motorCount: list.length, largestMotorFLC_A: rd(largest), otherMotorsFLC_A: rd(others), simultaneousStartExtraA: rd(extra), feederAmpacityA: rd(feeder), starterFeederConductor: cond(feeder), feederOcpdCalculatedA: rd(protection), feederOcpdStandardA: notAbove(protection),
       reference: 'CEC 2024 Rule 28-204 and related Section 28 feeder/OCPD rules', note: 'Simultaneous-start allowance is explicit and should be zero unless the applicable design requires it.' });
   },
   'multi-motor-detailed'(r) {
@@ -176,10 +176,10 @@ const routes = {
       note: len <= 3 ? 'For the ≤3 m exception, the tap must be enclosed in metal. If that condition is not met, this worksheet falls back to feeder ampacity.' : len <= 7.5 ? 'For the ≤7.5 m exception, the tap must be suitably protected from mechanical damage and cannot be less than one-third of feeder ampacity or the applicable motor/branch calculation, whichever is greater.' : 'Tap exceeds 7.5 m; the short feeder-tap exceptions in Rule 28-110(2) are not available.' });
   },
   'capacitor-bank'(r) {
-    const kw = n0(r.kw), p1 = n0(r.existingPf), p2 = n0(r.targetPf), v = n0(r.voltage), ph = whole(r.phases, 3), cf = dv(r.conductorFactor, 1.35), oc = dv(r.ocpdFactor, 1.65), out = base('CAPACITOR_BANK', r);
+    const kw = n0(r.kw), p1 = n0(r.existingPf), p2 = n0(r.targetPf), v = n0(r.voltage), ph = whole(r.phases, 3), cf = dv(r.conductorFactor, 1.35), oc = dv(r.ocpdFactor, 2.5), out = base('CAPACITOR_BANK', r);
     pos(kw, 'kW'); pos(v, 'Voltage'); phase(ph); if (p1 <= 0 || p1 > 1 || p2 <= p1 || p2 > 1) bad('Power factors are invalid');
     const kvar = kw * (Math.tan(Math.acos(p1)) - Math.tan(Math.acos(p2))), a = amps(kvar * 1000, v, ph);
-    return Object.assign(out, { formula: 'kvar = kW × [tan(cos⁻¹ PF1) − tan(cos⁻¹ PF2)]', requiredKvar: rd(kvar), capacitorCurrentA: rd(a), requiredConductorAmpacityA: rd(a * cf), starterConductor: cond(a * cf), capacitorOcpdCalculatedA: rd(a * oc), capacitorOcpdStandardA: next(a * oc), capacitorOcpdFactor: rd(oc),
+    return Object.assign(out, { formula: 'kvar = kW × [tan(cos⁻¹ PF1) − tan(cos⁻¹ PF2)]', requiredKvar: rd(kvar), capacitorCurrentA: rd(a), requiredConductorAmpacityA: rd(a * cf), starterConductor: cond(a * cf), capacitorOcpdCalculatedA: rd(a * oc), capacitorOcpdStandardA: notAbove(a * oc), capacitorOcpdFactor: rd(oc),
       reference: 'CEC 2024 capacitor installation/protection rules and applicable conductor/OCPD requirements', note: 'Check manufacturer requirements, inrush/switching and harmonics before final selection.' });
   },
   'welder'(r) {
@@ -190,15 +190,20 @@ const routes = {
       reference: 'CEC 2024 welder rules and duty-cycle/demand tables as applicable', note: 'Enter validated CEC duty-cycle/group-demand factors; they are not hard-coded in this starter dataset.' });
   },
   'tap'(r) {
-    const src = n0(r.sourceOcpd), ta = n0(r.tapAmpacity), ratio = dv(r.minimumRatio, 1 / 3), len = dv(r.lengthM, 0), down = num(r.downstreamOcpd), out = base('TAPS', r);
+    const src = n0(r.sourceOcpd), ta = n0(r.tapAmpacity), ratio = dv(r.minimumRatio, 1 / 3), len = num(r.lengthM), down = num(r.downstreamOcpd), guarded = yes(r.mechanicallyProtected), out = base('TAPS', r);
     pos(src, 'Source OCPD'); pos(ta, 'Tap ampacity');
     if (!fin(ratio) || ratio <= 0 || ratio > 1) bad('Enter a finite tap ratio greater than zero and no more than 1.');
-    if (!fin(len) || len < 0) bad('Tap length must be finite and cannot be negative.');
+    if (len !== null && (!fin(len) || len < 0)) bad('Tap length must be finite and cannot be negative.');
     if (down !== null && (!fin(down) || down <= 0)) bad('If a downstream OCPD is entered, its rating must be finite and positive.');
     const required = checked(src * ratio, 'Minimum tap ampacity'), p = ta >= required, q = down === null || down <= ta;
-    return Object.assign(out, { minimumTapAmpacityA: rd(required), tapLengthM: rd(len), passesRatio: p, passesDownstreamOcpdCheck: q, overallWorksheetPass: p && q, lengthRequirementVerified: false,
-      reference: 'CEC 2024 tap-conductor rules; select the ratio and maximum-length condition matching the installation',
-      note: 'Ratio/current comparisons are arithmetic only. Tap length, conductor insulation/terminals, overcurrent protection, enclosure and mechanical-protection exceptions must be independently reviewed.' });
+    // A wire rated for the source device is not a reduced-size tap. The 7.5 m limit belongs to the one-third path; other ratios need their own limit looked up.
+    const full = ta >= src, third = ratio >= 1 / 3 - 1e-3, known = len !== null && len > 0, fits = full ? true : known && third ? len <= 7.5 + 1e-9 : null, missing = [];
+    if (!full && !known) missing.push('Enter the tap length'); if (!full && known && !third) missing.push('Look up the length limit for this ratio');
+    if (down === null) missing.push('Enter the downstream fuse or breaker'); if (!full && !guarded) missing.push('Confirm the tap is protected from damage');
+    const status = !p || !q || fits === false ? 'FAIL' : missing.length ? 'INCOMPLETE' : 'PASS';
+    return Object.assign(out, { minimumTapAmpacityA: rd(required), tapLengthM: len === null ? null : rd(len), maximumTapLengthM: full || !third ? null : 7.5, passesRatio: p, passesDownstreamOcpdCheck: q, passesLength: fits, tapStatus: status, missingChecks: missing, overallWorksheetPass: status === 'PASS', lengthRequirementVerified: fits !== null,
+      reference: 'CEC 2024 tap-conductor rules (Rule 14-100); select the ratio and maximum-length condition matching the installation',
+      note: 'Checks the one-third, 7.5 m feeder-tap path only. PASS means the entered numbers and confirmations fit that path. Terminations, enclosure, the single downstream device and other tap rules must be reviewed separately.' });
   },
   'conduit-fill'(r) {
     const area = n0(r.racewayArea), as = r.conductorAreas, cs = r.counts, pct = dv(r.maxFillPercent, 40), out = base('CONDUIT_FILL', r); pos(area, 'Raceway area');
@@ -247,12 +252,12 @@ const routes = {
       reference: 'CEC 2024 Rules 26-254 and 26-256; Table 13 common sizes.', note: 'Reports required ampacities rather than inventing conductor/raceway sizes where the validated table dataset is not yet loaded.' });
   },
   'transformer-hv-worksheet'(r) {
-    const mva = n0(r.mva), pv = n0(r.primaryKv), sv = n0(r.secondaryKv), pf = dv(r.protectionFactor, 3); positive(mva, 'MVA'); positive(pv, 'Primary kV'); positive(sv, 'Secondary kV'); factor(pf, 'Protection factor');
-    const ip = mva * 1e6 / (pv * 1000 * SQRT3), is = mva * 1e6 / (sv * 1000 * SQRT3), calc = ip * pf, prot = (text(r.protection) || 'BREAKER').toUpperCase() === 'FUSE' ? nextUp(calc) : notAbove(calc), p125 = ip * 1.25, s125 = is * 1.25, ratio = prot * (pv / sv);
+    const mva = n0(r.mva), pv = n0(r.primaryKv), sv = n0(r.secondaryKv), fuse = (text(r.protection) || 'BREAKER').toUpperCase() === 'FUSE', limit = fuse ? 1.5 : 3, pf = dv(r.protectionFactor, limit); positive(mva, 'MVA'); positive(pv, 'Primary kV'); positive(sv, 'Secondary kV'); factor(pf, 'Protection factor');
+    const ip = mva * 1e6 / (pv * 1000 * SQRT3), is = mva * 1e6 / (sv * 1000 * SQRT3), calc = ip * pf, prot = fuse ? nextUp(calc) : notAbove(calc), p125 = ip * 1.25, s125 = is * 1.25, ratio = prot * (pv / sv);
     const v = (text(r.voltageClass) || '').toUpperCase(), m = (text(r.material) || '').toUpperCase(), w = (text(r.wiringMethod) || '').toUpperCase();
-    return Object.assign(sheet('HV_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primaryProtectionCalculatedA: rd(calc), primaryProtectionCommonA: prot, primary125AmpacityA: rd(p125), primaryRequiredAmpacityAfterOcpdCheckA: rd(Math.max(p125, prot)), secondaryCurrentA: rd(is), secondary125AmpacityA: rd(s125), secondaryOcpdRatioMinimumA: rd(ratio), secondaryRequiredAmpacityA: rd(Math.max(s125, ratio)), voltageRatio: rd(pv / sv),
+    return Object.assign(sheet('HV_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primaryProtectionCalculatedA: rd(calc), primaryProtectionCommonA: prot, protectionLimitFactor: limit, protectionFactorWithinLimit: pf <= limit + 1e-9, primary125AmpacityA: rd(p125), primaryRequiredAmpacityAfterOcpdCheckA: rd(Math.max(p125, prot)), secondaryCurrentA: rd(is), secondary125AmpacityA: rd(s125), secondaryOcpdRatioMinimumA: rd(ratio), secondaryRequiredAmpacityA: rd(Math.max(s125, ratio)), voltageRatio: rd(pv / sv),
       tableFamilyHint: v.includes('25-46') && m.includes('COPPER') && w.includes('BURIED') ? 'Table D17G' : v.includes('5-15') && m.includes('ALUMINUM') && w.includes('OUTDOOR') ? 'Table D17N' : 'Select applicable CEC D17 table',
-      reference: 'CEC 2024 Rules 26-250 and 26-256, including 26-256(4), plus the applicable D17 cable table.', note: 'Protection factor remains visible because the applicable rule/protection arrangement must be confirmed.' });
+      reference: 'CEC 2024 Rules 26-250 and 26-256, including 26-256(4), plus the applicable D17 cable table.', note: 'General Rule 26-250 limits used here: 150% for a fuse, next standard size allowed, and 300% for a breaker. They come from published guidance, so confirm them and the protection arrangement in the Code.' });
   },
   'capacitor-worksheet'(r) {
     const kvar = n0(r.kvar), v = n0(r.voltage), ph = whole(r.phases, 3); positive(kvar, 'kVAR'); positive(v, 'Voltage'); phase(ph);
