@@ -204,3 +204,25 @@ Conductor weight, sag and tension, pole and guy, transformer taps, transformer c
 Added branch circuits and transformer sizing to the one-line drawing (`one-line-panels.js`). Rule 8-104, 8-200(3), 8-300 and 8-304 use was compared with published summaries by IAEI, Electro-Federation Canada and Manitoba Hydro, not with the licensed Code text, so it stays unverified. Details are in `ONE_LINE_DRAWING.md`.
 
 Added user-entered correction factors, feeder raceway sizes, fault rating suggestions, motor starting and a material list to the one-line drawing (`one-line-takeoff.js`). Raceway sizes reuse the conduit fill tool's areas and limits and carry its verification status. Tables 5A, 5C and 16 are not included; correction factors and bond sizes are user entries. All of it stays unverified planning help.
+
+### Grounding, bonding and substation grounding (2026-12-25)
+
+`grounding-bonding.html` replaces the single area comparison as the main grounding tool in every app. The old comparison stays at `/guided-calculators.html?tool=ground`.
+
+| Task | Basis | Status |
+| --- | --- | --- |
+| Service grounding conductor | Rule 10-114, No. 6 AWG copper or No. 4 AWG aluminum | From secondary sources that quote the rule. Check against a licensed copy |
+| Bonding conductor and jumpers | Rule 10-616 current only. Table 16 sizes are entered by the user and never stored | Same arithmetic as the existing bonding worksheet, enforced by a unit test |
+| Transformer jumper, second building | Secondary or feeder protective device | Basis needs a licensed-copy check for layouts where the first device is not at the transformer |
+| Rods and plates | Rule 10-102; Ontario ESA Bulletin 10-17 for rock and shallow plates | Bulletin read directly. Rule text from secondary sources |
+| Rod resistance | Dwight, uniform soil, rods in a line | Tested against Dwight's two-rod series |
+| Ground grid | IEEE Std 80-2013 with Sverak resistance | Tested against the guide's published sample grids, with and without rods, within 0.4% |
+| Conductor heating | IEEE Std 80 copper equation | Tested against published constants |
+| Grid voltage rise | Rule 36-304, 5000 V | From secondary sources |
+| Table 51 and Table 52 | Not stored. Table 52 limits can be entered; Table 51 is named only | User must look these up |
+| Rods around equipment | Rule 36-302 | From secondary sources |
+| Station equipment | Rule 36-308 smallest conductors | From secondary sources, some written for older editions. Licensed-copy check needed |
+| Switch handle and mat | Rule 36-310 | Three independent sources agree |
+| Fence and gates | Rule 36-312 | Two independent sources agree on 1 m, 12 m and No. 2/0 AWG |
+
+Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer soil, irregular shapes, transferred voltage, split-factor study or fence touch voltage. The page names designs that fall outside the formula's range. It is not an engineer's design and says so.

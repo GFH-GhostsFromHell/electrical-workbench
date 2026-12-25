@@ -25,6 +25,17 @@ All five use the same `utility-math.js`, so there is one set of formulas and tes
 | iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
 | Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
 
+## Grounding and bonding, buildings and substations (2026-12-25)
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | `/grounding-bonding.html`, cached by the field-tools service worker | Production check after release |
+| Android (Play and direct download) | Bundled. Replaces the text-only native wizard | Physical device |
+| iOS | Hosted page from the tool list and the Workspaces tab. Needs a connection | Bundling, physical device |
+| Windows C# | Bundled, two exact routes (`calc-grounding`, `substation-grounding`) | Installed-app check |
+
+Every app runs the same `grounding-math.js`. JavaFX is being retired and was not changed.
+
 ## Detailed troubleshooting guide (2026-12-25)
 
 `troubleshooting-kb.html` is hosted on the web, bundled in Windows, and bundled in the App Store edition on `hourly/ios`. Android opens its own native guide instead. Cases saved in the page stay on that device.

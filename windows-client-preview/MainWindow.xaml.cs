@@ -164,7 +164,6 @@ public partial class MainWindow : Window
         var guidedFixtures=new (string Id,string Script,string[] Expected)[]{
             ("calc-transformer","document.querySelector('#xfmr .fields ~ .btn').click();document.getElementById('o_xfmr').textContent",new[]{"72.17","208.18"}),
             ("calc-service","document.querySelector('#service .fields ~ .btn').click();document.getElementById('o_service').textContent",new[]{"96.23"}),
-            ("calc-grounding","document.getElementById('g_sel').value='10';document.querySelector('#ground .fields ~ .btn').click();document.getElementById('o_ground').textContent",new[]{"DOES NOT PASS"}),
             ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
             ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
             ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"}),
@@ -180,6 +179,13 @@ public partial class MainWindow : Window
             var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect,svg circle').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
             if(drawn!="true")throw new Exception("Worksheet picture missing: "+fixture.Id);
         }
+        // One page, two entries: buildings, and the substation tasks. Changing the task changes the picture.
+        foreach(var (id,answer) in new[]{("calc-grounding","No. 6 AWG copper"),("substation-grounding","worst touch voltage")}){
+            var grounding=PreviewPolicy.Tools.Single(t=>t.Id==id);await OpenToolAsync(grounding);await WaitPageAsync(grounding);
+            if(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('answer').textContent.includes('"+answer+"')&&!!document.querySelector('#picture svg .key')")!="true")throw new Exception("Grounding page did not open its task: "+id);
+        }
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const t=document.getElementById('task');t.value='handle';t.dispatchEvent(new Event('input',{bubbles:true}));return document.getElementById('answer').textContent.includes('Mat meets the rule')&&document.querySelectorAll('#picture svg').length===2})()")!="true")throw new Exception("Switch handle and mat check failed.");
+        await OpenToolAsync(PreviewPolicy.Tools.Single(t=>t.Id=="calc-transformer"));await WaitPageAsync(PreviewPolicy.Tools.Single(t=>t.Id=="calc-transformer"));
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/start.html?category=calculations");await Task.Delay(500);
         if(ToolsPane.Visibility!=Visibility.Visible||PreviewPolicy.AssetName(Worksheet.CoreWebView2.Source)!="guided-calculators.html")throw new Exception("All tools did not return to the native launcher.");
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/portal.html");await Task.Delay(500);if(HomePane.Visibility!=Visibility.Visible)throw new Exception("A worksheet Home link did not open the dashboard.");

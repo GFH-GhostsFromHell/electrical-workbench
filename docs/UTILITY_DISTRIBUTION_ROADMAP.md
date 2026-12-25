@@ -10,6 +10,7 @@ One engine, `portal/src/main/resources/static/utility-math.js`, runs on every pl
 | `transformer-taps` | `/transformer-taps.html` | Voltage at every tap, closest tap, steps, internal drop |
 | `transformer-connections` | `/transformer-connections.html` | Bushing simulator, polarity test, three-phase and open-delta banks, parallel units |
 | `service-voltage-feasibility` | `/service-voltage.html` | Current, loading and drop from 120/240 V to 44 kV, substation spare, motor starting dip |
+| `substation-grounding` | `/grounding-bonding.html?task=grid` | Ground grid touch and step voltage, rods and loop, fence and gates, switch handle and mat, equipment connections (`grounding-math.js`) |
 | `overhead-line-layout` | `/overhead-layout.html` | Existing tool, moved to this category with the same ID and path |
 
 ## Models and limits
@@ -22,7 +23,7 @@ One engine, `portal/src/main/resources/static/utility-math.js`, runs on every pl
 - **Parallel:** equal X/R assumed. Polarity, phase shift and sequence are user confirmations, never inferred.
 - **Service voltage:** drop is for the new load only. Every voltage uses the same conductor data. No insulation, protection, fault or reliability check. No utility capacity data is included or implied.
 
-None of these tools applies a CEC, CSA C22.3 or utility rule, and none gives an approval.
+Except `substation-grounding`, which names Section 36 rules (see the verification register), none of these tools applies a CEC, CSA C22.3 or utility rule. None gives an approval.
 
 ## Conductor data
 
