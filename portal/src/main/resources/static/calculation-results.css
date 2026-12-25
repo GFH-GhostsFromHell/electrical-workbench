@@ -69,3 +69,10 @@ html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-presse
 .ewb-project-save{border-top:1px solid var(--ewb-border,#9aafc0);padding-top:10px;margin-top:12px}.ewb-project-save button,.ewb-project-save select,.ewb-project-save textarea{font:inherit;min-height:44px;border:1px solid var(--ewb-border,#9aafc0);border-radius:7px;padding:8px;max-width:100%}.ewb-project-form{display:grid;gap:8px;margin-top:10px}.ewb-project-form textarea{width:100%;min-height:76px;resize:vertical}.ewb-project-form select,.ewb-project-form textarea{background:var(--ewb-surface,#fff);color:var(--ewb-text,#182d43)}.ewb-project-status{font-size:13px;overflow-wrap:anywhere}.ewb-project-save button:disabled{opacity:.55}
 
 .ewb-project-form[hidden]{display:none!important}.ewb-project-save{min-width:0;overflow-wrap:anywhere}
+
+/* The field a worksheet refused. The reason is written under it, so colour is not the only sign. */
+.field input[aria-invalid=true]{border-color:#c62828!important;outline:2px solid #c62828;outline-offset:1px}
+[data-ewb-theme=midnight] .field input[aria-invalid=true],[data-ewb-theme=contrast] .field input[aria-invalid=true]{border-color:#ff9c97!important;outline-color:#ff9c97}
+.ewb-entry-error{display:block;margin-top:4px;font-size:14px;font-weight:600;line-height:1.35;color:#b3282b!important}
+[data-ewb-theme=midnight] .ewb-entry-error,[data-ewb-theme=contrast] .ewb-entry-error{color:#ff9c97!important}
+@media print{.ewb-entry-error{color:#000!important}}

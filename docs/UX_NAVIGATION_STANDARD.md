@@ -151,3 +151,12 @@ Browser QA verifies persistence, system preference changes and mobile layout.
 - Anything to press is at least 24 px, and 44 px where there is room.
 
 An automated check finds only part of the problems. It does not replace a person using a screen reader. Not covered: the signed-in dashboard, the conduit route planner and screens written natively for each app.
+
+## Typed numbers
+
+Read a typed number with `EWBResults.readNumber(field)` in `calculation-results.js`, never `parseFloat`. `parseFloat` read "1,500" as 1, so a 1,500 kVA transformer was given the fault current of a 1 kVA one and passed its interrupting rating.
+
+- "1,500" and "1 500" are 1500, and the field then shows 1500. Units, letters, fractions and unclear commas are refused. On a French device a comma is the decimal sign.
+- A refused entry is named in the result and explained under its field. An optional field may be blank, but not unreadable.
+- A result that contains Infinity or NaN is refused.
+- `scripts/test-number-entry-browser.cjs` checks this for every field on the CEC, guided and specialist worksheets.

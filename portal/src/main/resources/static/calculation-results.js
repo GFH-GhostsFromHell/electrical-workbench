@@ -137,7 +137,39 @@ function transformerSummary(data){
  return {groups,metrics,extras,used};
 }
 
-if(typeof module==='object'&&module.exports){module.exports={model,textSections,unit,textMetrics,transformerSummary};return;}
+// Reads what a person typed. parseFloat stops at the first character it does not know, so "1,000" became 1 and "abc" in an
+// optional field was ignored. Anything unclear is refused, never guessed. Returns null when it is not a plain number.
+function parseEntry(text,commaIsDecimal){
+ let t=String(text??'').trim().replace(/[\u00a0\u202f]/g,' ').replace(/^\u2212/,'-');
+ const grouped=/^[+-]?[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d+)?$/.exec(t);
+ if(grouped&&!(commaIsDecimal&&grouped[1]===','))t=t.replace(/[ ,]/g,'');
+ else if((commaIsDecimal?/^[+-]?\d*,\d+$/:/^[+-]?0?,\d+$/).test(t))t=t.replace(',','.'); // elsewhere "1,25" could be a slip for 1,250
+ if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return null;
+ const v=Number(t);return Number.isFinite(v)?v:null;
+}
+// Says under the field why it was refused, because the result can be below the picture and off a phone's screen.
+function markField(field,why){
+ if(field.nextElementSibling?.matches('.ewb-entry-error'))field.nextElementSibling.remove();
+ if(!why){field.removeAttribute('aria-invalid');return}
+ field.setAttribute('aria-invalid','true');if(!field.after)return;
+ const note=document.createElement('small');note.className='ewb-entry-error';note.setAttribute('role','alert');note.textContent=why.replace(/^./,c=>c.toUpperCase());
+ field.after(note);field.scrollIntoView({block:'nearest'});
+}
+// A field's number, or an error that names the field as it is written on the page. optional: a blank field returns null.
+// row: says which of several rows with the same field names.
+function readNumber(field,{optional=false,row=''}={}){
+ const name=`${row} ${(field.labels?.[0]?.textContent||field.id).trim()}`.trim(),typed=field.value.trim(),refuse=why=>{markField(field,why);throw Error(`${name}: ${why}`)};
+ markField(field,'');
+ if(!typed&&!field.validity?.badInput){if(optional)return null;refuse('enter a number.')}
+ const v=parseEntry(typed,/^fr/i.test(root.navigator?.language||''));
+ if(v===null)refuse('enter one number only, without units or letters, and a point for decimals.');
+ if(v<0&&!name.includes('°C'))refuse('enter a number that is not negative.');
+ if(Number(typed)!==v)field.value=String(v); // "1,000" becomes 1000, so the page, picture, saved copy and printout all show the number used
+ return v;
+}
+// A zero in the wrong place divides to Infinity or NaN. That is a refused entry, not an answer.
+function finite(text){if(/\b(?:Infinity|NaN)\b/.test(text))throw Error('a value that must be more than zero is zero.');return text}
+if(typeof module==='object'&&module.exports){module.exports={parseEntry,readNumber,finite,model,textSections,unit,textMetrics,transformerSummary};return;}
 const states=new WeakMap();
 const resultSelector='pre.result[id^="o_"],.out[id^="o_"]';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
@@ -315,6 +347,7 @@ function view(raw,data,input){
 }
 function inputChanged(event){
  const target=event.target;if(!target.matches('input,select,textarea')||target.closest('.ewb-result-panel'))return;
+ if(target.getAttribute('aria-invalid'))markField(target,'');
  const area=target.closest('.workspace')||target.closest('.card');
  if(!area)return;
  area.querySelectorAll('pre.result,.out[id^="o_"]').forEach(raw=>{const state=states.get(raw);if(!state)return;if(state.markStale)state.markStale();else if(raw.textContent==='Calculating…')state.pendingEdit=true});
@@ -332,5 +365,5 @@ document.addEventListener('change',inputChanged);
   for(const raw of changed)if(states.get(raw)?.lastText!==raw.textContent)view(raw);
  });
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
- root.EWBResults=Object.freeze({show:view});
+ root.EWBResults=Object.freeze({show:view,readNumber,finite});
 })(typeof window==='undefined'?globalThis:window);

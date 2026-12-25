@@ -10,6 +10,8 @@ on:
       - 'scripts/test-selected-workbench-browser.cjs'
       - 'scripts/test-app-output-browser.cjs'
       - 'scripts/test-print-browser.cjs'
+      - 'scripts/test-number-entry-browser.cjs'
+      - 'portal/src/test/js/number-entry.test.cjs'
       - 'scripts/test-accessibility-browser.cjs'
       - 'scripts/test-signed-in-accessibility-browser.cjs'
       - 'portal/src/test/js/app-output.test.cjs'
@@ -34,6 +36,8 @@ jobs:
           echo "CHROME_BIN=$CHROME" >> "$GITHUB_ENV"
           "$CHROME" --version
       - run: node scripts/test-selected-workbench-browser.cjs
+      - name: Check that worksheets refuse unclear numbers
+        run: node --test portal/src/test/js/number-entry.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-number-entry-browser.cjs
       - name: Export and print buttons inside the apps
         run: node --test portal/src/test/js/app-output.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-app-output-browser.cjs
       - name: Printed worksheets are dark on white in every theme
