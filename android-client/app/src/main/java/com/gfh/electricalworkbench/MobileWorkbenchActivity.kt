@@ -442,7 +442,7 @@ private fun MobileLoginScreen(
                             CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = EWColors.onPrimary)
                             Spacer(Modifier.width(8.dp))
                             Text("Connecting…")
-                        } else Text("Sign in", fontWeight = FontWeight.SemiBold)
+                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.SemiBold)
                     }
                     Text("Account help",color=MobileMuted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
