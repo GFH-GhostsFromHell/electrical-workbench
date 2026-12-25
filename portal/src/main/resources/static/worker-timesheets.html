@@ -60,8 +60,8 @@ function showWeeks(){
 $('keepWeek').onclick=()=>{
  let s,rows;try{s=record();if(!s.week)throw Error('Choose the first day of the work week.');s.corrects='';api.calculate(s)}catch(e){say('Not saved. '+e.message);return}
  try{rows=weeks()}catch(e){say('Not saved. '+UNREADABLE);return}
- const open=rows.some(r=>r.id===openId&&r.summary?.week===s.week)?openId:'',clash=api.weekClash(rows,s,open);
- if(clash&&!confirm(weekName(s)+' is already saved with '+hrs(api.calculate(clash.summary).worked)+'. Replace it with the '+hrs(api.calculate(s).worked)+' on this screen?')){say('Not saved. The saved week was not changed.');return}
+ const open=rows.some(r=>r.id===openId&&r.summary?.week===s.week)?openId:'',clashes=api.weekClashes(rows,s,open),shares=clashes.some(c=>c.summary.week!==s.week),lost=clashes.flatMap(c=>api.daysLost(c.summary,s));
+ if(clashes.length&&!confirm(clashes.map(c=>weekName(c.summary)+' is already saved with '+hrs(api.calculate(c.summary).worked)+'.').join(' ')+(shares?' It has hours on the same days.':'')+' Replace it with the '+hrs(api.calculate(s).worked)+' on this screen?'+(lost.length?' Not on this screen, and removed: '+lost.map(d=>dayName(d.date)+' '+hrs(d.workedMinutes)).join('; ')+'.':''))){say('Not saved. The saved week was not changed.');return}
  const next=api.putWeek(rows,s,open,'w'+Date.now().toString(36)+Math.random().toString(36).slice(2),new Date().toISOString());
  try{localStorage.setItem(weeksKey(),JSON.stringify(next.rows))}catch(e){say('Not saved. This device has no room left or does not allow saving. Download the week instead.');return}
  openId=next.id;dirty=false;$('nextWeek').hidden=false;showWeeks();say('Saved on this device: '+weekName(s)+', '+hrs(api.calculate(s).worked)+'.');
