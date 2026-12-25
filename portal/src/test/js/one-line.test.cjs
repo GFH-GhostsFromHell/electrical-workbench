@@ -57,7 +57,7 @@ test('CSV, saved drawings and System Designer projects open; other files are ref
   assert.throws(() => E.clean({ schema: 'ewb.one-line.v1', items: [{ id: 'a', type: '__proto__' }], wires: [] }), /cannot read/);
   d.items[1].tag = d.items[0].tag; assert.throws(() => X.toWorkbook(d), /both named/);
 });
-test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
+test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js', 'one-line-etap.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
 
 // ---- studies ----
 const S = require(path.join(dir, 'one-line-studies.js')), tagged = (d, t) => d.items.find(i => i.tag === t), at = (f, t) => f.buses.find(b => b.name === t);
@@ -90,7 +90,7 @@ test('feeder faults, relay times and starting settings match the worked protecti
   near(c.transformers[0].fla, 1202.81); near(c.transformers[1].fla, 90.2); assert.equal(c.margins[0].ok, true); const s = t => { const q = S.suggestRelay(d, tagged(d, t)); return [q.pickup, q.inst, q.instB]; }; assert.deepEqual(s('F1'), [600, 3937, 2914]); assert.deepEqual(s('F1R1'), [600, 4350, 2200]);
 });
 test('studies agree with the quick radial estimate where both apply', () => {
-  const d = E.templates.shop.make(), a = E.calculate(d), b = S.apply(d); for (const i of d.items.filter(i => i.type !== 'utility')) { near(b.items[i.id].faultKA, a.items[i.id].faultKA, .005); near(b.items[i.id].drop, a.items[i.id].drop, .15); }
+  const d = { ...E.templates.shop.make(), motorFault: false }, a = E.calculate(d), b = S.apply(d); for (const i of d.items.filter(i => i.type !== 'utility')) { near(b.items[i.id].faultKA, a.items[i.id].faultKA, .005); near(b.items[i.id].drop, a.items[i.id].drop, .15); }
 });
 test('hopeless and odd systems give a reason, not a number', () => {
   const d = E.templates.shop.make(); tagged(d, 'Unit heater').kw = 9000; Object.assign(d.wires.find(w => w.to === tagged(d, 'Unit heater').id), { size: '8 AWG', sets: 1 }); const r = S.apply(d); assert.equal(r.flow.ok, false); assert.ok(r.issues.some(i => /no solution/.test(i.text)));
@@ -115,4 +115,42 @@ test('one-line results agree with the app\'s separate calculators', () => {
   const d = E.templates.feeder.make(), t = d.items.find(i => i.tag === 'T1'), one = calc.calculate('transformer', { kva: 10000, primaryVoltage: 44000, secondaryVoltage: 4800, phases: 3 }); near(S.coordination(d).transformers[0].fla, one.secondaryCurrentA, .01); near(E.calculate(d).items[t.id].fullPrimary, one.primaryCurrentA, .01);
   const c = E.blank(), u = E.item(c, 'utility', 0, 0, { volts: 600 }), b = E.item(c, 'bus', 0, 0), l = E.item(c, 'load', 0, 0, { kw: 100, pf: .8 }), q = calc.calculate('capacitor-bank', { kw: 100, existingPf: .8, targetPf: .95, voltage: 600 }), cap = E.item(c, 'capacitor', 0, 0, { kvar: q.requiredKvar }); E.wire(c, u.id, b.id); E.wire(c, b.id, l.id); E.wire(c, b.id, cap.id);
   const r = S.apply(c); near(r.items[u.id].pf, .95, .0001); near(r.items[cap.id].amps, q.capacitorCurrentA, .01);
+});
+
+// ---- ETAP 19.0.1 ------------------------------------------------------------------------------------------------
+// These drawings were exported by this app, imported into ETAP 19.0.1 with DataX > Import XML and solved there on 2026-12-24.
+const P = require(path.join(dir, 'one-line-etap.js'));
+test('load flow equals ETAP 19.0.1 for the exported examples', () => {
+  const etap = { transmission: { Bus2: 96.824, Bus5: 96.942, Bus4: 95.445, Bus8: 93.21, Bus3: 95.445 }, plant: { Bus2: 93.851, Bus4: 91.667, Bus8: 91.381, Bus7: 91.548, Bus9: 90.711 }, mcc: { 'SWGR-1': 98.861, 'MCC-1': 97.582 }, feeder: { 'Station bus': 99.833, Customer: 91.844 }, shop: { 'Panel A': 98.489 } };
+  for (const [k, want] of Object.entries(etap)) { const f = S.apply(E.templates[k].make()).flow; for (const [name, v] of Object.entries(want)) near(f.buses.find(b => b.name === name).mag, v, .0011); }
+});
+test('short circuit equals ETAP 19.0.1 with motors running and taps off nominal', () => {
+  const row = (d, n) => { const b = S.apply(d).short.buses.find(q => q.name === n); return [b.three, b.ll, b.lg, b.llg]; }, same = (a, b, tol) => a.forEach((x, i) => assert.ok(Math.abs(x / b[i] - 1) < tol, a + ' vs ' + b));
+  same(row(E.templates.mcc.make(), 'MCC-1'), [13.338, 11.551, 14.306, 13.888], .001); same(row(E.templates.mcc.make(), 'SWGR-1'), [6.799, 5.888, 6.845, 6.829], .001);
+  same(row(E.templates.shop.make(), 'Splitter'), [18.107, 15.681, 18.071, 18.088], .001); same(row(E.templates.shop.make(), 'Panel A'), [2.826, 2.447, 2.809, 2.872], .001); same(row(E.templates.feeder.make(), 'Customer'), [.751, .65, .456, .673], .003);
+  // A second supply, a voltage-controlled generator and taps of -2.5 % and +2.5 %.
+  const d = E.build('Taps', [['Grid', null, 'utility', { volts: 13800, faultKA: 20, xr: 15, faultLG: 18 }], ['MV', 'Grid', 'bus', {}], ['TA', 'MV', 'transformer', { volts: 4160, kva: 3000, z: 6, xr: 9, tap: -2.5, tapS: 2.5 }], ['B4', 'TA', 'bus', {}], ['Cap', 'B4', 'capacitor', { kvar: 600 }], ['LA', 'B4', 'load', { kva: 1500, pf: .8, cp: 30 }]]), g = E.item(d, 'generator', 0, 0, { tag: 'GV', volts: 13800, kva: 5000, xd: 16, mode: 'voltage', mw: 1.5 }); E.wire(d, g.id, tagged(d, 'MV').id);
+  near(S.apply(d).flow.buses.find(b => b.name === 'B4').mag, 104.209, .0011);
+});
+test('an ETAP file keeps every connection ETAP needs', () => {
+  for (const k of Object.keys(E.templates)) { if (k === 'blank') continue; const { els, joins } = P.toNetwork(E.templates[k].make()), pins = new Set();
+    assert.equal(new Set(els.map(e => e.id.toUpperCase())).size, els.length); assert.ok(els.every(e => e.id.length <= 25));
+    for (const [a, b] of joins) { assert.ok(!(a[0].bus && b[0].bus), k + ': two buses joined directly'); for (const [e, n] of [a, b]) { const q = e.n + ':' + n; assert.ok(!pins.has(q), k + ': ' + e.id + ' pin ' + n + ' used twice'); pins.add(q); } } }
+  const d = E.blank(), a = E.item(d, 'bus', 0, 0), b = E.item(d, 'bus', 100, 0); E.wire(d, a.id, b.id); assert.equal(P.toNetwork(d).els.filter(e => e.kind === 'SINGLESWITCH').length, 1);
+  assert.throws(() => P.toXml(E.blank()), /empty/); b.tag = a.tag; assert.throws(() => P.toXml(d), /both named/);
+});
+test('ETAP XML comes back with the same voltages and faults', async () => {
+  for (const k of ['transmission', 'plant', 'mcc', 'feeder', 'shop', 'standby']) { const d = E.templates[k].make(), t = P.toXml(d).text, b = await X.open(new TextEncoder().encode(t), 'x.xml'), f = S.apply(d), g = S.apply(b.drawing); assert.deepEqual(b.notes, []);
+    if (['plant', 'shop', 'transmission'].includes(k)) assert.equal(b.drawing.items.length - b.drawing.items.filter(i => / load$/.test(i.tag)).length, d.items.length, k);
+    for (const q of f.flow.buses.filter(q => q.bar)) near(g.flow.buses.find(z => z.name === q.name).mag, q.mag, .001); for (const q of f.short.buses.filter(q => q.bar)) assert.ok(Math.abs(g.short.buses.find(z => z.name === q.name).three / q.three - 1) < .001, k); E.clean(JSON.parse(JSON.stringify(b.drawing))); }
+});
+test('ETAP equipment this app does not draw is reported, not guessed', async () => {
+  const el = (t, id, n, a = '') => `<${t} ID="${id}" IID="${n}" LocX_D2D="${n * 100}" LocY_D2D="${n * 100}" ${a}/>`, on = (a, p, b, q) => { const [A, i] = a.split('/'), [B, j] = b.split('/'); return `<CONNECT FromElement="${A}" FromIID="${i}" FromPin="${p}" ToElement="${B}" ToIID="${j}" ToPin="${q}"/>`; };
+  const doc = c => new TextEncoder().encode('<?xml version="1.0"?><PDE Flat="1" ProjectName="T &amp; D"><COMPONENTS>' + c[0] + '</COMPONENTS><CONNECTIONS>' + c[1] + '</CONNECTIONS></PDE>');
+  const { drawing: d, notes } = await X.open(doc([el('UTIL', 'U', 1, 'KV="13.8" ThreePhase="500000" OnePhase="500000" ThreePhaseXoverR="12"') + el('CXFORM', 'CT', 2) + el('HVCB', 'CB', 3, 'PdeStatus="Closed" Contin="1200"') + el('BUS', 'B', 4, 'ContinuousAmp="1200"') + el('CABLE', 'C9', 5, 'LengthValue="1000" CableLengthUnit="0" CabSize="4/0" PhaseValue="1" OhmsPerLengthValue="1000" RPosValue="0.5" XPosValue="0.5"') + el('BUS', 'B2', 6) + el('XFORM3W', 'T3', 7, 'PrimkV="13.8" SeckV="4.16" TerkV="0.6" PrimkVA="2000" SeckVA="1500" TerkVA="500" PSPosZ="6" PTPosZ="7"') + el('BUS', 'S', 8) + el('BUS', 'T', 9) + el('WTGEN', 'W', 10) + el('INDMOTOR', 'Off', 11, 'InService="false"'),
+    on('CXFORM/2', 0, 'UTIL/1', 0) + on('CXFORM/2', 1, 'HVCB/3', 0) + on('HVCB/3', 1, 'BUS/4', 0) + on('CABLE/5', 0, 'BUS/4', 1) + on('CABLE/5', 1, 'BUS/6', 0) + on('XFORM3W/7', 0, 'BUS/4', 2) + on('XFORM3W/7', 1, 'BUS/8', 0) + on('XFORM3W/7', 2, 'BUS/9', 0) + on('WTGEN/10', 0, 'BUS/4', 3)]), 'x.xml');
+  assert.equal(d.name, 'T & D'); assert.equal(tagged(d, 'C9').type, 'line'); near(tagged(d, 'C9').r, .5, 1e-6); near(tagged(d, 'U').faultKA, 20.92, .01);
+  const f = S.apply(d).flow; assert.ok(f.ok); for (const [n, v] of [['B', 13.8], ['B2', 13.8], ['S', 4.16], ['T', .6]]) near(f.buses.find(b => b.name === n).kv, v, 1e-6);
+  for (const w of [/three windings/, /exact ohms/, /wind turbine/, /Out of service.*Off/]) assert.ok(notes.some(n => w.test(n)), String(w));
+  await assert.rejects(X.open(new TextEncoder().encode('<?xml version="1.0"?><html/>'), 'a.xml'), /not an ETAP one-line/);
 });

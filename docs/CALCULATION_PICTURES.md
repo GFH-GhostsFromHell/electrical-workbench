@@ -36,7 +36,7 @@ Every worksheet that draws a picture, `worksheet-visuals.js`, and the CEC arithm
 Page views in the Android, iPhone and JavaFX apps ignore file downloads and `window.print()`. `app-output.js` passes a worksheet's own Export and Print buttons to the device's save or share window and print window. Each app adds that file to its packaged pages; the website does not load it. Worksheets need no special code: use a link with `download` and a `blob:` address, and `window.print()`. Do not print through `window.open`.
 
 - Android: `WorksheetFiles.kt`. iPhone: `WorksheetFileSharing.swift`. JavaFX: `WorksheetOutput.java`, which also shows alerts and questions. Windows does all of this itself.
-- Files allowed: xlsx, csv, json, svg, png, txt, pdf. A control that only makes sense in a browser gets `data-browser-only` and is hidden in the apps.
+- Files allowed: xlsx, xml, csv, json, svg, png, txt, pdf. A control that only makes sense in a browser gets `data-browser-only` and is hidden in the apps.
 - `scripts/test-app-output-browser.cjs` presses the real buttons with a stand-in for the device. The real print and save windows need a check on a phone.
 
 ## Printing
