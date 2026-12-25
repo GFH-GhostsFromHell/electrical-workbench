@@ -17,8 +17,10 @@ class References(HTMLParser):
     def __init__(self):
         super().__init__()
         self.assets=[]
+        self.frames=[]
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
+        if tag=="iframe": self.frames.append(a.get("src") or "")
         if tag=="script" and a.get("src"): self.assets.append(a["src"])
         if tag=="link" and a.get("href") and "stylesheet" in a.get("rel","").lower(): self.assets.append(a["href"])
 
@@ -26,6 +28,11 @@ def dependencies(text):
     parser=References()
     parser.feed(text)
     return parser.assets
+
+def frames(text):
+    parser=References()
+    parser.feed(text)
+    return parser.frames
 
 # Match only script and link attributes, not arbitrary JavaScript strings.
 TAG=re.compile(r"<(?:script|link)\b[^>]*>",re.I)
@@ -47,7 +54,12 @@ def main():
     for name in PAGES:
         html=TAG.sub(localize,(SOURCE/name).read_text(encoding="utf-8"))
         # The packaged worksheet must never send entered project data to a remote endpoint.
-        policy="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'"
+        # A page may show another packaged page inside it, such as the circuit preview. Nothing else can be framed.
+        framed=frames(html)
+        for ref in framed:
+            if ref not in PAGES: raise SystemExit(name+": frames a page that is not packaged "+ref)
+        frame_source="'self' file:" if framed else "'none'"
+        policy="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; frame-src "+frame_source+"; form-action 'none'"
         html,n=re.subn(r"(<head\b[^>]*>)",lambda m:m[0]+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">',html,count=1,flags=re.I)
         if n!=1: raise SystemExit("Missing document head: "+name)
         for ref in dependencies(html):
