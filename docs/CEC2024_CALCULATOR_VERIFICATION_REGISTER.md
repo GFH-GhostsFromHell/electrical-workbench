@@ -234,3 +234,7 @@ Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer s
 ### Calculation unit and limit corrections (2026-12-25)
 
 Corrected guided voltage drop units, the fire alarm wire default, the transformer fuse limit, tap checks, power-factor capacitor protection and the simple motor feeder rounding. Arithmetic is tested. Rules 14-100, 26-210, 26-250 and 28-204 were compared with published guidance and course worksheets, not the licensed Code, so their family status stays Unverified. Open questions are in [CALCULATION_ENGINE_AUDIT.md](CALCULATION_ENGINE_AUDIT.md).
+
+### Course answer keys (2026-12-25)
+
+The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed them as verified solutions. Their numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.

@@ -5,11 +5,12 @@ function calculate(input){
  const {rows,studs,hickeys,devices,deep,volume,extension,table23}=input;
  const count=x=>Number.isSafeInteger(x)&&x>=0&&x<=999;
  if(![studs,hickeys,devices].every(count)||!Number.isFinite(volume)||volume<=0||!Number.isFinite(extension)||extension<0||!rows.every(x=>count(x.n)&&count(x.pairs)&&Number.isFinite(x.ml)&&x.ml>0)||!deep.every(x=>Number.isFinite(x)&&x>2.54))throw Error("Check quantities, volume and depth (deep devices must exceed 2.54 cm).");
+ if(deep.length>devices)throw Error("Count each deep device in the device straps too.");
  const active=rows.filter(x=>x.n>0);
  if(!active.length)throw Error("Enter at least one countable insulated conductor.");
  const largest=active[0]; // rows in descending physical size order
  const wire=rows.reduce((s,x)=>s+x.n*x.ml,0), splice=rows.reduce((s,x)=>s+x.pairs*x.ml,0);
- const fixture=(studs+hickeys)*largest.ml, straps=2*devices*largest.ml, deepMl=deep.reduce((s,x)=>s+32*x,0);
+ const fixture=(studs+hickeys)*largest.ml, straps=2*(devices-deep.length)*largest.ml, deepMl=deep.reduce((s,x)=>s+Math.max(32*x,2*largest.ml),0); // a deep device takes its own volume instead of two wires
  const required=wire+splice+fixture+straps+deepMl, available=volume+extension;
  const same=active.length===1&&rows.every(x=>!x.pairs||x===largest)&&deep.length===0&&extension===0;
  const equivalent=largest.n+rows.reduce((s,x)=>s+x.pairs,0)+studs+hickeys+2*devices;

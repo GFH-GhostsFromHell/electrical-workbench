@@ -13,27 +13,52 @@ Started 2026-12-25. Arithmetic is tested. **Nothing here is a claim of CEC or OE
 | Tap | 50 m passed. Blank length counted as zero | PASS, FAIL or INCOMPLETE. Checks 7.5 m for the one-third path, needs length, downstream device and damage protection | Rule 14-100 as described by IAEI Magazine. Confirm | Server and offline engine |
 | Power-factor capacitors | 165%, rounded up | Up to 250%, rounded down, the same as the capacitor worksheet | Course worksheets and a secondary source for Rule 26-210. Confirm | Server and offline engine |
 | Simple multiple-motor feeder | Maximum rounded up. 77, 41, 22, 11 A: 225 A | Rounded down: 200 A | Course worksheet. Rule 28-204, confirm | Server and offline engine. No page uses this route |
+| Detailed multiple-motor feeder | Added the other motors to the largest rounded branch device. 77, 41, 22, 11 A: 175 A | Adds them to the largest calculated branch limit: 208.75 A, so 200 A | Review 1, question 35; Multiple Motors worksheet | Server and offline engine |
+| Simple multiple-motor starting allowance | Also raised the feeder wire ampacity | Changes the protective device only | Multiple Motors worksheet | Server and offline engine. No page uses this route |
+| Refrigeration, default factor | 115% when no factor was sent | 125%. The page already sent 140% or 125% | Refrigeration worksheets | Server and offline engine |
+| Non-fused disconnect | Picked from breaker sizes, such as 35 A | Picked from switch sizes, such as 60 A. The fusible switch size is shown too | Refrigeration and disconnect worksheets | Server and offline engine |
+| Tap minimum | One-third of the source device | One-third of the feeder wire ampacity. INCOMPLETE without it | Tap worksheet | Server and offline engine |
+| Motor and welder | Normal limit only | Also shows the most allowed if the motor will not start or the welder trips its device | Motor and welder worksheets | Server and offline engine |
+| School, hospital and other services | Showed the plain load current. School example: 275 A | Also shows the size for an 80%-rated main: 343.75 A. Apartments add 25% to common and vehicle loads only. Houses add it to vehicle charging only | Section 8 key, questions 8, 22 to 29; Section 8 sheets | Server and offline engine |
+| School and hospital heating | First 10 kW at 100%, the rest at 75% | All at 75%. Lowers the 60 kW example by 2.5 kW | Hospital sheets citing Rule 62-118(5)(b) | Server and offline engine |
+| Box fill, deep device | Two wires plus 32 mL/cm | 32 mL/cm in place of the two wires, never less than them. 245 mL box, 3 cm timer: 5 No. 12, was 3 | Outlet Box Fill, question 16 | Shared page |
 
-Course worksheet answers now kept as parity cases: five dry-type transformers (100/90, 70/60, 100/90, 70/60, 225/200 A), capacitors (60 and 300 A) and the four-motor feeder (200 A).
+## Course answer keys
 
-## Open: needs the licensed Code
+The owner confirmed the supplied keys as verified solutions. The files are not stored here because this repository is public. Only the numbers are kept, with the worksheet and question.
+
+Covered: transformers, capacitors, taps, motors, refrigeration, welders, houses, apartments, a school, hospitals, conductor correction factors, continuous-load wire sizes, raceway fill, box fill and bonding basis.
+
+Checked by hand and left out because the printed answer does not follow from its own numbers:
+
+| Source | Printed | Works out to |
+| --- | --- | --- |
+| Welder feeder total | 81 A | 81.95 A |
+| Level 1 Review, box question 41 | 64 No. 10 wires | 63 |
+| Section 8 sheet, Apartment 4 | 400 A service for 705 A, and heat counted once for 20 suites | More than 705 A |
+| Section 8 sheet, first Hospital | 1200 A service for 613.5 A | Next listed size is 700 A |
+| Motor handouts, hand-worked | 66 A gives 70 A; 56 A gives 60 A | 60 A and 50 A. The printed keys round down |
+| Motor handouts, hand-worked | 68 A DC motor breaker at 250% | 150%, so 100 A |
+| Motor handouts, hand-worked | Overload at 115% for a 1.2 service factor motor | 125%, so 100 A |
+
+## Open
 
 | Question | Why it is open |
 | --- | --- |
-| Detailed multiple-motor feeder | For 77, 41, 22 and 11 A it gives 175 A. The course worksheet gives 200 A. The tool adds the other motors to the largest **standard** branch device (125 + 74 = 199). The worksheet adds them to the **calculated** limit (134.75 + 74 = 208.75). Rule 28-204 decides. Not changed; the tool is the lower of the two |
-| Refrigeration overload | One tool uses 115%. Others use 140% for a relay and 125% for other devices. Not changed; 115% is the strictest |
-| Simple multiple-motor starting allowance | The allowance is also added to feeder ampacity. Confirm it belongs only in the protective device |
+| Single wires in free air on a continuous load | The keys divide by 0.70 on 80%-rated equipment and 0.85 on 100%-rated equipment. Circuit sizing offers only 100% and 125%, so it can pick a wire too small. 72 A in free air needs 102.9 A; the tool asks for 90 A. Needs a change on web, Windows, Android and iOS together. **Next fix** |
+| Group of welders | The key uses 126 A for the largest welder although its own device is held to 70 A. The app matches the key |
+| Hotels and motels | The sheet applies 80% to the whole non-heating load under Rule 8-208. There is no tool for it. The other-occupancy tool does not do this |
 | Simple welder route | Rounds up. The welder worksheet rounds down. No page uses the simple route |
-| Tap minimum | Uses one-third of the source device. Confirm whether the Code measures from the larger conductor instead |
 | Taps other than one-third, 7.5 m | Not evaluated. The tool says so |
 | Fire pump | Applies 125% to the jockey pump as well as the fire pump |
+| 2024 rule numbers and limits | Several keys follow earlier editions. Confirm in a licensed copy |
 
 ## Not started
 
-- The 15 course PDFs were not available, so page and question references and the remaining answers are not recorded.
-- Transformer-to-panel workflow, group welder feeders, fire alarm segment loads and temperature, service demand, neutral, raceway and box-fill data, and AI Assist on every calculator.
+- Heater circuit tool (Rule 62-114), hotel and motel service, motor full-load current lookup, capacitor on a motor circuit.
+- Transformer-to-panel workflow, fire alarm segment loads and temperature, neutral, and AI Assist on every calculator.
 - Shared engine for every platform. The server and offline engines are still two copies held together by `calculator-parity.json`.
 
 ## Tests
 
-`guided-voltage-drop.test.cjs` runs the code of both guided pages against hand-worked answers. `OfflineCalculatorParityTest` and `offline-calculators.test.cjs` hold the server and offline engines to the same answers.
+`guided-voltage-drop.test.cjs` runs the code of both guided pages against hand-worked answers. `course-worksheets.test.cjs` and `course-worksheet-sizing.test.cjs` hold the course answers. `OfflineCalculatorParityTest` and `offline-calculators.test.cjs` hold the server and offline engines to the same answers.

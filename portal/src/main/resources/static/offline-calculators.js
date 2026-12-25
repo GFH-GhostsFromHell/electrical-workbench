@@ -294,7 +294,7 @@ const routes = {
     const g = n0(r.groundArea), u = n0(r.upperArea), basement = n0(r.basementArea), rangeKw = n0(r.rangeKw), room = n0(r.roomHeatKw), v = dv(r.voltage, 240); positive(g + u, 'Above-ground living area'); positive(v, 'Voltage');
     const living = g + u + Math.max(0, basement) * .75, basic = 5000 + Math.ceil(Math.max(0, living - 90) / 90) * 1000, range = rangeDemand(rangeKw), heat = (room <= 10 ? room * 1000 : 10000 + (room - 10) * 1000 * .75) + watts(r.centralHeatKw), ac = watts(r.acKw), hvac = yes(r.interlocked) ? Math.max(heat, ac) : heat + ac;
     const other = watts(r.otherOver1500Kw), otherDemand = rangeKw > 0 ? other * .25 : other <= 6000 ? other : 6000 + (other - 6000) * .25, calc = basic + range + hvac + otherDemand + watts(r.dedicated100Kw) + watts(r.evseKw), minimum = g + u >= 80 ? 24000 : 14400, demand = Math.max(calc, minimum);
-    return serviceResult('RESIDENTIAL', demand, demand / v, v, 1, { livingAreaM2: rd(living), basicLoadW: rd(basic), rangeDemandW: rd(range), heatingDemandW: rd(heat), airConditioningW: rd(ac), hvacDemandW: rd(hvac), otherLoadsDemandW: rd(otherDemand), minimumRuleLoadW: rd(minimum), calculatedBeforeMinimumW: rd(calc),
+    return serviceResult('RESIDENTIAL', demand, demand / v, v, 1, Math.max(calc + watts(r.evseKw) * .25, minimum) / v, { livingAreaM2: rd(living), basicLoadW: rd(basic), rangeDemandW: rd(range), heatingDemandW: rd(heat), airConditioningW: rd(ac), hvacDemandW: rd(hvac), otherLoadsDemandW: rd(otherDemand), minimumRuleLoadW: rd(minimum), calculatedBeforeMinimumW: rd(calc),
       reference: 'CEC 2024 Rules 8-110 and 8-200; Section 62 heating demand; Rule 8-106 interlocked heating/A/C', note: 'Basement area is counted at 75%. Range demand is 6000 W plus 40% of rating above 12 kW. Loads over 1500 W use the Rule 8-200 range/no-range treatment. Verify EVEMS and special-load exceptions where applicable.' });
   },
   'service/apartment'(r) {
@@ -303,25 +303,25 @@ const routes = {
     if (suites < 1) bad('Suite count must be at least 1'); positive(area, 'Suite area'); positive(v, 'Voltage'); phase(ph); if (!fin(evKw) || evKw < 0) bad('EVSE demand must be finite and non-negative');
     const basic = area <= 45 ? 3500 : area <= 90 ? 5000 : 5000 + Math.ceil((area - 90) / 90) * 1000, range = rangeDemand(n0(r.rangeKw)), each = basic + range + watts(r.suiteOtherKw), heat = Math.max(0, heatKw) * 1000, ac = watts(r.suiteAcKw) * suites, hvac = yes(r.suiteInterlocked) ? Math.max(heat, ac) : heat + ac;
     const n65 = Math.min(suites - 1, 2), n40 = Math.min(Math.max(suites - 3, 0), 2), n25 = Math.min(Math.max(suites - 5, 0), 15), n10 = Math.max(suites - 20, 0), suiteDemand = each * (1 + n65 * .65 + n40 * .40 + n25 * .25 + n10 * .10), house = watts(r.houseLoadKw), total = suiteDemand + hvac + house * .75 + evKw * 1000;
-    return serviceResult('APARTMENT', total, amps(total, v, ph), v, ph, { suiteCount: suites, suiteAreaM2: rd(area), calculatedLoadPerSuiteW: rd(each), basicLoadPerSuiteW: rd(basic), rangeDemandPerSuiteW: rd(range), totalSuiteHvacDemandW: rd(hvac), suiteDemandAfterDiversityW: rd(suiteDemand), houseConnectedLoadW: rd(house), houseDemandW: rd(house * .75), evseDemandW: rd(evKw * 1000),
+    return serviceResult('APARTMENT', total, amps(total, v, ph), v, ph, amps(total + (house * .75 + evKw * 1000) * .25, v, ph), { suiteCount: suites, suiteAreaM2: rd(area), calculatedLoadPerSuiteW: rd(each), basicLoadPerSuiteW: rd(basic), rangeDemandPerSuiteW: rd(range), totalSuiteHvacDemandW: rd(hvac), suiteDemandAfterDiversityW: rd(suiteDemand), houseConnectedLoadW: rd(house), houseDemandW: rd(house * .75), evseDemandW: rd(evKw * 1000),
       firstSuite100Percent: 1, nextSuites65Percent: n65, nextSuites40Percent: n40, remainingSuites25Percent: n25, remainingSuites10Percent: n10, reference: 'Ontario Rule 8-202(3)', note: 'Identical suites only. Enter other suite demand after the applicable load-specific factors. Enter total EVSE demand at 100% unless an applicable Ontario energy management provision changes it. Enter total heating demand calculated under Section 62.' });
   },
   'service/school'(r) {
     const total = n0(r.totalArea), rooms = n0(r.classroomArea), v = dv(r.voltage, 240), ph = whole(r.phases, 1); subArea(total, rooms); phase(ph); positive(v, 'Voltage');
     const basic = rooms * 50 + (total - rooms) * 10, d = areaDemand(r, basic, total, .75, .5);
-    return serviceResult('SCHOOL', d.demand, amps(d.demand, v, ph), v, ph, { basicLoadW: rd(basic), classroomLoadW: rd(rooms * 50), remainingAreaLoadW: rd((total - rooms) * 10), heatingDemandW: rd(d.heat), airConditioningW: rd(d.ac),
-      reference: 'CEC 2024 Rule 8-204', note: 'Up to 900 m² the non-heating balance uses 75%. Above 900 m² the balance is converted to W/m², with 75% applied to the first 900 m² and 50% to the excess area. High-power cord-connected load is entered here using the 80% receptacle-rating option.' });
+    return serviceResult('SCHOOL', d.demand, amps(d.demand, v, ph), v, ph, amps(d.demand, v, ph) * 1.25, { basicLoadW: rd(basic), classroomLoadW: rd(rooms * 50), remainingAreaLoadW: rd((total - rooms) * 10), heatingDemandW: rd(d.heat), airConditioningW: rd(d.ac),
+      reference: 'CEC 2024 Rule 8-204', note: 'Up to 900 m² the non-heating balance uses 75%. Above 900 m² the balance is converted to W/m², with 75% applied to the first 900 m² and 50% to the excess area. Electric space heating is taken at 75%. High-power cord-connected load is entered here using the 80% receptacle-rating option.' });
   },
   'service/hospital'(r) {
     const total = n0(r.totalArea), high = n0(r.highIntensityArea), v = dv(r.voltage, 600), ph = whole(r.phases, 3); subArea(total, high); phase(ph); positive(v, 'Voltage');
     const d = areaDemand(r, total * 20 + high * 100, total, .8, .65);
-    return serviceResult('HOSPITAL', d.demand, amps(d.demand, v, ph), v, ph, { basicAreaLoadW: rd(total * 20), highIntensityAdditionalW: rd(high * 100), heatingDemandW: rd(d.heat), airConditioningW: rd(d.ac),
-      reference: 'CEC 2024 Rule 8-206', note: 'Up to 900 m² the non-heating balance uses 80%. Above 900 m², use 80% of the average W/m² for the first 900 m² and 65% for the excess area. High-intensity area is added at 100 W/m².' });
+    return serviceResult('HOSPITAL', d.demand, amps(d.demand, v, ph), v, ph, amps(d.demand, v, ph) * 1.25, { basicAreaLoadW: rd(total * 20), highIntensityAdditionalW: rd(high * 100), heatingDemandW: rd(d.heat), airConditioningW: rd(d.ac),
+      reference: 'CEC 2024 Rule 8-206', note: 'Up to 900 m² the non-heating balance uses 80%. Above 900 m², use 80% of the average W/m² for the first 900 m² and 65% for the excess area. High-intensity area is added at 100 W/m². Electric space heating is taken at 75%.' });
   },
   'service/other'(r) {
     const area = n0(r.area), w = n0(r.wattsPerM2), table = dv(r.tableDemand, 1), v = dv(r.voltage, 208), ph = whole(r.phases, 3); positive(area, 'Area'); positive(w, 'Table 14 W/m²'); if (table <= 0 || table > 1) bad('Table demand factor must be >0 and <=1'); phase(ph); positive(v, 'Voltage');
     const basic = area * w * table, heat = section62(n0(r.heatKw)), ac = watts(r.acKw), specials = (Math.max(0, n0(r.specialKw)) + Math.max(0, n0(r.motorKw)) + Math.max(0, n0(r.evseKw))) * 1000, demand = basic + specials + (yes(r.interlocked) ? Math.max(heat, ac) : heat + ac);
-    return serviceResult('OTHER_OCCUPANCY', demand, amps(demand, v, ph), v, ph, { occupancy: r.occupancy ?? 'Other', basicTable14LoadW: rd(basic), heatingDemandW: rd(heat), airConditioningW: rd(ac), specialAndMotorLoadsW: rd(specials),
+    return serviceResult('OTHER_OCCUPANCY', demand, amps(demand, v, ph), v, ph, amps(demand, v, ph) * 1.25, { occupancy: r.occupancy ?? 'Other', basicTable14LoadW: rd(basic), heatingDemandW: rd(heat), airConditioningW: rd(ac), specialAndMotorLoadsW: rd(specials),
       reference: 'CEC 2024 Rule 8-210 and Table 14', note: 'Enter the W/m² and demand factor for the exact Table 14 occupancy. Special loads such as heating, A/C, motors, show-window/stage lighting and EVSE require their applicable Code demand treatment and are not assumed to be covered by the area load.' });
   }
 };
@@ -331,10 +331,11 @@ const section62 = kw => { kw = Math.max(0, kw); return kw <= 10 ? kw * 1000 : 10
 const subArea = (total, part) => { positive(total, 'Total area'); if (part < 0 || part > total) bad('Sub-area must be between 0 and total area'); };
 function areaDemand(r, basic, area, first, excess) {
   const factored = balance => { if (area <= 900) return balance * first; const w = balance / area; return w * 900 * first + w * (area - 900) * excess; };
-  const load = basic + watts(r.otherKw) + watts(r.evseKw) + watts(r.highPowerCordKw) * .8, heat = section62(n0(r.heatKw)), ac = watts(r.acKw);
+  const load = basic + watts(r.otherKw) + watts(r.evseKw) + watts(r.highPowerCordKw) * .8, heat = watts(r.heatKw) * .75, ac = watts(r.acKw);
   return { heat, ac, demand: yes(r.interlocked) ? Math.max(factored(load) + heat, factored(load + ac)) : factored(load + ac) + heat };
 }
-const serviceResult = (type, w, a, v, ph, details) => Object.assign(sheet(type), { calculatedDemandW: rd(w), serviceCurrentA: rd(a), suggestedStandardServiceA: SERVICES.find(x => x >= a) ?? Math.ceil(a), voltage: rd(v), phases: ph }, details);
+// a80: the current to size from when the breaker or fused switch is rated for 80% continuous load. Dwelling loads count as non-continuous; vehicle charging and common loads do not.
+const serviceResult = (type, w, a, v, ph, a80, details) => Object.assign(sheet(type), { calculatedDemandW: rd(w), serviceCurrentA: rd(a), suggestedStandardServiceA: SERVICES.find(x => x >= a) ?? Math.ceil(a), sizingCurrentForEightyPercentMainA: rd(a80), suggestedServiceForEightyPercentMainA: SERVICES.find(x => x >= rd(a80)) ?? Math.ceil(rd(a80)), voltage: rd(v), phases: ph }, details);
 
 /** Works out one worksheet. Throws RangeError with a readable message when an entry is not usable. */
 function calculate(route, request) {
