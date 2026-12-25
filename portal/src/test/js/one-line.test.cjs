@@ -231,3 +231,24 @@ test('fault ratings go to the next standard, and the material list adds up', () 
   near(of('Feeder conductors', '#4/0 copper').qty, 44, 1e-9); near(of('Feeder conductors', '#4 copper bond').qty, 11, 1e-9); near(of('Raceway', 'EMT').qty, 11, 1e-9); near(of('Branch circuit runs', '2 × #12 copper').qty, 44, 1e-9); assert.equal(of('Panel breakers', '15 A, 1-pole').qty, 16); assert.ok(of('Transformers', '75 kVA, 600 to 208 V, three-phase')); assert.ok(q.gaps.some(g => /no length/.test(g)));
   assert.equal(K.amount({ qty: 11, unit: 'm' }, 'ft'), 37); const text = K.csv({ rows: [{ group: '=A', item: 'x "y"', qty: 2, unit: 'each' }] }, 'm'); assert.match(text, /"'=A","x ""y""","2","each"/);
 });
+test('an opened file never has a number changed or dropped', async () => {
+  const bytes = s => new TextEncoder().encode(s), Etap = require(path.join(dir, 'one-line-etap.js')), by = (o, t) => o.drawing.items.find(i => i.tag === t);
+  for (const row of fs.readFileSync(path.join(__dirname, '../resources/number-entry-cases.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'))) {
+    const [, typed, point, comma] = /^\[(.*)\]\|(.*)\|(.*)$/.exec(row), text = JSON.parse('"' + typed + '"'), want = v => v === 'refused' ? null : Number(v); assert.equal(Etap.amount(text), want(point), typed); assert.equal(Etap.amount(text, true), want(comma), typed + ' (comma)');
+  }
+  const motors = v => X.fromSheets({ Motors: [['ID', 'Bus', 'HP', 'kV'], ['M1', 'MCC', v, .6]] }), tx = (kva, z = 5) => X.fromSheets({ Transformers: [['ID', 'From Bus', 'To Bus', 'Prim kV', 'Sec kV', 'kVA', '%Z'], ['T1', 'A', 'B', 13.8, .6, kva, z]] });
+  for (const [v, hp] of [['1,500', 1500], ['1 500', 1500], ['7 1/2', 7.5], ['7-1/2 HP', 7.5], ['50 hp', 50], ['1/2', .5], ['0,75', .75]]) assert.equal(by(motors(v), 'M1').hp, hp, v);
+  for (const v of ['12,5', '40 kW', '1.2.3', '10-20', '<5', '1/0']) assert.throws(() => motors(v), e => e.message.includes('Motors sheet, M1, HP "' + v + '"'), v);
+  for (const v of ['N/A', 'TBD', '-', null]) assert.equal(by(motors(v), 'M1').hp, null, String(v));
+  assert.equal(by(tx('1,500 kVA', '5.75 %'), 'T1').kva, 1500); assert.equal(by(tx('1,500 kVA', '5.75 %'), 'T1').z, 5.75); assert.throws(() => tx('12,5', '5,75'), /2 numbers .*kVA "12,5"; .*%Z "5,75"/);
+  assert.throws(() => X.fromSheets({ Grid: [['ID', 'Bus', 'kV'], ['U1', 'A', '480 V']] }), /kV "480 V"/); // this was 480 000 V
+  const cable = (len, unit, size = '4/0') => X.fromSheets({ Cable: [['ID', 'From Bus', 'To Bus', 'Length', 'Unit', 'Size'], ['C1', 'A', 'B', len, unit, size]] }), metres = o => o.drawing.wires.find(w => w.lenM).lenM;
+  near(metres(cable('1,200', 'ft')), 365.76, .001); near(metres(cable('30 m', null)), 30, .001); near(metres(cable(.5, 'km')), 500, .001); near(metres(cable('100 ft', null)), 30.48, .001); assert.throws(() => cable('30 m', 'ft'), /Length "30 m"/);
+  const odd = cable(30, 'm', '35 mm2'); assert.equal(odd.drawing.wires.find(w => w.lenM).size, ''); assert.ok(odd.notes.some(n => /35 mm2/.test(n))); assert.ok(!cable(30, 'm').notes.some(n => /Wire size/.test(n)));
+  assert.equal(by(X.fromSheets({ Capacitor: [['ID', 'Bus', 'Mvar'], ['C1', 'A', .5]] }), 'C1').kvar, 500);
+  assert.equal(by(X.fromSheets({ Load: [['ID', 'Bus', 'kVA', '% Constant kVA'], ['L1', 'A', 50, '80%']] }), 'L1').cp, 80);
+  const euro = await X.open(bytes('Load ID;Bus;kVA;kV\r\nL1;A;12,470;0,6\r\n'), 'a.csv'); assert.equal(by(euro, 'L1').kva, 12.47); assert.ok(euro.notes.some(n => /decimal sign: "12,470" as 12.47/.test(n)));
+  await assert.rejects(X.open(bytes('Load ID,Bus,kVA\r\nL1,A,"12,5"\r\n'), 'a.csv'), /L1, kVA "12,5"/);
+  const shop = E.templates.shop.make(), S = X.toSheets(shop), pnl = shop.items.find(i => i.type === 'panel'); S.Circuits = [['Panel ID', 'Circuit', 'Circuit Kind', 'Space', 'Poles', 'Quantity', 'Each'], [pnl.tag, 'Heater', 'other', 1, 2, 1, '12,5']]; assert.throws(() => X.fromSheets(S), /Heater, Each "12,5"/);
+  const xml = Etap.toXml(shop).text, hit = /(<XFORM2W [^>]*?AnsiMVA=")([\d.]+)"/.exec(xml); assert.ok(hit); assert.throws(() => Etap.fromXml(xml.replace(hit[0], hit[1] + '12,5"')), /AnsiMVA "12,5"/); assert.ok(Etap.fromXml(xml).drawing.items.length);
+});

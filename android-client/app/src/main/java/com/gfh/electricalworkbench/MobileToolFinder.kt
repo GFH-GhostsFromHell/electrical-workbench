@@ -56,7 +56,7 @@ private data class MobileTask(
 
 private val nativeTasks = listOf(
     MobileTask("wire-connector-selector", "Wire Nut & Connector Sizing", "Testing preview: compare wire nuts, Marrettes and lever splices", "Installation", "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", "/wire-connector-selector.html"),
-    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
+    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 gooseneck shepherd shepherds sheppard hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
     MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
     MobileTask("burial-depth", "Underground Burial Depth · LV & HV", "CEC Table 53 cover, HV and utility trench planning", "Installation", "high voltage low voltage cable conduit direct burial table 53 trench depths 12-012 36 excavation", "/burial-depth.html"),
