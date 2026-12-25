@@ -2,8 +2,9 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 81 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 82 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.16 adds Count symbols on a plan: open a PDF, photo or screenshot, count receptacles, lights and other symbols, then plan BX or EMT runs and send the list to a quote. The PDF reader is built in, so it works offline and no drawing leaves the PC.
 > - 0.8.15 adds Fuse and breaker type: after a size is worked out, it suggests a fuse class or breaker type and draws it. The AC motor, transformer and circuit sizing worksheets carry their size over.
 > - 0.8.14 makes grounding and bonding a sizing tool with a picture of each job, and adds substation grounding: ground grid voltage, rods and loop, fence and gates, switch handle and mat, and equipment connections.
 > - 0.8.13 has the calmer look shared with the other apps and the equipment pre-use checks. It fixes the white taskbar icon, and tells you about an update as soon as it is found: a notice across the top of the sign-in screen and the workspace, with Update now. Later keeps an Update row in the menu. Updates are checked at start, every hour, and when you return to the app. Check boxes, menus and tips follow the theme.

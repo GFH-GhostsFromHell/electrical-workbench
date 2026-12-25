@@ -215,6 +215,7 @@ public partial class MainWindow : Window
         // ExecuteScriptAsync does not await unresolved promises in all runtime versions;
         // check the observed WebResourceRequested event instead.
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
+        await SmokePlanAsync();
         await SmokeOnlineAsync();
         ShowHome();SearchBox.Text="conduit";if(_shown<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
         if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");

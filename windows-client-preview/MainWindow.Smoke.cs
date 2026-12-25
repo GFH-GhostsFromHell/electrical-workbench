@@ -119,6 +119,25 @@ public partial class MainWindow
         var link = TaskbarShortcut.Read(ours); Check(string.Equals(link.Target, app, StringComparison.OrdinalIgnoreCase) && string.Equals(link.Icon, app, StringComparison.OrdinalIgnoreCase) && string.Equals(TaskbarShortcut.Read(other).Icon, notepad, StringComparison.OrdinalIgnoreCase), "repaired pin: " + link);
     }
 
+    // A small made-up PDF, opened by the packaged reader without internet: the legend is read and five symbols are counted.
+    private const string PlanPdf = """
+        (() => {
+          const box = (x, y) => `${x} ${y} 16 16 re S ${x} ${y} m ${x + 16} ${y + 16} l S ${x} ${y + 16} m ${x + 16} ${y} l S `, bars = (x, y) => `${x} ${y} 24 12 re S ${x} ${y + 6} m ${x + 24} ${y + 6} l S `;
+          const say = (x, y, t) => `BT /F 12 Tf ${x} ${y} Td (${t}) Tj ET `, ink = '1 w ' + box(80, 380) + box(240, 300) + box(400, 160) + bars(120, 200) + bars(330, 400) + say(560, 440, 'LEGEND') + box(570, 396) + say(620, 400, 'CEILING LIGHT') + bars(566, 358) + say(620, 360, 'RECEPTACLE');
+          const parts = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 800 500]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>', `<</Length ${ink.length}>>stream\n${ink}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+          let out = '%PDF-1.4\n'; const at = parts.map((p, i) => { const n = out.length; out += `${i + 1} 0 obj${p}\nendobj\n`; return n; }), end = out.length;
+          out += `xref\n0 6\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${end}\n%%EOF`;
+          const pick = document.getElementById('ptFile'), given = new DataTransfer(); given.items.add(new File([out], 'smoke.pdf', { type: 'application/pdf' })); pick.files = given.files; pick.dispatchEvent(new Event('change'));
+        })()
+        """;
+    private async Task SmokePlanAsync()
+    {
+        async Task Until(string js, string what) { for (int i = 0; i < 300; i++) { if (await ScriptAsync(js) == "true") return; await Task.Delay(100); } throw new Exception("Plan self-test: " + what + ". Page says: " + await ScriptAsync("document.body.innerText.slice(0,400)")); }
+        var plan = PreviewPolicy.Tools.Single(t => t.Id == "symbol-count"); await OpenToolAsync(plan); await WaitPageAsync(plan); await ScriptAsync(PlanPdf);
+        await Until("document.getElementById('ptDialog').open&&document.querySelectorAll('.pt-found li').length===2", "the PDF did not open, or its legend was not read"); await ScriptAsync("document.querySelector('#ptDialog .pt-main').click()");
+        await Until("document.getElementById('ptBusy').hidden&&[...document.querySelectorAll('.pt-n')].map(n=>n.textContent).join()==='3,2'", "the symbols were not counted");
+    }
+
     private async Task SmokeOnlineAsync()
     {
         _smokeOpen = false; var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/catalog", packaged = "/api/calculators/motor"; // The first is answered by the portal, the second inside the app.
