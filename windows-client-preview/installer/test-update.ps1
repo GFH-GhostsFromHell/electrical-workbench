@@ -33,6 +33,8 @@ Remove-Item -LiteralPath $feed -Recurse -Force
 if (!$running.HasExited) { throw 'The old app was left open' }
 if (!$again) { throw "The app did not open again after updating (installed: $now)" }
 if ($now -eq '0.8.3' -or !$now) { throw "The version did not change ($now)" }
+$link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Electrical Workbench Windows Preview.lnk'))
+if ($link.TargetPath -ne $exe -or $link.IconLocation -match '\\Installer\\') { throw "The shortcut was not replaced by the update: $($link.TargetPath) / $($link.IconLocation)" }
 Start-Sleep -Seconds 6
 $again.Refresh(); if ($again.HasExited) { throw 'The updated app closed by itself' }
 Write-Host "Updated 0.8.3 to $now and the app opened again."

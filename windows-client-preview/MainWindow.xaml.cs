@@ -135,7 +135,7 @@ public partial class MainWindow : Window
         // The app opens on sign-in, with nothing behind it, until an account is used.
         if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("The app did not open on sign-in.");
         await OpenToolAsync(PreviewPolicy.Tools[0]);ShowTools();ShowSettings();ShowHome();if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("A tool opened before sign-in.");
-        _smokeOpen=true;
+        _smokeOpen=true;SmokeUpdateNotice();SmokeIcons();
         var results=new List<object>();
         foreach(var tool in PreviewPolicy.Tools.Where(t=>t.Page!="calculators.html")){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
         var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);

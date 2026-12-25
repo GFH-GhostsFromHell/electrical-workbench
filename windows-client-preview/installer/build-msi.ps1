@@ -36,7 +36,8 @@ try {
     $ns.AddNamespace('w', 'http://schemas.microsoft.com/wix/2006/wi')
     $main = @($xml.SelectNodes('//w:File', $ns) | Where-Object { $_.GetAttribute('Source').EndsWith('\'+$exeName, [StringComparison]::OrdinalIgnoreCase) })
     if ($main.Count -ne 1) { throw 'Expected exactly one main executable in harvested payload' }
-    # Advertised Start menu and desktop shortcuts belong to the main executable component.
+    # Start menu and desktop shortcuts. Preview.wxs turns advertising off, so they point at the program and use its icon.
+    # Never give them an Icon: Windows Installer deletes that file at each update, and pinned taskbar buttons turn white.
     foreach ($place in @(@('PreviewStartMenu', 'ProgramMenuFolder'), @('PreviewDesktop', 'DesktopFolder'))) {
         $shortcut = $xml.CreateElement('Shortcut', $ns.LookupNamespace('w'))
         $shortcut.SetAttribute('Id', $place[0])
@@ -44,7 +45,6 @@ try {
         $shortcut.SetAttribute('Name', 'Electrical Workbench Windows Preview')
         $shortcut.SetAttribute('Description', 'Electrical Workbench for Windows (C# preview)')
         $shortcut.SetAttribute('WorkingDirectory', 'INSTALLFOLDER')
-        $shortcut.SetAttribute('Icon', 'Workbench.exe')
         $shortcut.SetAttribute('Advertise', 'yes')
         [void]$main[0].AppendChild($shortcut)
     }

@@ -4,6 +4,7 @@
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.12 fixes the white taskbar icon, and tells you about an update as soon as it is found: a notice across the top of the sign-in screen and the workspace, with Update now. Later keeps an Update row in the menu. Updates are checked at start, every hour, and when you return to the app. Check boxes, menus and tips follow the theme.
 > - 0.8.12 lists every bend in order on the first bender screen, with its mark, bender reference and hook direction.
 > - 0.8.11 shows the answer beside the inputs for circuit sizing, box fill and motors, and can suggest a starting wire size.
 > - 0.8.10 reorganizes the conduit bender around Measure, Mark and Bend, and describes every tool in plain words.
@@ -12,7 +13,7 @@
 > - 0.8.8 exports the one-line drawing as ETAP XML, opens ETAP one-line XML, and counts running motors and transformer taps in fault levels.
 > - 0.8.7 adds New, Drawings and Clear buttons to the one-line drawing.
 > - 0.8.5 extends the one-line drawing: switchgear, MCCs, switches, starters, reclosers and overhead lines, with load flow, short circuit, capacitor and relay coordination studies.
-> - 0.8.4 updates itself. It checks this repository's `windows-v*` releases shortly after opening and every four hours, downloads the matching installer in the background, checks its size and SHA-256 against GitHub, and offers "Update now". Windows asks for permission, the app updates and opens again. Once the app is code-signed, pin the certificate in `UpdateChannel.cs` so later updates must carry that signature too.
+> - 0.8.4 updates itself. It checks this repository's `windows-v*` releases shortly after opening and every hour, downloads the matching installer in the background, checks its size and SHA-256 against GitHub, and offers "Update now". Windows asks for permission, the app updates and opens again. Once the app is code-signed, pin the certificate in `UpdateChannel.cs` so later updates must carry that signature too.
 > - 0.8.3 replaces the one-line sketch with a drag-and-drop drawing tool (`one-line.html`): from/to connections, live load, size, fault and voltage estimates, and ETAP-ready Excel files in and out.
 > - 0.8.2 calculates every CEC worksheet inside the app (`offline-calculators.js`), so the CEC calculators and their pictures no longer need internet. The portal is used only for accounts, saved records and live pages.
 > - 0.6.0 redesigned the window to match the web portal and JavaFX: a branded sign-in screen opens first, then a sidebar, a "Welcome back" dashboard with search and quick tools, and one tool finder. Colours come from `workbench-themes.css`; icons are drawn in `Icons.cs`.

@@ -41,13 +41,18 @@ internal static class UpdateTests
 
         foreach (var bad in new[] { "0.1.2.4", "256.1.2", "0.1.65536", "0.8", "", "v0.8.5", "0.8.05", "0.8.5-beta" }) Require(PreviewUpdateClient.ParseVersion(bad) == null, "Version accepted: " + bad);
         Require(UpdateChannel.Repository == "GFH-GhostsFromHell/electrical-workbench" && UpdateChannel.PublisherCertificateSha256.Length is 0 or 64, "Update source");
+        const string program = @"C:\Program Files\GFH Electrical Workbench Windows Preview\ElectricalWorkbench.WindowsPreview.exe", cached = @"C:\Windows\Installer\{11111111-2222-3333-4444-555555555555}\Workbench.exe", name = "Electrical Workbench Windows Preview", about = "Electrical Workbench for Windows (C# preview)";
+        bool Pin(string file, string target, string icon, string text) => TaskbarShortcut.NeedsRepair(file, new(target, icon, text), program);
+        Require(Pin(name, cached, cached, about) && Pin(name, program, cached, "") && Pin("Renamed", cached, cached, about) && Pin("Renamed", program.ToUpperInvariant(), cached.ToLowerInvariant(), ""), "White taskbar pin not recognized");
+        Require(!Pin(name, program, program, about) && !Pin(name, program, "", "") && !Pin(name, program, @"D:\my-icon.ico", "") && !Pin("Other", cached, cached, "") && !Pin("Other", @"C:\Other\Workbench.exe", @"C:\Other\Workbench.exe", "") && !Pin("MySQL Workbench", @"C:\MySQL\MySQLWorkbench.exe", "", ""), "Another shortcut would be changed");
         var root = Path.Combine(Path.GetTempPath(), "EwbUpdateTests", Guid.NewGuid().ToString("N"));
         try
         {
             Require(await Client(["windows-v0.8.4", "windows-v0.8.3", "windows-vNext", "windows-v0.8.4.1"], _ => throw new Exception("Release fetched")).CheckAndStageAsync(installed, root, default) == null, "Same or older version offered");
-            var client = Client(["windows-v0.8.9", "windows-v0.8.10", "windows-v0.8.5"], v => Release(v)); var staged = await client.CheckAndStageAsync(installed, root, default);
+            var steps = new Steps(); var client = Client(["windows-v0.8.9", "windows-v0.8.10", "windows-v0.8.5"], v => Release(v)); var staged = await client.CheckAndStageAsync(installed, root, default, steps);
+            Require(steps.Seen.Count >= 2 && steps.Seen[0] is { Percent: 0 } && steps.Seen[^1].Percent == 100 && steps.Seen.All(x => x.Release.Version == new Version(0, 8, 10)), "Update not announced before its download");
             Require(staged!.Release.Version == new Version(0, 8, 10) && File.ReadAllBytes(staged.File).SequenceEqual(fixture) && Path.GetFileName(staged.File) == Name("0.8.10"), "Newest version not staged");
-            asked.Clear(); var again = await client.CheckAndStageAsync(installed, root, default); Require(again!.File == staged.File && !asked.Any(a => a.Contains("/download/")), "Downloaded twice");
+            asked.Clear(); steps.Seen.Clear(); var again = await client.CheckAndStageAsync(installed, root, default, steps); Require(steps.Seen.Count == 0, "Finished download announced as downloading"); Require(again!.File == staged.File && !asked.Any(a => a.Contains("/download/")), "Downloaded twice");
             File.WriteAllBytes(staged.File, [1, 2, 3, 4, 0]); Require(!await client.VerifyAsync(staged, installed, default), "Changed installer accepted");
             asked.Clear(); Require(File.ReadAllBytes((await client.CheckAndStageAsync(installed, root, default))!.File).SequenceEqual(fixture) && asked.Any(a => a.Contains("/download/")), "Changed installer not replaced");
             Require(!await client.VerifyAsync(staged, new Version(0, 8, 10), default), "Installed version accepted as an update");
@@ -57,6 +62,7 @@ internal static class UpdateTests
             foreach (var (why, body) in new[] { ("address", Release("0.8.5", url: "https://github.com/other/app/x.msi")), ("size", Release("0.8.5", size: PreviewUpdateClient.PackageLimit + 1)), ("empty", Release("0.8.5", size: 0)), ("digest", Release("0.8.5", sum: "sha256:bad")), ("no digest", Release("0.8.5", sum: "")), ("state", Release("0.8.5", state: "starter")), ("shape", "{}"), ("json", "x") })
                 await Reject(() => Client(["windows-v0.8.5"], _ => body).CheckAndStageAsync(installed, root, default), "Bad release accepted: " + why);
             foreach (var file in new byte[][] { [1, 2, 3, 4, 0], [1, 2], [1, 2, 3, 4, 5, 6] }) await Reject(() => Client(["windows-v0.8.5"], v => Release(v), file).CheckAndStageAsync(installed, root, default), "Wrong file accepted");
+            var broken = new Steps(); await Reject(() => Client(["windows-v0.8.5"], v => Release(v), [1, 2]).CheckAndStageAsync(installed, root, default, broken), "Short file accepted"); Require(broken.Seen[0].Release.Version == new Version(0, 8, 5), "A failed download hid the update");
             foreach (var place in new[] { "https://example.com/a.msi", "http://release-assets.githubusercontent.com/a", "https://release-assets.githubusercontent.com:444/a", "https://a@release-assets.githubusercontent.com/a", "/a" }) await Reject(() => Client(["windows-v0.8.5"], v => Release(v), location: place).CheckAndStageAsync(installed, root, default), "Redirect followed to " + place);
             var pinned = new string('A', 64); await Reject(() => Client(["windows-v0.8.5"], v => Release(v), pin: pinned).CheckAndStageAsync(installed, root, default), "Unsigned file accepted after a certificate is pinned");
             Require(await Client(["windows-v0.8.5"], v => Release(v), pin: pinned, trusted: true).CheckAndStageAsync(installed, root, default) != null, "Signed file refused");
@@ -71,6 +77,7 @@ internal static class UpdateTests
         Console.WriteLine($"{count} updater checks passed (no network).");
         return count;
     }
+    private sealed class Steps : IProgress<UpdateProgress> { internal readonly List<UpdateProgress> Seen = []; public void Report(UpdateProgress value) => Seen.Add(value); }
     private sealed class FakeHandler(Func<Uri, HttpResponseMessage> respond) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

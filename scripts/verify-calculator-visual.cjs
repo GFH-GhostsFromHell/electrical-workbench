@@ -25,7 +25,10 @@ async function verifyContrast(page,label,foreground,background){
  const pair=await page.evaluate(([fg,bg])=>{
   const a=document.querySelector(fg),b=document.querySelector(bg);
   if(!a||!b)throw Error('Missing '+fg+' or '+bg);
-  return [getComputedStyle(a).color,getComputedStyle(b).backgroundColor];
+  if(!a.checkVisibility())throw Error(fg+' is not shown');
+  // A transparent row shows the card behind it, so measure against the first solid surface.
+  let surface=b;while(surface.parentElement&&/^rgba\(.*, 0\)$/.test(getComputedStyle(surface).backgroundColor))surface=surface.parentElement;
+  return [getComputedStyle(a).color,getComputedStyle(surface).backgroundColor];
  },[foreground,background]);
  const c=ratio(...pair);
  assert.ok(c>=4.5,label+' contrast '+c.toFixed(2)+':1 ['+pair.join(' vs ')+']');
@@ -58,9 +61,9 @@ async function verifyContrast(page,label,foreground,background){
    assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Circuit sizing, ampacity & voltage drop'}).count(),1);
    assert.equal(await page.locator('#catalog .task h3').filter({hasText:'Neutral current / conductor sizing'}).count(),1);
    console.log('Theme '+theme);
-   await verifyContrast(page,'Task name','#catalog article.task h3','#catalog article.task');
-   await verifyContrast(page,'Task description','#catalog article.task p','#catalog article.task');
-   await verifyContrast(page,'Primary action','#catalog article.task a.open','#catalog article.task a.open');
+   await verifyContrast(page,'Task name','#catalog article.task a.open strong','#catalog article.task a.open');
+   await verifyContrast(page,'Task description','#catalog article.task a.open .use','#catalog article.task a.open');
+   await verifyContrast(page,'Tool icon','#catalog article.task a.open svg','#catalog article.task a.open svg');
    await verifyContrast(page,'Selected filter','button.filter[aria-pressed=true]','button.filter[aria-pressed=true]');
    await page.fill('#query','busbar');
    assert.ok(await page.locator('#catalog article.task').count()>=1);
