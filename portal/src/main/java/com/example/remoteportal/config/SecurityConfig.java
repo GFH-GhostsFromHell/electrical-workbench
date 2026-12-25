@@ -3,7 +3,6 @@ package com.example.remoteportal.config;
 import com.example.remoteportal.service.ClientAccountStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
 import org.springframework.security.core.GrantedAuthority;
@@ -22,7 +21,9 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import jakarta.servlet.http.HttpSession;
 import java.time.Instant;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import java.util.*;
 
@@ -138,7 +139,7 @@ public class SecurityConfig {
   SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService) throws Exception {
     http.csrf(csrf->csrf.ignoringRequestMatchers(SecurityConfig::legacyApiCsrfExempt, new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/login"), new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/logout")))
       .authorizeHttpRequests(a->a
-        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/workbench-theme.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")
         .requestMatchers("/api/client/**", "/api/profile/**", "/portal.html").hasAnyRole("CLIENT", "ADMIN")
         .anyRequest().authenticated())
@@ -154,7 +155,9 @@ public class SecurityConfig {
         .defaultSuccessUrl("/portal.html", true)
         .failureUrl("/?googleError=1"))
       .logout(l->l.logoutUrl("/logout").logoutSuccessUrl("/").permitAll())
-      .httpBasic(Customizer.withDefaults());
+      // Native apps send Basic credentials up front. Answer 401 without a WWW-Authenticate
+      // challenge, which would make browsers open their own username/password popup.
+      .httpBasic(b->b.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
     return http.build();
   }
 }
