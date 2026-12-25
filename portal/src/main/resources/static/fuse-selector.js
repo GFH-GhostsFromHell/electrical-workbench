@@ -37,9 +37,9 @@ window.EWBToolPage = function (page) {
     return svg(Math.round(y), out, label) + (marked ? '<p class="legend"><i></i>The tip, groove or notch that makes it fit the right holder</p>' : '');
   }
   function drawBreaker(b, amps, ka) {
-    const w = 62, W = w * b.poles, x = (360 - W) / 2, inst = b.type === 'inst';
+    const w = 62, W = w * b.poles, x = (360 - W - 110) / 2, inst = b.type === 'inst'; // 110 leaves room for the labels on the right, even in a wide phone font.
     const poles = Array.from({ length: b.poles }, (_, i) => { const c = x + w * i + w / 2; return box(c - 13, 12, 26, 18, 'stone') + hole(c, 21, 5) + box(c - 13, 200, 26, 18, 'stone') + hole(c, 209, 5) + (i ? l(x + w * i, 34, x + w * i, 84, 'thin') + l(x + w * i, 146, x + w * i, 196, 'thin') : ''); }).join('');
-    const mid = 180, side = x + W + 8, note = (y, a, c) => t(side, y, a, 'num', 'start') + t(side, y + 15, c, 'soft', 'start');
+    const mid = x + W / 2, side = x + W + 10, note = (y, a, c) => t(side, y, a, 'num', 'start') + t(side, y + 15, c, 'soft', 'start');
     return svg(234, box(x, 28, W, 174, 'body', 6) + poles + box(mid - 24, 88, 48, 54, 'stone', 4) + box(mid - 9, 93, 18, 26, 'mark', 3) + t(mid, 137, 'ON', '') + t(mid, 60, amp(amps), 'num') + t(mid, 168, inst ? 'Magnetic' : 'Thermal +', 'soft') + t(mid, 183, inst ? 'only' : 'magnetic', 'soft') + note(62, b.mark ? b.mark + ' kA' : '? kA', 'or more') + note(116, ['', 'One', 'Two', 'Three'][b.poles] + ' pole' + (b.poles > 1 ? 's' : ''), b.poles > 1 ? 'one handle' : ''), `${['', 'One', 'Two', 'Three'][b.poles]}-pole moulded-case breaker, ${amp(amps)}, ${ka ? b.mark + ' kA or more' : 'interrupting rating not chosen'}`);
   }
 
