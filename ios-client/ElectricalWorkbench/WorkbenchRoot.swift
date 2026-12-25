@@ -114,17 +114,17 @@ struct WorkbenchHome: View {
                     HomeDestination(
                         icon: "magnifyingglass",
                         title: "Search all tools",
-                        detail: "One searchable directory for electrical, jobsite and study tasks",
-                        emphasis: true
+                        detail: "One searchable directory for electrical, jobsite and study tasks"
                     )
                 }
                 .buttonStyle(.plain)
 
-                Text("COMMON JOBS")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(WorkbenchStyle.muted)
+                Text("Common jobs")
+                    .font(.headline)
+                    .foregroundStyle(WorkbenchStyle.text)
+                    .padding(.top, 6)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 NavigationLink {
                     PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
                 } label: {
@@ -180,15 +180,10 @@ private struct HomeDestination: View {
     let icon: String
     let title: String
     let detail: String
-    var emphasis = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundStyle(WorkbenchStyle.cyan)
-                .frame(width: 36)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 10) {
+            ToolTile(icon: icon)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.headline).foregroundStyle(WorkbenchStyle.text)
                 Text(detail)
@@ -198,11 +193,10 @@ private struct HomeDestination: View {
             }
 
         }
-        .padding(10)
+        .padding(14)
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .background(emphasis ? WorkbenchStyle.surface : WorkbenchStyle.surface.opacity(0.8),
-                    in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(WorkbenchStyle.border, lineWidth: 1))
+        .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(WorkbenchStyle.border, lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

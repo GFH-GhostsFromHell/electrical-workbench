@@ -43,7 +43,8 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ElectricBolt
-import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
@@ -79,7 +80,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -404,7 +404,7 @@ private fun MobileLoginScreen(
     val context = LocalContext.current
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(EWColors.raised, MobileNavy, EWColors.background)))
+            .background(MobileNavy)
             .statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp)
     ) {
         Column(
@@ -415,18 +415,15 @@ private fun MobileLoginScreen(
                 Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("ELECTRICAL WORKBENCH", color = MobileText, fontWeight = FontWeight.Black)
-                    Text("TOOLS FOR THE JOBSITE", color = MobileMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Electrical Workbench", color = MobileText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Built around CEC 2024", color = MobileMuted, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Text("Field-ready electrical tools.", color = MobileText, fontSize = 29.sp, fontWeight = FontWeight.Black)
-            Text("Calculators, study, field records, safety, projects and career tools in one app.", color = MobileMuted)
-            Spacer(Modifier.height(18.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = EWColors.card),
-                border = BorderStroke(1.dp, EWColors.outline),
-                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, EWColors.hairline),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -442,10 +439,10 @@ private fun MobileLoginScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
                     ) {
                         if (loggingIn) {
-                            CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = Color.White)
+                            CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = EWColors.onPrimary)
                             Spacer(Modifier.width(8.dp))
                             Text("Connecting…")
-                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.Bold)
+                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.SemiBold)
                     }
                     Text("Account help",color=MobileMuted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -529,15 +526,15 @@ private fun MobileShell(
                             modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileSteel, titleContentColor = MobileText)
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MobileNavy2) {
+            NavigationBar(containerColor = MobileSteel) {
                 MobileNavItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home")
                 MobileNavItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools")
-                MobileNavItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.ElectricBolt, "Safety")
-                MobileNavItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.Launch, "More")
+                MobileNavItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety")
+                MobileNavItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More")
                 MobileNavItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile")
             }
         }
@@ -676,9 +673,9 @@ private fun MobileNavItem(selected: Boolean, onClick: () -> Unit, icon: androidx
         icon = { Icon(icon, null) },
         label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = EWColors.onPrimary,
+            selectedIconColor = MobileCyan,
             selectedTextColor = MobileCyan,
-            indicatorColor = MobileCyan,
+            indicatorColor = MobileNavy2,
             unselectedIconColor = MobileMuted,
             unselectedTextColor = MobileMuted
         )
@@ -692,10 +689,10 @@ private fun MobileHome(
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
+        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
             onOpenWeb("/bend-calcs.html")
         }
-        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review") {
+        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review", "bolt") {
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
@@ -703,11 +700,11 @@ private fun MobileHome(
             OutlinedButton(onClick={onOpenWeb("/box-fill.html")},modifier=Modifier.weight(1f)){Text("Box fill")}
             OutlinedButton(onClick={onOpenWeb("/conduit-fill.html")},modifier=Modifier.weight(1f)){Text("Conduit fill")}
         }
-        MWHubCard("Troubleshoot equipment", "Fault checks and work orders") {
+        MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
         }
-        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
+        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more", "search") {
             onSelected(MobileTab.Workbench)
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
@@ -1031,7 +1028,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                     }){Text("Sample PDF")}
                 },
                 navigationIcon = { OutlinedButton(onClick = onClose, modifier = Modifier.padding(start = 6.dp)) { Text("Back") } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileSteel, titleContentColor = MobileText)
             )
         }
     ) { padding ->
