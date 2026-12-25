@@ -38,6 +38,10 @@ import Foundation
         expect(base!.voltageDropArithmeticFits, "base voltage drop")
         expect(base!.protectionScreenFits, "base device screen")
         expect(!base!.codeComplianceVerified, "must never claim CEC approval")
+        expect(WireSizes.smallest(input(), metal: "Copper")?.name == "8 AWG", "smallest wire")
+        expect(WireSizes.smallest(input(run: 400), metal: "Copper")?.name == "2 AWG", "voltage drop sizes up")
+        expect(WireSizes.smallest(input(loadA: 12, device: 20, run: 10), metal: "Copper")?.name == "12 AWG", "small-wire breaker limit")
+        expect(WireSizes.smallest(input(loadA: 60), metal: "Copper") == nil, "breaker below the load has no answer")
 
         let single = UnifiedCircuitMath.calculate(input(phases: 1))
         expect(single != nil, "single phase must be permitted")
