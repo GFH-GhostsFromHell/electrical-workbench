@@ -56,7 +56,7 @@ test('every kind that an app asks for exists', () => {
   for (const k of kinds) assert.ok(W[k] || K[k], 'no drawing for ' + k);
 });
 test('each app bundles the same file and older phones can run it', () => {
-  for (const [f, text] of [['ios-client/project.yml', 'worksheet-visuals.js'], ['android-client/app/build.gradle.kts', '"worksheet-visuals.js"'], ['desktop-client/pom.xml', '<include>worksheet-visuals.js</include>'], ['windows-client-preview/PreviewPolicy.cs', '"worksheet-visuals.js"'], ['portal/src/main/resources/static/field-tools-sw.js', "'/worksheet-visuals.js'"]]) assert.ok(read(f).includes(text), f);
+  for (const [f, text] of [['ios-client/project.yml', 'worksheet-visuals.js'], ['android-client/app/build.gradle.kts', '"worksheet-visuals.js"'], ['windows-client-preview/PreviewPolicy.cs', '"worksheet-visuals.js"'], ['portal/src/main/resources/static/field-tools-sw.js', "'/worksheet-visuals.js'"]]) assert.ok(read(f).includes(text), f);
   assert.ok(!/:has\(|<\/script/.test(source));
   for (const p of ['calculators', 'guided-calculators', 'advanced-calculations']) { const h = read(`portal/src/main/resources/static/${p}.html`); assert.ok(h.indexOf('/worksheet-visuals.js') > 0 && h.indexOf('/worksheet-visuals.js') < h.indexOf('/calculation-results.js'), p); }
 });

@@ -41,7 +41,17 @@ button.filter{font-size:11px;line-height:1.15;padding:4px;min-height:44px;border
 section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
 #showAllTools{margin-top:6px} footer{margin-top:12px}
 }
-</style><style>.field-help{margin:6px 0 10px}.field-help summary{cursor:pointer;padding:6px 0;color:var(--ewb-text,#102338)}@media(max-width:590px){.task .star{min-width:44px;min-height:44px}.field-help{font-size:13px}}</style><style>.field-flow-link{display:block;border:1px solid var(--ewb-border,#aabfd0);border-radius:8px;padding:10px;color:var(--ewb-text,#14283e);font-weight:700;text-decoration:none}</style></head>
+</style><style>.field-help{margin:6px 0 10px}.field-help summary{cursor:pointer;padding:6px 0;color:var(--ewb-text,#102338)}@media(max-width:590px){.task .star{min-width:44px;min-height:44px}.field-help{font-size:13px}}</style><style>.field-flow-link{display:block;border:1px solid var(--ewb-border,#aabfd0);border-radius:8px;padding:10px;color:var(--ewb-text,#14283e);font-weight:700;text-decoration:none}</style><style id="finder-rows">
+.task .open svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-right:8px}.task .open .use{display:none}
+@media(max-width:590px){
+.filters{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px!important;margin:10px -9px!important;padding:2px 9px 6px;scrollbar-width:thin}html body button.filter{flex:none;font-size:14px;padding:8px 14px;border-radius:22px}
+.cards,.cards.calculation-mode{grid-template-columns:minmax(0,1fr)!important;gap:8px}.task{padding:0!important;border-radius:12px!important;overflow:hidden;gap:0!important}.task .buttons{gap:0!important;align-items:stretch!important}
+html body #catalog .task .open{display:grid!important;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center;justify-content:start;text-align:left;padding:12px!important;background:transparent!important;color:var(--ewb-text,#14283e)!important;border:0!important;border-radius:0;min-height:68px}
+.task .open svg{grid-row:1/3;width:44px;height:44px;padding:9px;margin:0;border-radius:11px;background:var(--ewb-accent,#0e7490);color:var(--ewb-accent-text,#fff)}.task .open strong{font-size:16px;line-height:1.25;align-self:end}.task .open .use{display:block;font-size:14px;font-weight:500;line-height:1.35;align-self:start;color:var(--ewb-muted,#455a6f)}html body #catalog .task .open .use{color:var(--ewb-muted,#455a6f)!important}html body #catalog .task .open strong{color:var(--ewb-text,#14283e)!important}#catalog .task>.secondary{display:none}
+html body #catalog .task .star{border:0!important;background:transparent!important;color:var(--ewb-accent,#0e7490)!important;min-width:48px!important;font-size:22px}
+.task>.secondary,.task .calc-options{border:0!important;border-top:1px solid var(--ewb-border,#cbdbe8)!important;border-radius:0!important;background:transparent!important;font-size:13px!important;min-height:44px!important;padding:8px 14px!important;text-align:left}.task .calc-options summary{font-size:13px!important;min-height:28px;display:list-item;line-height:28px}
+}
+</style></head>
 <body>
 <header><strong>⚡ Electrical Workbench</strong><nav><a href="/portal.html">Dashboard</a><a href="/account-records.html">Saved cloud records</a></nav></header>
 <main>
@@ -56,14 +66,14 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
 <section class="panel">
 <label for="query">Find an electrical tool</label><input id="query" type="search" placeholder="Search electrical tools" autocomplete="off">
 <div class="filters" role="group" aria-label="Task category">
-<button type="button" class="filter" data-category="all" aria-pressed="true">All tools</button><button type="button" class="filter" data-category="safety" aria-pressed="false">Health &amp; Safety</button>
+<button type="button" class="filter" data-category="all" aria-pressed="true">All tools</button>
 <button type="button" class="filter" data-category="installation" aria-pressed="false">Installation & fabrication</button>
 <button type="button" class="filter" data-category="utility" aria-pressed="false">Powerline & utility</button>
 <button type="button" class="filter" data-category="calculations" aria-pressed="false">Calculations</button>
 <button type="button" class="filter" data-category="engineering" aria-pressed="false">Engineering & controls</button>
 <button type="button" class="filter" data-category="troubleshooting" aria-pressed="false">Troubleshooting</button>
 <button type="button" class="filter" data-category="projects" aria-pressed="false">Projects & estimating</button>
-<button type="button" class="filter" data-category="reference" aria-pressed="false">Code reference</button><button type="button" class="filter" data-category="testing" aria-pressed="false">Testing & commissioning</button>
+<button type="button" class="filter" data-category="safety" aria-pressed="false">Health &amp; Safety</button><button type="button" class="filter" data-category="reference" aria-pressed="false">Code reference</button><button type="button" class="filter" data-category="testing" aria-pressed="false">Testing & commissioning</button>
 </div>
 <div id="count" class="muted" role="status" aria-live="polite"></div>
 </section>
@@ -89,6 +99,9 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
  var featured=['conduit-marks','calc-voltage','pull-box','calc-box-fill','calc-conduit-fill','strut-rack','calc-motors','calc-service'];
  var filters=Array.from(document.querySelectorAll('button.filter'));
  function el(name,cls,txt){var n=document.createElement(name);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+ /* One line drawing for each kind of tool. */
+ var ICONS={installation:'M3 17h7l5-9h6M3 21h9',utility:'M12 3v18M6 7h12M8 11h8M12 7l-5 14M12 7l5 14',calculations:'M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2',engineering:'M4 6h5v5H4zM15 13h5v5h-5zM9 8.5h8.5V13M6.500 11v7.500H15',troubleshooting:'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12M14.500 14.500L21 21',projects:'M3 6h6l2 3h10v10H3z',reference:'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6',testing:'M4 19a8 8 0 1 1 16 0M12 19l4-6M4 19h16',safety:'M12 3l8 3v6c0 5-4 8-8 9c-4-1-8-4-8-9V6zM8.500 12l2.500 2.500l4.500-5'};
+ function icon(kind){var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[kind]||ICONS.calculations);s.append(p);return s;}
  function link(item,txt){var a=el('a',null,txt||item.name);a.href=item.path;a.addEventListener('click',function(){store.visit(item.id);});return a;}
  function match(item,query){var words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return words.every(function(word){return (item.name+' '+item.description+' '+item.keywords).toLowerCase().includes(word);});}
  function rows(target,ids){
@@ -136,7 +149,7 @@ section[aria-label="Available electrical tools"]>h2{font-size:15px;margin:6px 0}
    var card=el('article','task'),heading=el('h3',null,item.name),desc=el('p',null,item.description);
    card.append(el('div','tag',item.category),heading,desc);
    var buttons=el('div','buttons'),open=link(item,item.name),star=el('button','star',state.favourites.includes(item.id)?'★':'☆');
-   open.className='open';star.type='button';star.setAttribute('aria-pressed',String(state.favourites.includes(item.id)));
+   open.className='open';open.replaceChildren(icon(item.category),el('strong',null,item.name),el('span','use',item.description));star.type='button';star.setAttribute('aria-pressed',String(state.favourites.includes(item.id)));
    star.setAttribute('aria-label',(state.favourites.includes(item.id)?'Remove from':'Add to')+' favourites: '+item.name);
    star.title='Favourite tool';
    star.disabled=!state.ready;

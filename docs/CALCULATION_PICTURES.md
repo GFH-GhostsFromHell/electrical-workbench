@@ -7,7 +7,7 @@ Each result is drawn as equipment: service entrances, panels, transformers, moto
 | Web | 12 calculator pages load the file |
 | iOS | Web calculators load it from the site. Offline calculators, industrial worksheets and circuit sizing use the bundled copy (`CalculationPicture.swift`) |
 | Android | Same for web calculators. Bundled worksheets, circuit sizing, transformer sizing, fault current and industrial worksheets use the bundled copy (`CalculationPicture.kt`) |
-| JavaFX | CEC sections, guided worksheets, circuit review, transformer sizing, bender calibration and industrial worksheets use the bundled copy (`CalculationPictureView.java`) |
+| JavaFX (retired 2026-12-24) | CEC sections, guided worksheets, circuit review, transformer sizing, bender calibration and industrial worksheets use the bundled copy (`CalculationPictureView.java`) |
 | Windows (C#) | Packaged worksheets load the packaged copy |
 
 ## Rules

@@ -26,6 +26,5 @@ test('extra words do not make unrelated tools appear', () => {
 test('every app reads the shared search words', () => {
   const read = p => fs.readFileSync(path.join(root, p), 'utf8');
   assert.match(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileToolFinder.kt'), /it\.search\+" "\+item\.getString\("keywords"\)/);
-  assert.match(read('desktop-client/src/main/java/com/example/desktop/ElectricalWorkbenchNativeApp.java'), /n\.setUserData\(n\.getUserData\(\)\+" "\+words\)/);
   for (const p of ['Workbench.WindowsPreview.csproj', 'SmokeTests/PreviewPolicy.Tests.csproj']) assert.match(read('windows-client-preview/' + p), /EmbeddedResource Include="[^"]*tool-directory\.json" LogicalName="tool-directory\.json"/);
 });

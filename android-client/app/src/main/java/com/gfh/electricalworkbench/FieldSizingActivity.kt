@@ -165,7 +165,20 @@ private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):
         "\nBack→cover: "+mmString(z,u)+"\n\n"+explanations.joinToString("\n")+
         "\n\nNot determined does not mean 0. Verify physical fit and installation requirements."
 }
-@Composable private fun BendHookFacingCards(bend: String, angle: String, saddleMethod: String) {
+internal const val NINETY_ARROW="ARROW · subtract deduct"
+internal const val NINETY_STAR="STAR · no deduct"
+/** Pencil mark for one 90°, from the end (or finished bend) it is measured from. STAR is the back of the bend; ARROW needs the shoe deduct. */
+internal fun ninetyMarkPosition(distance:Double,star:Boolean,deduct:Double):Double {
+    require(distance.isFinite()&&distance>0){"Enter a positive bend distance."}
+    if(star)return distance
+    require(deduct.isFinite()&&deduct>0){"Enter the verified deduct stamped or measured on your bender."}
+    require(distance>deduct){"The distance must be longer than your actual shoe deduct for an ARROW mark."}
+    return distance-deduct
+}
+@Composable private fun BendHookFacingCards(bend: String, angle: String, saddleMethod: String, firstStar: Boolean, secondStar: Boolean) {
+    val firstNinety = if (firstStar)
+        Triple("MARK A · STAR", "HOOK FACES RIGHT →", "First 90°: hook AWAY from the measured stub end. Full stub height, no deduct.")
+    else Triple("MARK A · ARROW", "← HOOK FACES LEFT", "First 90°: hook toward the measured stub end.")
     val verifiedSaddle = saddleMethod.startsWith("Traditional") && (angle == "30" || angle == "45")
     // LEFT / RIGHT are fixed to the straight-stock tape zero, not the user's walking position.
     val cards: List<Triple<String, String, String>> = when (bend) {
@@ -174,14 +187,15 @@ private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):
             Triple("MARK B · ARROW", "← HOOK FACES LEFT", "Klein-style floor-to-air return: flip bender and rotate conduit in cradle; preserve the original bending plane.")
         )
         "90° stub" -> listOf(
-            Triple("MARK A · ARROW", "← HOOK FACES LEFT", "Toward the short stub / original measurement end.")
+            firstNinety
         )
         "Back-to-back 90s" -> listOf(
-            Triple("MARK A · ARROW", "← HOOK FACES LEFT", "First 90°: hook toward the original stub end."),
-            Triple("MARK B · STAR (RELATIVE)", "HOOK FACES RIGHT →", "Second 90°: hook toward remaining free end. Measure B from BACK of completed first 90°, not from straight-stock zero.")
+            firstNinety,
+            if (secondStar) Triple("MARK B · STAR (RELATIVE)", "HOOK FACES RIGHT →", "Second 90°: hook toward remaining free end. Measure B from BACK of completed first 90°, not from straight-stock zero.")
+            else Triple("MARK B · ARROW (RELATIVE)", "← HOOK FACES LEFT", "Second 90°: hook toward the FIRST BEND. Measure B (deduct subtracted) from BACK of completed first 90°. The first leg swings up toward you.")
         )
         "Kicked 90°" -> listOf(
-            Triple("MARK A · ARROW", "← HOOK FACES LEFT", "First 90°: hook toward the stub end."),
+            firstNinety,
             Triple("KICK MARK · MANUAL", "? VERIFY HOOK DIRECTION", "Choose a physical kick mark and tool direction from the shoe and job layout, not rise alone.")
         )
         "Three-point saddle" -> listOf(
@@ -223,12 +237,12 @@ private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):
         "90° stub" -> "TAPE 0 = end that becomes the short stub" to listOf(
             "Measure the required FINISHED stub height from the short end.",
             "Read the real take-up/deduct on your shoe, or use your saved test-bend calibration.",
-            "Pencil ARROW mark = finished stub height − actual deduct. Align your shoe ARROW there."
+            "ARROW mark = finished stub height − actual deduct. STAR mark = full stub height, no deduct, hook turned the other way."
         )
-        "Back-to-back 90s" -> "FIRST: short end → 90. SECOND: BACK of bend → STAR" to listOf(
-            "Measure the first finished 90 stub from its short end and subtract your shoe deduct.",
+        "Back-to-back 90s" -> "FIRST: short end → 90. SECOND: from BACK of first bend" to listOf(
+            "Measure the first finished 90 stub from its short end. Subtract the deduct for ARROW, not for STAR.",
             "Bend the first 90. Only then measure the second spacing from the BACK of that bend.",
-            "Use the STAR/back-of-90 reference for the second 90 — never the original end datum."
+            "STAR uses the full spacing; ARROW subtracts the deduct. Never use the original end datum for the second 90."
         )
         "Three-point saddle" -> "0 ─────────→ CENTRE of obstacle" to listOf(
             "Measure along the straight run from tape 0 to the obstruction CENTRE.",
@@ -310,6 +324,8 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     var offsetReference by remember { mutableStateOf("Near bend critical") }
     var saddleMethod by remember { mutableStateOf("Traditional notch & outer arrow") }
     var precision by remember { mutableStateOf("1 mm") }
+    var firstNinety by remember { mutableStateOf(NINETY_ARROW) }
+    var secondNinety by remember { mutableStateOf(NINETY_STAR) }
     var showMoreOptions by remember { mutableStateOf(false) }
     var showOrientationDetails by remember { mutableStateOf(false) }
     var showResultSteps by remember { mutableStateOf(false) }
@@ -336,19 +352,27 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
         BendMeasureField("Distance from tape 0 ("+units+")",
             if(bend=="Four-point saddle") "Along the run to the NEAR FACE of the obstacle."
             else "Along the run to your chosen critical-bend reference line.",distance){distance=it}
+    val firstStar=firstNinety==NINETY_STAR
+    val secondStar=secondNinety==NINETY_STAR
+    val changedMark="Mark choice changed. Calculate the tape marks again."
     if(bend in listOf("90° stub","Back-to-back 90s","Kicked 90°")){
+        FieldDropdown(if(bend=="Back-to-back 90s")"First 90° · line up with" else "Line up the 90° with",firstNinety,listOf(NINETY_ARROW,NINETY_STAR)){firstNinety=it;result=changedMark}
+        if(bend=="Back-to-back 90s")
+            FieldDropdown("Second 90° · line up with",secondNinety,listOf(NINETY_STAR,NINETY_ARROW)){secondNinety=it;result=changedMark}
         BendMeasureField("Finished 90 stub ("+units+")","From the short end to the finished back-of-90 reference.",stub){stub=it}
+        if(!firstStar||(bend=="Back-to-back 90s"&&!secondStar)) {
         BendMeasureField("Your shoe deduct ("+units+")","Read from the shoe or measure with a scrap 90; do not assume a default.",takeup){takeup=it}
          OutlinedButton(onClick={
              val saved=LocalBenderCalibration.measured(context,"deduct",units)
              if(saved==null) result="No saved shoe deduct. Open Bender Calibration, measure a 90° test stub and save it."
              else {takeup=bendEntry(saved,units=="in");result="Loaded "+LocalBenderCalibration.description(context)+". Confirm this is the same physical bender and conduit."}
          },modifier=Modifier.fillMaxWidth()) { Text("Use saved bender calibration") }
+        }
     }
     if(bend=="Three-point saddle") BendMeasureField("Obstacle CENTRE from tape 0 ("+units+")","Measure along the straight run to the obstruction centre.",centre){centre=it}
     if(bend in listOf("Four-point saddle","Back-to-back 90s"))
         BendMeasureField(if(bend=="Back-to-back 90s")"Back-to-back distance ("+units+")" else "Obstacle width ("+units+")",
-            if(bend=="Back-to-back 90s")"After first 90: measure from BACK of finished bend to second STAR." else "Measure along the conduit run, including intended clearances.",width){width=it}
+            if(bend=="Back-to-back 90s")"Between the BACKS of the two finished 90s." else "Measure along the conduit run, including intended clearances.",width){width=it}
     OutlinedButton(onClick={showMeasureHelp=!showMeasureHelp},modifier=Modifier.fillMaxWidth()) {
         Text(if(showMeasureHelp) "Hide measurement help" else "Help measuring this bend")
     }
@@ -378,7 +402,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             fun length(s:String):Double=if(s.isBlank())0.0 else bendLength(s,units=="in")?:error("Invalid dimension. Use 5/8 or 27 1/2 in inch mode.")
             bendMath(bend,units,angle.toDouble(),length(rise),length(roll),
                      length(distance),length(stub),length(takeup),
-                     length(width),length(centre),offsetReference,saddleMethod,precision,gap)
+                     length(width),length(centre),offsetReference,saddleMethod,precision,gap,firstStar,secondStar)
         }
             .getOrElse{"Check inputs: "+it.message}
     },modifier=Modifier.fillMaxWidth()){Text("Calculate tape marks")}
@@ -387,7 +411,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             Text("TAPE MARKS",style=MaterialTheme.typography.labelLarge,color=EWColors.primary)
             val important=result.lines().filter { line ->
                 listOf("A near mark:","B far mark:","First arrow mark:","A / B / C:",
-                       "A/B/C/D:","MARK A","MARK B","KICK MARK:","Back of first 90",
+                       "First star mark:","A/B/C/D:","MARK A","MARK B","KICK MARK:","Back of first 90",
                        "Side spacing:","Spacing:","Center ","True offset:").any { line.startsWith(it) }
             }
             val summary=if(result.startsWith("10 FT EMT")&&important.isNotEmpty())
@@ -406,10 +430,10 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     OutlinedButton(onClick = { showOrientationDetails = !showOrientationDetails },modifier=Modifier.fillMaxWidth()) {
         Text(if(showOrientationDetails) "Hide hook-facing guide ▲" else "Show hook facing for each bend ▼")
     }
-    if(showOrientationDetails) BendHookFacingCards(bend,angle,saddleMethod)
+    if(showOrientationDetails) BendHookFacingCards(bend,angle,saddleMethod,firstStar,secondStar)
     Text("Verify shoe marks, springback, bend plane and clearance with your actual bender.",color=EWColors.warning,fontSize=12.sp)
 }
-private fun bendMath(type:String,u:String,angle:Double,rise:Double,roll:Double,dist:Double,stub:Double,takeup:Double,width:Double,centre:Double,offsetReference:String,saddleMethod:String,precision:String,minShoeGap:Double?):String {
+internal fun bendMath(type:String,u:String,angle:Double,rise:Double,roll:Double,dist:Double,stub:Double,takeup:Double,width:Double,centre:Double,offsetReference:String,saddleMethod:String,precision:String,minShoeGap:Double?,firstStar:Boolean=false,secondStar:Boolean=true):String {
     require(angle.isFinite()&&angle>0&&angle<90){"Angle must be between 0° and 90°."}
     require(listOf(rise,roll,dist,stub,takeup,width,centre).all{it.isFinite()&&it>=0}){"Measurements must be finite and nonnegative."}
     val radians=Math.toRadians(angle);val mult=1/sin(radians)
@@ -446,15 +470,17 @@ private fun bendMath(type:String,u:String,angle:Double,rise:Double,roll:Double,d
             "HOOK FACING BY MARK:\nA · ARROW · ← HOOK toward tape zero.\nB · ARROW · ← HOOK after bender flip / cradle rotation (Klein method).\n\n1. Mark the reference end, A and B.\n2. Align shoe ARROW to A; bend "+angle+"°.\n3. Flip bender and rotate conduit 180° IN ITS CRADLE as the shoe specifies; align ARROW at B and keep the bend plane unchanged.\n4. Check both ends are parallel; verify rise, roll and obstacle clearance."
         }
         "90° stub","Back-to-back 90s","Kicked 90°"->{
-            require(takeup>0){"Enter the verified deduct stamped or measured on your bender."}
-            require(stub>takeup){"Desired stub must exceed your actual shoe deduct."}
-            checkMarks(stub-takeup)
+            val first=ninetyMarkPosition(stub,firstStar,takeup)
+            checkMarks(first)
             require(stub<=stock){"CALCULATION NOT POSSIBLE: desired stub "+f(stub)+" is longer than the 10 ft stock "+f(stock)+"."}
-            var steps="First arrow mark: "+f(stub-takeup)+"\nMARK A · ARROW · ← HOOK toward original datum / short end.\n1. Measure from square reference end to arrow mark.\n2. Align bender ARROW and bend a 90° with steady foot pressure.\n3. Check finished stub and springback."
+            var steps=if(firstStar)"First star mark: "+f(first)+"\nMARK A · STAR · HOOK FACES RIGHT → away from the measured end. No deduct.\n1. Measure the full stub height from the square reference end.\n2. Align bender STAR (back of 90) and bend a 90° with steady foot pressure. The other leg lifts off the floor; check you have room.\n3. Check finished stub and springback."
+                else "First arrow mark: "+f(first)+"\nMARK A · ARROW · ← HOOK toward original datum / short end.\n1. Measure from square reference end to arrow mark.\n2. Align bender ARROW and bend a 90° with steady foot pressure.\n3. Check finished stub and springback."
             if(type=="Back-to-back 90s"){
                 require(width>0){"Back-to-back distance required."}
                 require(width<=stock){"CALCULATION NOT POSSIBLE: second 90 relative reference exceeds 10 ft stock."}
-                steps+="\nMARK B · STAR · HOOK FACES RIGHT → toward remaining free end (Klein method).\nBack of first 90° to second STAR reference: "+f(width)+" (adjust for shoe if instructed).\n4. Measure from the back of the first completed 90°; use STAR/back-of-90 reference for second bend, not the arrow deduct.\n5. Bend in one plane, verify leg separation."
+                val second=ninetyMarkPosition(width,secondStar,takeup)
+                steps+=if(!secondStar)"\nMARK B · ARROW · ← HOOK FACES LEFT toward the FIRST BEND.\nBack of first 90° to second ARROW mark: "+f(second)+" (deduct already subtracted).\n4. Measure from the back of the first completed 90°, not the original end; align ARROW there.\n5. The first leg swings up toward you: keep clear. Bend in one plane, verify leg separation."
+                else "\nMARK B · STAR · HOOK FACES RIGHT → toward remaining free end (Klein method).\nBack of first 90° to second STAR reference: "+f(width)+" (adjust for shoe if instructed).\n4. Measure from the back of the first completed 90°; use STAR/back-of-90 reference for second bend, not the arrow deduct.\n5. Bend in one plane, verify leg separation."
             }else if(type=="Kicked 90°"){
                 require(rise>0){"Kick rise required."}
                 steps+="\nKICK MARK: ? VERIFY HOOK FACING and shoe reference; no physical kick mark calculated.\nKick diagonal travel: "+f(rise*mult)+"\nProjected run: "+f(rise/tan(radians))+"\n4. Choose actual kick location along straight leg and mark according to your shoe.\n5. Make "+angle+"° kick in required plane; check rise. Location is NOT a universal second mark."

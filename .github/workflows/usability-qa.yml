@@ -7,6 +7,8 @@ on:
       - 'portal/src/main/resources/static/**'
       - 'scripts/qa-workflow-browser.cjs'
       - 'scripts/test-*-visual.cjs'
+      - 'scripts/test-bender-star-arrow-browser.cjs'
+      - 'scripts/test-bender-phone-browser.cjs'
       - '.github/workflows/usability-qa.yml'
   workflow_dispatch:
 
@@ -37,6 +39,9 @@ jobs:
           "$CHROME" --version
       - name: Test real browser workflows at mobile and desktop widths
         run: node scripts/qa-workflow-browser.cjs
+      - name: Test the star or arrow choice for 90 degree bends
+        run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-star-arrow-browser.cjs
+        run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-phone-browser.cjs
       - name: Audit theme contrast across real pages
         if: always()
         run: node scripts/qa-theme-contrast.cjs

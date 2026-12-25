@@ -13,11 +13,13 @@ const server = http.createServer((q, r) => { const name = q.url.split('?')[0], f
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const base = `http://127.0.0.1:${server.address().port}`, browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {});
   const open = async (at, o = {}) => { const c = await browser.newContext({ viewport: { width: o.width || 390, height: 800 }, serviceWorkers: 'block' }); if (o.theme) await c.addInitScript(t => localStorage.setItem('ewb.theme.v1', t), o.theme); const p = await c.newPage(); p.bad = []; p.on('pageerror', e => p.bad.push(String(e))); await p.goto(base + at); await p.waitForTimeout(200); return p; };
-  const ask = async (p, words) => { if (await p.locator('#ewb-assist #open').isVisible()) await p.locator('#ewb-assist #open').click(); await p.locator('#ewb-assist #ask').fill(words); await p.locator('#ewb-assist #go').click(); await p.waitForTimeout(150); };
+  // The button sits in the page's header, or in a slim row at the top, and never floats over an input.
+  const start = async p => { if (await p.locator('#ewb-assist #panel').isVisible()) return; for (const b of await p.locator('.ewb-assist-spot .opener').all()) if (await b.isVisible()) return b.click(); assert.fail('no visible AI Assist button on ' + p.url()); };
+  const ask = async (p, words) => { await start(p); await p.locator('#ewb-assist #ask').fill(words); await p.locator('#ewb-assist #go').click(); await p.waitForTimeout(150); };
   try {
     let few = [];
-    for (const at of pages) { const p = await open(at); await p.locator('#ewb-assist #open').click(); await p.waitForTimeout(80); assert.ok(await p.locator('#ewb-assist #panel').isVisible(), at); assert.ok((await p.locator('#ewb-assist #where').textContent()).length > 2, at + ' has no name');
-      const c = await p.evaluate(() => { const c = EWBAssistPage.context(); return { n: c.fields.length, bad: c.fields.filter(f => /password|e-?mail|verified .* before|i have/i.test(f.label)).map(f => f.label) }; }); assert.deepEqual(c.bad, [], at); if (!c.n) few.push(at); assert.deepEqual(p.bad, [], at); await p.context().close(); }
+    for (const at of pages) { const p = await open(at); await start(p); await p.waitForTimeout(80); assert.ok(await p.locator('#ewb-assist #panel').isVisible(), at); assert.ok((await p.locator('#ewb-assist #where').textContent()).length > 2, at + ' has no name');
+      const c = await p.evaluate(() => { const c = EWBAssistPage.context(); return { n: c.fields.length, bad: c.fields.filter(f => /password|e-?mail|verified .* before|i have/i.test(f.label)).map(f => f.label) }; }); assert.deepEqual(c.bad, [], at); assert.equal(await p.locator('.ewb-theme-floating').count(), 0, at + ' has a floating button'); if (!c.n) few.push(at); assert.deepEqual(p.bad, [], at); await p.context().close(); }
     // Pages that start on a menu of tools have no inputs until one is chosen.
     for (const at of few) assert.match(at, /advanced-calculations|wire-connector|bend-calcs|power-design/, at + ' shows AI Assist no inputs');
 
@@ -38,7 +40,7 @@ const server = http.createServer((q, r) => { const name = q.url.split('?')[0], f
     assert.equal(sent.length, 1); assert.match(sent[0].messages[0].text, /Is this drop acceptable\?/); assert.ok(!/worksheet name|project/i.test(sent[0].messages[0].text)); const shown = await g.locator('#ewb-assist #more').innerText(); assert.match(shown, /<img src=x/); assert.ok(!/SET:/.test(shown)); assert.match(shown, /20 m/); assert.notEqual(await g.locator('#oneWayLengthM').inputValue(), '20'); sharing = false;
 
     if (axe) for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) for (const width of [320, 1200]) { const a = await open('/guided-calculators.html?tool=xfmr', { theme, width }); await a.evaluate(axe); await ask(a, '45 kVA transformer and 20 hp'); for (const state of ['proposal', 'result']) { if (state === 'result') await a.locator('#ewb-assist #explain').click(); const found = await a.evaluate(() => axe.run('#ewb-assist', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] }).then(r => r.violations.map(v => v.id + ' ' + v.nodes[0].target))); assert.deepEqual(found, [], `${theme} ${width} ${state}`); }
-      const box = await a.locator('#ewb-assist #panel').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'the panel fits'); await a.keyboard.press('Escape'); assert.ok(await a.locator('#ewb-assist #open').isVisible()); await a.context().close(); }
+      const box = await a.locator('#ewb-assist #panel').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'the panel fits'); await a.keyboard.press('Escape'); assert.ok(!await a.locator('#ewb-assist #panel').isVisible()); assert.ok((await Promise.all((await a.locator('.ewb-assist-spot .opener').all()).map(b => b.isVisible()))).some(Boolean)); await a.context().close(); }
     console.log(`AI Assist passed on ${pages.length} calculator addresses.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

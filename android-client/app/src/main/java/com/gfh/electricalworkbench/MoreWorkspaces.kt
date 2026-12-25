@@ -412,10 +412,11 @@ private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
             MWField("Routing/waste allowance (%)", allowance) { allowance = it }
             Button(onClick = {
                 result = runCatching {
-                    val actual = drawing.toDouble() * scaleActual.toDouble() / scaleDrawing.toDouble()
-                    val withAllowance = actual * (1.0 + allowance.toDouble() / 100.0)
-                    "Scaled actual length: %.2f mm\nWith %.1f%% allowance: %.2f mm\n= %.2f m".format(actual, allowance.toDouble(), withAllowance, withAllowance / 1000.0)
-                }.getOrElse { "Check inputs." }
+                    val actual = NumberEntry.notNegative("Measured drawing length", drawing) * NumberEntry.positive("Scale actual units", scaleActual) / NumberEntry.positive("Scale drawing units", scaleDrawing)
+                    val extra = NumberEntry.notNegative("Routing/waste allowance", allowance)
+                    val withAllowance = actual * (1.0 + extra / 100.0)
+                    "Scaled actual length: %.2f mm\nWith %.1f%% allowance: %.2f mm\n= %.2f m".format(actual, extra, withAllowance, withAllowance / 1000.0)
+                }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate actual length") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
         }
@@ -431,7 +432,7 @@ private fun FaultCurrentTool() {
     var upstream by remember { mutableStateOf("0") }
     var result by remember { mutableStateOf("") }
     var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
-    val pictured = mapOf("kva" to kva.trim(), "voltage" to voltage.trim(), "phases" to phases.trim(), "impedance" to impedance.trim(), "upstream" to upstream.trim())
+    val pictured = mapOf("kva" to kva, "voltage" to voltage, "phases" to phases, "impedance" to impedance, "upstream" to upstream).mapValues { NumberEntry.plain(it.value) }
     MWPage("Transformer Fault-Current Estimate", "Approximate transformer-terminal current for study/planning; not a coordination or arc-flash study.") {
         MWCard("Available fault-current worksheet") {
             MWField("Transformer kVA", kva) { kva = it }
@@ -442,15 +443,15 @@ private fun FaultCurrentTool() {
             Button(onClick = {
                 picture = null
                 result = runCatching {
-                    val k = kva.toDouble(); val v = voltage.toDouble(); val z = impedance.toDouble() / 100.0
-                    require(k > 0 && v > 0 && z > 0)
-                    val fla = if (phases.trim() == "3") k * 1000.0 / (sqrt(3.0) * v) else k * 1000.0 / v
+                    val k = NumberEntry.positive("Transformer kVA", kva); val v = NumberEntry.positive("Secondary voltage", voltage)
+                    val z = NumberEntry.positive("Transformer impedance", impedance) / 100.0
+                    val fla = if (NumberEntry.phases(phases) == 3) k * 1000.0 / (sqrt(3.0) * v) else k * 1000.0 / v
                     val transformerLimited = fla / z
-                    val source = upstream.toDouble()
+                    val source = NumberEntry.notNegative("Upstream available fault current", upstream)
                     val combined = if (source > 0) 1.0 / (1.0 / transformerLimited + 1.0 / source) else transformerLimited
                     picture = CalculatedPicture("n_fault", "estimate", pictured, mapOf("fault" to combined, "fullLoad" to fla))
                     "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined)
-                }.getOrElse { "Check inputs." }
+                }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
@@ -531,35 +532,29 @@ private fun ProjectLog(store: MobileWorkspaceStore) {
 private fun MaterialTakeoff(store: MobileWorkspaceStore) {
     var lines by remember { mutableStateOf("12/2 NMD90,100,1.25\n4 in square boxes,12,4.50\nDuplex receptacles,10,3.25") }
     var result by remember { mutableStateOf("") }
-    var total by remember { mutableStateOf(0.0) }
+    var saved by remember { mutableStateOf("") }
 
-    fun calculate(): String {
-        var sum = 0.0
-        var count = 0
-        val out = StringBuilder()
-        lines.lines().filter { it.isNotBlank() }.forEach { line ->
-            val parts = line.split(',')
-            val desc = parts[0].trim()
-            val qty = parts.getOrNull(1)?.trim()?.toDoubleOrNull() ?: 1.0
-            val cost = parts.getOrNull(2)?.trim()?.toDoubleOrNull() ?: 0.0
-            val extended = qty * cost
-            sum += extended
-            count++
-            out.append("$desc : %.2f × %.2f = %.2f\n".format(qty, cost, extended))
-        }
-        total = sum
-        out.append("\nItems: $count\nEstimated material total: $%.2f".format(sum))
-        return out.toString()
-    }
+    /** Null when a line cannot be read; the reason is shown and nothing is totalled. */
+    fun calculate(): Double? = runCatching {
+        val rows = MaterialTakeoffMath.rows(lines)
+        val sum = rows.sumOf { it.extended }
+        result = rows.joinToString("") { "${it.description} : %.2f × %.2f = %.2f\n".format(it.quantity, it.unitCost, it.extended) } +
+            "\nItems: ${rows.size}\nEstimated material total: $%.2f".format(sum)
+        sum
+    }.getOrElse { result = it.message ?: "Check the material lines."; null }
 
     MWPage("Material Takeoff / Job Planner", "Enter one line per item as description, quantity, unit cost.") {
         MWCard("Takeoff") {
-            OutlinedTextField(value = lines, onValueChange = { lines = it }, label = { Text("Material lines") }, minLines = 8, modifier = Modifier.fillMaxWidth())
-            Button(onClick = { result = calculate() }, modifier = Modifier.fillMaxWidth()) { Text("Calculate takeoff") }
+            OutlinedTextField(value = lines, onValueChange = { lines = it; result = ""; saved = "" }, label = { Text("Material lines") }, minLines = 8, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { saved = ""; calculate() }, modifier = Modifier.fillMaxWidth()) { Text("Calculate takeoff") }
             OutlinedButton(onClick = {
-                result = calculate()
-                store.append("materials", JSONObject().put("date", LocalDate.now().toString()).put("lines", lines).put("estimatedTotal", total))
+                val total = calculate()
+                saved = if (total == null) "Not saved. Correct the line below first." else {
+                    store.append("materials", JSONObject().put("date", LocalDate.now().toString()).put("lines", lines).put("estimatedTotal", total))
+                    "Takeoff saved."
+                }
             }, modifier = Modifier.fillMaxWidth()) { Text("Save takeoff") }
+            if (saved.isNotBlank()) Text(saved, color = MWText)
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
         }
     }
@@ -596,11 +591,11 @@ private fun CablePlanner() {
             MWField("System voltage", voltage) { voltage = it }
             Button(onClick = {
                 result = runCatching {
-                    val lengthFt = length.toDouble() * 3.28084
-                    val factor = if (phases.trim() == "3") sqrt(3.0) else 2.0
-                    val vd = factor * kFactor.toDouble() * current.toDouble() * lengthFt / circularMils.toDouble()
-                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / voltage.toDouble() * 100.0)
-                }.getOrElse { "Check inputs." }
+                    val lengthFt = NumberEntry.positive("One-way length", length) * 3.28084
+                    val factor = if (NumberEntry.phases(phases) == 3) sqrt(3.0) else 2.0
+                    val vd = factor * NumberEntry.positive("K factor", kFactor) * NumberEntry.positive("Load current", current) * lengthFt / NumberEntry.positive("Circular mil area", circularMils)
+                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0)
+                }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate voltage drop") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
         }
@@ -630,6 +625,7 @@ private fun HoursTracker(store: MobileWorkspaceStore) {
     var category by remember { mutableStateOf("Construction / maintenance") }
     var hours by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
     val total = remember(revision) { store.records("hours").sumOf { it.optDouble("hours", 0.0) } }
     MWPage("Apprenticeship / Trade Hours", "Track work hours locally by employer and category.") {
@@ -637,16 +633,16 @@ private fun HoursTracker(store: MobileWorkspaceStore) {
         MWCard("Add hours") {
             MWField("Employer", employer) { employer = it }
             MWField("Work category", category) { category = it }
-            MWField("Hours", hours) { hours = it }
+            MWField("Hours", hours) { hours = it; problem = "" }
             MWField("Notes", notes) { notes = it }
             Button(onClick = {
-                val value = hours.toDoubleOrNull() ?: 0.0
-                if (value > 0.0) {
+                runCatching { NumberEntry.positive("Hours", hours) }.onFailure { problem = "Not saved. " + it.message }.onSuccess { value ->
                     store.append("hours", JSONObject().put("date", LocalDate.now().toString()).put("employer", employer).put("category", category).put("hours", value).put("notes", notes))
                     revision++
                     hours = ""
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Save hours") }
+            if (problem.isNotBlank()) Text(problem, color = MWText)
         }
     }
 }
@@ -694,9 +690,10 @@ private fun WageCalculator() {
             MWField("Weeks / year", weeks) { weeks = it }
             Button(onClick = {
                 result = runCatching {
-                    val weekly = rate.toDouble() * regularHours.toDouble() + rate.toDouble() * overtimeMultiplier.toDouble() * overtimeHours.toDouble()
-                    "Weekly gross: $%.2f\nAnnualized gross: $%.2f".format(weekly, weekly * weeks.toDouble())
-                }.getOrElse { "Check inputs." }
+                    val pay = NumberEntry.notNegative("Hourly rate", rate)
+                    val weekly = pay * NumberEntry.notNegative("Regular hours", regularHours) + pay * NumberEntry.notNegative("OT multiplier", overtimeMultiplier) * NumberEntry.notNegative("Overtime hours", overtimeHours)
+                    "Weekly gross: $%.2f\nAnnualized gross: $%.2f".format(weekly, weekly * NumberEntry.notNegative("Weeks / year", weeks))
+                }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
         }
