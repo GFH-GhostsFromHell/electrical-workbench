@@ -401,7 +401,7 @@
   const ctx = out => ({ t: (out.tagName === 'OUTPUT' && out.innerText || out.textContent).trim(), d: {}, n: k => { const e = field(k), v = e && String(e.value).trim(); return e && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; }, v: k => field(k)?.value || '', s: k => { const e = field(k); return e ? (e.selectedOptions ? e.selectedOptions[0]?.textContent || '' : e.value) : ''; } });
 
   // In a narrow window the results sit under the inputs, so bring the picture into view after a calculation.
-  let pressed = 0; document.addEventListener('click', e => { if (e.target.closest?.('button')) pressed = Date.now(); }, true); document.addEventListener('submit', () => { pressed = Date.now(); }, true);
+  let pressed = 0; document.addEventListener('click', e => { if (e.target.closest?.('button:not([data-stay])')) pressed = Date.now(); }, true); document.addEventListener('submit', () => { pressed = Date.now(); }, true);
   function reveal(view) {
     if (Date.now() - pressed > 8000) return; pressed = 0;
     setTimeout(() => { const b = view.host.getBoundingClientRect(); if (b.width && (b.top < 0 || b.top > innerHeight * (view.host.matches('.is-tall') ? .3 : .6))) view.host.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60);

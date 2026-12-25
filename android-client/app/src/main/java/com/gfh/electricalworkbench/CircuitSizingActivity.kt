@@ -76,14 +76,17 @@ private fun CircuitSizingScreen(username:String) {
     var run by remember {mutableStateOf("40")}
     var device by remember {mutableStateOf("50")}
     var multiplier by remember {mutableStateOf("1.25")}
-    var description by remember {mutableStateOf("Selected conductor")}
+    var description by remember {mutableStateOf("4 AWG copper")}
+    var metal by remember {mutableStateOf("Copper")}
+    var wireNote by remember {mutableStateOf("Sizes fill in the app’s 75°C planning values. They are not a verified Code table.")}
+    var showWireValues by remember {mutableStateOf(false)}
     var table by remember {mutableStateOf("Table 2")}
     var terminal by remember {mutableStateOf("75")}
     var insulation by remember {mutableStateOf("90")}
     var base by remember {mutableStateOf("85")}
     var ambient by remember {mutableStateOf("1.00")}
     var group by remember {mutableStateOf("1.00")}
-    var cm by remember {mutableStateOf("66360")}
+    var cm by remember {mutableStateOf("41740")}
     var k by remember {mutableStateOf("12.9")}
     var dropLimit by remember {mutableStateOf("3")}
     var showCustomSystem by remember {mutableStateOf(false)}
@@ -132,6 +135,9 @@ private fun CircuitSizingScreen(username:String) {
                     appendLine()
                     appendLine("3 · GENERAL-PURPOSE OCPD ARITHMETIC")
                     appendLine("Selected device: "+fmt(inputs.selectedOcpdA)+" A")
+                    WireSizes.match(inputs,description,metal)?.let{size->WireSizes.smallLimit(size.name,metal)?.let{top->
+                        appendLine("App small-wire breaker limit for "+WireSizes.label(size,metal)+" = "+fmt(top)+" A: "+
+                            if(inputs.selectedOcpdA>top)"EXCEEDED" else "WITHIN LIMIT")}}
                     appendLine(if(r.protectionScreenFits)"Within conservative entered bounds" else "Review device/load/ampacity")
                     appendLine()
                     appendLine("NOT CODE VERIFIED. Confirm CEC/OESC Table 1–4 and 5A/5C data, terminal marks, cable method, neutral counts, actual OCPD and special load provisions. No legal conductor size or device is automatically selected. K-factor VD is approximate; also check upstream feeder drop.")
@@ -144,6 +150,17 @@ private fun CircuitSizingScreen(username:String) {
     }
     val reviewIsCurrent=CircuitWorkspacePolicy.reviewMatches(lastInputs,
         runCatching{currentInputs()}.getOrNull(),lastDescription,description,lastTable,table)
+    // Shown on every step and worked out again as the inputs change.
+    val liveInput=runCatching{currentInputs()}.getOrNull()
+    val liveResult=liveInput?.let{runCatching{CircuitReviewMath.calculate(it)}.getOrNull()}
+    val pickedSize=liveInput?.let{WireSizes.match(it,description,metal)}
+    fun useSize(size:WireSizes.Size) {
+        fun plain(v:Double)=if(v%1.0==0.0)v.toLong().toString() else v.toString()
+        description=WireSizes.label(size,metal);table=WireSizes.table(metal);terminal="75"
+        if((insulation.toIntOrNull()?:0)<75)insulation="90"
+        base=plain(size.amps);cm=plain(size.circularMils);k=WireSizes.k(metal).toString()
+        invalidateReview()
+    }
     val workspaceScroll=rememberScrollState()
     LaunchedEffect(currentStep,lastResults) { workspaceScroll.scrollTo(0) }
     quickEdit?.let { part ->
@@ -235,18 +252,58 @@ private fun CircuitSizingScreen(username:String) {
         }
         if(currentStep==1) {
         CircuitInputCard("Conductor and conditions") {
-            Text("Use the equipment TERMINATION-temperature column, not automatically the wire's 90°C insulation column.",
-                style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
-            CircuitNumber("Selected conductor label",description,false){description=it}
             CircuitFieldPair(
-                { CircuitSelect("Ampacity reference",table,listOf("Table 1","Table 2","Table 3","Table 4")){table=it} },
-                { CircuitNumber("Column ampacity (A)",base){base=it} })
-            CircuitFieldPair(
-                { CircuitSelect("Termination °C",terminal,listOf("60","75","90")){terminal=it} },
-                { CircuitSelect("Insulation °C",insulation,listOf("60","75","90")){insulation=it} })
+                { CircuitSelect("Wire size",pickedSize?.name?:"My own values",
+                    WireSizes.list(metal).map{it.name}+"My own values"){choice->
+                    val size=WireSizes.list(metal).find{it.name==choice}
+                    if(size!=null){useSize(size);wireNote="Filled in the app’s 75°C planning values for "+WireSizes.label(size,metal)+". Check them against your Code book."}
+                    else {showWireValues=true;wireNote="Enter the values from your own table below."
+                        if(pickedSize!=null)description="My wire"}
+                } },
+                { CircuitSelect("Metal",metal,WireSizes.metals){choice->
+                    val name=pickedSize?.name;metal=choice
+                    val size=WireSizes.list(choice).find{it.name==name}
+                    if(size!=null)useSize(size) else {base="";cm="";k=WireSizes.k(choice).toString();description=choice+" wire"
+                        showWireValues=true;invalidateReview();wireNote="Pick a size, or enter your own "+choice.lowercase()+" values below."}
+                } })
+            OutlinedButton(onClick={
+                // Only the load, run, breaker and corrections matter here; the wire values are what is being looked for.
+                val wanted=runCatching{CircuitReviewMath.Input(
+                    NumberEntry.read("Actual load",load),NumberEntry.read("Load multiplier",multiplier),NumberEntry.read("System voltage",voltage),
+                    NumberEntry.phases(phases),NumberEntry.read("One-way run",run),1.0,1.0,1.0,75,90,
+                    NumberEntry.read("Ambient factor",ambient),NumberEntry.read("Grouping factor",group),
+                    NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit))}
+                val found=wanted.mapCatching{WireSizes.smallest(it,metal)}
+                val size=found.getOrNull();val need=wanted.getOrNull()
+                wireNote=when {
+                    size!=null->{useSize(size);WireSizes.label(size,metal)+" is the smallest size in the app’s 75°C list that passes all three checks. A starting point only: check it against your Code book."}
+                    found.isFailure->"Check inputs: "+(found.exceptionOrNull()?.message?:"Enter positive measurements.")
+                    need!=null&&need.selectedOcpdA<need.loadA*need.designMultiplier->"The breaker is smaller than this load needs. Change the breaker first."
+                    else->"No single wire in the app’s "+metal.lowercase()+" list fits. Review the breaker, the run length or parallel wires."
+                }
+            },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Find the smallest size that fits")}
+            Text(wireNote,style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             CircuitFieldPair(
                 { CircuitNumber("Ambient factor",ambient){ambient=it} },
                 { CircuitNumber("Grouping factor",group){group=it} })
+            Text("1 means no correction. Hot rooms and crowded conduit lower what a wire can carry.",
+                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
+            OutlinedButton(onClick={showWireValues=!showWireValues},modifier=Modifier.fillMaxWidth()) {
+                Text(if(showWireValues)"Hide table values and temperatures" else "Table values and temperatures")
+            }
+            if(showWireValues) {
+                Text("Use the equipment TERMINATION-temperature column, not automatically the wire's 90°C insulation column.",
+                    style=MaterialTheme.typography.bodySmall,color=EWColors.warning)
+                CircuitNumber("Selected conductor label",description,false){description=it}
+                CircuitFieldPair(
+                    { CircuitSelect("Ampacity reference",table,listOf("Table 1","Table 2","Table 3","Table 4")){table=it} },
+                    { CircuitNumber("Column ampacity (A)",base){base=it} })
+                CircuitFieldPair(
+                    { CircuitSelect("Termination °C",terminal,listOf("60","75","90")){
+                        if(pickedSize!=null&&it!="75"){base="";description=metal+" wire";wireNote="The app only holds 75°C values. Enter the ampacity from your table for "+it+"°C."}
+                        terminal=it} },
+                    { CircuitSelect("Insulation °C",insulation,listOf("60","75","90")){insulation=it} })
+            }
             OutlinedButton(onClick={showVD=!showVD},modifier=Modifier.fillMaxWidth()) {
                 Text(if(showVD)"Hide voltage-drop inputs" else "Edit voltage-drop inputs")
             }
@@ -393,6 +450,7 @@ private fun CircuitSizingScreen(username:String) {
                             multiplier=data.optString("designMultiplier",multiplier)
                             description=data.optString("conductorDescription",description)
                             table=data.optString("tableReference",table)
+                            metal=if(description.contains("alum",ignoreCase=true))"Aluminum" else "Copper"
                             terminal=data.optString("terminalC",terminal)
                             insulation=data.optString("insulationC",insulation)
                             base=data.optString("terminalColumnAmpacityA",base)
@@ -404,7 +462,7 @@ private fun CircuitSizingScreen(username:String) {
                             selectedRevision=row
                             worksheetTitle=row.optString("title",worksheetTitle)
                             fieldNotes=row.optJSONObject("assumptions")?.optString("notes").orEmpty()
-                            result=row.optString("result")+"\\n\\nLoaded archived revision "+
+                            result=row.optString("result")+"\n\nLoaded archived revision "+
                                 row.optInt("revision")+". Recalculate before saving changes."
                             lastInputs=null;lastResults=null
                             saveStatus="Opened "+row.optString("title")+" rev "+row.optInt("revision")+
@@ -446,10 +504,38 @@ private fun CircuitSizingScreen(username:String) {
         Text("Sample numbers are placeholders. Use verified equipment and conductor data. Special motor, transformer or other exceptions need a separate Code assessment.",
             color=EWColors.warning,style=MaterialTheme.typography.bodySmall)
         }
+        CircuitLiveAnswer(liveInput,liveResult,pickedSize?.let{WireSizes.smallLimit(it.name,metal)})
         Button(onClick={
+            if(currentStep==1)reviewCircuit()
             if(currentStep<2) currentStep++ else reviewCircuit()
         },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
             Text(when(currentStep){0->"Next · Conductor";1->"Next · Results";else->"Review circuit"})
+        }
+    }
+}
+
+/** The answer in one line and three checks, kept above the button while typing. */
+@Composable
+private fun CircuitLiveAnswer(input:CircuitReviewMath.Input?,result:CircuitReviewMath.Result?,smallLimit:Double?) {
+    fun plain(v:Double)=java.math.BigDecimal(v).setScale(2,java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    if(input==null||result==null) {
+        Text("No answer yet. Check the inputs.",color=EWColors.warning,fontWeight=FontWeight.Bold)
+        return
+    }
+    val wire=result.ampacityArithmeticFits;val drop=result.voltageDropArithmeticFits
+    val small=smallLimit!=null&&input.selectedOcpdA>smallLimit
+    val breaker=result.protectionScreenFits&&!small
+    val problems=listOfNotNull("wire is too small".takeIf{!wire},"too much voltage drop".takeIf{!drop},
+        (if(small)"breaker is above the app’s "+plain(smallLimit!!)+" A limit for this wire" else "check the breaker").takeIf{!breaker})
+    val all=problems.isEmpty()
+    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=EWColors.card)) {
+        Column(Modifier.padding(horizontal=12.dp,vertical=8.dp)) {
+            Text(if(all)"Numbers fit, not Code verified" else problems.joinToString(", ").replaceFirstChar{it.uppercase()},
+                color=if(all)EWColors.good else EWColors.danger,fontWeight=FontWeight.Bold)
+            Text((if(wire)"✓" else "✗")+" Wire "+plain(result.adjustedAmpacityA)+" A   "+
+                (if(drop)"✓" else "✗")+" Drop "+plain(result.voltageDropPercent)+"%   "+
+                (if(breaker)"✓" else "✗")+" Breaker "+plain(input.selectedOcpdA)+" A",
+                style=MaterialTheme.typography.bodyMedium)
         }
     }
 }
