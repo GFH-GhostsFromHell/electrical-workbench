@@ -119,7 +119,7 @@
       box.append(set);
     }
     $('units').replaceChildren(...units(list()).filter(r => r.machine === id).map(r => el('option', { value: r.asset })));
-    $('form').hidden = false; $('bar').hidden = false; say(draft ? 'Your unfinished check from today is still here.' : ''); picker(); progress(); history();
+    $('form').hidden = false; $('bar').hidden = false; $('noMachine').hidden = true; say(draft ? 'Your unfinished check from today is still here.' : ''); picker(); progress(); history();
     $('formTitle').scrollIntoView({ block: 'start' });
   }
 

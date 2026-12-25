@@ -33,7 +33,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 12px}dt
 <div class="tabs" role="tablist"><button type="button" role="tab" id="checkTab" aria-controls="checkPane" aria-selected="true">New check</button><button type="button" role="tab" id="savedTab" aria-controls="savedPane" aria-selected="false">Saved checks</button></div>
 <div id="message" class="message" role="status"></div>
 <div id="checkPane" role="tabpanel" aria-labelledby="checkTab">
-<div id="machines" class="machines" aria-label="Machine"></div>
+<div id="machines" class="machines" aria-label="Machine"></div><p id="noMachine" class="print-only"><strong>No check is open.</strong> Choose a machine on screen, then print.</p>
 <div id="form" hidden><h2 id="formTitle"></h2>
 <div class="fields"><label id="kindField">Kind of machine<input id="kind" maxlength="80" autocomplete="off"></label><label>Unit or serial number<input id="asset" list="units" maxlength="80" autocomplete="off"></label><label>Hour meter (optional)<input id="hours" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Checked by<input id="operator" maxlength="80" autocomplete="off"></label><label>Site or project (optional)<input id="project" maxlength="120" autocomplete="off"></label></div><datalist id="units"></datalist>
 <div id="lastCheck" class="message" role="status" hidden></div>

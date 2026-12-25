@@ -196,7 +196,7 @@
   function route(){
     const selected=sections.find(section=>'#'+section.id===location.hash);
     sections.forEach(section=>{section.hidden=section!==selected});
-    index.hidden=Boolean(selected);workspace.hidden=!selected;
+    index.hidden=document.getElementById('power-print').hidden=Boolean(selected);workspace.hidden=!selected;
     const title=selected?selected.querySelector('h2').textContent:'Power worksheets';
     document.getElementById('power-title').textContent=title;
     document.getElementById('power-subtitle').textContent=selected?'Electrical Workbench · installation worksheet':'Choose a worksheet.';
