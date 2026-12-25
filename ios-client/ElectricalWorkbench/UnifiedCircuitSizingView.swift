@@ -26,14 +26,17 @@ struct UnifiedCircuitSizingView: View {
     @State private var lengthM = "40"
     @State private var deviceA = "50"
     @State private var multiplier = 1.25
-    @State private var conductor = "Selected conductor"
+    @State private var conductor = "4 AWG copper"
+    @State private var metal = "Copper"
+    @State private var wireNote = "Sizes fill in the app’s 75°C planning values. They are not a verified Code table."
+    @State private var showWireValues = false
     @State private var table = "Table 2"
     @State private var terminal = 75
     @State private var insulation = 90
     @State private var baseAmpacity = "85"
     @State private var ambient = "1.00"
     @State private var grouping = "1.00"
-    @State private var circularMils = "66360"
+    @State private var circularMils = "41740"
     @State private var kFactor = "12.9"
     @State private var vdTarget = "3"
     @State private var showVDInputs = false
@@ -80,28 +83,52 @@ struct UnifiedCircuitSizingView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("2 · Conductor and site conditions").font(.headline)
-                    Text("Use the actual equipment TERMINATION-temperature ampacity column, not the conductor's higher insulation column.")
-                        .foregroundStyle(.orange)
-                        .font(.footnote)
-                    entry("Selected conductor / trade size", value: $conductor, numeric: false)
-                    Picker("Applicable CEC table", selection: $table) {
-                        ForEach(["Table 1", "Table 2", "Table 3", "Table 4"], id: \.self) { value in
+                    Picker("Wire size", selection: sizeChoice) {
+                        Text("My own values").tag("")
+                        ForEach(WireSizes.list(metal), id: \.name) { size in
+                            Text(size.name).tag(size.name)
+                        }
+                    }.pickerStyle(.menu)
+                    Picker("Metal", selection: metalChoice) {
+                        ForEach(WireSizes.metals, id: \.self) { value in
                             Text(value).tag(value)
                         }
-                    }.pickerStyle(.menu)
-                    Picker("Verified termination temperature", selection: $terminal) {
-                        ForEach([60,75,90], id: \.self) { value in
-                            Text("\(value)°C").tag(value)
-                        }
-                    }.pickerStyle(.menu)
-                    Picker("Insulation temperature", selection: $insulation) {
-                        ForEach([60,75,90], id: \.self) { value in
-                            Text("\(value)°C").tag(value)
-                        }
-                    }.pickerStyle(.menu)
-                    entry("Ampacity from termination column (A)", value: $baseAmpacity)
+                    }.pickerStyle(.segmented)
+                    Button { suggestSize() } label: {
+                        Text("Find the smallest size that fits").frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.bordered)
+                    Text(wireNote).font(.footnote).foregroundStyle(WorkbenchStyle.muted)
                     entry("Verified ambient factor (Table 5A)", value: $ambient)
                     entry("Verified grouping factor (Table 5C)", value: $grouping)
+                    Text("1 means no correction. Hot rooms and crowded conduit lower what a wire can carry.")
+                        .font(.footnote).foregroundStyle(WorkbenchStyle.muted)
+                    Button(showWireValues ? "Hide table values and temperatures" : "Table values and temperatures") {
+                        showWireValues.toggle()
+                    }
+                    .buttonStyle(.bordered)
+                    if showWireValues {
+                        Text("Use the actual equipment TERMINATION-temperature ampacity column, not the conductor's higher insulation column.")
+                            .foregroundStyle(.orange)
+                            .font(.footnote)
+                        entry("Selected conductor / trade size", value: $conductor, numeric: false)
+                        Picker("Applicable CEC table", selection: $table) {
+                            ForEach(["Table 1", "Table 2", "Table 3", "Table 4"], id: \.self) { value in
+                                Text(value).tag(value)
+                            }
+                        }.pickerStyle(.menu)
+                        Picker("Verified termination temperature", selection: terminalChoice) {
+                            ForEach([60,75,90], id: \.self) { value in
+                                Text("\(value)°C").tag(value)
+                            }
+                        }.pickerStyle(.menu)
+                        Picker("Insulation temperature", selection: $insulation) {
+                            ForEach([60,75,90], id: \.self) { value in
+                                Text("\(value)°C").tag(value)
+                            }
+                        }.pickerStyle(.menu)
+                        entry("Ampacity from termination column (A)", value: $baseAmpacity)
+                    }
                     Button(showVDInputs ? "Hide voltage-drop inputs" : "Edit voltage-drop inputs") {
                         showVDInputs.toggle()
                     }
@@ -242,12 +269,144 @@ struct UnifiedCircuitSizingView: View {
             .frame(maxWidth: .infinity)
         }
         .background(WorkbenchStyle.background)
+        .safeAreaInset(edge: .bottom) { liveAnswer }
         .navigationTitle("Circuit sizing")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { refreshRevisions() }
         .onChange(of: project) { _, _ in refreshRevisions() }
         .onReceive(NotificationCenter.default.publisher(for: .ewbAccountSyncUpdated)) { _ in
             refreshRevisions()
+        }
+    }
+
+    /// The answer in one line and three checks, kept on screen while typing.
+    @ViewBuilder private var liveAnswer: some View {
+        let live = currentInput()
+        let answer = live.flatMap { UnifiedCircuitMath.calculate($0) }
+        VStack(alignment: .leading, spacing: 4) {
+            if let live, let answer {
+                let limit = pickedSize.flatMap { WireSizes.smallLimit($0.name, metal) }
+                let small = live.selectedOcpdA > (limit ?? Double.greatestFiniteMagnitude)
+                let breaker = answer.protectionScreenFits && !small
+                let problems = liveProblems(answer, small: small, limit: limit)
+                Text(problems.isEmpty ? "Numbers fit, not Code verified" : problems)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(problems.isEmpty ? Color.green : Color.orange)
+                HStack(spacing: 14) {
+                    liveCheck(answer.ampacityArithmeticFits, "Wire", plain(answer.adjustedAmpacityA) + " A")
+                    liveCheck(answer.voltageDropArithmeticFits, "Drop", plain(answer.voltageDropPercent) + "%")
+                    liveCheck(breaker, "Breaker", plain(live.selectedOcpdA) + " A")
+                }
+            } else {
+                Text("No answer yet. Check the inputs.").font(.subheadline.bold()).foregroundStyle(.orange)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(WorkbenchStyle.surface)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func liveCheck(_ fits: Bool, _ name: String, _ value: String) -> some View {
+        Text((fits ? "✓ " : "✗ ") + name + " " + value).font(.footnote.weight(.semibold))
+    }
+
+    private func liveProblems(_ answer: UnifiedCircuitMath.Result, small: Bool, limit: Double?) -> String {
+        var list: [String] = []
+        if !answer.ampacityArithmeticFits { list.append("wire is too small") }
+        if !answer.voltageDropArithmeticFits { list.append("too much voltage drop") }
+        if small, let limit {
+            list.append("breaker is above the app’s " + plain(limit) + " A limit for this wire")
+        } else if !answer.protectionScreenFits {
+            list.append("check the breaker")
+        }
+        let text = list.joined(separator: ", ")
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    private func plain(_ value: Double) -> String {
+        value == value.rounded() ? String(format: "%.0f", value) : String(format: "%.2f", value)
+    }
+
+    private var pickedSize: WireSizes.Size? {
+        currentInput().flatMap { WireSizes.match($0, description: conductor, metal: metal) }
+    }
+
+    private var sizeChoice: Binding<String> {
+        Binding(get: { pickedSize?.name ?? "" }, set: { name in
+            if let size = WireSizes.list(metal).first(where: { $0.name == name }) {
+                useSize(size)
+                wireNote = "Filled in the app’s 75°C planning values for " + WireSizes.label(size, metal) + ". Check them against your Code book."
+            } else {
+                if pickedSize != nil { conductor = "My wire" }
+                showWireValues = true
+                wireNote = "Enter the values from your own table below."
+            }
+        })
+    }
+
+    private var metalChoice: Binding<String> {
+        Binding(get: { metal }, set: { choice in
+            let name = pickedSize?.name
+            metal = choice
+            if let size = WireSizes.list(choice).first(where: { $0.name == name }) {
+                useSize(size)
+            } else {
+                baseAmpacity = ""; circularMils = ""; kFactor = plainK(choice); conductor = choice + " wire"
+                showWireValues = true
+                wireNote = "Pick a size, or enter your own " + choice.lowercased() + " values below."
+            }
+        })
+    }
+
+    private var terminalChoice: Binding<Int> {
+        Binding(get: { terminal }, set: { value in
+            // The app holds 75°C values only, so another temperature needs a figure from the Code book.
+            if pickedSize != nil && value != 75 {
+                baseAmpacity = ""; conductor = metal + " wire"
+                wireNote = "The app only holds 75°C values. Enter the ampacity from your table for \(value)°C."
+            }
+            terminal = value
+        })
+    }
+
+    private func plainK(_ metal: String) -> String { String(format: "%.1f", WireSizes.k(metal)) }
+
+    private func useSize(_ size: WireSizes.Size) {
+        conductor = WireSizes.label(size, metal)
+        table = WireSizes.table(metal)
+        terminal = 75
+        if insulation < 75 { insulation = 90 }
+        baseAmpacity = String(format: "%.0f", size.amps)
+        circularMils = String(format: "%.0f", size.circularMils)
+        kFactor = plainK(metal)
+    }
+
+    private func suggestSize() {
+        // Only the load, run, breaker and corrections matter here; the wire values are what is being looked for.
+        guard let load = finite(loadA), let volts = finite(voltageV), let distance = finite(lengthM),
+              let breaker = finite(deviceA), let ambientFactor = finite(ambient),
+              let groupingFactor = finite(grouping), let target = finite(vdTarget),
+              let first = WireSizes.list(metal).first else {
+            wireNote = "Check the load, voltage, run, breaker and correction factors first."
+            return
+        }
+        let wanted = UnifiedCircuitMath.Input(
+            loadA: load, designMultiplier: multiplier, voltageV: volts, phases: phases, oneWayLengthM: distance,
+            circularMils: first.circularMils, kOhmCircularMilPerFoot: WireSizes.k(metal),
+            terminalColumnAmpacityA: first.amps, terminalC: 75, insulationC: 90,
+            ambientFactor: ambientFactor, groupingFactor: groupingFactor,
+            selectedOcpdA: breaker, maxVoltageDropPercent: target)
+        if UnifiedCircuitMath.calculate(wanted) == nil {
+            wireNote = "Check the load, voltage, run, breaker and correction factors first."
+        } else if let size = WireSizes.smallest(wanted, metal: metal) {
+            useSize(size)
+            wireNote = WireSizes.label(size, metal) + " is the smallest size in the app’s 75°C list that passes all three checks. A starting point only: check it against your Code book."
+        } else if breaker < load * multiplier {
+            wireNote = "The breaker is smaller than this load needs. Change the breaker first."
+        } else {
+            wireNote = "No single wire in the app’s " + metal.lowercased() + " list fits. Review the breaker, the run length or parallel wires."
         }
     }
 
@@ -300,6 +459,12 @@ struct UnifiedCircuitSizingView: View {
         let load=input.loadA,base=input.terminalColumnAmpacityA
         let ambientFactor=input.ambientFactor,groupingFactor=input.groupingFactor
         let breaker=input.selectedOcpdA,target=input.maxVoltageDropPercent
+        var limitLine = ""
+        if let size = WireSizes.match(input, description: conductor, metal: metal),
+           let top = WireSizes.smallLimit(size.name, metal) {
+            limitLine = "\nApp small-wire breaker limit for " + WireSizes.label(size, metal) + " = " + fmt(top) + " A: "
+                + (breaker > top ? "EXCEEDED" : "WITHIN LIMIT")
+        }
         output = """
         \(conductor) · \(table), \(terminal)°C terminations
 
@@ -318,7 +483,7 @@ struct UnifiedCircuitSizingView: View {
 
         3 · GENERAL-CIRCUIT DEVICE SCREEN
         Entered breaker/fuse = \(fmt(breaker)) A
-        Conservative screen: \(result.protectionScreenFits ? "WITHIN INPUT BOUNDS" : "REVIEW DEVICE / LOAD / CONDUCTOR")
+        Conservative screen: \(result.protectionScreenFits ? "WITHIN INPUT BOUNDS" : "REVIEW DEVICE / LOAD / CONDUCTOR")\(limitLine)
 
         NOT CODE VERIFIED. No automatic conductor/OCPD approval. Confirm verified tables, terminal markings and actual wiring method. Voltage drop is a resistive K-factor estimate.
         """
@@ -398,6 +563,7 @@ struct UnifiedCircuitSizingView: View {
         deviceA=num("selectedOcpdA",deviceA)
         multiplier=(data["designMultiplier"] as? NSNumber)?.doubleValue ?? multiplier
         conductor=data["conductorDescription"] as? String ?? conductor
+        metal=conductor.lowercased().contains("alum") ? "Aluminum" : "Copper"
         table=data["tableReference"] as? String ?? table
         terminal=(data["terminalC"] as? NSNumber)?.intValue ?? terminal
         insulation=(data["insulationC"] as? NSNumber)?.intValue ?? insulation

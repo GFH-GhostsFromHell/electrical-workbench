@@ -18,6 +18,7 @@ const RATINGS = calc.tables.ratings;
 const KVA3 = [3, 6, 9, 15, 30, 45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 3750, 5000, 7500, 10000];
 const KVA1 = [1, 1.5, 2, 3, 5, 7.5, 10, 15, 25, 37.5, 50, 75, 100, 167, 250, 333, 500];
 const CMIL = { 14: 4110, 12: 6530, 10: 10380, 8: 16510, 6: 26240, 4: 41740, 3: 52620, 2: 66360, 1: 83690, '1/0': 105600, '2/0': 133100, '3/0': 167800, '4/0': 211600 };
+const KOHM = { copper: 12.9, aluminum: 21.2 };
 const area = size => { const [n, unit] = String(size).split(' '); return unit === 'kcmil' ? Number(n) * 1000 : CMIL[n]; };
 
 // Phase overcurrent settings, in primary amps.
@@ -63,7 +64,7 @@ function lines(s, v) {
 /** Whole line in ohms, whatever way its values were entered. */
 const lineOhms = i => { const k = i.per === 'total' ? 1 : pos(i.len) || 0; return { r: (num(i.r) || 0) * k, x: (num(i.xl) || 0) * k, r0: (num(i.r0) ?? (num(i.r) || 0) * 3) * k, x0: (num(i.x0) ?? (num(i.xl) || 0) * 3) * k, b: (num(i.b) || 0) * k }; };
 /** Resistance and reactance of a wire run in ohms per phase, or null without a length and size. */
-function wireOhms(w, size, sets) { const m = pos(w.lenM), cm = area(size), feet = m / FT; return m && cm ? C((w.material === 'aluminum' ? 21.2 : 12.9) * feet / (cm * sets), .00005 * feet / sets) : null; }
+function wireOhms(w, size, sets) { const m = pos(w.lenM), cm = area(size), feet = m / FT; return m && cm ? C((KOHM[w.material === 'aluminum' ? 'aluminum' : 'copper']) * feet / (cm * sets), .00005 * feet / sets) : null; }
 /** A transfer switch joins one of its two incoming wires to its load: the first one drawn is normal, the second emergency. */
 function blocked(d, i, w) { if (i.type !== 'ats' || w.to !== i.id) return false; const n = d.wires.filter(q => q.to === i.id).indexOf(w); return n !== (i.position === 'emergency' ? 1 : i.position === 'off' ? -1 : 0); }
 
@@ -410,6 +411,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { TYPES, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { TYPES, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

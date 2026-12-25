@@ -19,8 +19,7 @@
  function allRecords(){if(!storeKey)return[];try{var a=JSON.parse(localStorage.getItem(storeKey)||'[]');return Array.isArray(a)?a:[];}catch(_){return[];}}
  function put(items){try{localStorage.setItem(storeKey,JSON.stringify(items.slice(0,24)));return true;}catch(_){return false;}}
  var box=document.createElement('section');box.id='ewbWorksheetAssist';
- box.innerHTML='<div class="ewb-links"><a href="/start.html">← Find another tool</a> · <a href="/portal.html">Dashboard</a></div><h2>Worksheet workflow</h2><div class="ewb-steps"><span><b>1</b> Enter values</span><span><b>2</b> Calculate</span><span><b>3</b> Check result</span><span><b>4</b> Save / export</span></div>'+
- '<p class="ewb-note">Confirm the CEC/OESC rules, table values and equipment markings before using a result in the field.</p>'+
+ box.innerHTML='<div class="ewb-links"><a href="/start.html">← Find another tool</a> · <a href="/portal.html">Dashboard</a></div><p class="ewb-note">Confirm the CEC/OESC rules, table values and equipment markings before using a result in the field.</p><details id="ewbDrafts"><summary>Save / export or reopen this worksheet</summary>'+
  '<div class="ewb-controls"><label for="ewbDraftName">Worksheet name <input id="ewbDraftName" maxlength="100" placeholder="Example: Motor feeder 600 V"></label>'+
  '<button id="ewbSave" type="button">Save input draft</button>'+
  '<label for="ewbSaved">Saved drafts <select id="ewbSaved"><option value="">Select a saved draft</option></select></label>'+
@@ -29,10 +28,10 @@
  '<button id="ewbCopy" type="button">Copy visible result</button>'+
  '<button id="ewbDelete" type="button">Delete selected draft</button></div>'+
  '<p id="ewbStatus" class="ewb-note" role="status" aria-live="polite">Checking your account…</p>'+
- '<p class="ewb-note"><strong>Device-only:</strong> drafts saved here are browser-local and are not cloud-synced. Open <a href="/account-records.html">Saved Work</a> for existing cloud records. You must rerun a restored worksheet before relying on its result.</p>';
+ '<p class="ewb-note"><strong>Device-only:</strong> drafts saved here are browser-local and are not cloud-synced. Open <a href="/account-records.html">Saved Work</a> for existing cloud records. You must rerun a restored worksheet before relying on its result.</p></details>';
  var style=document.createElement('style');
  style.textContent='#ewbWorksheetAssist{margin:0 0 17px;padding:14px;border-radius:13px;border:1px solid #36617d;background:#0c253b;color:#f1f8ff;font:14px/1.5 Inter,Segoe UI,system-ui,sans-serif;max-width:100%;overflow-wrap:anywhere}'+
- '#ewbWorksheetAssist h2{font-size:19px!important;color:#fff;margin:0 0 10px}#ewbWorksheetAssist .ewb-steps{display:flex;flex-wrap:wrap;gap:8px}'+
+ '#ewbWorksheetAssist summary{cursor:pointer;font-weight:750;font-size:16px;padding:11px 0}#ewbWorksheetAssist details{border:0;padding:0}#ewbWorksheetAssist h2{font-size:19px!important;color:#fff;margin:0 0 10px}#ewbWorksheetAssist .ewb-steps{display:flex;flex-wrap:wrap;gap:8px}'+
  '#ewbWorksheetAssist .ewb-steps span{background:#153b55;border:1px solid #326985;padding:7px 9px;border-radius:9px;font-weight:700}'+
  '#ewbWorksheetAssist .ewb-steps b{background:#77e8ff;color:#083447;border-radius:99px;padding:2px 7px}'+
  '#ewbWorksheetAssist .ewb-note{color:#d0e4f1;font-size:12px;margin:9px 0 4px}#ewbWorksheetAssist a{color:#81e5ff}'+

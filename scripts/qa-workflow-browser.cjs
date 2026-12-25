@@ -185,6 +185,7 @@ const server = http.createServer((req, res) => {
     await goto('/guided-calculators.html?tool=conductor');
     await visible('#conductor.module.active');
     await page.waitForFunction(()=>document.getElementById('ewbStatus').textContent.includes('qa-account-a'));
+    await page.locator('#ewbDrafts summary').click();
     await visible('#ewbSave');
     await page.locator('#c_i').fill('43');
     await page.locator('#ewbDraftName').fill('Release QA test feeder');
@@ -209,6 +210,7 @@ const server = http.createServer((req, res) => {
     await page.reload({waitUntil:'load'});
     await page.waitForFunction(()=>document.getElementById('ewbStatus').textContent.includes('qa-account-a'));
     assert.ok((await page.locator('#ewbSaved option').count())>=2,'Account A local saved draft preserved');
+    await page.locator('#ewbDrafts summary').click();
     await page.locator('#ewbSaved').selectOption({index:1});
     page.once('dialog', dialog=>dialog.accept());
     await page.locator('#ewbDelete').click();
