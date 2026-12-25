@@ -135,7 +135,7 @@ internal fun ConduitFabricationMobile() {
     FabChoice("Units", units, listOf("mm", "in")) { next ->
         if (next != units) {
             val multiplier = if (next == "mm") 25.4 else 1.0 / 25.4
-            fun convert(s: String) = s.toDoubleOrNull()?.let { String.format(Locale.ROOT, "%.4f", it * multiplier) } ?: s
+            fun convert(s: String) = NumberEntry.parse(s)?.let { String.format(Locale.ROOT, "%.4f", it * multiplier) } ?: s
             first = convert(first); second = convert(second); span = convert(span); gain = convert(gain)
             stock = convert(stock); testA = convert(testA); testB = convert(testB)
             spacing = convert(spacing); datum = convert(datum)
@@ -163,9 +163,10 @@ internal fun ConduitFabricationMobile() {
         Button(onClick = {
             result = runCatching {
                 val bends = if (arrangement == "Single 90°") 1 else 2
-                val calibrated = gain.toDoubleOrNull() ?: error("Calibrate shoe gain on scrap first.")
-                val cut = MobileConduitMath.cut(first.toDouble(), second.toDouble(),
-                    if (bends == 2) span.toDouble() else 0.0, bends, calibrated,
+                require(gain.isNotBlank()) { "Calibrate shoe gain on scrap first." }
+                val calibrated = NumberEntry.read("Measured gain", gain)
+                val cut = MobileConduitMath.cut(NumberEntry.read("First finished leg", first), NumberEntry.read("Second finished leg", second),
+                    if (bends == 2) NumberEntry.read("Between backs of bends", span) else 0.0, bends, calibrated,
                     if (units == "mm") 3048.0 else 120.0)
                 "STRAIGHT STOCK TO CUT: " + fabMark(cut, units, precision) +
                     "\nGain allowance: " + fabMark(calibrated * bends, units, precision) +
@@ -180,7 +181,8 @@ internal fun ConduitFabricationMobile() {
         FabInput("Finished second leg (" + units + ")", testB) { testB = it }
         OutlinedButton(onClick = {
             result = runCatching {
-                val measured = MobileConduitMath.gain(stock.toDouble(), testA.toDouble(), testB.toDouble())
+                val measured = MobileConduitMath.gain(NumberEntry.read("Original straight stock", stock),
+                    NumberEntry.read("Finished first leg", testA), NumberEntry.read("Finished second leg", testB))
                 gain = String.format(Locale.ROOT, "%.4f", measured)
                 "Measured gain: " + fabMark(measured, units, precision) +
                     " per 90°. This has been entered above. Use the same back-of-bend datum for the job."
@@ -194,10 +196,10 @@ internal fun ConduitFabricationMobile() {
         FabChoice("Direction", direction, listOf("Increasing marks", "Decreasing marks")) { direction = it }
         Button(onClick = {
             result = runCatching {
-                val marks = MobileConduitMath.rack(spacing.toDouble(), angle.toDouble(),
-                    datum.toDouble(), count.toInt(), direction.startsWith("Increasing"),
+                val marks = MobileConduitMath.rack(NumberEntry.read("Adjacent centre spacing", spacing), angle.toDouble(),
+                    NumberEntry.read("First pipe mark", datum), NumberEntry.whole("Number of pipes", count), direction.startsWith("Increasing"),
                     if (units == "mm") 3048.0 else 120.0)
-                val stagger = spacing.toDouble() * tan(Math.toRadians(angle.toDouble() / 2))
+                val stagger = NumberEntry.read("Adjacent centre spacing", spacing) * tan(Math.toRadians(angle.toDouble() / 2))
                 "Adjacent stagger: " + fabMark(stagger, units, precision) +
                     "\nFirst-to-last stagger: " + fabMark(stagger * (marks.size - 1), units, precision) + "\n\n" +
                     marks.mapIndexed { i, mark -> "Pipe " + (i + 1) + ": " +

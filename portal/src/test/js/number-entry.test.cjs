@@ -34,3 +34,14 @@ test('a division by zero is not an answer', () => {
 test('no worksheet page reads a typed value with parseFloat', () => {
   for (const p of ['calculators', 'guided-calculators', 'advanced-calculations']) for (const m of fs.readFileSync(root + p + '.html', 'utf8').matchAll(/parse(?:Float|Int)\(([^)]*)\)/g)) assert.ok(/^(m\[1\]|params\.get|.*tab)/.test(m[1]), p + ': ' + m[0]);
 });
+test('the shared list of entries reads the same here as in the Android, iPhone and Windows apps', () => {
+  const rows = fs.readFileSync(path.join(__dirname, '../resources/number-entry-cases.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
+  assert.ok(rows.length > 30);
+  const source = fs.readFileSync(path.join(__dirname, '../../../../windows-client-preview/Pages/desktop-pages.js'), 'utf8'), match = /function number\(t\)\{.*\}/.exec(source);
+  const windows = new Function('return ' + match[0])(); // Windows pages use a point in every region
+  for (const row of rows) {
+    const [, typed, point, comma] = /^\[(.*)\]\|(.*)\|(.*)$/.exec(row), text = JSON.parse('"' + typed + '"'), want = v => v === 'refused' ? null : Number(v);
+    assert.equal(parseEntry(text), want(point), typed); assert.equal(parseEntry(text, true), want(comma), typed + ' (comma)');
+    assert.equal(windows(text), want(point), typed + ' (Windows)');
+  }
+});

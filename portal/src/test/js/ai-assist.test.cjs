@@ -1,0 +1,36 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const root = path.resolve(__dirname, '../../../..'), dir = path.join(root, 'portal/src/main/resources/static'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), page = f => fs.readFileSync(path.join(dir, f), 'utf8');
+const E = require(path.join(dir, 'ai-assist-engine.js')), directory = JSON.parse(page('tool-directory.json')), opts = (...t) => t.map((x, i) => ({ value: 'o' + i, text: x }));
+const F = () => [{ id: 'kva', label: 'Transformer rating (kVA)', kind: 'number', value: '' }, { id: 'pv', label: 'Primary voltage (V)', kind: 'number', value: '' }, { id: 'sv', label: 'Secondary voltage V', kind: 'number', value: '' }, { id: 'ph', label: 'Phase', kind: 'choice', value: 'o0', options: opts('Single phase', 'Three phase') },
+  { id: 'mat', label: 'Conductor material', kind: 'choice', value: 'o0', options: opts('Copper', 'Aluminum') }, { id: 'len', label: 'One-way length (m)', kind: 'number', value: '30', min: 0, max: 500 }, { id: 'load', label: 'Load current (A)', kind: 'number', value: '100' }];
+const say = (t, f = F()) => { const r = E.understand(t, f); return { ...Object.fromEntries(r.changes.map(c => [c.field.id, c.field.kind === 'choice' ? c.shown : Number(c.value)])), ...(r.questions.length ? { ask: r.questions.map(q => q.options.map(c => c.field.id)) } : {}), ...(r.unused.length ? { unused: r.unused } : {}) }; };
+
+test('plain words become proposed inputs', () => {
+  assert.deepEqual(say('I have a 75 kVA transformer supplied from a 600 V three-phase panel, feeding a 120/208 V distribution panel. Help me size the primary and secondary breakers and conductors.'), { kva: 75, pv: 600, sv: 208, ph: 'Three phase' });
+  for (const [t, want] of [['Change the transformer to 112.5 kVA.', { kva: 112.5 }], ['Make the feeder aluminum.', { mat: 'Aluminum' }], ['Change the supply voltage to 600 V.', { pv: 600 }], ['Increase the load by 10%', { load: 110 }], ['reduce the load by 20 A', { load: 80 }], ['double the load', { load: 200 }], ['40 A load 150 feet away', { load: 40, len: 45.72 }], ['primary 4.16 kV', { pv: 4160 }], ['secondary 480 V, primary 600 V', { sv: 480, pv: 600 }], ['hello there', {}]]) assert.deepEqual(say(t), want, t);
+});
+test('it asks instead of guessing, says what it cannot place, and flags a value out of range', () => {
+  assert.deepEqual(say('600 V').ask.map(a => a.sort()), [['pv', 'sv']]); assert.deepEqual(say('50 hp motor'), { unused: ['50 hp'] });
+  assert.match(E.understand('length 900 m', F()).changes[0].note, /takes 0 to 500/); const same = E.understand('load 100 A', F()); assert.equal(same.changes.length, 0); assert.equal(same.same[0].field.id, 'load');
+});
+test('wire sizes, trade sizes, pairs and bare numbers', () => {
+  const f = [{ id: 'w', label: 'Conductor size', kind: 'choice', value: '', options: opts('10 AWG', '1 AWG', '1/0 AWG', '250 kcmil') }, { id: 't', label: 'Trade size', kind: 'choice', value: '', options: opts('16 (1/2 in)', '41 (1-1/2 in)', '53 (2 in)') }, { id: 's', label: 'Breaker spaces', kind: 'choice', value: '', options: opts('30', '42') }];
+  for (const [t, want] of [['#10 wire', { w: '10 AWG' }], ['1/0 AWG', { w: '1/0 AWG' }], ['250 kcmil', { w: '250 kcmil' }], ['1-1/2 in conduit', { t: '41 (1-1/2 in)' }], ['1/2 inch', { t: '16 (1/2 in)' }], ['42 breaker spaces', { s: '42' }]]) assert.deepEqual(say(t, f), want, t);
+});
+test('an outside assistant can only suggest inputs that exist, within what they accept', () => {
+  const f = F(), got = E.suggested('Because of X.\nSET: Conductor material = Aluminum\nSET: Load current (A) = 40 A\nSET: Main bus = 9\nSET: Phase = Two phase', f); assert.deepEqual(got.map(c => [c.field.id, c.shown]), [['mat', 'Aluminum'], ['load', '40 A']]);
+  const told = E.describe({ name: 'Voltage drop', fields: f, results: ['Drop 2.1%'] }, 'Why?'); assert.match(told, /Load current \(A\): 100/); assert.match(told, /Conductor material: Copper/); assert.match(told, /- Drop 2\.1%/); assert.match(told, /only calculated results/);
+});
+test('words find the right tool', () => { for (const [t, id] of [['box fill for 6 #12 wires', 'calc-box-fill'], ['bend an offset in conduit', 'conduit-marks'], ['soil resistivity', 'calc-soil-resistivity'], ['guy wire tension', 'pole-guy-loading']]) assert.equal(E.findTools(t, directory)[0]?.id, id, t); });
+
+/* Tools where filling inputs from words does not apply. Any other tool in the catalogue must load AI Assist. */
+const WITHOUT = { 'electrician-calculator.html': 'its input is one typed expression', 'one-line.html': 'a drawing, with its own sizing buttons', 'health-safety.html': 'inspection answers must come from looking at the equipment', 'news.html': 'nothing to enter', 'troubleshooting-kb.html': 'reading only', 'worker-timesheets.html': 'personal records', 'field-suite.html': 'project and customer records' };
+test('every calculator in the catalogue loads AI Assist', () => {
+  const pages = [...new Set(directory.map(t => t.path.split(/[?#]/)[0].slice(1)))].filter(f => fs.existsSync(path.join(dir, f))); assert.ok(pages.length > 25);
+  for (const f of pages) assert.equal(page(f).split('src="/ai-assist.js"').length - 1, WITHOUT[f] ? 0 : 1, f + (WITHOUT[f] ? ' is on the list of pages without it' : ' needs <script src="/ai-assist.js" defer></script>, or a reason in this test'));
+});
+test('its tool list matches the catalogue, and each app carries it', () => {
+  const w = {}; vm.runInNewContext(page('ai-assist-tools.js'), { window: w }); assert.deepEqual(JSON.parse(JSON.stringify(w.EWBAssistTools)), directory.map(({ id, name, description, category, keywords, path }) => ({ id, name, description, category, keywords, path })), 'Run node scripts/generate-tool-directory.cjs');
+  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js']) for (const a of ['ai-assist.js', 'ai-assist-engine.js', 'ai-assist-tools.js']) assert.ok(read(f).includes(a), f + ' ' + a);
+});

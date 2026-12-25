@@ -264,18 +264,14 @@ private fun TxDropDown(label: String, selected: String, options: List<String>, o
 }
 
 private fun transformerPictureFields(phase: String, primary: String, secondary: String, spare: String) =
-    mapOf("phases" to if (phase == "1φ") "1" else "3", "primary" to primary.trim(), "secondary" to secondary.trim(), "spare" to spare.trim())
+    mapOf("phases" to if (phase == "1φ") "1" else "3", "primary" to NumberEntry.plain(primary), "secondary" to NumberEntry.plain(secondary), "spare" to NumberEntry.plain(spare))
 
 private fun computeTransformer(phase: String, primary: String, secondary: String, spare: String, loads: List<TxLoad>): String {
-    fun validPositive(value: String, title: String): Double {
-        val v = value.trim().toDoubleOrNull()
-        require(v != null && v.isFinite() && v > 0) { "$title must be greater than zero." }
-        return v
-    }
+    fun validPositive(value: String, title: String): Double = NumberEntry.positive(title, value)
     val pv = validPositive(primary, "Primary voltage")
     val sv = validPositive(secondary, "Secondary voltage")
-    val reserve = spare.trim().toDoubleOrNull()
-    require(reserve != null && reserve.isFinite() && reserve in 0.0..200.0) { "Spare capacity must be 0–200%." }
+    val reserve = NumberEntry.read("Spare capacity", spare)
+    require(reserve in 0.0..200.0) { "Spare capacity must be 0–200%." }
     require(loads.isNotEmpty()) { "Add at least one load." }
     val factor = if (phase == "3φ") sqrt(3.0) else 1.0
     val standard = if (phase == "3φ") txThreePhaseSizes else txOnePhaseSizes
@@ -293,8 +289,8 @@ private fun computeTransformer(phase: String, primary: String, secondary: String
         val pf = validPositive(row.pf, "Power factor for ${row.name}")
         require(pf <= 1.0) { "Power factor cannot exceed 1.00 for ${row.name}." }
         val percentage = if (row.isService) 100.0 else {
-            val pct = row.demand.trim().toDoubleOrNull()
-            require(pct != null && pct.isFinite() && pct in 0.0..100.0) {
+            val pct = NumberEntry.read("Demand percentage for ${row.name}", row.demand)
+            require(pct in 0.0..100.0) {
                 "Demand percentage must be 0–100% for ${row.name}."
             }
             pct
