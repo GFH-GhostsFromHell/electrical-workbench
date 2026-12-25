@@ -31,7 +31,7 @@ private func bendLength(_ raw: String, inches: Bool) -> Double? {
     var s = raw.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "″", with: "").replacingOccurrences(of: "\"", with: "").replacingOccurrences(of: "−", with: "-")
     for (glyph, fraction) in ["¼":"1/4","½":"1/2","¾":"3/4","⅛":"1/8","⅜":"3/8","⅝":"5/8","⅞":"7/8"] { s = s.replacingOccurrences(of: glyph, with: " " + fraction) }
     s = s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: #"\s*/\s*"#, with: "/", options: .regularExpression)
-    if let n = Double(s), n.isFinite { return n }
+    if let n = NumberEntry.parse(s) { return n }
     guard inches, let re = try? NSRegularExpression(pattern: #"^([+-]?)(?:(\d+)[ -]+)?(\d+)/(\d+)$"#), let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in:s)) else { return nil }
     func part(_ n:Int)->String { guard let range=Range(m.range(at:n),in:s) else{return ""};return String(s[range]) }
     guard let p=Double(part(3)),let d=Double(part(4)),d>0 else{return nil}

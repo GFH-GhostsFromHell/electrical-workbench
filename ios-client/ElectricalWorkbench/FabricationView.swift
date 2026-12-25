@@ -151,7 +151,7 @@ struct FabricationView: View {
             guard before != after else { return }
             let multiplier = after ? (1 / 25.4) : 25.4
             for value in [$first,$second,$between,$measuredGain,$scrapStock,$scrapA,$scrapB,$pipeSpacing,$initialMark] {
-                if let original = Double(value.wrappedValue), original.isFinite {
+                if let original = NumberEntry.parse(value.wrappedValue), original.isFinite {
                     value.wrappedValue = String(format: "%.3f", original * multiplier)
                 }
             }
@@ -169,7 +169,7 @@ struct FabricationView: View {
     }
 
     private func positive(_ input: String) -> Double? {
-        guard let amount = Double(input), amount.isFinite, amount > 0 else { return nil }
+        guard let amount = NumberEntry.parse(input), amount.isFinite, amount > 0 else { return nil }
         return amount
     }
 
@@ -191,7 +191,7 @@ struct FabricationView: View {
                 return .waiting("Enter finished legs and a MEASURED gain for your exact bender.")
             }
             guard let a = positive(first), let b = positive(second),
-                  let gain = Double(measuredGain), gain.isFinite, gain >= 0 else {
+                  let gain = NumberEntry.parse(measuredGain), gain.isFinite, gain >= 0 else {
                 return .invalid("Enter valid finished legs and nonnegative measured gain.")
             }
             let betweenBends: Double

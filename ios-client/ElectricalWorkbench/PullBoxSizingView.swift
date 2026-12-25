@@ -237,7 +237,7 @@ struct PullBoxSizingView: View {
             guard let largest = entries(.back).max() else {
                 return .invalid("Add a raceway on the back wall.")
             }
-            guard let diameter = Double(conductorOD), diameter > 0, diameter.isFinite else {
+            guard let diameter = NumberEntry.parse(conductorOD), diameter > 0, diameter.isFinite else {
                 return .invalid("Measure the insulated conductor OD in mm for back-wall clearance.")
             }
             z = largest + 6 * diameter

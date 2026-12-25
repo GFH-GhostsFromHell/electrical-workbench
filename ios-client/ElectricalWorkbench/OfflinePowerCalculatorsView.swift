@@ -161,7 +161,7 @@ struct OfflinePowerCalculatorsView: View {
                         picture = nil
                         do {
                             output = try calculate()
-                            picture = CalculatedPicture(kind: "n_\(kind)", text: output, fields: values)
+                            picture = CalculatedPicture(kind: "n_\(kind)", text: output, fields: values.mapValues(NumberEntry.plain))
                         }
                         catch let error as CalculationError { output = error.text }
                         catch { output = "Check the input measurements." }
@@ -179,7 +179,7 @@ struct OfflinePowerCalculatorsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("WORKED RESULT")
                             .font(.caption.bold()).foregroundStyle(WorkbenchStyle.cyan)
-                        if let picture, picture.fields == values {
+                        if let picture, picture.fields == values.mapValues(NumberEntry.plain) {
                             CalculationPicture(picture: picture)
                         } else if picture != nil {
                             Text("Inputs changed. Calculate again to update this result.")
@@ -227,7 +227,7 @@ struct OfflinePowerCalculatorsView: View {
     }
 
     private func n(_ key: String, positive: Bool = true) throws -> Double {
-        guard let text = values[key], let value = Double(text), value.isFinite,
+        guard let text = values[key], let value = NumberEntry.parse(text), value.isFinite,
               (!positive || value > 0) else {
             throw CalculationError.bad("Enter a \(positive ? "positive" : "valid") value for \(kind.inputs.first(where: { $0.id == key })?.label ?? key).")
         }
