@@ -57,6 +57,11 @@
    return make('Back-to-back 90s',[[0,0,h],[0,0,0],[gap,0,0],[gap,0,h]],{1:'1',2:'2'},
     'The STAR or ARROW marks are calculated separately; this model does not establish a shoe reference.');
   }
+  if(kind==='gooseneck'){
+   const drop=v('stub'),gap=v('backdist'),riser=v('riser')||drop*3;if(drop<=0||gap<=0)return null;
+   return make('Gooseneck / shepherd’s hook',[[0,0,-drop],[0,0,0],[gap,0,0],[gap,0,-riser]],{0:'OPEN END',1:'1',2:'2'},
+    'Finished hook with the open end facing down. Corners are drawn tighter than a real shoe bends them; marks are calculated separately.');
+  }
   if(kind==='segment90'){
    const r=v('radius'),N=Math.max(3,Math.min(12,Math.round(v('segments')||6)));if(r<=0)return null;
    const pts=[[-r*.5,0,0]];

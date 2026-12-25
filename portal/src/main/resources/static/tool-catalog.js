@@ -22,7 +22,7 @@
     "name": "Conduit Bender · Field Marks",
     "description": "Bend diagrams, tape marks, shoe-facing cues and optional step-by-step field view.",
     "category": "installation",
-    "keywords": "offset saddle kick 90 stub mark hook flip pipe",
+    "keywords": "offset saddle kick 90 stub gooseneck shepherd shepherds sheppard mark hook flip pipe",
     "path": "/bend-calcs.html",
     "steps": [
       "Enter the conduit size and required bend measurements.",
