@@ -15,6 +15,7 @@ on:
       - 'scripts/validate-account-sync.cjs'
       - 'scripts/validate-conductor-data-audit.cjs'
       - 'scripts/validate-circuit-sizing.cjs'
+      - 'scripts/validate-wire-sizes.cjs'
       - 'scripts/validate-project-circuit-archive.cjs'
       - 'scripts/validate-circuit-sync-restore.cjs'
       - 'scripts/validate-cec-evidence-and-reports.cjs'
@@ -37,6 +38,7 @@ on:
       - 'scripts/validate-account-sync.cjs'
       - 'scripts/validate-conductor-data-audit.cjs'
       - 'scripts/validate-circuit-sizing.cjs'
+      - 'scripts/validate-wire-sizes.cjs'
       - 'scripts/validate-project-circuit-archive.cjs'
       - 'scripts/validate-circuit-sync-restore.cjs'
       - 'scripts/validate-cec-evidence-and-reports.cjs'
@@ -74,7 +76,7 @@ jobs:
       - name: Audit conductor source-data parity and offline formula wiring
         run: node scripts/validate-conductor-data-audit.cjs
       - name: Validate unified Android and web circuit sizing
-        run: node scripts/validate-circuit-sizing.cjs
+        run: node scripts/validate-circuit-sizing.cjs && node scripts/validate-wire-sizes.cjs
       - name: Validate project worksheet revisions, backup and native links
         run: node scripts/validate-project-circuit-archive.cjs
       - name: Validate account-scoped cross-device circuit sync and restore
