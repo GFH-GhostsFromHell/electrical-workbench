@@ -18,6 +18,8 @@ enum UnifiedCircuitMath {
         let groupingFactor: Double
         let selectedOcpdA: Double
         let maxVoltageDropPercent: Double
+        /// Single wires in free air on a continuous load.
+        var freeAir = false
     }
 
     struct Result {
@@ -32,6 +34,8 @@ enum UnifiedCircuitMath {
         let ampacityArithmeticFits: Bool
         let voltageDropArithmeticFits: Bool
         let protectionScreenFits: Bool
+        let breakerMinimumA: Double
+        let conductorLoading: Double
         let codeComplianceVerified = false
     }
 
@@ -51,7 +55,10 @@ enum UnifiedCircuitMath {
                 ambientFactor: input.ambientFactor,
                 groupingFactor: input.groupingFactor) else { return nil }
 
-        let design = input.loadA * input.designMultiplier
+        // Rule 8-104: the breaker loads to 80% or 100%. Single wires in free air on a continuous load go lower, to 70% or 85%.
+        let breakerNeed = input.loadA * input.designMultiplier
+        let loading = input.freeAir ? (input.designMultiplier == 1.25 ? 0.7 : 0.85) : 1 / input.designMultiplier
+        let design = input.freeAir ? input.loadA / loading : breakerNeed
         let metresToFeet = 3.280839895013123
         let feet = input.oneWayLengthM * metresToFeet
         let phaseFactor = input.phases == 3 ? sqrt(3.0) : 2.0
@@ -78,8 +85,10 @@ enum UnifiedCircuitMath {
             maximumOneWayLengthM: maxLength,
             ampacityArithmeticFits: design <= ampacity + 1e-9,
             voltageDropArithmeticFits: drop <= limit + 1e-9,
-            protectionScreenFits: input.selectedOcpdA + 1e-9 >= design
-                && input.selectedOcpdA <= ampacity + 1e-9
+            protectionScreenFits: input.selectedOcpdA + 1e-9 >= breakerNeed
+                && input.selectedOcpdA <= ampacity + 1e-9,
+            breakerMinimumA: breakerNeed,
+            conductorLoading: loading
         )
     }
 }
@@ -135,7 +144,7 @@ enum WireSizes {
             oneWayLengthM: v.oneWayLengthM, circularMils: size.circularMils, kOhmCircularMilPerFoot: k(metal),
             terminalColumnAmpacityA: size.amps, terminalC: 75, insulationC: max(75, v.insulationC),
             ambientFactor: v.ambientFactor, groupingFactor: v.groupingFactor,
-            selectedOcpdA: v.selectedOcpdA, maxVoltageDropPercent: v.maxVoltageDropPercent)
+            selectedOcpdA: v.selectedOcpdA, maxVoltageDropPercent: v.maxVoltageDropPercent, freeAir: v.freeAir)
     }
     /// Smallest listed size passing all three checks and the small-wire limit.
     static func smallest(_ v: UnifiedCircuitMath.Input, metal: String) -> Size? {

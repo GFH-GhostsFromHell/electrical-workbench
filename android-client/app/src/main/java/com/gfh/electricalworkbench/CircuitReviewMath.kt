@@ -18,7 +18,9 @@ internal object CircuitReviewMath {
         val ambientFactor: Double,
         val groupingFactor: Double,
         val selectedOcpdA: Double,
-        val maxVoltageDropPercent: Double
+        val maxVoltageDropPercent: Double,
+        /** Single wires in free air on a continuous load. */
+        val freeAir: Boolean = false
     )
     data class Result(
         val designCurrentA: Double,
@@ -31,7 +33,9 @@ internal object CircuitReviewMath {
         val maximumOneWayLengthM: Double,
         val ampacityArithmeticFits: Boolean,
         val voltageDropArithmeticFits: Boolean,
-        val protectionScreenFits: Boolean
+        val protectionScreenFits: Boolean,
+        val breakerMinimumA: Double,
+        val conductorLoading: Double
     )
 
     fun calculate(v: Input): Result {
@@ -53,7 +57,10 @@ internal object CircuitReviewMath {
         val ampacity=OfflineElectricalMath.correctedAmpacity(
             v.terminalColumnAmpacityA,v.terminalC,v.insulationC,v.ambientFactor,v.groupingFactor
         )
-        val design=v.loadA*v.designMultiplier
+        // Rule 8-104: the breaker loads to 80% or 100%. Single wires in free air on a continuous load go lower, to 70% or 85%.
+        val breakerNeed=v.loadA*v.designMultiplier
+        val loading=if(!v.freeAir)1/v.designMultiplier else if(v.designMultiplier==1.25).7 else .85
+        val design=if(v.freeAir)v.loadA/loading else breakerNeed
         val feet=v.oneWayLengthM*3.280839895013123
         val phaseFactor=if (v.phases == 3) sqrt(3.0) else 2.0
         val drop=phaseFactor*v.kOhmCircularMilPerFoot*v.loadA*feet/v.circularMils
@@ -76,8 +83,10 @@ internal object CircuitReviewMath {
             ampacityArithmeticFits=design<=ampacity+1e-9,
             voltageDropArithmeticFits=drop<=maxDrop+1e-9,
             // Conservative general-purpose screen, not an OCPD authorization.
-            protectionScreenFits=v.selectedOcpdA+1e-9>=design &&
-                v.selectedOcpdA<=ampacity+1e-9
+            protectionScreenFits=v.selectedOcpdA+1e-9>=breakerNeed &&
+                v.selectedOcpdA<=ampacity+1e-9,
+            breakerMinimumA=breakerNeed,
+            conductorLoading=loading
         )
     }
 }

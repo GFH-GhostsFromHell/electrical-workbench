@@ -53,6 +53,14 @@ class CircuitReviewMathTest {
         assertFalse(r.voltageDropArithmeticFits)
         assertTrue(r.ampacityArithmeticFits)
     }
+    @Test fun singleWiresInFreeAirMatchTheSectionEightWorksheet() {
+        val a=CircuitReviewMath.calculate(baseline().copy(loadA=72.0,terminalColumnAmpacityA=115.0,selectedOcpdA=90.0,freeAir=true))
+        assertEquals(102.857,a.designCurrentA,0.001)
+        assertEquals(90.0,a.breakerMinimumA,0.001)
+        assertTrue(a.ampacityArithmeticFits);assertTrue(a.protectionScreenFits)
+        assertFalse(CircuitReviewMath.calculate(baseline().copy(loadA=72.0,terminalColumnAmpacityA=100.0,selectedOcpdA=90.0,freeAir=true)).ampacityArithmeticFits)
+        assertEquals(84.706,CircuitReviewMath.calculate(baseline().copy(loadA=72.0,designMultiplier=1.0,terminalColumnAmpacityA=100.0,selectedOcpdA=80.0,freeAir=true)).designCurrentA,0.001)
+    }
     @Test fun highOcpdDoesNotPassConservativeGeneralCircuitScreen() {
         val r=CircuitReviewMath.calculate(baseline().copy(selectedOcpdA=100.0))
         assertFalse(r.protectionScreenFits)

@@ -231,6 +231,14 @@ Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer s
 
 `fuse-selector.html` picks a class or type for a size already worked out. No size, table or existing formula changed. **Unverified:** rules come from published guides, some for the 2012 and 2018 editions. Open points, mainly the 85% limit for Class C and any Ontario amendment, are in [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 
+### Calculation unit and limit corrections (2026-12-25)
+
+Corrected guided voltage drop units, the fire alarm wire default, the transformer fuse limit, tap checks, power-factor capacitor protection and the simple motor feeder rounding. Arithmetic is tested. Rules 14-100, 26-210, 26-250 and 28-204 were compared with published guidance and course worksheets, not the licensed Code, so their family status stays Unverified. Open questions are in [CALCULATION_ENGINE_AUDIT.md](CALCULATION_ENGINE_AUDIT.md).
+
+### Course answer keys (2026-12-25)
+
+The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed the typed ones as verified solutions. Handwritten pages were recalculated first and only answers that held up are used. The numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.
+
 ### Count symbols on a plan (2026-12-25)
 
 `plan-takeoff.html` counts symbols by example and estimates BX or EMT for runs. It makes no Code decision. Strap spacing (1.5 m; 0.3 m from a box for BX, 1 m for EMT) is the same as `cableStrapRule` and `conduitSupportRule` in `calculators.html`, enforced by a unit test, and carries their verification status. Box heights, slack, waste, wires and devices on a run are editable starting values with no Code basis. Conduit fill, bends, boxes, loading and voltage drop are not checked. Details are in `PLAN_SYMBOL_COUNT.md`.

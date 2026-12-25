@@ -101,7 +101,9 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <div class="grid">
 <label>Wire size<select id="wirePick"><option value="own">My own table values</option></select></label>
 <label>Metal<select id="wireMetal"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
+<label>How the wires run<select id="freeAir"><option value="0" selected>Conduit or cable</option><option value="1">Single wires in free air, continuous load</option></select></label>
 </div>
+<p class="note">Pick free air only for single wires spaced apart that carry a continuous load. The size list holds conduit values, so in free air it can run large. Enter your Table 1 or 3 value for a closer size.</p>
 <button type="button" id="wireSuggest" data-stay>Find the smallest size that fits</button>
 <p class="note" id="wireNote" role="status">Sizes fill in the app’s 75°C planning values. They are not a verified Code table.</p>
 <div class="grid">
@@ -167,14 +169,14 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <script src="/offline-calculators.js?v=1"></script>
 <script src="/one-line-panels.js"></script>
 <script src="/one-line-engine.js"></script>
-<script src="/circuit-review-math.js?v=20261108-v1"></script>
-<script src="/circuit-project-print.js?v=20261108-v1"></script>
+<script src="/circuit-review-math.js?v=20261225-v2"></script>
+<script src="/circuit-project-print.js?v=20261225-v2"></script>
 <script src="/circuit-project-archive.js?v=20261108-sync-v2"></script>
 <script src="/account-sync.js?v=20261108-sync-v2"></script>
 <script>
 (function(){
  'use strict';
- const fields=['loadA','designMultiplier','voltageV','phases','oneWayLengthM','circularMils','kOhmCircularMilPerFoot','terminalColumnAmpacityA','terminalC','insulationC','ambientFactor','groupingFactor','selectedOcpdA','maxVoltageDropPercent'];
+ const fields=['loadA','designMultiplier','freeAir','voltageV','phases','oneWayLengthM','circularMils','kOhmCircularMilPerFoot','terminalColumnAmpacityA','terminalC','insulationC','ambientFactor','groupingFactor','selectedOcpdA','maxVoltageDropPercent'];
  const el=id=>document.getElementById(id);
  const num=n=>Number(el(n).value);
  const fmt=n=>Number(n).toFixed(2);
@@ -201,7 +203,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
   box(wire,'Wire carries',plain(r.adjustedAmpacityA)+' A');box(drop,'Voltage drop',plain(r.voltageDropPercent)+'%');box(dev,'Breaker',plain(i.selectedOcpdA)+' A');
   line(wire,'Needs '+plain(r.designCurrentA)+' A. This wire carries '+plain(r.adjustedAmpacityA)+' A after corrections.');
   line(drop,'Loses '+plain(r.voltageDropV)+' V on the way ('+plain(r.voltageDropPercent)+'%). Your limit is '+plain(i.maxVoltageDropPercent)+'%.');
-  line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.designCurrentA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
+  line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.breakerMinimumA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
   el('deviceType').href='/fuse-selector.html#'+new URLSearchParams({task:'general',amps:String(i.selectedOcpdA),...([120,480].includes(Number(i.voltageV))?{system:String(i.voltageV)}:{})});
   line(null,'Longest one-way run at this size and limit: '+plain(r.maximumOneWayLengthM)+' m.');
  }
@@ -236,7 +238,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
     el('conductorDescription').value+' · '+el('tableReference').value+' / '+inputs.terminalC+'°C terminations',
     '',
     '1 · LOAD / AMPACITY',
-    'Required design current = '+fmt(inputs.loadA)+' × '+fmt(inputs.designMultiplier)+' = '+fmt(r.designCurrentA)+' A',
+    'Required design current = '+fmt(inputs.loadA)+(inputs.freeAir?' ÷ '+fmt(r.conductorLoading)+' (single wires in free air)':' × '+fmt(inputs.designMultiplier))+' = '+fmt(r.designCurrentA)+' A',
     'Adjusted ampacity = '+fmt(inputs.terminalColumnAmpacityA)+' × '+fmt(inputs.ambientFactor)+' × '+fmt(inputs.groupingFactor)+' = '+fmt(r.adjustedAmpacityA)+' A',
     'Difference = '+fmt(r.conductorMarginA)+' A',
     'Conductor arithmetic: '+(r.ampacityArithmeticFits?'WITHIN INPUT LIMIT':'FAIL / INCREASE CONDUCTOR'),
@@ -249,7 +251,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
     'Maximum one-way length at selected area = '+fmt(r.maximumOneWayLengthM)+' m',
     '',
     '3 · GENERAL-PURPOSE OCPD SCREEN',
-    'Entered OCPD = '+fmt(inputs.selectedOcpdA)+' A',
+    'Entered OCPD = '+fmt(inputs.selectedOcpdA)+' A. Smallest for this load = '+fmt(r.breakerMinimumA)+' A',
     'Conservative arithmetic bounds: '+(r.protectionScreenFits?'WITHIN ENTERED LIMITS':'REVIEW PROTECTION'),
     ...(top?['App small-wire breaker limit for '+size+' '+metal()+' = '+top+' A: '+(over?'EXCEEDED':'WITHIN LIMIT')]:[]),
     '',
@@ -334,6 +336,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
    fields.forEach(name=>{
       if(Object.prototype.hasOwnProperty.call(selected.inputs,name))
         el(name).value=String(selected.inputs[name]);
+      else if(name==='freeAir')el(name).value='0'; // saved before this choice existed
    });
    el('conductorDescription').value=selected.inputs.conductorDescription||'Selected conductor';
    el('tableReference').value=selected.inputs.tableReference||'Table 2';
@@ -429,7 +432,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  el('wireMetal').addEventListener('change',()=>{const size=picked();listSizes(size);if(size&&!picked()){for(const id of ['conductorDescription','terminalColumnAmpacityA','circularMils'])el(id).value='';wireNote(size+' is not in the app’s '+metal()+' list. Pick another size.');}else if(!size){el('kOhmCircularMilPerFoot').value=EWBOneLine.KOHM[metal()];wireNote('Enter the '+metal()+' values from your own table below.');}else wireNote('Filled in the app’s 75°C planning values for '+size+' '+metal()+'.');pick(picked());});
  el('wireSuggest').addEventListener('click',()=>{
   let found=null,why='';const base=Object.fromEntries(fields.map(id=>[id,num(id)]));Object.assign(base,{terminalC:75,insulationC:Math.max(75,base.insulationC||90),kOhmCircularMilPerFoot:EWBOneLine.KOHM[metal()]});
-  try{for(const [size,amps] of sizes()){const r=CircuitReviewMath.circuitReview({...base,terminalColumnAmpacityA:amps,circularMils:EWBOneLine.area(size)});if(r.designCurrentA>base.selectedOcpdA){why='The breaker is smaller than the '+plain(r.designCurrentA)+' A this load needs. Change the breaker first.';break;}if(r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!overSmall(size,metal(),base.selectedOcpdA)){found=size;break;}}}catch(e){why=e.message;}
+  try{for(const [size,amps] of sizes()){const r=CircuitReviewMath.circuitReview({...base,terminalColumnAmpacityA:amps,circularMils:EWBOneLine.area(size)});if(r.breakerMinimumA>base.selectedOcpdA){why='The breaker is smaller than the '+plain(r.breakerMinimumA)+' A this load needs. Change the breaker first.';break;}if(r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!overSmall(size,metal(),base.selectedOcpdA)){found=size;break;}}}catch(e){why=e.message;}
   if(!found){wireNote(why||'No single wire in the app’s '+metal()+' list fits. Review the breaker, the run length or parallel wires.');return;}
   pick(found);wireNote(found+' '+metal()+' is the smallest size in the app’s 75°C list that passes all three checks. A starting point only: check it against your Code book.');
  });
