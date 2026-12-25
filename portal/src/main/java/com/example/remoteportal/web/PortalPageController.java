@@ -27,7 +27,7 @@ public class PortalPageController {
   <div class="tier" data-tier="TIER_3"><h3>Tier 3 · CAD $19.99/month</h3><div>Advanced analytics + full engineering mode</div><div style="margin-top:10px"><button id="buyTier3" class="btn ghost" disabled onclick="buyTier('TIER_3')">Subscribe / upgrade</button></div></div>
 </div>
 <div style="margin-top:12px"><button id="manageBilling" class="btn secondary" style="display:none" onclick="openBillingPortal()">Manage Stripe billing</button></div>
-<div id="billingStatus" class="status"></div>
+<div id="billingStatus" class="status" role="status"></div>
 <div class="photo-help">Stripe confirms subscription status by signed webhook before paid features are granted. Existing paid subscribers use the Stripe billing portal to change or cancel plans.</div>
 """;
   private static final String BILLING_SCRIPT="""
