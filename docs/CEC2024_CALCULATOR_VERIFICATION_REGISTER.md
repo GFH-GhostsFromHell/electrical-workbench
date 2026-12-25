@@ -238,3 +238,7 @@ Corrected guided voltage drop units, the fire alarm wire default, the transforme
 ### Course answer keys (2026-12-25)
 
 The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed them as verified solutions. Their numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.
+
+### Count symbols on a plan (2026-12-25)
+
+`plan-takeoff.html` counts symbols by example and estimates BX or EMT for runs. It makes no Code decision. Strap spacing (1.5 m; 0.3 m from a box for BX, 1 m for EMT) is the same as `cableStrapRule` and `conduitSupportRule` in `calculators.html`, enforced by a unit test, and carries their verification status. Box heights, slack, waste, wires and devices on a run are editable starting values with no Code basis. Conduit fill, bends, boxes, loading and voltage drop are not checked. Details are in `PLAN_SYMBOL_COUNT.md`.

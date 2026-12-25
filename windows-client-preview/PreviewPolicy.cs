@@ -66,6 +66,7 @@ public static class PreviewPolicy
         new Tool("commission", "Testing and commissioning", "Measurements, sign-off and inspection details", "field-suite.html", "Engineering and testing", "", "#commission"),
         new Tool("nameplates", "Equipment nameplates", "Record equipment ratings with a photo", "field-suite.html", "Engineering and testing", "", "#capture"),
         new Tool("projects", "Projects and saved work", "Create projects and review saved records", "field-suite.html", "Projects and estimating", "", "#projects"),
+        new Tool("symbol-count", "Count symbols on a plan", "Count receptacles, lights and other symbols on a PDF or picture, then plan BX or conduit runs", "plan-takeoff.html", "Projects and estimating"),
         new Tool("takeoff", "Drawing takeoff", "Set a scale, measure runs and count material", "field-suite.html", "Projects and estimating", "", "#blueprint"),
         new Tool("quote", "Build a job quote", "Materials, labour, markup and tax", "field-suite.html", "Projects and estimating", "", "#quote"),
         new Tool("code-reference", "Electrical code reference", "CEC and OESC rule starting points", "field-suite.html", "Study, safety and career", "", "#code"),
@@ -115,6 +116,7 @@ public static class PreviewPolicy
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
+        "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
         "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js", "one-line-etap.js", "one-line-panels.js", "one-line-takeoff.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",

@@ -321,7 +321,8 @@
       "Save it to the active project."
     ]
   },
-  {
+  {"id":"symbol-count","name":"Count Symbols on a Plan","description":"Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.","category":"projects","keywords":"symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list","path":"/plan-takeoff.html","steps":["Open a PDF, photo or screenshot of the plan.","Read the legend or show one symbol, then check the matches.","Set the scale, plan the runs and send the list to a quote."]},
+{
     "id": "takeoff",
     "name": "Drawing Takeoff",
     "description": "Scale blueprint runs and estimate material quantities.",
