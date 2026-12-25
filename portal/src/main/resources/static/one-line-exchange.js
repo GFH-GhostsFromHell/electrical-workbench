@@ -84,7 +84,7 @@ function readCsv(text) {
   for (let i = text.charCodeAt(0) === 0xFEFF ? 1 : 0; i < text.length; i++) { const c = text[i];
     if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
     else if (c === '"') { quoted = true; was = true; } else if (c === sep) push(); else if (c === '\n') { push(); rows.push([]); } else if (c !== '\r') cell += c; }
-  push(); return rows;
+  push(); rows.comma = sep === ';'; return rows; // a semicolon separates columns where the comma is the decimal sign
 }
 
 // ---- drawing to buses and branches ------------------------------------------------------------------------------
@@ -173,22 +173,35 @@ const COLS = {
 /** Turns a sheet with a heading row into objects with known names. Returns null when no heading row is recognised. */
 function table(rows) {
   for (let h = 0; h < Math.min(rows.length, 25); h++) {
-    const cols = {}, units = {}; (rows[h] || []).forEach((c, i) => { const k = key(c); if (!k) return; for (const [name, rx] of Object.entries(COLS)) if (!(name in cols) && rx.test(k)) { cols[name] = i; units[name] = k; if (name !== 'bus' && name !== 'id') break; } });
+    const cols = {}, units = {}, heads = {}; (rows[h] || []).forEach((c, i) => { const k = key(c); if (!k) return; for (const [name, rx] of Object.entries(COLS)) if (!(name in cols) && rx.test(k)) { cols[name] = i; units[name] = k; heads[name] = str(c); if (name !== 'bus' && name !== 'id') break; } });
     if (Object.keys(cols).length < 2 || !('id' in cols || 'from' in cols || 'bus' in cols)) continue;
-    return rows.slice(h + 1).filter(r => r.some(c => c !== null && c !== '')).map(r => { const o = {}; for (const [n, i] of Object.entries(cols)) o[n] = r[i] ?? null; o.units = units; return o; });
+    return rows.slice(h + 1).filter(r => r.some(c => c !== null && c !== '')).map(r => { const o = {}; for (const [n, i] of Object.entries(cols)) o[n] = r[i] ?? null; o.units = units; o.heads = heads; return o; });
   }
   return null;
 }
-const n = v => pos(typeof v === 'string' ? v.replace(/,/g, '').replace(/[^\d.eE+-]+$/, '') : v), str = v => v === null || v === undefined ? '' : String(v).trim();
-const share = v => { const x = n(v); return x ? +Math.min(1, x > 1.5 ? x / 100 : x).toFixed(5) : null; };
-function sizeOf(v) { const s = str(v).replace(/^#|\s*(awg|kcmil|mcm)$/gi, '').replace(/\s/g, ''), m = Number(s); if (/^[1-4]\/0$/.test(s)) return s + ' AWG'; const hit = m >= 250 ? m + ' kcmil' : m ? m + ' AWG' : ''; return engine.sizes('copper').includes(hit) ? hit : ''; }
+const str = v => v === null || v === undefined ? '' : String(v).trim();
+const share = x => x ? +Math.min(1, x > 1.5 ? x / 100 : x).toFixed(5) : null;
+/** The unit that may follow a number in each kind of column. Any other text is refused: 480 V under a kV heading is not 480 kV. */
+const OHM = 'ohms?|\u03a9|\u2126', AMP = 'a|amps?|amperes', UNIT = { kv: 'kv', kvp: 'kv', kvs: 'kv', v: 'v|volts?', kva: 'kva', mva: 'mva', hp: 'hp', kw: 'kw', amps: AMP, ampacity: AMP, loadamps: AMP, breaker: AMP, ka: 'ka|kaic', rate: 'ka|kaic', mvasc: 'mva(?:sc)?', pf: '%', eff: '%', z: '%', xd: '%', tap: '%', taps: '%', cp: '%', demand: '%', r: OHM, xl: OHM, x: OHM, r0: OHM, x0: OHM, lenM: 'm' };
+const METRES = { m: 1, km: 1000, ft: FT, mile: 1609.344 }, lengthUnit = v => { const u = str(v).toLowerCase().replace(/[^a-z']/g, ''); return /^m(et(er|re)s?)?$/.test(u) ? 'm' : /^(km|kilomet(er|re)s?)$/.test(u) ? 'km' : /^(ft|feet|foot|')$/.test(u) ? 'ft' : /^mi(les?)?$/.test(u) ? 'mile' : ''; };
+function sizeOf(v) { const s = str(v).replace(/^(\d),(\d{3})(?!\d)/, '$1$2').replace(/^#|\s*(awg|kcmil|mcm)$/gi, '').replace(/\s/g, ''), m = Number(s); if (/^[1-4]\/0$/.test(s)) return s + ' AWG'; const hit = m >= 250 ? m + ' kcmil' : m ? m + ' AWG' : ''; return engine.sizes('copper').includes(hit) ? hit : ''; }
 
 function fromSheets(sheets, name) {
-  const circuits = new Map(), d = engine.blank(name || 'Imported from Excel'), notes = [], data = {}, single = Object.keys(sheets).length === 1; let ft = 0, m = 0;
+  const circuits = new Map(), d = engine.blank(name || 'Imported from Excel'), notes = [], data = {}, single = Object.keys(sheets).length === 1, bad = new Set(), comma = Object.values(sheets).some(rows => rows.comma); let ft = 0, m = 0, decimal = '';
+  // Reads one cell. A cell with digits that is not clearly a number stops the import, because a blank would be filled with a usual value.
+  const refuse = (r, c) => { bad.add([r.sheet && r.sheet + ' sheet', str(r.id) || [str(r.from), str(r.to)].filter(Boolean).join(' to ') || str(r.bus), (r.heads?.[c] || c) + ' "' + str(r[c]).slice(0, 30) + '"'].filter(Boolean).join(', ')); return null; };
+  const read = (r, c, unit = UNIT[c]) => {
+    const v = r[c]; if (typeof v !== 'string') return num(v); if (!/\d/.test(v)) return null; // "N/A", "TBD" and "-" are blanks
+    const t = unit ? v.trim().replace(new RegExp('\\s*(?:' + unit + ')$', 'i'), '') : v.trim(), part = c === 'hp' && /^(?:(\d+)[ -])?(\d+)\/([1-9]\d*)$/.exec(t), x = part ? Number(part[1] || 0) + part[2] / part[3] : etap.amount(t, comma);
+    if (x === null) return refuse(r, c); if (comma && t.includes(',') && !decimal) decimal = '"' + v.trim() + '" as ' + x; return x;
+  }, n = (r, c, unit) => pos(read(r, c, unit));
+  const done = () => { if (bad.size) { const list = [...bad]; throw Error((list.length === 1 ? 'A number' : list.length + ' numbers') + ' in this file cannot be read safely: ' + list.slice(0, 8).join('; ') + (list.length > 8 ? '; and ' + (list.length - 8) + ' more' : '') + '. Use plain numbers in the unit of the heading, such as 1500 or 12.5, then open the file again.'); } if (decimal) notes.push('This file separates columns with semicolons, so a comma was read as the decimal sign: ' + decimal + '.'); return { drawing: d, notes }; };
+  const sized = (r, c = 'size') => { const s = sizeOf(r[c]); if (!s && /\d/.test(str(r[c]))) notes.push('Wire size "' + str(r[c]).slice(0, 30) + '" on ' + (str(r.id) || str(r.wire) || 'a wire') + ' is not one this app knows, so it was left blank. Enter the size.'); return s; };
   for (const [title, rows] of Object.entries(sheets)) {
     if (/^(read ?me$|report )/i.test(title)) continue;
-    if (/^circuits$/i.test(title) && rows[0]) { const at = CIRCUIT.map(([h]) => rows[0].findIndex(c => key(c) === key(h))); for (const row of rows.slice(1)) { const c = {}; CIRCUIT.forEach(([, q], n) => { if (q) c[q] = q === 'cont' ? /^y/i.test(str(row[at[n]])) : q === 'size' ? sizeOf(row[at[n]]) : row[at[n]] ?? null; }); const id = str(row[at[0]]).toUpperCase(); if (id) circuits.set(id, [...(circuits.get(id) || []), c]); } continue; }
+    if (/^circuits$/i.test(title) && rows[0]) { const at = CIRCUIT.map(([h]) => rows[0].findIndex(c => key(c) === key(h))); for (const row of rows.slice(1)) { const c = {}; CIRCUIT.forEach(([, q], n) => { if (q) c[q] = q === 'cont' ? /^y/i.test(str(row[at[n]])) : q === 'size' ? sizeOf(row[at[n]]) : ['name', 'kind', 'unit', 'material'].includes(q) ? row[at[n]] ?? null : read({ id: str(row[at[0]]) + ' ' + str(row[at[1]]), sheet: title, heads: { [q]: CIRCUIT[n][0] }, [q]: row[at[n]] }, q); }); const id = str(row[at[0]]).toUpperCase(); if (id) circuits.set(id, [...(circuits.get(id) || []), c]); } continue; }
     const list = table(rows); if (!list) { if (rows.some(r => r.some(c => c !== null))) notes.push('Sheet "' + title + '" was skipped: no heading row with an ID and a bus or from/to column.'); continue; }
+    for (const q of list) q.sheet = title;
     let kind = (KINDS.find(([, rx]) => rx.test(key(title))) || [])[0]; const u = list[0] && list[0].units || {};
     if (kind !== 'settings' && kind !== 'line' && (!kind || single)) kind = 'kvp' in u || 'z' in u ? 'transformer' : 'len' in u || ('from' in u && 'to' in u) ? 'cable' : 'hp' in u || 'eff' in u ? 'motor' : kind || ('bus' in u && ('kva' in u || 'kw' in u || 'amps' in u) ? 'load' : 'bus');
     if (/static/i.test(title)) for (const q of list) q.still = true;
@@ -197,44 +210,46 @@ function fromSheets(sheets, name) {
   const all = Object.values(data).reduce((s, l) => s + l.length, 0); if (!all) throw Error('No equipment was found. Each sheet needs a heading row, such as Bus ID, From Bus, To Bus, kVA.'); if (all > 3000) throw Error('The file is too large (500 items at most).');
   const items = new Map(), get = (type, id, p, row) => { const i = engine.item(d, type, engine.num(row && row.x) || 0, engine.num(row && row.y) || 0, { ...p, tag: str(id).slice(0, 60) || engine.nextTag(d, type) }); const k = str(id).toUpperCase(); if (items.has(k) && type !== 'bus') { items.set(k + '|' + type, i); notes.push('Two items are named "' + str(id) + '".'); } else items.set(k, i); return i; };
   const has = (row, k) => row[k] !== null && row[k] !== undefined && row[k] !== '', put = (o, k, v) => { if (v !== null && v !== undefined && v !== '') o[k] = v; return o; };
-  const volts = (row, a = 'kv', b = 'v') => n(row[a]) ? n(row[a]) * 1000 : n(row[b]), ph = row => /1|single/i.test(str(row.phase)) && !/3/.test(str(row.phase)) ? 1 : 3;
-  const amps = (row, v, p, k) => n(row.amps) || (k && v ? k * 1000 / ((p === 3 ? Math.sqrt(3) : 1) * v) : null);
+  const volts = (row, a = 'kv', b = 'v') => n(row, a) ? n(row, a) * 1000 : n(row, b), ph = row => /1|single/i.test(str(row.phase)) && !/3/.test(str(row.phase)) ? 1 : 3;
   const busInfo = new Map((data.bus || []).filter(r => str(r.id ?? r.bus)).map(r => [str(r.id ?? r.bus).toUpperCase(), r])), exact = data.drawing && data.drawing.every(w => str(w.from) && str(w.to));
-  const motorProps = r => { const v = volts(r), p = {}; put(p, 'hp', n(r.hp) || (n(r.kw) ? n(r.kw) / .746 : null)); put(p, 'fla', n(r.amps)); put(p, 'pf', share(r.pf)); put(p, 'eff', share(r.eff)); put(p, 'duty', n(r.duty)); put(p, 'ocf', n(r.ocf)); if (has(r, 'continuous')) p.continuous = !/^n/i.test(str(r.continuous)); return p; };
-  const loadProps = r => { const p = {}, pf = share(r.pf); put(p, 'pf', pf); put(p, 'kva', n(r.kva) || (n(r.mva) ? n(r.mva) * 1000 : null)); if (!p.kva) put(p, 'amps', n(r.amps)); if (!p.amps && !p.kva) put(p, 'kw', n(r.kw)); if (r.still) p.cp = 0; else if (has(r, 'cp')) p.cp = Math.max(0, Math.min(100, Number(r.cp) || 0)); if (has(r, 'phase') && ph(r) === 1) p.phase = 1; return p; };
-  const txProps = r => { const p = {}; put(p, 'volts', volts(r, 'kvs', '-')); const guess = r.source && /estimat/i.test(str(r.source)); if (!guess) put(p, 'kva', n(r.kva) || (n(r.mva) ? n(r.mva) * 1000 : null)); put(p, 'z', n(r.z)); put(p, 'xr', n(r.xr)); for (const [q, c] of [['tap', 'tap'], ['tapS', 'taps']]) if (has(r, c) && num(Number(r[c])) !== null) p[q] = Number(r[c]); if (CONN.includes(str(r.conn))) p.conn = str(r.conn); p.phase = ph(r); if (/^(AB|BC|CA)$/.test(str(r.pair)) && !guess) p.pair = str(r.pair); return p; };
+  const motorProps = r => { const v = volts(r), p = {}; put(p, 'hp', n(r, 'hp') || (n(r, 'kw') ? n(r, 'kw') / .746 : null)); put(p, 'fla', n(r, 'amps')); put(p, 'pf', share(n(r, 'pf'))); put(p, 'eff', share(n(r, 'eff'))); put(p, 'duty', n(r, 'duty')); put(p, 'ocf', n(r, 'ocf')); if (has(r, 'continuous')) p.continuous = !/^n/i.test(str(r.continuous)); return p; };
+  const loadProps = r => { const p = {}, pf = share(n(r, 'pf')); put(p, 'pf', pf); put(p, 'kva', n(r, 'kva') || (n(r, 'mva') ? n(r, 'mva') * 1000 : null)); if (!p.kva) put(p, 'amps', n(r, 'amps')); if (!p.amps && !p.kva) put(p, 'kw', n(r, 'kw')); if (r.still) p.cp = 0; else if (read(r, 'cp') !== null) p.cp = Math.max(0, Math.min(100, read(r, 'cp'))); if (has(r, 'phase') && ph(r) === 1) p.phase = 1; return p; };
+  const txProps = r => { const p = {}; put(p, 'volts', volts(r, 'kvs', '-')); const guess = r.source && /estimat/i.test(str(r.source)); if (!guess) put(p, 'kva', n(r, 'kva') || (n(r, 'mva') ? n(r, 'mva') * 1000 : null)); put(p, 'z', n(r, 'z')); put(p, 'xr', n(r, 'xr')); for (const [q, c] of [['tap', 'tap'], ['tapS', 'taps']]) if (read(r, c) !== null) p[q] = read(r, c); if (CONN.includes(str(r.conn))) p.conn = str(r.conn); p.phase = ph(r); if (/^(AB|BC|CA)$/.test(str(r.pair)) && !guess) p.pair = str(r.pair); return p; };
   const deviceType = r => /fuse/i.test(str(r.type)) ? 'fuse' : /recloser/i.test(str(r.type)) ? 'recloser' : /transfer|ats/i.test(str(r.type)) ? 'ats' : /starter|contactor/i.test(str(r.type)) ? 'starter' : /drive|vfd/i.test(str(r.type)) ? 'vfd' : /switch|disconnect/i.test(str(r.type)) ? 'switch' : 'breaker';
-  const feet = r => { const v = n(r.len); if (!v) return null; const u = key(r.unit) || (r.units.len === 'lengthm' ? 'm' : 'ft'); if (/^m(eter|etre)?s?$/.test(u)) { m++; return v; } ft++; return v * FT; };
-  const wireProps = r => { const p = { lenM: feet(r), sets: n(r.sets) > 1 ? n(r.sets) : null, material: /^al/i.test(str(r.material)) ? 'aluminum' : 'copper', ampacity: null }; if (!/estimat/i.test(str(r.source))) p.size = sizeOf(r.size); else p.sets = null; return p; };
+  const feet = r => {
+    const own = typeof r.len === 'string' && /\d\s*([a-z']+)$/i.exec(r.len.trim()), said = lengthUnit(r.unit) || lengthUnit(r.units.len.replace(/^length/, '')), u = own ? lengthUnit(own[1]) : said || 'ft', v = own ? n(r, 'len', own[1]) : n(r, 'len');
+    if (own && (!u || (said && said !== u))) return refuse(r, 'len'); if (!v) return null; u === 'm' || u === 'km' ? m++ : ft++; return v * METRES[u];
+  };
+  const wireProps = r => { const p = { lenM: feet(r), sets: n(r, 'sets') > 1 ? n(r, 'sets') : null, material: /^al/i.test(str(r.material)) ? 'aluminum' : 'copper', ampacity: null }; if (!/estimat/i.test(str(r.source))) p.size = sized(r); else p.sets = null; return p; };
   const common = () => {
-    for (const r of data.utility || []) { const v = volts(r) || 600, p = { volts: v, phase: ph(r) }; put(p, 'faultKA', n(r.ka) || (n(r.mvasc) ? n(r.mvasc) * 1e3 / (Math.sqrt(3) * v) : null)); put(p, 'xr', n(r.xr)); r.item = get('utility', r.id, p, r); }
-    for (const r of data.generator || []) { const p = { volts: volts(r) || 600, phase: ph(r) }; put(p, 'kva', n(r.kva) || (n(r.mva) ? n(r.mva) * 1000 : null)); put(p, 'xd', n(r.xd)); r.item = get('generator', r.id, p, r); }
+    for (const r of data.utility || []) { const v = volts(r) || 600, p = { volts: v, phase: ph(r) }; put(p, 'faultKA', n(r, 'ka') || (n(r, 'mvasc') ? n(r, 'mvasc') * 1e3 / (Math.sqrt(3) * v) : null)); put(p, 'xr', n(r, 'xr')); r.item = get('utility', r.id, p, r); }
+    for (const r of data.generator || []) { const p = { volts: volts(r) || 600, phase: ph(r) }; put(p, 'kva', n(r, 'kva') || (n(r, 'mva') ? n(r, 'mva') * 1000 : null)); put(p, 'xd', n(r, 'xd')); r.item = get('generator', r.id, p, r); }
     for (const r of data.motor || []) r.item = get('motor', r.id, motorProps(r), r);
-    for (const r of data.capacitor || []) r.item = get('capacitor', r.id, put({}, 'kvar', n(r.kvar)), r);
+    for (const r of data.capacitor || []) r.item = get('capacitor', r.id, put({}, 'kvar', r.units.kvar === 'mvar' ? n(r, 'kvar', 'mvar') * 1000 || null : n(r, 'kvar', 'kvar')), r);
     for (const r of data.transformer || []) r.item = get('transformer', r.id, txProps(r), r);
-    for (const r of data.line || []) { const u = key(r.zunit), mile = /mi/.test(key(r.unit)) || /mi/.test(u), p = { len: n(r.len) || 1, per: /per|\//.test(str(r.zunit)) ? (mile ? 'mile' : 'km') : 'total' }; put(p, 'r', n(r.r)); put(p, 'xl', n(r.xl) || (r.units.x === 'x' && r.units.xl === undefined ? n(r.x) : null)); put(p, 'r0', n(r.r0)); put(p, 'x0', n(r.x0)); r.item = get('line', r.id, p, r.units.xl === undefined ? {} : r); }
+    for (const r of data.line || []) { const u = key(r.zunit), mile = /mi/.test(key(r.unit)) || /mi/.test(u), p = { len: n(r, 'len', mile ? 'mi|miles?' : 'km') || 1, per: /per|\//.test(str(r.zunit)) ? (mile ? 'mile' : 'km') : 'total' }; put(p, 'r', n(r, 'r')); put(p, 'xl', n(r, 'xl') || (r.units.x === 'x' && r.units.xl === undefined ? n(r, 'x') : null)); put(p, 'r0', n(r, 'r0')); put(p, 'x0', n(r, 'x0')); r.item = get('line', r.id, p, r.units.xl === undefined ? {} : r); }
     if (data.drawing) return; // relay settings and study limits are put back once every item exists
   };
   if (exact) {
     // Our own workbook: put every item and wire back as drawn.
     common(); const bars = new Set();
-    for (const r of data.panels || []) { bars.add(str(r.id).toUpperCase()); const p = put({}, 'rating', n(r.amps)); if (str(r.type) === 'panel') { p.amps = n(r.loadamps); put(p, 'pf', share(r.pf)); } const kind = ['panel', 'switchgear', 'mcc'].includes(str(r.type)) ? str(r.type) : 'bus'; if ('kaic' in TYPES[kind].props) put(p, 'kaic', n(r.rate)); get(kind, r.id, p, r); }
+    for (const r of data.panels || []) { bars.add(str(r.id).toUpperCase()); const p = put({}, 'rating', n(r, 'amps')); if (str(r.type) === 'panel') { p.amps = n(r, 'loadamps'); put(p, 'pf', share(n(r, 'pf'))); } const kind = ['panel', 'switchgear', 'mcc'].includes(str(r.type)) ? str(r.type) : 'bus'; if ('kaic' in TYPES[kind].props) put(p, 'kaic', n(r, 'rate')); get(kind, r.id, p, r); }
     for (const r of data.load || []) if (!(/ load$/.test(str(r.id)) && bars.has(str(r.id).slice(0, -5).toUpperCase()))) get('load', r.id, loadProps(r), r);
-    for (const r of data.protection || []) { const type = deviceType(r), p = put(put({}, 'rating', n(r.amps)), 'kaic', n(r.ka)); if ('open' in TYPES[type].props) p.open = /open/i.test(str(r.status)); if (!('kaic' in TYPES[type].props)) delete p.kaic; get(type, r.id, p, r); }
-    for (const w of data.drawing) { const a = items.get(str(w.from).toUpperCase()), b = items.get(str(w.to).toUpperCase()); if (!a || !b) { notes.push('Wire ' + str(w.wire) + ' was skipped: ' + (a ? str(w.to) : str(w.from)) + ' is not in the file.'); continue; } engine.wire(d, a.id, b.id, { ...wireProps(w), size: sizeOf(w.size), tag: str(w.wire), ampacity: n(w.ampacity), ...(n(w.factor) ? { factor: Math.min(1, n(w.factor)) } : {}), ...(str(w.raceway) ? { raceway: str(w.raceway) } : {}), ...(/^y/i.test(str(w.neutral)) ? { neutral: true } : {}), ...(sizeOf(w.bond) ? { bond: sizeOf(w.bond) } : {}) }); }
-    for (const q of data.settings || []) { const name = str(q.id), at = items.get(name.toUpperCase()), v = q.value; if (name === 'Study' && q.setting in d.study && n(v) !== null) d.study[q.setting] = n(v); else if (at && Object.hasOwn(TYPES[at.type].props, str(q.setting)) && ['string', 'number'].includes(typeof v)) { at[q.setting] = v; if (at.type === 'load' && q.setting === 'amps') at.kva = null; if (at.type === 'load' && q.setting === 'kw') at.kva = null; } }
+    for (const r of data.protection || []) { const type = deviceType(r), p = put(put({}, 'rating', n(r, 'amps')), 'kaic', n(r, 'ka')); if ('open' in TYPES[type].props) p.open = /open/i.test(str(r.status)); if (!('kaic' in TYPES[type].props)) delete p.kaic; get(type, r.id, p, r); }
+    for (const w of data.drawing) { const a = items.get(str(w.from).toUpperCase()), b = items.get(str(w.to).toUpperCase()); if (!a || !b) { notes.push('Wire ' + str(w.wire) + ' was skipped: ' + (a ? str(w.to) : str(w.from)) + ' is not in the file.'); continue; } engine.wire(d, a.id, b.id, { ...wireProps(w), tag: str(w.wire), ampacity: n(w, 'ampacity'), ...(n(w, 'factor') ? { factor: Math.min(1, n(w, 'factor')) } : {}), ...(str(w.raceway) ? { raceway: str(w.raceway) } : {}), ...(/^y/i.test(str(w.neutral)) ? { neutral: true } : {}), bond: sized(w, 'bond') }); }
+    for (const q of data.settings || []) { const name = str(q.id), at = items.get(name.toUpperCase()), v = typeof q.value === 'string' && /^[\d\s.,+\u2212-]+$/.test(q.value) ? read(q, 'value') : q.value; if (name === 'Study' && q.setting in d.study && n(q, 'value') !== null) d.study[q.setting] = n(q, 'value'); else if (at && Object.hasOwn(TYPES[at.type].props, str(q.setting)) && ['string', 'number'].includes(typeof v)) { at[q.setting] = v; if (at.type === 'load' && q.setting === 'amps') at.kva = null; if (at.type === 'load' && q.setting === 'kw') at.kva = null; } }
     for (const [id, list] of circuits) { const at = items.get(id), good = engine.panels.clean(list); if (at?.type === 'panel' && good.length) at.circuits = good; }
-    d.unit = m > ft ? 'm' : 'ft'; if (!d.items.some(i => i.x || i.y)) engine.arrange(d); return { drawing: d, notes };
+    d.unit = m > ft ? 'm' : 'ft'; if (!d.items.some(i => i.x || i.y)) engine.arrange(d); return done();
   }
-  for (const [k, r] of busInfo) get('bus', r.id ?? r.bus, put({}, 'rating', n(r.amps)), r);
+  for (const [k, r] of busInfo) get('bus', r.id ?? r.bus, put({}, 'rating', n(r, 'amps')), r);
   const bus = id => { const k = str(id).toUpperCase(); if (!k) return null; const hit = items.get(k); if (hit && hit.type === 'bus') return hit; const made = engine.item(d, 'bus', 0, 0, { tag: str(id).slice(0, 60) }); items.set(k + (hit ? '|bus' : ''), made); if (!busInfo.size) return made; notes.push('Bus "' + str(id) + '" was not on the Bus sheet, so it was added.'); return made; };
   common(); for (const r of data.load || []) r.item = get('load', r.id, loadProps(r), r);
   const lost = r => notes.push('"' + str(r.id) + '" has no bus, so it is not connected.');
   for (const kind of ['utility', 'generator']) for (const r of data[kind] || []) { const b = bus(r.bus); b ? engine.wire(d, r.item.id, b.id, { tag: '' }) : lost(r); }
-  for (const r of data.transformer || []) { const a = bus(r.from), b = bus(r.to); if (a) engine.wire(d, a.id, r.item.id, { tag: '' }); if (b) engine.wire(d, r.item.id, b.id, { tag: '' }); if (!a || !b) lost(r); if (!n(r.kvs) && b) { const v = volts(busInfo.get(str(r.to).toUpperCase()) || {}); if (v) r.item.volts = v; } }
+  for (const r of data.transformer || []) { const a = bus(r.from), b = bus(r.to); if (a) engine.wire(d, a.id, r.item.id, { tag: '' }); if (b) engine.wire(d, r.item.id, b.id, { tag: '' }); if (!a || !b) lost(r); if (!n(r, 'kvs') && b) { const v = volts(busInfo.get(str(r.to).toUpperCase()) || {}); if (v) r.item.volts = v; } }
   for (const r of data.line || []) { const a = bus(r.from), b = bus(r.to); if (a) engine.wire(d, a.id, r.item.id, { tag: '' }); if (b) engine.wire(d, r.item.id, b.id, { tag: '' }); if (!a || !b) lost(r); }
   for (const kind of ['motor', 'load', 'capacitor']) for (const r of data[kind] || []) { const b = bus(r.bus ?? r.from ?? r.to); b ? engine.wire(d, b.id, r.item.id, { tag: '' }) : lost(r); }
-  for (const r of data.cable || []) { const end = v => { const hit = items.get(str(v).toUpperCase()); return hit || bus(v); }, a = end(r.from), b = end(r.to); if (!a || !b) { lost(r); continue; } if (!engine.wire(d, a.id, b.id, { ...wireProps(r), tag: str(r.id).replace(/^cable[ -]?/i, '').slice(0, 30), ampacity: n(r.ampacity) && !/estimat/i.test(str(r.source)) ? n(r.ampacity) : null })) notes.push('A second cable between the same two buses ("' + str(r.id) + '") was skipped. Enter it as parallel sets.'); }
+  for (const r of data.cable || []) { const end = v => { const hit = items.get(str(v).toUpperCase()); return hit || bus(v); }, a = end(r.from), b = end(r.to); if (!a || !b) { lost(r); continue; } if (!engine.wire(d, a.id, b.id, { ...wireProps(r), tag: str(r.id).replace(/^cable[ -]?/i, '').slice(0, 30), ampacity: n(r, 'ampacity') && !/estimat/i.test(str(r.source)) ? n(r, 'ampacity') : null })) notes.push('A second cable between the same two buses ("' + str(r.id) + '") was skipped. Enter it as parallel sets.'); }
   if ((data.protection || []).length) notes.push(data.protection.length + ' protective devices were not placed: the file does not say which wire each one is in.');
   if (!d.items.some(i => TYPES[i.type].source)) {
     // ETAP element sheets do not carry the supply. Start at the highest-voltage bus that nothing feeds.
@@ -242,7 +257,7 @@ function fromSheets(sheets, name) {
     if (top) { const u = engine.item(d, 'utility', 0, 0, { tag: 'Supply (added)', volts: kv(top) || 600 }); engine.wire(d, u.id, top.id, { tag: '' }); notes.push('The file has no supply, so one was added at "' + top.tag + '" at ' + engine.fmt(u.volts) + ' V. Check it.'); }
   }
   if (d.items.length > 500) throw Error('The file is too large (500 items at most).');
-  d.unit = m > ft ? 'm' : 'ft'; engine.arrange(d); return { drawing: d, notes };
+  d.unit = m > ft ? 'm' : 'ft'; engine.arrange(d); return done();
 }
 /** Reads any supported file. Nothing is kept unless the whole file can be used. */
 async function open(bytes, fileName) {
