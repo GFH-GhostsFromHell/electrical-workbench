@@ -109,3 +109,10 @@ test('new equipment, relay settings and study limits survive the ETAP workbook a
 test('revisions are kept, and damaged ones are dropped', () => {
   const d = E.templates.shop.make(); d.revisions = [{ name: 'Revision 1', at: 1, items: d.items, wires: d.wires }, { name: 'bad', items: [{ type: 'x' }], wires: [] }]; const c = E.clean(JSON.parse(JSON.stringify(d))); assert.deepEqual(c.revisions.map(r => r.name), ['Revision 1']); assert.equal(c.revisions[0].items.length, d.items.length);
 });
+test('one-line results agree with the app\'s separate calculators', () => {
+  const calc = require(path.join(dir, 'offline-calculators.js')), html = fs.readFileSync(path.join(dir, 'circuit-sizing.html'), 'utf8'), k = Number(/id="kOhmCircularMilPerFoot"[^>]*value="([\d.]+)"/.exec(html)[1]);
+  const cm = 26240, z = E.wireOhms({ lenM: 100 * E.FT, material: 'copper' }, '6 AWG', 1); near(z.re, k * 100 / cm, 1e-9); // same K factor as Circuit Sizing
+  const d = E.templates.feeder.make(), t = d.items.find(i => i.tag === 'T1'), one = calc.calculate('transformer', { kva: 10000, primaryVoltage: 44000, secondaryVoltage: 4800, phases: 3 }); near(S.coordination(d).transformers[0].fla, one.secondaryCurrentA, .01); near(E.calculate(d).items[t.id].fullPrimary, one.primaryCurrentA, .01);
+  const c = E.blank(), u = E.item(c, 'utility', 0, 0, { volts: 600 }), b = E.item(c, 'bus', 0, 0), l = E.item(c, 'load', 0, 0, { kw: 100, pf: .8 }), q = calc.calculate('capacitor-bank', { kw: 100, existingPf: .8, targetPf: .95, voltage: 600 }), cap = E.item(c, 'capacitor', 0, 0, { kvar: q.requiredKvar }); E.wire(c, u.id, b.id); E.wire(c, b.id, l.id); E.wire(c, b.id, cap.id);
+  const r = S.apply(c); near(r.items[u.id].pf, .95, .0001); near(r.items[cap.id].amps, q.capacitorCurrentA, .01);
+});

@@ -2,6 +2,12 @@
 
 `one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-exchange.js` (files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
+## Saving
+Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
+
+## Shared and separate calculations
+Transformer currents and overcurrent, motor branch, motor group, conductor and standard-size tables come from `offline-calculators.js`, the same engine as the separate calculators. Load flow, short circuit, capacitor placement, relay curves, wire impedance and the standard transformer kVA list are in the one-line files. Tests compare full-load current, wire K factor and capacitor kvar with the separate calculators.
+
 ## Quick sizes
 Radial network from each utility or generator, nominal voltages, constant power, transformer losses left out.
 - **Load**: complex power added upward. Single-phase loads and single-phase transformers keep their phase pair, and the highest line current is shown.
