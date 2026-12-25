@@ -49,13 +49,13 @@ internal fun BenderCalibrationMobile() {
     var minimumStraight by remember { mutableStateOf(LocalBenderCalibration.read(context, "minStraight")) }
     var result by remember { mutableStateOf("Measure a scrap bend and save this shoe before using its deduct or gain.") }
 
-    val markValue = mark.toDoubleOrNull()
-    val stubValue = stub.toDoubleOrNull()
+    val markValue = NumberEntry.parse(mark)
+    val stubValue = NumberEntry.parse(stub)
     val deduct = if (markValue != null && stubValue != null && markValue >= 0 &&
         stubValue > 0 && stubValue >= markValue) stubValue - markValue else null
-    val stockValue = stock.toDoubleOrNull()
-    val firstValue = first.toDoubleOrNull()
-    val secondValue = second.toDoubleOrNull()
+    val stockValue = NumberEntry.parse(stock)
+    val firstValue = NumberEntry.parse(first)
+    val secondValue = NumberEntry.parse(second)
     val gain = if (stockValue != null && firstValue != null && secondValue != null &&
         stockValue > 0 && firstValue > 0 && secondValue > 0 &&
         firstValue + secondValue >= stockValue) firstValue + secondValue - stockValue else null
@@ -90,8 +90,8 @@ internal fun BenderCalibrationMobile() {
         modifier = Modifier.fillMaxWidth())
     Text("Record either gap only if confirmed for this exact shoe and conduit. Mark spacing is distinct from straight between arcs, and neither alone proves head access.", style = MaterialTheme.typography.bodySmall)
     Button(onClick = {
-        val gap = minimumMarkGap.trim().toDoubleOrNull()
-        val arcStraight = minimumStraight.trim().toDoubleOrNull()
+        val gap = NumberEntry.parse(minimumMarkGap)
+        val arcStraight = NumberEntry.parse(minimumStraight)
         val maxStock = if (units == "mm") 3048.0 else 120.0
         val gapValid = minimumMarkGap.isBlank() ||
             (gap != null && gap.isFinite() && gap > 0 && gap <= maxStock)
@@ -106,8 +106,8 @@ internal fun BenderCalibrationMobile() {
         } else {
             LocalBenderCalibration.save(context, mapOf(
                 "name" to name, "model" to model, "material" to material, "size" to size,
-                "units" to units, "mark" to mark, "stub" to stub, "stock" to stock,
-                "first" to first, "second" to second,
+                "units" to units, "mark" to NumberEntry.plain(mark), "stub" to NumberEntry.plain(stub), "stock" to NumberEntry.plain(stock),
+                "first" to NumberEntry.plain(first), "second" to NumberEntry.plain(second),
                 "deduct" to (deduct?.toString() ?: ""), "gain" to (gain?.toString() ?: ""),
                 "minMarkGap" to (gap?.toString() ?: ""),
                 "minStraight" to (arcStraight?.toString() ?: "")

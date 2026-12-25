@@ -96,10 +96,12 @@ private fun CircuitSizingScreen(username:String) {
     var visualPayload by remember { mutableStateOf<String?>(null) }
     var result by remember {mutableStateOf("Replace sample inputs with your actual circuit data, then calculate.")}
     fun currentInputs()=CircuitReviewMath.Input(
-        load.toDouble(),multiplier.toDouble(),voltage.toDouble(),
-        phases.toInt(),run.toDouble(),cm.toDouble(),k.toDouble(),base.toDouble(),
-        terminal.toInt(),insulation.toInt(),ambient.toDouble(),group.toDouble(),
-        device.toDouble(),dropLimit.toDouble()
+        NumberEntry.read("Actual load",load),NumberEntry.read("Load multiplier",multiplier),NumberEntry.read("System voltage",voltage),
+        NumberEntry.phases(phases),NumberEntry.read("One-way run",run),NumberEntry.read("Selected area",cm),
+        NumberEntry.read("K factor",k),NumberEntry.read("Column ampacity",base),
+        NumberEntry.whole("Termination temperature",terminal),NumberEntry.whole("Insulation temperature",insulation),
+        NumberEntry.read("Ambient factor",ambient),NumberEntry.read("Grouping factor",group),
+        NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit)
     )
 
     fun reviewCircuit() {

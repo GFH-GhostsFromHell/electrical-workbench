@@ -1,47 +1,19 @@
-name: Build Windows Desktop Client
+name: Build retired JavaFX client
 
+# The JavaFX app was retired on 2026-12-24. It is built only when its own code changes, so ordinary work makes no new releases of it.
 on:
   pull_request:
     branches: [ main ]
     paths:
-      - 'desktop-client/**'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/tool-directory.json'
-      - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/conduit-fill.html'
-      - 'portal/src/main/resources/static/circuit-visual.html'
-      - 'portal/src/main/resources/static/worksheet-visuals.js'
-      - 'portal/src/main/resources/static/workbench-theme.js'
-      - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/one-line*'
-      - 'portal/src/main/resources/static/offline-calculators.js'
-      - 'portal/src/main/resources/static/app-output.js'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
+      - 'desktop-client/src/**'
+      - 'desktop-client/pom.xml'
       - '.github/workflows/build-desktop-client.yml'
   workflow_dispatch:
   push:
     branches: [ main ]
     paths:
-      - 'desktop-client/**'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/tool-directory.json'
-      - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/conduit-fill.html'
-      - 'portal/src/main/resources/static/circuit-visual.html'
-      - 'portal/src/main/resources/static/worksheet-visuals.js'
-      - 'portal/src/main/resources/static/workbench-theme.js'
-      - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/one-line*'
-      - 'portal/src/main/resources/static/offline-calculators.js'
-      - 'portal/src/main/resources/static/app-output.js'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
-      - '.github/workflows/build-desktop-client.yml'
+      - 'desktop-client/src/**'
+      - 'desktop-client/pom.xml'
 
 permissions:
   contents: write
@@ -111,6 +83,13 @@ jobs:
           name: RemoteJavaFXClient-Windows
           path: desktop-client/target/installer/RemoteJavaFXClient-Setup.msi
 
+      - name: Upload the retirement notice picture
+        uses: actions/upload-artifact@v4
+        with:
+          name: retirement-notice
+          path: desktop-client/target/retirement-notice.png
+          if-no-files-found: error
+
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
         shell: pwsh
@@ -120,8 +99,6 @@ jobs:
           $tag = "client-v0.1.${{ github.run_number }}"
           gh release create $tag target/installer/RemoteJavaFXClient-Setup.msi `
             --repo "${{ github.repository }}" `
-            --title "Desktop Client 0.1.${{ github.run_number }}" `
-            --notes "Stable Windows MSI build. ChatGPT credential storage uses Windows DPAPI with an encrypted AES-GCM fallback. Default cloud portal: https://remote-javafx-portal.onrender.com" `
-            --latest
-
-# Trigger: stable advanced CEC calculation pack.
+            --title "Old JavaFX desktop app 0.1.${{ github.run_number }} (retired)" `
+            --notes "The JavaFX app is retired. Install Electrical Workbench for Windows instead: https://remote-javafx-portal.onrender.com/api/public/releases/windows/download - this last version only tells existing users how to switch." `
+            --latest=false

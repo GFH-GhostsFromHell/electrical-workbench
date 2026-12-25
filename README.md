@@ -2,7 +2,7 @@
 
 **Practical electrical calculation, conduit-layout, commissioning and project tools for electricians, apprentices, electrical technologists and field teams.**
 
-Electrical Workbench combines a **Spring Boot web portal** with native **Android (Kotlin/Compose), Windows (JavaFX)** and developing **iPhone/iPad (SwiftUI)** clients. It is designed around a simple field workflow: **find a task → enter measurements → review the result → save or export**.
+Electrical Workbench combines a **Spring Boot web portal** with native **Android (Kotlin/Compose), Windows (C#/WPF)** and developing **iPhone/iPad (SwiftUI)** clients. It is designed around a simple field workflow: **find a task → enter measurements → review the result → save or export**.
 
 [**Open web portal**](https://remote-javafx-portal.onrender.com) · [**GitHub releases**](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) · [**Builds & downloads**](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions) · [**Development roadmap**](docs/PRODUCTION_HARDENING_ROADMAP.md)
 
@@ -54,7 +54,7 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
 | --- | --- | --- |
 | **Web portal** | [Open hosted portal](https://remote-javafx-portal.onrender.com) or [web source](portal/) | Spring Boot app with browser worksheets and account services. Hosted deployment may be behind `main`; check the [production release runbook](docs/PRODUCTION_RELEASE_RUNBOOK.md). |
 | **Android** | [Android build workflow](.github/workflows/build-android-client.yml) / [workflow runs](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/workflows/build-android-client.yml) | Native Kotlin/Compose client. Download the `ElectricalWorkbench-Android` APK artifact from a **successful** run. A debug CI APK is not equivalent to a persistently signed update. Android 8.0+ (API 26). |
-| **Windows** | [Desktop build workflow](.github/workflows/build-desktop-client.yml) / [releases](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) | JavaFX app; successful workflow runs produce `RemoteJavaFXClient-Windows` with an MSI. Review the build and release before installing. |
+| **Windows** | [Download the newest installer](https://remote-javafx-portal.onrender.com/api/public/releases/windows/download) ([ARM PCs](https://remote-javafx-portal.onrender.com/api/public/releases/windows/download?arch=arm64)) or [releases](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) | C# app in `windows-client-preview/`, currently a preview. It updates itself. The installer is not code-signed yet, so Windows may show a warning. It replaces the retired JavaFX app. |
 | **iPhone/iPad** | [iOS source and build guidance](ios-client/README.md) / [simulator workflow](.github/workflows/build-ios-client.yml) | SwiftUI client for iOS 17+. Simulator builds exist, but **no public App Store installation is claimed**; physical device use requires Apple code signing. |
 
 **Downloading a GitHub Actions artifact:** open the workflow run, confirm it succeeded, scroll to **Artifacts**, download the named ZIP, and extract the installer/APK. GitHub sign-in may be required and artifacts have retention limits. Check installer signatures and release notes before installing.
@@ -77,7 +77,7 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
              +-------------------+-------------------+
              |                   |                   |
        Android client      Windows client      iPhone/iPad client
-       Kotlin / Compose      Java / JavaFX           SwiftUI
+       Kotlin / Compose      C# / WPF                SwiftUI
              |                   |                   |
              +-------------------+-------------------+
                                  |
@@ -94,7 +94,8 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
 
 ```text
 android-client/      Native Android application and tests
-desktop-client/      Windows JavaFX application
+windows-client-preview/  Windows C# application
+desktop-client/      Retired JavaFX application (no new features)
 ios-client/          Native SwiftUI project and iOS guidance
 portal/              Spring Boot API, web pages, calculators and account services
 jhipster/            JDL/schema starter for future JHipster evolution
@@ -118,8 +119,8 @@ cd electrical-workbench
 mvn -B -f portal/pom.xml test
 mvn -f portal/pom.xml spring-boot:run
 
-# JavaFX desktop app: build JAR and dependencies
-mvn -B -f desktop-client/pom.xml clean package
+# Windows app (.NET 10 SDK, on Windows)
+dotnet build windows-client-preview/Workbench.WindowsPreview.csproj
 
 # Android: from the android-client directory (with Gradle and Android SDK configured)
 cd android-client

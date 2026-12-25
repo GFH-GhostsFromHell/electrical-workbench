@@ -2,7 +2,7 @@
 
 ## Why
 
-The product spans web, Android, iOS and JavaFX/Windows. Users should not have to understand
+The product spans web, Android, iOS and Windows. Users should not have to understand
 internal names such as **pack**, **suite**, **workbench**, **lab** or **KB** to find an action.
 
 ## Preferred customer-facing tool labels
@@ -159,4 +159,9 @@ Read a typed number with `EWBResults.readNumber(field)` in `calculation-results.
 - "1,500" and "1 500" are 1500, and the field then shows 1500. Units, letters, fractions and unclear commas are refused. On a French device a comma is the decimal sign.
 - A refused entry is named in the result and explained under its field. An optional field may be blank, but not unreadable.
 - A result that contains Infinity or NaN is refused.
+- Native Android screens use `NumberEntry.kt`, iPhone screens `NumberEntry.swift`, and the Windows-only pages `Desk.num`. All follow the same rules; `portal/src/test/resources/number-entry-cases.txt` is the shared list their tests read. Android and iPhone also take a comma as the decimal sign where the device's region does.
 - `scripts/test-number-entry-browser.cjs` checks this for every field on the CEC, guided and specialist worksheets.
+
+## Pages the server guards
+
+Engineering Power (also its "no access" page), Field Operations, the system designer and the practice facility load `workbench-theme.js` and `workbench-themes.css`, so they follow the chosen theme. The Google Play copy of Engineering Power has its links removed and keeps the page's own dark colours. The offline field editor is a downloaded file with no shared styles; it follows the device's light or dark setting. `scripts/test-signed-in-accessibility-browser.cjs` checks this, on screen and on paper.
