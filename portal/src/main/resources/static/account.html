@@ -32,11 +32,11 @@
                <p class="muted" style="margin:8px 0 0;font-size:12px">Create a Tier 1 account with a verified Google email. Already have a password account? Sign in first and connect Google in Profile &amp; Settings to preserve your work and subscription.</p>
              </div>
             <p class="muted">Your account starts on Tier 1. If you choose Tier 2 or Tier 3, you can continue to the configured checkout after your email is verified.</p>
-            <div class="field"><label>Username</label><input id="signupUsername" autocomplete="username" placeholder="3–40 letters, numbers, dot, dash or underscore"></div>
-            <div class="field"><label>Display name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div>
-            <div class="field"><label>Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
-            <div class="field"><label>Password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
-            <div class="field"><label>Confirm password</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8"></div>
+            <div class="field"><label for="signupUsername">Username</label><input id="signupUsername" autocomplete="username" placeholder="3–40 letters, numbers, dot, dash or underscore"></div>
+            <div class="field"><label for="signupName">Display name</label><input id="signupName" autocomplete="name" placeholder="Your name"></div>
+            <div class="field"><label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="field"><label for="signupPassword">Password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></div>
+            <div class="field"><label for="signupPassword2">Confirm password</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8"></div>
             <button id="signupButton" class="btn" onclick="startRegistration()">Send verification code</button>
             <div id="signupStatus" class="status" role="status" aria-live="polite"></div><div id="signupHelp" class="actionhelp" aria-live="polite"></div>
           </div>
@@ -56,8 +56,8 @@
         <div class="card" style="max-width:620px;margin:auto">
           <h2>Verify your email</h2>
           <p class="muted">Enter the username you registered and the 6-digit code sent to your email. Codes expire after 15 minutes.</p>
-          <div class="field"><label>Username</label><input id="verifyUsername" autocomplete="username"></div>
-          <div class="field"><label>Verification code</label><input id="verifyCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div>
+          <div class="field"><label for="verifyUsername">Username</label><input id="verifyUsername" autocomplete="username"></div>
+          <div class="field"><label for="verifyCode">Verification code</label><input id="verifyCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div>
           <button class="btn" onclick="verifyRegistration()">Verify account</button> <button class="btn ghost" onclick="resendRegistration()">Resend verification code</button>
           <p class="muted" style="font-size:12px">If the code never arrived, you can resend using the same signup details. Check spam and Mailjet delivery activity as well.</p>
           <div id="verifyStatus" class="status" role="status" aria-live="polite"></div>
@@ -67,13 +67,13 @@
 
       <section id="pane-forgot-password" class="pane">
         <div class="grid">
-          <div class="card"><h2>Request reset code</h2><p class="muted">Enter your username or email. If it matches a password account, a reset code will be sent to its email. A valid reset code can also finish an unverified signup. Codes expire in 15 minutes.</p><div class="field"><label>Username or email</label><input id="resetAccount" autocomplete="username"></div><button class="btn" onclick="startPasswordReset()">Send reset code</button><div id="resetStartStatus" class="status"></div></div>
-          <div class="card"><h2>Set new password</h2><div class="field"><label>Username or email</label><input id="resetUsername" autocomplete="username"></div><div class="field"><label>6-digit reset code</label><input id="resetCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><div class="field"><label>New password</label><input id="resetPassword" type="password" minlength="8" autocomplete="new-password"></div><button class="btn" onclick="finishPasswordReset()">Reset password</button><div id="resetFinishStatus" class="status" role="status" aria-live="polite"></div></div>
+          <div class="card"><h2>Request reset code</h2><p class="muted">Enter your username or email. If it matches a password account, a reset code will be sent to its email. A valid reset code can also finish an unverified signup. Codes expire in 15 minutes.</p><div class="field"><label for="resetAccount">Username or email</label><input id="resetAccount" autocomplete="username"></div><button class="btn" onclick="startPasswordReset()">Send reset code</button><div id="resetStartStatus" class="status"></div></div>
+          <div class="card"><h2>Set new password</h2><div class="field"><label for="resetUsername">Username or email</label><input id="resetUsername" autocomplete="username"></div><div class="field"><label for="resetCode">6-digit reset code</label><input id="resetCode" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div><div class="field"><label for="resetPassword">New password</label><input id="resetPassword" type="password" minlength="8" autocomplete="new-password"></div><button class="btn" onclick="finishPasswordReset()">Reset password</button><div id="resetFinishStatus" class="status" role="status" aria-live="polite"></div></div>
         </div>
       </section>
 
       <section id="pane-forgot-username" class="pane">
-        <div class="card" style="max-width:620px;margin:auto"><h2>Recover username</h2><p class="muted">Enter the email address on your account. If it matches an enabled account, the username will be sent to that email.</p><div class="field"><label>Email</label><input id="forgotEmail" type="email" autocomplete="email"></div><button class="btn" onclick="forgotUsername()">Send username reminder</button><div id="forgotStatus" class="status"></div></div>
+        <div class="card" style="max-width:620px;margin:auto"><h2>Recover username</h2><p class="muted">Enter the email address on your account. If it matches an enabled account, the username will be sent to that email.</p><div class="field"><label for="forgotEmail">Email</label><input id="forgotEmail" type="email" autocomplete="email"></div><button class="btn" onclick="forgotUsername()">Send username reminder</button><div id="forgotStatus" class="status"></div></div>
       </section>
     </div>
     <div class="foot">Verification and recovery responses are designed not to reveal whether an unrelated account exists. Paid-tier checkout links only appear when a payment provider has been configured.</div>

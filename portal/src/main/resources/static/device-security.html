@@ -48,7 +48,7 @@ label{display:block;font-weight:700;margin:10px 0 6px}
 <p class="small">Reports appear only for your signed-in account. No recovery keys, drive contents or decryption tokens are collected.</p>
 <button type="button" id="refresh">Refresh reports</button>
 <div id="message" role="status" aria-live="polite"></div>
-<div class="tablewrap">
+<div class="tablewrap" tabindex="0" role="region" aria-label="Device list">
 <table>
 <thead><tr><th>Device</th><th>Operating system</th><th>Volume</th><th>Encryption</th><th>Reported (UTC)</th></tr></thead>
 <tbody id="devices"><tr><td colspan="5">Select Refresh reports to load your devices.</td></tr></tbody>
