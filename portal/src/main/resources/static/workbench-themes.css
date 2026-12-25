@@ -1,37 +1,37 @@
 /* Electrical Workbench shared themes. Loaded after legacy page styles. */
 :root,[data-ewb-theme=daylight]{
- --ewb-bg:#f2f6fb;--ewb-surface:#ffffff;--ewb-raised:#e8f1f8;
- --ewb-text:#14283e;--ewb-muted:#455b70;--ewb-border:#aabfd0;
+ --ewb-bg:#f2f6fb;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;--ewb-field:#7f93a5;
+ --ewb-text:#14283e;--ewb-muted:#4a5d70;--ewb-border:#d0dbe5;
  --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;
- --ewb-nav:#15384f;--ewb-nav-text:#ffffff;
- --ewb-hero:linear-gradient(125deg,#10364f,#186b86);
+ --ewb-nav:#132a3c;--ewb-nav-text:#ffffff;
+ --ewb-hero:#132a3c;
  --ewb-focus:#bd7600;--ewb-ok:#176534;--ewb-warn:#854400;--ewb-bad:#ab271c;
  color-scheme:light;
 }
 [data-ewb-theme=midnight]{
- --ewb-bg:#0a1625;--ewb-surface:#182c40;--ewb-raised:#243b50;
- --ewb-text:#f2f7ff;--ewb-muted:#d0dfec;--ewb-border:#69859b;
- --ewb-accent:#78dff2;--ewb-accent-text:#08222e;
+ --ewb-bg:#0a1625;--ewb-surface:#182c40;--ewb-raised:#22384c;--ewb-field:#7690a5;
+ --ewb-text:#f2f7ff;--ewb-muted:#d0dfec;--ewb-border:#3a546b;
+ --ewb-accent:#86c8e4;--ewb-accent-text:#08222e;
  --ewb-nav:#0a1826;--ewb-nav-text:#f4fbff;
- --ewb-hero:linear-gradient(125deg,#0c2234,#205670);
+ --ewb-hero:#0d1e2e;
  --ewb-focus:#ffd166;--ewb-ok:#93efac;--ewb-warn:#ffcc87;--ewb-bad:#ff9a94;
  color-scheme:dark;
 }
 [data-ewb-theme=workshop]{
- --ewb-bg:#f8f0e6;--ewb-surface:#fffaf2;--ewb-raised:#f0e2cf;
- --ewb-text:#392b20;--ewb-muted:#604e3c;--ewb-border:#bda78e;
+ --ewb-bg:#f8f0e6;--ewb-surface:#fffaf2;--ewb-raised:#f3e8d9;--ewb-field:#9b8267;
+ --ewb-text:#392b20;--ewb-muted:#604e3c;--ewb-border:#dfcfba;
  --ewb-accent:#79411c;--ewb-accent-text:#ffffff;
  --ewb-nav:#493124;--ewb-nav-text:#fff2df;
- --ewb-hero:linear-gradient(125deg,#50321d,#81512d);
+ --ewb-hero:#493124;
  --ewb-focus:#0b6c9b;--ewb-ok:#16653d;--ewb-warn:#874200;--ewb-bad:#a42720;
  color-scheme:light;
 }
 [data-ewb-theme=contrast]{
- --ewb-bg:#000000;--ewb-surface:#080808;--ewb-raised:#161616;
+ --ewb-bg:#000000;--ewb-surface:#080808;--ewb-raised:#161616;--ewb-field:#ffffff;
  --ewb-text:#ffffff;--ewb-muted:#ffffff;--ewb-border:#ffffff;
  --ewb-accent:#ffe15c;--ewb-accent-text:#000000;
  --ewb-nav:#000000;--ewb-nav-text:#ffffff;
- --ewb-hero:linear-gradient(125deg,#000000,#252525);
+ --ewb-hero:#000000;
  --ewb-focus:#00f5ff;--ewb-ok:#a8ffb0;--ewb-warn:#ffe15c;--ewb-bad:#ff9b9b;
  color-scheme:dark;
 }
@@ -638,3 +638,111 @@ html[data-ewb-theme] details > summary {min-height:24px}
  html:root body :is(tr,svg,canvas,img,label,.field,.metric,.option) {break-inside:avoid}
  html:root body :is(h1,h2,h3,h4,legend,thead) {break-after:avoid}
 }
+
+/* ---------------------------------------------------------------------------
+   FINISH: one look for every page. Type, header, surfaces, fields and buttons.
+   Important rules inside a layer outrank the older important rules above, so
+   nothing here needs long selectors. Screen only: printed worksheets keep their
+   own layout. The Windows app sets data-app and has its own page layout.
+   Colours still come only from the theme tokens. No calculation is touched.
+   --------------------------------------------------------------------------- */
+@media screen{@layer ewb-finish{
+html[data-ewb-theme]:not([data-app]) body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif!important;-webkit-font-smoothing:antialiased!important}
+html[data-ewb-theme]:not([data-app]) :is(button,input,select,textarea){font-family:inherit!important}
+html[data-ewb-theme]:not([data-app]) :is(h1,h2,h3){letter-spacing:-.01em!important;font-weight:650!important;text-wrap:balance!important}
+html[data-ewb-theme]:not([data-app]) :is(output,.result,.out,.metric,.reading,.value,td){font-variant-numeric:tabular-nums!important}
+
+ /* Header: a quiet bar with the title on the left and plain links on the right. */
+html[data-ewb-theme]:not([data-app]) body>header:not(.hero):not(.ol-top){background:var(--ewb-nav)!important;border:0!important;box-shadow:none!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(.eyebrow,.subtle:first-child){display:none!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) h1{font-size:20px!important;line-height:1.3!important;margin:0!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) h1~p{font-size:14px!important;line-height:1.45!important;margin:2px 0 0!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks) a{border:0!important;background:transparent!important;font-size:14px!important;font-weight:500!important;padding:12px 10px!important;border-radius:6px!important;text-decoration:none!important;line-height:20px!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks) a:hover{text-decoration:underline!important;text-underline-offset:5px!important;color:var(--ewb-nav-text)!important}
+html[data-ewb-theme]:not([data-app]) :is(header,.top-actions,.ewb-bar) #ewb-theme-button{background:transparent!important;color:var(--ewb-nav-text)!important;border:1px solid #ffffff55!important;font-weight:500!important;border-radius:8px!important;min-width:44px!important}
+html[data-ewb-theme]:not([data-app]) #ewb-theme-button{display:inline-flex!important;align-items:center!important;gap:7px!important;font-family:inherit!important;font-weight:500!important;border-width:1px!important;border-radius:8px!important}
+html[data-ewb-theme]:not([data-app]) #ewb-theme-panel{border-width:1px!important;border-radius:12px!important;box-shadow:0 10px 30px #0b1b2a33!important}
+
+ /* Surfaces: a hairline instead of a heavy outline and a shadow. */
+html[data-ewb-theme]:not([data-app]) :is(.card,.panel,.task,.tile,.quick,.stat,.tier,.tool-finder,.workflow-link,.field-job,.field-workflow-entry,.quick-card,.quick-summary,.info-card,.markcard,.step,.guide,.worksheet,.bendbtn,.entry,.metric,.notice,.warning){box-shadow:none!important;border-width:1px!important;border-radius:10px!important}
+html[data-ewb-theme]:not([data-app]) :is(.stat,.quick)::before{display:none!important}
+html[data-ewb-theme]:not([data-app]) :is(a.quick,.workflow-link,.field-job,.field-workflow-entry,.bendbtn):hover{border-color:var(--ewb-accent)!important;transform:none!important}
+html[data-ewb-theme]:not([data-app]) :is(.hero):not(.shell .hero){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:8px 0 14px!important;color:var(--ewb-text)!important}
+html[data-ewb-theme]:not([data-app]) .hero:not(.shell .hero)::after{display:none!important}
+html[data-ewb-theme]:not([data-app]) .hero:not(.shell .hero) :is(h1,h2,h3,strong,b){color:var(--ewb-text)!important}
+html[data-ewb-theme]:not([data-app]) .hero:not(.shell .hero) :is(p,.lead,.muted,small,.eyebrow){color:var(--ewb-muted)!important}
+html[data-ewb-theme]:not([data-app]) .hero:not(.shell .hero) p a{color:var(--ewb-accent)!important}
+html[data-ewb-theme]:not([data-app]) .hero:not(.shell .hero) h1{font-size:clamp(22px,3vw,28px)!important;line-height:1.25!important}
+
+ /* Fields: the edge stays dark enough to find; the page around it does not compete. */
+html[data-ewb-theme]:not([data-app]) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){border:1px solid var(--ewb-field)!important;border-radius:8px!important}
+html[data-ewb-theme]:not([data-app]) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--ewb-accent)!important}
+html[data-ewb-theme]:not([data-app]) main :is(label,.field label){font-weight:550!important}
+
+ /* Buttons: one shape, no glow. A choice that is not selected never looks selected. */
+html[data-ewb-theme]:not([data-app]) :is(button:not(.active,[aria-pressed=true],[aria-selected=true],[aria-current]),.btn,.button,a.open){box-shadow:none!important}
+html[data-ewb-theme]:not([data-app]) :is(button,.btn,.button,a.open){background-image:none!important;font-weight:600!important;transform:none!important}
+html[data-ewb-theme]:not([data-app]) :is(button:not(.navbtn,.bendbtn,.tile,.topic,.calc-task),.btn,.button,a.open){border-radius:8px!important}
+html[data-ewb-theme]:not([data-app]) :is(button:not(:disabled),.btn,.button,a.open):hover{filter:brightness(1.06)!important}
+html[data-ewb-theme]:not([data-app]) main :is(button[data-system-volts],button[aria-pressed=false],[role=tab][aria-selected=false]):not(.bendbtn,.star,.calc-task,.topic,.tile){background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-field)!important}
+html[data-ewb-theme]:not([data-app]) main :is(button[aria-pressed=true],[role=tab][aria-selected=true]):not(.bendbtn,.star,.calc-task,.topic,.tile){background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important;border:1px solid var(--ewb-accent)!important}
+html[data-ewb-theme]:not([data-app]) :is(button.filter,.finder-chip){font-weight:500!important;border-radius:999px!important}
+
+html[data-ewb-theme]:not([data-app]) .ewb-bar{display:flex!important;align-items:center!important;gap:8px!important;min-height:60px!important;box-sizing:border-box!important;width:100%!important;grid-column:1/-1!important;padding:8px max(12px,calc((100% - 1160px)/2))!important;margin:0 0 18px!important;background:var(--ewb-nav)!important;color:var(--ewb-nav-text)!important;box-shadow:0 0 0 100vmax var(--ewb-nav)!important;clip-path:inset(0 -100vmax)!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar){margin-top:0!important;padding-top:0!important}
+html[data-ewb-theme]:not([data-app]) .ewb-bar-home{margin-right:auto!important;color:var(--ewb-nav-text)!important;font-weight:650!important;font-size:16px!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;min-height:44px!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top){padding-inline:max(16px,calc((100% - 1160px)/2))!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top)>*{margin-inline:0!important;max-width:none!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.ol-top)>small:first-child{display:none!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) a{background:transparent!important;border-color:var(--ewb-border)!important}
+html[data-ewb-theme]:not([data-app]) .task .buttons{margin-top:0!important}
+html[data-ewb-theme]:not([data-app]) .ewb-bar>#ewb-theme-host{order:9!important;margin:0!important}
+html[data-ewb-theme]:not([data-app]) body>header.top{padding-inline:max(16px,calc((100% - 1160px)/2))!important}
+@media(min-width:641px){
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;column-gap:24px!important;align-items:center!important;padding-block:12px!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top)>*{grid-column:1/-1!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top):has(>nav)>:is(h1,p){grid-column:1!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top)>nav{grid-column:2!important;grid-row:1/span 3!important;display:flex!important;align-items:center!important;gap:4px!important}
+}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top)>details:not([open]){background:transparent!important;border:0!important;padding:0!important;margin:6px 0 0!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top)>details:not([open]) :is(p,a){color:var(--ewb-nav-text)!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top)>details:not([open])>summary{color:var(--ewb-nav-text)!important;font-size:14px!important;font-weight:500!important}
+html[data-ewb-theme]:not([data-app]) body>header .bolt{background:none!important;box-shadow:none!important;border:0!important}
+html[data-ewb-theme]:not([data-app]) .sidebar .nav button.active[data-view]{background:#ffffff1f!important;border:1px solid transparent!important;box-shadow:none!important}
+html[data-ewb-theme]:not([data-app]) .sidebar .nav :is(a,button):hover{background:#ffffff14!important;color:var(--ewb-nav-text)!important;border:1px solid transparent!important}
+html[data-ewb-theme]:not([data-app]) .sidebar .nav :is(a,button):hover :is(.label,.icon){color:var(--ewb-nav-text)!important}
+html[data-ewb-theme]:not([data-app]) .sidebar .side-foot button{background:transparent!important;color:var(--ewb-nav-text)!important;border:1px solid #ffffff44!important}
+html[data-ewb-theme]:not([data-app]) main :is(.tabs,.controls,.filters)>button:not(.active,[aria-pressed=true],[aria-selected=true]){background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-field)!important}
+html[data-ewb-theme]:not([data-app]) .shell .tabs>button:not(.active){background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-field)!important}
+html[data-ewb-theme]:not([data-app]) main h1{font-size:clamp(22px,3vw,28px)!important;line-height:1.25!important}
+html[data-ewb-theme]:not([data-app]) main>section,body>section{border-color:var(--ewb-border)!important;border-radius:10px!important}
+html[data-ewb-theme]:not([data-app]) #boxLayout section,.box-panel,#boxQuickEditor,#summary{border-color:var(--ewb-border)!important;border-radius:10px!important}
+html[data-ewb-theme]:not([data-app]) #boxLayout section,.box-panel,#summary{background:var(--ewb-surface)!important}
+html[data-ewb-theme]:not([data-app]) .ewb-bar svg{width:20px!important;height:20px!important;max-width:none!important;max-height:none!important;background:none!important;border:0!important;border-radius:0!important;flex:none!important;display:inline-block!important}
+html[data-ewb-theme]:not([data-app]) #ewb-theme-button svg{width:18px!important;height:18px!important;max-width:none!important;background:none!important;border:0!important;border-radius:0!important;flex:none!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top){background:transparent!important;color:var(--ewb-text)!important;padding:0!important;margin:0 0 12px!important;border:0!important;position:static!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar)>header:not(.ol-top){padding:0 max(16px,calc((100% - 1160px)/2))!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) :is(h1,strong,b,label,.brand,.brand span){color:var(--ewb-text)!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) :is(p,small){color:var(--ewb-muted)!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) a{color:var(--ewb-accent)!important}
+html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) .bolt{display:none!important}
+html[data-ewb-theme]:not([data-app]) .ewb-mark{width:20px;height:20px;flex:none;fill:#ffc83d;vertical-align:-4px;margin-right:9px}
+html[data-ewb-theme]:not([data-app]) .ewb-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html[data-ewb-theme=contrast]:not([data-app]) :is(.ewb-bar,body>header:not(.ol-top)){border-bottom:1px solid #fff!important}
+html[data-ewb-theme=contrast]:not([data-app]) .sidebar .nav button.active[data-view]{border-color:#fff!important}
+html[data-ewb-theme=contrast]:not([data-app]) .ewb-mark{fill:#ffe15c}
+@media(max-width:640px){
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top){position:relative!important;padding:8px 12px!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top)>:first-child{padding-right:54px!important;min-height:44px!important;display:flex!important;align-items:center!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top){grid-template-columns:minmax(0,1fr)!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top)>*{grid-column:1!important;grid-row:auto!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:2px!important;scrollbar-width:none!important;margin:0!important;max-width:100%!important}
+html[data-ewb-theme]:not([data-app]) body>header:has(>h1):not(.top,.ol-top)>:is(h1,p){padding-right:54px!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks) a{white-space:nowrap!important;flex:none!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks)>#ewb-theme-host{position:absolute!important;top:8px!important;right:12px!important;margin:0!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks) a{padding:12px 7px!important}
+html[data-ewb-theme]:not([data-app]) :is(header,.top-actions,.ewb-bar) #ewb-theme-button{padding:0 11px!important}
+html[data-ewb-theme]:not([data-app]) :is(header,.top-actions,.ewb-bar) #ewb-theme-button .ewb-theme-word{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important}
+}
+}}
+@media print{.ewb-bar{display:none!important}}
