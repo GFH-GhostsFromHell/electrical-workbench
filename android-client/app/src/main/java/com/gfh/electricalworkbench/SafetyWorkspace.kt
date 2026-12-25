@@ -96,7 +96,7 @@ private fun SafetyDashboard(store: MobileWorkspaceStore, revision: Int) {
 private fun StatusRow(label: String, count: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = MWMuted)
-        Text(count.toString(), color = if (count == 0) MWGood else MWDanger, fontWeight = FontWeight.Black, fontSize = 20.sp)
+        Text(count.toString(), color = if (count == 0) MWGood else MWDanger, fontWeight = FontWeight.Bold, fontSize = 20.sp)
     }
 }
 
@@ -153,7 +153,7 @@ private fun ThunderstormSafety(store: MobileWorkspaceStore, onChanged: () -> Uni
                     "STAND DOWN — %02d:%02d remaining".format(remainingSeconds / 60, remainingSeconds % 60),
                     color = MWDanger,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Bold
                 )
             } else {
                 Text(

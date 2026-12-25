@@ -27,6 +27,8 @@
   <section id="chat" class="chat"><div id="messages" class="messages"><div class="msg assistant"><span class="who">ChatGPT</span>Connected. Ask about electrical theory, study topics, troubleshooting, calculations, project planning, or another topic you would normally ask ChatGPT.</div></div><div class="composer"><textarea id="prompt" placeholder="Ask ChatGPT…"></textarea><div class="actions"><button class="btn ghost" onclick="clearChat()">Clear chat</button><button id="sendBtn" class="btn" onclick="send()">Send</button></div></div><div id="chatStatus" class="status"></div></section>
 </details></main>
 <script>
+// The browser already has a prompt() function, so the message box needs its own name lookup.
+const prompt=document.getElementById('prompt');
 let statusData=null;let history=[];
 async function api(url,opt={}){const r=await fetch(url,opt);if(r.status===401){location.href='/';throw new Error('Not signed in')}let body=await r.text();if(!r.ok){let msg=body;try{const j=JSON.parse(body);msg=j.detail||j.message||body}catch(e){}throw new Error(msg||('HTTP '+r.status))}const ct=r.headers.get('content-type')||'';return ct.includes('json')&&body?JSON.parse(body):body}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

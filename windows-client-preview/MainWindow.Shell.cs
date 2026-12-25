@@ -71,8 +71,6 @@ public partial class MainWindow
     }
     private void BuildShell()
     {
-        foreach (var chip in new[] { "CEC 2024", "Worksheet-style calculations", "Works offline", "Desktop + Web" })
-            HeroChips.Children.Add(new Border { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 8), Child = new TextBlock { Text = chip, FontSize = 12.5, FontWeight = FontWeights.SemiBold } });
         Arrange();
     }
     // The sidebar shrinks to icons and the sign-in picture hides when the window is narrow.
@@ -95,8 +93,8 @@ public partial class MainWindow
         Border Row(string icon, string name, bool on)
         {
             var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
-            var row = new Border { CornerRadius = new CornerRadius(10), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
-            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)); row.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)); }
+            var row = new Border { CornerRadius = new CornerRadius(8), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
+            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)); if (_prefs.Theme == "contrast" || SystemParameters.HighContrast) row.BorderBrush = Brushes.White; }
             return row;
         }
         foreach (var place in Places)
@@ -171,7 +169,7 @@ public partial class MainWindow
     }
     private static Border Chip(string icon, double size, double drawing)
     {
-        var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
+        var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
     }
     private Border List(IEnumerable<(string Icon, string Name, string Note, Action Open)> items)
     {
@@ -195,7 +193,7 @@ public partial class MainWindow
     }
     private void CloudChanged()
     {
-        var (text, colour) = _state switch { Link.Online => ("Cloud connected", "#6EE7A0"), Link.Connecting => ("Connecting…", "#FFC83D"), Link.Offline => ("Working offline", "#FFC83D"), _ => ("Not signed in", "#AABFD0") };
+        var (text, colour) = _state switch { Link.Online => ("Cloud connected", "#6EE7A0"), Link.Connecting => ("Connecting…", "#FFC83D"), Link.Offline => ("Working offline", "#FFC83D"), _ => ("Not signed in", "#D0DBE5") };
         CloudText.Text = text; CloudDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colour)); CloudPill.ToolTip = text; AutomationProperties.SetName(CloudPill, text);
     }
     // Also wakes the server while the person is typing, because the first request of the day is slow.

@@ -14,14 +14,14 @@ namespace Workbench.WindowsPreview;
 public partial class MainWindow
 {
     // The same five choices and colours as the web app (workbench-themes.css).
-    private static readonly string[] BrushNames = ["Background", "Surface", "Raised", "Text", "Muted", "Border", "Accent", "OnAccent", "Nav", "NavText", "Danger", "Focus"];
+    private static readonly string[] BrushNames = ["Background", "Surface", "Raised", "Text", "Muted", "Border", "Accent", "OnAccent", "Nav", "NavText", "Danger", "Focus", "Field"];
     private static readonly (string Id, string Name, string[] Colours, string[] Hero)[] Themes =
     [
         ("system", "Follow Windows", [], []),
-        ("daylight", "Daylight", ["#F2F6FB", "#FFFFFF", "#E8F1F8", "#14283E", "#455B70", "#AABFD0", "#145A7F", "#FFFFFF", "#15384F", "#F4FBFF", "#912B22", "#BD7600"], ["#103851", "#186984"]),
-        ("midnight", "Midnight", ["#0A1625", "#182C40", "#243B50", "#F2F7FF", "#D0DFEC", "#69859B", "#78DFF2", "#08222E", "#0A1826", "#F4FBFF", "#FFB5B5", "#FFD166"], ["#0B2239", "#0E4F66"]),
-        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F0E2CF", "#392B20", "#604E3C", "#BDA78E", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B"], ["#493124", "#79411C"]),
-        ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF"], ["#000000", "#000000"])
+        ("daylight", "Daylight", ["#F2F6FB", "#FFFFFF", "#EBF1F6", "#14283E", "#4A5D70", "#D0DBE5", "#145A7F", "#FFFFFF", "#132A3C", "#F4FBFF", "#912B22", "#BD7600", "#7F93A5"], ["#132A3C", "#132A3C"]),
+        ("midnight", "Midnight", ["#0A1625", "#182C40", "#22384C", "#F2F7FF", "#D0DFEC", "#3A546B", "#86C8E4", "#08222E", "#0A1826", "#F4FBFF", "#FFB5B5", "#FFD166", "#7690A5"], ["#0D1E2E", "#0D1E2E"]),
+        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F3E8D9", "#392B20", "#604E3C", "#DFCFBA", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B", "#9B8267"], ["#493124", "#493124"]),
+        ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF", "#FFE15C"], ["#000000", "#000000"])
     ];
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
     private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();

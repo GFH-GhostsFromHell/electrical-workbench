@@ -291,7 +291,7 @@ private fun UpdateGateScreen(
                     Text(
                         "ELECTRICAL WORKBENCH",
                         color = GateText,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
                         letterSpacing = 1.0.sp
                     )
@@ -299,7 +299,7 @@ private fun UpdateGateScreen(
                         "ANDROID · UPDATE CHECK",
                         color = GateCyan,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp
                     )
                 }
@@ -337,7 +337,7 @@ private fun UpdateGateScreen(
                                 "Checking for updates",
                                 color = GateText,
                                 fontSize = 23.sp,
-                                fontWeight = FontWeight.Black,
+                                fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(7.dp))
@@ -381,7 +381,7 @@ private fun UpdateGateScreen(
                                         "Update available",
                                         color = GateText,
                                         fontSize = 24.sp,
-                                        fontWeight = FontWeight.Black
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         "${BuildConfig.VERSION_NAME}  →  ${current.release.version}",

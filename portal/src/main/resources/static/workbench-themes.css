@@ -639,6 +639,11 @@ html[data-ewb-theme] details > summary {min-height:24px}
  html:root body :is(h1,h2,h3,h4,legend,thead) {break-after:avoid}
 }
 
+/* Shared drawings, in every app. */
+html .ewb-mark{width:20px;height:20px;flex:none;fill:#ffc83d;vertical-align:-4px;margin-right:9px}
+html .ewb-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html #ewb-theme-button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+
 /* ---------------------------------------------------------------------------
    FINISH: one look for every page. Type, header, surfaces, fields and buttons.
    Important rules inside a layer outrank the older important rules above, so
@@ -711,6 +716,10 @@ html[data-ewb-theme]:not([data-app]) body>header .bolt{background:none!important
 html[data-ewb-theme]:not([data-app]) .sidebar .nav button.active[data-view]{background:#ffffff1f!important;border:1px solid transparent!important;box-shadow:none!important}
 html[data-ewb-theme]:not([data-app]) .sidebar .nav :is(a,button):hover{background:#ffffff14!important;color:var(--ewb-nav-text)!important;border:1px solid transparent!important}
 html[data-ewb-theme]:not([data-app]) .sidebar .nav :is(a,button):hover :is(.label,.icon){color:var(--ewb-nav-text)!important}
+html[data-ewb-theme]:not([data-app]) .shell .sidebar .nav :is(a,button):not(.active){border:1px solid transparent!important;background:transparent!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks){display:flex!important;align-items:center!important}
+html[data-ewb-theme]:not([data-app]) body>header:not(.ol-top) :is(nav,.toplinks)>:is(#ewb-theme-host,.ewb-assist-spot){margin-block:0!important}
+html[data-ewb-theme]:not([data-app]) #catalog .task>.secondary{border:0!important;border-top:1px solid var(--ewb-border)!important;border-radius:0!important;background:transparent!important}
 html[data-ewb-theme]:not([data-app]) .sidebar .side-foot button{background:transparent!important;color:var(--ewb-nav-text)!important;border:1px solid #ffffff44!important}
 html[data-ewb-theme]:not([data-app]) main :is(.tabs,.controls,.filters)>button:not(.active,[aria-pressed=true],[aria-selected=true]){background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-field)!important}
 html[data-ewb-theme]:not([data-app]) .shell .tabs>button:not(.active){background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-field)!important}
@@ -726,8 +735,6 @@ html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) :is
 html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) :is(p,small){color:var(--ewb-muted)!important}
 html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) a{color:var(--ewb-accent)!important}
 html[data-ewb-theme]:not([data-app]) body:has(>.ewb-bar) header:not(.ol-top) .bolt{display:none!important}
-html[data-ewb-theme]:not([data-app]) .ewb-mark{width:20px;height:20px;flex:none;fill:#ffc83d;vertical-align:-4px;margin-right:9px}
-html[data-ewb-theme]:not([data-app]) .ewb-icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html[data-ewb-theme=contrast]:not([data-app]) :is(.ewb-bar,body>header:not(.ol-top)){border-bottom:1px solid #fff!important}
 html[data-ewb-theme=contrast]:not([data-app]) .sidebar .nav button.active[data-view]{border-color:#fff!important}
 html[data-ewb-theme=contrast]:not([data-app]) .ewb-mark{fill:#ffe15c}

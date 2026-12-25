@@ -60,7 +60,7 @@ internal fun EnterpriseMobileScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Business Team", fontSize = 26.sp, fontWeight = FontWeight.Black, color = MWText)
+        Text("Business Team", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MWText)
         Text(
             "Tier 4 · Business / Enterprise account management for electricians, apprentices and field staff.",
             color = MWMuted,
@@ -126,7 +126,7 @@ private fun EnterpriseStat(label: String, value: String, modifier: Modifier = Mo
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MWCard2)) {
         Column(Modifier.padding(12.dp)) {
             Text(label.uppercase(), color = MWMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = MWCyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(value, color = MWCyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
