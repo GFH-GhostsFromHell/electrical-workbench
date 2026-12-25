@@ -6,9 +6,9 @@
   if (location.pathname === '/circuit-visual.html') return; // drawing shown inside Size a circuit
   const css = `
 @media screen{
-html[data-app]{--a-bg:#f2f6fb;--a-card:#fff;--a-in:#fff;--a-text:#14283e;--a-soft:#455b70;--a-line:#c3d2df;--a-accent:#145a7f;--a-on:#fff;--a-raise:#e8f1f8;--a-warn:#664000;--a-warnbg:#fff3dc;color-scheme:light}
-html[data-app-theme=midnight]{--a-bg:#0a1625;--a-card:#14273a;--a-in:#0a1625;--a-text:#f2f7ff;--a-soft:#c3d3e2;--a-line:#3b566d;--a-accent:#78dff2;--a-on:#08222e;--a-raise:#1f364b;--a-warn:#ffdfb3;--a-warnbg:#3a2a1a;color-scheme:dark}
-html[data-app-theme=workshop]{--a-bg:#f8f0e6;--a-card:#fffaf2;--a-in:#fffdf8;--a-text:#392b20;--a-soft:#604e3c;--a-line:#d6c4ad;--a-accent:#79411c;--a-raise:#f0e2cf;--a-warn:#684000;--a-warnbg:#fff0d5}
+html[data-app]{--a-bg:#f2f6fb;--a-card:#fff;--a-in:#fff;--a-text:#14283e;--a-soft:#4a5d70;--a-line:#d0dbe5;--a-accent:#145a7f;--a-on:#fff;--a-raise:#ebf1f6;--a-warn:#664000;--a-warnbg:#fff3dc;color-scheme:light}
+html[data-app-theme=midnight]{--a-bg:#0a1625;--a-card:#14273a;--a-in:#0a1625;--a-text:#f2f7ff;--a-soft:#c3d3e2;--a-line:#3a546b;--a-accent:#86c8e4;--a-on:#08222e;--a-raise:#22384c;--a-warn:#ffdfb3;--a-warnbg:#3a2a1a;color-scheme:dark}
+html[data-app-theme=workshop]{--a-bg:#f8f0e6;--a-card:#fffaf2;--a-in:#fffdf8;--a-text:#392b20;--a-soft:#604e3c;--a-line:#dfcfba;--a-accent:#79411c;--a-raise:#f3e8d9;--a-warn:#684000;--a-warnbg:#fff0d5}
 html[data-app-theme=contrast]{--a-bg:#000;--a-card:#080808;--a-in:#000;--a-text:#fff;--a-soft:#fff;--a-line:#ffe15c;--a-accent:#ffe15c;--a-on:#000;--a-raise:#161616;--a-warn:#ffe15c;--a-warnbg:#1c1600;color-scheme:dark}
 html[data-app],html[data-app] body{background:var(--a-bg)!important;color:var(--a-text)}
 html[data-app] body{margin:0!important;max-width:none!important;width:auto!important;padding:0!important;font-family:"Segoe UI",system-ui,Arial,sans-serif!important}
@@ -20,7 +20,7 @@ html[data-app] :is(body>header,main>header,body>nav,.power-header,header.top){di
 html[data-app] :is(body,main,.wrap,section.active)>h1:first-of-type,html[data-app] :is(main,body)>a:first-child,html[data-app] .page>.lead,html[data-app] #worksheetIntro,html[data-app] #offlineState{display:none!important}
 html[data-app] .ewb-links,html[data-app] .ewb-steps{display:none!important}
 /* Cards */
-html[data-app] :is(.card,.panel,section.panel,fieldset.card,.box-panel,.topbar,#ewbWorksheetAssist,.app-col>section,body>section,main>section:not(.module):not(.active):not(.view):not([role=tabpanel]):not(.screen)){background:var(--a-card)!important;border:1px solid var(--a-line)!important;border-radius:14px!important;box-shadow:none!important;padding:18px 20px!important;color:var(--a-text)!important;box-sizing:border-box}
+html[data-app] :is(.card,.panel,section.panel,fieldset.card,.box-panel,.topbar,#ewbWorksheetAssist,.app-col>section,body>section,main>section:not(.module):not(.active):not(.view):not([role=tabpanel]):not(.screen)){background:var(--a-card)!important;border:1px solid var(--a-line)!important;border-radius:10px!important;box-shadow:none!important;padding:18px 20px!important;color:var(--a-text)!important;box-sizing:border-box}
 html[data-app] :is(.card,.panel) :is(.card,.panel){background:var(--a-raise)!important}
 html[data-app] :is(h2,.card>h3,.panel>h3){font-size:17px!important;line-height:1.35!important;margin:0 0 10px!important;font-weight:650!important}
 html[data-app] :is(.lead,.subtle,.small,.note:not(.warning):not(details)){color:var(--a-soft)!important}
@@ -31,14 +31,17 @@ html[data-app] :is(.tabs,.controls,.tray-focus,.workspace-tabs,[role=tablist],[r
 html[data-app] .tabs{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;gap:8px!important;margin:0 0 14px!important}
 html[data-app] #ewbWorksheetAssist{margin-top:16px!important}
 html[data-app] #ewbWorksheetAssist button:not(:disabled){background:transparent!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important}
+/* The same everywhere: a choice that is not selected never looks selected, and cards have an edge instead of a shadow */
+html[data-app] body :is(button[data-system-volts],.preview-tabs button[aria-pressed=false]){background:transparent!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important}
+html[data-app] body #menuScreen .bendbtn{box-shadow:none!important;border-width:1px!important;border-radius:10px!important}
 /* Fields */
-html[data-app] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:var(--a-in)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;border-radius:9px!important;padding:8px 12px!important;min-height:42px!important;font-size:15px!important;box-sizing:border-box;margin-top:5px;margin-bottom:0}
+html[data-app] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:var(--a-in)!important;color:var(--a-text)!important;border:1px solid var(--ewb-field,var(--a-line))!important;border-radius:8px!important;padding:8px 12px!important;min-height:42px!important;font-size:15px!important;box-sizing:border-box;margin-top:5px;margin-bottom:0}
 html[data-app] textarea{min-height:84px!important}
 html[data-app] :is(input[type=checkbox],input[type=radio]){accent-color:var(--a-accent);width:18px!important;height:18px!important;min-height:0!important;flex:none}
 html[data-app] :is(input,select,textarea):focus-visible{outline:3px solid var(--a-accent)!important;outline-offset:1px}
 html[data-app] label{font-size:14px;line-height:1.35}
 /* Buttons: one strong action, the others quiet */
-html[data-app] button{border-radius:9px!important;min-height:42px;font-size:14.5px!important;font-weight:600!important}
+html[data-app] button{border-radius:8px!important;min-height:42px;font-size:14.5px!important;font-weight:600!important}
 html[data-app] :is(.actions,.tray-actions,.field-actions,.ewb-controls,#worksheetActions) button:not(:first-of-type):not(.primary):not([aria-pressed]):not([aria-selected]):not(.active):not(:disabled),html[data-app] button.quiet{background:transparent!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;box-shadow:none!important}
 html[data-app] :is(.actions,.tray-actions,.field-actions,.ewb-controls) button:hover:not(:disabled){border-color:var(--a-accent)!important}
 html[data-app] :is(.actions,.field-actions){display:flex!important;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -89,8 +92,8 @@ html[data-app=news] .empty{background:var(--a-card)!important;color:var(--a-soft
 html[data-app=calculators] .lead,html[data-app=calculators] section.active{background:none!important}
 html[data-app=field-suite] .topbar{padding:10px 16px!important;margin-bottom:14px!important;align-items:center}
 html[data-app=news] body main.wrap section.hero{border-radius:14px!important;border:1px solid var(--a-line)!important;background:var(--a-card)!important;color:var(--a-text)!important}
-html[data-app=bend-calcs] body .wrap .hero{background:none!important;padding:0 0 6px!important;border:0!important;min-height:0!important;box-shadow:none!important}
-html[data-app=bend-calcs] body .wrap .hero h1{font-size:22px!important;color:var(--a-text)!important}html[data-app=bend-calcs] body .wrap .hero p{color:var(--a-soft)!important}
+html[data-app=bend-calcs] body #menuScreen .hero{background:none!important;padding:0 0 6px!important;border:0!important;min-height:0!important;box-shadow:none!important}
+html[data-app=bend-calcs] body #menuScreen .hero h1{font-size:22px!important;color:var(--a-text)!important}html[data-app=bend-calcs] body #menuScreen .hero p{color:var(--a-soft)!important}
 html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout],[data-app=existing-service-capacity]) :is(section,form) label:has(>input:not([type=checkbox])),html[data-app=existing-service-capacity] label:has(>select){display:block!important}
 html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout],[data-app=existing-service-capacity]) label :is(input:not([type=checkbox]),select){width:100%!important;max-width:none!important}
 html[data-app=overhead-layout] label>span{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}

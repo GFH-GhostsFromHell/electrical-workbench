@@ -28,17 +28,17 @@ internal object EWColors {
         private set
 
     private val daylight = EWPalette(
-        Color(0xFFF3F6FB), Color.White, Color.White, Color(0xFF91A4B9),
-        Color(0xFF124A7A), Color.White, Color(0xFF1D4ED8), Color(0xFF874300),
-        Color(0xFF14263D), Color(0xFF465870), Color(0xFF166534), Color(0xFFB42318)
+        Color(0xFFF2F6FB), Color(0xFFEBF1F6), Color.White, Color(0xFF7F93A5),
+        Color(0xFF145A7F), Color.White, Color(0xFF145A7F), Color(0xFF7A3D00),
+        Color(0xFF14283E), Color(0xFF4A5D70), Color(0xFF166534), Color(0xFFB42318)
     )
     private val midnight = EWPalette(
-        Color(0xFF0B1727), Color(0xFF172B40), Color(0xFF192D42), Color(0xFF67859B),
-        Color(0xFF78DFF2), Color(0xFF082431), Color(0xFF83DCEC), Color(0xFFFFCE85),
+        Color(0xFF0A1625), Color(0xFF22384C), Color(0xFF182C40), Color(0xFF7690A5),
+        Color(0xFF86C8E4), Color(0xFF08222E), Color(0xFF86C8E4), Color(0xFFFFCE85),
         Color(0xFFF2F8FF), Color(0xFFD0E0EA), Color(0xFF9DF5B5), Color(0xFFFFA6A0)
     )
     private val workshop = EWPalette(
-        Color(0xFFF8F0E6), Color(0xFFFFFAF2), Color(0xFFFFFAF2), Color(0xFFBDA88E),
+        Color(0xFFF8F0E6), Color(0xFFF3E8D9), Color(0xFFFFFAF2), Color(0xFF9B8267),
         Color(0xFF79411C), Color.White, Color(0xFF8C5127), Color(0xFF874200),
         Color(0xFF382A20), Color(0xFF604D3C), Color(0xFF17653D), Color(0xFFA42720)
     )
@@ -68,6 +68,13 @@ internal object EWColors {
     val raised get() = palette.raised
     val card get() = palette.card
     val outline get() = palette.outline
+    /** Card edges: quieter than a field's edge, except where contrast is the point. */
+    val hairline get() = when (selectedTheme) {
+        "midnight" -> Color(0xFF3A546B)
+        "workshop" -> Color(0xFFDFCFBA)
+        "contrast" -> Color.White
+        else -> Color(0xFFD0DBE5)
+    }
     val primary get() = palette.primary
     val onPrimary get() = palette.onPrimary
     val secondary get() = palette.secondary
@@ -88,7 +95,7 @@ internal fun ElectricalUiTheme(content: @Composable () -> Unit) {
         background = EWColors.background, onBackground = EWColors.text,
         surface = EWColors.card, onSurface = EWColors.text,
         surfaceVariant = EWColors.raised, onSurfaceVariant = EWColors.muted,
-        outline = EWColors.outline, error = EWColors.danger
+        outline = EWColors.outline, outlineVariant = EWColors.hairline, error = EWColors.danger
     ) else lightColorScheme(
         primary = EWColors.primary, onPrimary = EWColors.onPrimary,
         primaryContainer = EWColors.raised, onPrimaryContainer = EWColors.text,
@@ -97,7 +104,7 @@ internal fun ElectricalUiTheme(content: @Composable () -> Unit) {
         background = EWColors.background, onBackground = EWColors.text,
         surface = EWColors.card, onSurface = EWColors.text,
         surfaceVariant = EWColors.raised, onSurfaceVariant = EWColors.muted,
-        outline = EWColors.outline, error = EWColors.danger
+        outline = EWColors.outline, outlineVariant = EWColors.hairline, error = EWColors.danger
     )
     MaterialTheme(colorScheme = scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = scheme.background, contentColor = scheme.onBackground) {

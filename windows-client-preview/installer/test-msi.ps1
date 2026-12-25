@@ -31,8 +31,15 @@ try {
     }
     if (!(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Start menu shortcut missing' }
     if (!(Test-Path -LiteralPath $desktop -PathType Leaf)) { throw 'Desktop shortcut missing' }
-    $report.shortcut = $true
     $exe = Join-Path $installDir 'ElectricalWorkbench.WindowsPreview.exe'
+    # A pinned taskbar button copies these. Anything in Windows' installer cache disappears at the next update.
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($file in @($shortcut, $desktop)) {
+        $link = $shell.CreateShortcut($file)
+        if ($link.TargetPath -ne $exe) { throw "Shortcut does not point at the program: $($link.TargetPath)" }
+        if ($link.IconLocation -match '\\Installer\\') { throw "Shortcut icon would be lost at the next update: $($link.IconLocation)" }
+    }
+    $report.shortcut = $true
     $smoke = Join-Path $EvidenceDir 'installed-smoke.json'
     $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $smoke + '"')) -PassThru
     if (!$p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; throw 'Installed app timed out' }

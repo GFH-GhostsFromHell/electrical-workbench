@@ -78,6 +78,19 @@
     ]
   },
   {
+    "id": "equipment-checks",
+    "name": "Equipment Pre-Use Checks",
+    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "category": "safety",
+    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "path": "/equipment-checks.html",
+    "steps": [
+      "Choose the machine and enter its unit number.",
+      "Mark each item OK, Defect or N/A while looking at the machine.",
+      "Save the check. It keeps the date and time."
+    ]
+  },
+  {
     "id": "health-safety",
     "name": "Health & Safety",
     "description": "Working-at-heights checklists and hazard notes for the job",
@@ -225,7 +238,7 @@
     "name": "Conduit Bender · Field Marks",
     "description": "Where to put your pencil marks, and how to make each bend",
     "category": "installation",
-    "keywords": "offset saddle kick 90 stub mark hook flip pipe emt rolling bending bends back diagrams tape shoe-facing cues optional step-by-step view.",
+    "keywords": "offset saddle kick 90 stub gooseneck shepherd shepherds sheppard mark hook flip pipe emt rolling bending bends back diagrams tape shoe-facing cues optional step-by-step view.",
     "path": "/bend-calcs.html",
     "steps": [
       "Enter the conduit size and required bend measurements.",

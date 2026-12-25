@@ -80,7 +80,7 @@ html[data-ewb-theme] .progress span{background:var(--ewb-raised)!important;color
 html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 </style>
 </head><body>
-<header><strong>⚡ Motor Starter & Drive Selector</strong><nav aria-label="Tool navigation"><a href="/start.html">Find a Tool</a><a href="/calculators.html?section=s28">Motor protection</a><a href="/portal.html">Dashboard</a></nav></header>
+<header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Motor Starter & Drive Selector</strong><nav aria-label="Tool navigation"><a href="/start.html">Find a Tool</a><a href="/calculators.html?section=s28">Motor protection</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
 <h1>Pick the right motor starting method</h1>
 <p class="lead">Compare AC, DC, soft-start, VFD, wye–delta and capacitor-start arrangements. Start with actual motor nameplate data and the required machine behaviour. Results narrow down controller <em>types and ratings to verify</em>; they do not select a certified part number.</p>
@@ -212,6 +212,9 @@ function show(){
  if(assistantActive&&(!$('motorAssistantConfirmed').checked||requiredDraftFields.some(id=>!$(id).value.trim())||($('family').value==='ac_induction_3'&&!$('leads').value))){
   clearResult();const error=$('errors');error.replaceChildren(node('p','Complete the missing inputs and confirm review before comparing starting options.'));error.hidden=false;return;
  }
+ // An unreadable number field reports '' like a blank one, so an optional rating would be left out without a word.
+ const unread=[...form.querySelectorAll('input')].filter(e=>e.validity?.badInput&&!e.closest('[hidden]'));
+ if(unread.length){clearResult();$('errors').replaceChildren(...unread.map(e=>node('p',e.labels[0].textContent.trim()+': enter one number only, without units, letters or commas.')));$('errors').hidden=false;return;}
  const values=collect(),res=engine.compute(values);latest=res;lastValues=values;
  const error=$('errors');error.replaceChildren();error.hidden=res.valid;
  if(!res.valid){

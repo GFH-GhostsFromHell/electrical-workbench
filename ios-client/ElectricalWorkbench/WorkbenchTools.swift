@@ -26,7 +26,7 @@ struct WorkbenchTools: View {
         .init(id: "wire-connector-selector", name: "Wire Nut & Connector Sizing", description: "Testing preview: compare wire nuts, Marrettes and lever splices", category: "Installation", terms: "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", icon: "bolt.horizontal", path: "/wire-connector-selector.html"),
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "electrician-calculator", name: "Electrician’s Calculator", description: "Offline fractional measurements, formulas and history", category: "Calculations", terms: "feet inches fractions math calculator tape history", icon: "plus.forwardslash.minus", path: "/electrician-calculator.html"),
-        .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
+        .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe gooseneck shepherd shepherds sheppard hook", icon: "ruler", path: "/bend-calcs.html"),
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
         .init(id: "fabrication", name: "Conduit Cut Length & Racks", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
         .init(id: "conduit-fill", name: "Conduit Fill & Sizing", description: "Mixed conductor sizes, 2D cross-section and 3D bundle", category: "Calculations", terms: "conduit wire fill emt pvc raceway sizing", icon: "circle.grid.3x3.fill", path: "/conduit-fill.html"),
@@ -127,7 +127,7 @@ struct WorkbenchTools: View {
                                 destination(for: tool).onAppear { markOpened(tool.id) }
                             } label: {
                                 VStack(spacing: 6) {
-                                    Image(systemName: tool.icon).foregroundStyle(WorkbenchStyle.cyan)
+                                    ToolTile(icon: tool.icon)
                                     Text(tool.name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
                                 }.frame(maxWidth: .infinity, minHeight: 72)
                             }.buttonStyle(.plain)
@@ -137,7 +137,7 @@ struct WorkbenchTools: View {
                 }
             }
             if searchText.isEmpty && category == "All tools" {
-                Section("★ Favourites") {
+                Section("Favourites") {
                     if pinned.isEmpty {
                         Text("Tap the star beside a tool to pin it here.")
                             .foregroundStyle(WorkbenchStyle.muted)
@@ -185,10 +185,8 @@ struct WorkbenchTools: View {
             NavigationLink {
                 destination(for: tool).onAppear { markOpened(tool.id) }
             } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: tool.icon)
-                        .frame(width: 22)
-                        .foregroundStyle(WorkbenchStyle.cyan)
+                HStack(spacing: 12) {
+                    ToolTile(icon: tool.icon, size: 36)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tool.name).font(.subheadline.weight(.semibold))
                         Text(tool.description).font(.caption)
@@ -201,7 +199,7 @@ struct WorkbenchTools: View {
                 toggleFavourite(tool.id)
             } label: {
                 Image(systemName: favourites.contains(tool.id) ? "star.fill" : "star")
-                    .foregroundStyle(favourites.contains(tool.id) ? .yellow : WorkbenchStyle.muted)
+                    .foregroundStyle(favourites.contains(tool.id) ? WorkbenchStyle.mark : WorkbenchStyle.muted)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)

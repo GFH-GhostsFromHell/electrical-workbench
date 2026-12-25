@@ -52,6 +52,7 @@ public static class PreviewPolicy
         new Tool("calc-drives", "Motor starter and drive selector", "DOL, wye-delta, soft starter, VFD and DC options", "motor-starter-selector.html", "Calculations"),
         new Tool("calc-existing-service-capacity", "Existing service and panel capacity", "Interval readings and spare capacity", "existing-service-capacity.html", "Calculations"),
         new Tool("calc-panel-load-balancing", "Panel schedule and load balancing", "120/240 V breaker layout, line currents and capacity", "panel-load-balancing.html", "Calculations"),
+        new Tool("equipment-checks", "Equipment pre-use checks", "Dated checklists for forklifts, skid steers, lifts and telehandlers", "equipment-checks.html", "Study, safety and career"),
         new Tool("health-safety", "Health and safety", "Draft working-at-heights inspections and hazard planning", "health-safety.html", "Study, safety and career"),
         new Tool("worker-timesheets", "Timesheets and pay review", "Hours, expected pay and local export", "worker-timesheets.html", "Projects and estimating"),
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
@@ -128,7 +129,7 @@ public static class PreviewPolicy
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
         "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
-        "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "worker-timesheets.html", "worker-timesheet.js",
+        "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);
