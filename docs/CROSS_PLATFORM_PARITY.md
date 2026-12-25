@@ -25,6 +25,15 @@ All five use the same `utility-math.js`, so there is one set of formulas and tes
 | iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
 | Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
 
+## Count symbols on a plan (2026-12-25)
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | Portal, cached by the field-tools service worker | Production check after release |
+| Android (Play and direct download) | Bundled, with the PDF reader | Physical device, speed on an older phone |
+| iOS | Hosted, in the native tool list | Device run, bundling |
+| Windows C# | Bundled, with the PDF reader | Installed-app check |
+
 ## Grounding and bonding, buildings and substations (2026-12-25)
 
 | Platform | Delivery | Not done |

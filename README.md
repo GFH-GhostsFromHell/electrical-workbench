@@ -31,7 +31,7 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
 | --- | --- |
 | **Electrical calculations** | Voltage drop, conductor/circuit review, transformer and motor arithmetic, load and service worksheets, power factor, capacitors, welders, refrigeration, and installation-related inputs |
 | **Conduit bending** | Stub-up and back-to-back 90s, offsets, rolling offsets, saddles, bend gain and shrink, bender calibration, tape/arrow reference marks, worked instructions and browser-based visual/3D views |
-| **Jobsite tools** | Straight, angle, U and back-wall pull-box sizing; material takeoffs, quoting, commissioning notes, job records and worksheet exports |
+| **Jobsite tools** | Straight, angle, U and back-wall pull-box sizing; symbol counting on PDF plans and photos with BX and conduit runs, material takeoffs, quoting, commissioning notes, job records and worksheet exports |
 | **Industrial & protection** | CT/PT ratio and current translation, three-phase power, idealized transformer fault-current arithmetic, 4–20 mA scaling and relay-related field worksheets |
 | **Troubleshooting** | Equipment troubleshooting knowledge base and structured fault-isolation guidance |
 | **Projects & saved work** | Local records, supported authenticated cloud-synced structured records, worksheet revisions, conflict-aware restoration and PDF/JSON exports where available |
