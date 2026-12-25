@@ -15,7 +15,9 @@ permissions:
 
 jobs:
   signed-iphone-ipa:
-    runs-on: macos-latest
+    # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
+    # macos-latest still defaults to Xcode 26.
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -28,6 +30,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Require the iOS 27 SDK
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK $sdk"
+          test "${sdk%%.*}" -ge 27 || { echo "::error::iOS 27 SDK or later is required (found $sdk)"; exit 1; }
 
       - name: Check Apple account secrets are configured
         env:

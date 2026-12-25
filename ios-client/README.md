@@ -53,7 +53,7 @@ Cloud tools use the current server-side feature/override map. Native iOS now req
 
 ## Build
 
-Requires a Mac with current Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+Requires a Mac with Xcode 27 or later (Apple requires the iOS 27 SDK for App Store Connect uploads from April 2027) and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```sh
 brew install xcodegen
