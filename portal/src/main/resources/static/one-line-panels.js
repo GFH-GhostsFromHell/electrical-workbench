@@ -46,7 +46,7 @@ function one(c, v, L, wireOhms) {
   const outlets = (c.kind === 'light' || c.kind === 'recept') && poles === 1 ? Number(c.qty) || 0 : 0, least = c.kind === 'range' && poles > 1 ? 40 : outlets > 12 ? 20 : 15; if (least === 40 && need <= 35) why += '. Range circuits start at 40 A here';
   breaker = breaker || RATINGS.find(x => x + 1e-9 >= Math.max(least, need)) || null; row.auto = breaker; row.breaker = pos(c.breaker) || breaker; row.why = why; row.need = need;
   if (pos(c.breaker) && c.kind !== 'motor' && c.breaker + .05 < need) notes.push('A ' + f(c.breaker) + ' A breaker is too small. It needs ' + f(need) + ' A (' + why + ').');
-  const metal = c.material === 'aluminum' ? 'aluminum' : 'copper', table = calc.tables[metal], fits = ([size, a]) => a + 1e-9 >= Math.max(wireNeed, c.kind === 'motor' ? 0 : row.breaker || 0) && (c.kind === 'motor' || !(SMALL[metal][size] < row.breaker)) && (c.kind !== 'motor' || (SMALL[metal][size] ?? a) + 1e-9 >= wireNeed);
+  const metal = c.material === 'aluminum' ? 'aluminum' : 'copper', table = calc.tables[metal], k75 = Math.min(1, pos(c.factor) || 1), fits = ([size, full]) => { const a = full * k75; return a + 1e-9 >= Math.max(wireNeed, c.kind === 'motor' ? 0 : row.breaker || 0) && (c.kind === 'motor' || !(SMALL[metal][size] < row.breaker)) && (c.kind !== 'motor' || Math.min(SMALL[metal][size] ?? a, a) + 1e-9 >= wireNeed); };
   const drop = size => { const m = pos(c.lenM), z = m && wireOhms({ lenM: m, material: metal }, size, 1); return z ? (poles === 3 ? SQ3 : 2) * amps * (z.re * pf + z.im * Math.sqrt(1 - pf * pf)) / volts * 100 : null; };
   let i = table.findIndex(fits); if (i < 0) { notes.push('Past the largest listed wire. Draw it as its own feeder.'); return row; }
   row.least = table[i][0]; while (i < table.length - 1 && drop(table[i][0]) > 3.0001) i++; row.size = c.size && table.some(t => t[0] === c.size) ? c.size : table[i][0]; row.sized = !(c.size && row.size === c.size); row.upsized = row.sized && row.size !== row.least;
@@ -84,7 +84,7 @@ function place(list, c, L, load) {
 }
 const loads = (panel, v, p, ohms, skip) => { const L = layout(v, p), t = Array(L.np).fill(0); for (const c of panel.circuits) if (c !== skip && c.slot) { const q = one(c, v, L, ohms); slotsOf(c.slot, q.poles).forEach(s => { t[phaseAt(s, L.np)] += q.va / q.poles; }); } return t; };
 function add(panel, kind, v, p, ohms, extra) {
-  const k = KINDS[kind], L = layout(v, p), c = { kind, name: k.name, poles: Math.min(L.np, k.poles[p === 3 ? 1 : 0]), qty: k.qty, each: k.each, unit: k.unit, cont: k.cont, demand: 100, breaker: null, size: '', material: 'copper', lenM: null, slot: null, ...extra };
+  const k = KINDS[kind], L = layout(v, p), c = { kind, name: k.name, poles: Math.min(L.np, k.poles[p === 3 ? 1 : 0]), qty: k.qty, each: k.each, unit: k.unit, cont: k.cont, demand: 100, breaker: null, size: '', material: 'copper', lenM: null, factor: null, slot: null, ...extra };
   panel.circuits = panel.circuits || []; const n = panel.circuits.filter(q => q.name.replace(/ \d+$/, '') === c.name).length; if (n) c.name += ' ' + (n + 1); panel.circuits.push(c); c.slot = place(panel.circuits, c, L, loads(panel, v, p, ohms, c)); return c;
 }
 function replace(panel, c, v, p, ohms) { c.slot = null; c.slot = place(panel.circuits, c, layout(v, p), loads(panel, v, p, ohms, c)); }
@@ -96,7 +96,7 @@ function balance(panel, v, p, ohms) {
 /** Keeps only usable circuits from a saved file. */
 function clean(list) {
   const n = v => pos(v), seen = v => typeof v === 'string' ? v.slice(0, 60) : '';
-  return (Array.isArray(list) ? list : []).slice(0, MAX).filter(c => c && typeof c === 'object' && Object.hasOwn(KINDS, c.kind)).map(c => ({ kind: c.kind, name: seen(c.name) || KINDS[c.kind].name, poles: [1, 2, 3].includes(Number(c.poles)) ? Number(c.poles) : 1, qty: n(c.qty) || 0, each: n(c.each) || 0, unit: UNITS.includes(c.unit) ? c.unit : 'A', cont: c.cont === true, demand: Number.isFinite(Number(c.demand)) && c.demand !== null ? Math.min(100, Math.max(0, Number(c.demand))) : 100, breaker: n(c.breaker), size: calc.tables.copper.concat(calc.tables.aluminum).some(t => t[0] === c.size) ? c.size : '', material: c.material === 'aluminum' ? 'aluminum' : 'copper', lenM: n(c.lenM), slot: Number.isInteger(Number(c.slot)) && Number(c.slot) >= 1 && Number(c.slot) <= MAX ? Number(c.slot) : null }));
+  return (Array.isArray(list) ? list : []).slice(0, MAX).filter(c => c && typeof c === 'object' && Object.hasOwn(KINDS, c.kind)).map(c => ({ kind: c.kind, name: seen(c.name) || KINDS[c.kind].name, poles: [1, 2, 3].includes(Number(c.poles)) ? Number(c.poles) : 1, qty: n(c.qty) || 0, each: n(c.each) || 0, unit: UNITS.includes(c.unit) ? c.unit : 'A', cont: c.cont === true, demand: Number.isFinite(Number(c.demand)) && c.demand !== null ? Math.min(100, Math.max(0, Number(c.demand))) : 100, breaker: n(c.breaker), size: calc.tables.copper.concat(calc.tables.aluminum).some(t => t[0] === c.size) ? c.size : '', material: c.material === 'aluminum' ? 'aluminum' : 'copper', lenM: n(c.lenM), factor: n(c.factor) ? Math.min(1, n(c.factor)) : null, slot: Number.isInteger(Number(c.slot)) && Number(c.slot) >= 1 && Number(c.slot) <= MAX ? Number(c.slot) : null }));
 }
 
 // ---- pictures and tables, as text --------------------------------------------------------------------------------

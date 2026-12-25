@@ -136,6 +136,23 @@ function alerts(d, flow) {
   return list;
 }
 
+/**
+ * Each motor started across the line while everything else keeps running. The motor becomes a fixed impedance that
+ * draws its locked-rotor current at rated voltage, at 25 % power factor, and the load flow is solved again.
+ */
+const START_PF = .25;
+function motorStart(d, r) {
+  const base = r?.flow || loadFlow(d), out = { ok: base.ok, rows: [], left: 0 }; if (!base.ok) return out; const quick = r || E.calculate(d), list = d.items.filter(i => i.type === 'motor' && quick.items[i.id]?.live), trace = E.trace(d);
+  for (const i of list.slice(0, 40)) {
+    let n = trace.node.get(i.id)?.parent; while (n && TYPES[n.item.type].device && n.item.type !== 'vfd') n = n.parent; const at = base.buses.find(b => b.items.some(q => q.id === i.id)), fla = at && motor(i, at.kv * 1000, at.p); if (!fla) continue;
+    if (n?.item.type === 'vfd') { out.rows.push({ id: i.id, name: E.tag(i), drive: E.tag(n.item) }); continue; }
+    const times = pos(i.start) || 6, kva = (at.p === 3 ? SQ3 : 1) * at.kv * fla * times, f = loadFlow({ ...d, items: d.items.map(q => q.id === i.id ? { id: q.id, type: 'load', tag: q.tag, x: q.x, y: q.y, kva, pf: START_PF, cp: 0, phase: '' } : q) }), row = { id: i.id, name: E.tag(i), times, lock: fla * times }; out.rows.push(row);
+    if (!f.ok) { row.fail = true; continue; } const now = f.buses.find(b => b.items.some(q => q.id === i.id)); row.volts = now.mag; row.dip = at.mag - now.mag; row.amps = fla * times * now.mag / 100;
+    const bars = f.buses.filter(b => b.live && b.bar && b.kind !== 'swing').map(b => ({ name: b.name, mag: b.mag, dip: base.buses[b.n].mag - b.mag })).sort((a, b) => b.dip - a.dip || a.mag - b.mag); row.other = bars[0] || null; row.torque = (now.mag / 100) ** 2 * 100;
+    row.low = now.mag < d.study.startMin - .0005; row.lowBus = !!row.other && row.other.mag < d.study.startBus - .0005; }
+  out.left = Math.max(0, list.length - 40); return out;
+}
+
 // ---- capacitors ------------------------------------------------------------------------------------------------
 // Editable starting table: highest volts, kvar per bank, most banks, $ per kvar, $ to install, $ per bank per year.
 const BANKS = [[240, 100, 10, 10, 600, 100], [480, 100, 10, 10, 600, 100], [600, 100, 10, 10, 600, 100], [2400, 200, 10, 20, 800, 200], [4800, 200, 10, 20, 800, 200], [13800, 300, 10, 25, 1600, 300]];
@@ -205,6 +222,6 @@ function apply(d) {
   for (const i of d.items) { const x = r.items[i.id], rate = pos(i.rating), kaic = pos(i.kaic); if (!x || !x.live) continue; if (rate && x.amps > rate + .05) r.issues.push({ level: 'bad', id: i.id, text: E.tag(i) + ' is rated ' + E.fmt(rate) + ' A but carries ' + E.fmt(x.amps) + ' A.' }); if (i.type === 'generator' && pos(i.kva) && x.kva > pos(i.kva) * 1.0005) r.issues.push({ level: 'bad', id: i.id, text: E.tag(i) + ' is overloaded: ' + E.fmt(x.kva) + ' kVA on ' + E.fmt(pos(i.kva)) + ' kVA.' }); if (kaic && x.p === 3) { r.issues = r.issues.filter(q => !(q.id === i.id && /can interrupt/.test(q.text))); if (x.faultKA > kaic + .005) r.issues.push({ level: 'bad', id: i.id, text: E.tag(i) + ' is rated for ' + E.fmt(kaic) + ' kA, but the estimated fault there is ' + E.fmt(x.faultKA) + ' kA.' }); } }
   const seen = new Set(), rank = ['bad', 'warn', 'info']; r.issues = r.issues.filter(q => !seen.has(q.text) && seen.add(q.text)).sort((a, b) => rank.indexOf(a.level) - rank.indexOf(b.level)); return r;
 }
-const api = { network, loadFlow, shortCircuit, alerts, placeCapacitors, worth, withBanks, BANKS, CURVES, relayTime, coordination, suggestRelay, cases, apply, SB };
+const api = { motorStart, START_PF, network, loadFlow, shortCircuit, alerts, placeCapacitors, worth, withBanks, BANKS, CURVES, relayTime, coordination, suggestRelay, cases, apply, SB };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBStudies = api;
 })(typeof globalThis === 'object' ? globalThis : this);

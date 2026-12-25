@@ -29,6 +29,15 @@ Leave its kVA blank. The size is the next standard kVA at or above the load belo
 - A main or feeder breaker is held to the rating of the panel it protects, is not smaller than a transformer breaker it feeds, and the wire matches the breaker ahead of it.
 - Seen from a delta primary, a load from one secondary phase to neutral is a load between two primary phases. Continuous panel load adds 25 % to feeder wires and breakers.
 
+## Corrections, raceways and material list
+`one-line-takeoff.js` holds these; none of it invents a Code table value.
+
+- **Correction factor.** One number per feeder wire and per branch circuit, entered by the user from their own Code tables. It lowers the 75 °C column value the app picks from. It does not change an ampacity the user typed.
+- **Raceway.** One raceway per parallel set, from the wire and raceway areas in `conduit-fill.html` (RW90 areas, 53/31/40 % limits). A test keeps the copies equal. The bond size is entered by the user and is counted only when entered. Sizes above 450 kcmil have no area there, so the app says so.
+- **Fault ratings.** The Short circuit study lists each rated device at or below 750 V beside the larger of its three-phase and line-ground fault, with the next common interrupting rating. The button fills blanks only. Series ratings are not considered.
+- **Motor starting.** Each motor is replaced by a fixed impedance drawing its starting current (6 × FLA unless entered) at 25 % power factor, and the load flow is solved again with everything else running. Motors behind a drive are not started. The 80 % and 90 % limits are editable planning values. Acceleration is not worked out. It was checked against a hand-worked series impedance, not against ETAP's motor starting module.
+- **Material list.** Counts equipment, breakers, feeder wire, raceway and branch runs, with an extra-length allowance, and saves as CSV. Runs with no length or size are listed as not counted. Fittings, boxes, devices and supports are left out.
+
 ## Studies
 Everything joined without impedance is one bus. Wires with a length and size, transformers and overhead lines are the branches.
 - **Load flow**: Newton-Raphson, per unit, balanced. Sources are swing, voltage-controlled or fixed. Loads are constant kVA, constant impedance or a mix; a load entered in amps keeps those amps. Taps: `ratio = (1 + primary tap) / (1 + secondary tap)`, and the percent impedance stays on the tapped secondary voltage, as in ETAP. Voltage limits, loading cases, losses, line power transfer and alerts.

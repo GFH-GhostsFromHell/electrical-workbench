@@ -38,7 +38,7 @@ const TYPES = {
   starter: { name: 'Motor starter', prefix: 'MS', device: true, props: { rating: null, open: false } },
   vfd: { name: 'Drive (VFD)', prefix: 'VFD', device: true, props: { rating: null } },
   line: { name: 'Overhead line', prefix: 'LINE', props: { r: null, xl: null, r0: null, x0: null, b: null, len: 1, per: 'km' } },
-  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4 } },
+  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4, start: 6 } },
   load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100 } },
   capacitor: { name: 'Capacitor', prefix: 'CAP', end: true, props: { kvar: 50 } }
 };
@@ -102,10 +102,10 @@ function motorAmps(i, v, p) {
 const nextUp = (list, v) => list.find(x => x + 1e-9 >= v) ?? null;
 
 /** `guard` holds small wire to its Rule 14-104(2) breaker size. Motor circuits are sized without it. */
-function conductor(amps, material, sets, guard) {
-  const table = calc.tables[material === 'aluminum' ? 'aluminum' : 'copper'], top = table[table.length - 1][1];
-  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), small = panels.SMALL[material === 'aluminum' ? 'aluminum' : 'copper'], row = table.find(r => r[1] + 1e-9 >= amps / n && !(guard && small[r[0]] < amps / n - 1e-9));
-  return row ? { size: row[0], sets: n, ampacity: row[1] * n } : null;
+function conductor(amps, material, sets, guard, factor) {
+  const table = calc.tables[material === 'aluminum' ? 'aluminum' : 'copper'], k = Math.min(1, pos(factor) || 1), top = table[table.length - 1][1] * k;
+  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), small = panels.SMALL[material === 'aluminum' ? 'aluminum' : 'copper'], row = table.find(r => r[1] * k + 1e-9 >= amps / n && !(guard && small[r[0]] < amps / n - 1e-9));
+  return row ? { size: row[0], sets: n, ampacity: row[1] * k * n } : null;
 }
 
 function calculate(d) {
@@ -231,10 +231,10 @@ function calculate(d) {
       // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
       if (b && ['breaker', 'fuse'].includes(ahead.type) && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !high(wr.v)) { const rate = pos(ahead.rating) || basis(n.parent)?.ocpd; if (rate > b.need || (rate && b.big)) b = { ...b, need: rate, why: 'to match the ' + f(rate) + ' A of ' + tag(ahead) + ' ahead of it' }; }
       if (b) Object.assign(wr, { need: b.need, why: b.why });
-      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor');
+      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor', w.factor);
       if (chosen) {
         const row = calc.tables[aluminum ? 'aluminum' : 'copper'].find(x => x[0] === chosen.size);
-        wr.size = chosen.size; wr.sets = chosen.sets; wr.sized = !w.size; wr.ampacity = pos(w.ampacity) || (row && !high(wr.v) ? row[1] * chosen.sets : null); wr.ownAmpacity = !!pos(w.ampacity);
+        wr.size = chosen.size; wr.sets = chosen.sets; wr.sized = !w.size; wr.ampacity = pos(w.ampacity) || (row && !high(wr.v) ? row[1] * Math.min(1, pos(w.factor) || 1) * chosen.sets : null); wr.ownAmpacity = !!pos(w.ampacity);
         if (b && wr.ampacity && wr.ampacity + .05 < b.need) issue('bad', w.id, wireName(d, w) + ': ' + chosen.size + ' is good for ' + f(wr.ampacity) + ' A, but ' + f(b.need) + ' A is needed (' + b.why + ').');
         const base = wireOhms(w, chosen.size, chosen.sets);
         if (base) {
@@ -274,7 +274,7 @@ function calculate(d) {
     const i = n.item, r = R(i.id), k = pos(i.kaic), have = r.faultKA;
     if (k && have && have > k + .005) issue('bad', i.id, tag(i) + ' can interrupt ' + f(k) + ' kA, but the estimated fault there is ' + f(have) + ' kA.');
     if (TYPES[i.type].end && r.drop > 5) issue('warn', i.id, tag(i) + ' sees about ' + f(r.drop) + '% total voltage drop at this load.');
-    if (i.type === 'motor' && r.motors.length && abs(r.z) > 0) r.startDip = 100 * (1 - 1 / (1 + 6 * r.motors[0].a * abs(r.z) * (r.p === 3 ? SQRT3 : 1) / r.v));
+    if (i.type === 'motor' && r.motors.length && abs(r.z) > 0) r.startDip = 100 * (1 - 1 / (1 + (pos(i.start) || 6) * r.motors[0].a * abs(r.z) * (r.p === 3 ? SQRT3 : 1) / r.v));
     r.voltsNow = r.v * (1 - (r.drop || 0) / 100);
   }
   for (const i of d.items) if (!R(i.id)) { out.items[i.id] = { live: false }; if (!openAbove(t, i)) issue('warn', i.id, tag(i) + ' is not connected to a supply.'); }
@@ -378,8 +378,8 @@ function transmission() {
   side('Gen1', 150, 20000, 200000, 'CB-G1', 'Bus1', 'T1', 'Bus2', 'CB1', 'CB3', 'Line1', 'Line3', 60, 240, [9.72, 54]); side('Gen3', 945, 21000, 150000, 'CB-G3', 'Bus6', 'T2', 'Bus5', 'CB2', 'CB4', 'Line2', 'Line4', 1110, 780, [14.58, 81]);
   add('Bus4', 'bus', 540, 710, {}, 'Line1', 'Line2'); add('T4', 'transformer', 540, 800, { volts: 46000, kva: 200000, z: 12, xr: 99999 }, 'Bus4'); add('CB-T4', 'breaker', 540, 890, {}, 'T4'); add('Bus8', 'bus', 540, 970, {}, 'CB-T4'); add('Bus3', 'bus', 540, 1240, {}, 'Line3', 'Line4'); add('T3', 'transformer', 540, 1150, { volts: 46000, kva: 200000, z: 12, xr: 99999 }, 'Bus3'); add('CB-T3', 'breaker', 540, 1060, {}, 'T3'); wire(d, ids['CB-T3'], ids.Bus8, { tag: '' }); add('Load1', 'load', 700, 1070, { kva: 175000, pf: .9, cp: 0 }, 'Bus8'); return d;
 }
-const STUDY = { vmin: 95, vmax: 105, loading: 100, low: 98, high: 101, shareLow: 20, shareHigh: 25, energy: .07, years: 10, margin: .3, hours: 8760 };
-function cleanStudy(s) { const out = { ...STUDY }; if (s && typeof s === 'object') for (const k of Object.keys(STUDY)) if (pos(s[k]) || (s[k] === 0 && k.startsWith('share'))) out[k] = Math.max(0, num(s[k])); if (Array.isArray(s?.banks)) out.banks = s.banks.slice(0, 20).filter(b => Array.isArray(b) && b.length === 6 && b.every(x => num(x) !== null && num(x) >= 0)).map(b => b.map(Number)); return out; }
+const STUDY = { vmin: 95, vmax: 105, loading: 100, low: 98, high: 101, shareLow: 20, shareHigh: 25, energy: .07, years: 10, margin: .3, hours: 8760, startMin: 80, startBus: 90, waste: 10 };
+function cleanStudy(s) { const out = { ...STUDY }; if (s && typeof s === 'object') for (const k of Object.keys(STUDY)) if (pos(s[k]) || (s[k] === 0 && (k === 'waste' || k.startsWith('share')))) out[k] = Math.max(0, num(s[k])); if (Array.isArray(s?.banks)) out.banks = s.banks.slice(0, 20).filter(b => Array.isArray(b) && b.length === 6 && b.every(x => num(x) !== null && num(x) >= 0)).map(b => b.map(Number)); return out; }
 /** Accepts a saved drawing only when every part is usable; unknown fields are dropped. */
 function clean(raw) {
   if (!raw || typeof raw !== 'object') throw Error('This is not a one-line drawing.');
@@ -390,7 +390,7 @@ function clean(raw) {
   const value = (v, like) => typeof like === 'boolean' ? v === true : typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : null;
   for (const i of raw.items) { if (!i || !Object.hasOwn(TYPES, i.type) || typeof i.id !== 'string' || ids.has(i.id)) throw Error('The drawing has equipment this app cannot read.'); ids.add(i.id);
     const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); d.items.push(o); }
-  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity) }); }
+  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}) }); }
   d.study = cleanStudy(raw.study); d.revisions = (Array.isArray(raw.revisions) ? raw.revisions : []).slice(-10).flatMap(v => { try { const c = clean({ schema: raw.schema, name: v.name, items: v.items, wires: v.wires }); return [{ name: c.name, at: num(v.at) || 0, items: c.items, wires: c.wires }]; } catch { return []; } });
   return d;
 }

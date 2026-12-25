@@ -57,7 +57,7 @@ test('CSV, saved drawings and System Designer projects open; other files are ref
   assert.throws(() => E.clean({ schema: 'ewb.one-line.v1', items: [{ id: 'a', type: '__proto__' }], wires: [] }), /cannot read/);
   d.items[1].tag = d.items[0].tag; assert.throws(() => X.toWorkbook(d), /both named/);
 });
-test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js', 'one-line-etap.js', 'one-line-panels.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
+test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js', 'one-line-etap.js', 'one-line-panels.js', 'one-line-takeoff.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
 
 // ---- studies ----
 const S = require(path.join(dir, 'one-line-studies.js')), tagged = (d, t) => d.items.find(i => i.tag === t), at = (f, t) => f.buses.find(b => b.name === t);
@@ -202,4 +202,32 @@ test('panel circuits survive saving, Excel and the ETAP totals', async () => {
 test('a panel shows its own circuits plus what is drawn below it, on the busiest phase', () => {
   const d = E.build('a', [['U', null, 'utility', { volts: 208, faultKA: 20 }], ['P', 'U', 'panel', { rating: 200, amps: 50, pf: .9 }], ['B', 'P', 'breaker', {}], ['X', 'B', 'load', { amps: 30, pf: .9 }]]); near(S.apply(d).items[panelOf(d).id].amps, 80, .01);
   const e = E.templates.panel.make(), r = S.apply(e), q = E.calculate(e), id = panelOf(e).id, v = r.items[id].mag / 100; near(r.items[id].amps, q.items[id].amps, q.items[id].amps * .001); near(r.items[tagged(e, 'T1').id].outAmps, q.items[id].amps, q.items[id].amps * .002); assert.ok(v > .97);
+});
+// ---- raceways, fault ratings, starting and materials ---------------------------------------------------------------
+const K = require(path.join(dir, 'one-line-takeoff.js'));
+test('raceway areas are the ones in the conduit fill tool', () => {
+  const page = fs.readFileSync(path.join(dir, 'conduit-fill.html'), 'utf8'), read = k => JSON.parse(new RegExp('const ' + k + '=(\\{.*?\\});').exec(page)[1]);
+  assert.deepEqual(K.WIRE, read('wirePresets')); assert.deepEqual(K.RACEWAY, read('raceways')); assert.match(page, /n===1\?53:n===2\?31:40/);
+});
+test('a feeder raceway is picked from its conductors', () => {
+  const d = E.templates.panel.make(), w = d.wires.at(-1), x = () => E.calculate(d).wires[w.id]; w.raceway = 'EMT'; let q = K.fill(w, x()); assert.equal(x().size, '4/0 AWG'); near(q.area, 621); assert.deepEqual([q.count, q.limit, q.trade], [3, 40, '53 (2 in)']); near(q.percent, 621 / 2132 * 100, .001);
+  w.neutral = true; w.bond = '4 AWG'; q = K.fill(w, x()); near(q.area, 207 * 4 + 52.5); assert.deepEqual([q.count, q.trade], [5, '63 (2-1/2 in)']); w.size = '600 kcmil'; assert.match(K.fill(w, x()).why, /No area is listed/);
+});
+test('a correction factor makes the wire larger and is kept everywhere', async () => {
+  const d = E.templates.panel.make(), w = d.wires.at(-1), x = () => E.calculate(d).wires[w.id]; w.factor = .8; assert.equal(x().size, '300 kcmil'); near(x().ampacity, 285 * .8); w.size = '4/0 AWG'; assert.ok(E.calculate(d).issues.some(i => /4\/0 AWG is good for 184 A/.test(i.text)));
+  Object.assign(w, { raceway: 'EMT', neutral: true, bond: '4 AWG', size: '' }); const i = panelOf(d); i.circuits[0].factor = .7; const keep = q => { const z = q.wires.at(-1); return [z.factor, z.raceway, z.neutral, z.bond, panelOf(q).circuits[0].factor]; };
+  assert.deepEqual(keep(E.clean(JSON.parse(JSON.stringify(d)))), keep(d)); assert.deepEqual(keep((await X.open(X.toWorkbook(d), 'a.xlsx')).drawing), keep(d));
+  assert.equal(ckt(208, 3, 'recept', { qty: 14, factor: .7 }).size, '10 AWG'); // 25 x 0.7 = 17.5 A is under the 20 A breaker, 35 x 0.7 = 24.5 A is not
+});
+test('motor starting equals a series impedance worked by hand', () => {
+  const d = E.build('m', [['U', null, 'utility', { volts: 600, faultKA: 10, xr: 10 }], ['MCC', 'U', 'mcc', {}], ['CB', 'MCC', 'breaker', {}], ['M', 'CB', 'motor', { fla: 200, start: 6 }, { lenM: 60, size: '350 kcmil' }]]), q = S.motorStart(d).rows[0], ft = 60 / .3048;
+  // The supply bus is held at 100 %, so only the cable is in series with the locked rotor.
+  const zm = 600 / Math.sqrt(3) / 1200, m = [zm * .25, zm * Math.sqrt(1 - .0625)], z = [12.9 * ft / 350000, .00005 * ft], v = 100 * zm / Math.hypot(m[0] + z[0], m[1] + z[1]); near(q.volts, v, .01); near(q.amps, 1200 * v / 100, .1); near(q.torque, v * v / 100, .02); assert.equal(q.low, false);
+  tagged(d, 'M').fla = 2000; assert.ok(S.motorStart(d).rows[0].low); const c = S.motorStart(E.templates.mcc.make()), p2 = c.rows.find(o => o.name === 'Pump 2'); assert.equal(p2.drive, 'VFD-1'); assert.equal(c.rows.find(o => o.name === 'Pump 1').other.name, 'MCC-1'); const own = S.motorStart(E.templates.plant.make()).rows.find(o => o.name === 'Mtr2'); assert.equal(own.other.name, 'Bus4'); near(own.other.mag, own.volts, 1e-9); assert.ok(own.lowBus);
+});
+test('fault ratings go to the next standard, and the material list adds up', () => {
+  assert.deepEqual([9.9, 10, 10.1, 22.4, 201].map(v => K.rating(v, 600)), [10, 10, 14, 25, null]); assert.equal(K.rating(5, 4160), null);
+  const d = E.templates.panel.make(), w = d.wires.at(-1); Object.assign(w, { raceway: 'EMT', bond: '4 AWG', neutral: true, lenM: 10 }); panelOf(d).circuits[0].lenM = 20; panelOf(d).circuits[1].lenM = 20; d.study.waste = 10; const q = K.materials(E, d, S.apply(d)), of = (g, i) => q.rows.find(o => o.group === g && o.item.includes(i));
+  near(of('Feeder conductors', '#4/0 copper').qty, 44, 1e-9); near(of('Feeder conductors', '#4 copper bond').qty, 11, 1e-9); near(of('Raceway', 'EMT').qty, 11, 1e-9); near(of('Branch circuit runs', '2 × #12 copper').qty, 44, 1e-9); assert.equal(of('Panel breakers', '15 A, 1-pole').qty, 16); assert.ok(of('Transformers', '75 kVA, 600 to 208 V, three-phase')); assert.ok(q.gaps.some(g => /no length/.test(g)));
+  assert.equal(K.amount({ qty: 11, unit: 'm' }, 'ft'), 37); const text = K.csv({ rows: [{ group: '=A', item: 'x "y"', qty: 2, unit: 'each' }] }, 'm'); assert.match(text, /"'=A","x ""y""","2","each"/);
 });
