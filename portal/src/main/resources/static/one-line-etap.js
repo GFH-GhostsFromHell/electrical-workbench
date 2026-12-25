@@ -35,7 +35,8 @@ function toNetwork(d) {
     const id = ids.get(i.id), x = X(i), v = x.v || pos(i.volts) || 600, p = x.p || 3, w = p === 1 ? 1 : SQ3, closed = i.open === true ? { Status: 1, PdeStatus: 'Open' } : { Status: 0, PdeStatus: 'Closed' }, rate = pos(i.rating) || x.useRating || 0, ka = pos(i.kaic) || 0; let e;
     const two = (kind, a) => make(kind, id, i.id, i.x, i.y, a, { v, p, two: true, device: !!TYPES[i.type].device, open: i.open === true });
     if (TYPES[i.type].bar) { used.delete(id.toUpperCase()); e = addBus(id, v, i.x, i.y, i, p); e.key = i.id;
-      if (i.type === 'panel' && pos(i.amps)) { const pf = pos(i.pf) || .95, s = w * v * pos(i.amps) / 1000, l = make('LUMPEDLOAD', name(id + ' load'), i.id + ':load', i.x + 70, i.y + 75, lump(s, pf, 50, v), { v, p }); links.push([e, l, 0]); } }
+      const list = i.type === 'panel' && i.circuits?.length ? engine.panelLoad(i, v, p) : null;
+      if (list ? list.va : i.type === 'panel' && pos(i.amps)) { const pf = list ? list.pf : pos(i.pf) || .95, s = list ? list.va / 1000 : w * v * pos(i.amps) / 1000, l = make('LUMPEDLOAD', name(id + ' load'), i.id + ':load', i.x + 70, i.y + 75, lump(s, pf, 50, v), { v, p }); links.push([e, l, 0]); } }
     else if (i.type === 'utility') {
       const f = pos(i.faultKA), g = pos(i.faultLG) || f, m = f ? w * v * f : 1e8, m1 = g ? w * v * g : 1e8, xr = pos(i.xr) || 10, z1 = 1e7 / m, z0 = Math.max(z1 / 100, 3e7 / m1 - 2 * z1), rx = z => { const q = z / Math.hypot(1, xr); return [r(q), r(q * xr)]; }, [r1, x1] = rx(z1), [r0, x0] = rx(z0);
       if (!f) notes.push(id + ' has no fault level, so ETAP gets a very strong supply (100 000 MVA). Enter the utility’s value there.');
