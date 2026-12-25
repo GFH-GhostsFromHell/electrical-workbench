@@ -81,6 +81,9 @@ const check = () => axe.run(document, { resultTypes: ['violations'], runOnly: ['
         if (over) { const key = `${account} ${address} wider than the screen`; if (!found.has(key)) found.set(key, {}); found.get(key)[theme] ??= `${over} ${state}`; } for (const [rule, where, detail] of await p.evaluate(check)) { const key = `${account} ${address} ${rule} ${where}`; if (!found.has(key)) found.set(key, {}); found.get(key)[theme] ??= `${detail}${state ? ' ' + state : ''}`; } };
       const reveal = () => p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
       const work = () => p.evaluate(w => [...document.querySelectorAll('button')].filter(b => b.checkVisibility() && !b.disabled && new RegExp(w, 'i').test(b.textContent.trim()) && !/^add to|^load hallway/i.test(b.textContent.trim())).slice(0, 12).forEach(b => b.click()), works.source);
+      // A page that ignored the chosen theme would still pass the contrast check. The account centre has its own background; the offline editor is a separate file with no shared styles.
+      const themed = /engineering-power|system-designer|field-operations|field-demo/.test(address);
+      if (themed) assert.equal(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), { daylight: 'rgb(242, 246, 251)', midnight: 'rgb(10, 22, 37)', workshop: 'rgb(248, 240, 230)', contrast: 'rgb(0, 0, 0)' }[theme], `${account} ${address} does not follow the ${theme} theme`);
       await scan(''); await reveal(); await work(); await p.waitForTimeout(80); await scan('after calculating');
       const count = Math.min(24, await p.evaluate(q => document.querySelectorAll(q).length, steps));
       for (let i = 0; i < count; i++) {
@@ -88,6 +91,7 @@ const check = () => axe.run(document, { resultTypes: ['violations'], runOnly: ['
         if (!label) continue; await p.waitForTimeout(60); await reveal(); await work(); await p.waitForTimeout(40); await scan(`on "${label}"`);
       }
       await extras[address.split('?')[0]]?.(p, scan);
+      if (themed) { await p.emulateMedia({ media: 'print' }); await scan('on paper'); await p.emulateMedia({ media: null }); }
       if (process.env.SHOTS && themes.indexOf(theme) < 2) await p.screenshot({ path: path.join(process.env.SHOTS, `${account}${path.basename(address.split('?')[0], '.html')}-${theme}-${width}.png`), fullPage: true });
       await c.close();
     }
