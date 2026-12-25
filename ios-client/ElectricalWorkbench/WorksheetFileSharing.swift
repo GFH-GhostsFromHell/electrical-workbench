@@ -13,7 +13,7 @@ final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
         controller.add(output, name: "ewbLink")
         guard let file = Bundle.main.url(forResource: "app-output.js", withExtension: nil),
               let script = try? String(contentsOf: file, encoding: .utf8) else { return }
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: (AppStorePolicy.enabled ? AppStorePolicy.worksheetPagesScript : "") + script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     private func printPage(_ view: WKWebView, title: String) {
