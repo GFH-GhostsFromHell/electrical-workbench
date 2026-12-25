@@ -45,4 +45,10 @@ class NumberEntryTest {
         assertTrue(refusal { MaterialTakeoffMath.rows("Wire,100,about 2") }.startsWith("Line 1 unit cost"))
         for (bad in listOf("Wire,1,500,1.25", "Wire, 14/2,100,1.25", "Wire,100", "Wire,-1,2", "", "Wire,,2")) refusal { MaterialTakeoffMath.rows(bad) }
     }
+
+    @Test fun benderReadsGroupedNumbersAndStillReadsFractions() {
+        assertEquals(1500.0, bendLength("1 500", false)!!, 1e-9)
+        assertEquals(27.5, bendLength("27 1/2", true)!!, 1e-9); assertEquals(0.625, bendLength("⅝", true)!!, 1e-9)
+        for (bad in listOf("27 1/2", "10 mm", "NaN", "1f")) assertNull(bad, bendLength(bad, false))
+    }
 }

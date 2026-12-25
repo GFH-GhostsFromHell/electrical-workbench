@@ -107,7 +107,7 @@ private fun defaultPipes(t:String):List<PipeEntry> = when(t) {
         }
     }
     NumberInput("Largest insulated conductor OD in mm (back-wall entry)",od){od=it}
-    Button(onClick={results=runCatching{pullBoxMath(entries.toList(),layout,units,od.toDouble())}.getOrElse{"Check inputs: "+it.message}},modifier=Modifier.fillMaxWidth()){Text("Calculate box dimensions")}
+    Button(onClick={results=runCatching{pullBoxMath(entries.toList(),layout,units,NumberEntry.read("Conductor OD",od))}.getOrElse{"Check inputs: "+it.message}},modifier=Modifier.fillMaxWidth()){Text("Calculate box dimensions")}
     Text(results,style=MaterialTheme.typography.bodyMedium)
     Text("Nearest-edge spacing between entries containing the SAME conductor: at least 6 × the larger conduit trade size. Confirm fitting room, bend radius, access and splice volume independently.",color=EWColors.warning)
 }
@@ -281,11 +281,11 @@ internal fun ninetyMarkPosition(distance:Double,star:Boolean,deduct:Double):Doub
         }
     }
 }
-private fun bendLength(raw:String,inches:Boolean):Double? {
+internal fun bendLength(raw:String,inches:Boolean):Double? {
     var s=raw.trim().replace("″","").replace("\"","").replace("−","-").trim()
     for((glyph,fraction) in mapOf("¼" to "1/4","½" to "1/2","¾" to "3/4","⅛" to "1/8","⅜" to "3/8","⅝" to "5/8","⅞" to "7/8")) s=s.replace(glyph," $fraction")
     s=s.trim().replace(Regex("\\s*/\\s*"),"/")
-    s.toDoubleOrNull()?.takeIf{it.isFinite()}?.let{return it}
+    NumberEntry.parse(s)?.let{return it}
     if(!inches)return null
     val m=Regex("^([+-]?)(?:(\\d+)[ -]+)?(\\d+)/(\\d+)$").matchEntire(s)?:return null
     val d=m.groupValues[4].toDoubleOrNull()?:return null
