@@ -23,7 +23,19 @@ class PlayTaskAvailabilityTest {
         assertEquals("Motor-VFD", worksheetPrintName("Motor/VFD"))
         assertEquals("Electrical Workbench", worksheetPrintName("  "))
     }
+    @Test fun worksheetLinksLeadToAWorksheetOrBackToTheApp() {
+        for (page in listOf("/start.html","/calculator-center.html")) { assertTrue(page,leavesWorksheet(page,true)); assertTrue(page,leavesWorksheet(page,false)) }
+        // The direct download still opens the online dashboard. The Google Play edition has none.
+        assertTrue(leavesWorksheet("/portal.html",true)); assertFalse(leavesWorksheet("/portal.html",false))
+        for (page in listOf("/calculators.html","/account.html","",null)) assertFalse(leavesWorksheet(page,true))
+        assertTrue(opensOffline("/circuit-sizing.html",true))
+        val script=worksheetPagesScript()
+        assertTrue(script.startsWith("window.EWBPages=[\"/")&&script.endsWith("\"];"))
+        for (page in PLAY_LOCAL_WEB_PATHS) assertTrue(page,script.contains("\"$page\""))
+        for (page in listOf("/portal.html","/account","/field-suite.html")) assertFalse(page,script.contains(page))
+    }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
+    @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)
         assertEquals("native:circuit",mobileAssistantTarget("calc-voltage","/circuit-sizing.html")?.destination)

@@ -15,6 +15,7 @@ class PackagedWorksheetsTest {
     @Test void onlyPackagedPagesOpenHere() {
         assertTrue(PackagedWorksheets.has("/calculators.html?section=s28&tab=0"));
         assertTrue(PackagedWorksheets.has("/power-design.html#generator"));
+        assertTrue(PackagedWorksheets.has("/unit-conversions.html"));
         for (String route : new String[]{"/portal.html", "/../secret.html", "/news.html", "https://example.com/calculators.html"}) assertFalse(PackagedWorksheets.has(route), route);
     }
 
@@ -37,13 +38,13 @@ class PackagedWorksheetsTest {
         CompletableFuture<Void> ready = new CompletableFuture<>();
         try { Platform.startup(() -> ready.complete(null)); } catch (IllegalStateException running) { ready.complete(null); }
         ready.get(30, TimeUnit.SECONDS); Platform.setImplicitExit(false);
-        CompletableFuture<String> saved = new CompletableFuture<>(), printed = new CompletableFuture<>();
+        CompletableFuture<String> saved = new CompletableFuture<>(), printed = new CompletableFuture<>(), opened = new CompletableFuture<>();
         String script = PackagedWorksheets.text("app-output.js");
         WebView[] web = new WebView[1];
         onFx(() -> {
             web[0] = new WebView();
-            WorksheetOutput.attach(web[0], new WorksheetOutput((name, bytes) -> saved.complete(name + "=" + new String(bytes, java.nio.charset.StandardCharsets.UTF_8)), () -> printed.complete("yes")), script);
-            web[0].getEngine().loadContent("<title>Rack</title><button id=b>x</button><p data-browser-only id=w>x</p>");
+            WorksheetOutput.attach(web[0], new WorksheetOutput((name, bytes) -> saved.complete(name + "=" + new String(bytes, java.nio.charset.StandardCharsets.UTF_8)), () -> printed.complete("yes"), site -> opened.complete(site.toString())), script);
+            web[0].getEngine().loadContent("<title>Rack</title><button id=b>x</button><p data-browser-only id=w>x</p><a id=l target=_blank href='https://esasafe.com/role/oesc/'>OESC</a>");
             return "";
         });
         String state = "";
@@ -52,6 +53,14 @@ class PackagedWorksheetsTest {
         onFx(() -> { web[0].getEngine().executeScript("var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['{\"feet\":10}'],{type:'application/json'}));a.download='cut/list.json';a.click();window.print();"); return ""; });
         assertEquals("cut-list.json={\"feet\":10}", saved.get(30, TimeUnit.SECONDS));
         assertEquals("yes", printed.get(30, TimeUnit.SECONDS));
+        onFx(() -> { web[0].getEngine().executeScript("document.getElementById('l').click()"); return ""; });
+        assertEquals("https://esasafe.com/role/oesc/", opened.get(30, TimeUnit.SECONDS));
+        assertEquals("Rack", onFx(() -> String.valueOf(web[0].getEngine().executeScript("document.title"))), "the worksheet stays open");
+    }
+
+    @Test void onlyWebsitesAreOpened() {
+        assertEquals("https://esasafe.com/role/oesc/", WorksheetOutput.website("https://esasafe.com/role/oesc/").toString());
+        for (String address : new String[]{"javascript:alert(1)", "file:///etc/hosts", "https://", "https://esasafe.com@evil.invalid/", "not a url", "", null}) org.junit.jupiter.api.Assertions.assertNull(WorksheetOutput.website(address), address);
     }
 
     @Test void onlyKnownKindsOfFilesAreSaved() {
