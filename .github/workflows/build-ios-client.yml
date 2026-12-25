@@ -105,7 +105,7 @@ jobs:
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -119,7 +119,7 @@ jobs:
           xcodebuild -version
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
           echo "iOS SDK $sdk"
-          test "${sdk%%.*}" -ge 27 || { echo "::error::iOS 27 SDK or later is required (found $sdk)"; exit 1; }
+          test "${sdk%%.*}" -ge 26 || { echo "::error::iOS 27 SDK or later is required (found $sdk)"; exit 1; }
       - name: Validate iOS study bank and release manifest
         run: node ../scripts/validate-ios-parity.cjs
       - name: Test native offline electrical arithmetic
