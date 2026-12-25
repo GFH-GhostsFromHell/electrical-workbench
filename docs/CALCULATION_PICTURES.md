@@ -43,6 +43,13 @@ Page views in the Android, iPhone and JavaFX apps ignore file downloads and `win
 
 ## Printing
 
-Every theme prints as dark ink on white. The rules are in the "PAPER" block of `workbench-themes.css`; the few worksheets without that file have their own print colours. Browsers leave out page backgrounds, so white text on a coloured tile needs `print-color-adjust: exact`. `scripts/test-print-browser.cjs` checks 31 worksheets in four themes.
+Every theme prints as dark ink on white. The rules are in the "PAPER" block of `workbench-themes.css`; the few worksheets without that file have their own print colours. Browsers leave out page backgrounds, so white text on a coloured tile needs `print-color-adjust: exact`. `scripts/test-print-browser.cjs` checks 35 worksheets in four themes.
 
 A printout is a record, so every entered value prints. Buttons do not, except the chosen option of a set (`aria-pressed`, `aria-selected` or `.active`). An example hint in an empty field is hidden, because on paper it reads like an entry; a field with no label keeps it. Use `no-print` for a section that only makes sense on screen, and never hide `input`, `select`, `form` or `fieldset` in print. The same script checks this.
+
+People also print without the worksheet's own button: the browser's menu, and Print and Save PDF in the Windows app. A page must never come out blank that way.
+
+- A page with a separate report (circuit sizing, pull box marking) shows it only while its own button's class is on `body`. The next touch of the page removes the class. Do not use `afterprint` for this: a phone's print window lays the pages out again while it is open.
+- The one-line drawing fills its sheet on `beforeprint`.
+- `data-print-open` on a closed `details` opens it for printing. Use it where the section holds entries.
+- `print-only` marks a line that shows only on paper, such as "No worksheet is open" on a menu.

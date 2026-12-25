@@ -492,7 +492,8 @@ private fun ProjectsWorkspace(username: String, onOpenWeb: (String)->Unit) {
     Column(Modifier.fillMaxSize()) {
         MWSectionPicker("Projects & Saved Work", names, tab) { tab = it }
         if(tab==2){
-            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved project records" else "Open full project history (online)")}
+            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Open quotes and worksheet projects (this phone)" else "Open full project history (online)")}
+            if (BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb(PLAY_RECORDS_PATH)},modifier=Modifier.fillMaxWidth()){Text("Browse saved account records")}
             if (!BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb("/account-records.html")},modifier=Modifier.fillMaxWidth()){Text("Account records & export (online)")}
         }
         when (tab) {

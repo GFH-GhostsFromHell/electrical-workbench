@@ -271,7 +271,7 @@ private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Bool
 /** Canonical catalog entries use the existing native destination wherever available. */
 internal fun isPlayTaskAvailable(destination: String): Boolean =
     opensOffline(destination, play = true) ||
-        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/troubleshooting-kb.html")
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
