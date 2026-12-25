@@ -52,7 +52,7 @@ public class EngineeringPowerPageController {
       String html=new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       return html.replace("</body>", symmetricalReferencePatch()+"</body>");
     } catch (IOException ex) {
-      return "<!doctype html><html lang="en"><body><h1>Engineering Power Systems</h1><p>The engineering workspace could not be loaded.</p></body></html>";
+      return "<!doctype html><html lang=\"en\"><body><h1>Engineering Power Systems</h1><p>The engineering workspace could not be loaded.</p></body></html>";
     }
   }
 
