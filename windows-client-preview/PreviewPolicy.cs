@@ -72,7 +72,7 @@ public static class PreviewPolicy
         new Tool("job-records", "Job records and field checks", "Test sheets, inspections, fault current and backups", "job-records.html", "Projects and estimating"),
         new Tool("panel-schedule", "Panel schedule", "Circuits, phase totals, balancing and CSV export", "design-desk.html", "Calculations", "", "#panel"),
         new Tool("transformer-from-loads", "Transformer from connected loads", "Add up loads, demand and spare, then pick a common size", "design-desk.html", "Calculations", "", "#transformer"),
-        new Tool("unit-conversions", "Unit conversions and current", "Length, area, torque, temperature, and amps from kVA or kW", "design-desk.html", "Calculations", "", "#convert"),
+        new Tool("unit-conversions", "Unit conversions and current", "Length, wire area, torque, power, temperature and more, plus amps from kVA or kW", "unit-conversions.html", "Calculations"),
         new Tool("calculation-report", "Calculation report", "One printable report from your saved records", "design-desk.html", "Projects and estimating", "", "#report"),
         new Tool("guided-ampacity", "Guided conductor ampacity", "Worked solution with derating and breaker checks", "guided-worksheets.html", "Study, safety and career", "", "#ampacity"),
         new Tool("guided-voltage-drop", "Guided conductor and voltage drop", "Pick a size that passes both checks, step by step", "guided-worksheets.html", "Study, safety and career", "", "#drop"),
@@ -126,7 +126,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"

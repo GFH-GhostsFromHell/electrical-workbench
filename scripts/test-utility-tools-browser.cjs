@@ -2,7 +2,7 @@
 // Real browser check of the powerline and utility tools. Needs Playwright (set PLAYWRIGHT_MODULE if it is not installed locally).
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../portal/src/main/resources/static'), out = process.argv[2], types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
-const pages = ['conductor-weight', 'sag-tension', 'pole-guy', 'transformer-taps', 'transformer-connections', 'service-voltage'];
+const pages = ['conductor-weight', 'sag-tension', 'pole-guy', 'transformer-taps', 'transformer-connections', 'service-voltage', 'unit-conversions'];
 (async () => {
   const server = http.createServer((q, r) => { const f = path.join(root, path.basename(q.url.split('?')[0])); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
   await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(), problems = [];
@@ -34,6 +34,12 @@ const pages = ['conductor-weight', 'sag-tension', 'pole-guy', 'transformer-taps'
     await p.click('[data-mode=bank]'); assert.match(await answer(p), /^207\.8 V \/ 120 V/); await p.selectOption('#f-conn', 'delta-delta'); await p.check('#f-rev'); assert.match(await answer(p), /Short circuit/); assert.match(await p.locator('#tiles').innerText(), /240 V/);
     await p.click('[data-mode=parallel]'); assert.match(await answer(p), /50 kVA\s+possible, once/); for (const id of ['okPol', 'okShift', 'okSeq']) await p.check('#f-' + id); assert.match(await answer(p), /usable/); await p.close();
     p = await open(c, 'service-voltage'); assert.match(await answer(p), /7\.2 kV/); await p.fill('#f-pf', '1.2'); assert.match(await answer(p), /Power factor/); await p.close();
+    p = await open(c, 'unit-conversions'); assert.match(await answer(p), /^3\.048 m/); assert.match(await p.locator('#picture').innerText(), /10 ft/); await p.fill('#f-value', '1 1/2'); await p.selectOption('#f-from', 'in'); await p.selectOption('#f-to', 'mm'); assert.match(await answer(p), /^38\.1 mm/);
+    await p.click('#swap'); assert.match(await answer(p), /^0\.0590551 in/); await p.fill('#f-value', '-3'); assert.match(await answer(p), /cannot be negative/); assert.equal(await p.locator('#picture').innerHTML() + await p.locator('#tiles').innerHTML(), ''); assert.ok(await p.locator('#copy').isDisabled());
+    for (const [group, value, seen] of [['temperature', '-40', /^−40 °F/], ['temperature', '0', /^32 °F/], ['area', '250', /^126\.677 mm²/], ['torque', '0', /^0 N·m/], ['light', '1000000000', /lux/]]) { await p.selectOption('#f-group', group); await p.fill('#f-value', value); assert.match(await answer(p), seen); const out = await p.evaluate(() => { const box = document.querySelector('#picture svg').getBoundingClientRect(); return [...document.querySelectorAll('#picture text')].filter(e => { const r = e.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1; }).map(e => e.textContent); }); assert.deepEqual(out, [], group + ' words run off the picture'); }
+    await p.selectOption('#f-to', 'foot-candle'); assert.equal(await p.inputValue('#f-from'), 'lux');
+    await p.click('[data-mode=amps]'); assert.match(await answer(p), /^72\.17 A/); await p.selectOption('#f-unit', 'kW'); await p.fill('#f-load', '30'); await p.fill('#f-volts', '208'); assert.match(await answer(p), /^92\.52 A/); await p.selectOption('#f-phases', '1'); assert.match(await answer(p), /^160\.3 A/); assert.match(await p.locator('#picture').innerText(), /208 V[\s\S]*30 kW/); await p.fill('#f-pf', '1.2'); assert.match(await answer(p), /Power factor/);
+    await p.fill('#f-pf', '1'); await p.reload(); assert.match(await answer(p), /^144\.2 A/); await p.close();
     assert.deepEqual(problems, []); console.log(`Utility tools passed: ${shown} page, theme and size combinations plus input, unit, error, saved-state and simulator checks.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

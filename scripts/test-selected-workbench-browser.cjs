@@ -31,6 +31,13 @@ const root=path.resolve(__dirname,'../portal/src/main/resources/static');
   assert.equal(mutation,0);assert.ok(!seen.some(x=>x[1].includes('/worker-clock')||x[1]==='/api/enterprise/timesheets'));
   await page.goto(url+'/existing-service-capacity.html');await page.locator('#mdExample').click();assert.match(await page.locator('#mdResult').innerText(),/12\.857/);assert.equal(await page.locator('#mdExport').isDisabled(),false);await page.locator('#mdTime').fill('0');assert.equal(await page.locator('#mdExport').isDisabled(),true);await page.locator('#mdCalculate').click();assert.equal(await page.locator('#mdExport').isDisabled(),true);
   await page.goto(url+'/panel-load-balancing.html');await page.locator('#example').click();assert.match(await page.locator('#result').innerText(),/PANEL SCHEDULE/);assert.ok(await page.locator('#layout .slot').count()>0);await overflow();await page.locator('#clear').click();assert.equal(await page.locator('#entries .entry').count(),0);
-  assert.deepEqual(errors,[]);console.log('Selected workbench browser regression passed: meter, panel, role-denied/enterprise UI, manual timesheet and disabled cloud boundaries.');
+  // Bender calibration answers as you type: its pictures follow each key press, never stay marked out of date, and show no deduct for a refused entry.
+  await page.goto(url+'/bender-calibration.html');const pictures=page.locator('.ewb-visual');assert.equal(await pictures.count(),3);assert.equal(await pictures.nth(2).isHidden(),true);
+  for(const [id,value] of [['arrowMark','5.875'],['actualStub','12'],['stock','30'],['legA','20'],['legB','12.75'],['actualAngle','88.5']]){await page.locator('#'+id).click();await page.keyboard.type(value)}
+  for(const [i,shown] of [[0,/6\.125 in/],[1,/2\.75 in/],[2,/1\.5° under/]]){assert.match(await pictures.nth(i).innerText(),shown);assert.doesNotMatch(await pictures.nth(i).getAttribute('class'),/is-stale|is-waiting/)}
+  await overflow();await page.locator('#actualStub').fill('3');assert.match(await page.locator('#deductResult').innerText(),/Check inputs/);assert.match(await pictures.nth(0).getAttribute('class'),/is-waiting/);assert.doesNotMatch(await pictures.nth(0).innerText(),/6\.125/);
+  await page.goto(url+'/advanced-calculations.html?tool=ground&focus=electrode');await page.getByRole('button',{name:'Calculate geometry'}).click();const ground=page.locator('.ewb-visual:visible');assert.match(await ground.innerText(),/0\.72 m²/);
+  await page.locator('#g_l').fill('4');assert.match(await ground.getAttribute('class'),/is-waiting|is-stale/);
+  assert.deepEqual(errors,[]);console.log('Selected workbench browser regression passed: meter, panel, calibration and electrode pictures, role-denied/enterprise UI, manual timesheet and disabled cloud boundaries.');
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

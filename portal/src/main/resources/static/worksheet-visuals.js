@@ -154,6 +154,20 @@
   };
   const ringArea = (x, y, a, c, scale) => { const r = Math.sqrt(Math.max(a, .1) / Math.PI) * scale; return `<circle cx="${x}" cy="${y}" r="${r + 7}" fill="#2e9e5b" ${line}/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${line}/>`; };
 
+  // Conduit bending. Measurements keep three decimals, as the calibration page reports them.
+  const exact = (v, unit) => has(v) ? v.toLocaleString('en-CA', { maximumFractionDigits: 3 }) + ' ' + unit : '—';
+  const unitOf = c => /^mm|^milli/i.test(c.v('units')) ? 'mm' : 'in';
+  const share = (part, all) => has(part) && has(all) && all > 0 ? Math.min(.72, Math.max(.28, part / all)) : .5; // room for a label at each end
+  const pipe = d => P(d, 'fill="none" stroke="var(--v-edge)" stroke-width="22"') + P(d, 'fill="none" stroke="var(--v-light)" stroke-width="18"');
+  const span = (x1, y1, x2, y2, ink = 'var(--v-ink)') => { const v = x1 === x2, end = (x, y) => v ? `M${x - 7} ${y} h14` : `M${x} ${y - 7} v14`; return P(`M${x1} ${y1} L${x2} ${y2} ${end(x1, y1)} ${end(x2, y2)}`, `fill="none" stroke="${ink}" stroke-width="2.5"`); };
+  // A grounding electrode in the soil, centred, 200 wide and 220 high.
+  const buried = (kind, long, wide) => {
+    const soil = R(-100, -56, 200, 166, '#8a6a4a', 6) + R(-100, -60, 200, 9, '#4f8a4a', 2), copper = '#e0a266';
+    if (kind === 'rod') return soil + R(-5, -74, 10, 168, copper, 4, line) + P('M0 -66 h46 v-34', `${hollow} stroke="#2e9e5b" stroke-width="5"`);
+    if (kind === 'plate') { const top = Math.max(long || 0, wide || 0) || 1, w = Math.max(24, 104 * (long > 0 ? long / top : 1)), h = Math.max(24, 104 * (wide > 0 ? wide / top : 1)); return soil + P(`M0 ${30 - h / 2} V-100`, `${hollow} stroke="#2e9e5b" stroke-width="5"`) + R(-w / 2, 30 - h / 2, w, h, copper, 2, line); }
+    return soil + R(-46, -110, 92, 54, 'var(--v-mid)', 2, line) + P('M-46 -76 H-74 V30 M46 -76 H74 V30', `${hollow} stroke="#2e9e5b" stroke-width="5"`) + `<ellipse cx="0" cy="34" rx="80" ry="26" fill="none" stroke="${copper}" stroke-width="8"/>`;
+  };
+
   /* ---------- one drawing per worksheet ---------- */
   const K = {
     MOTOR: (d, b, out) => {
@@ -300,6 +314,32 @@
     o_d3: c => { const want = c.s('d_mode'), line = /\[ 1 \]\s*([^\n]*?) = ([^\n]+)/.exec(c.t) || [], a = line[2] || '—'; return { svg: run(fmt(c.n('d_v'), 'V'), [fmt(c.n('d_i'), 'A'), /length/i.test(want) ? 'up to ' + a : fmt(c.n('d_l'), 'm')].join(', '), /drop/i.test(want) ? a : has(c.n('d_pct')) ? fmt(c.n('d_pct')) + '%' : '—', /drop/i.test(want) ? 'Voltage lost on the way' : 'Voltage drop allowed'), tiles: [[line[1] || 'Answer', a]] }; },
     o_motor: c => { const size = (/conductor = (\d+(?:\/0)? AWG|\d+ kcmil)/.exec(c.t) || [])[1], len = /custom/i.test(c.s('m_len')) ? c.n('m_custom') : pick(c.s('m_len'), /([\d.]+)/); return K.MOTOR_SPLITTER_TAP({ motorFlcA: c.n('m_flc'), feederSplitterSupplyAmpacityA: c.n('m_feed'), tapLengthM: len, minimumTapAmpacityA: pick(c.t, /Required tap ampacity = ([\d.]+)/), oneThirdFeederAmpacityA: pick(c.t, /One-third feeder(?: ampacity)? = ([\d.]+)/), motorBranchMinimumAmpacityA: pick(c.t, /Motor [^\n]*= ([\d.]+) A/), minimumTapConductor: size ? { found: true, size, material: c.s('m_mat') } : undefined }); },
     /* Specialist Formula Worksheets use the same element names for different forms. */
+    a_ground_geom: c => {
+      const rod = pick(c.t, /ROD SURFACE AREA = .*= ([\d.]+) m²/), one = pick(c.t, /PLATE ONE FACE = ([\d.]+)/), both = pick(c.t, /PLATE BOTH FACES = ([\d.]+)/), d = c.n('g_d'), l = c.n('g_l'), pl = c.n('g_pl'), pw = c.n('g_pw'), ring = fmt(c.n('g_ring'), 'm');
+      const plate = fmt(pl) + ' × ' + fmt(pw, 'm'), area = v => fmt(v, 'm²');
+      return { svg: withSteps(svg(345, [[150, 'rod', 'Rod', fmt(d, 'mm') + ' × ' + fmt(l, 'm'), 'Surface area', area(rod)], [440, 'plate', 'Plate', plate, 'Both faces', area(both)], [730, 'ring', 'Ring', ring, 'Length entered', ring]].map(([x, kind, name, size, cap, v]) => `<g transform="translate(${x} 130)">${buried(kind, pl, pw)}</g>` + T(x, 272, name + ', ' + size, 'v-name') + say(x, 308, cap, v)).join('')),
+        [['rod', 'Rod', area(rod), fmt(d, 'mm') + ' × ' + fmt(l, 'm')], ['plate', 'Plate, both faces', area(both), plate], ['ring', 'Ring', ring, 'Length entered']].map(([kind, name, value, note]) => ({ art: `<g transform="scale(.8)">${buried(kind, pl, pw)}</g>`, name, value, note, h: 176 }))),
+        tiles: [['Rod surface', area(rod)], ['Plate, one face', area(one)], ['Plate, both faces', area(both)]] };
+    },
+    bendDeduct: c => {
+      const u = unitOf(c), H = c.n('actualStub'), M = c.n('arrowMark'), ded = pick(c.t, /deduct: ([\d.]+)/i);
+      const before = big => { const [cap, num] = big ? ['v-tcap', 'v-tnum'] : ['v-cap', 'v-num'], x = 40 + 300 * share(M, H); return T(200, 24, 'Before bending', big ? 'v-tname' : 'v-name') + '<g transform="translate(0 -34)">' + pipe('M40 120 H372') + P(`M${x} 100 l-9 -18 h18 Z`, 'fill="#e09a3e"') + `<line x1="${x}" x2="${x}" y1="100" y2="140" stroke="#e09a3e" stroke-width="4"/>` + span(40, 166, x, 166) + T(Math.max(110, (40 + x) / 2), 198, 'End to arrow mark', cap) + T(Math.max(110, (40 + x) / 2), 226, exact(M, u), num) + '</g>'; };
+      const after = big => { const [cap, num] = big ? ['v-tcap', 'v-tnum'] : ['v-cap', 'v-num'], top = 50, floor = 290, y = top + (floor - top) * share(M, H); return T(200, 24, 'After the 90° bend', big ? 'v-tname' : 'v-name') + pipe(`M151 ${top} V249 Q151 279 181 279 H372`) + `<line x1="60" x2="384" y1="${floor + 1}" y2="${floor + 1}" stroke="var(--v-edge)" stroke-width="2"/>` + span(122, top, 122, floor) + T(108, 160, 'Stub height', cap, 'end') + T(108, 186, exact(H, u), num, 'end') + span(180, top, 180, y) + span(180, y, 180, floor, '#e09a3e') + T(196, (top + y) / 2 - 4, 'Same as the mark', cap, 'start') + T(196, (top + y) / 2 + 20, exact(M, u), num, 'start') + T(196, (y + floor - 24) / 2 - 4, 'Deduct', cap, 'start') + T(196, (y + floor - 24) / 2 + 20, exact(ded, u), num, 'start'); };
+      return { svg: withSteps(svg(300, `<g transform="translate(10 0)">${before()}</g><g transform="translate(460 0)">${after()}</g>`), [{ raw: before(1), h: 206 }, { raw: after(1), h: 300 }]), tiles: [['Measured deduct', exact(ded, u)]] };
+    },
+    bendGain: c => {
+      const u = unitOf(c), S = c.n('stock'), a = c.n('legA'), b = c.n('legB'), gain = pick(c.t, /gain: ([\d.]+)/i), most = Math.max(a || 0, b || 0) || 1, long = v => has(v) && v > 0 ? Math.max(.45, v / most) : 1;
+      const before = big => { const [cap, num] = big ? ['v-tcap', 'v-tnum'] : ['v-cap', 'v-num']; return T(200, 24, 'Before bending', big ? 'v-tname' : 'v-name') + '<g transform="translate(0 -32)">' + pipe('M20 90 H380') + span(20, 122, 380, 122) + T(200, 152, 'Straight stock', cap) + T(200, 180, exact(S, u), num) + '</g>'; };
+      const after = big => { const [cap, num] = big ? ['v-tcap', 'v-tnum'] : ['v-cap', 'v-num'], top = 240 - 190 * long(a), end = 130 + 240 * long(b); return T(200, 24, 'After the 90° bend', big ? 'v-tname' : 'v-name') + pipe(`M141 ${top} V199 Q141 229 171 229 H${end}`) + span(112, top, 112, 240) + T(98, (top + 240) / 2 - 8, 'First leg', cap, 'end') + T(98, (top + 240) / 2 + 18, exact(a, u), num, 'end') + span(130, 260, end, 260) + T((130 + end) / 2, 288, 'Second leg', cap) + T((130 + end) / 2, 314, exact(b, u), num); };
+      return { svg: withSteps(svg(326, `<g transform="translate(10 50)">${before()}</g><g transform="translate(460 0)">${after()}</g>`), [{ raw: before(1), h: 164 }, { raw: after(1), h: 324 }]), tiles: [['Measured 90° gain', exact(gain, u)]] };
+    },
+    bendAngle: c => {
+      if (!has(c.n('actualAngle'))) return null; // optional check: no picture until an angle is measured
+      const goal = c.n('targetAngle'), got = c.n('actualAngle'), m = /bend is ([\d.]+)° (under|over)/.exec(c.t), spot = c.t.includes('at target angle'), deg = v => has(v) ? exact(v, '').trim() + '°' : '—', turn = v => has(v) ? Math.min(180, Math.max(0, v)) * Math.PI / 180 : undefined;
+      const to = (v, r) => `${(200 + r * Math.cos(turn(v))).toFixed(1)} ${(190 - r * Math.sin(turn(v))).toFixed(1)}`;
+      const art = pipe(has(got) ? `M30 190 H200 L${to(got, 140)}` : 'M30 190 H200') + (has(goal) ? P(`M200 190 L${to(goal, 165)}`, `${hollow} stroke="#e09a3e" stroke-width="5" stroke-dasharray="3 11"`) : '') + P('M200 190 H360', `${hollow} stroke="var(--v-edge)" stroke-width="1.5" stroke-dasharray="6 6"`);
+      return { svg: withSteps(svg(230, `<g transform="translate(20 0)">${art}</g>` + say(560, 84, 'Target, dotted line', deg(goal)) + say(560, 154, 'Measured bend', deg(got))), [{ raw: art, h: 206 }, { info: [['Target, dotted line', deg(goal)], ['Measured bend', deg(got)]] }]), tiles: [['Compared with target', m ? Number(m[1]) + '° ' + m[2] : spot ? 'At target' : '—']] };
+    },
     a_ground_verify: c => { const sel = pick(c.t, /SELECTED TOTAL METAL AREA = .*= ([\d.]+) mm²/), need = pick(c.t, /REQUIREMENT ENTERED = ([\d.]+)/) ?? c.n('g_req'), cc = { ...c, t: c.t && has(sel) ? `selected area = ${sel} Required minimum = ${need} ${/→ PASS/.test(c.t) ? 'PASS' : 'DOES NOT PASS'}` : '', s: k => k === 'g_type' ? 'Grounding or bonding conductor' : '' }; return W.o_ground(cc); },
     a_fp: c => { const w = pick(c.t, /CONDUCTOR STUDY REQUIREMENT = .*= ([\d.]+) A/), ok = /Selected conductor = [\d.]+ A → (\w+)/.exec(c.t); return { svg: chain([{ kind: 'panel', name: 'Service' }, { kind: 'disconnect', name: 'Fire pump controller', value: fmt(c.n('fp_oc'), 'A'), note: 'entered setting', half: 48 }, { kind: 'pump', name: 'Fire pump', value: fmt(c.n('fp_flc'), 'A'), half: 78 }], [{ top: ['Conductors at least', fmt(w, 'A')] }, {}]), tiles: [['Conductors at least', fmt(w, 'A')], ['Selected conductor', c.t ? fmt(c.n('fp_ca'), 'A') : '—', ok ? (ok[1] === 'PASS' ? 'ok' : 'bad') : '']] }; },
     a_neutral: c => { const v = pick(c.t, /RAW NEUTRAL CURRENT = ([\d.]+)/), need = pick(c.t, /Demand-adjusted neutral = .*= ([\d.]+) A/), ok = /ampacity = [\d.]+ A → (\w+)/.exec(c.t); return W.o_neutral({ ...c, t: has(v) ? `neutral current = ${v} required ${need} A Selected ${c.n('n_sel')} A neutral ${ok && ok[1] === 'PASS' ? 'PASS' : 'DOES NOT PASS'}` : '' }); },
@@ -348,12 +388,14 @@
   const special = {
     'circuit-sizing': [['#result', 'circuitOut']], 'service-mast-planner': [['#mast-result', 'mastOut']], 'overhead-layout': [['#layout-result', 'lineOut']],
     'termination-torque': [['#torque-result', 'torqueOut']], 'existing-service-capacity': [['#result', 'capacityOut']], 'industrial-commissioning': [['#result', 'relayOut']], 'field-suite': [['#quoteTotals', 'quoteTotals']],
+    'bender-calibration': [['#deductResult', 'bendDeduct'], ['#gainResult', 'bendGain'], ['#angleResult', 'bendAngle']],
     'design-desk': [['#pOut', 'panelOut'], ['#tOut', 'loadsOut']],
     'guided-worksheets': [['#aOut', 'aOut'], ['#vOut', 'vOut'], ['#dOut', 'dOut'], ['#tOut', 'tapOut']],
     'power-design': ['standby-out', 'termination-out', 'mixed-suites-out', 'bonding-out', 'continuous-out', 'service-capacity-out', 'voltage-path-out'].map(id => ['#' + id, id])
   };
   // Which server calculation a CEC worksheet runs, so the drawing can appear before the first result.
   const byRoute = [['motor-splitter-tap', 'MOTOR_SPLITTER_TAP', /calcMotorSplitterTap/], ['multi-motor', 'MULTI_MOTOR_DETAILED', /calcMultiMotor/], ['refrigeration-group', 'MULTI_REFRIGERATION', /calcRefrigerationGroup/], ['refrigeration-worksheet', 'REFRIGERATION_WORKSHEET'], ['refrigeration', 'REFRIGERATION'], ['capacitor-bank', 'CAPACITOR_BANK'], ['capacitor-worksheet', 'CAPACITOR_WORKSHEET'], ['conductor-review', 'CONDUCTOR_REVIEW'], ['transformer-dry', 'DRY_TYPE_TRANSFORMER_WORKSHEET'], ['transformer-hv', 'HV_TRANSFORMER_WORKSHEET'], ['calculators/transformer', 'TRANSFORMER'], ['calculators/motor', 'MOTOR'], ['calculators/tap', 'TAPS'], ['welder-worksheet', 'WELDER_WORKSHEET'], ['service/residential', 'RESIDENTIAL'], ['service/apartment', 'APARTMENT'], ['service/school', 'SCHOOL'], ['service/hospital', 'HOSPITAL'], ['service/other', 'OTHER_OCCUPANCY']];
+  const live = page === 'bender-calibration'; // answers as you type, so there is no Calculate step to wait for
   const facts = new WeakMap(), views = new Map();
   const field = key => document.getElementById(key) || document.querySelector(`[name="${CSS.escape(key)}"]`);
   const ctx = out => ({ t: (out.tagName === 'OUTPUT' && out.innerText || out.textContent).trim(), d: {}, n: k => { const e = field(k), v = e && String(e.value).trim(); return e && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; }, v: k => field(k)?.value || '', s: k => { const e = field(k); return e ? (e.selectedOptions ? e.selectedOptions[0]?.textContent || '' : e.value) : ''; } });
@@ -370,7 +412,7 @@
   function show(host, r, done, stale, note) {
     const picture = r.svg.steps && narrow(host) ? tall(r.svg.steps) : r.svg, tiles = (r.tiles || []).filter(t => t && t[1] !== undefined && t[1] !== ''), words = tiles.filter(t => t[1] !== '—').map(t => t[0] + ' ' + t[1]).join(', ');
     host.classList.toggle('is-dark', isDark(host)); host.classList.toggle('is-tall', picture !== r.svg); host.classList.toggle('is-stale', stale && done); host.classList.toggle('is-waiting', !done);
-    host.innerHTML = `<div class="ewb-visual-tiles" ${done ? '' : 'hidden'}>${tiles.map(([k, v, tone]) => `<div class="${tone || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><svg viewBox="0 0 ${picture.w} ${picture.h}" role="img" aria-label="${esc('Drawing of this worksheet. ' + (words || 'Calculate to fill in the results.'))}">${picture.body}</svg><p>${note}</p>`;
+    host.innerHTML = `<div class="ewb-visual-tiles" ${done ? '' : 'hidden'}>${tiles.map(([k, v, tone]) => `<div class="${tone || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div><svg viewBox="0 0 ${picture.w} ${picture.h}" role="img" aria-label="${esc('Drawing of this worksheet. ' + (words || (live ? 'Enter your measurements to fill it in.' : 'Calculate to fill in the results.')))}">${picture.body}</svg><p>${note}</p>`;
   }
   const usual = 'A picture of your numbers, not to scale and not a wiring diagram.';
   const blankResult = r => !!r.tiles?.length && r.tiles.every(t => !t || !has(t[1]) || /^[—\s]*$/.test(t[1]));
@@ -380,11 +422,12 @@
       const saved = facts.get(out); const c = ctx(out); if (/^(Calculating|Calculation failed|Check inputs|Enter |Run the worksheet)/.test(c.t)) c.t = '';
       if (view.stale) c.t = ''; // never pair new inputs with an old answer
       r = W[kind] ? W[kind](c) : K[kind](saved?.data || {}, saved?.body || {}, out);
-    } catch (e) { host.hidden = true; return; }
+    } catch (e) { r = null; }
+    if (!r) { host.hidden = true; return; }
     host.hidden = false; const done = blankResult(r) ? false : W[kind] ? !view.stale && !!ctx(out).t && !/^(Enter the question|Run the worksheet|Recalculate|No calculation|Calculating)/.test(ctx(out).t) : facts.has(out);
-    show(host, r, done, view.stale, view.stale && (done || out.textContent.trim()) ? '<b>Inputs changed.</b> Calculate again to update.' : !done ? 'Calculate to fill in this picture.' : usual);
+    show(host, r, done, view.stale, view.stale && (done || out.textContent.trim()) ? '<b>Inputs changed.</b> Calculate again to update.' : !done ? (live ? 'Enter your measurements to fill in this picture.' : 'Calculate to fill in this picture.') : usual);
     setTimeout(() => once(view), 0);
-    if (done && !view.stale) reveal(view);
+    if (done && !view.stale && !live) reveal(view);
   }
   // Redraw when the space or the theme changes.
   const sizes = window.ResizeObserver ? new ResizeObserver(list => { for (const { target } of list) { const v = target.ewbView; if (v && target.clientWidth && v.shape !== narrow(target) + '|' + isDark(target)) { v.shape = narrow(target) + '|' + isDark(target); requestAnimationFrame(() => v.paint()); } } }) : null;
@@ -455,7 +498,7 @@
       const out = space.querySelector('.result'), run = space.querySelector('.btn')?.getAttribute('onclick') || ''; if (!out || views.has(out)) continue;
       const hit = byRoute.find(([route, , fn]) => run.includes(route) || fn?.test(run)); if (hit) attach(out, hit[1]);
     }
-    const changed = e => { if (e.target.closest?.('.ewb-visual')) return; for (const v of views.values()) if (!v.host.closest('[hidden]') && v.host.getClientRects().length) { if (page === 'calculators' && !v.host.closest('.workspace')?.contains(e.target)) continue; v.edited = /^Calculating/.test(v.out.textContent); v.stale = true; paint(v); } };
+    const changed = e => { if (e.target.closest?.('.ewb-visual')) return; for (const v of views.values()) if (!v.host.closest('[hidden]') && v.host.getClientRects().length) { if (page === 'calculators' && !v.host.closest('.workspace')?.contains(e.target)) continue; v.edited = /^Calculating/.test(v.out.textContent); v.stale = !live; paint(v); } };
     document.addEventListener('input', changed); document.addEventListener('change', changed);
   }
   // The pages hand structured results to EWBResults.show. Listen in without altering what it does.
