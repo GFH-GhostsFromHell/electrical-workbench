@@ -107,25 +107,25 @@ class ElectricalCodeReferencesTest {
     }
 
     @Test void tapWorksheetCannotTreatNegativeLengthsOrInvalidDownstreamDeviceAsOmitted() {
-        Map<String,Object> r=calc.tap(225,100,1.0/3,3.0,100.0,true,E);
+        Map<String,Object> r=calc.tap(225,100,1.0/3,3.0,100.0,true,230.0,E);
         assertEquals("PASS",r.get("tapStatus"));
         assertEquals(true,r.get("overallWorksheetPass"));
         assertEquals(true,r.get("lengthRequirementVerified"));
-        assertEquals("FAIL",calc.tap(225,100,1.0/3,50.0,100.0,true,E).get("tapStatus"));
-        for(Map<String,Object> open:List.of(calc.tap(225,100,1.0/3,3.0,100.0,false,E),calc.tap(225,100,1.0/3,null,100.0,true,E),calc.tap(225,100,1.0/3,3.0,null,true,E))){
+        assertEquals("FAIL",calc.tap(225,100,1.0/3,50.0,100.0,true,230.0,E).get("tapStatus"));
+        for(Map<String,Object> open:List.of(calc.tap(225,100,1.0/3,3.0,100.0,false,230.0,E),calc.tap(225,100,1.0/3,null,100.0,true,230.0,E),calc.tap(225,100,1.0/3,3.0,null,true,230.0,E))){
             assertEquals("INCOMPLETE",open.get("tapStatus"));
             assertEquals(false,open.get("overallWorksheetPass"));
         }
         assertThrows(IllegalArgumentException.class,
-            ()->calc.tap(225,100,1.0/3,-3.0,100.0,true,E));
+            ()->calc.tap(225,100,1.0/3,-3.0,100.0,true,230.0,E));
         assertThrows(IllegalArgumentException.class,
-            ()->calc.tap(225,100,-.5,3.0,100.0,true,E));
+            ()->calc.tap(225,100,-.5,3.0,100.0,true,230.0,E));
         assertThrows(IllegalArgumentException.class,
-            ()->calc.tap(225,100,1.5,3.0,100.0,true,E));
+            ()->calc.tap(225,100,1.5,3.0,100.0,true,230.0,E));
         assertThrows(IllegalArgumentException.class,
-            ()->calc.tap(225,100,1.0/3,3.0,-100.0,true,E));
+            ()->calc.tap(225,100,1.0/3,3.0,-100.0,true,230.0,E));
         assertThrows(IllegalArgumentException.class,
-            ()->calc.tap(225,100,1.0/3,3.0,Double.NaN,true,E));
+            ()->calc.tap(225,100,1.0/3,3.0,Double.NaN,true,230.0,E));
     }
 
     @Test void serviceCannotReturnPlausibleAmpsFromNegativeOrNonfiniteLoads() {

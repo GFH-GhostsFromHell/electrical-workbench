@@ -56,3 +56,8 @@ test('fire alarm wire resistance starts at a real #14 value', () => {
   // 24 V, 1 A at the end of 100 m of #14: 2 × 0.1 km × 8.3 × 1 = 1.66 V.
   assert.match(shared('firealarm', { fa_nac: 1, fa_l: 100 }), /loop drop = 1\.660 V/);
 });
+test('a course answer key agrees: 347 V, 20 A, #10 copper, 3% allows about 64.6 m', () => {
+  // Review From Level 2, question 21, uses 4.03 Ω per km. K 12.9 on 10 380 circular mils is 4.08 Ω per km, so the answers sit about 1% apart.
+  const values = { d_mode: 'Maximum length', d_v: 347, d_i: 20, d_cm: 10380 }, near = m => assert.ok(Math.abs(m - 64.6) / 64.6 < .015, m + ' m');
+  near(Number(/length = ([\d.]+) m/.exec(shared('d3', values))[1])); near(Number(/= ([\d.]+) m/.exec(desktop('d3', { dS: 0, dV: 347, dI: 20, dC: 10380 }))[1]));
+});

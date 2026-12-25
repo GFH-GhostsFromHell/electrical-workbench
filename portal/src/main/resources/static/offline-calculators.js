@@ -13,6 +13,8 @@ const EDITION = 'CEC_2024', UNVERIFIED = 'AUTHORIZED_TABLE_VERIFICATION_REQUIRED
 const CU = [['14 AWG', 20], ['12 AWG', 25], ['10 AWG', 35], ['8 AWG', 50], ['6 AWG', 65], ['4 AWG', 85], ['3 AWG', 100], ['2 AWG', 115], ['1 AWG', 130], ['1/0 AWG', 150], ['2/0 AWG', 175], ['3/0 AWG', 200], ['4/0 AWG', 230], ['250 kcmil', 255], ['300 kcmil', 285], ['350 kcmil', 310], ['400 kcmil', 335], ['500 kcmil', 380], ['600 kcmil', 420], ['750 kcmil', 475], ['1000 kcmil', 545]];
 const AL = [['12 AWG', 20], ['10 AWG', 30], ['8 AWG', 40], ['6 AWG', 50], ['4 AWG', 65], ['3 AWG', 75], ['2 AWG', 90], ['1 AWG', 100], ['1/0 AWG', 120], ['2/0 AWG', 135], ['3/0 AWG', 155], ['4/0 AWG', 180], ['250 kcmil', 205], ['300 kcmil', 230], ['350 kcmil', 250], ['400 kcmil', 270], ['500 kcmil', 310], ['600 kcmil', 340], ['750 kcmil', 385], ['1000 kcmil', 445]];
 const RATINGS = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000];
+// Common disconnect switch sizes, which are not the fuse and breaker sizes.
+const DISCONNECTS = [30, 60, 100, 200, 400, 600, 800, 1200, 1600, 2000, 2500, 3000, 4000];
 const SERVICES = [60, 100, 125, 150, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000];
 
 const bad = message => { throw new RangeError(message); };
@@ -30,6 +32,7 @@ const factor = (v, name) => { if (v <= 0 || v > 5) bad(name + ' invalid'); };
 const checked = (v, name) => fin(v) && v > 0 ? v : bad(name + ' is outside the supported finite worksheet range');
 const notAbove = a => RATINGS.reduce((best, v) => v <= a ? v : best, RATINGS[0]);
 const nextUp = a => RATINGS.find(v => v >= a) ?? Math.ceil(a);
+const disconnectFor = a => DISCONNECTS.find(v => v >= a) ?? Math.ceil(a);
 const next = a => { if (!fin(a) || a <= 0) bad('OCPD demand must be positive and finite.'); return RATINGS.find(v => v >= a) ?? bad('OCPD exceeds available worksheet standard-rating dataset; verify a supported device independently.'); };
 const amps = (va, v, p) => p === 3 ? va / (SQRT3 * v) : va / v;
 
@@ -99,7 +102,9 @@ const routes = {
       const candidate = RATINGS.find(v => v > normal) ?? normal;
       const ceiling = device === 'TIME_DELAY_FUSE' ? flc * 2.25 : device === 'NON_TIME_DELAY_FUSE' ? flc * (candidate <= 600 ? 4 : 3) : device === 'INVERSE_TIME_BREAKER' ? flc * (candidate <= 100 ? 4 : 3) : 0;
       const allowed = candidate > normal && candidate <= ceiling + 1e-9;
-      Object.assign(out, { branchOcpdNextStandardCandidateA: candidate, startingReliefCeilingA: rd(ceiling), startingReliefAllowed: allowed });
+      // The most the starting rule allows. A breaker's percentage changes at 100 A and a non-time-delay fuse's at 600 A, so each size is tested by its own limit.
+      const most = RATINGS.filter(v => v <= (device === 'TIME_DELAY_FUSE' ? flc * 2.25 : device === 'NON_TIME_DELAY_FUSE' ? flc * (v <= 600 ? 4 : 3) : device === 'INVERSE_TIME_BREAKER' ? flc * (v <= 100 ? 4 : 3) : 0) + 1e-9).pop() ?? null;
+      Object.assign(out, { branchOcpdNextStandardCandidateA: candidate, startingReliefCeilingA: rd(ceiling), startingReliefAllowed: allowed, startingReliefMaximumStandardA: allowed ? most : null });
       if (allowed) selected = candidate;
       else if (ceiling <= 0) out.startingReliefNote = 'No recognized device type was supplied; Rule 28-200(4) starting relief cannot be established.';
     } else if (fails) Object.assign(out, { startingReliefAllowed: false, startingReliefNote: 'Instantaneous-trip motor protection follows Rule 28-210 rather than Rule 28-200(4) next-size relief.' });
@@ -110,7 +115,7 @@ const routes = {
         : 'Normal branch OCPD shown does not exceed the entered Table 29 calculation. Factor inputs and nameplate/table basis require independent confirmation.' });
   },
   'refrigeration'(r) {
-    const rla = n0(r.rla), lra = num(r.lra), mca = num(r.mca), mocp = num(r.mocp), cf = dv(r.conductorFactor, 1.25), of = dv(r.overloadFactor, 1.15), fails = yes(r.motorFailsToStart);
+    const rla = n0(r.rla), lra = num(r.lra), mca = num(r.mca), mocp = num(r.mocp), cf = dv(r.conductorFactor, 1.25), of = dv(r.overloadFactor, 1.25), fails = yes(r.motorFailsToStart);
     const out = base('REFRIGERATION', r); pos(rla, 'RLA');
     const given = lra !== null && lra > 0, locked = given ? lra : rla * 6, hasMca = mca !== null && mca > 0, hasMocp = mocp !== null && mocp > 0, ca = hasMca ? mca : rla * cf, op = hasMocp ? mocp : locked * (fails ? .65 : .5);
     return Object.assign(out, { rlaA: rd(rla), lraA: rd(locked), lraWasDerived: !given, motorFailsToStart: fails, mcaProvided: hasMca, mocpProvided: hasMocp, minimumCircuitAmpacityA: rd(ca), starterConductor: cond(ca), overloadWorksheetA: rd(rla * of),
@@ -142,7 +147,7 @@ const routes = {
     const list = (r.flcs || []).map(n0), cf = dv(r.largestConductorFactor, 1.25), oc = dv(r.largestBranchOcpdFactor, 1.75), ss = dv(r.simultaneousStartExtra, 0), out = base('MULTI_MOTOR', r);
     if (!list.length) bad('Enter motor FLC values');
     let sum = 0, largest = 0; for (const v of list) { pos(v, 'Motor FLC'); sum += v; largest = Math.max(largest, v); }
-    const others = sum - largest, extra = largest * ss, feeder = largest * cf + others + extra, protection = largest * oc + others + extra;
+    const others = sum - largest, extra = largest * ss, feeder = largest * cf + others, protection = largest * oc + others + extra;
     return Object.assign(out, { motorCount: list.length, largestMotorFLC_A: rd(largest), otherMotorsFLC_A: rd(others), simultaneousStartExtraA: rd(extra), feederAmpacityA: rd(feeder), starterFeederConductor: cond(feeder), feederOcpdCalculatedA: rd(protection), feederOcpdStandardA: notAbove(protection),
       reference: 'CEC 2024 Rule 28-204 and related Section 28 feeder/OCPD rules', note: 'Simultaneous-start allowance is explicit and should be zero unless the applicable design requires it.' });
   },
@@ -153,15 +158,15 @@ const routes = {
     const items = list.map((m, i) => {
       const flc = n0(m.flc), cont = yes(m.continuous), duty = cont ? 1 : dv(m.dutyFactor, 1); pos(flc, 'Motor FLC');
       if (!cont && duty <= 0) bad('Select a valid Table 27 duty factor for each non-continuous motor');
-      const calc = flc * dv(m.branchOcpdFactor, 1.75), standard = notAbove(calc);
-      if (standard > highest) { highest = standard; at = i; }
+      const calc = flc * dv(m.branchOcpdFactor, 1.75), standard = notAbove(calc), limit = Math.max(15, calc);
+      if (limit > highest) { highest = limit; at = i; }
       total += flc; if (cont) { continuous += flc; largest = Math.max(largest, flc); } else partial += flc * duty;
       return { motor: i + 1, motorType: m.motorType ?? null, deviceType: m.deviceType ?? null, flcA: rd(flc), duty: cont ? 'Continuous' : 'Non-continuous', dutyFactor: rd(duty), branchOcpdCalculatedA: rd(calc), branchOcpdStandardMaxA: standard };
     });
     const feeder = (largest > 0 ? continuous + .25 * largest : 0) + partial, others = at >= 0 ? total - n0(list[at].flc) : total, protection = highest + others + Math.max(0, start);
     return Object.assign(out, { motorCount: list.length, motors: items, splitterSupplyAmpacityA: rd(feeder), minimumSplitterSupplyConductor: cond(feeder, r.conductorMaterial), highestPermittedMotorBranchOcpdA: rd(highest), feederOcpdCalculatedMaximumA: rd(protection), feederOcpdStandardMaximumA: notAbove(protection), simultaneousStartExtraA: rd(Math.max(0, start)),
       reference: 'CEC 2024 Rules 28-108 and 28-204; non-continuous motor conductor contributions use the selected Table 27 duty factor',
-      note: 'Splitter supply conductor sizing uses 125% of the largest continuous-duty motor plus the other continuous-duty motor FLCs, with Table 27 calculated contributions for non-continuous motors. Feeder OCPD uses the motor permitted the highest branch OCPD plus the FLC of the other motors in operation.' });
+      note: 'Splitter supply conductor sizing uses 125% of the largest continuous-duty motor plus the other continuous-duty motor FLCs, with Table 27 calculated contributions for non-continuous motors. Feeder OCPD adds the FLC of the other motors in operation to the highest calculated branch limit, before that limit is rounded to a standard size.' });
   },
   'motor-splitter-tap'(r) {
     const flc = n0(r.motorFlc), cont = yes(r.continuous), duty = dv(r.dutyFactor, 1.25), feeder = n0(r.feederAmpacity), len = dv(r.tapLengthM, 0), out = base('MOTOR_SPLITTER_TAP', r);
@@ -190,14 +195,17 @@ const routes = {
       reference: 'CEC 2024 welder rules and duty-cycle/demand tables as applicable', note: 'Enter validated CEC duty-cycle/group-demand factors; they are not hard-coded in this starter dataset.' });
   },
   'tap'(r) {
-    const src = n0(r.sourceOcpd), ta = n0(r.tapAmpacity), ratio = dv(r.minimumRatio, 1 / 3), len = num(r.lengthM), down = num(r.downstreamOcpd), guarded = yes(r.mechanicallyProtected), out = base('TAPS', r);
+    const src = n0(r.sourceOcpd), ta = n0(r.tapAmpacity), ratio = dv(r.minimumRatio, 1 / 3), len = num(r.lengthM), down = num(r.downstreamOcpd), guarded = yes(r.mechanicallyProtected), feeder = num(r.sourceConductorAmpacity), out = base('TAPS', r);
     pos(src, 'Source OCPD'); pos(ta, 'Tap ampacity');
     if (!fin(ratio) || ratio <= 0 || ratio > 1) bad('Enter a finite tap ratio greater than zero and no more than 1.');
     if (len !== null && (!fin(len) || len < 0)) bad('Tap length must be finite and cannot be negative.');
     if (down !== null && (!fin(down) || down <= 0)) bad('If a downstream OCPD is entered, its rating must be finite and positive.');
-    const required = checked(src * ratio, 'Minimum tap ampacity'), p = ta >= required, q = down === null || down <= ta;
+    if (feeder !== null && (!fin(feeder) || feeder <= 0)) bad('If the feeder wire ampacity is entered, it must be finite and positive.');
+    // One-third is measured from the larger conductor being tapped, not from its fuse or breaker.
+    const required = checked((feeder ?? src) * ratio, 'Minimum tap ampacity'), p = ta >= required, q = down === null || down <= ta;
     // A wire rated for the source device is not a reduced-size tap. The 7.5 m limit belongs to the one-third path; other ratios need their own limit looked up.
     const full = ta >= src, third = ratio >= 1 / 3 - 1e-3, known = len !== null && len > 0, fits = full ? true : known && third ? len <= 7.5 + 1e-9 : null, missing = [];
+    if (feeder === null) missing.push('Enter the feeder wire ampacity');
     if (!full && !known) missing.push('Enter the tap length'); if (!full && known && !third) missing.push('Look up the length limit for this ratio');
     if (down === null) missing.push('Enter the downstream fuse or breaker'); if (!full && !guarded) missing.push('Confirm the tap is protected from damage');
     const status = !p || !q || fits === false ? 'FAIL' : missing.length ? 'INCOMPLETE' : 'PASS';
@@ -262,7 +270,7 @@ const routes = {
   'capacitor-worksheet'(r) {
     const kvar = n0(r.kvar), v = n0(r.voltage), ph = whole(r.phases, 3); positive(kvar, 'kVAR'); positive(v, 'Voltage'); phase(ph);
     const a = amps(kvar * 1000, v, ph);
-    return Object.assign(sheet('CAPACITOR_WORKSHEET'), { flaA: rd(a), conductorAmpacityA: rd(a * 1.35), ocpdCalculatedA: rd(a * 2.5), maximumCommonOcpdA: notAbove(a * 2.5), disconnectCalculatedA: rd(a * 1.35), minimumCommonNonFusedDisconnectA: nextUp(a * 1.35),
+    return Object.assign(sheet('CAPACITOR_WORKSHEET'), { flaA: rd(a), conductorAmpacityA: rd(a * 1.35), ocpdCalculatedA: rd(a * 2.5), maximumCommonOcpdA: notAbove(a * 2.5), disconnectCalculatedA: rd(a * 1.35), minimumCommonNonFusedDisconnectA: disconnectFor(a * 1.35), minimumCommonFusibleDisconnectA: disconnectFor(Math.max(a * 1.35, notAbove(a * 2.5))),
       reference: 'CEC 2024 Rules 26-208(1), 26-210 and 26-214; Table 13 common sizes.', note: 'If the disconnect is fusible, its physical rating must accommodate the selected fuses.' });
   },
   'refrigeration-worksheet'(r) {
@@ -277,8 +285,8 @@ const routes = {
     if (mg) { positive(rated, 'Rated primary current'); input = rated; } else { positive(kva, 'kVA'); positive(v, 'Voltage'); input = kva * 1000 / v; }
     const out = Object.assign(sheet('WELDER_WORKSHEET'), { welderType: mg ? 'MOTOR_GENERATOR_ARC' : res ? 'RESISTANCE' : 'TRANSFORMER_INVERTER_ARC', inputCurrentA: rd(input), dutyAdjustedConductorLoadA: rd(input * duty), dutyTable: mg ? '42B' : res ? '42C' : '42A', selectedConductorAmpacityA: rd(chosen) });
     if (mg) return Object.assign(out, { protectionMethod: 'Use Section 28 motor overcurrent, overload, controller and disconnect rules; Rule 42-012 routes motor-generator welders through Sections 4 and 28.', reference: 'CEC 2024 Rule 42-012 and Table 42B; Sections 4 and 28 for protection/control.', note: 'Motor-generator arc welders use rated primary current in amperes. The 200% transformer-arc and 300% resistance-welder shortcuts are not applied to this type.' });
-    const mult = res ? 3 : 2, s1 = input * mult, s2 = chosen > 0 ? chosen * mult : 0, c1 = notAbove(s1), c2 = chosen > 0 ? nextUp(s2) : 0;
-    return Object.assign(out, { ocpdMultiplier: mult, subrule1CalculatedA: rd(s1), subrule1CommonA: c1, subrule2CalculatedA: rd(s2), subrule2CommonA: c2, startingOutcomeA: chosen > 0 ? Math.min(c1, c2) : c1,
+    const mult = res ? 3 : 2, s1 = input * mult, s2 = chosen > 0 ? chosen * mult : 0, c1 = notAbove(s1), c2 = chosen > 0 ? nextUp(s2) : 0, outcome = chosen > 0 ? Math.min(c1, c2) : c1, higher = RATINGS.find(v => v > outcome);
+    return Object.assign(out, { ocpdMultiplier: mult, subrule1CalculatedA: rd(s1), subrule1CommonA: c1, subrule2CalculatedA: rd(s2), subrule2CommonA: c2, startingOutcomeA: outcome, nuisanceTripMaximumA: chosen > 0 && higher !== undefined && higher <= c1 ? higher : null,
       reference: res ? 'CEC 2024 Rules 42-014 and 42-016; Table 42C.' : 'CEC 2024 Rules 42-006 and 42-008; Table 42A.',
       note: res ? 'Resistance-welder worksheet uses the selected Table 42C duty factor and the 300% overcurrent limits.' : 'Transformer/inverter arc-welder worksheet uses the selected Table 42A duty factor and the 200% overcurrent limits.' });
   },
