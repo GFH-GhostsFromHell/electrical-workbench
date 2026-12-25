@@ -41,6 +41,7 @@ jobs:
         run: node scripts/qa-workflow-browser.cjs
       - name: Test the star or arrow choice for 90 degree bends
         run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-star-arrow-browser.cjs
+      - name: Test the bender on a phone
         run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-phone-browser.cjs
       - name: Audit theme contrast across real pages
         if: always()
