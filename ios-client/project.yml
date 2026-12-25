@@ -196,6 +196,12 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-takeoff.js
         buildPhase: resources
+      - path: GeneratedWorksheets/ai-assist.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/ai-assist-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/ai-assist-tools.js
+        buildPhase: resources
       - path: GeneratedWorksheets/utility-math.js
         buildPhase: resources
       - path: GeneratedWorksheets/utility-tools.js
