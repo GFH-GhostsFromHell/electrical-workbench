@@ -63,6 +63,14 @@ const KEY = 'ewb.timesheets.weeks.v1';
     // Three weeks later the page starts on the current work week.
     await p.clock.setFixedTime(new Date('2027-01-15T15:00:00Z')); await open(p, site); assert.equal(await p.inputValue('#week'), '2027-01-11'); assert.equal(await p.inputValue('#employer'), 'Volt Co'); assert.equal(await hours(p, 0).inputValue(), '0');
 
+    // The wrong first day, corrected after saving: the same days must not be kept, or counted, in two weeks.
+    const q = await newPage(), shift = async date => { await q.fill('#week', date); await q.locator('#week').dispatchEvent('change'); }; await open(q, site); await q.fill('#employer', 'Volt Co'); await hours(q, 0).fill('8'); await save(q); const monday = await stored(q);
+    await shift('2026-12-20'); assert.equal(await hours(q, 1).inputValue(), '8'); q.yes = false; await save(q); assert.match(q.said.pop() || 'saved without asking', /Dec.* is already saved with 8\.00 h.*same days.*Replace it with the 8\.00 h/); assert.match(await text(q, '#weekStatus'), /was not changed/); assert.deepEqual(await stored(q), monday);
+    q.yes = true; await save(q); assert.deepEqual((await stored(q)).map(r => r.summary.week), ['2026-12-20']); assert.match(await text(q, '#weeksTotal'), /1 week · 8\.00 h worked/); await open(q, site); assert.equal(await q.inputValue('#week'), '2026-12-20'); assert.equal(await hours(q, 1).inputValue(), '8');
+    // Hours that replacing would drop are named. A week that shares days without sharing hours is kept.
+    await hours(q, 0).fill('4'); await save(q); await shift('2026-12-21'); q.said.length = 0; q.yes = false; await save(q); assert.match(q.said.pop() || 'saved without asking', /Not on this screen, and removed: .*20.* 4\.00 h/); q.yes = true;
+    await hours(q, 0).fill('0'); await hours(q, 6).fill('5'); q.said.length = 0; await save(q); assert.deepEqual(q.said, []); assert.equal((await stored(q)).length, 2); assert.match(await text(q, '#weeksTotal'), /17\.00 h worked/);
+
     // The Google Play edition: page served from the app, nothing asked of the account service.
     const host = 'https://u-0a1b.appassets.androidplatform.net', asked = [], app = await newPage(), activity = fs.readFileSync(path.join(__dirname, '../android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), 'utf8');
     const pages = [...activity.match(/PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]); assert.ok(pages.includes('/worker-timesheets.html'));
