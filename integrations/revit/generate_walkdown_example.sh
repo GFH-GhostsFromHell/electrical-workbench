@@ -16,6 +16,6 @@ if command -v javac >/dev/null; then
 else
     compiler=(java -m jdk.compiler/com.sun.tools.javac.Main)
 fi
-"${compiler[@]}" -d "$scratch" "$service/InstallationRoutePlanner.java" \
+"${compiler[@]}" -d "$scratch" "$service/InstallationRoutePlanner.java" "$service/BankRouteSearch.java" \
     "$service/RevitRouteDraftPlanner.java" "$test_dir/RevitRouteDraftPlannerSelfTest.java"
 java -cp "$scratch" com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest --walkdown-example "$1"

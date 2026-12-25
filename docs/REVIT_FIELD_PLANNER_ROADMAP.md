@@ -268,3 +268,12 @@ clearance. All sizes and support values are illustrative; no design approval.
 - Local source validation: 17/17 Node tests, syntax checks, 108/108 Java assertions and successful CSV generation from the actual two-option walk-down fixture (four per-size rows). GitHub browser CI pending.
 
 - Subsequent [route planner CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50978339857) passed. Combined CI remains required; native Autodesk runtime and licensing eligibility remain unresolved.
+
+### 2026-12-25 — conduit run: reliable bank routing, real bends, drops and pull points
+- Fixed: the search used to ignore the room edge and the straight length a bank needs to turn, then reject its own route. Ordinary layouts (open side blocked by an edge strip, slightly offset end point) returned no option. `BankRouteSearch` now searches with those limits; it runs only when the original route does not fit, so existing results and the Revit hallway fixture are byte-identical.
+- [x] Optional centreline bend radius per size: arcs drawn in the plan, concept PDF and Revit draft; bent length and minimum stock lengths; checks for short straights, inside-corner clearance and mixed-radius spacing. No radius is preset.
+- [x] Optional run/start/end heights: vertical conduit, supports and their two bends are added to the takeoff.
+- [x] Optional limits for bends and length between pull points. Pull points are placed on straights, never in a bend, measured on the longest conduit. The 360 degree starting value is four quarter bends, editable, and is **not** recorded as a verified CEC/OESC check.
+- [x] Up to four ordered pass-through points. Rejected inputs now show the planner's own reason.
+- Limits: orthogonal 90 degree bends only; no offsets, saddles or kicks; no box sizing or pulling tension; one run height with drops at the ends; bank corners share one mitre line. The Revit draft marks pull points with a labelled square because the installed add-in accepts three line roles only.
+- Platforms: hosted page, so web, Android and Windows receive it together. No iOS entry exists. Tier 4 gate and feature flag unchanged; no APS job.

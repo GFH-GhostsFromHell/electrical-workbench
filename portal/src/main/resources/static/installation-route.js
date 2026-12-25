@@ -75,12 +75,16 @@ function buildConceptPdf(request,option,bankWidthM,illustrative=false){
  for(const w of walls){const a=gridPoint(w.start),b=gridPoint(w.end);line(...a,...b,'0.19 0.25 0.32',1.6)}
  for(const [i,p] of option.pipes.entries()){
   if(!Array.isArray(p.points)||p.points.length<2||p.points.length>65)throw Error('Invalid reviewed centreline.');
-  const points=p.points.map(v=>point(v.x,v.y));
+  const points=bentPath(p).map(v=>point(v.x,v.y));
   const stroke=i%2?'0.67 0.12 0.36':'0.03 0.32 0.56';
   draw.push(stroke+' RG 0.9 w '+points.map((v,k)=>v.map(n).join(' ')+(k?' l':' m')).join(' ')+' S');
  }
  for(const [p,label,c] of [[g.start,'A','0.03 0.32 0.56'],[g.end,'B','0.09 0.36 0.22']]){
   const [x,y]=gridPoint(p);rect(x-3,y-3,6,6,c,c);text(x+5,y+5,10,label,c);
+ }
+ const run=option.run;
+ for(const p of run?.pullPoints??[]){
+  const [x,y]=point(p.position.x,p.position.y);rect(x-4,y-4,8,8,'1 1 1','0.45 0.10 0.55');text(x+6,y-10,9,'P'+count(p.number),'0.45 0.10 0.55');
  }
  text(42,76,10,'Plan fitted to page; not a print scale. Source image/PDF is deliberately not included.');
  line(42,61,58,61,'0.03 0.32 0.56',1.4);text(63,58,9,'Conduit paths / A start / B end');
@@ -101,6 +105,7 @@ function buildConceptPdf(request,option,bankWidthM,illustrative=false){
  text(603,229,16,count(t.straightStockPieces)+' stock pieces');
  text(603,204,16,count(t.straightCouplings)+' straight couplings');
  text(603,179,16,count(t.individualSupportClamps)+' individual clamps');
+ if(run)text(603,161,10,count(run.bendsPerConduit)+' x 90 deg per conduit | '+(run.pullStatus==='WITHIN_ENTERED_LIMITS'?run.pullPoints.length+' pull pt':'pulls not checked'));
  text(603,144,10,'Excludes bends, fittings and waste.');
  text(603,128,10,'Support positions are preliminary.');
  text(603,112,10,'See quantity and limitation sheet.');
@@ -118,6 +123,7 @@ function buildConceptPdf(request,option,bankWidthM,illustrative=false){
    count(s.straightStockPieces),count(s.straightCouplings),count(s.individualSupportClamps)];
   values.forEach((v,j)=>text(cols[j],y,9,v));
  });
+ if(t.developedM!=null)text(32,106,10,'Bent length from entered radii: '+fixed(t.developedM)+' m; at least '+count(t.minimumBentPieces)+' stock lengths before waste. Pull points do not size boxes.');
  text(32,94,10,'Straight estimates exclude actual bend geometry, fittings, waste and reuse. Clamps are not rack spans.');
  text(32,78,10,'Confirm elevations, obstacles, hidden services, bend radius, pull limits, structural supports and applicable CEC/OESC.');
  text(32,62,9,'Non-ASCII label characters are represented as ?. This export does not contain the imported source drawing.');
@@ -138,6 +144,35 @@ function buildConceptPdf(request,option,bankWidthM,illustrative=false){
  if(pdf.length>524288)throw Error('Concept PDF exceeds the local export limit.');
  return new TextEncoder().encode(pdf);
 }
+// Follow a pipe through its measured bend radius; without one the corners stay sharp.
+function bentPath(pipe){
+ const pts=pipe.points,radius=pipe.bendRadiusM;
+ if(!(radius>0))return pts;
+ const out=[pts[0]];
+ for(let i=1;i<pts.length-1;i++){
+  const c=pts[i],ux=Math.sign(c.x-pts[i-1].x),uy=Math.sign(c.y-pts[i-1].y),vx=Math.sign(pts[i+1].x-c.x),vy=Math.sign(pts[i+1].y-c.y);
+  const ox=c.x+(vx-ux)*radius,oy=c.y+(vy-uy)*radius;
+  for(let k=0;k<=6;k++){const t=Math.PI/2*k/6,a=Math.sin(t)*radius,b=Math.cos(t)*radius;out.push({x:ox+ux*a-vx*b,y:oy+uy*a-vy*b})}
+ }
+ out.push(pts[pts.length-1]);return out;
+}
+// Plain-language bend and pull result. States only what was calculated against the entered limits.
+function describeRun(option){
+ const run=option?.run,t=option?.takeoff;
+ if(!run)return null;
+ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+ const bends=run.bendsPerConduit?plural(run.bendsPerConduit,'bend')+' ('+run.bendDegrees+'°)':'no bends';
+ const pulls={NOT_CHECKED:'pull points not checked',COULD_NOT_PLACE:'bends are too close together to place pull points within your limits'}[run.pullStatus]
+  ??(run.pullPoints.length?plural(run.pullPoints.length,'pull point')+' needed for your limits':'no extra pull point needed for your limits');
+ const bent=t?.developedM!=null?'Bent length '+t.developedM.toFixed(2)+' m, at least '+t.minimumBentPieces+' stock lengths before waste.':'Enter a bend radius for each size to get bent length.';
+ const sections=run.sections.map(s=>{
+  const p=run.pullPoints[s.number-1];
+  const at=p?' to pull point '+p.number+' ('+p.position.x.toFixed(2)+', '+p.position.y.toFixed(2)+' m'+(p.heightM!=null?', '+p.heightM.toFixed(2)+' m high':'')+'; '+(p.reason==='BEND_LIMIT'?'bend limit':'length limit')+')':' to end';
+  return 'Section '+s.number+at+': '+s.lengthM.toFixed(2)+' m · '+s.bendDegrees+'° of bends';
+ });
+ return {headline:'Each conduit: '+bends+' · longest '+run.longestConduitM.toFixed(2)+' m · '+pulls+'.',bent,sections,
+  warn:run.pullStatus==='COULD_NOT_PLACE'};
+}
 // Compare the calculations already returned for the same measured request. No ranking,
 // rerouting or assumption that fewer pieces/corners means safer or compliant.
 function compareRouteOptions(options,selectedIndex){
@@ -150,7 +185,8 @@ function compareRouteOptions(options,selectedIndex){
      ![t.straightStockPieces,t.straightCouplings,t.individualSupportClamps].every(n=>Number.isSafeInteger(n)&&n>=0))
    throw Error('Invalid route comparison quantities.');
   return {index,label,selected:index===selectedIndex,centrelineM:t.totalCentrelineM,
-   stock:t.straightStockPieces,couplings:t.straightCouplings,clamps:t.individualSupportClamps};
+   stock:t.straightStockPieces,couplings:t.straightCouplings,clamps:t.individualSupportClamps,
+   ...(option.run?{bends:option.run.bendsPerConduit,pullPoints:option.run.pullStatus==='WITHIN_ENTERED_LIMITS'?option.run.pullPoints.length:null}:{})};
  });
 }
 // A row is a size group within one alternative, never a total across alternatives.
@@ -168,7 +204,7 @@ function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=fals
   return String(Number(value.toFixed(6)));
  };
  const count=(n,positive=false)=>{if(!Number.isSafeInteger(n)||(positive&&n===0))throw Error('Invalid CSV count.');return number(n,positive)};
- const rows=['option_index,selected,measurement_basis,route_preference,size_group,trade_label,conduit_count,centreline_m,stock_length_m,stock_pieces,straight_couplings,individual_support_clamps,outside_diameter_mm,max_support_span_m,max_end_distance_m,limitations'];
+ const rows=['option_index,selected,measurement_basis,route_preference,size_group,trade_label,conduit_count,centreline_m,stock_length_m,stock_pieces,straight_couplings,individual_support_clamps,outside_diameter_mm,max_support_span_m,max_end_distance_m,limitations,bends_per_conduit,bend_radius_mm,bent_length_m,minimum_bent_stock_pieces,pull_points_per_conduit'];
  const limitations=csvText('Preliminary straight estimates; excludes bends, fittings, waste and reuse; alternatives are mutually exclusive; not Revit or code/structural approval.');
  for(const row of compared){
   const groups=options[row.index].takeoff.bySize;
@@ -179,7 +215,9 @@ function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=fals
    if(!input)throw Error('Missing group specification.');
    const cells=[row.index+1,row.selected?'yes':'no',csvText(illustrative?'illustrative-input':'operator-confirmed-input'),csvText(row.label),i+1,csvText(input.label),
     count(g.conduitCount,true),number(g.totalCentrelineM,true),number(input.stockLengthM,true),count(g.straightStockPieces),count(g.straightCouplings),count(g.individualSupportClamps),
-    number(input.outsideDiameterM*1000,true),number(input.maxSupportSpacingM,true),number(input.maxEndDistanceM,true),limitations];
+    number(input.outsideDiameterM*1000,true),number(input.maxSupportSpacingM,true),number(input.maxEndDistanceM,true),limitations,
+    row.bends==null?'':count(row.bends),input.bendRadiusM==null?'':number(input.bendRadiusM*1000,true),
+    g.developedM==null?'':number(g.developedM,true),g.minimumBentPieces==null?'':count(g.minimumBentPieces,true),row.pullPoints==null?'':count(row.pullPoints)];
    rows.push(cells.join(','));
    length+=g.totalCentrelineM;stock+=g.straightStockPieces;couplings+=g.straightCouplings;clamps+=g.individualSupportClamps;pipeCount+=g.conduitCount;
   }
@@ -187,12 +225,13 @@ function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=fals
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n';
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv};return}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv,bentPath,describeRun};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
+const heightIds=['runHeight','startHeight','endHeight'],runIds=[...heightIds,'maxBend','maxPull'];
 const read=id=>$(id).value===''?NaN:Number($(id).value);
-let start=null,end=null,obstacles=[],walls=[],pending=null,mode='start',history=[],result=null,lastRequest=null,generation=0,sample=false;
+let start=null,end=null,obstacles=[],walls=[],vias=[],pending=null,mode='start',history=[],result=null,lastRequest=null,generation=0,sample=false;
 let measureStage='room',activeSizeIndex=0;
 function showMeasureStage(stage,focus=false){
  if(!['room','conduits'].includes(stage))return;
@@ -206,7 +245,7 @@ function showMeasureStage(stage,focus=false){
 }
 function sizeRows(){return Array.from($('sizes').children)}
 function sizeRowValid(row){
- return Array.from(row.querySelectorAll('input')).every(i=>i.value.trim()&&i.checkValidity());
+ return Array.from(row.querySelectorAll('input')).every(i=>i.checkValidity()&&(i.value.trim()||!i.required));
 }
 function refreshSizeGroups(){
  const rows=sizeRows();
@@ -453,7 +492,7 @@ function invalidate(){
  $('routeStatus').textContent='';$('resultStatus').textContent='Measurements or markers changed. Generate a new route.';
  $('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();
 }
-function clearMarkers(){start=end=pending=null;obstacles=[];walls=[];history=[];setMode('start');}
+function clearMarkers(){start=end=pending=null;obstacles=[];walls=[];vias=[];history=[];setMode('start');}
 function gridInfo(){
  const g=grid();$('gridInfo').textContent=g?g.columns+' × '+g.rows+' grid · '+read('width')+' × '+read('height')+' m':'Use exact multiples of the grid spacing (2–160 cells each way).';
 }
@@ -464,8 +503,10 @@ function mark(p){
   if((mode==='wall'&&pending.x!==p.x&&pending.y!==p.y)||(pending.x===p.x&&pending.y===p.y)){ $('markStatus').textContent='Choose a distinct opposite point. Walls must be horizontal or vertical.';return}
   if(walls.length+obstacles.length>=50){$('markStatus').textContent='Maximum 50 walls and keep-outs combined.';return}
  }
+ if(mode==='via'&&(vias.length>=4||[start,end,...vias].some(q=>q&&q.x===p.x&&q.y===p.y))){$('markStatus').textContent=vias.length>=4?'Maximum 4 pass-through points.':'Choose a point away from the other markers.';return}
  invalidate();
- if(mode==='start'||mode==='end'){
+ if(mode==='via'){history.push({key:'via'});vias.push(p)}
+ else if(mode==='start'||mode==='end'){
    const key=mode;history.push({key,previous:key==='start'?start:end});
    if(key==='start'){start=p;setMode('end')}else{end=p;setMode('obstacle')}
  }else if(!pending){pending=p}
@@ -479,10 +520,10 @@ function mark(p){
 function sizeRow(s={}){
  const row=document.createElement('div');row.className='size';
  const fields=document.createElement('div');fields.className='fields';
- const defs=[['label','Trade size / label','text',null,null],['quantity','Quantity','number',1,24],['diameter','Outside dia. (mm)','number',10,200],['stock','Stock length (m)','number',.5,12],['spacing','Max support span (m)','number',.1,6],['end','Max end distance (m)','number',.025,3]];
+ const defs=[['label','Trade size / label','text',null,null],['quantity','Quantity','number',1,24],['diameter','Outside dia. (mm)','number',10,200],['stock','Stock length (m)','number',.5,12],['spacing','Max support span (m)','number',.1,6],['end','Max end distance (m)','number',.025,3],['radius','Bend radius to centre (mm, optional)','number',30,1500]];
  for(const [key,title,type,min,max] of defs){
   const label=document.createElement('label');label.textContent=title;const input=document.createElement('input');
-  input.type=type;input.dataset.key=key;input.required=true;
+  input.type=type;input.dataset.key=key;input.required=key!=='radius';
   if(type==='number'){input.min=min;input.max=max;input.step=key==='quantity'?'1':'any'}else input.maxLength=36;
   input.value=s[key]??'';input.addEventListener('input',()=>{invalidate();refreshSizeGroups();$('sizeStatus').textContent=''});label.append(input);fields.append(label);
  }
@@ -496,10 +537,20 @@ function specInputs(){
  for(const row of $('sizes').children){
   const fields=Array.from(row.querySelectorAll('input'));
   if(!sizeRowValid(row))return null;
-  const v=Object.fromEntries(fields.map(i=>[i.dataset.key,i.type==='number'?Number(i.value):i.value.trim()]));
-  out.push({label:v.label,quantity:v.quantity,outsideDiameterM:v.diameter/1000,stockLengthM:v.stock,maxSupportSpacingM:v.spacing,maxEndDistanceM:v.end});
+  const v=Object.fromEntries(fields.map(i=>[i.dataset.key,i.type!=='number'?i.value.trim():i.value===''?null:Number(i.value)]));
+  out.push({label:v.label,quantity:v.quantity,outsideDiameterM:v.diameter/1000,stockLengthM:v.stock,maxSupportSpacingM:v.spacing,maxEndDistanceM:v.end,bendRadiusM:v.radius===null?null:v.radius/1000});
  }
  return out.length&&out.reduce((n,s)=>n+s.quantity,0)<=24?out:null;
+}
+function optional(id){return $(id).value===''?null:Number($(id).value)}
+// Returns a message for the first optional input that cannot be used as entered.
+function runProblem(){
+ if(runIds.some(id=>!$(id).checkValidity()))return 'Check the heights and pull limits.';
+ const heights=heightIds.filter(id=>$(id).value!=='').length;
+ if(heights&&heights<3)return 'Enter the run, start and end heights together, or leave all three blank.';
+ const radii=sizeRows().filter(row=>row.querySelector('[data-key="radius"]').value!=='').length;
+ if(radii&&radii<sizeRows().length)return 'Enter a bend radius for every group, or leave them all blank.';
+ return '';
 }
 function roomReady(){
  return Boolean(grid())&&measureIds.every(id=>$(id).checkValidity()&&$(id).value!=='');
@@ -510,13 +561,15 @@ function measured(){
  return {g,conduits};
 }
 function body(){
- const m=measured();if(!m||!start||!end||pending||!$('confirmed').checked)return null;
+ const m=measured();if(!m||!start||!end||pending||runProblem()||!$('confirmed').checked)return null;
  return {geometry:{...m.g,start,end,obstacles:obstacles.slice(),clearanceM:read('clearance')/1000,racewayWidthM:.01,kind:'CONDUIT'},
-     walls:walls.slice(),conduits:m.conduits,edgeGapM:read('gap')/1000,dimensionsConfirmed:true};
+     walls:walls.slice(),conduits:m.conduits,edgeGapM:read('gap')/1000,dimensionsConfirmed:true,
+     run:{waypoints:vias.slice(),runHeightM:optional('runHeight'),startHeightM:optional('startHeight'),endHeightM:optional('endHeight'),maxBendDegrees:optional('maxBend'),maxPullLengthM:optional('maxPull')}};
 }
 function init(isSample){
  resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
+ for(const id of runIds)$(id).value=id==='maxBend'?'360':'';$('runDetails').open=false;
  $('calGridStep').value=$('step').value;drawingStage='files';syncDrawingStage();drawingSummary();
  $('sizes').replaceChildren();activeSizeIndex=0;if(sample)example.sizes.forEach(sizeRow);else sizeRow();
  $('sizeStatus').textContent='';showMeasureStage('room');
@@ -539,16 +592,27 @@ function renderTo(svg,option){
  for(let y=0;y<=h;y+=interval)add(svg,'line',{x1:0,y1:y,x2:w,y2:y,stroke:'#cbd5e1','stroke-width':s*.16});
  for(const o of obstacles)add(svg,'rect',{x:Math.min(o.x1,o.x2),y:Math.min(o.y1,o.y2),width:Math.max(s*.5,Math.abs(o.x1-o.x2)),height:Math.max(s*.5,Math.abs(o.y1-o.y2)),fill:'#fbbf24',stroke:'#92400e','stroke-width':s*.5});
  for(const wall of walls)add(svg,'line',{x1:wall.start.x,y1:wall.start.y,x2:wall.end.x,y2:wall.end.y,stroke:'#334155','stroke-width':s*.9});
- if(option)for(const p of option.pipes)add(svg,'polyline',{points:p.points.map(pt=>(pt.x/g.stepM)+','+(pt.y/g.stepM)).join(' '),fill:'none',stroke:p.number%2?'#075985':'#be185d','stroke-width':Math.max(s*.26,Math.min(s*.55,p.outsideDiameterM/g.stepM))});
+ if(option)for(const p of option.pipes)add(svg,'polyline',{points:bentPath(p).map(pt=>(pt.x/g.stepM)+','+(pt.y/g.stepM)).join(' '),fill:'none',stroke:p.number%2?'#075985':'#be185d','stroke-width':Math.max(s*.26,Math.min(s*.55,p.outsideDiameterM/g.stepM))});
+ vias.forEach((p,i)=>{
+  add(svg,'rect',{x:p.x-s*2,y:p.y-s*2,width:s*4,height:s*4,transform:'rotate(45 '+p.x+' '+p.y+')',fill:'#0f766e',stroke:'#fff','stroke-width':s*.5});
+  add(svg,'text',{x:p.x,y:p.y+s*1.1,'text-anchor':'middle','font-size':s*3,fill:'#fff','font-weight':'bold'},String(i+1));
+ });
  for(const [p,c,letter] of [[start,'#075985','A'],[end,'#166534','B'],[pending,'#92400e','?']])if(p){
   add(svg,'circle',{cx:p.x,cy:p.y,r:s*2.8,fill:c,stroke:'#fff','stroke-width':s*.5});
   add(svg,'text',{x:p.x,y:p.y+s*1.1,'text-anchor':'middle','font-size':s*3,fill:'#fff','font-weight':'bold'},letter);
+ }
+ for(const q of option?.run?.pullPoints??[]){
+  const x=q.position.x/g.stepM;let y=q.position.y/g.stepM;
+  // A pull point in a drop shares its plan position with A or B: keep both labels readable.
+  if([start,end].some(p=>p&&Math.hypot(p.x-x,p.y-y)<s*5.5))y+=y>h/2?-s*6:s*6;
+  add(svg,'rect',{x:x-s*3,y:y-s*2.6,width:s*6,height:s*5.2,fill:'#6b21a8',stroke:'#fff','stroke-width':s*.5});
+  add(svg,'text',{x,y:y+s*1.1,'text-anchor':'middle','font-size':s*3,fill:'#fff','font-weight':'bold'},'P'+q.number);
  }
 }
 function render(){
  renderTo($('drawing'),null);
  if(!grid()){$('markStatus').textContent='Enter valid room dimensions first.';return}
- $('markStatus').textContent=(start?'Start set':'Set start')+' · '+(end?'End set':'Set end')+' · '+(obstacles.length+walls.length)+' restrictions. '+(pending?'Mark opposite point.':'Tap to mark '+mode+'.');
+ $('markStatus').textContent=(start?'Start set':'Set start')+' · '+(end?'End set':'Set end')+' · '+(obstacles.length+walls.length)+' restrictions'+(vias.length?' · '+vias.length+' pass-through':'')+'. '+(pending?'Mark opposite point.':'Tap to mark '+(mode==='via'?'a point the run must pass through, in order':mode)+'.');
 }
 function selected(){return result?.options?.[Number($('options').value)]}
 function renderComparison(){
@@ -560,7 +624,7 @@ function renderComparison(){
    const item=document.createElement('li'),heading=document.createElement('strong'),values=document.createElement('span');
    heading.textContent=row.label+(row.selected?' — selected':'');
    if(row.selected)item.setAttribute('aria-current','true');
-   values.textContent=row.centrelineM.toFixed(2)+' m · '+row.stock+' stock pieces · '+row.couplings+' couplings · '+row.clamps+' clamps';
+   values.textContent=row.centrelineM.toFixed(2)+' m · '+row.stock+' stock pieces · '+row.couplings+' couplings · '+row.clamps+' clamps'+(row.bends==null?'':' · '+row.bends+' bends each')+(row.pullPoints==null?'':' · '+row.pullPoints+' pull points');
    item.append(heading,values);list.append(item);
   }
   details.hidden=false;
@@ -575,17 +639,25 @@ function showResult(){
  $('couplings').textContent=t.straightCouplings;$('clamps').textContent=t.individualSupportClamps;
  $('sizeTakeoff').replaceChildren();
  for(const s of t.bySize){const p=document.createElement('p');p.textContent=s.input.label+': '+s.conduitCount+' pipes · '+s.totalCentrelineM.toFixed(2)+' m · '+s.straightStockPieces+' pieces · '+s.straightCouplings+' couplings · '+s.individualSupportClamps+' clamps';$('sizeTakeoff').append(p)}
+ const run=describeRun(opt);
+ $('runSummary').textContent=run?run.headline:'';$('runSummary').classList.toggle('warning',Boolean(run?.warn));
+ $('pullSections').replaceChildren();
+ for(const line of run?[run.bent,...run.sections]:[]){const item=document.createElement('li');item.textContent=line;$('pullSections').append(item)}
  $('notice').textContent=result.notice;
  $('resultStatus').textContent='Bank width: '+(result.bankWidthM*1000).toFixed(1)+' mm · '+opt.preference+' · '+opt.pipes.length+' pipes';
  renderTo($('resultDrawing'),opt);
 }
 async function calculate(){
- const payload=body();if(!payload){$('routeStatus').textContent='Enter valid measured values, both endpoints, complete markers and confirm dimensions first.';return}
+ const payload=body();if(!payload){$('routeStatus').textContent=runProblem()||'Enter valid measured values, both endpoints, complete markers and confirm dimensions first.';return}
  const token=++generation;result=null;lastRequest=null;$('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();$('calculate').disabled=true;$('routeStatus').textContent='Calculating…';$('resultStatus').textContent='Calculating a new route…';
  try{
   const r=await fetch('/api/installation-route/revit-draft',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
   if(token!==generation)return;
-  if(!r.ok){$('resultStatus').textContent='No new route was created. Return to Mark route.';$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
+  if(!r.ok){
+   let detail='';
+   if(r.status===400)try{const m=(await r.json())?.message;if(typeof m==='string')detail=m.slice(0,200)}catch{}
+   if(token!==generation)return;
+   $('resultStatus').textContent='No new route was created. Return to Mark route.';$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?detail||'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
   const data=await r.json();if(token!==generation)return;
   if(!Array.isArray(data.options))throw new Error('unexpected result');
   result=data;lastRequest=payload;$('options').replaceChildren();
@@ -598,6 +670,7 @@ async function calculate(){
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(pending)invalidate();setMode(b.dataset.mode)}));
 for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(id==='step')$('calGridStep').value=$('step').value;if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
+for(const id of runIds)$(id).addEventListener('input',()=>{invalidate();$('sizeStatus').textContent=''});
 $('calGridStep').addEventListener('change',calibrationChanged);
 document.querySelectorAll('[data-drawing-stage]').forEach(button=>button.addEventListener('click',()=>showDrawingStage(button.dataset.drawingStage,true)));
 $('openDrawing').addEventListener('click',()=>{tab('plan');$('drawingTab').focus({preventScroll:true})});
@@ -645,11 +718,12 @@ $('next').addEventListener('click',()=>{
   else $('sizeStatus').textContent='Reduce the total quantity to a maximum of 24 pipes.';
   return;
  }
+ if(runProblem()){$('sizeStatus').textContent=runProblem();if(runIds.some(id=>!$(id).checkValidity())||heightIds.some(id=>$(id).value!==''))$('runDetails').open=true;return}
  tab('route');document.querySelector('[data-tab="route"]').focus({preventScroll:true});
 });
 $('drawing').addEventListener('click',e=>{const m=$('drawing').getScreenCTM();if(m){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());mark({x:Math.round(p.x),y:Math.round(p.y)})}});
 $('addPoint').addEventListener('click',()=>{const g=grid(),x=read('px')/g?.stepM,y=read('py')/g?.stepM;if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x-Math.round(x))>1e-7||Math.abs(y-Math.round(y))>1e-7){$('markStatus').textContent='Use exact multiples of the grid spacing.';return}mark({x:Math.round(x),y:Math.round(y)})});
-$('undo').addEventListener('click',()=>{invalidate();if(pending)pending=null;else{const old=history.pop();if(old?.key==='wall')walls.pop();else if(old?.key==='obstacle')obstacles.pop();else if(old?.key==='start')start=old.previous;else if(old?.key==='end')end=old.previous}render()});
+$('undo').addEventListener('click',()=>{invalidate();if(pending)pending=null;else{const old=history.pop();if(old?.key==='wall')walls.pop();else if(old?.key==='obstacle')obstacles.pop();else if(old?.key==='via')vias.pop();else if(old?.key==='start')start=old.previous;else if(old?.key==='end')end=old.previous}render()});
 $('reset').addEventListener('click',()=>{invalidate();clearMarkers();render()});
 $('confirmed').addEventListener('change',()=>{if(!$('confirmed').checked)invalidate()});
 $('calculate').addEventListener('click',calculate);$('options').addEventListener('change',showResult);
