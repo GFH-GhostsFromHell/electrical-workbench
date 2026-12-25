@@ -16,6 +16,12 @@ const esc = s => String(s).replace(/[^\x20-\x7e\u00a0-\uffff]/g, ' ').replace(/&
 const unesc = s => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (m, h, d, n) => h ? String.fromCodePoint(parseInt(h, 16)) : d ? String.fromCodePoint(Number(d)) : ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[n] ?? m);
 /** The same item always gets the same ETAP identity. ETAP still adds a second copy when a file is imported twice. */
 function guid(text) { const h = [0x811c9dc5, 0x1b873593, 0x9e3779b9, 0x85ebca6b].map((seed, n) => { let x = seed; for (const ch of text + '#' + n) x = Math.imul(x ^ ch.charCodeAt(0), 0x01000193) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x2c1b3c6d) >>> 0; return ((x ^ x >>> 13) >>> 0).toString(16).padStart(8, '0'); }).join('').toUpperCase(); return `{${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-A${h.slice(17, 20)}-${h.slice(20)}}`; }
+/** A number written as text, or null when it is not clearly one. A comma only groups thousands unless it is the file's decimal sign. */
+function amount(text, comma) {
+  let t = String(text ?? '').trim().replace(/[\u00a0\u202f]/g, ' ').replace(/^\u2212/, '-'); const grouped = /^[+-]?[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d+)?$/.exec(t);
+  if (grouped && !(comma && grouped[1] === ',')) t = t.replace(/[ ,]/g, ''); else if ((comma ? /^[+-]?\d*,\d+$/ : /^[+-]?0?,\d+$/).test(t)) t = t.replace(',', '.');
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t)) return null; const v = Number(t); return Number.isFinite(v) ? v : null;
+}
 const FEET = ['ft', 'mile', 'm', 'km']; // ETAP's length units, in its own order
 // Symbol file, half width and half height on ETAP's sheet.
 const LOOK = { BUS: ['abus3', 0, 50], UTIL: ['autil3', 300, 300], SYNGEN: ['asyngen3', 300, 300], XFORM2W: ['axform23', 700, 500], XLINE: ['aline3', 100, 500], CABLE: ['acable3', 100, 500], LVCB: ['aclvcb3', 200, 300], HVCB: ['achvcb3', 200, 300], RECLOSER: ['arecloser3', 200, 300], FUSE: ['acfuse3', 300, 300], SINGLESWITCH: ['a1Cswch3', 300, 300], CONTACTOR: ['accntc3', 300, 300], INDMOTOR: ['aindmtr3', 300, 300], LUMPEDLOAD: ['Alump3', 300, 300], STLOAD: ['astat3', 300, 300], CAPACITOR: ['Acap3', 200, 300] };
@@ -122,10 +128,12 @@ function fromXml(text, title) {
   const attrs = q => { const o = {}; for (const m of q.matchAll(/([\w:.-]+)="([^"]*)"/g)) o[m[1]] = unesc(m[2]); return o; }, part = name => { const a = text.indexOf('<' + name + '>'), b = text.indexOf('</' + name + '>'); return a < 0 || b < a ? '' : text.slice(a, b); };
   const equipment = part('COMPONENTS'); if (!equipment) throw Error('This XML file has no ETAP one-line equipment in it.');
   const project = /<PDE\s([^>]*)>/.exec(text), info = project ? attrs(project[1]) : {}, d = engine.blank((info.ProjectName || title || 'Imported from ETAP').slice(0, 120)), notes = [], idle = [], threes = [], left = new Map(), els = new Map();
+  // ETAP writes a point. A comma here would leave the value out and a usual one would take its place, so the file is refused instead.
+  const commas = new Set(); let on = {}; const num = v => { if (typeof v === 'string' && /\d,\d/.test(v)) commas.add((on.ID || 'Item') + ' ' + (Object.keys(on).find(k => on[k] === v) || 'value') + ' "' + v.slice(0, 30) + '"'); return engine.num(v); }, pos = v => { const q = num(v); return q !== null && q > 0 ? q : null; };
   d.unit = 'ft'; let metric = 0, imperial = 0; const n = v => pos(v), g = v => num(v) === null ? null : +Number(v).toPrecision(6), volts = v => n(v) ? Math.round(Number(v) * 1e6) / 1e3 : null, vv = v => { const q = volts(v); return q === null ? null : +q.toPrecision(5); }, open = a => /open/i.test(a.PdeStatus || '');
   const put = (o, k, v) => { if (v !== null && v !== undefined) o[k] = v; return o; }, ohmsTo = (len, unit) => len * [FT, 1609.344, 1, 1000][unit] || 0, share = v => n(v) ? +Math.min(1, v / 100).toFixed(6) : null;
   for (const m of equipment.matchAll(/<([A-Za-z]\w*)\s([^>]*?)\/?>/g)) {
-    const kind = m[1], a = attrs(m[2]); if (a.IID === undefined || kind === 'CIRCUIT') continue; const key = kind + '/' + a.IID, type = ELEMENT[kind], at = { x: (Number(a.LocX_D2D) || 0) / GRID, y: (Number(a.LocY_D2D) || 0) / GRID }, e = { kind, id: a.ID, a, at, type }; els.set(key, e);
+    const kind = m[1], a = attrs(m[2]); if (a.IID === undefined || kind === 'CIRCUIT') continue; const key = kind + '/' + a.IID, type = ELEMENT[kind], at = { x: (Number(a.LocX_D2D) || 0) / GRID, y: (Number(a.LocY_D2D) || 0) / GRID }, e = { kind, id: a.ID, a, at, type }; els.set(key, e); on = a;
     if (a.InService === 'false') { e.out = true; idle.push(a.ID); continue; }
     if (kind === 'XFORM3W') { threes.push(e); continue; }
     if (!type) { if (kind !== 'CABLE' && !SILENT.has(kind)) left.set(kind, (left.get(kind) || 0) + 1); continue; }
@@ -146,7 +154,7 @@ function fromXml(text, title) {
   }
   // A three-winding transformer becomes two that share a primary bus.
   const extra = [];
-  for (const e of threes) { const a = e.a, base = n(a.PrimkVA) || 1000, node = { item: engine.item(d, 'bus', e.at.x, e.at.y - 45, { tag: a.ID + ' primary' }), type: 'bus', kind: 'BUS', at: e.at, a }; e.split = [node];
+  for (const e of threes) { const a = on = e.a, base = n(a.PrimkVA) || 1000, node = { item: engine.item(d, 'bus', e.at.x, e.at.y - 45, { tag: a.ID + ' primary' }), type: 'bus', kind: 'BUS', at: e.at, a }; e.split = [node];
     for (const [k, side, z, xr, dx] of [['S', 'Sec', a.PSPosZ, a.PSPosXoverR, -60], ['T', 'Ter', a.PTPosZ, a.PTPosXoverR, 60]]) { const own = n(a[side + 'kVA']) || base, c = q => a[q + 'ConnectionButton'] === '1' ? 'D' : a[q + 'GroundingType'] === '0' ? 'Y' : 'YG', conn = c('Prim') + '-' + c(side), p = { tag: a.ID + k, vp: vv(a.PrimkV), volts: vv(a[side + 'kV']) || 208, kva: own }; if (n(z)) p.z = g(z * own / base); put(p, 'xr', g(xr)); if (['D-YG', 'D-D', 'YG-YG', 'YG-D', 'Y-YG', 'D-Y'].includes(conn)) p.conn = conn; const t = { item: engine.item(d, 'transformer', e.at.x + dx, e.at.y, p), type: 'transformer', kind: 'XFORM2W', at: e.at, a }; e.split.push(t); extra.push([[node, 0], [t, 0]]); }
     notes.push(a.ID + ' has three windings. It is drawn as two transformers, ' + a.ID + 'S and ' + a.ID + 'T, on one primary bus. Check their kVA and %Z.'); }
   if (!d.items.length) throw Error('No equipment this app can draw was found in the ETAP file.');
@@ -165,7 +173,7 @@ function fromXml(text, title) {
   };
   const ends = new Map(); for (const [a, b] of pairs) { for (const [q, o] of [[a, b], [b, a]]) if (q[0].kind === 'CABLE') { if (!ends.has(q[0])) ends.set(q[0], [null, null]); ends.get(q[0])[q[1] ? 1 : 0] = o; } if (a[0].item && b[0].item) join(a, b, { tag: '' }); }
   const COPPER = engine.sizes('copper'), size = v => { const t = String(v || '').trim(), hit = /^[1-4]\/0$/.test(t) ? t + ' AWG' : Number(t) >= 250 ? Number(t) + ' kcmil' : Number(t) ? Number(t) + ' AWG' : ''; return COPPER.includes(hit) ? hit : ''; }, kept = [], asLine = [];
-  for (const e of els.values()) { if (e.kind !== 'CABLE' || e.out) continue; const a = e.a, [f, t] = ends.get(e) || [], u = Number(a.CableLengthUnit) || 0, m = ohmsTo(n(a.LengthValue) || 0, u); if (!f || !t || !f[0].item && f[0].kind !== 'CABLE' || !t[0].item && t[0].kind !== 'CABLE') { if (f?.[0].type || t?.[0].type) notes.push('Cable ' + a.ID + ' has an end this app does not draw, so it was left out.'); continue; }
+  for (const e of els.values()) { if (e.kind !== 'CABLE' || e.out) continue; const a = on = e.a, [f, t] = ends.get(e) || [], u = Number(a.CableLengthUnit) || 0, m = ohmsTo(n(a.LengthValue) || 0, u); if (!f || !t || !f[0].item && f[0].kind !== 'CABLE' || !t[0].item && t[0].kind !== 'CABLE') { if (f?.[0].type || t?.[0].type) notes.push('Cable ' + a.ID + ' has an end this app does not draw, so it was left out.'); continue; }
     if (!f[0].item || !t[0].item) { notes.push('Cable ' + a.ID + ' joins another cable directly. Add it by hand.'); continue; }
     u >= 2 ? metric++ : imperial++; const sets = Math.max(1, Number(a.PhaseValue) || 1), s = size(a.CabSize), per = a.ImpedanceUnits === '1' ? null : ohmsTo(n(a.OhmsPerLengthValue) || 1000, Number(a.OhmsPerLengthUnit) || 0), k = per ? m / per / sets : 1 / sets, z = { r: (num(a.RPosValue) || 0) * k, x: (num(a.XPosValue) || 0) * k };
     // Keep it as a cable when this app gets nearly the same impedance from its size; otherwise keep ETAP's ohms as a line.
@@ -174,6 +182,7 @@ function fromXml(text, title) {
     if (fit && (fit.off < .15 || !(z.r || z.x))) { if (join(f, t, props)) { if (fit.off > .02) kept.push(a.ID); continue; } }
     const mid = engine.item(d, 'line', e.at.x, e.at.y, { tag: a.ID, per: 'total', len: 1, r: g(z.r) || 0, xl: g(z.x) || 0, r0: g((num(a.RZeroValue) || 0) * k), x0: g((num(a.XZeroValue) || 0) * k) }), q = { item: mid, type: 'line', at: e.at, kind: 'XLINE' }; join(f, [q, 0], { tag: '' }); join([q, 1], t, { tag: '' }); asLine.push(a.ID);
   }
+  if (commas.size) { const list = [...commas]; throw Error('This ETAP file has numbers written with a comma: ' + list.slice(0, 8).join('; ') + (list.length > 8 ? '; and ' + (list.length - 8) + ' more' : '') + '. It is not clear whether the comma is a decimal sign. Export it again with a point as the decimal sign.'); }
   const some = q => q.slice(0, 8).join(', ') + (q.length > 8 ? ' and ' + (q.length - 8) + ' more' : '');
   // Helper buses added by the export above are taken out again when they only pass one wire through.
   for (const i of d.items.filter(i => i.type === 'bus' && /^(NODE|Node) \d+$/.test(i.tag))) { const into = d.wires.filter(w => w.to === i.id), out = d.wires.filter(w => w.from === i.id); if (into.length !== 1 || out.length !== 1 || (into[0].lenM && out[0].lenM)) continue; const [f, t] = [into[0], out[0]], keep = f.lenM ? f : t; d.wires = d.wires.filter(w => w !== f && w !== t); if (engine.wire(d, f.from, t.to, { ...keep })) d.items = d.items.filter(q => q !== i); else d.wires.push(f, t); }
@@ -194,6 +203,6 @@ function fromXml(text, title) {
   const x0 = Math.min(...d.items.map(i => i.x)), y0 = Math.min(...d.items.map(i => i.y)); for (const i of d.items) { i.x = Math.round(i.x - x0 + 100); i.y = Math.round(i.y - y0 + 60); }
   return { drawing: d, notes: [...new Set(notes)] };
 }
-const api = { toNetwork, toXml, fromXml, isXml };
+const api = { amount, toNetwork, toXml, fromXml, isXml };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBEtap = api;
 })(typeof globalThis === 'object' ? globalThis : this);
