@@ -50,6 +50,19 @@ class RevitRouteDraftControllerTest {
             .andExpect(jsonPath("$.jobId").doesNotExist());
     }
 
+    @Test void optionalRunConditionsBindAndInvalidOnesExplainThemselves() throws Exception{
+        String withRun=REQUEST.replace("\"maxEndDistanceM\":0.3","\"maxEndDistanceM\":0.3,\"bendRadiusM\":0.15")
+            .replace("\"dimensionsConfirmed\":true","\"dimensionsConfirmed\":true,\"run\":{\"waypoints\":[],\"runHeightM\":3,\"startHeightM\":1,\"endHeightM\":1,\"maxBendDegrees\":90,\"maxPullLengthM\":null}");
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(withRun))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.options[0].run.bendsPerConduit").value(2))
+            .andExpect(jsonPath("$.options[0].run.pullPoints.length()").value(1))
+            .andExpect(jsonPath("$.options[0].takeoff.totalCentrelineM").value(closeTo(18.0,1e-9), Double.class));
+        mvc.perform(post(PATH).principal(()->"enterprise").contentType(MediaType.APPLICATION_JSON).content(withRun.replace("\"startHeightM\":1,","")))
+            .andExpect(status().isBadRequest()).andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("heights together")));
+    }
+
     @Test void independentSampleGateDoesNotDisableMeasuredPlanning() throws Exception{
         var disabled=MockMvcBuilders.standaloneSetup(new RevitRouteDraftController(accounts,false)).build();
         disabled.perform(get("/installation-route.html").principal(()->"enterprise"))
