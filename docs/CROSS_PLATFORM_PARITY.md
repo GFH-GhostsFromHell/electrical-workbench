@@ -29,6 +29,10 @@ All five use the same `utility-math.js`, so there is one set of formulas and tes
 
 `troubleshooting-kb.html` is hosted on the web, bundled in Windows, and bundled in the App Store edition on `hourly/ios`. Android opens its own native guide instead. Cases saved in the page stay on that device.
 
+## Timesheets and pay review (2026-12-25)
+
+`worker-timesheets.html` is hosted on the web and bundled in Windows, both Android editions and the App Store branch. Weeks saved with "Save week on this device" stay on that device in every app: they are not uploaded or synchronized. The website and the Android direct download keep them apart by account name. Not checked on a physical device.
+
 ## Whole catalog
 
 - Web to Windows C#: every canonical web tool has a Windows route, enforced by `windows-client-preview/verify-assets.cjs`.

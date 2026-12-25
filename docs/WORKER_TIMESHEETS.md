@@ -16,3 +16,6 @@ Clock-derived saved summaries now retain private, server-ownership-checked sourc
 
 ## 2026-12-22 controlled integration
 Manual input, local photo preview, pay arithmetic and explicit JSON/CSV downloads only. Both server controllers require ewb.worker-timesheets.cloud.enabled=true (default false). No production OCR installation, record database initialization, clock events, photo uploads, shared records or account retention changes from this merge. Do not enable until retention/account deletion, consent, hosting, encryption/backup, scanner and abuse testing are independently reviewed.
+
+## 2026-12-25 weeks kept on the device
+A week can be saved on the device, opened again and added to. One employer and work week is one record; replacing another saved one is asked first. Nothing is saved until the worker presses Save. The record holds hours, notes and pay settings in the page's local storage, not encrypted by the page, and the screen says who can read it. It is never uploaded. A photo is not saved with the week. Account storage, OCR, clock and sharing are still off by default, and their controls now show only when the service reports them available. `scripts/test-timesheet-weeks-browser.cjs` checks this.

@@ -20,5 +20,23 @@ function ledger(records){
 }
 function clockActions(state){return ({OFF:["IN"],WORK:["UNPAID_BREAK","PAID_BREAK","OUT"],UNPAID:["RESUME","OUT"],PAID:["RESUME","OUT"]})[state]||[];}
 function clockDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/3600)+":"+String(Math.floor(n/60)%60).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
-return {calculate,suggest,publicSummary,ledger,clockActions,clockDuration};
+// Weeks kept on this device. One employer and week is one record, the same rule ledger() uses.
+const weekKey=s=>s.employer.trim().toLowerCase()+"|"+s.week;
+/** The saved week that these hours would replace, other than the one that is open. */
+function weekClash(rows,summary,openId){return rows.find(r=>r.id!==openId&&readable(r)&&weekKey(r.summary)===weekKey(summary))||null;}
+/** Saves the open week, or a new one when the work week was changed after opening. */
+function putWeek(rows,summary,openId,id,at){
+ calculate(summary);const open=rows.find(r=>r.id===openId&&readable(r)&&r.summary.week===summary.week),clash=weekClash(rows,summary,open&&open.id),keep=(open||clash||{id}).id;
+ return {id:keep,rows:rows.filter(r=>r!==open&&r!==clash).concat({id:keep,summary,savedAt:at})};
+}
+function readable(r){try{if(typeof r.id!=="string"||typeof r.summary.employer!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.summary.week))return false;calculate(r.summary);return true}catch(e){return false}}
+const newestWeek=rows=>rows.filter(readable).sort((a,b)=>b.summary.week.localeCompare(a.summary.week)||String(b.savedAt).localeCompare(String(a.savedAt)));
+/** Hours as typed, for a box that takes steps of 0.01 h. It rounds back to the same minute. */
+const hoursText=m=>String(Math.round(m/60*100)/100);
+/** Hours only: no pay, no notes. A leading = + - or @ would run as a formula in a spreadsheet. */
+function hoursCsv(summaries){
+ const quote=v=>'"'+String(v).replace(/^\s*[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
+ return [["Employer","Project","Date","Worked hours","Self-reported apprenticeship hours"]].concat(...summaries.map(s=>s.days.map(d=>[s.employer,s.project,d.date,(d.workedMinutes/60).toFixed(2),(d.apprenticeMinutes/60).toFixed(2)]))).map(r=>r.map(quote).join(",")).join("\r\n");
+}
+return {calculate,suggest,publicSummary,ledger,clockActions,clockDuration,weekClash,putWeek,readable,newestWeek,hoursText,hoursCsv};
 });
