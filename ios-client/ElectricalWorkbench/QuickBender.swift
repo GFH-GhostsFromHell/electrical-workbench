@@ -714,19 +714,23 @@ struct QuickBenderView: View {
         if let measuredGain, 2 * measuredGain >= across {
             throw FieldError.invalid("Check the gain per 90. Two gains must be less than the hook width.")
         }
-        var detail = "FIRST 90 · \(firstNinety.rawValue): " +
-            (firstNinety == .star ? "hook faces AWAY from the open end." : "hook faces the open end.") +
-            "\nSECOND 90 · \(secondNinety.rawValue): stand the short leg straight up so this bend turns the SAME way, and do not roll the pipe. " +
-            (secondNinety == .star
-             ? "Hook faces the long free end; the long leg swings up, so clear the space."
-             : "Hook faces the FIRST BEND; the short leg swings up toward you, so keep clear.") +
-            "\nTurn it over so the open end faces down. Check the legs are parallel, then trim the bottom of the riser."
+        let firstHook = firstNinety == .star
+            ? "hook faces AWAY from the open end."
+            : "hook faces the open end."
+        let secondHook = secondNinety == .star
+            ? "Hook faces the long free end; the long leg swings up, so clear the space."
+            : "Hook faces the FIRST BEND; the short leg swings up toward you, so keep clear."
+        var detail = "FIRST 90 · \(firstNinety.rawValue): \(firstHook)"
+        detail += "\nSECOND 90 · \(secondNinety.rawValue): stand the short leg straight up so this bend turns the SAME way, and do not roll the pipe. \(secondHook)"
+        detail += "\nTurn it over so the open end faces down. Check the legs are parallel, then trim the bottom of the riser."
         if let height {
             // Without a measured gain the total is longer than needed, never shorter.
-            let total = drop + across + height - 2 * (measuredGain ?? 0)
-            detail += "\n" + (measuredGain == nil ? "Pipe to start with, trim after: " : "Pipe length from measured gain: ") + total.measurement(units) + "."
+            let gains: Double = 2 * (measuredGain ?? 0)
+            let total: Double = drop + across + height - gains
+            let pipeLabel = measuredGain == nil ? "Pipe to start with, trim after" : "Pipe length from measured gain"
+            detail += "\n\(pipeLabel): \(total.measurement(units))."
             detail += height > drop
-                ? "\nOpen end above riser base: " + (height - drop).measurement(units) + "."
+                ? "\nOpen end above riser base: \((height - drop).measurement(units))."
                 : "\nThe open end is not above the riser base. Raise the riser or shorten the drop."
             if total > stock {
                 detail += "\nLonger than one 10-ft piece: bend the hook on one piece and couple the riser below it."
