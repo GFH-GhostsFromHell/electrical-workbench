@@ -8,7 +8,7 @@
  const choices=[
   ['system','Follow device','Use system light/dark','#e8f1fa','#13283a'],
   ['daylight','Daylight','Bright, cool and readable','#ffffff','#14557b'],
-  ['midnight','Midnight','Low-glare dark','#15283b','#75daf0'],
+  ['midnight','Midnight','Low-glare dark','#15283b','#86c8e4'],
   ['workshop','Warm Workshop','Soft paper and earth tones','#fffaf2','#74411e'],
   ['contrast','High Contrast','Maximum text separation','#050505','#ffe15c']
  ];
@@ -30,15 +30,23 @@
   selection=value;try{w.localStorage.setItem(KEY,value);}catch(e){}
   apply();w.dispatchEvent(new CustomEvent('ewb-theme-change',{detail:{preference:selection,theme:resolved()}}));return true;
  }
- w.EWBTheme={get:()=>selection,current:resolved,set,options:choices.map(x=>({id:x[0],name:x[1]}))};
+ w.EWBTheme={get:()=>selection,current:resolved,set,bar,options:choices.map(x=>({id:x[0],name:x[1]}))};
  apply();applyTouch(); // apply before the rest of the page paints
+ /* Pages without their own header get the same bar as the rest. The apps draw their own, and the sign-in card stands alone. */
+ function bar(){
+  const d=w.document,old=d.getElementById('ewb-top-row');if(old)return old;
+  if(w.self!==w.top||d.querySelector('.shell,.wrap > .top,.ol-top')||d.documentElement.dataset.app||w.EWBPages||/ElectricalWorkbenchApp/.test(w.navigator?.userAgent||''))return null;
+  const row=d.createElement('div'),home=d.createElement('a');row.id='ewb-top-row';row.className='ewb-bar no-print';home.className='ewb-bar-home';home.href='/start.html';
+  home.innerHTML='<svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench';
+  row.append(home);d.body.prepend(row);return row;
+ }
  function mount(){
   if(w.document.getElementById('ewb-theme-button'))return;
-  const container=w.document.querySelector('.top-actions')||w.document.querySelector('header nav')||w.document.querySelector('header .toplinks');
+  const container=w.document.querySelector('.top-actions')||w.document.querySelector('header nav')||w.document.querySelector('header .toplinks')||bar();
   const host=w.document.createElement('div');host.id='ewb-theme-host';
   if(!container)host.className='ewb-theme-floating';
   const button=w.document.createElement('button');
-  button.id='ewb-theme-button';button.type='button';button.textContent='◐ Theme';
+  button.id='ewb-theme-button';button.type='button';button.innerHTML='<svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18V21M12 8l5.5-3M12 12.5l8.8-2.5M12 17l8-1.5"/></svg><span class="ewb-theme-word">Theme</span>';
   button.setAttribute('aria-controls','ewb-theme-panel');button.setAttribute('aria-expanded','false');
   const panel=w.document.createElement('section');
   panel.id='ewb-theme-panel';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Appearance settings');

@@ -232,7 +232,7 @@ internal fun AskChatGptWorkspace(username: String, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         OutlinedButton(onClick = onClose) { Text("Back to AI Assist") }
-        Text("Ask ChatGPT", color = MWText, fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("Ask ChatGPT", color = MWText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Connect a ChatGPT account and use an eligible ChatGPT plan for AI requests directly inside Electrical Workbench.", color = MWMuted, fontSize = 13.sp)
 
         MWCard("Important") {
