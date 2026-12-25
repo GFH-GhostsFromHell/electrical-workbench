@@ -492,6 +492,80 @@
   }
   return added.length?Object.assign({},tool,{keywords:tool.keywords+' '+added.join(' ')}):tool;
  });
- g.EWBTaskCatalog=Object.freeze(all);
- g.EWBCanonicalToolId=function(id){const next=g.EWBToolAliases[id];return next&&all.some(t=>t.id===next)?next:id;};
+ // What each tool is for, in the words of the job. Every app's finder shows this. The earlier wording stays searchable.
+ const plainUse={
+   "conductor-weight": "How much wire weight a pole, crossarm or hoist carries",
+   "sag-tension": "How far a line hangs, and how hard it pulls, in heat, ice and wind",
+   "pole-guy-loading": "The pull on a corner or end pole, and the guy wire to hold it",
+   "transformer-taps": "Voltage too high or low? See which tap brings it closest",
+   "transformer-connections": "Which bushings to join, and what voltage you get",
+   "service-voltage-feasibility": "Which supply voltage makes sense for this load and distance",
+   "health-safety": "Working-at-heights checklists and hazard notes for the job",
+   "worker-timesheets": "Your hours, apprenticeship hours and a check on your pay",
+   "cable-tray-planner": "Lengths, supports and bends for a cable tray run",
+   "installation-route-planner": "Lay out a conduit path around obstacles and compare options. Online",
+   "service-mast": "Heights, supports and guying for an overhead service mast",
+   "overhead-line-layout": "Pole spacing, angles and wire separation for an overhead line",
+   "wire-connector-selector": "Which wire nut, push-in or lever connector may fit your wires",
+   "receptacle-installation": "Where plugs go in rooms, hallways and kitchens",
+   "unit-conversions": "Feet to metres, AWG to mm², torque, power, and amps from kVA or kW",
+   "electrician-calculator": "A calculator for feet, inches and fractions, with quick electrical formulas",
+   "conduit-marks": "Where to put your pencil marks, and how to make each bend",
+   "bender-calibrate": "Find the real deduct and gain of your own bender",
+   "pull-box": "How big the pull box has to be for your conduits",
+   "termination-torque": "Change a lug torque between N·m, inch-pounds and foot-pounds",
+   "standby-generator": "Check a generator and transfer switch against the load",
+   "bare-busbar-review": "See a bare busbar in 3D and check its size against the current",
+   "termination-temperature": "Which temperature column your terminations let you use",
+   "mixed-suite-demand": "Service load for an apartment building with different suites",
+   "bonding-lookup-basis": "Which current to use when you look up the bonding wire",
+   "continuous-load-limit": "How much steady load a breaker and wire can carry",
+   "ontario-service-capacity": "Is there room on the service for an EV charger or new load?",
+   "full-path-voltage-drop": "Voltage drop added up from the service to the last outlet",
+   "burial-depth": "How deep to bury cable or conduit, low and high voltage",
+   "strut-rack": "Lay out a strut rack for panels and get the cut list",
+   "relay": "CT and PT ratios, relay pickup and 4–20 mA scaling",
+   "power": "Fault current, impedance and per-unit work for power systems",
+   "fault": "Step-by-step help finding what is wrong with motors, drives and PLCs",
+   "takeoff": "Measure runs on a drawing and list the material",
+   "quote": "Add up material, labour, markup and tax for a price",
+   "commission": "Record test readings and sign-off",
+   "code-updates": "Ontario electrical code news and bulletins",
+   "motor-control": "Try a start/stop circuit and watch it work",
+   "one-line": "Draw the system, size transformers and panels, and check fault levels",
+   "nameplates": "Save equipment nameplate ratings",
+   "code-reference": "Find the right Code section and the tool that goes with it",
+   "projects": "Your saved jobs and calculations",
+   "calc-voltage": "Pick a wire and breaker, and check voltage drop over the distance",
+   "calc-busbar": "Size of busbar for the current",
+   "calc-neutral": "How much current the neutral carries",
+   "calc-soil-resistivity": "Turn ground test readings into soil resistivity",
+   "calc-grounding": "Size grounding and bonding wires",
+   "calc-conduit-fill": "Will these wires fit in this conduit?",
+   "calc-box-fill": "Will these wires and devices fit in this box?",
+   "calc-supports": "How far apart to strap conduit and cable",
+   "calc-tap": "Wire and protection rules when you tap a feeder or splitter",
+   "calc-motors": "Wire, breaker, fuse and overload for one motor",
+   "calc-multi-motor": "Feeder and breaker for several motors",
+   "calc-transformer": "Wire and breakers on both sides of a transformer",
+   "calc-capacitor": "Capacitors to bring up a low power factor",
+   "calc-drives": "Across-the-line, soft starter or VFD: compare for your motor",
+   "calc-existing-service-capacity": "Can this house service take more load?",
+   "calc-panel-load-balancing": "Lay out panel breakers and even out the two legs",
+   "calc-service": "Service size for a house, apartment, school, hotel or shop",
+   "calc-refrigeration": "Wire and breaker for AC and refrigeration units, from the nameplate",
+   "calc-heating": "Wire and breaker for electric heat",
+   "calc-firepump": "Wire and protection for a fire pump",
+   "calc-firealarm": "End-of-line resistor, battery size and voltage drop for fire alarm",
+   "calc-welders": "Feeder size for welders, using duty cycle",
+   "calc-class-circuits": "Low-voltage and control wiring limits",
+   "calc-patient-care": "Checks for hospital patient areas and isolated power"
+ };
+ const plain=all.map(tool=>{
+  const use=plainUse[tool.id];if(!use)return tool;
+  const known=new Set((tool.name+' '+use+' '+tool.keywords).toLowerCase().split(/[^a-z0-9.-]+/)),kept=[...new Set(tool.description.toLowerCase().split(/[^a-z0-9.-]+/))].filter(w=>w.length>2&&!known.has(w));
+  return Object.assign({},tool,{description:use,keywords:(tool.keywords+' '+kept.join(' ')).trim()});
+ });
+ g.EWBTaskCatalog=Object.freeze(plain);
+ g.EWBCanonicalToolId=function(id){const next=g.EWBToolAliases[id];return next&&plain.some(t=>t.id===next)?next:id;};
 })(window);

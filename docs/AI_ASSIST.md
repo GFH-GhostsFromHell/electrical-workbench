@@ -12,6 +12,8 @@ One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-eng
 
 It works offline and sends nothing. It is a set of language rules, not a live model, and the panel says so.
 
+The button is in the page's header, at a place marked `data-ai-assist`, or in a slim row at the top. It never floats over an input.
+
 ## Live model
 - **Website:** if the person's own ChatGPT account is connected with plan use, a button sends this page's inputs and results. The answer is shown as text; `SET:` lines are checked against the real inputs and still wait for a yes. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
 - **Everywhere else:** the button copies the same text so it can be pasted into any assistant.
