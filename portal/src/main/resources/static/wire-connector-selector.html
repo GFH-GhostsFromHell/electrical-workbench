@@ -97,6 +97,7 @@ function render(){
  $('count').textContent=wires.length+' of 8 wires';$('reset').disabled=wires.length===0;
  $('gauges').querySelectorAll('button').forEach(b=>b.disabled=wires.length>=8);
  $('results').replaceChildren();$('candidatePicker').replaceChildren();$('candidateControls').hidden=true;
+ if($('current').validity.badInput){$('summary').textContent='Required current: enter one number only, without units, letters or commas. Leave it blank if it is not assessed.';$('openCandidates').textContent='Check the required current';$('openCandidates').disabled=true;return}
  const current=$('current').value===''?null:Number($('current').value);
  const opts={material:$('material').value,environment:$('environment').value,voltage:Number($('voltage').value),current,category};
  if(wires.length<2){$('summary').textContent='Add at least two wires to compare.';$('openCandidates').textContent='Add two wires to compare';$('openCandidates').disabled=true;return}
