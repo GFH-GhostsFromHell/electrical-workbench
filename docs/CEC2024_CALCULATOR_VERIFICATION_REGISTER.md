@@ -227,6 +227,10 @@ Added user-entered correction factors, feeder raceway sizes, fault rating sugges
 
 Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer soil, irregular shapes, transferred voltage, split-factor study or fence touch voltage. The page names designs that fall outside the formula's range. It is not an engineer's design and says so.
 
+### Fuse and breaker type (2026-12-25)
+
+`fuse-selector.html` picks a class or type for a size already worked out. No size, table or existing formula changed. **Unverified:** rules come from published guides, some for the 2012 and 2018 editions. Open points, mainly the 85% limit for Class C and any Ontario amendment, are in [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+
 ### Count symbols on a plan (2026-12-25)
 
 `plan-takeoff.html` counts symbols by example and estimates BX or EMT for runs. It makes no Code decision. Strap spacing (1.5 m; 0.3 m from a box for BX, 1 m for EMT) is the same as `cableStrapRule` and `conduitSupportRule` in `calculators.html`, enforced by a unit test, and carries their verification status. Box heights, slack, waste, wires and devices on a run are editable starting values with no Code basis. Conduit fill, bends, boxes, loading and voltage drop are not checked. Details are in `PLAN_SYMBOL_COUNT.md`.

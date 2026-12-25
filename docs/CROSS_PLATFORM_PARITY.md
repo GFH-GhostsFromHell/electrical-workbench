@@ -58,3 +58,7 @@ Every app runs the same `grounding-math.js`. JavaFX is being retired and was not
 - Web to Windows C#: every canonical web tool has a Windows route, enforced by `windows-client-preview/verify-assets.cjs`.
 - Web to iOS and Android: tools are listed from the generated `tool-directory.json`, enforced by `scripts/validate-tool-navigation.cjs`. Many open as hosted pages.
 - Android Play blocks tools that are not bundled. Compare `PLAY_LOCAL_WEB_PATHS` with the directory before claiming Android coverage.
+
+## Fuse and breaker type (2026-12-25)
+
+One page, `/fuse-selector.html`, in every app: web (cached offline), Android both editions (bundled), Windows (bundled, `calc-fuse-type`), iPhone (hosted page, needs a connection). JavaFX unchanged.

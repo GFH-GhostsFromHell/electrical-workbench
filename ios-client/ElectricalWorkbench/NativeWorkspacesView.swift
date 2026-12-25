@@ -337,6 +337,14 @@ struct NativeFieldToolsView: View {
                 .workspaceCard()
 
                 NavigationLink {
+                    PortalScreen(title: "Fuse & Breaker Type", path: "/fuse-selector.html")
+                } label: {
+                    Label("Choose a fuse or breaker type", systemImage: "bolt.shield")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .workspaceCard()
+
+                NavigationLink {
                     OfflinePowerCalculatorsView()
                 } label: {
                     Label("Fault-current, transformer and motor calculations", systemImage: "function")

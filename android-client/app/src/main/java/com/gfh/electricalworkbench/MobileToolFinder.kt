@@ -72,6 +72,7 @@ private val nativeTasks = listOf(
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
     MobileTask("transformer", "Transformer & Load Sizing", "Transformer currents and loads", "Calculations", "kva primary secondary", "native:transformer", true),
     MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28"),
+    MobileTask("fuse-type", "Fuse & Breaker Type", "Which fuse class or breaker type to use, with pictures", "Calculations", "fuse class j rk1 rk5 cc t l hrc time delay breaker interrupting rating", "/fuse-selector.html", true),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
     MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
     MobileTask("grounding", "Grounding & Bonding", "Ground wire, bonding jumper, rods, and substation grounding", "Calculations", "cec section 10 ground wire jumper electrode rod plate substation fence mat", "/grounding-bonding.html", true),
@@ -276,7 +277,7 @@ internal fun isPlayTaskAvailable(destination: String): Boolean =
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
-    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
+    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-fuse-type" to "fuse-type","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
     val groups=mapOf("installation" to "Installation","utility" to "Powerline & Utility","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference","safety" to "Health & Safety")
     val native=nativeTasks.associateBy { it.id }
     val shared=runCatching {
