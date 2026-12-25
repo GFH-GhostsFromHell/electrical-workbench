@@ -67,8 +67,13 @@ jobs:
             Object.assign(row,{action:'accept',reason:'Synthetic fixture oracle only'});
           }
           writeFileSync(dir+'/oracle-review.json',JSON.stringify(template),{flag:'wx'});
+          const config={assemblies:[{id:'R',revision:'1',category:'receptacle',items:[{sku:'BOX',description:'Synthetic box',unit:'ea',perDevice:1,wastePercent:10}]}],
+            catalogue:{currency:'CAD',revision:'synthetic-1',items:[{sku:'BOX',unit:'ea',
+              material:{purchasePrice:50,unitsPerPurchase:10,purchaseUnit:'pack',source:'Synthetic price',date:'2026-12-25'},
+              labour:{hoursPerInstalledUnit:0.2,productivityFactor:1.5,source:'Synthetic labour'}}]}};
+          writeFileSync(dir+'/estimate-config.json',JSON.stringify(config),{flag:'wx'});
           JS
-          node integrations/ai-takeoff/run-synthetic.mjs review "$DIR" "$DIR/oracle-review.json"
+          node integrations/ai-takeoff/run-synthetic.mjs review "$DIR" "$DIR/oracle-review.json" "$DIR/estimate-config.json"
           node --input-type=module - "$DIR" <<'JS'
           import {readFileSync} from 'node:fs';
           import assert from 'node:assert/strict';
@@ -93,6 +98,18 @@ jobs:
           assert.equal(meta.bidReady,false);
           assert.equal(meta.reviewKey,report.reviewKey);
           assert.equal(meta.sourceSha256,report.sourceSha256);
+          const assembly=JSON.parse(readFileSync(dir+'/assembly-estimate-metadata.json','utf8'));
+          const priced=readFileSync(dir+'/assembly-estimate.csv','utf8');
+          assert.equal(assembly.exportReady,true);
+          assert.equal(assembly.bidReady,false);
+          assert.equal(assembly.reviewKey,report.reviewKey);
+          assert.equal(assembly.sourceSha256,report.sourceSha256);
+          assert.deepEqual(assembly.rows[0].sourceDeviceIds,row.sourceDeviceIds);
+          assert.equal(assembly.rows[0].quantity,2);
+          assert.equal(assembly.rows[0].materialUnit,5);
+          assert.ok(Math.abs(assembly.rows[0].quantity*assembly.rows[0].labourHoursUnit*assembly.rows[0].productivityFactor-0.3)<1e-9);
+          assert.equal(priced.trimEnd().split(/\r?\n/).length,2);
+          assert.ok(priced.includes('"2","ea","5","0","0.1","1.5"'));
           JS
       - name: Archive synthetic fixture and review evidence
         uses: actions/upload-artifact@v4
