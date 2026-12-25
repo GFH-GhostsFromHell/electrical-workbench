@@ -16,24 +16,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51757848777.
+          get() { # name, artifact id, expected size. The files come from tested build 51764838715.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.11-x64.msi 17836519338
-          get ElectricalWorkbench-0.8.11-arm64.msi 17837772032
+          get ElectricalWorkbench-0.8.12-x64.msi 17840955312
+          get ElectricalWorkbench-0.8.12-arm64.msi 17840646723
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.11**
-          - Circuit sizing: load, wire, answer, with the result beside the inputs as you type. It can suggest a starting wire size from the app's 75°C planning list.
-          - Box fill: a bar shows how full the box is and how many more wires fit by volume. It now follows your theme.
-          - Motors: wire, protection, overload and disconnect sizes show as you type the nameplate amps.
+          **New in 0.8.12**
+          - Conduit bender: every bend now lists its bends in order, with where to mark each one, what to line up on the bender, the angle and which way the hook faces.
+          - Back-to-back 90s and kicked 90s now show marks A and B, like the offsets.
+          - New bend: gooseneck / shepherd's hook.
+          - Saved quotes, takeoffs and records open again as they were saved.
+          - The one-line drawing import, the job quote and eight other tools point out numbers they cannot read instead of guessing.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -41,4 +43,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.11 ElectricalWorkbench-0.8.11-x64.msi ElectricalWorkbench-0.8.11-arm64.msi SHA256SUMS.txt --target 7540cbc9eef85b042324a676b0fd22e9a7db07b6 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.11 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.12 ElectricalWorkbench-0.8.12-x64.msi ElectricalWorkbench-0.8.12-arm64.msi SHA256SUMS.txt --target 0d36d21ea8509d59fab9caf40d61abea7f289ba2 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.12 (preview)" --notes-file notes.md
