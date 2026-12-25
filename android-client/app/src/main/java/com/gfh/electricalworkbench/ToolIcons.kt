@@ -63,6 +63,7 @@ private val drawingByTool = mapOf(
     "fire-pump" to "motor",
     "motor-control" to "motor",
     "grounding" to "ground",
+    "substation-grounding" to "ground",
     "relay" to "meter",
     "fault" to "meter",
     "nameplates" to "meter",

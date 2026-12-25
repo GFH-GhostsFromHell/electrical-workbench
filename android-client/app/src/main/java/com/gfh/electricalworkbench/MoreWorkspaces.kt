@@ -35,7 +35,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import kotlin.math.sqrt
 
-enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT, GROUND_BOND }
+enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT }
 
 @Composable
 fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB) {
@@ -60,7 +60,6 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
                     MoreArea.INSPECTION -> DirectFieldRecord(username, 2)
                     MoreArea.BLUEPRINT -> BlueprintTool(onOpenWeb)
                     MoreArea.FAULT_CURRENT -> FaultCurrentTool()
-                    MoreArea.GROUND_BOND -> GroundBondTool(onOpenWeb)
                     MoreArea.PROJECTS -> ProjectsWorkspace(username,onOpenWeb)
                     MoreArea.CAREER -> CareerWorkspace(username)
                     else -> Unit
@@ -455,30 +454,6 @@ private fun FaultCurrentTool() {
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
-        }
-    }
-}
-
-@Composable
-private fun GroundBondTool(onOpenWeb: (String)->Unit = {}) {
-    val items = listOf("Service grounding conductor", "Equipment bonding conductor", "Transformer secondary bonding jumper", "Grounding electrode conductor", "Ground rod / plate", "Grounding electrode ring", "HV station grounding grid")
-    var item by remember { mutableStateOf(items.first()) }
-    val answer = when (item) {
-        "Equipment bonding conductor" -> "Start with Section 10 equipment bonding requirements and the applicable bonding-conductor sizing table. Identify circuit/feeder OCPD and conductor material before sizing."
-        "Transformer secondary bonding jumper" -> "Use the separately derived system / transformer secondary bonding provisions in Section 10. Determine derived conductor size, transformer arrangement and connection point."
-        "Ground rod / plate" -> "Use the electrode installation requirements for the selected electrode type, including dimensions, burial/location and connection method."
-        "Grounding electrode ring" -> "Confirm ring-electrode construction, conductor material/size and burial conditions under Section 10."
-        "HV station grounding grid" -> "High-voltage station grounding is specialized design work. Applicable high-voltage grounding provisions and engineering criteria, including touch/step potential, may apply."
-        else -> "Identify service/derived-system rating, electrode type, conductor material and applicable Section 10 sizing rule/table. Verify the final size against CEC 2024."
-    }
-    MWPage("Grounding & Bonding Wizard", "Choose an installation element to identify the calculation/reference path.") {
-        OutlinedButton(onClick={onOpenWeb("/guided-calculators.html?tool=ground")},modifier=Modifier.fillMaxWidth()){Text("Detailed sizing worksheet (internet required)")}
-        MWCard("Sizing path") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { option -> OutlinedButton(onClick = { item = option }) { Text(option) } }
-            }
-            Text(item, color = MWCyan, fontWeight = FontWeight.Bold)
-            Text(answer, color = MWText)
         }
     }
 }

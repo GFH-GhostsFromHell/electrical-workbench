@@ -33,6 +33,8 @@ test('every internal deep link maps to an actual worksheet',()=>{
     const labelCount=[...match[1].matchAll(/'[^']*'/g)].length;
     const tab=params.tab===undefined?0:Number(params.tab);
     assert.ok(Number.isInteger(tab)&&tab>=0&&tab<labelCount,task.id+' CEC tab '+s+'/'+tab);
+  }else if(pathname==='/grounding-bonding.html'){
+    if(params.task)assert.ok(fs.readFileSync(path.join(staticDir,'grounding-bonding.js'),'utf8').includes("[['service', 'Service grounding conductor'")&&fs.readFileSync(path.join(staticDir,'grounding-bonding.js'),'utf8').includes("['"+params.task+"', '"),task.id+' grounding task '+params.task);
   }else {assert.ok(extra.has(pathname),task.id+' unexpected destination '+pathname);assert.ok(fs.existsSync(path.join(staticDir,pathname.slice(1))),task.id+' missing worksheet '+pathname);}
  }
 });
