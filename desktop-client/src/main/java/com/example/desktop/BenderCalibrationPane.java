@@ -4,6 +4,7 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import java.util.Locale;
+import java.util.Map;
 import java.util.prefs.Preferences;
 
 /** Persistent offline measurements for one physical shoe/conduit pairing. */
@@ -22,6 +23,7 @@ final class BenderCalibrationPane extends ScrollPane {
     private final TextField minimumMarkGap = field(PREFS.get("minMarkGap",""));
     private final TextField minimumStraight = field(PREFS.get("minStraight",""));
     private final Label result = new Label();
+    private final CalculationPictureView deductPicture = new CalculationPictureView(), gainPicture = new CalculationPictureView();
 
     BenderCalibrationPane() {
         units.getItems().addAll("Inches","Millimetres");
@@ -58,8 +60,9 @@ final class BenderCalibrationPane extends ScrollPane {
             heading("1 · Tool identification"),identity,heading("2 · Effective stub deduct"),info("Deduct = actual finished stub height − original ARROW mark distance. Both must use the same reference end and dimension convention."),deduct,
             heading("3 · 90° bend gain"),info("Gain = finished leg A + finished leg B − original straight test stock. Use the same back-of-bend datums as your cut-length worksheet."),gain,
             heading("4 · Verified shoe clearance"),info("Optional. Enter the minimum spacing between two shop marks only if checked against this exact bender model, material and trade size. This does NOT establish minimum straight between bend arcs or full head clearance."),clearance,
-            new HBox(10,calculate,save),result,
+            new HBox(10,calculate,save),result,deductPicture,gainPicture,
             info("Load this measured profile in the Single Bend or Gain/Cut Length tabs using their Use saved calibration button. Always verify the correct shoe and conduit size, springback, radius and manufacturing instructions."));
+        deductPicture.watch(deduct);deductPicture.watch(units);gainPicture.watch(gain);gainPicture.watch(units);
         setContent(page);setFitToWidth(true);
         calculate(false);
     }
@@ -78,6 +81,7 @@ final class BenderCalibrationPane extends ScrollPane {
     }
 
     private void calculate(boolean save) {
+        deductPicture.clear();gainPicture.clear();
         try{
             boolean hasDeduct=!mark.getText().isBlank()||!stub.getText().isBlank();
             boolean hasGain=!stock.getText().isBlank()||!legA.getText().isBlank()||!legB.getText().isBlank();
@@ -123,6 +127,8 @@ final class BenderCalibrationPane extends ScrollPane {
                 message+="\nSaved locally for "+profile.getText().trim()+". Sync will run when online.";
             }
             result.setText(message);
+            if(deduct!=null)deductPicture.show("bendDeduct",message,Map.of("arrowMark",mark.getText().trim(),"actualStub",stub.getText().trim(),"units",u),null,null);
+            if(bendGain!=null)gainPicture.show("bendGain",message,Map.of("stock",stock.getText().trim(),"legA",legA.getText().trim(),"legB",legB.getText().trim(),"units",u),null,null);
         }catch(Exception e){result.setText("Check calibration: "+e.getMessage());}
     }
     private static double nonnegative(TextField f) {

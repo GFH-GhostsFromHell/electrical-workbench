@@ -27,13 +27,31 @@ test('a too-small conductor is never shown as passing', () => {
   assert.equal(r.tiles.find(t => t[0] === 'Room to spare')[2], 'bad');
   assert.equal(W.a_derate(ctx('CORRECTED INSULATION AMPACITY = 100.00 × 0.82 × 0.80 = 65.60 A\nTERMINAL-TEMPERATURE CAP = 60.00 A\nALLOWABLE AMPACITY = min(65.60, 60.00) = 60.00 A\nFACTORED LOAD = 60.00 × 1.25 = 75.00 A\nConductor result = FAIL', {})).tiles[2][1], 'Too small');
 });
+test('bender calibration shows the measurements and the reported deduct, gain and angle', () => {
+  const inch = { units: 'in' }, web = W.bendDeduct(ctx('MEASURED TAKE-UP / DEDUCT: 6.125 in', { arrowMark: '5.875', actualStub: '12', ...inch }));
+  shows(web, '5.875 in', '12 in', '6.125 in'); // three decimals, the same as the page
+  shows(W.bendDeduct(ctx('Measured deduct: 152.000 Millimetres\n90° gain: not measured', { arrowMark: '148', actualStub: '300', units: 'Millimetres' })), '148 mm', '300 mm', '152 mm');
+  shows(W.bendGain(ctx('MEASURED 90° GAIN: 2.750 in', { stock: '30', legA: '20', legB: '12.75', ...inch })), '30 in', '20 in', '12.75 in', '2.75 in');
+  shows(W.bendAngle(ctx('Measured bend is 1.50° under target. Make a trial adjustment', { targetAngle: '90', actualAngle: '88.5' })), '88.5°', '1.5° under');
+  shows(W.bendAngle(ctx('Bend is at target angle.', { targetAngle: '90', actualAngle: '90' })), 'At target');
+});
+test('an unfinished or refused calibration never shows a deduct or gain', () => {
+  // A stub shorter than its mark is refused by the page, so the picture must not work one out.
+  for (const [kind, text, fields] of [['bendDeduct', '', { arrowMark: '12', actualStub: '6' }], ['bendDeduct', '', {}], ['bendGain', '', { stock: '40', legA: '10', legB: '10' }], ['bendGain', '', { legA: '0', legB: '-4' }]]) { const r = W[kind](ctx(text, { units: 'in', ...fields })); shows(r); assert.equal(r.tiles[0][1], '—', kind); }
+  assert.equal(W.bendAngle(ctx('Angle check is optional.', { targetAngle: '90' })), null);
+});
+test('electrode geometry shows the entered sizes and reported areas', () => {
+  const text = 'ROD SURFACE AREA = π × d × L = 0.15 m²\nGROUND PLATE ONE FACE = 0.36 m²\nGROUND PLATE BOTH FACES = 0.72 m²\nELECTRODE RING ENTERED LENGTH = 6.00 m', size = { g_d: '16', g_l: '3', g_pl: '0.6', g_pw: '0.6', g_ring: '6' };
+  shows(W.a_ground_geom(ctx(text, size)), '16 mm × 3 m', '0.15 m²', '0.36 m²', '0.72 m²', '0.6 × 0.6 m', '6 m');
+  shows(W.a_ground_geom(ctx('', { g_pl: '-1', g_pw: '0' })));
+});
 test('every kind that an app asks for exists', () => {
   const ask = (file, re) => [...read(file).matchAll(re)].map(m => m[1]);
   const ios = read('ios-client/ElectricalWorkbench/OfflinePowerCalculatorsView.swift').match(/enum OfflineCalculation[\s\S]*?var id/)[0], kinds = [...ios.matchAll(/case (\w+) =/g)].map(m => 'n_' + m[1]);
   assert.equal(kinds.length, 13);
   const android = 'android-client/app/src/main/java/com/gfh/electricalworkbench/', fx = 'desktop-client/src/main/java/com/example/desktop/';
   for (const f of ['TransformerSizingActivity.kt', 'IndustrialFieldActivity.kt', 'CircuitSizingActivity.kt', 'MoreWorkspaces.kt']) { const k = ask(android + f, /CalculatedPicture\("(\w+)"/g); assert.ok(k.length, f); kinds.push(...k); }
-  for (const f of ['CircuitReviewPane.java', 'IndustrialFieldPane.java', 'TransformerLoadSizingPane.java']) { const k = ask(fx + f, /picture\.show\("(\w+)"/g); assert.ok(k.length, f); kinds.push(...k); }
+  for (const f of ['CircuitReviewPane.java', 'IndustrialFieldPane.java', 'TransformerLoadSizingPane.java', 'BenderCalibrationPane.java']) { const k = ask(fx + f, /picture\.show\("(\w+)"/gi); assert.ok(k.length, f); kinds.push(...k); }
   kinds.push(...ask(fx + 'GuidedWorksheetPane.java', /Map\.entry\("[\w-]+","(o_\w+)"\)/g));
   for (const k of kinds) assert.ok(W[k] || K[k], 'no drawing for ' + k);
 });
