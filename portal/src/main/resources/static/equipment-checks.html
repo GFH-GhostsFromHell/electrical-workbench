@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equipment Pre-Use Checks · Electrical Workbench</title><script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--ewb-bg,#f2f6fb);color:var(--ewb-text,#14283e);font:16px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:12px 14px 110px}h1{font-size:23px;line-height:1.2;margin:4px 0 6px}h2{font-size:19px;margin:18px 0 8px;scroll-margin-top:8px}h3{font-size:16px;margin:16px 0 6px}p{margin:0 0 10px}
+.home{display:inline-flex;align-items:center;min-height:44px}a{color:var(--ewb-accent,#145a7f)}small{display:block;color:var(--ewb-muted,#455b70);font-size:14px;font-weight:400}
+button,input,select,textarea{font:inherit;color:inherit;min-height:46px;border:1px solid var(--ewb-border,#aabfd0);border-radius:9px;background:var(--ewb-surface,#fff);padding:8px 12px;max-width:100%}
+button{cursor:pointer;font-weight:650}button:disabled{opacity:.5;cursor:default}input:not([type=radio]),select,textarea{width:100%;display:block;margin-top:4px}
+:is(button,input,select,textarea,a,summary):focus-visible,.pick label:focus-within{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:1px}
+.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{flex:1}
+html:root body #eqTool :is(.tabs button,.machine,.actions button,#more){background:var(--ewb-surface,#fff)!important;color:var(--ewb-text,#14283e)!important;border:1px solid var(--ewb-border,#aabfd0)!important}
+html:root body #eqTool .machine small{color:var(--ewb-muted,#455b70)!important}
+html:root body #eqTool :is(.tabs button[aria-selected=true],.machine[aria-pressed=true],#save),html:root body #eqTool .machine[aria-pressed=true] :is(b,small){background:var(--ewb-accent,#145a7f)!important;color:var(--ewb-accent-text,#fff)!important}
+html:root body #eqTool .tabs button[aria-selected=true]{text-decoration:underline;text-underline-offset:4px}
+.machines{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.machines{margin-bottom:10px}.machine{text-align:left;min-height:66px;overflow-wrap:anywhere}.machine b{display:block}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}.fields label{font-weight:600;font-size:15px}
+.item{border:1px solid var(--ewb-border,#aabfd0);border-left-width:6px;border-radius:10px;background:var(--ewb-surface,#fff);margin:0 0 8px;padding:8px 10px 10px;min-width:0}
+.item legend{float:left;width:100%;padding:0;margin:0 0 8px}.item[data-result=ok]{border-left-color:var(--ewb-ok,#176534)}.item[data-result=defect]{border-color:var(--ewb-bad,#ab271c)}
+.pick{clear:both;display:grid;grid-template-columns:1fr 1.25fr .8fr;gap:6px}.pick label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border:1px solid var(--ewb-border,#aabfd0);border-radius:9px;cursor:pointer;font-weight:600;padding:4px}
+.pick input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--ewb-accent,#145a7f)}.pick label:has(:checked){border-width:2px;border-color:currentColor;background:var(--ewb-raised,#e8f1f8)}
+.note{display:block;margin-top:8px;font-weight:600}html:root body main .ok,html:root body #report .ok{color:var(--ewb-ok,#176534)!important}html:root body main .bad,html:root body #report .bad{color:var(--ewb-bad,#ab271c)!important}html:root body main .due,html:root body #report .due{color:var(--ewb-warn,#854400)!important}
+.message{border:1px solid currentColor;border-radius:9px;padding:10px 12px;margin:10px 0;background:var(--ewb-surface,#fff)}.message:empty{display:none}
+.bar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;background:var(--ewb-raised,#e8f1f8);border:1px solid var(--ewb-border,#aabfd0);border-radius:12px;padding:8px 10px;margin-top:14px}#eqTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.bar span{flex:1;font-weight:700}
+.unit{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--ewb-border,#aabfd0);overflow-wrap:anywhere}
+.entry{border:1px solid var(--ewb-border,#aabfd0);border-radius:10px;padding:0 12px;margin:0 0 8px;overflow-wrap:anywhere}.entry summary{padding:12px 0;min-height:46px;cursor:pointer}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 12px}dt{color:var(--ewb-muted,#455b70)}dd{margin:0}table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--ewb-border,#aabfd0);padding:6px 4px;vertical-align:top}td:last-child{white-space:nowrap;text-align:right}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.actions>*{flex:0 1 auto}summary{min-height:46px;padding:12px 0}#report{display:none}
+@media print{.bar{position:static}#sync,#eqTop{display:none}body.report>*:not(#report){display:none!important}body.report #report{display:block}}
+</style></head><body><main id="eqTool">
+<div id="eqTop"><a class="home" href="/start.html">← Find a Tool</a></div><h1>Equipment pre-use checks</h1>
+<p>General lists. Follow the machine’s manual and your site rules first. Only trained, authorized operators.</p>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="checkTab" aria-controls="checkPane" aria-selected="true">New check</button><button type="button" role="tab" id="savedTab" aria-controls="savedPane" aria-selected="false">Saved checks</button></div>
+<div id="message" class="message" role="status"></div>
+<div id="checkPane" role="tabpanel" aria-labelledby="checkTab">
+<div id="machines" class="machines" aria-label="Machine"></div>
+<div id="form" hidden><h2 id="formTitle"></h2>
+<div class="fields"><label id="kindField">Kind of machine<input id="kind" maxlength="80" autocomplete="off"></label><label>Unit or serial number<input id="asset" list="units" maxlength="80" autocomplete="off"></label><label>Hour meter (optional)<input id="hours" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Checked by<input id="operator" maxlength="80" autocomplete="off"></label><label>Site or project (optional)<input id="project" maxlength="120" autocomplete="off"></label></div><datalist id="units"></datalist>
+<div id="lastCheck" class="message" role="status" hidden></div>
+<div id="items"></div>
+<p id="defectHelp" class="message bad" role="alert" hidden>Do not use this machine. Tag it out, tell your supervisor, and have a competent person repair and clear it. You can save now without finishing the list.</p>
+<label>Other notes (optional)<textarea id="notes" rows="2" maxlength="1000"></textarea></label>
+<div id="bar" class="bar" hidden><span id="progress" role="status"></span><button type="button" id="save">Save check</button></div></div></div>
+<div id="savedPane" role="tabpanel" aria-labelledby="savedTab" hidden>
+<div id="adopt" class="message" hidden><p id="adoptText"></p><button type="button" id="adoptGo">Add them to my account</button></div>
+<h2>Your machines</h2><div id="unitList"></div>
+<h2>All checks</h2><label>Show<select id="filter"><option value="">All machines</option></select></label><div id="log" style="margin-top:10px"></div><button type="button" id="more" hidden>Show older checks</button>
+<div class="actions"><button type="button" id="csv">Save list for Excel (CSV)</button></div></div>
+<p id="sync" role="status"></p>
+<details><summary>About these lists</summary><p>In Ontario a trained worker must inspect an elevating work platform each day before use, following the manufacturer’s instructions. The date and time are set when you save and cannot be edited. A saved check is a record, not a certification or permission to work.</p><p><a href="https://www.ontario.ca/laws/regulation/260117">Ontario Elevating Work Platforms regulation</a> · <a href="https://www.ontario.ca/laws/regulation/910213">Construction Projects regulation</a> · <a href="https://www.ccohs.ca/oshanswers/safety_haz/forklift/checks.html">CCOHS forklift daily checks</a></p><p><a href="/health-safety.html">Harness, ladder, scaffold and other inspection lists</a></p></details>
+</main><section id="report"></section><script src="/account-sync.js"></script><script src="/equipment-checks.js"></script></body></html>
