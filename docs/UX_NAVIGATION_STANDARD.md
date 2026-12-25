@@ -143,6 +143,8 @@ Browser QA verifies persistence, system preference changes and mobile layout.
 
 `scripts/test-accessibility-browser.cjs` opens every catalogue address and worksheet at phone width in all four themes, opens its sections, presses its tabs and calculate buttons, and checks each state with axe-core (WCAG 2.2 A and AA rules). It runs in "Verify selected Workbench additions".
 
+`scripts/test-signed-in-accessibility-browser.cjs` does the same for the pages the server builds or guards: sign-in, dashboard (worker, business owner, administrator), account centres, Engineering Power, conduit route planner and field operations. It uses invented accounts and reads the text the Java controllers add to a page, so a change there is checked too.
+
 - Give every field a real label: `<label for="id">` beside it, or the field inside the label. Pressing the words must then select the field.
 - Use the `--ewb-` theme colours, or a rule in `workbench-themes.css`. A fixed page colour usually disappears in one of the themes.
 - A table that scrolls sideways needs `tabindex="0" role="region" aria-label="..."`, so it can be scrolled from a keyboard.
