@@ -26,6 +26,10 @@ const server = http.createServer((q, r) => { const name = q.url.split('?')[0], f
     const q = await open('/circuit-sizing.html'); await q.getByLabel('Actual load (A)').fill('35'); await q.locator('#oneWayLengthM').fill('45.72'); await q.getByRole('button', { name: /Review this circuit/ }).click(); await q.waitForTimeout(400); assert.equal(by.replace(/\d{4}-\d\d-\d\dT\S+/g, ''), (await q.locator('#result').innerText()).replace(/\d{4}-\d\d-\d\dT\S+/g, ''), 'same answer as typing it');
     await p.locator('#ewb-assist #more').getByRole('button', { name: 'Undo' }).click(); await p.waitForTimeout(200); assert.equal(await run.inputValue(), before, 'undo puts it back');
 
+    // The iPhone app opens packaged pages from a folder, with their script addresses made local. Nothing may depend on a server there.
+    const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ewb-')); for (const f of fs.readdirSync(root)) if (/\.(html|js|css)$/.test(f)) { const body = fs.readFileSync(path.join(root, f), 'utf8'); fs.writeFileSync(path.join(folder, f), f.endsWith('.html') ? body.replace(/((?:src|href)=")\/([\w-]+\.(?:js|css))(?:\?[^"]*)?"/g, '$1$2"') : body); }
+    const l = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage(); await l.goto('file://' + folder + '/circuit-sizing.html'); await l.waitForTimeout(200); await ask(l, '35 A load, 150 ft away'); assert.equal(await l.locator('#ewb-assist #where').textContent(), 'Circuit sizing, ampacity & voltage drop'); await l.locator('#ewb-assist #more button.main').click(); await l.waitForTimeout(600); assert.equal(await l.locator('#oneWayLengthM').inputValue(), '45.72'); fs.rmSync(folder, { recursive: true, force: true });
+
     // A better tool opens with the same words, once.
     await ask(p, 'transformer 45 kVA 600 V to 208 V'); await p.locator('#ewb-assist .tools button', { hasText: 'Transformer sizing' }).click(); await p.waitForTimeout(1000); assert.match(p.url(), /guided-calculators\.html/); assert.match(await p.locator('#ewb-assist #more').innerText(), /45 kVA/); assert.equal(await p.evaluate(() => localStorage.getItem('ewb.assist.request')), null);
 

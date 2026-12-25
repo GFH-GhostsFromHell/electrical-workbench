@@ -10,7 +10,9 @@
  */
 (function (w) {
 'use strict';
-const d = w.document; if (w.EWBAssistPage || w.self !== w.top || !d.documentElement.attachShadow) return;
+const d = w.document; if (w.EWBAssistPage || w.self !== w.top || !d.documentElement.attachShadow || /JavaFX\//.test(w.navigator.userAgent)) return; // The JavaFX app is retired.
+/* The iPhone app opens pages from its own folder, so files are found beside this one and pages are known by name. */
+const BESIDE = String(d.currentScript?.src || '').replace(/[^/]*$/, ''), HERE = '/' + w.location.pathname.split('/').pop();
 const KEEP = 'ewb.assist.request', MINUTES = 5, RESULT = 'output,[id*=result i],[class*=result i],[id*=answer i],[id=summary],[class*=warning i],[class*=assessment i]';
 const PRIVATE = /\b(name|e-?mail|phone|address|password|passcode|project|customer|client|serial|inspector|notes?|comment|worker|licen[cs]e|search|find a|saved drafts?|theme|colou?r theme|file)\b/i;
 /* A person has to look at the equipment before ticking these, so words alone never do it. */
@@ -43,8 +45,8 @@ function results() {
 }
 const title = () => { const h = [...d.querySelectorAll('main h1,h1,main h2,h2')].find(e => seen(e) && text(e)); return (text(h) || d.title.split(/[·|–—]/)[0]).trim().slice(0, 90); };
 /** What this calculator is and holds right now. */
-const context = () => ({ id: (engineTool() || {}).id || w.location.pathname.replace(/^\/|\.html$/g, ''), name: (engineTool() || {}).name || title(), path: w.location.pathname, fields: fields(), results: results(), warnings: results().filter(s => /warn|check|verify|exceed|not permitted|too (?:small|high|low)|outside|review/i.test(s)) });
-const engineTool = () => { const here = w.location.pathname.split('/').pop() + w.location.search, tools = w.EWBAssistTools || []; return tools.find(t => t.path === '/' + here) || (tools.filter(t => t.path.split(/[?#]/)[0] === w.location.pathname).length === 1 ? tools.find(t => t.path.split(/[?#]/)[0] === w.location.pathname) : null); };
+const context = () => ({ id: (engineTool() || {}).id || HERE.replace(/^\/|\.html$/g, ''), name: (engineTool() || {}).name || title(), path: HERE, fields: fields(), results: results(), warnings: results().filter(s => /warn|check|verify|exceed|not permitted|too (?:small|high|low)|outside|review/i.test(s)) });
+const engineTool = () => { const here = HERE + w.location.search, tools = w.EWBAssistTools || []; return tools.find(t => t.path === here) || (tools.filter(t => t.path.split(/[?#]/)[0] === HERE).length === 1 ? tools.find(t => t.path.split(/[?#]/)[0] === HERE) : null); };
 
 // ---- filling the page ---------------------------------------------------------------------------------------------------------
 function fill(c) {
@@ -72,10 +74,10 @@ function mount() {
   d.body.append(host); paint(); w.addEventListener('ewb-theme-change', paint); const pad = parseFloat(w.getComputedStyle(d.body).paddingBottom) || 0; if (pad < 72) d.body.style.paddingBottom = '72px';
   $('open').onclick = () => show(true); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = () => { asked = $('ask').value; say(); more(report()); };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
-  try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === w.location.pathname || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === w.location.pathname && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+  try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
 const load = src => new Promise((ok, no) => d.head.append(make('script', { src, onload: ok, onerror: () => no(Error('AI Assist could not load. Reload the page and try again.')) })));
-async function ready() { if (!w.EWBAssistTools) await load('/ai-assist-tools.js'); if (!w.EWBAssist) await load('/ai-assist-engine.js'); engine = w.EWBAssist; }
+async function ready() { if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); engine = w.EWBAssist; }
 async function show(on) {
   $('panel').hidden = !on; $('open').hidden = on; $('open').setAttribute('aria-expanded', String(on)); if (!on) { $('open').focus(); return; } paint(); lastFocus = d.activeElement; $('ask').focus();
   try { await ready(); $('where').textContent = context().name; if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
@@ -121,10 +123,12 @@ async function ask(button) {
     if (found.length) offer(found, [], [], list); else more(); say('ChatGPT can be wrong. The calculator’s results are the ones to use.'); $('more').prepend(make('pre', {}, answer.replace(/^\W*SET:.*$/gim, '').trim()));
   } catch (e) { say(e.message, true); } finally { button.disabled = false; }
 }
+/** Presses a real link, which every app already sends to the right page. */
+function go(path) { const a = make('a', { href: path, hidden: true }); d.body.append(a); a.click(); a.remove(); }
 /** Other tools for these words. The words are kept on this device for a few minutes so the next page can read them. */
 function tools(heading) {
-  const here = engineTool(), held = Array.isArray(w.EWBPages) ? w.EWBPages : null, list = engine.findTools(heading ? asked : title(), w.EWBAssistTools || [], here?.id).filter(t => t.path.split(/[?#]/)[0] !== w.location.pathname && (!held || held.includes(t.path.split(/[?#]/)[0]))).slice(0, 3); if (!list.length) return null;
-  return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } w.location.href = t.path; } }, t.name, make('small', {}, t.description))));
+  const here = engineTool(), held = Array.isArray(w.EWBPages) ? w.EWBPages : null, list = engine.findTools(heading ? asked : title(), w.EWBAssistTools || [], here?.id).filter(t => t.path.split(/[?#]/)[0] !== HERE && (!held || held.includes(t.path.split(/[?#]/)[0]))).slice(0, 3); if (!list.length) return null;
+  return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } go(t.path); } }, t.name, make('small', {}, t.description))));
 }
 w.EWBAssistPage = { context, open: () => show(true) };
 if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
