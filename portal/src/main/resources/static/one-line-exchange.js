@@ -1,16 +1,14 @@
 /*
- * One-line drawing files: ETAP-ready Excel workbook out, Excel or CSV in.
+ * One-line drawing files: spreadsheets in and out, and one place that opens every kind of file.
  *
- * ETAP's DataX "Excel - Open Format" import reads one worksheet per kind of equipment (Bus, Cable, two-winding
- * transformer, induction motor, lumped load) and joins them by bus ID. So the drawing is turned into buses joined by
- * branches, and back. The column names are plain ETAP-style captions; ETAP's own mapping window can match them.
- * Protection and supplies are not part of that ETAP import. They are written on extra sheets so nothing is lost here.
- * This has not been tested with a licensed copy of ETAP, and it never reads or writes ETAP's own project files.
+ * ETAP drawings travel as ETAP's own XML, in one-line-etap.js. The workbook here is for reading and editing in Excel:
+ * one worksheet per kind of equipment, joined by bus ID. ETAP 19 only opens the old .xls format, so it does not import this workbook.
  */
 (function (root) {
 'use strict';
 const engine = typeof module === 'object' && module.exports ? require('./one-line-engine.js') : root.EWBOneLine;
 const studies = typeof module === 'object' && module.exports ? require('./one-line-studies.js') : root.EWBStudies;
+const etap = typeof module === 'object' && module.exports ? require('./one-line-etap.js') : root.EWBEtap;
 const { TYPES, FT, pos, num } = engine, split = t => t === 'transformer' || t === 'line';
 
 // ---- spreadsheet container ------------------------------------------------------------------------------------
@@ -119,9 +117,10 @@ function reports(d) {
   if (x.short.buses.some(b => b.three)) S['Report Short Circuit'] = [['Bus', 'kV', '3-Phase kA', 'Line-Line kA', 'Line-Ground kA', 'Line-Line-Ground kA', 'X/R'], ...x.short.buses.map(b => [b.name, b.kv, q(b.three), q(b.ll), q(b.lg), q(b.llg), q(b.xr, 1)])];
   return S;
 }
-const NOTE = [['Electrical Workbench one-line export'], ['Import into ETAP with File > Data Exchange > Excel - Open Format (DataX), then match any column ETAP does not recognise.'],
-  ['ETAP reads the sheets Bus, Cable, 2-Winding Transformer, Induction Motor, Lumped Load and Static Load. Enter supplies, lines, breakers, fuses and relay settings in ETAP from the Power Grid, Generator, Transmission Line, Protection and Settings sheets.'],
-  ['Values marked Estimated were chosen by this app because the drawing left them blank. Check all of them. Not tested with a licensed copy of ETAP.']];
+const NOTE = [['Electrical Workbench one-line drawing'], ['This workbook is for Excel. To move the drawing into ETAP, use File > Export for ETAP in the app, which writes the XML file that ETAP imports.'],
+  ['Change values here and open the workbook in the app again to update the drawing.'],
+  ['Values marked Estimated were chosen by this app because the drawing left them blank. Check all of them.']];
+const CIRCUIT = [['Panel ID'], ['Circuit', 'name'], ['Circuit Kind', 'kind'], ['Space', 'slot'], ['Poles', 'poles'], ['Quantity', 'qty'], ['Each', 'each'], ['Load Unit', 'unit'], ['Continuous', 'cont'], ['Demand %', 'demand'], ['Breaker A', 'breaker'], ['Wire Size', 'size'], ['Metal', 'material'], ['Length m', 'lenM'], ['Correction Factor', 'factor']];
 function toSheets(d) {
   const n = network(d), { r, bus } = n, k = v => v === null || v === undefined ? null : Math.round(v * 1e4) / 1e4, S = {}, at = i => [k(i.x), k(i.y)];
   S['Bus'] = [['Bus ID', 'Nominal kV', 'Phase', 'Rated Amps', 'Estimated kV', 'Fault kA (estimated)', 'X', 'Y'], ...[...n.name].map(([g, name]) => { const v = n.volts[name] || [], b = v[3]; return [name, v[0] ? k(v[0] / 1000) : null, v[1] === 1 ? '1-Phase' : '3-Phase', b ? pos(b.rating) : null, v[2] ? k(v[2] / 1000) : null, b && r.items[b.id].faultKA ? k(r.items[b.id].faultKA) : null, ...(b ? at(b) : [])]; })];
@@ -130,8 +129,8 @@ function toSheets(d) {
   S['2-Winding Transformer'] = [['Transformer ID', 'Primary Bus', 'Secondary Bus', 'Prim kV', 'Sec kV', 'kVA', '%Z', 'X/R', 'Phase', 'Phase Pair', 'kVA Source', '%Tap Prim', '%Tap Sec', 'Winding Connection', 'X', 'Y'], ...of('transformer').map(i => { const x = r.items[i.id]; return [nameOf(i), bus(i.id + ':h'), joined(i), x.vp ? k(x.vp / 1000) : null, k(i.volts / 1000), pos(i.kva) || x.rating || null, pos(i.z), pos(i.xr), Number(i.phase) === 1 ? '1-Phase' : '3-Phase', x.outPair && x.outP === 1 ? x.outPair : null, pos(i.kva) ? 'Entered' : 'Estimated', num(i.tap) || 0, num(i.tapS) || 0, i.conn, ...at(i)]; })];
   S['Transmission Line'] = [['Line ID', 'From Bus', 'To Bus', 'Length', 'Length Unit', 'R (ohm)', 'X (ohm)', 'R0 (ohm)', 'X0 (ohm)', 'Impedance Unit', 'X', 'Y'], ...of('line').map(i => [nameOf(i), bus(i.id + ':h'), joined(i), pos(i.len), i.per === 'mile' ? 'mile' : 'km', num(i.r), num(i.xl), num(i.r0), num(i.x0), i.per === 'total' ? 'ohms' : 'ohms per ' + i.per, ...at(i)])];
   S['Induction Motor'] = [['Motor ID', 'Bus', 'HP', 'kV', 'FLA', '%PF', '%Eff', 'Phase', 'Conductor Factor', 'OCPD Factor', 'Continuous', 'X', 'Y'], ...of('motor').map(i => { const x = r.items[i.id]; return [nameOf(i), joined(i), pos(i.hp), x.v ? k(x.v / 1000) : null, pos(i.fla) || (x.live ? k(x.amps) : null), k((pos(i.pf) || .85) * 100), k((pos(i.eff) || .9) * 100), x.p === 1 ? '1-Phase' : '3-Phase', pos(i.duty), pos(i.ocf), i.continuous === false ? 'No' : 'Yes', ...at(i)]; })];
-  const loadRows = list => list.map(i => { const x = r.items[i.id], pf = pos(i.pf) || .9, w = x.p === 3 ? Math.sqrt(3) : 1, kva = pos(i.amps) && x.v ? w * x.v * pos(i.amps) / 1000 : pos(i.kva) || (pos(i.kw) ? pos(i.kw) / pf : null); return [i.type === 'panel' ? nameOf(i) + ' load' : nameOf(i), joined(i), k(kva), x.v ? k(x.v / 1000) : null, x.v && kva ? k(kva * 1000 / w / x.v) : null, k(pf * 100), i.type === 'load' ? num(i.cp) ?? 100 : 100, x.p === 1 ? '1-Phase' : '3-Phase', ...at(i)]; }), loadHead = ['Load ID', 'Bus', 'kVA', 'kV', 'Amps', '%PF', '% Constant kVA', 'Phase', 'X', 'Y'], still = i => i.type === 'load' && num(i.cp) === 0 && !pos(i.amps);
-  S['Lumped Load'] = [loadHead, ...loadRows(d.items.filter(i => (i.type === 'load' && !still(i)) || (i.type === 'panel' && pos(i.amps))))];
+  const loadRows = list => list.map(i => { const x = r.items[i.id], own = i.circuits?.length && x.v ? engine.panelLoad(i, x.v, x.p) : null, pf = own ? own.pf : pos(i.pf) || .9, w = x.p === 3 ? Math.sqrt(3) : 1, kva = own ? own.va / 1000 : pos(i.amps) && x.v ? w * x.v * pos(i.amps) / 1000 : pos(i.kva) || (pos(i.kw) ? pos(i.kw) / pf : null); return [i.type === 'panel' ? nameOf(i) + ' load' : nameOf(i), joined(i), k(kva), x.v ? k(x.v / 1000) : null, x.v && kva ? k(kva * 1000 / w / x.v) : null, k(pf * 100), i.type === 'load' ? num(i.cp) ?? 100 : 100, x.p === 1 ? '1-Phase' : '3-Phase', ...at(i)]; }), loadHead = ['Load ID', 'Bus', 'kVA', 'kV', 'Amps', '%PF', '% Constant kVA', 'Phase', 'X', 'Y'], still = i => i.type === 'load' && num(i.cp) === 0 && !pos(i.amps);
+  S['Lumped Load'] = [loadHead, ...loadRows(d.items.filter(i => (i.type === 'load' && !still(i)) || (i.type === 'panel' && (pos(i.amps) || i.circuits?.length))))];
   S['Static Load'] = [loadHead, ...loadRows(d.items.filter(still))];
   S['Capacitor'] = [['Capacitor ID', 'Bus', 'kvar', 'X', 'Y'], ...of('capacitor').map(i => [nameOf(i), joined(i), pos(i.kvar), ...at(i)])];
   S['Power Grid'] = [['Grid ID', 'Bus', 'kV', 'Phase', 'Isc kA', 'X/R', 'X', 'Y'], ...of('utility').map(i => [nameOf(i), joined(i), k(i.volts / 1000), Number(i.phase) === 1 ? '1-Phase' : '3-Phase', pos(i.faultKA), pos(i.xr), ...at(i)])];
@@ -140,17 +139,18 @@ function toSheets(d) {
   const label = id => { const i = n.items.get(id); return i ? nameOf(i) : null; }, t = engine.trace({ ...d, items: d.items.map(i => ({ ...i, open: false })) });
   S['Protection'] = [['Device ID', 'Type', 'Rated Amps', 'Interrupting kA', 'Status', 'Supply Side', 'Load Side', 'Starting Size (estimated)', 'X', 'Y'], ...d.items.filter(i => TYPES[i.type].device).map(i => { const x = r.items[i.id], node = t.node.get(i.id), others = d.wires.filter(w => (w.from === i.id || w.to === i.id) && !(node && node.wire === w)).map(w => w.from === i.id ? w.to : w.from); return [nameOf(i), TYPES[i.type].name, pos(i.rating), pos(i.kaic), i.open ? 'Open' : 'Closed', node && node.parent ? label(node.parent.item.id) : null, others.map(label).join('; ') || null, x.suggested || null, ...at(i)]; })];
   // The exact joins as drawn. ETAP ignores this sheet; this app uses it to restore the drawing.
-  S['Drawing'] = [['Wire', 'From Item', 'To Item', 'Length', 'Length Unit', 'Size', 'Sets', 'Material', 'Your Ampacity'], ...d.wires.map(w => [w.tag, label(w.from), label(w.to), w.lenM ? k(d.unit === 'm' ? w.lenM : w.lenM / FT) : null, d.unit, w.size, pos(w.sets), w.material, pos(w.ampacity)])];
+  S['Drawing'] = [['Wire', 'From Item', 'To Item', 'Length', 'Length Unit', 'Size', 'Sets', 'Material', 'Your Ampacity', 'Correction Factor', 'Raceway', 'Neutral', 'Bond Size'], ...d.wires.map(w => [w.tag, label(w.from), label(w.to), w.lenM ? k(d.unit === 'm' ? w.lenM : w.lenM / FT) : null, d.unit, w.size, pos(w.sets), w.material, pos(w.ampacity), pos(w.factor), w.raceway || null, w.neutral ? 'Yes' : null, w.bond || null])];
   S['Panels'] = [['Panel ID', 'Kind', 'Rated Amps', 'Load Amps', '%PF', 'Fault Rating kA', 'X', 'Y'], ...d.items.filter(i => TYPES[i.type].bar).map(i => [nameOf(i), i.type, pos(i.rating), pos(i.amps), i.pf ? k(i.pf * 100) : null, pos(i.kaic), ...at(i)])];
+  S['Circuits'] = [CIRCUIT.map(c => c[0]), ...d.items.filter(i => i.circuits?.length).flatMap(i => i.circuits.map(c => [nameOf(i), ...CIRCUIT.slice(1).map(([, q]) => q === 'cont' ? (c.cont ? 'Yes' : 'No') : c[q] ?? null)]))];
   // Values ETAP's import has no column for: machine details, relay settings and study limits.
-  const extra = { utility: ['faultLG', 'vset'], generator: ['x2', 'x0', 'mode', 'mw', 'mvar', 'vset', 'ground'], transformer: ['vp', 'ocf'], line: ['b'], breaker: Object.keys(engine.RELAY), recloser: Object.keys(engine.RELAY), ats: ['position'], motor: ['lrc'], load: ['amps', 'kva', 'kw'] };
+  const extra = { utility: ['faultLG', 'vset'], generator: ['x2', 'x0', 'mode', 'mw', 'mvar', 'vset', 'ground'], transformer: ['vp', 'ocf', 'spare'], panel: ['method', 'area', 'spaces'], line: ['b'], breaker: Object.keys(engine.RELAY), recloser: Object.keys(engine.RELAY), ats: ['position'], motor: ['lrc', 'start'], load: ['amps', 'kva', 'kw'] };
   S['Settings'] = [['Item ID', 'Setting', 'Value'], ...d.items.flatMap(i => (extra[i.type] || []).filter(q => i[q] !== null && i[q] !== undefined && i[q] !== '' && i[q] !== TYPES[i.type].props[q]).map(q => [nameOf(i), q, i[q]])), ...Object.entries(d.study || {}).filter(([, v]) => typeof v === 'number').map(([q, v]) => ['Study', q, v])];
   Object.assign(S, reports(d));
   S['Read me'] = NOTE;
   for (const key of Object.keys(S)) if (S[key].length === 1 && key !== 'Read me') delete S[key];
   return S;
 }
-const toWorkbook = d => { const names = d.items.map(i => (i.tag || i.id).toUpperCase()), twice = names.find((n, k) => names.indexOf(n) !== k); if (twice) throw Error('Two items are both named ' + twice + '. ETAP needs a different ID for each one.'); return workbook(toSheets(d)); };
+const toWorkbook = d => { const names = d.items.map(i => (i.tag || i.id).toUpperCase()), twice = names.find((n, k) => names.indexOf(n) !== k); if (twice) throw Error('Two items are both named ' + twice + '. Each one needs a different name.'); return workbook(toSheets(d)); };
 
 // ---- buses and branches to a drawing ------------------------------------------------------------------------------
 const CONN = ['D-YG', 'D-D', 'YG-YG', 'YG-D', 'Y-YG', 'D-Y'];
@@ -168,7 +168,7 @@ const COLS = {
   sets: /^(noofconductorsphase|conductorsphase|conductorphase|cablesphase|noconductorphase|cond\/phase|condphase|numberofconductorsphase|sets|parallel|parallelsets|#phase|noofcablesphase)$/, material: /^(conductortype|conductormaterial|material|cutype)$/, ampacity: /^(ampacity|yourampacity)$/,
   phase: /^(phase|phases|phasetype|noofphases)$/, ka: /^(isckA|iscka|faultka|3phisc|3phaseisc|shortcircuitka|ka|interruptingka|kaic)$/i, mvasc: /^(mvasc|3phmvasc|mvasc3p|scmva|faultmva)$/, xd: /^(xd%|xd|%xd)$/, kvar: /^(kvar|ratedkvar|mvar)$/, type: /^(type|devicetype|kind)$/, status: /^(status|state|configuration|position)$/, x: /^x$/, y: /^y$/,
   tap: /^(%tap|%tapprim|%tapprimary|primtap|%tappri|%primtap|pri)$/, taps: /^(%tapsec|%tapsecondary|sectap|%sectap|sec)$/, conn: /^(windingconnection|connection|conn)$/, r: /^(r|rohm|r1|posr|rpos)$/, xl: /^(xohm|x1|posx|xpos|reactance)$/, r0: /^(r0|r0ohm|zeror)$/, x0: /^(x0|x0ohm|zerox)$/, zunit: /^(impedanceunit|zunit)$/, cp: /^(%constantkva|%motorload|%motor)$/, rate: /^faultratingka$/, setting: /^setting$/, value: /^value$/,
-  duty: /^conductorfactor$/, ocf: /^ocpdfactor$/, continuous: /^continuous$/, loadamps: /^loadamps$/, wire: /^wire$/, source: /source$/, pair: /^phasepair$/
+  factor: /^correctionfactor$/, raceway: /^raceway$/, neutral: /^neutral$/, bond: /^bondsize$/, duty: /^conductorfactor$/, ocf: /^ocpdfactor$/, continuous: /^continuous$/, loadamps: /^loadamps$/, wire: /^wire$/, source: /source$/, pair: /^phasepair$/
 };
 /** Turns a sheet with a heading row into objects with known names. Returns null when no heading row is recognised. */
 function table(rows) {
@@ -184,9 +184,10 @@ const share = v => { const x = n(v); return x ? +Math.min(1, x > 1.5 ? x / 100 :
 function sizeOf(v) { const s = str(v).replace(/^#|\s*(awg|kcmil|mcm)$/gi, '').replace(/\s/g, ''), m = Number(s); if (/^[1-4]\/0$/.test(s)) return s + ' AWG'; const hit = m >= 250 ? m + ' kcmil' : m ? m + ' AWG' : ''; return engine.sizes('copper').includes(hit) ? hit : ''; }
 
 function fromSheets(sheets, name) {
-  const d = engine.blank(name || 'Imported from Excel'), notes = [], data = {}, single = Object.keys(sheets).length === 1; let ft = 0, m = 0;
+  const circuits = new Map(), d = engine.blank(name || 'Imported from Excel'), notes = [], data = {}, single = Object.keys(sheets).length === 1; let ft = 0, m = 0;
   for (const [title, rows] of Object.entries(sheets)) {
     if (/^(read ?me$|report )/i.test(title)) continue;
+    if (/^circuits$/i.test(title) && rows[0]) { const at = CIRCUIT.map(([h]) => rows[0].findIndex(c => key(c) === key(h))); for (const row of rows.slice(1)) { const c = {}; CIRCUIT.forEach(([, q], n) => { if (q) c[q] = q === 'cont' ? /^y/i.test(str(row[at[n]])) : q === 'size' ? sizeOf(row[at[n]]) : row[at[n]] ?? null; }); const id = str(row[at[0]]).toUpperCase(); if (id) circuits.set(id, [...(circuits.get(id) || []), c]); } continue; }
     const list = table(rows); if (!list) { if (rows.some(r => r.some(c => c !== null))) notes.push('Sheet "' + title + '" was skipped: no heading row with an ID and a bus or from/to column.'); continue; }
     let kind = (KINDS.find(([, rx]) => rx.test(key(title))) || [])[0]; const u = list[0] && list[0].units || {};
     if (kind !== 'settings' && kind !== 'line' && (!kind || single)) kind = 'kvp' in u || 'z' in u ? 'transformer' : 'len' in u || ('from' in u && 'to' in u) ? 'cable' : 'hp' in u || 'eff' in u ? 'motor' : kind || ('bus' in u && ('kva' in u || 'kw' in u || 'amps' in u) ? 'load' : 'bus');
@@ -220,8 +221,9 @@ function fromSheets(sheets, name) {
     for (const r of data.panels || []) { bars.add(str(r.id).toUpperCase()); const p = put({}, 'rating', n(r.amps)); if (str(r.type) === 'panel') { p.amps = n(r.loadamps); put(p, 'pf', share(r.pf)); } const kind = ['panel', 'switchgear', 'mcc'].includes(str(r.type)) ? str(r.type) : 'bus'; if ('kaic' in TYPES[kind].props) put(p, 'kaic', n(r.rate)); get(kind, r.id, p, r); }
     for (const r of data.load || []) if (!(/ load$/.test(str(r.id)) && bars.has(str(r.id).slice(0, -5).toUpperCase()))) get('load', r.id, loadProps(r), r);
     for (const r of data.protection || []) { const type = deviceType(r), p = put(put({}, 'rating', n(r.amps)), 'kaic', n(r.ka)); if ('open' in TYPES[type].props) p.open = /open/i.test(str(r.status)); if (!('kaic' in TYPES[type].props)) delete p.kaic; get(type, r.id, p, r); }
-    for (const w of data.drawing) { const a = items.get(str(w.from).toUpperCase()), b = items.get(str(w.to).toUpperCase()); if (!a || !b) { notes.push('Wire ' + str(w.wire) + ' was skipped: ' + (a ? str(w.to) : str(w.from)) + ' is not in the file.'); continue; } engine.wire(d, a.id, b.id, { ...wireProps(w), size: sizeOf(w.size), tag: str(w.wire), ampacity: n(w.ampacity) }); }
+    for (const w of data.drawing) { const a = items.get(str(w.from).toUpperCase()), b = items.get(str(w.to).toUpperCase()); if (!a || !b) { notes.push('Wire ' + str(w.wire) + ' was skipped: ' + (a ? str(w.to) : str(w.from)) + ' is not in the file.'); continue; } engine.wire(d, a.id, b.id, { ...wireProps(w), size: sizeOf(w.size), tag: str(w.wire), ampacity: n(w.ampacity), ...(n(w.factor) ? { factor: Math.min(1, n(w.factor)) } : {}), ...(str(w.raceway) ? { raceway: str(w.raceway) } : {}), ...(/^y/i.test(str(w.neutral)) ? { neutral: true } : {}), ...(sizeOf(w.bond) ? { bond: sizeOf(w.bond) } : {}) }); }
     for (const q of data.settings || []) { const name = str(q.id), at = items.get(name.toUpperCase()), v = q.value; if (name === 'Study' && q.setting in d.study && n(v) !== null) d.study[q.setting] = n(v); else if (at && Object.hasOwn(TYPES[at.type].props, str(q.setting)) && ['string', 'number'].includes(typeof v)) { at[q.setting] = v; if (at.type === 'load' && q.setting === 'amps') at.kva = null; if (at.type === 'load' && q.setting === 'kw') at.kva = null; } }
+    for (const [id, list] of circuits) { const at = items.get(id), good = engine.panels.clean(list); if (at?.type === 'panel' && good.length) at.circuits = good; }
     d.unit = m > ft ? 'm' : 'ft'; if (!d.items.some(i => i.x || i.y)) engine.arrange(d); return { drawing: d, notes };
   }
   for (const [k, r] of busInfo) get('bus', r.id ?? r.bus, put({}, 'rating', n(r.amps)), r);
@@ -246,9 +248,14 @@ function fromSheets(sheets, name) {
 async function open(bytes, fileName) {
   const title = String(fileName || '').replace(/\.[^.]*$/, '').slice(0, 120) || 'Imported drawing';
   if (bytes[0] === 0x50 && bytes[1] === 0x4B) return fromSheets(await readWorkbook(bytes), title);
-  if (bytes[0] === 0xD0 && bytes[1] === 0xCF) throw Error('This is an older Excel file (.xls) or an ETAP project file. In Excel, save it as .xlsx. From ETAP, export to Excel first.');
+  if (bytes[0] === 0xD0 && bytes[1] === 0xCF) throw Error('This is an older Excel file (.xls) or an ETAP project file. In Excel, save it as .xlsx. In ETAP, use DataX, Export XML – One-Line, Flat Diagram, and open that file here.');
+  if (/<\?xml|<PDE/.test(new TextDecoder().decode(bytes.subarray(0, 400)).replace(/\u0000/g, ''))) {
+    if (bytes.length > 40e6) throw Error('The file is too large (40 MB at most).');
+    const doc = new TextDecoder(bytes[0] === 0xFF && bytes[1] === 0xFE ? 'utf-16le' : 'utf-8').decode(bytes); if (!etap.isXml(doc)) throw Error('This XML file is not an ETAP one-line. In ETAP, use DataX, Export XML – One-Line, Flat Diagram.');
+    return etap.fromXml(doc, title);
+  }
   if (bytes.length > 5e6) throw Error('The file is too large (5 MB at most).');
-  const text = new TextDecoder().decode(bytes).trim(); if (text.includes('\u0000')) throw Error('This kind of file cannot be opened. Use .xlsx, .csv or a saved drawing.');
+  const text = new TextDecoder().decode(bytes).trim(); if (text.includes('\u0000')) throw Error('This kind of file cannot be opened. Use an ETAP .xml, .xlsx, .csv or a saved drawing.');
   if (text[0] === '{') { let raw; try { raw = JSON.parse(text); } catch { throw Error('The drawing file is damaged.'); } return { drawing: engine.clean(raw), notes: [] }; }
   return fromSheets({ [title]: readCsv(text) }, title);
 }

@@ -7,7 +7,7 @@ public static class OnlinePolicy
     public const string Origin = "https://" + Host;
     // Existing portal sign-in and "Ask ChatGPT" connection pages. The address is always shown above the page.
     private static readonly HashSet<string> SignInHosts = new(StringComparer.Ordinal) { "accounts.google.com", "auth.openai.com" };
-    private static readonly HashSet<string> SafeExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".csv", ".json", ".txt", ".html", ".svg", ".png", ".jpg", ".jpeg", ".xlsx", ".md" };
+    private static readonly HashSet<string> SafeExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".csv", ".json", ".txt", ".html", ".svg", ".png", ".jpg", ".jpeg", ".xlsx", ".xml", ".md" };
     public const int MaxRequestBytes = 16 * 1024 * 1024, MaxResponseBytes = 64 * 1024 * 1024;
 
     private static Uri? Https(string? raw) => Uri.TryCreate(raw, UriKind.Absolute, out var u) && u.Scheme == "https" && u.IsDefaultPort && u.UserInfo.Length == 0 ? u : null;

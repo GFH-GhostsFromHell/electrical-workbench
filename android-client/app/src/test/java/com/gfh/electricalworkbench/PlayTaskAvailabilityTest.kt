@@ -15,6 +15,7 @@ class PlayTaskAvailabilityTest {
     }
     @Test fun worksheetsOnlySaveKnownKindsOfFiles() {
         assertEquals("Plant 2.xlsx", worksheetFileName("Plant 2.xlsx"))
+        assertEquals("Plant 2.xml", worksheetFileName("Plant 2.xml"))
         assertFalse(worksheetFileName("/../secret.json")!!.contains("/"))
         for (name in listOf("run.apk", "page.html", ".xlsx", "", "noextension")) assertNull(name, worksheetFileName(name))
     }

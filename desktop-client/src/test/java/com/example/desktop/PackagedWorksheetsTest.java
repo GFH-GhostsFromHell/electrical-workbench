@@ -65,6 +65,7 @@ class PackagedWorksheetsTest {
 
     @Test void onlyKnownKindsOfFilesAreSaved() {
         assertEquals("Plant 2.xlsx", WorksheetOutput.fileName("Plant 2.xlsx"));
+        assertEquals("Plant 2.xml", WorksheetOutput.fileName("Plant 2.xml"));
         assertEquals("-secret.json", WorksheetOutput.fileName("../secret.json"));
         for (String name : new String[]{"run.exe", "page.html", ".xlsx", "", null, "noextension"}) org.junit.jupiter.api.Assertions.assertNull(WorksheetOutput.fileName(name), name);
         assertEquals(120, WorksheetOutput.fileName("a".repeat(300) + ".csv").length());
