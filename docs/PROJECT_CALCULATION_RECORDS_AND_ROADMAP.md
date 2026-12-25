@@ -35,3 +35,14 @@ The new personal record feature is distinct from Enterprise-only multi-tool auto
 - Adds strut rack snapshots with frame dimensions, all equipment positions, nominal cut list, hardware allowances, stock allocation and warnings. Original dimensional engines unchanged; structural suitability remains unverified.
 - Historical reports draw schematic trench/cable sections and a rack front elevation from archived numeric geometry. Existing local rack export/import remains separate.
 - Pending: motor control and transformer equipment records, circuit archive report integration, native-only calculators, offline queue and historical restore, wider audit and Enterprise workflows.
+
+## Reopening saved work (`field-suite.html`)
+
+Quotes, takeoffs, commissioning records, nameplates and the older one-line sketch open again from Projects & Saved Work, or from the saved list under the worksheet's own Save button.
+
+- A record opens as a copy. Saving adds a new record and never changes the saved one, because it may be the price a customer was given or a signed test.
+- Quotes keep their labour rate, markup, tax and contingency. Quotes saved before 2026-12-25 did not, so these are worked back out of the saved totals, and one the totals cannot show is left blank.
+- Takeoffs keep their waste allowance. Older ones ask for it again.
+- A number that was saved blank or unreadable stays blank. A saved check that is no longer on the screen is named.
+- Motor control logic cases are saved for reference only and do not open.
+- `scripts/test-saved-work-browser.cjs` covers all of this.
