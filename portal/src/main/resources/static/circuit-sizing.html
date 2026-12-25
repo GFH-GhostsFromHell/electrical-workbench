@@ -52,53 +52,83 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
 .field-project summary,.field-visual summary{margin:0;min-height:32px;align-content:center}.field-visual details{margin:0;border:0;padding:0}.field-project[open] summary{margin-bottom:12px}#calculate{scroll-margin-top:12px}
-@media(max-width:520px){html body header{padding:11px 10px}html body header h1{font-size:24px}html body header p{font-size:13px}html body header nav{margin-top:8px;gap:6px}html body header nav a{padding:8px 5px;font-size:12px;flex:1 1 0}html body main .card{padding:11px;margin-bottom:9px}html body main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body main .grid label{min-width:0;overflow-wrap:anywhere}html body main .grid input,html body main .grid select{min-width:0;padding:8px;font-size:16px}html body main .grid label:has(#designMultiplier),html body main .grid label:has(#conductorDescription),html body main .grid label:has(#worksheetNotes){grid-column:1/-1}html body .quick-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 10px}html body .quick-presets button{margin:0;min-height:44px}html body main .note{font-size:12px}html body main h2{font-size:17px;margin-bottom:8px}}
-</style></head>
+@media(max-width:520px){html body header{padding:11px 10px}html body header h1{font-size:24px}html body header p{font-size:13px}html body header nav{margin-top:8px;gap:6px}html body header nav a{padding:8px 5px;font-size:12px;flex:1 1 0}html body main .card{padding:11px;margin-bottom:9px}html body main .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body main .grid label{min-width:0;overflow-wrap:anywhere}html body main .grid input,html body main .grid select{min-width:0;padding:8px;font-size:16px}html body main .grid label:has(#conductorDescription),html body main .grid label:has(#worksheetNotes){grid-column:1/-1}html body .quick-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 10px}html body .quick-presets button{margin:0;min-height:44px}html body main .note{font-size:12px}html body main h2{font-size:17px;margin-bottom:8px}}
+</style><style id="answers-first">
+.step-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ewb-accent,#145a7f);color:var(--ewb-accent-text,#fff);font-size:15px;margin-right:4px}
+html body #wireSuggest,html body #showMath,html body .quick-presets button{background:var(--ewb-raised)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-border)!important}
+html body #wireSuggest{margin:12px 0 4px;min-height:46px}html body #showMath{margin:6px 0 0;min-height:44px}
+html body .quick-presets button[aria-pressed=true]{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important;border-color:var(--ewb-accent)!important}
+#wireNote{margin:4px 0 12px}pre.math-shut{display:none}
+.facts{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:7px}.facts li{display:grid;grid-template-columns:26px 1fr;gap:6px;line-height:1.4}.facts b{font-size:17px}
+html[data-ewb-theme] body #stepLoad .step-n,html[data-ewb-theme] body #stepWire .step-n,html[data-ewb-theme] body #stepAnswer .step-n{color:var(--ewb-accent-text)!important}
+html[data-ewb-theme] body #stepLoad .quick-presets button[aria-pressed=false],html[data-ewb-theme] body #stepWire #wireSuggest{background:var(--ewb-raised)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-border)!important}
+#stepAnswer .ewb-visual-tiles{display:none}#stepLoad .grid label{justify-content:end}html body main details:not([open]) summary{margin:0}
+html[data-ewb-theme] body #stepAnswer .is-ok:not(li),html[data-ewb-theme] body #liveAnswer .is-ok{color:var(--ewb-ok)!important}html[data-ewb-theme] body #stepAnswer .is-bad:not(li),html[data-ewb-theme] body #liveAnswer .is-bad{color:var(--ewb-bad)!important}
+html body .is-ok,html body .is-ok .tick{color:var(--ewb-ok)!important}html body .is-bad,html body .is-bad .tick{color:var(--ewb-bad)!important}.facts li.is-ok span:last-child,.facts li.is-bad span:last-child{color:var(--ewb-text)}.tick{font-weight:900}
+.live-bar{background:var(--ewb-surface);color:var(--ewb-text);border:2px solid var(--ewb-accent);border-radius:14px;padding:11px;position:sticky;bottom:8px;z-index:12;box-shadow:0 3px 14px #0004;margin-bottom:16px}
+.live-bar.fits{border-color:var(--ewb-ok)}.live-bar.fails{border-color:var(--ewb-bad)}
+html body .live-bar p{margin:0 0 6px;font-weight:800;font-size:16px;line-height:1.3}
+#liveChecks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#liveChecks:empty{display:none}#liveChecks div{background:var(--ewb-raised);border-radius:9px;padding:6px 7px;font-size:12px;line-height:1.3}#liveChecks b{display:block;font-size:16px}
+html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
+@media(min-width:900px){.flow-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}#stepAnswer{position:sticky;top:12px}.live-bar{position:static;box-shadow:none}html body main{max-width:1240px}html body header{padding-left:max(16px,calc((100vw - 1212px)/2));padding-right:max(16px,calc((100vw - 1212px)/2))}}
+@media(max-width:520px){html body .quick-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important}html body .quick-presets button{padding:6px 2px!important;font-size:12px!important;line-height:1.25}}
+@media(max-height:520px){.live-bar{position:static}}
+</style>
+</head>
 <body>
-<header><div class="subtle">ELECTRICAL WORKBENCH · FIELD WORKFLOW</div>
-<h1>Size a circuit</h1>
-<p>Check load, ampacity, voltage drop and protection using verified inputs.</p>
-<nav><a href="/start.html?category=calculations">All tools</a><a href="/cec-reference-status.html">CEC data status</a><a href="/portal.html">Home</a></nav>
-<details><summary>Related calculation methods (optional)</summary><p><a href="/guided-calculators.html?tool=ampacity">Conductor table selection</a> · <a href="/guided-calculators.html?tool=d3">Solve for length, K or circular mils</a> · <a href="/guided-calculators.html?tool=conductor">Worked conductor selection example</a></p><p>These methods use separate verified inputs; they do not replace the circuit review or share its input state.</p></details>
+<header><h1>Size a circuit</h1>
+<p>Enter the load, pick a wire, read the answer. Planning only: check it against your Code book.</p>
+<nav><a href="/start.html?category=calculations">All tools</a><a href="/portal.html">Home</a></nav>
 </header>
 <main><section class="card" id="circuitAssistantOffer" hidden><h2>Suggested inputs</h2><p id="circuitAssistantText"></p><button id="circuitAssistantApply" type="button">Apply &amp; review</button> <button id="circuitAssistantIgnore" type="button">Ignore</button></section><section class="card" id="circuitAssistantReview" hidden><label><input id="circuitAssistantConfirmed" type="checkbox" style="width:auto;min-height:0"> I have reviewed all imported and remaining inputs.</label><p>Enter actual conductor, protection and correction data. Imported length is treated as one-way; verify it.</p></section>
-<div class="card"><h2>1. Circuit</h2>
-<p class="subtle">Quick system setup (only changes voltage and phase; all conductor figures still need verification)</p>
+<div class="flow-cols"><div class="flow-inputs">
+<div class="card" id="stepLoad"><h2><b class="step-n">1</b> The load</h2>
 <div class="quick-presets" role="group" aria-label="Common electrical system presets">
-<button type="button" data-system-volts="120" data-system-phases="1">120 V · 1φ</button>
-<button type="button" data-system-volts="208" data-system-phases="3">208 V · 3φ</button>
-<button type="button" data-system-volts="347" data-system-phases="1">347 V · 1φ</button>
-<button type="button" data-system-volts="600" data-system-phases="3">600 V · 3φ</button>
+<button type="button" data-stay data-system-volts="120" data-system-phases="1">120 V · 1φ</button>
+<button type="button" data-stay data-system-volts="208" data-system-phases="3">208 V · 3φ</button>
+<button type="button" data-stay data-system-volts="347" data-system-phases="1">347 V · 1φ</button>
+<button type="button" data-stay data-system-volts="600" data-system-phases="3">600 V · 3φ</button>
 </div><div class="grid">
 <label>Actual load (A)<input id="loadA" type="number" min="0" step="any" value="40"></label>
 <label>System voltage (V)<input id="voltageV" type="number" min="0" step="any" value="600"></label>
 <label>System<select id="phases"><option value="1">1φ two-wire</option><option value="3" selected>3φ balanced</option></select></label>
 <label>One-way run (m)<input id="oneWayLengthM" type="number" min="0" step="any" value="40"></label>
-<label>Selected breaker / fuse (A)<input id="selectedOcpdA" type="number" min="0" step="any" value="50"></label>
-<label>General load-sizing assumption<select id="designMultiplier"><option value="1">100% (non-continuous / listed 100%-rated equipment)</option><option value="1.25" selected>125% (80%-rated equipment)</option></select></label>
-</div><p class="note">The chosen multiplier is an assumption for a general-purpose circuit. Motor, transformer, HVAC and other special installations require their own rules and equipment instructions.</p></div>
-<div class="card"><h2>2. Actual conductor + temperature conditions</h2>
-<p class="note warning">Use the ampacity from the verified equipment TERMINATION temperature column and relevant installation factors. A 90°C insulation rating does not automatically authorize a 90°C ampacity.</p>
+<label>Breaker or fuse (A)<input id="selectedOcpdA" type="number" min="0" step="any" value="50"></label>
+<label>Load-sizing factor<select id="designMultiplier"><option value="1">100% (full-rated)</option><option value="1.25" selected>125% (80%-rated)</option></select></label>
+</div><p class="note">Use 125% on 80%-rated equipment. Use 100% for non-continuous loads or equipment listed for 100%. This is an assumption for a general-purpose circuit. Motor, transformer, HVAC and other special installations require their own rules and equipment instructions.</p></div>
+<div class="card" id="stepWire"><h2><b class="step-n">2</b> The wire</h2>
 <div class="grid">
-<label>Selected conductor name / size<input id="conductorDescription" value="Selected conductor — verify table" type="text"></label>
-<label>CEC ampacity table<select id="tableReference"><option>Table 1</option><option selected>Table 2</option><option>Table 3</option><option>Table 4</option></select></label>
-<label>Verified termination temperature<select id="terminalC"><option value="60">60°C</option><option value="75" selected>75°C</option><option value="90">90°C</option></select></label>
-<label>Insulation temperature<select id="insulationC"><option value="60">60°C</option><option value="75">75°C</option><option value="90" selected>90°C</option></select></label>
-<label>Ampacity at termination column (A)<input id="terminalColumnAmpacityA" type="number" min="0" step="any" value="85"></label>
+<label>Wire size<select id="wirePick"><option value="own">My own table values</option></select></label>
+<label>Metal<select id="wireMetal"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
+</div>
+<button type="button" id="wireSuggest" data-stay>Find the smallest size that fits</button>
+<p class="note" id="wireNote" role="status">Sizes fill in the app’s 75°C planning values. They are not a verified Code table.</p>
+<div class="grid">
 <label>Verified ambient correction (Table 5A)<input id="ambientFactor" type="number" min="0" max="1" step="any" value="1"></label>
 <label>Verified conductor grouping (Table 5C)<input id="groupingFactor" type="number" min="0" max="1" step="any" value="1"></label>
 </div>
-<details><summary>Voltage-drop inputs (verify actual conductor area and K)</summary><div class="grid">
-<label>Selected conductor circular mils<input id="circularMils" type="number" min="0" step="any" value="66360"></label>
+<p class="note">1 means no correction. Hot rooms and crowded conduit lower what a wire can carry.</p>
+<details id="wireValues"><summary>Table values and temperatures</summary>
+<p class="note warning">Use the ampacity from the verified equipment TERMINATION temperature column and relevant installation factors. A 90°C insulation rating does not automatically authorize a 90°C ampacity.</p>
+<div class="grid">
+<label>Selected conductor name / size<input id="conductorDescription" value="4 AWG copper" type="text"></label>
+<label>CEC ampacity table<select id="tableReference"><option>Table 1</option><option selected>Table 2</option><option>Table 3</option><option>Table 4</option></select></label>
+<label>Ampacity at termination column (A)<input id="terminalColumnAmpacityA" type="number" min="0" step="any" value="85"></label>
+<label>Verified termination temperature<select id="terminalC"><option value="60">60°C</option><option value="75" selected>75°C</option><option value="90">90°C</option></select></label>
+<label>Insulation temperature<select id="insulationC"><option value="60">60°C</option><option value="75">75°C</option><option value="90" selected>90°C</option></select></label>
+<label>Selected conductor circular mils<input id="circularMils" type="number" min="0" step="any" value="41740"></label>
 <label>Resistance K factor (Ω·cmil/ft)<input id="kOhmCircularMilPerFoot" type="number" min="0" step="any" value="12.9"></label>
 <label>Entered maximum VD (%)<input id="maxVoltageDropPercent" type="number" min="0" max="100" step="any" value="3"></label>
 </div><p class="note">K-factor voltage drop is an approximate resistive worksheet, not an AC impedance or full CEC Table D3 evaluation. Check total feeder-plus-branch drop independently.</p></details>
-<p class="subtle">The shown defaults are sample values, not a certified conductor size or table lookup.</p>
 </div>
-<details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><button id="calculate" type="button">Review this circuit</button>
-<div class="card" aria-live="polite"><h2>3. Worked assessment</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
-<pre id="result">No conductor or device has been approved by this worksheet.</pre></div>
-<div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
+<div id="liveAnswer" class="live-bar"><p id="liveVerdict"></p><div id="liveChecks"></div><button id="calculate" data-stay type="button">Review this circuit</button></div>
+</div>
+<div class="card" id="stepAnswer" aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
+<ul id="answerFacts" class="facts"></ul>
+<pre id="result" class="math-shut">No conductor or device has been approved by this worksheet.</pre>
+<button type="button" id="showMath" data-stay aria-expanded="false" aria-controls="result">Show the math</button></div>
+</div>
+<details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
 <details class="card field-project"><summary>Save, export or reopen a project worksheet</summary>
 <p class="note">Every save creates a dated, immutable revision containing all inputs, numeric results, the worked explanation, and unverified Code assumptions. Signed-in records synchronize using your account design reports. Legacy local-only records remain separate until you explicitly import a backup. Export a backup before clearing browser data.</p>
 <p class="note warning" id="archiveAccount" aria-live="polite">Checking signed-in account…</p>
@@ -128,9 +158,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 <input type="file" id="importProjectFile" accept=".json,application/json"></label>
 <p class="note" id="archiveStatus" aria-live="polite">Preparing project archive…</p>
 </details>
-<div class="card"><h2>Before installation</h2><p class="note">This calculator never certifies compliance or automatically picks an AWG size from unverified data. Confirm the Ontario Electrical Safety Code edition/amendments, actual terminal marking, conductor material and dimensions, CEC Table 1–4, Table 5A/5C, neutral count, wiring method, overcurrent protection, and upstream voltage drop. Any specialty circuit requires its own applicable Code path.</p></div>
+<div class="card"><h2>Before installation</h2><p class="note">This calculator never certifies compliance. “Find the smallest size that fits” is only a starting point from the app’s unverified 75°C planning values. Confirm the Ontario Electrical Safety Code edition/amendments, actual terminal marking, conductor material and dimensions, CEC Table 1–4, Table 5A/5C, neutral count, wiring method, overcurrent protection, and upstream voltage drop. Any specialty circuit requires its own applicable Code path.</p></div>
+<details class="card"><summary>Related calculation methods</summary><p><a href="/guided-calculators.html?tool=ampacity">Conductor table selection</a> · <a href="/guided-calculators.html?tool=d3">Solve for length, K or circular mils</a> · <a href="/guided-calculators.html?tool=conductor">Worked conductor selection example</a></p><p><a href="/cec-reference-status.html">CEC data status</a></p><p>These methods use separate verified inputs; they do not replace the circuit review or share its input state.</p></details>
 </main>
 <section id="printSheet" aria-hidden="true"></section>
+<script src="/offline-calculators.js?v=1"></script>
+<script src="/one-line-panels.js"></script>
+<script src="/one-line-engine.js"></script>
 <script src="/circuit-review-math.js?v=20261108-v1"></script>
 <script src="/circuit-project-print.js?v=20261108-v1"></script>
 <script src="/circuit-project-archive.js?v=20261108-sync-v2"></script>
@@ -142,27 +176,59 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  const el=id=>document.getElementById(id);
  const num=n=>Number(el(n).value);
  const fmt=n=>Number(n).toFixed(2);
- let latest=null;
+ let latest=null,live=false,sample=true;
+ // Presentation of the latest review. The numbers all come from CircuitReviewMath.
+ const plain=n=>String(Number(Number(n).toFixed(2)));
+ const metal=()=>el('wireMetal').value, sizes=()=>EWBOfflineCalculators.tables[metal()], smallLimit=(size,m)=>EWBPanels.SMALL[m][size]||null;
+ const picked=()=>el('wirePick').value==='own'?null:el('wirePick').value;
+ const overSmall=(size,m,breaker)=>{const top=smallLimit(size,m);return !!top&&breaker>top;};
+ function listSizes(keep){const pick=el('wirePick');pick.replaceChildren(new Option('My own table values','own'),...sizes().map(([size])=>new Option(size,size)));pick.value=[...pick.options].some(o=>o.value===keep)?keep:'own';}
+ // Show the size only while every value it filled in is still in place.
+ function matchPick(){const at=sizes().find(([size,amps])=>el('conductorDescription').value===size+' '+metal()&&num('terminalColumnAmpacityA')===amps&&num('circularMils')===EWBOneLine.area(size)&&num('kOhmCircularMilPerFoot')===EWBOneLine.KOHM[metal()]&&el('terminalC').value==='75');el('wirePick').value=at?at[0]:'own';}
+ function useSize(size){const row=sizes().find(r=>r[0]===size);if(!row)return;el('conductorDescription').value=size+' '+metal();el('tableReference').value=metal()==='copper'?'Table 2':'Table 4';el('terminalC').value='75';if(Number(el('insulationC').value)<75||!el('insulationC').value)el('insulationC').value='90';el('terminalColumnAmpacityA').value=row[1];el('circularMils').value=EWBOneLine.area(size);el('kOhmCircularMilPerFoot').value=EWBOneLine.KOHM[metal()];el('wirePick').value=size;}
+ const wireNote=text=>{el('wireNote').textContent=text;};
+ function showAnswer(problem){
+  const bar=el('liveAnswer'),v=latest,facts=el('answerFacts'),checks=el('liveChecks');bar.classList.remove('fits','fails');facts.replaceChildren();checks.replaceChildren();
+  for(const b of document.querySelectorAll('[data-system-volts]'))b.setAttribute('aria-pressed',String(b.dataset.systemVolts===el('voltageV').value&&b.dataset.systemPhases===el('phases').value));
+  if(!v){el('liveVerdict').textContent=problem||'No answer yet. Check the inputs.';el('liveVerdict').className='';return;}
+  const i=v.inputs,r=v.results,small=v.smallLimitA,wire=r.ampacityArithmeticFits,drop=r.voltageDropArithmeticFits,dev=r.protectionScreenFits&&!v.overSmall,all=wire&&drop&&dev;
+  const line=(ok,text)=>{const li=document.createElement('li'),t=document.createElement('span'),s=document.createElement('span');li.className=ok===null?'':ok?'is-ok':'is-bad';t.className='tick';t.textContent=ok===null?'•':ok?'✓':'✗';s.textContent=text;li.append(t,s);facts.append(li);};
+  const box=(ok,name,value)=>{const d=document.createElement('div'),b=document.createElement('b');b.className=ok?'is-ok':'is-bad';b.textContent=(ok?'✓ ':'✗ ')+value;d.append(name,b);checks.append(d);};
+  bar.classList.add(all?'fits':'fails');el('liveVerdict').className=all?'is-ok':'is-bad';
+  el('liveVerdict').textContent=(sample?'Example: ':'')+(all?'numbers fit, not Code verified':[!wire&&'wire is too small',!drop&&'too much voltage drop',!dev&&'check the breaker'].filter(Boolean).join(', ')).replace(/^./,c=>sample?c:c.toUpperCase());
+  box(wire,'Wire carries',plain(r.adjustedAmpacityA)+' A');box(drop,'Voltage drop',plain(r.voltageDropPercent)+'%');box(dev,'Breaker',plain(i.selectedOcpdA)+' A');
+  line(wire,'Needs '+plain(r.designCurrentA)+' A. This wire carries '+plain(r.adjustedAmpacityA)+' A after corrections.');
+  line(drop,'Loses '+plain(r.voltageDropV)+' V on the way ('+plain(r.voltageDropPercent)+'%). Your limit is '+plain(i.maxVoltageDropPercent)+'%.');
+  line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.designCurrentA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
+  line(null,'Longest one-way run at this size and limit: '+plain(r.maximumOneWayLengthM)+' m.');
+ }
+ // Works the review again as the inputs change, without moving the page.
+ function relive(){live=true;try{review();}finally{live=false;}}
  function updateVisual(){const frame=el('circuitVisual');const v=latest;
   const data=v?{phases:v.inputs.phases,cm:v.inputs.circularMils,voltage:v.inputs.voltageV,load:v.inputs.loadA,design:v.results.designCurrentA,ampacity:v.results.adjustedAmpacityA,vd:v.results.voltageDropPercent,target:v.inputs.maxVoltageDropPercent,label:v.inputs.conductorDescription,insulation:v.inputs.insulationC}:null;
-  frame.src='circuit-visual.html#'+encodeURIComponent(JSON.stringify(data));
+  const at=new URL('circuit-visual.html#'+encodeURIComponent(JSON.stringify(data)),location.href).href;
+  if(!el('visualDetails').open)return;
+  try{frame.contentWindow.location.replace(at);}catch(e){frame.src=at;}
  }
  document.querySelectorAll('[data-system-volts]').forEach(button=>{
    button.addEventListener('click',()=>{
      el('voltageV').value=button.dataset.systemVolts;
      el('phases').value=button.dataset.systemPhases;
-     latest=null;updateVisual();
+     latest=null;sample=false;updateVisual();
      el('status').textContent='System selected: '+button.dataset.systemVolts+
        ' V. Review actual load and conductor conditions, then recalculate.';
      el('result').textContent='Previous result cleared. No automatic conductor/device approval.';
+     if(el('circuitAssistantReview').hidden)relive();else showAnswer();
    });
  });
- el('calculate').addEventListener('click',()=>{
+ el('calculate').addEventListener('click',()=>review());
+ function review(){
   const status=el('status'),out=el('result');
   try {
    if(!el('circuitAssistantReview').hidden&&(!el('circuitAssistantConfirmed').checked||fields.some(id=>!el(id).value.trim())||!el('conductorDescription').value.trim()||!el('tableReference').value.trim()))throw Error('Complete all circuit inputs and confirm review before calculating.');
    const inputs=Object.fromEntries(fields.map(id=>[id,num(id)]));
    const r=CircuitReviewMath.circuitReview(inputs);
+   const size=picked(),top=size&&smallLimit(size,metal()),over=!!size&&overSmall(size,metal(),inputs.selectedOcpdA),fits=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!over;
    const text=[
     el('conductorDescription').value+' · '+el('tableReference').value+' / '+inputs.terminalC+'°C terminations',
     '',
@@ -182,27 +248,28 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
     '3 · GENERAL-PURPOSE OCPD SCREEN',
     'Entered OCPD = '+fmt(inputs.selectedOcpdA)+' A',
     'Conservative arithmetic bounds: '+(r.protectionScreenFits?'WITHIN ENTERED LIMITS':'REVIEW PROTECTION'),
+    ...(top?['App small-wire breaker limit for '+size+' '+metal()+' = '+top+' A: '+(over?'EXCEEDED':'WITHIN LIMIT')]:[]),
     '',
     'FIELD VERIFICATION REQUIRED. This is not an approved conductor or OCPD selection.',
     'Check applicable CEC/OESC edition, all source data, terminal markings,',
     'wiring method, circuit-specific protection and upstream VD.'
    ];
    out.textContent=text.join('\n');
-   el('circuitAssistantExplanation').textContent=[r.ampacityArithmeticFits?'Ampacity arithmetic fits entered inputs.':'Ampacity needs review.',r.voltageDropArithmeticFits?'Voltage drop is within the entered target.':'Voltage drop exceeds the entered target.',r.protectionScreenFits?'Protection arithmetic fits the entered bounds.':'Protection needs review.','Not a code approval.'].join(' ');
+   el('circuitAssistantExplanation').textContent=[r.ampacityArithmeticFits?'Ampacity arithmetic fits entered inputs.':'Ampacity needs review.',r.voltageDropArithmeticFits?'Voltage drop is within the entered target.':'Voltage drop exceeds the entered target.',r.protectionScreenFits&&!over?'Protection arithmetic fits the entered bounds.':'Protection needs review.','Not a code approval.'].join(' ');
    latest={inputs:{...inputs,conductorDescription:el('conductorDescription').value,
-     tableReference:el('tableReference').value},results:r,report:out.textContent};
+     tableReference:el('tableReference').value},results:r,report:out.textContent,size,metal:metal(),smallLimitA:top,overSmall:over};
    updateVisual();
-   status.textContent=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits
-    ?'Arithmetic screens fit — NOT CODE VERIFIED':'One or more arithmetic screens need review — NOT CODE VERIFIED';
-   status.style.color=r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits?'#9af4bb':'#ffd889';
+   status.textContent=fits?'Arithmetic screens fit — NOT CODE VERIFIED':'One or more arithmetic screens need review — NOT CODE VERIFIED';
+   status.className=fits?'is-ok':'is-bad';showAnswer();
+   if(!live)el('stepAnswer').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   }catch(err){
    el('circuitAssistantExplanation').textContent='No valid screening result. Review inputs.';
    latest=null;updateVisual();
    status.textContent='Cannot calculate — check inputs';
-   status.style.color='#ffd889';
-   out.textContent=err.message;
+   status.className='warning';
+   out.textContent=err.message;showAnswer(err.message);
   }
- });
+ }
  const archiveStatus=el('archiveStatus'),accountStatus=el('archiveAccount');
  let archiveKey=CircuitProjectArchive.KEY,verifiedUsername='',usingLocal=true;
  const archive=()=>CircuitProjectArchive.read(localStorage,archiveKey);
@@ -269,7 +336,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
    el('result').textContent=selected.result;
    el('status').textContent='Loaded saved revision '+selected.revision+' from '+
       new Date(selected.saved).toLocaleString()+' · NOT CODE VERIFIED. Recalculate to review edits.';
-   latest=null;updateVisual();
+   latest=null;sample=false;updateVisual();el('wireMetal').value=/alum/i.test(el('conductorDescription').value)?'aluminum':'copper';listSizes();matchPick();showAnswer('Saved answer shown below. Press Review to work it again.');
    archiveStatus.textContent='Reopened immutable revision '+selected.revision+'; new saves create a fresh revision.';
   }catch(e){archiveStatus.textContent='Could not load: '+e.message;}
  });
@@ -344,15 +411,31 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
  try{refreshArchive()}catch(e){archiveStatus.textContent=e.message}
  document.addEventListener('input',e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))el('circuitAssistantExplanation').textContent='Inputs changed. Review the circuit again for an updated explanation.'});
  function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';}
- for(const evt of ['input','change'])document.addEventListener(evt,e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))invalidateAssistantCircuit()});
+ for(const evt of ['input','change'])document.addEventListener(evt,e=>{const id=e.target.id;if(!fields.includes(id)&&!['conductorDescription','tableReference','circuitAssistantConfirmed'].includes(id))return;
+  sample=false;if(id==='circuitAssistantConfirmed'){relive();return;}
+  // The app holds 75°C values only, so another termination temperature needs a figure from the Code book.
+  if(id==='terminalC'&&picked()&&el('terminalC').value!=='75'){el('terminalColumnAmpacityA').value='';wireNote('The app only holds 75°C values. Enter the ampacity from your table for '+el('terminalC').value+'°C.');}
+  matchPick();if(!picked())el('wireValues').open=true;invalidateAssistantCircuit();if(el('circuitAssistantReview').hidden)relive();else showAnswer('Review the inputs, tick the box, then calculate.');
+ });
+ function pick(size){sample=false;if(size)useSize(size);else{el('wireValues').open=true;wireNote('Enter the values from your own table below.');}invalidateAssistantCircuit();if(el('circuitAssistantReview').hidden)relive();else showAnswer('Review the inputs, tick the box, then calculate.');}
+ el('wirePick').addEventListener('change',()=>{const size=picked();if(size)wireNote('Filled in the app’s 75°C planning values for '+size+' '+metal()+'. Check them against your Code book.');pick(size);});
+ el('wireMetal').addEventListener('change',()=>{const size=picked();listSizes(size);if(size&&!picked()){for(const id of ['conductorDescription','terminalColumnAmpacityA','circularMils'])el(id).value='';wireNote(size+' is not in the app’s '+metal()+' list. Pick another size.');}else if(!size){el('kOhmCircularMilPerFoot').value=EWBOneLine.KOHM[metal()];wireNote('Enter the '+metal()+' values from your own table below.');}else wireNote('Filled in the app’s 75°C planning values for '+size+' '+metal()+'.');pick(picked());});
+ el('wireSuggest').addEventListener('click',()=>{
+  let found=null,why='';const base=Object.fromEntries(fields.map(id=>[id,num(id)]));Object.assign(base,{terminalC:75,insulationC:Math.max(75,base.insulationC||90),kOhmCircularMilPerFoot:EWBOneLine.KOHM[metal()]});
+  try{for(const [size,amps] of sizes()){const r=CircuitReviewMath.circuitReview({...base,terminalColumnAmpacityA:amps,circularMils:EWBOneLine.area(size)});if(r.designCurrentA>base.selectedOcpdA){why='The breaker is smaller than the '+plain(r.designCurrentA)+' A this load needs. Change the breaker first.';break;}if(r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!overSmall(size,metal(),base.selectedOcpdA)){found=size;break;}}}catch(e){why=e.message;}
+  if(!found){wireNote(why||'No single wire in the app’s '+metal()+' list fits. Review the breaker, the run length or parallel wires.');return;}
+  pick(found);wireNote(found+' '+metal()+' is the smallest size in the app’s 75°C list that passes all three checks. A starting point only: check it against your Code book.');
+ });
+ el('showMath').addEventListener('click',()=>{const shut=el('result').classList.toggle('math-shut');el('showMath').textContent=shut?'Show the math':'Hide the math';el('showMath').setAttribute('aria-expanded',String(!shut));});
+ el('visualDetails').addEventListener('toggle',updateVisual);
  document.addEventListener('click',e=>{if(e.target.closest('[data-system-volts],#loadWorksheet'))invalidateAssistantCircuit()},true);
  window.EWBApplyCircuitAssistantDraft=d=>{
    if(!window.EWBAssistantDrafts?.valid('circuit',d))return false;
    for(const id of [...fields,'tableReference']){const node=el(id);if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===''))node.add(new Option('Select verified value',''),0);node.value='';}
    el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
-   el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;invalidateAssistantCircuit();return true;
+   el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;sample=false;listSizes();el('wireValues').open=true;invalidateAssistantCircuit();showAnswer('Finish the inputs, tick the box, then calculate.');return true;
  };
- connectAccount();
+ listSizes();matchPick();relive();connectAccount();
 })();
 </script>
 <script src="/electrical-assistant-design-drafts.js"></script><script src="/ai-assist.js" defer></script></body>
