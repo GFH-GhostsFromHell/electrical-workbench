@@ -83,6 +83,22 @@ const KEY = 'ew.fieldSuite.projects.v1';
       assert.ok(box.over <= 0 && !box.small, `${width}px: the saved list runs off the screen or is too small to press`);
     }
     await p.locator('#view-quote [data-open]').first().click(); await shot('quote-1280');
+    // The store editions: the page has no account service, so it asks for none and says where the work is kept.
+    const store = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-CA' }), calls = [], host = 'https://u-0a1b.appassets.androidplatform.net';
+    await store.addInitScript(() => { window.webkit = { messageHandlers: { ewbFiles: { postMessage() {} }, ewbPrint: { postMessage() {} } } }; });
+    await store.addInitScript(fs.readFileSync(path.join(root, 'app-output.js'), 'utf8'));
+    await store.route('**/*', r => { const u = new URL(r.request().url()), f = path.join(root, path.basename(u.pathname)); calls.push(u.host + u.pathname); return u.origin === host && fs.existsSync(f) ? r.fulfill({ contentType: types[path.extname(f)], body: fs.readFileSync(f) }) : r.fulfill({ status: 404 }); });
+    const s = await store.newPage(), said = []; s.on('pageerror', e => errors.push(e.message)); s.on('dialog', d => { said.push(d.message()); d.accept(); });
+    await s.goto(host + '/field-suite.html#quote'); await s.locator('[data-col=cost]').first().fill('6'); const price = await s.locator('#quoteTotals').innerText();
+    // No project yet: saving leads to Projects, and the way back keeps the quote.
+    await s.click('#saveQuote'); assert.match(said[0], /project first/); await s.click('#createProject'); assert.match(said[1], /project name/); await s.fill('#projectName', 'Phone job'); await s.click('#createProject');
+    assert.equal(await s.locator('#connection').innerText(), 'Saved on this device only'); assert.match(await s.locator('#projectStorage').textContent(), /not uploaded, and removing the app removes them/);
+    await s.locator('#view-quote').waitFor({ timeout: 3000 }); assert.match(await s.locator('#view-quote').innerText(), /Not saved yet/); assert.equal(await s.locator('#quoteTotals').innerText(), price); await s.click('#saveQuote');
+    await s.goto('about:blank'); await s.goto(host + '/field-suite.html#projects'); await s.locator('#historyList [data-open]').click(); assert.equal(await s.locator('#quoteTotals').innerText(), price);
+    await s.click('header a[href="#projects"]'); await s.locator('#view-projects').waitFor({ timeout: 3000 });
+    // The iPhone app does not ask for the camera, so nothing there may offer it.
+    for (const view of ['blueprint', 'capture']) { await s.goto('about:blank'); await s.goto(host + '/field-suite.html#' + view); assert.equal(await s.locator('input[type=file]:visible').count(), 0, view); }
+    assert.deepEqual(calls.filter(x => x.includes('/api/') || !x.startsWith('u-0a1b')), []); await store.close();
     assert.equal(await p.evaluate(() => window.bad), undefined); assert.deepEqual(errors, []);
     console.log('Saved work passed: quotes, takeoffs, commissioning records, nameplates and sketches open again as they were saved.');
   } finally { await browser.close(); server.close(); }
