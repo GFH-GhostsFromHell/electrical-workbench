@@ -16,25 +16,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51745976906.
+          get() { # name, artifact id, expected size. The files come from tested build 51757848777.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.10-x64.msi 17833840956
-          get ElectricalWorkbench-0.8.10-arm64.msi 17832174588
+          get ElectricalWorkbench-0.8.11-x64.msi 17836519338
+          get ElectricalWorkbench-0.8.11-arm64.msi 17837772032
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.10**
-          - Conduit bender: pick the bend by the job, then Measure, Mark and Bend. Your pencil marks and the bend order show beside the inputs.
-          - 90° bends can be laid out from the STAR or the ARROW.
-          - Every tool has a plain description of what it is for.
-          - AI Assist and Theme no longer cover the inputs.
+          **New in 0.8.11**
+          - Circuit sizing: load, wire, answer, with the result beside the inputs as you type. It can suggest a starting wire size from the app's 75°C planning list.
+          - Box fill: a bar shows how full the box is and how many more wires fit by volume. It now follows your theme.
+          - Motors: wire, protection, overload and disconnect sizes show as you type the nameplate amps.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -42,4 +41,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.10 ElectricalWorkbench-0.8.10-x64.msi ElectricalWorkbench-0.8.10-arm64.msi SHA256SUMS.txt --target cd65c6f6b6159a5ce0111d7d7a9cce4358893ae3 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.10 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.11 ElectricalWorkbench-0.8.11-x64.msi ElectricalWorkbench-0.8.11-arm64.msi SHA256SUMS.txt --target 7540cbc9eef85b042324a676b0fd22e9a7db07b6 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.11 (preview)" --notes-file notes.md
