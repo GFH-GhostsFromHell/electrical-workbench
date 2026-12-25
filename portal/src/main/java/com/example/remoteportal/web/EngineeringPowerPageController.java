@@ -52,7 +52,7 @@ public class EngineeringPowerPageController {
       String html=new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       return html.replace("</body>", symmetricalReferencePatch()+"</body>");
     } catch (IOException ex) {
-      return "<!doctype html><html><body><h1>Engineering Power Systems</h1><p>The engineering workspace could not be loaded.</p></body></html>";
+      return "<!doctype html><html lang=\"en\"><body><h1>Engineering Power Systems</h1><p>The engineering workspace could not be loaded.</p></body></html>";
     }
   }
 
@@ -65,7 +65,7 @@ public class EngineeringPowerPageController {
   if(!mode||!button||document.getElementById('scRef')) return;
   const field=document.createElement('div');
   field.className='field';
-  field.innerHTML='<label>Sequence reference phase</label><select id="scRef"><option value="A">R / A</option><option value="B">W / B</option><option value="C">B / C</option></select><small>Used for sequence → power-system phases.</small>';
+  field.innerHTML='<label for="scRef">Sequence reference phase</label><select id="scRef"><option value="A">R / A</option><option value="B">W / B</option><option value="C">B / C</option></select><small>Used for sequence → power-system phases.</small>';
   mode.closest('.formgrid').appendChild(field);
   const ref=document.getElementById('scRef');
   const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
@@ -108,7 +108,7 @@ public class EngineeringPowerPageController {
 
   private static String lockedPage(){
     return """
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engineering Power Systems</title><style>body{margin:0;background:#07111f;color:#e5eef8;font-family:Inter,Segoe UI,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.c{max-width:600px;margin:20px;padding:28px;border:1px solid #2b5068;border-radius:18px;background:#0b1f31}a{color:#67e8f9}</style></head><body><div class="c"><h1>Engineering Power Systems</h1><p>This workspace is included with Tier 2 and Tier 3. Your current account does not have the ENGINEERING_POWER_SYSTEMS feature enabled.</p><p><a href="/portal.html">Return to account portal</a></p></div></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Engineering Power Systems</title><style>body{margin:0;background:#07111f;color:#e5eef8;font-family:Inter,Segoe UI,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}.c{box-sizing:border-box;overflow-wrap:anywhere;max-width:600px;margin:20px;padding:28px;border:1px solid #2b5068;border-radius:18px;background:#0b1f31}a{color:#67e8f9}</style></head><body><div class="c"><h1>Engineering Power Systems</h1><p>This workspace is included with Tier 2 and Tier 3. Your current account does not have the ENGINEERING_POWER_SYSTEMS feature enabled.</p><p><a href="/portal.html">Return to account portal</a></p></div></body></html>
 """;
   }
 }
