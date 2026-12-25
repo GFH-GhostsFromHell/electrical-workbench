@@ -92,7 +92,7 @@ public partial class MainWindow
         await SmokeSignInAsync(portal.Password);
         await UntilAsync(() => WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "return to the calculator"); await WaitPageAsync(motors);
         Check(await ScriptAsync("document.querySelector('.section.active')?.id==='s28'") == "true", "signed-in calculator did not open");
-        Check(await ScriptAsync("document.getElementById(document.getElementById('ac_flc').getAttribute('aria-labelledby')).textContent.length>3") == "true", "field names for screen readers");
+        Check(await ScriptAsync("[...document.getElementById('ac_flc').labels].some(l=>l.textContent.trim().length>3)") == "true", "field names for screen readers");
         Check(await ScriptAsync("document.querySelectorAll('section.active .pane.active .ewb-visual.is-waiting svg').length") == "1", "motor picture before calculating");
         Check(_username == "smoke-one" && SyncOn && SecretBox.Password.Length == 0, "account state after sign-in");
         Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");

@@ -595,6 +595,15 @@ html[data-ewb-theme] body header:not(.hero) details:not(.warning) summary {
  color:var(--ewb-text)!important;
 }
 
+/* Page colours that ignored the chosen theme. Checked by scripts/test-accessibility-browser.cjs. */
+html[data-ewb-theme] body .device {background:var(--ewb-raised)!important;border-color:var(--ewb-border)!important}
+html[data-ewb-theme] body #warnings li {color:var(--ewb-warn)!important}
+html[data-ewb-theme] body :is(.footer,.footnote,.secure) {color:var(--ewb-muted)!important}
+html[data-ewb-theme] body main header:not(.hero) > a:not(.btn):not(.open) {color:var(--ewb-nav-text)!important}
+/* Tick boxes and folding headings big enough to press. */
+#checks input[type=checkbox] {width:24px;height:24px;min-height:0}
+html[data-ewb-theme] details > summary {min-height:24px}
+
 /* PAPER: every theme prints as dark ink on white. Browsers leave out page backgrounds, so the
    light text of the dark themes was close to invisible. Drawings keep the background they were drawn for. */
 @media print {

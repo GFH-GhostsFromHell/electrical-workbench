@@ -4,9 +4,14 @@ on:
     branches: [main]
     paths:
       - 'portal/src/main/resources/static/**'
+      - 'portal/src/main/resources/engineering/**'
+      - 'portal/src/main/resources/enterprise/**'
+      - 'portal/src/main/java/com/example/remoteportal/web/*PageController.java'
       - 'scripts/test-selected-workbench-browser.cjs'
       - 'scripts/test-app-output-browser.cjs'
       - 'scripts/test-print-browser.cjs'
+      - 'scripts/test-accessibility-browser.cjs'
+      - 'scripts/test-signed-in-accessibility-browser.cjs'
       - 'portal/src/test/js/app-output.test.cjs'
       - '.github/workflows/verify-selected-workbench.yml'
   workflow_dispatch:
@@ -33,3 +38,19 @@ jobs:
         run: node --test portal/src/test/js/app-output.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-app-output-browser.cjs
       - name: Printed worksheets are dark on white in every theme
         run: PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-print-browser.cjs
+  accessibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0 axe-core@4.10.3
+      - name: Every tool is readable and labelled in every theme
+        run: |
+          set -e
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-accessibility-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
+          WIDTH=320 THEMES=daylight PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
