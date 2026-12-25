@@ -206,7 +206,9 @@
   if (conductor()) useConductor();
   if (saved && saved.units === (imperial ? 'imperial' : 'metric') && saved.raw) { for (const f of tool.fields) if (typeof saved.raw[f.k] === typeof state.raw[f.k]) state.raw[f.k] = saved.raw[f.k]; if (tool.modes?.some(m => m[0] === saved.mode)) state.mode = saved.mode; }
   // A link can open one task directly: ?task=fence
-  if (tool.picker) { const asked = new URLSearchParams(location.search).get('task'); if (tool.modes.some(m => m[0] === asked)) state.mode = asked; }
+  // It does not change the task the plain page remembers.
+  let linkedFrom = null;
+  if (tool.picker) { const asked = new URLSearchParams(location.search).get('task'); if (tool.modes.some(m => m[0] === asked)) { linkedFrom = state.mode; state.mode = asked; } }
   const picker = () => `<label class="field task"><span>${esc(tool.picker)}</span><select id="task">${[...new Set(tool.modes.map(m => m[2]))].map(g => `<optgroup label="${esc(g)}">${tool.modes.filter(m => m[2] === g).map(([k, s]) => `<option value="${k}" ${k === state.mode ? 'selected' : ''}>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 
   host.innerHTML = `<div class="unit-bar"><a href="/start.html?category=${tool.category || 'utility'}">← Tools</a><div class="seg" role="group" aria-label="Units"><button type="button" data-units="metric">Metric</button><button type="button" data-units="imperial">Imperial</button></div></div><h1>${esc(title)}</h1>` + (tool.picker ? picker() : tool.modes ? `<div class="seg modes" role="group" aria-label="Type">${tool.modes.map(([k, s]) => `<button type="button" data-mode="${k}">${s}</button>`).join('')}</div>` : '') + `<div class="work"><section class="card" aria-label="Result"><div class="answer" id="answer" role="status" aria-live="polite"></div><div class="picture" id="picture"></div><div class="tiles" id="tiles"></div><div id="extra"></div><ul class="alerts" id="alerts"></ul></section><section class="card" aria-label="Inputs"><div class="fields" id="fields"></div><details id="more"><summary>More options</summary><div class="fields" id="moreFields"></div></details><details><summary>How this is worked out</summary><div id="math"></div><p class="hint">${esc(tool.planning || planning)}</p></details><div class="actions"><button type="button" id="play" hidden>Pause</button><button type="button" id="copy">Copy result</button><button type="button" id="reset">Reset</button></div></section></div>`;
@@ -251,7 +253,7 @@
     $('play').hidden = !r.animate; $('copy').disabled = !!r.error;
     last = r.error ? '' : [title + (tool.picker ? ': ' + tool.modes.find(m => m[0] === state.mode)[1] : ''), r.head.join(' '), ...(r.tiles || []).map(x => x[0] + ': ' + x[1]), ...(r.notes || []), tool.planning || planning].join('\n');
     if (again) host.querySelector(again)?.focus();
-    store.set(KEY, JSON.stringify({ units: imperial ? 'imperial' : 'metric', raw: state.raw, mode: state.mode }));
+    store.set(KEY, JSON.stringify({ units: imperial ? 'imperial' : 'metric', raw: state.raw, mode: linkedFrom || state.mode }));
   }
   function setUnits(next) {
     if (next === imperial) return;
