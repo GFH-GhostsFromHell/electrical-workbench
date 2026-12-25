@@ -7,10 +7,14 @@ private enum BendMode: String, CaseIterable, Identifiable {
     case rolling = "Rolling"
     case stub = "90° stub"
     case back = "Back-to-back 90s"
+    case gooseneck = "Gooseneck / shepherd’s hook"
     case saddle3 = "Three-point saddle"
     case saddle4 = "Four-point saddle"
     case kicked90 = "Kicked 90°"
     var id: String { rawValue }
+    /// Both of these bend a second 90 that is marked from the back of the first.
+    var hasSecondNinety: Bool { self == .back || self == .gooseneck }
+    var startsWithNinety: Bool { self == .stub || self == .kicked90 || hasSecondNinety }
 }
 
 /// STAR marks the back of a 90 (full distance, no deduct). ARROW needs the shoe deduct and the opposite hook direction.
@@ -92,6 +96,8 @@ struct QuickBenderView: View {
     @State private var finishedStub = ""
     @State private var deduct = ""
     @State private var width = ""
+    @State private var riser = ""
+    @State private var gain = ""
     @State private var centre = ""
     @State private var saddleMethod = "Traditional"
     @State private var firstNinety: NinetyMark = .arrow
@@ -313,7 +319,7 @@ struct QuickBenderView: View {
         .onChange(of: units) { oldValue, newValue in
             guard oldValue != newValue else { return }
             let factor: Double = newValue == .mm ? 25.4 : (1 / 25.4)
-            for converted in [$rise, $roll, $distance, $finishedStub, $deduct, $minimumGap, $width, $centre] {
+            for converted in [$rise, $roll, $distance, $finishedStub, $deduct, $minimumGap, $width, $centre, $riser, $gain] {
                 if let value = bendLength(converted.wrappedValue, inches: oldValue == .inches) {
                     converted.wrappedValue = bendEntry(value * factor, inches: newValue == .inches)
                 }
@@ -330,13 +336,15 @@ struct QuickBenderView: View {
     }
 
     @ViewBuilder private var ninetyInputs: some View {
-                    if [.stub, .back, .kicked90].contains(mode) {
-                        markPicker(mode == .back ? "First 90° · line up with" : "Line up the 90° with", $firstNinety)
-                        if mode == .back {
+                    if mode.startsWithNinety {
+                        markPicker(mode.hasSecondNinety ? "First 90° · line up with" : "Line up the 90° with", $firstNinety)
+                        if mode.hasSecondNinety {
                             markPicker("Second 90° · line up with", $secondNinety)
                         }
-                        entry("Finished first stub (\(units.rawValue))", id: "stub", value: $finishedStub,
-                              help: "From the original short end using the verified shoe reference.")
+                        entry(mode == .gooseneck ? "Drop of open end (\(units.rawValue))" : "Finished first stub (\(units.rawValue))", id: "stub", value: $finishedStub,
+                              help: mode == .gooseneck
+                                ? "From the open end up to the top of the hook."
+                                : "From the original short end using the verified shoe reference.")
                         if needsDeduct {
                         entry("Actual shoe deduct (\(units.rawValue))", id: "deduct", value: $deduct,
                               help: "Use your exact bender's measured or stamped deduct.")
@@ -360,11 +368,22 @@ struct QuickBenderView: View {
                                   id: "width", value: $width,
                                   help: "Between the BACKS of the two finished 90s.")
                         }
+                        if mode == .gooseneck {
+                            entry("Hook width (\(units.rawValue))",
+                                  id: "width", value: $width,
+                                  help: "From the back of one leg to the back of the other.")
+                            entry("Riser height · optional (\(units.rawValue))",
+                                  id: "riser", value: $riser,
+                                  help: "Bottom of the long leg up to the top of the hook. Gives the pipe length.")
+                            entry("Measured gain per 90 · optional (\(units.rawValue))",
+                                  id: "gain", value: $gain,
+                                  help: "Leave blank if you have not measured it. The pipe then comes out a little long to trim.")
+                        }
                     }
     }
 
     private var needsDeduct: Bool {
-        firstNinety == .arrow || (mode == .back && secondNinety == .arrow)
+        firstNinety == .arrow || (mode.hasSecondNinety && secondNinety == .arrow)
     }
 
     private func markPicker(_ label: String, _ choice: Binding<NinetyMark>) -> some View {
@@ -480,6 +499,7 @@ struct QuickBenderView: View {
     private var datum: String {
         switch mode {
         case .stub, .back, .kicked90: "TAPE 0 = the original short end of the first 90°."
+        case .gooseneck: "TAPE 0 = the OPEN end of the hook, the one that will face down."
         case .saddle3: "TAPE 0 → CENTRE of the obstruction."
         case .saddle4: "TAPE 0 → NEAR FACE of the obstruction."
         case .offset, .rolling: "TAPE 0 = one square end of the straight conduit."
@@ -504,6 +524,10 @@ struct QuickBenderView: View {
             return ["Measure the first finished stub from the short end; ARROW also needs your actual deduct.",
                     "Bend the first 90, then measure FROM ITS BACK for the second mark.",
                     "The second mark has a different reference, not the original tape end."]
+        case .gooseneck:
+            return ["Measure the drop: open end up to the top of the hook. ARROW also needs your actual deduct.",
+                    "Bend the first 90, then measure the hook width FROM ITS BACK for the second mark.",
+                    "Both 90s turn the SAME way. Leave the riser long and trim it last."]
         case .saddle3:
             return ["Measure from tape zero to the CENTRE of the obstruction.",
                     "Measure the perpendicular clearance rise.",
@@ -525,6 +549,7 @@ struct QuickBenderView: View {
         case .offset: "Two equal bends lift the conduit from the starting line to a higher parallel line."
         case .rolling: "A two-bend offset with vertical rise and sideways horizontal roll."
         case .back: "Two opposing 90-degree bends; the second is marked from the back of the first."
+        case .gooseneck: "A hook: a long riser goes up, over, and a short open end faces down."
         case .saddle3: "Three bend saddle over an obstacle, with its centre above the obstacle."
         case .saddle4: "Four bends lift a conduit over a wide obstacle and return it to the original plane."
         case .kicked90: "A 90-degree stub followed by a separate kick; the kick needs a distinct datum."
@@ -535,7 +560,7 @@ struct QuickBenderView: View {
         let needed: [String]
         switch mode {
         case .stub: needed = [finishedStub] + (needsDeduct ? [deduct] : [])
-        case .back: needed = [finishedStub, width] + (needsDeduct ? [deduct] : [])
+        case .back, .gooseneck: needed = [finishedStub, width] + (needsDeduct ? [deduct] : [])
         case .kicked90: needed = [finishedStub, rise] + (needsDeduct ? [deduct] : [])
         case .offset: needed = [rise, distance]
         case .rolling: needed = [rise, roll, distance]
@@ -573,6 +598,7 @@ struct QuickBenderView: View {
     private func calculatePlan() throws -> BendPlan {
         let stock = units.stock
         let shoeWarning = "Marks fit within 10 ft. Confirm shoe radius, hook clearance and springback on your actual bender."
+        if mode == .gooseneck { return try gooseneckPlan(stock: stock) }
         if [.stub, .back, .kicked90].contains(mode) {
             let required = try positive(finishedStub, label: "finished stub height")
             let mark = try ninetyPosition(required, mark: firstNinety, label: "stub height")
@@ -670,6 +696,51 @@ struct QuickBenderView: View {
                         spacing: spacing, shrink: shrink, detail: detail, warning: clearance)
     }
 
+    private func optionalPositive(_ input: String, label: String) throws -> Double? {
+        input.trimmingCharacters(in: .whitespaces).isEmpty ? nil : try positive(input, label: label)
+    }
+
+    /// Two 90s turning the same way. Every size is to the BACK (outside) of the bends.
+    private func gooseneckPlan(stock: Double) throws -> BendPlan {
+        let drop = try positive(finishedStub, label: "drop of the open end")
+        let across = try positive(width, label: "hook width")
+        let first = try ninetyPosition(drop, mark: firstNinety, label: "drop of the open end")
+        let second = try ninetyPosition(across, mark: secondNinety, label: "hook width")
+        guard drop + across < stock else {
+            throw FieldError.invalid("CALCULATION NOT POSSIBLE on one 10-ft piece: the drop and hook width leave no riser.")
+        }
+        let height = try optionalPositive(riser, label: "riser height")
+        let measuredGain = try optionalPositive(gain, label: "gain per 90")
+        if let measuredGain, 2 * measuredGain >= across {
+            throw FieldError.invalid("Check the gain per 90. Two gains must be less than the hook width.")
+        }
+        var detail = "FIRST 90 · \(firstNinety.rawValue): " +
+            (firstNinety == .star ? "hook faces AWAY from the open end." : "hook faces the open end.") +
+            "\nSECOND 90 · \(secondNinety.rawValue): stand the short leg straight up so this bend turns the SAME way, and do not roll the pipe. " +
+            (secondNinety == .star
+             ? "Hook faces the long free end; the long leg swings up, so clear the space."
+             : "Hook faces the FIRST BEND; the short leg swings up toward you, so keep clear.") +
+            "\nTurn it over so the open end faces down. Check the legs are parallel, then trim the bottom of the riser."
+        if let height {
+            // Without a measured gain the total is longer than needed, never shorter.
+            let total = drop + across + height - 2 * (measuredGain ?? 0)
+            detail += "\n" + (measuredGain == nil ? "Pipe to start with, trim after: " : "Pipe length from measured gain: ") + total.measurement(units) + "."
+            detail += height > drop
+                ? "\nOpen end above riser base: " + (height - drop).measurement(units) + "."
+                : "\nThe open end is not above the riser base. Raise the riser or shorten the drop."
+            if total > stock {
+                detail += "\nLonger than one 10-ft piece: bend the hook on one piece and couple the riser below it."
+            }
+        }
+        var warning = "Confirm on scrap that your bender can make a hook this narrow. An open end that faces down is not by itself a weatherproof or service entrance fitting."
+        if needsDeduct, let takeup = bendLength(deduct, inches: units == .inches), across < 2 * takeup {
+            warning = "HOOK MAY BE TOO NARROW: it is under twice the deduct. " + warning
+        }
+        return BendPlan(marks: [PencilMark(id: "A", distance: first, shoeReference: firstNinety.rawValue),
+                                PencilMark(id: "2", distance: second, shoeReference: "\(secondNinety.rawValue) · FROM BACK OF FIRST 90")],
+                        spacing: nil, shrink: nil, detail: detail, warning: warning)
+    }
+
     private func validateMarks(_ marks: [Double], stock: Double, applyShoeGap: Bool = true) throws {
         guard marks.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= stock }) else {
             throw FieldError.invalid("CALCULATION NOT POSSIBLE: a plotted mark exceeds the 10-ft stock.")
@@ -702,7 +773,12 @@ private struct BendSketch: View {
             let height = geometry.size.height
             Canvas { context, _ in
                 var line = Path()
-                if [.stub, .back, .kicked90].contains(mode) {
+                if mode == .gooseneck {
+                    line.move(to: CGPoint(x: width * 0.30, y: height * 0.50))
+                    line.addLine(to: CGPoint(x: width * 0.30, y: 14))
+                    line.addLine(to: CGPoint(x: width * 0.60, y: 14))
+                    line.addLine(to: CGPoint(x: width * 0.60, y: height - 10))
+                } else if mode.startsWithNinety {
                     line.move(to: CGPoint(x: width * 0.27, y: 12))
                     line.addLine(to: CGPoint(x: width * 0.27, y: height * 0.74))
                     line.addLine(to: CGPoint(x: width - 14, y: height * 0.74))
@@ -718,10 +794,10 @@ private struct BendSketch: View {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("TAPE 0")
-                    Text([BendMode.stub, .back, .kicked90].contains(mode) ? "Short end" : "Reference end")
+                    Text(mode == .gooseneck ? "Open end" : mode.startsWithNinety ? "Short end" : "Reference end")
                 }
                 Spacer()
-                Text([BendMode.stub, .back, .kicked90].contains(mode) ? "First 90°" : (mode == .rolling ? "Rise ↑ + roll ↔" : "Rise ↑"))
+                Text(mode == .gooseneck ? "Riser" : mode.startsWithNinety ? "First 90°" : (mode == .rolling ? "Rise ↑ + roll ↔" : "Rise ↑"))
             }
             .font(.caption2.bold())
             .foregroundStyle(WorkbenchStyle.text)

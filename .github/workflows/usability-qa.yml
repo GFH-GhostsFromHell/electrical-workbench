@@ -9,6 +9,7 @@ on:
       - 'scripts/test-*-visual.cjs'
       - 'scripts/test-bender-star-arrow-browser.cjs'
       - 'scripts/test-bender-phone-browser.cjs'
+      - 'scripts/test-bender-gooseneck-browser.cjs'
       - 'scripts/test-answers-first-browser.cjs'
       - '.github/workflows/usability-qa.yml'
   workflow_dispatch:
@@ -44,6 +45,8 @@ jobs:
         run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-star-arrow-browser.cjs
       - name: Test the bender on a phone
         run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-phone-browser.cjs
+      - name: Test the gooseneck bend
+        run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-gooseneck-browser.cjs
       - name: Test the answers beside the inputs
         run: NODE_PATH="$PWD/node_modules" node scripts/test-answers-first-browser.cjs
       - name: Audit theme contrast across real pages
