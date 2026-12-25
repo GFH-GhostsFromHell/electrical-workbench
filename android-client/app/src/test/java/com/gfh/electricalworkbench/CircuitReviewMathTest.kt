@@ -24,6 +24,16 @@ class CircuitReviewMathTest {
         assertTrue(r.voltageDropArithmeticFits)
         assertTrue(r.protectionScreenFits)
     }
+    @Test fun smallestWirePassesEveryCheck() {
+        assertEquals("8 AWG",WireSizes.smallest(baseline(),"Copper")?.name)
+        assertEquals("2 AWG",WireSizes.smallest(baseline().copy(oneWayLengthM=400.0),"Copper")?.name)
+        assertEquals("12 AWG",WireSizes.smallest(baseline().copy(loadA=12.0,oneWayLengthM=10.0,selectedOcpdA=20.0),"Copper")?.name)
+        assertNull(WireSizes.smallest(baseline().copy(loadA=60.0),"Copper"))
+        val size=WireSizes.aluminum.first{it.name=="6 AWG"}
+        val filled=WireSizes.with(baseline(),size,"Aluminum")
+        assertEquals(size,WireSizes.match(filled,"6 AWG aluminum","Aluminum"))
+        assertNull(WireSizes.match(filled.copy(terminalColumnAmpacityA=55.0),"6 AWG aluminum","Aluminum"))
+    }
     @Test fun singlePhaseUsesTwoConductorsNotThreePhaseRootThree() {
         val r=CircuitReviewMath.calculate(baseline().copy(phases=1))
         assertEquals(2.04096,r.voltageDropV,0.02)

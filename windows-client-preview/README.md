@@ -4,6 +4,7 @@
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.11 shows the answer beside the inputs for circuit sizing, box fill and motors, and can suggest a starting wire size.
 > - 0.8.10 reorganizes the conduit bender around Measure, Mark and Bend, and describes every tool in plain words.
 > - 0.8.9 adds AI Assist inside the calculators.
 > - 0.8.8 adds branch circuits, panel schedules and transformer sizing to the one-line drawing.
