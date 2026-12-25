@@ -273,7 +273,7 @@ html[data-ewb-theme] body .shell > nav :is(a,button,.navbtn).active {
  background:var(--ewb-nav-active)!important;color:var(--ewb-text)!important;
 }
 /* Header, topbar and dark sidebar titles must be light against navy. */
-html[data-ewb-theme] body header:not(.hero) :is(h1,h2,h3,h4,p,label,b,strong,small,.brand,.eyebrow),
+html[data-ewb-theme] body header:not(.hero) :is(h1,h2,h3,h4,p,label,b,strong,small,.brand,.eyebrow,.subtle),
 html[data-ewb-theme] body .topbar :is(h1,h2,h3,h4,p,label,b,strong,small) {
  color:var(--ewb-nav-text)!important;
 }

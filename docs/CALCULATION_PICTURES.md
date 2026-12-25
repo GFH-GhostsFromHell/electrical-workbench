@@ -4,22 +4,22 @@ Each result is drawn as equipment: service entrances, panels, transformers, moto
 
 | Platform | How it gets the pictures |
 | --- | --- |
-| Web | 11 calculator pages load the file |
+| Web | 12 calculator pages load the file |
 | iOS | Web calculators load it from the site. Offline calculators, industrial worksheets and circuit sizing use the bundled copy (`CalculationPicture.swift`) |
 | Android | Same for web calculators. Bundled worksheets, circuit sizing, transformer sizing, fault current and industrial worksheets use the bundled copy (`CalculationPicture.kt`) |
-| JavaFX | CEC sections, guided worksheets, circuit review, transformer sizing and industrial worksheets use the bundled copy (`CalculationPictureView.java`) |
+| JavaFX | CEC sections, guided worksheets, circuit review, transformer sizing, bender calibration and industrial worksheets use the bundled copy (`CalculationPictureView.java`) |
 | Windows (C#) | Packaged worksheets load the packaged copy |
 
 ## Rules
 
 - A picture shows entered values and numbers the calculator reported. It never calculates a rating or a pass. The only arithmetic is lengths, the load voltage left after a reported drop, and the margin between two reported numbers.
-- If an input changes, the picture is removed or marked out of date. This includes a server answer that arrives after the edit.
+- If an input changes, the picture is removed or marked out of date. Bender calibration answers as you type, so its picture is redrawn instead. This includes a server answer that arrives after the edit.
 - Pictures are illustrations, not wiring diagrams, and are not a Code review.
 - Under 560 pixels wide, a tall version with larger text is used.
 - Native screens send `{kind, text, fields, data, body}` to `EWBVisuals.render`. The page has no network, file or account access.
 - Changing the wording of a result can hide its picture. `portal/src/test/js/worksheet-visuals.test.cjs` checks sample wording and that every kind an app asks for exists. Update it with any wording change.
 
-Not drawn: electrode geometry, unit conversions, bender calibration and record-keeping tools. Tools that already had their own drawing keep it.
+Not drawn: record-keeping tools. Unit conversions (`unit-conversions.js`) draws its own scale and circuit from the value entered and the answer. Tools that already had their own drawing keep it.
 
 ## Built into the apps, not loaded from the website
 
@@ -37,7 +37,9 @@ Page views in the Android, iPhone and JavaFX apps ignore file downloads and `win
 
 - Android: `WorksheetFiles.kt`. iPhone: `WorksheetFileSharing.swift`. JavaFX: `WorksheetOutput.java`, which also shows alerts and questions. Windows does all of this itself.
 - Files allowed: xlsx, xml, csv, json, svg, png, txt, pdf. A control that only makes sense in a browser gets `data-browser-only` and is hidden in the apps.
-- `scripts/test-app-output-browser.cjs` presses the real buttons with a stand-in for the device. The real print and save windows need a check on a phone.
+- Links to other websites open in the device's browser and keep the worksheet. The App Store and Google Play editions open only the reference sites the worksheets already link to (owner's decision, 2026-12-24): the list is in `app-output.js`, `WorksheetFiles.kt` and `AppStorePolicy.swift`, and `app-output.test.cjs` keeps them equal to the links. Never add a site that sells access to this app. Any other address is shown with a Copy button.
+- Links to pages the Google Play and App Store editions do not hold (account records, code status, project pages) are hidden there. Dashboard and Find a Tool close the worksheet and show the app's own tool list. Each app sets `EWBPages` to the worksheets it packages before `app-output.js` runs, so a newly packaged worksheet needs no other change. The other apps can open those pages, so nothing is hidden in them.
+- `scripts/test-app-output-browser.cjs` presses the real buttons and reference links with a stand-in for the device. The real print and save windows need a check on a phone.
 
 ## Printing
 

@@ -115,9 +115,13 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/panel-load-balancing.html", "/health-safety.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/circuit-sizing.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
-internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html", "/circuit-sizing.html")
+internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html")
+/** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
+internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
+/** Tells app-output.js which worksheets this edition holds, so links to any other page are hidden instead of doing nothing. */
+internal fun worksheetPagesScript() = PLAY_LOCAL_WEB_PATHS.joinToString(",", "window.EWBPages=[", "];") { "\"$it\"" }
 /** Destinations that never need a connection in this edition. */
 internal fun opensOffline(destination: String, play: Boolean) =
     destination.startsWith("native:") || localWorksheetPage(destination) in if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES
@@ -1070,7 +1074,12 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     }
                                 }
                                 val worksheet = this
-                                addJavascriptInterface(WorksheetFiles(onPrint = { name -> mobileMainThread { printWorksheet(worksheet, name) } }) { name, bytes ->
+                                // The Google Play edition opens only the reference sites the worksheets link to.
+                                val mayOpen: (String) -> Boolean = if (BuildConfig.PLAY_DISTRIBUTION) ::isWorksheetReferenceSite else ::isWorksheetWebsite
+                                val openWebsite: (String) -> Unit = { address ->
+                                    mobileMainThread { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } }
+                                }
+                                addJavascriptInterface(WorksheetFiles(onPrint = { name -> mobileMainThread { printWorksheet(worksheet, name) } }, mayOpen = mayOpen, onOpen = openWebsite) { name, bytes ->
                                     mobileMainThread {
                                         worksheetFile = bytes
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
@@ -1119,7 +1128,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     if (engineering) return true
                                     // The app's own tool list is the way back from a packaged worksheet.
                                     if ((packaged || offlineBender) && request.isForMainFrame && request.url?.host in setOf(assetHost, Uri.parse(MOBILE_PORTAL_URL).host) &&
-                                        request.url?.path in setOf("/start.html", "/calculator-center.html")) { onClose(); return true }
+                                        leavesWorksheet(request.url?.path, BuildConfig.PLAY_DISTRIBUTION)) { onClose(); return true }
                                     if (conduitPlanner) return !isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)
                                     if (BuildConfig.PLAY_DISTRIBUTION) {
                                         val uri = request?.url ?: return true
@@ -1146,7 +1155,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     super.onPageFinished(view, url)
                                     view?.let(::applyMobileWebStyle)
                                     if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
-                                        .onSuccess { view?.evaluateJavascript(it, null) }
+                                        .onSuccess { view?.evaluateJavascript(if (BuildConfig.PLAY_DISTRIBUTION) worksheetPagesScript() + it else it, null) }
                                     // Read the exact authenticated planner page's server-rendered availability marker.
                                     // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
                                     if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
