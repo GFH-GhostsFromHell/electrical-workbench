@@ -33,6 +33,12 @@ const KEY = 'ewb.timesheets.weeks.v1';
     // Closing the page and coming back the next day opens the same week, ready for more hours.
     await open(p, site); assert.match(await text(p, '#weekStatus'), /Opened this week/); assert.deepEqual([await p.inputValue('#employer'), await p.inputValue('#project'), await p.inputValue('#rate'), await p.inputValue('#notes'), await hours(p, 0).inputValue(), await hours(p, 1, 1).inputValue()], ['Volt Co', '=Plant', '40.5', 'late start Tuesday', '8.33', '7.5']);
     await hours(p, 2).fill('8'); await p.check('#reviewed'); await save(p); let rows = await stored(p); assert.equal(rows.length, 1); assert.deepEqual(rows[0].summary.days.map(d => d.workedMinutes), [500, 600, 480, 0, 0, 0, 0]); assert.equal(rows[0].summary.reviewed, true);
+    // Moving a saved week to another date and back empties the days on screen. Saving then must not wipe the saved hours without asking.
+    const move = async date => { await p.fill('#week', date); await p.locator('#week').dispatchEvent('change'); };
+    p.said.length = 0; await move('2026-12-28'); await move('2026-12-21'); assert.equal(await hours(p, 0).inputValue(), '0'); p.yes = false; await save(p); assert.match(p.said.pop() || 'saved without asking', /already saved with 26\.33 h.*Replace it with the 0\.00 h/); assert.deepEqual(await stored(p), rows); p.yes = true;
+    await p.locator('#weeks button', { hasText: 'Open' }).first().click(); assert.equal(await hours(p, 0).inputValue(), '8.33');
+    // An entry the page cannot read is named, not turned into 0 by moving the week.
+    await hours(p, 3).fill(''); await hours(p, 3).pressSequentially('8e'); await move('2026-12-22'); assert.equal(await p.inputValue('#week'), '2026-12-21'); assert.match(await text(p, '#weekStatus'), /2026-12-24 worked hours/); await hours(p, 3).fill('0');
     // Refused entries change nothing.
     await hours(p, 3).fill('25'); await save(p); assert.match(await text(p, '#weekStatus'), /^Not saved\. Check hours/); assert.deepEqual(await stored(p), rows); await hours(p, 3).fill('0');
     p.yes = false; await p.click('#nextWeek'); assert.match(p.said.pop(), /not saved/); assert.equal(await p.inputValue('#week'), '2026-12-21'); p.yes = true;
