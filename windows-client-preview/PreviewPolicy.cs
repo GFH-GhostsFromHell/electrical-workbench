@@ -38,6 +38,7 @@ public static class PreviewPolicy
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
         new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
         new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
+        new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
         new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
@@ -128,7 +129,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"

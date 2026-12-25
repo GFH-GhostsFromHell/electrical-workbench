@@ -257,6 +257,17 @@ function compare(items,keys,title){
  }
  return wrap;
 }
+// Carries a size this worksheet reported to the fuse and breaker type page. It opens only when pressed, and nothing is recalculated.
+// Voltage goes along only when the number leaves no doubt about the system. DC motors are left out: that page is for AC.
+const deviceKinds={TIME_DELAY_FUSE:'td',NON_TIME_DELAY_FUSE:'fast',INVERSE_TIME_BREAKER:'inverse',INSTANTANEOUS_TRIP:'inst'};
+function deviceLinks(raw,data,input){
+ const out=[],add=(task,amps,label,more)=>{if(typeof amps==='number'&&amps>0&&amps<=6000)out.push({label,href:'/fuse-selector.html#'+new URLSearchParams({task,amps:String(amps),...more})})};
+ if(!data||typeof data!=='object'||!input)return out;
+ const kind=deviceKinds[input.ocpdDeviceType];
+ if(raw.id!=='o_dcm'&&own(data,'branchOcpdStandardA')&&kind)add('motor',data.branchOcpdStandardA,'Choose the '+(kind==='td'||kind==='fast'?'fuse':'breaker')+' type for '+data.branchOcpdStandardA+' A',{sized:kind});
+ for(const side of ['primary','secondary']){const v=Number(input[side+'Voltage']),amps=data[side+'OcpdStandardA'];if(v>0&&v<=600)add('transformer',amps,'Choose the '+side+' fuse or breaker type for '+amps+' A',[120,480].includes(v)?{system:String(v)}:{})}
+ return out;
+}
 function currentInputs(raw){
  const scope=raw.closest('.module,.workspace,.card');if(!scope)return {};
  const read=id=>scope.querySelector('#'+id)?.value;
@@ -341,8 +352,10 @@ function view(raw,data,input){
  }
  for(const name of ['Visual','Detailed','Raw text']){const b=el('button','',name);b.type='button';b.addEventListener('click',()=>{state.mode=name;paint()});modes.append(b)}
  header.append(modes);host.append(header,status,content);paint();
+ const devices=el('p','ewb-result-next');for(const next of deviceLinks(raw,data,input)){const a=el('a','',next.label);a.href=next.href;devices.append(a)}
+ if(devices.children.length)host.append(devices);
  const projectAction=root.EWBProjectCalculations?.attach(host,raw,data,input,state.startFields);state.startFields=null;
- state.markStale=()=>{projectAction?.invalidate();status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};
+ state.markStale=()=>{projectAction?.invalidate();devices.hidden=true;status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};
  if(state.pendingEdit){state.pendingEdit=false;state.markStale()}
 }
 function inputChanged(event){

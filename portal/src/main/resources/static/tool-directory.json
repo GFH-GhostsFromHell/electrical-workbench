@@ -793,6 +793,21 @@
     ]
   },
   {
+    "id": "calc-fuse-type",
+    "name": "Fuse and breaker type",
+    "description": "Which fuse class or breaker type to use, with a picture of each",
+    "category": "calculations",
+    "keywords": "fuse class j rk1 rk5 cc t l hrc hrci hrcii time delay fast acting plug type d p interrupting rating kaic 14-212 14-012 moulded case inverse time instantaneous Motors & Protection calculator breakers selector selection recommended overcurrent device ocpd kind which pick the for size already worked out drawings fuses that suit.",
+    "path": "/fuse-selector.html",
+    "primaryLabel": "Choose a fuse or breaker type",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
     "id": "calc-multi-motor",
     "name": "Multiple motor feeder",
     "description": "Feeder and breaker for several motors",
