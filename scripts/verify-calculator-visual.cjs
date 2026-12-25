@@ -25,7 +25,10 @@ async function verifyContrast(page,label,foreground,background){
  const pair=await page.evaluate(([fg,bg])=>{
   const a=document.querySelector(fg),b=document.querySelector(bg);
   if(!a||!b)throw Error('Missing '+fg+' or '+bg);
-  return [getComputedStyle(a).color,getComputedStyle(b).backgroundColor];
+  // A see-through control shows whatever is behind it, so measure against the first solid background.
+  let solid=b;
+  while(solid.parentElement&&/^rgba\(.*, 0\)$/.test(getComputedStyle(solid).backgroundColor))solid=solid.parentElement;
+  return [getComputedStyle(a).color,getComputedStyle(solid).backgroundColor];
  },[foreground,background]);
  const c=ratio(...pair);
  assert.ok(c>=4.5,label+' contrast '+c.toFixed(2)+':1 ['+pair.join(' vs ')+']');
