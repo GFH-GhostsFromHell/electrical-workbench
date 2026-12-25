@@ -55,7 +55,8 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 | --- | --- |
 | Web and backend | portal/ — Spring Boot, HTML/CSS/JavaScript |
 | Android | android-client/ — Kotlin/Compose and bundled local worksheets |
-| Windows desktop | desktop-client/ — JavaFX |
+| Windows desktop | windows-client-preview/ — C#/WPF |
+| Retired desktop app | desktop-client/ — JavaFX, retired by the owner on 2026-12-24. Add no features, do not include it in parity work, and do not delete it or its releases: installed copies still need them. |
 | iOS/iPadOS | ios-client/ — SwiftUI |
 | CI/CD | .github/workflows/ |
 | Tests and validation | scripts/, portal/src/test/, native test directories |

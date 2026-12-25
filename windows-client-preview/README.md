@@ -31,7 +31,7 @@
 > - The JavaFX circuit and motor designers were not copied. They apply correction factors to the insulation-temperature column; the existing worksheets use the termination column. A qualified person should review that difference.
 > - Still open: a test against the live portal, Google sign-in inside the app, a signed installer, tablet QA, testing by a person using a screen reader, and independent CEC/OESC verification.
 
-**Unsigned development preview only. Not a replacement for JavaFX or a field-approved engineering tool.**
+**Unsigned preview. It replaced the JavaFX app, which was retired on 2026-12-24. It is not a field-approved engineering tool.**
 
 This isolated C#/.NET 10 WPF shell targets Windows 10/11 and uses WebView2 to reuse nine existing offline worksheet interfaces verbatim. WPF was chosen over the full WinUI 3 packaging migration for the fastest testable prototype; reevaluate WinUI 3 once actual tablet ergonomics are measured. The existing JavaFX application, Java service, native Android/iOS clients, Revit and AI branches, signed installer, stores and billing are not modified.
 
