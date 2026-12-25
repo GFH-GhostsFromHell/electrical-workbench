@@ -6,6 +6,9 @@
  *
  * Links to other websites: EWBFiles.open(address), or the ewbLink handler on iPhone, opens the device's browser. The store editions
  * open only SITES, and each app checks its own copy of that list. Any other address is shown with a Copy button.
+ *
+ * Links to pages the app does not hold: a store edition sets EWBPages, the worksheets it packages, before this file runs. Links to
+ * any other page are hidden, because a tap on them did nothing. HOME links stay: the app closes the worksheet and shows its tool list.
  */
 (function (root) {
   'use strict';
@@ -13,6 +16,7 @@
   const KINDS = ['xlsx', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
   // The reference sites the worksheets link to. app-output.test.cjs keeps this, the app lists and the links the same.
   const SITES = ['data.kleintools.com', 'el-sales.ca.abb.com', 'esasafe.com', 'handbook.ashrae.org', 'literature.rockwellautomation.com', 'ontariodigauthority.ca', 'productinfo.se.com', 'www.ccohs.ca', 'www.greenlee.com', 'www.manualslib.com', 'www.nexans.ca', 'www.ontario.ca'];
+  const HOME = ['/start.html', '/calculator-center.html', '/portal.html'];
   const ios = () => (root.webkit && root.webkit.messageHandlers) || {};
   const canSave = () => !!(root.EWBFiles || ios().ewbFiles);
   const canPrint = () => !!(root.EWBFiles || ios().ewbPrint);
@@ -104,6 +108,13 @@
     e.preventDefault();
     if (!browse(address)) show(address, link);
   }, true);
+
+  // A style rule, so links a worksheet draws later are covered too.
+  if (Array.isArray(root.EWBPages)) {
+    const style = root.document.createElement('style'), kept = HOME.concat(root.EWBPages).map(p => p.slice(1)).filter(p => /^[a-z0-9-]+\.html$/.test(p));
+    style.textContent = 'a[href*=".html"]:not([href*="://"])' + kept.map(p => ':not([href^="' + p + '"]):not([href^="/' + p + '"])').join('') + '{display:none!important}';
+    (root.document.head || root.document.documentElement).appendChild(style);
+  }
 
   // Making an offline copy only helps in a browser. The app already holds the page.
   const hide = () => root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; });

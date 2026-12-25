@@ -74,9 +74,30 @@ const apps = {
       }
       await c.close();
     }
+    // A store edition: every link that shows opens a worksheet it holds or goes back to its tool list. Nothing is a dead tap.
+    const repo = path.resolve(__dirname, '..'), list = (file, start) => fs.readFileSync(path.join(repo, file), 'utf8').match(start)?.[1].match(/\/[a-z0-9-]+\.html/g);
+    const editions = { play: list('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt', /PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/) };
+    // Only on the iPhone release branches until they are merged.
+    const iphone = fs.existsSync(path.join(repo, 'ios-client/ElectricalWorkbench/WorksheetFileSharing.swift')) && list('ios-client/ElectricalWorkbench/AppStorePolicy.swift', /bundledPaths: Set<String> = \[([^\]]+)\]/);
+    if (iphone) editions.iphone = iphone;
+    const home = ['/start.html', '/calculator-center.html', '/portal.html']; let kept = 0, hidden = 0;
+    for (const [app, held] of Object.entries(editions)) {
+      assert.ok(held.length > 30, app); const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
+      for (const name of held) {
+        const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name);
+        if (name === '/field-workflows.html') await p.locator('.job').first().click();
+        const look = () => p.$$eval('a[href]', a => a.filter(x => x.host === location.host && x.pathname !== location.pathname && !x.hasAttribute('download')).map(x => ({ to: x.pathname, shown: getComputedStyle(x).display !== 'none' })));
+        let before = null; if (app !== 'iphone') { before = await look(); await p.evaluate(setup); }
+        const seen = await look();
+        for (const [i, x] of seen.entries()) { if (before && (held.includes(x.to) || home.includes(x.to))) assert.equal(x.shown, before[i].shown, `${where} hides ${x.to}`); if (x.shown) { assert.ok(held.includes(x.to) || home.includes(x.to), `${where} shows a link to ${x.to}, which is not in the app`); kept++; } else hidden++; }
+        await p.close();
+      }
+      await c.close();
+    }
+    assert.ok(hidden > 0);
     // The website keeps its normal downloads, and does not load this file.
     const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.fill('#asset', 'Harness 12');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]); assert.equal(file.suggestedFilename(), 'safety-inspection.json');
-    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, plus the website's own download.`);
+    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

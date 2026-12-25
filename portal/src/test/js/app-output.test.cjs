@@ -33,7 +33,16 @@ test('the store editions may open exactly the reference sites the packaged works
   const iphone = read('ios-client/ElectricalWorkbench/PortalBrowser.swift').includes('WorksheetFileSharing') && read('ios-client/ElectricalWorkbench/AppStorePolicy.swift').match(/referenceSites: Set<String> = \[([^\]]*)\]/);
   if (iphone !== false) assert.deepEqual(list(iphone[1]), page);
   const linked = new Set(), online = /^(chatgpt|news|support|cec-reference-status)\.html$/;
-  for (const f of fs.readdirSync(pages).filter(f => /\.(html|js)$/.test(f) && !online.test(f)))
-    for (const m of fs.readFileSync(pages + f, 'utf8').matchAll(/href\s*=\s*["'`]https?:\/\/([^/"'`]+)/g)) linked.add(m[1]);
+  for (const f of fs.readdirSync(path.join(root, pages)).filter(f => /\.(html|js)$/.test(f) && !online.test(f)))
+    for (const m of read(pages + f).matchAll(/href\s*=\s*["'`]https?:\/\/([^/"'`]+)/g)) linked.add(m[1]);
   assert.deepEqual([...linked].sort(), page);
+});
+
+test('the Google Play edition tells the worksheets which pages it holds, and packages each one', () => {
+  const activity = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), gradle = read('android-client/app/build.gradle.kts');
+  assert.match(activity, /if \(BuildConfig\.PLAY_DISTRIBUTION\) worksheetPagesScript\(\) \+ it else it/);
+  const held = activity.match(/PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/)[1].match(/[a-z0-9-]+\.html/g);
+  for (const page of held) assert.ok(gradle.includes(`"${page}"`), page);
+  // Every checklist step has to open in the edition that offers the checklists.
+  for (const m of read(pages + 'field-workflow-engine.js').matchAll(/"\/([a-z0-9-]+\.html)/g)) assert.ok(held.includes(m[1]), m[1]);
 });
