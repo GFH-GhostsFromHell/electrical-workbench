@@ -35,6 +35,10 @@ const routes = { bankWidthM: 0.05, notice: 'Concept only.', rejectedCandidates: 
   return { preference, pipes: [{ number: 1, label: 'Example', outsideDiameterM: 0.0234, points: [{ x: 2.5, y: 1 }, { x: 2.5, y: 5 }, { x: 13, y: 5 }] }], takeoff: { ...amount, bySize: [{ ...amount, conduitCount: 1, input: { label: 'Example' } }] } }; }) };
 // What a click-through does not reach, or axe-core cannot judge.
 const extras = {
+  '/index.html': async p => {
+    assert.ok(await p.evaluate(() => { const lum = c => { const [r, g, b] = c.match(/\d+/g).map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const s = document.createElement('span'); s.className = 'bad'; document.getElementById('cloud').append(s); const l = lum(getComputedStyle(s).color); s.remove(); return l > 0.6; }), 'the offline notice is light, because its panel is dark in every theme');
+    if (width <= 600) assert.ok(await p.evaluate(() => { const t = document.getElementById('ewb-theme-host').getBoundingClientRect(), b = document.querySelector('.shell').getBoundingClientRect(); return t.top >= b.bottom; }), 'the Theme button does not cover the form');
+  },
   '/installation-route.html': async (p, scan) => { await p.click('[data-tab=measure]'); await p.click('[data-measure-stage=room]'); await p.click('#sample'); await p.click('[data-tab=route]'); await p.check('#confirmed'); await p.click('#calculate'); await p.locator('#result').waitFor({ state: 'visible' }); await p.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); assert.equal(await p.locator('#comparisonRows li').count(), 2); await scan('with a route'); },
   '/portal.html': async p => {
     await p.click('.nav [data-view=profile]'); assert.deepEqual(await p.locator('.nav [aria-current=page] .label').allTextContents(), ['Profile & Settings'], 'the open view is announced in the menu');
