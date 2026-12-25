@@ -61,8 +61,14 @@ enum AppStorePolicy {
         "/unit-conversions.html",
         "/health-safety.html",
         "/worker-timesheets.html",
-        "/field-workflows.html"
+        "/field-workflows.html",
+        "/field-suite.html"
     ]
+    /// The tasks on the shared project page that this edition lists. Its other tasks were not reviewed for the App Store.
+    static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects"]
+    static func listsTool(_ path: String) -> Bool {
+        allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
+    }
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
     private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow)=[a-z0-9]+(&(section|tab|tool|focus|workflow)=[a-z0-9]+)*)?(#[a-z-]+)?$"
     static func worksheetFile(_ path: String) -> String? {

@@ -446,14 +446,14 @@ struct NativeProjectView: View {
                 .workspaceCard()
 
                 NavigationLink {
-                    PortalScreen(title: "Project history", path: "/field-suite.html#projects")
+                    PortalScreen(title: "Quotes and projects", path: "/field-suite.html#projects")
                 } label: {
-                    Label("Open full project history (online)", systemImage: "folder.badge.plus")
+                    Label("Open quotes and worksheet projects (this device)", systemImage: "folder.badge.plus")
                 }
                 NavigationLink {
                     PortalScreen(title: "Account records & export", path: "/account-records.html")
                 } label: { Label("Account records & export (online)", systemImage: "icloud") }
-                Text("Account records synchronize when online. Open the full project workspace to view advanced project details.")
+                Text("Account records synchronize when online. Quotes and worksheet projects stay on this device; export them to keep a copy.")
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)
             }
             .padding(14)
