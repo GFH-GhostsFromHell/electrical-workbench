@@ -60,6 +60,7 @@ enum AppStorePolicy {
         "/service-voltage.html",
         "/unit-conversions.html",
         "/health-safety.html",
+        "/equipment-checks.html",
         "/worker-timesheets.html",
         "/field-workflows.html",
         "/field-suite.html"
