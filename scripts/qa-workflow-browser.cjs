@@ -675,7 +675,7 @@ const server = http.createServer((req, res) => {
     await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
-    assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
+    assert.ok(backSteps.includes('BACK of the finished first 90°')&&backSteps.includes('Do not measure B from START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
     await openMultiFromMenu();

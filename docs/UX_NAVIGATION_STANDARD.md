@@ -159,6 +159,7 @@ Read a typed number with `EWBResults.readNumber(field)` in `calculation-results.
 - "1,500" and "1 500" are 1500, and the field then shows 1500. Units, letters, fractions and unclear commas are refused. On a French device a comma is the decimal sign.
 - A refused entry is named in the result and explained under its field. An optional field may be blank, but not unreadable.
 - A result that contains Infinity or NaN is refused.
+- A `type="number"` field that holds text it cannot read reports the same empty value as a blank one. Before treating an optional field as blank, or a row as 0, check `field.validity.badInput`. The job quote gave a total that was too low this way, and panel balancing dropped an equipment limit. `scripts/test-unreadable-numbers-browser.cjs` checks the tools that do not use `readNumber`.
 - Native Android screens use `NumberEntry.kt`, iPhone screens `NumberEntry.swift`, and the Windows-only pages `Desk.num`. All follow the same rules; `portal/src/test/resources/number-entry-cases.txt` is the shared list their tests read. Android and iPhone also take a comma as the decimal sign where the device's region does.
 - `scripts/test-number-entry-browser.cjs` checks this for every field on the CEC, guided and specialist worksheets.
 

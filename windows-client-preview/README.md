@@ -5,6 +5,7 @@
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.8.12 fixes the white taskbar icon, and tells you about an update as soon as it is found: a notice across the top of the sign-in screen and the workspace, with Update now. Later keeps an Update row in the menu. Updates are checked at start, every hour, and when you return to the app. Check boxes, menus and tips follow the theme.
+> - 0.8.12 lists every bend in order on the first bender screen, with its mark, bender reference and hook direction.
 > - 0.8.11 shows the answer beside the inputs for circuit sizing, box fill and motors, and can suggest a starting wire size.
 > - 0.8.10 reorganizes the conduit bender around Measure, Mark and Bend, and describes every tool in plain words.
 > - 0.8.9 adds AI Assist inside the calculators.

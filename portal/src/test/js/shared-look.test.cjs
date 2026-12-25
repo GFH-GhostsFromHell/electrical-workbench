@@ -21,3 +21,7 @@ test('Ask ChatGPT looks up its message box instead of the browser prompt() funct
   const html = read('chatgpt.html');
   assert.ok(html.indexOf("const prompt=document.getElementById('prompt')") > 0 && html.indexOf("const prompt=") < html.indexOf('prompt.addEventListener'));
 });
+test('paper colours outrank every theme on calculation pictures', () => {
+  // One class more than "[data-ewb-theme=contrast] .ewb-visual", whether or not the picture is marked dark at that moment.
+  assert.ok(read('worksheet-visuals.js').includes('@media print{.ewb-visual.ewb-visual.ewb-visual{--v-ink:#14283e'));
+});
