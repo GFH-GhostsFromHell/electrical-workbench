@@ -195,6 +195,19 @@
     ]
   },
   {
+    "id": "power-quality",
+    "name": "Harmonics, High Current & Low Voltage",
+    "description": "Read a harmonic meter, or find out why current is high or voltage is low",
+    "category": "testing",
+    "keywords": "harmonic harmonics thd tdd meter analyzer power quality distortion k-factor k factor neutral hot triplen 3rd 5th 7th current rise high amps overcurrent trips tripping overload low voltage drop sag loose connection unbalance imbalance single phasing resonance capacitor troubleshoot and see are the issue follow steps low.",
+    "path": "/power-quality.html",
+    "steps": [
+      "Choose Harmonics, High current or Low voltage.",
+      "Enter what your meter shows. Leave blank what you did not measure.",
+      "Read the findings, then work through the steps."
+    ]
+  },
+  {
     "id": "unit-conversions",
     "name": "Unit Conversions & Current",
     "description": "Feet to metres, AWG to mm², torque, power, and amps from kVA or kW",

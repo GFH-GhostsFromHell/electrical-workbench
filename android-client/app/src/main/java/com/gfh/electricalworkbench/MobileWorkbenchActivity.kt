@@ -115,7 +115,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html")
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */

@@ -204,3 +204,5 @@ Conductor weight, sag and tension, pole and guy, transformer taps, transformer c
 Added branch circuits and transformer sizing to the one-line drawing (`one-line-panels.js`). Rule 8-104, 8-200(3), 8-300 and 8-304 use was compared with published summaries by IAEI, Electro-Federation Canada and Manitoba Hydro, not with the licensed Code text, so it stays unverified. Details are in `ONE_LINE_DRAWING.md`.
 
 Added user-entered correction factors, feeder raceway sizes, fault rating suggestions, motor starting and a material list to the one-line drawing (`one-line-takeoff.js`). Raceway sizes reuse the conduit fill tool's areas and limits and carry its verification status. Tables 5A, 5C and 16 are not included; correction factors and bond sizes are user entries. All of it stays unverified planning help.
+
+Added harmonics, high current and low voltage troubleshooting (`power-quality.html`, 2026-12-25). Rule 8-102 is shown as a 3 % and 5 % guide only. IEEE 519-2022, NEMA MG 1 and CSA C235 figures come from published reproductions, not the standards. Sources and open points are in `POWER_QUALITY_TOOL.md`. Status: arithmetic tested, unverified planning help.
