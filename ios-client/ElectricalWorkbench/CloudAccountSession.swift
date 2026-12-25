@@ -355,18 +355,18 @@ struct CloudSignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 9) {
-                        Label("ELECTRICAL WORKBENCH", systemImage: "bolt.fill")
-                            .font(.caption.bold())
-                            .foregroundStyle(WorkbenchStyle.cyan)
-                        Text("Sign in to your workbench")
-                            .font(.title2.bold())
-                        Text("Use your existing Android, desktop or web account. Your tier and feature overrides come directly from the same portal.")
+                        Label {
+                            Text("Electrical Workbench").foregroundStyle(WorkbenchStyle.text)
+                        } icon: {
+                            Image(systemName: "bolt.fill").foregroundStyle(WorkbenchStyle.selection == "midnight" || WorkbenchStyle.selection == "contrast" ? WorkbenchStyle.mark : WorkbenchStyle.cyan)
+                        }
+                        .font(.title2.weight(.semibold))
+                        Text("Electrical calculations for the field and the office. The same account works on the web, phone and desktop apps.")
                             .font(.subheadline)
                             .foregroundStyle(WorkbenchStyle.muted)
                     }
-                    .padding(18)
+                    .padding(.top, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 16))
 
                     VStack(alignment: .leading, spacing: 14) {
                         TextField("Username", text: $username)

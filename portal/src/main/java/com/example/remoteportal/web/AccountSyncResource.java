@@ -25,7 +25,7 @@ public class AccountSyncResource {
   private static final Set<String> BUCKETS = Set.of(
       "projects", "materials", "nameplates", "commissioning", "inspections",
       "hours", "credentials", "quizHistory", "unsafeConditions", "rubberGloves",
-      "safetyMaintenance", "stormStandDowns", "safetyAssessments", "benderProfiles",
+      "safetyMaintenance", "equipmentChecks", "stormStandDowns", "safetyAssessments", "benderProfiles",
       "troubleshootingCases", "guidedSolutions", "practiceDrafts", "designReports",
       "panelSchedules", "motorDesigns", "transformerDesigns", "estimates",
       "calculatorFavorites", "recentCalculations", "customPresets", "preferences",

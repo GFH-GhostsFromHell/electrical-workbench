@@ -78,6 +78,19 @@
     ]
   },
   {
+    "id": "equipment-checks",
+    "name": "Equipment Pre-Use Checks",
+    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "category": "safety",
+    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "path": "/equipment-checks.html",
+    "steps": [
+      "Choose the machine and enter its unit number.",
+      "Mark each item OK, Defect or N/A while looking at the machine.",
+      "Save the check. It keeps the date and time."
+    ]
+  },
+  {
     "id": "health-safety",
     "name": "Health & Safety",
     "description": "Working-at-heights checklists and hazard notes for the job",
