@@ -5,7 +5,7 @@ class PlayTaskAvailabilityTest {
     @Test fun supportedRoutesAreSeparatedFromUnreviewedWebPages() {
         for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=service","/power-design.html#generator","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
             assertTrue(route,isPlayTaskAvailable(route))
-        for (route in listOf("/portal.html","/account.html","/api/profile/checkout/TIER_2","/field-suite.html#quote","https://example.com/checkout"))
+        for (route in listOf("/portal.html","/account.html","/api/profile/checkout/TIER_2","/field-suite.html#blueprint","/field-suite.html#capture","https://example.com/checkout"))
             assertFalse(route,isPlayTaskAvailable(route))
     }
     @Test fun worksheetsWithPicturesNeverNeedAConnection() {
@@ -33,10 +33,16 @@ class PlayTaskAvailabilityTest {
         val script=worksheetPagesScript()
         assertTrue(script.startsWith("window.EWBPages=[\"/")&&script.endsWith("\"];"))
         for (page in PLAY_LOCAL_WEB_PATHS) assertTrue(page,script.contains("\"$page\""))
-        for (page in listOf("/portal.html","/account","/field-suite.html")) assertFalse(page,script.contains(page))
+        for (page in listOf("/portal.html","/account")) assertFalse(page,script.contains(page))
+    }
+    @Test fun jobQuoteAndProjectsOpenOfflineInBothEditions() {
+        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
+        // The Play edition has its own screens for drawings and nameplates.
+        for (route in listOf("/field-suite.html","/field-suite.html#blueprint","/field-suite.html#capture")) { assertFalse(route,opensOffline(route,true)); assertTrue(route,opensOffline(route,false)) }
     }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }
+    @Test fun timesheetsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/worker-timesheets.html", play)); assertTrue(isPlayTaskAvailable("/worker-timesheets.html")) }
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)

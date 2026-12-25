@@ -101,8 +101,8 @@ internal fun MWSectionHeader(title: String, subtitle: String) {
 @Composable
 internal fun MWCard(title: String, content: @Composable Column.() -> Unit) {
     Card(colors=CardDefaults.cardColors(containerColor=MWCard),
-        border=BorderStroke(1.dp,EWColors.outline.copy(alpha=.48f)),
-        shape=RoundedCornerShape(13.dp),modifier=Modifier.fillMaxWidth()) {
+        border=BorderStroke(1.dp,EWColors.hairline),
+        shape=RoundedCornerShape(10.dp),modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(title,color=MWText,fontWeight=FontWeight.SemiBold,fontSize=15.sp)
             content()
@@ -111,20 +111,21 @@ internal fun MWCard(title: String, content: @Composable Column.() -> Unit) {
 }
 /** One large tap target, instead of an Open button in every big card. */
 @Composable
-internal fun MWHubCard(title:String,description:String,onClick:()->Unit) {
+internal fun MWHubCard(title:String,description:String,icon:String?=null,onClick:()->Unit) {
     Card(onClick=onClick,colors=CardDefaults.cardColors(containerColor=MWCard),
-        border=BorderStroke(1.dp,EWColors.outline.copy(alpha=.55f)),
-        shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth()) {
+        border=BorderStroke(1.dp,EWColors.hairline),
+        shape=RoundedCornerShape(10.dp),modifier=Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal=13.dp,vertical=11.dp),
             verticalAlignment=Alignment.CenterVertically,
-            horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            if(icon!=null) ToolTile(icon)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                 Text(title,color=MWText,fontWeight=FontWeight.SemiBold,fontSize=15.sp,
                     maxLines=2,overflow=TextOverflow.Ellipsis)
                 Text(description,color=MWMuted,fontSize=12.sp,lineHeight=16.sp,
                     maxLines=2,overflow=TextOverflow.Ellipsis)
             }
-            Text("›",color=MWCyan,fontWeight=FontWeight.Bold,fontSize=25.sp)
+            Text("›",color=MWMuted,fontSize=22.sp)
         }
     }
 }

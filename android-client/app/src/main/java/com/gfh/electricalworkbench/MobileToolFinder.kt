@@ -169,7 +169,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f)){
-                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(10.dp)) {
+                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp)) {
                     Text(group+" ▾",maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
@@ -180,7 +180,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
         }
         if(pinned.isNotEmpty()){
-            Text("★ Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            Text("Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
             pinned.forEach { task ->
                 ToolShortcutCard(task, true, true, Modifier.fillMaxWidth(), { open(task) }, { toggleFavourite(task) })
             }
@@ -188,7 +188,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if(recentlyUsed!=null&&recentlyUsed.id !in favourites) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Recent",color=MWMuted,fontSize=12.sp)
-                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(10.dp),
+                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(8.dp),
                     contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)){
                     Text(recentlyUsed.title,maxLines=2,overflow=TextOverflow.Ellipsis)
                 }
@@ -245,14 +245,15 @@ private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Bool
     val needsInternet=!task.offline && !opensOffline(task.destination, BuildConfig.PLAY_DISTRIBUTION)
     val secondary=if(compact) listOfNotNull(label.subtitle, if(needsInternet) "Online" else null).joinToString(" · ")
         else task.detail + if(needsInternet) " · Internet required" else ""
-    Surface(modifier=modifier, shape=RoundedCornerShape(12.dp),
-        color=EWColors.card, border=BorderStroke(1.dp,EWColors.outline)) {
+    Surface(modifier=modifier, shape=RoundedCornerShape(10.dp),
+        color=EWColors.card, border=BorderStroke(1.dp,EWColors.hairline)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f).heightIn(min=72.dp)
                 .clickable(role=Role.Button,onClick=onOpen)
                 .semantics { contentDescription=task.title }
-                .padding(start=12.dp,end=2.dp,top=8.dp,bottom=8.dp),
-                verticalArrangement=Arrangement.Center) {
+                .padding(start=12.dp,end=2.dp,top=10.dp,bottom=10.dp),
+                verticalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterVertically)) {
+                ToolTile(toolDrawing(task.id,task.group))
                 Text(if(compact) label.title else task.title,color=EWColors.text,
                     fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold)
                 if(secondary.isNotBlank()) Text(secondary,color=EWColors.muted,fontSize=11.sp,lineHeight=14.sp)
@@ -270,7 +271,7 @@ private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Bool
 /** Canonical catalog entries use the existing native destination wherever available. */
 internal fun isPlayTaskAvailable(destination: String): Boolean =
     opensOffline(destination, play = true) ||
-        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/troubleshooting-kb.html")
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {

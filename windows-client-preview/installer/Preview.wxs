@@ -13,6 +13,8 @@
     <!-- A running copy would keep showing the old version after an update, so ask it to close first. -->
     <util:CloseApplication Id="CloseRunningApp" Target="ElectricalWorkbench.WindowsPreview.exe" CloseMessage="yes" RebootPrompt="no" Timeout="15" />
     <Property Id="ARPCOMMENTS" Value="Unsigned development preview. Requires Microsoft Edge WebView2 Evergreen Runtime. Not a production or field-approved release." />
+    <!-- Ordinary shortcuts to the program, which keep working (and keep their icon) after an update. -->
+    <Property Id="DISABLEADVTSHORTCUTS" Value="1" />
     <Property Id="ARPNOMODIFY" Value="1" />
     <Icon Id="Workbench.exe" SourceFile="$(var.IconFile)" />
     <Property Id="ARPPRODUCTICON" Value="Workbench.exe" />

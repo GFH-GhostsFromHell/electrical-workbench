@@ -127,7 +127,7 @@ struct WorkbenchTools: View {
                                 destination(for: tool).onAppear { markOpened(tool.id) }
                             } label: {
                                 VStack(spacing: 6) {
-                                    Image(systemName: tool.icon).foregroundStyle(WorkbenchStyle.cyan)
+                                    ToolTile(icon: tool.icon)
                                     Text(tool.name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
                                 }.frame(maxWidth: .infinity, minHeight: 72)
                             }.buttonStyle(.plain)
@@ -137,7 +137,7 @@ struct WorkbenchTools: View {
                 }
             }
             if searchText.isEmpty && category == "All tools" {
-                Section("★ Favourites") {
+                Section("Favourites") {
                     if pinned.isEmpty {
                         Text("Tap the star beside a tool to pin it here.")
                             .foregroundStyle(WorkbenchStyle.muted)
@@ -185,10 +185,8 @@ struct WorkbenchTools: View {
             NavigationLink {
                 destination(for: tool).onAppear { markOpened(tool.id) }
             } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: tool.icon)
-                        .frame(width: 22)
-                        .foregroundStyle(WorkbenchStyle.cyan)
+                HStack(spacing: 12) {
+                    ToolTile(icon: tool.icon, size: 36)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tool.name).font(.subheadline.weight(.semibold))
                         Text(tool.description).font(.caption)
@@ -201,7 +199,7 @@ struct WorkbenchTools: View {
                 toggleFavourite(tool.id)
             } label: {
                 Image(systemName: favourites.contains(tool.id) ? "star.fill" : "star")
-                    .foregroundStyle(favourites.contains(tool.id) ? .yellow : WorkbenchStyle.muted)
+                    .foregroundStyle(favourites.contains(tool.id) ? WorkbenchStyle.mark : WorkbenchStyle.muted)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)

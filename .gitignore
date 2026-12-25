@@ -10,3 +10,6 @@
 **/node_modules/
 windows-client-preview/**/bin/
 windows-client-preview/**/obj/
+
+# Built by scripts/prepare-ios-worksheets.py on the App Store branch
+ios-client/GeneratedWorksheets/

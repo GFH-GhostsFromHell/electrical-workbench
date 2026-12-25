@@ -100,7 +100,7 @@ private fun DailyQuiz(username: String, store: MobileWorkspaceStore) {
     MWPage("Red Seal / C of Q Daily 25", "Five questions from each A–E task category. The set is stable for the user and date.") {
         if (index >= questions.size) {
             MWCard("Daily quiz complete") {
-                Text("Final score: $score / ${questions.size}", color = MWCyan, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("Final score: $score / ${questions.size}", color = MWCyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Review explanations and use the CEC Navigator for weak topics.", color = MWMuted)
                 if (!saved) {
                     Button(onClick = {
@@ -492,7 +492,8 @@ private fun ProjectsWorkspace(username: String, onOpenWeb: (String)->Unit) {
     Column(Modifier.fillMaxSize()) {
         MWSectionPicker("Projects & Saved Work", names, tab) { tab = it }
         if(tab==2){
-            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved project records" else "Open full project history (online)")}
+            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Open quotes and worksheet projects (this phone)" else "Open full project history (online)")}
+            if (BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb(PLAY_RECORDS_PATH)},modifier=Modifier.fillMaxWidth()){Text("Browse saved account records")}
             if (!BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb("/account-records.html")},modifier=Modifier.fillMaxWidth()){Text("Account records & export (online)")}
         }
         when (tab) {
@@ -629,7 +630,7 @@ private fun HoursTracker(store: MobileWorkspaceStore) {
     var revision by remember { mutableIntStateOf(0) }
     val total = remember(revision) { store.records("hours").sumOf { it.optDouble("hours", 0.0) } }
     MWPage("Apprenticeship / Trade Hours", "Track work hours locally by employer and category.") {
-        MWCard("Current total") { Text("%.1f h".format(total), color = MWCyan, fontSize = 26.sp, fontWeight = FontWeight.Black) }
+        MWCard("Current total") { Text("%.1f h".format(total), color = MWCyan, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
         MWCard("Add hours") {
             MWField("Employer", employer) { employer = it }
             MWField("Work category", category) { category = it }
