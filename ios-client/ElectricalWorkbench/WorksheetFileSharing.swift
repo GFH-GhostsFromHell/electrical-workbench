@@ -30,7 +30,7 @@ final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
         }
     }
 
-    static let kinds: Set<String> = ["xlsx", "csv", "json", "svg", "png", "txt", "pdf"]
+    static let kinds: Set<String> = ["xlsx", "xml", "csv", "json", "svg", "png", "txt", "pdf"]
 
     /// A plain file name of a kind the worksheets make, or nil.
     static func fileName(_ raw: String) -> String? {
