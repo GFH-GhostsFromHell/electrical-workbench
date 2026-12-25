@@ -26,6 +26,7 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - Statements a person must verify ("I verified…") are never ticked from words.
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
 - Jurisdiction, Code edition and references are only what the page itself shows.
+- The JavaFX app: it is being retired. It carries the files, because it refuses to open a page with a missing one, but the helper stays off.
 - Following a job through several calculators in one go. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
 
 ## Tests
