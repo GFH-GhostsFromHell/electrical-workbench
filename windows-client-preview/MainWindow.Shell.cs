@@ -102,6 +102,7 @@ public partial class MainWindow
             bool on = place.Key == _place; var b = new Button { Style = (Style)FindResource("Nav"), Content = Row(place.Icon, place.Name, on), ToolTip = Compact ? place.Name : null };
             AutomationProperties.SetName(b, place.Name + (on ? ", current page" : "")); b.Click += async (_, _) => await place.Open(this); NavHost.Children.Add(b);
         }
+        if (_foundUpdate is { } update) { var words = "Update to " + update.Version; SideUpdate.Content = Row("save", words, true); SideUpdate.ToolTip = Compact ? words : null; AutomationProperties.SetName(SideUpdate, words); }
         SideSignOut.Content = Row("signout", "Sign out", false); SideSignOut.ToolTip = Compact ? "Sign out" : null;
     }
     private void SetPage(string place, string title, string detail)
@@ -112,7 +113,7 @@ public partial class MainWindow
     // Panes share one heading bar. Sign-in covers the whole window.
     private void ShowPane(UIElement pane)
     {
-        bool gate = ReferenceEquals(pane, SignInPane); SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible;
+        bool gate = ReferenceEquals(pane, SignInPane); if (gate && _laterUpdate != null) { _laterUpdate = null; AnnounceUpdate(); } SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible;
         foreach (var p in new UIElement[] { HomePane, ToolsPane, WorksheetPane, OnlinePane, SettingsPane }) p.Visibility = ReferenceEquals(p, pane) ? Visibility.Visible : Visibility.Collapsed;
         bool sheet = ReferenceEquals(pane, WorksheetPane), online = ReferenceEquals(pane, OnlinePane);
         WorksheetActions.Visibility = sheet ? Visibility.Visible : Visibility.Collapsed; OnlineActions.Visibility = online ? Visibility.Visible : Visibility.Collapsed; HomeActions.Visibility = sheet || online ? Visibility.Collapsed : Visibility.Visible;

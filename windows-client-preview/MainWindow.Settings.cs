@@ -35,7 +35,7 @@ public partial class MainWindow
         Closing += (_, _) => { if (_isSmoke) return; var b = RestoreBounds; if (!b.IsEmpty) _prefs.Window = [b.Left, b.Top, b.Width, b.Height]; _prefs.Maximized = WindowState == WindowState.Maximized; _prefs.Save(_prefsFile); };
         foreach (var t in Themes)
         {
-            var choice = new RadioButton { Content = t.Name, GroupName = "Theme", MinHeight = 38, VerticalContentAlignment = VerticalAlignment.Center, IsChecked = _prefs.Theme == t.Id };
+            var choice = new RadioButton { Content = Swatch(t.Name, t.Colours), GroupName = "Theme", MinHeight = 38, VerticalContentAlignment = VerticalAlignment.Center, IsChecked = _prefs.Theme == t.Id };
             choice.SetResourceReference(ForegroundProperty, "TextBrush"); AutomationProperties.SetName(choice, "Theme " + t.Name);
             choice.Margin = new Thickness(0, 0, 22, 0); choice.Tag = t.Id; choice.Checked += async (_, _) => await ChooseThemeAsync(t.Id);
             ThemeChoices.Children.Add(choice);
@@ -47,6 +47,15 @@ public partial class MainWindow
         ApplyTheme(); SourceInitialized += (_, _) => ApplyTheme();
     }
 
+    // A small sample of each theme: menu, page and accent. Follow Windows shows light and dark.
+    private static StackPanel Swatch(string name, string[] colours)
+    {
+        static SolidColorBrush Paint(string c) => new((Color)ColorConverter.ConvertFromString(c));
+        string[] parts = colours.Length == 0 ? ["#F2F6FB", "#0A1625"] : [colours[8], colours[0], colours[6]];
+        var strip = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var c in parts) strip.Children.Add(new Border { Width = 30.0 / parts.Length, Height = 18, Background = Paint(c) });
+        var frame = new Border { BorderThickness = new Thickness(1), Child = strip, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; frame.SetResourceReference(Border.BorderBrushProperty, "FieldBrush");
+        var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(frame); row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }); return row;
+    }
     private static bool WindowsIsDark() { try { return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0; } catch { return false; } }
     private void ApplyTheme()
     {
