@@ -8,7 +8,7 @@ const pages = {
   'strut-rack-builder': null, 'burial-depth': null, 'motor-starter-selector': 'calculate', 'receptacle-planner': 'Calculate layout', 'service-mast-planner': 'Calculate installation pl', 'overhead-layout': 'Calculate',
   'panel-load-balancing': 'example', 'existing-service-capacity': null, 'electrician-calculator': null, 'soil-resistivity': 'example', 'conduit-fill': null, 'box-fill': null, 'bend-calcs': null, 'bender-calibration': null,
   'pull-box-calcs': null, 'cable-tray-planner': null, 'wire-connector-selector': null, 'termination-torque': null, 'transformer-connections': null, 'transformer-taps': null, 'conductor-weight': null, 'sag-tension': null,
-  'pole-guy': null, 'service-voltage': null, 'unit-conversions': null, 'field-suite': null, 'troubleshooting-kb': null, 'industrial-commissioning': null, 'health-safety': null, 'worker-timesheets': null, 'guided-calculators': null, 'power-design': null,
+  'pole-guy': null, 'service-voltage': null, 'unit-conversions': null, 'power-quality': 'example', 'field-suite': null, 'troubleshooting-kb': null, 'industrial-commissioning': null, 'health-safety': null, 'worker-timesheets': null, 'guided-calculators': null, 'power-design': null,
 };
 /** Every visible word that would be too pale on white paper. Buttons, and labels printed on their own colour, are left out. */
 const pale = () => {

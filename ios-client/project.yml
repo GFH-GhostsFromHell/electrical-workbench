@@ -172,6 +172,12 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/unit-conversions.js
         buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.js
+        buildPhase: resources
       - path: GeneratedWorksheets/health-safety.html
         buildPhase: resources
       - path: GeneratedWorksheets/worker-timesheets.html
