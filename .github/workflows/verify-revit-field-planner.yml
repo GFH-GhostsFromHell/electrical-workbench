@@ -4,6 +4,8 @@ on:
     branches: [main, integration/assistant-revit-tray-main-prep-20261219, feature/revit-local-plan-calibration, feature/revit-local-pdf-intake, feature/revit-focused-drawing-workspace, feature/conduit-local-concept-pdf-20261221]
     paths:
       - 'portal/src/main/java/**/RevitRouteDraft*.java'
+      - 'portal/src/main/java/**/BankRouteSearch.java'
+      - 'portal/src/main/java/**/InstallationRoutePlanner.java'
       - 'portal/src/main/resources/enterprise/installation-route.html'
       - 'portal/src/main/resources/enterprise/automatic-hallway-revit*'
       - 'portal/src/main/resources/static/installation-route.*'
@@ -12,6 +14,7 @@ on:
       - 'portal/src/test/js/installation-route-calibration.test.cjs'
       - 'portal/src/test/js/installation-route-pdf.test.cjs'
       - 'portal/src/test/js/installation-route-concept-pdf.test.cjs'
+      - 'portal/src/test/js/installation-route-run.test.cjs'
       - 'portal/pom.xml'
       - '.github/workflows/verify-revit-field-planner.yml'
   workflow_dispatch:
@@ -39,7 +42,7 @@ jobs:
       - name: Validate measured routes and sample integrity
         run: bash integrations/revit/test_measured_bank.sh
       - name: Verify local image scale calibration
-        run: node --test portal/src/test/js/installation-route-calibration.test.cjs portal/src/test/js/installation-route-pdf.test.cjs portal/src/test/js/installation-route-concept-pdf.test.cjs
+        run: node --test portal/src/test/js/installation-route-calibration.test.cjs portal/src/test/js/installation-route-pdf.test.cjs portal/src/test/js/installation-route-concept-pdf.test.cjs portal/src/test/js/installation-route-run.test.cjs
       - name: Verify private PDF module endpoints and dependency resolution
         run: mvn -B -f portal/pom.xml -Dtest=RevitRouteDraftControllerTest test
       - name: Extract exact PDF.js WebJar for browser fixture
