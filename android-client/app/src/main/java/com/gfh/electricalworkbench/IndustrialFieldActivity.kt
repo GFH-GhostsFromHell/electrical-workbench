@@ -92,8 +92,7 @@ private fun IndustrialFieldScreen() {
             picture=null
             output=runCatching {
                 val values=selected.fields.associate { field->
-                    field.id to (fields[field.id]?.toDouble()
-                        ?:error("Enter ${field.label}."))
+                    field.id to NumberEntry.read(field.label,fields[field.id].orEmpty())
                 }
                 val r=IndustrialFieldMath.calculate(selected.id,values)
                 status="Arithmetic calculated — NOT CODE VERIFIED."
@@ -110,7 +109,7 @@ private fun IndustrialFieldScreen() {
                     appendLine("OESC_ON_2024 · Code table verification required")
                     appendLine("NOT CODE VERIFIED. Not an approved relay, fault-current or equipment setting.")
                 }.trim().also {
-                    picture=CalculatedPicture("relayOut",it,fields.toMap()+("mode" to selected.id))
+                    picture=CalculatedPicture("relayOut",it,fields.mapValues{e->NumberEntry.plain(e.value)}+("mode" to selected.id))
                 }
             }.getOrElse {
                 status="Cannot calculate — correct the field inputs."
@@ -124,7 +123,7 @@ private fun IndustrialFieldScreen() {
                 verticalArrangement=Arrangement.spacedBy(9.dp)){
                 Text("3 · Field result",style=MaterialTheme.typography.titleMedium)
                 Text(status,color=EWColors.warning)
-                CalculationPicture(picture?.takeIf{it.fields==fields.toMap()+("mode" to selected.id)})
+                CalculationPicture(picture?.takeIf{it.fields==fields.mapValues{e->NumberEntry.plain(e.value)}+("mode" to selected.id)})
                 SelectionContainer {Text(output,style=MaterialTheme.typography.bodyMedium)}
             }
         }

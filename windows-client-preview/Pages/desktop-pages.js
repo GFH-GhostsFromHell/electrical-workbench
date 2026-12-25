@@ -15,7 +15,11 @@ function update(b,sid,patch){write(b,raw(b).map(r=>(r._syncId||r.id)===sid?{...r
 function remove(b,sid){write(b,raw(b).filter(r=>(r._syncId||r.id)!==sid));}
 let listening=false;
 function sync(buckets,refresh){if(!w.EWAccountSync)return;const s=id('sync');if(!listening){listening=true;w.EWAccountSync.onStatus(m=>{if(s)s.textContent=m.replace('Offline changes kept on this device. Sign in to sync','Saved on this PC. Sign in from Online workspace to sync.');});}buckets.forEach(b=>w.EWAccountSync.register(b,keyOf(b),refresh));}
-function num(el,name,min){const t=String(id(el).value).trim();if(!t)throw Error('Enter '+name+'.');const v=Number(t);if(!Number.isFinite(v))throw Error('Check '+name+'.');if(min!==undefined&&v<min)throw Error(name[0].toUpperCase()+name.slice(1)+' must be '+min+' or more.');return v;}
+// The same rules as parseEntry in calculation-results.js: "1,500" is 1500 and anything unclear is null. Tested against number-entry-cases.txt.
+function number(t){t=String(t??'').trim().replace(/[\u00a0\u202f]/g,' ').replace(/^\u2212/,'-');if(/^[+-]?[1-9]\d{0,2}(?:([ ,])\d{3})(?:\1\d{3})*(?:\.\d+)?$/.test(t))t=t.replace(/[ ,]/g,'');else if(/^[+-]?0?,\d+$/.test(t))t=t.replace(',','.');if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return null;const v=Number(t);return Number.isFinite(v)?v:null}
+// The field then shows the number that was used, so the picture, saved copy and printout match it.
+function entry(field){const t=String(field.value).trim(),v=number(t);if(v!==null&&Number(t)!==v)field.value=String(v);return v}
+function num(el,name,min){const t=String(id(el).value).trim();if(!t)throw Error('Enter '+name+'.');const v=entry(id(el));if(v===null)throw Error('Check '+name+': enter one number only, without units or letters.');if(min!==undefined&&v<min)throw Error(name[0].toUpperCase()+name.slice(1)+' must be '+min+' or more.');return v;}
 function pos(el,name){const v=num(el,name);if(v<=0)throw Error(name[0].toUpperCase()+name.slice(1)+' must be greater than zero.');return v;}
 const pad=n=>String(n).padStart(2,'0');
 const iso=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
@@ -39,5 +43,5 @@ function save(text,name,type){const a=d.createElement('a');a.href=URL.createObje
 function csv(rows,cols){const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};return '\ufeff'+[cols.map(q)].concat(rows.map(r=>cols.map(c=>q(typeof r[c]==='object'&&r[c]?JSON.stringify(r[c]):r[c])))).map(r=>r.join(',')).join('\r\n');}
 function tabs(){const bs=[...d.querySelectorAll('.tabs [data-tab]')];function show(n){if(!bs.some(b=>b.dataset.tab===n))n=bs[0].dataset.tab;bs.forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));d.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==n);try{w.history.replaceState(null,'','#'+n)}catch(e){}}
  bs.forEach(b=>{b.type='button';b.setAttribute('role','tab');b.onclick=()=>show(b.dataset.tab)});w.addEventListener('hashchange',()=>show(w.location.hash.slice(1)));show(w.location.hash.slice(1));}
-w.Desk={id,list,add,update,remove,sync,num,pos,today,stamp,iso,date,mustDate,addMonths,addDays,days,due,table,button,removeButton,say,run,save,csv,tabs,KEY,keyOf};
+w.Desk={id,list,add,update,remove,sync,entry,num,pos,today,stamp,iso,date,mustDate,addMonths,addDays,days,due,table,button,removeButton,say,run,save,csv,tabs,KEY,keyOf};
 })(window);

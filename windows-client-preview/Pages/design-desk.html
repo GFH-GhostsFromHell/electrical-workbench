@@ -23,7 +23,7 @@ const n0=x=>x.toLocaleString('en-CA',{maximumFractionDigits:0}),n2=x=>x.toLocale
 function inp(label,val,w){const i=el('input');i.value=val;i.setAttribute('aria-label',label);i.style.width=w+'px';return i}
 function gone(fn){const b=D.button('✕',fn);b.setAttribute('aria-label','Remove this row');b.title='Remove';return b}
 function sel(label,opts,val){const x=el('select');opts.forEach(o=>x.add(new Option(o,o)));x.value=val;x.setAttribute('aria-label',label);return x}
-function cellNum(i,name,min,max){const t=i.value.trim(),x=Number(t);if(!t||!Number.isFinite(x)||x<min||(max!==undefined&&x>max)){i.focus();throw Error('Check '+name+(max!==undefined?': enter '+min+' to '+max+'.':': enter '+min+' or more.'))}return x}
+function cellNum(i,name,min,max){const x=D.entry(i);if(x===null||x<min||(max!==undefined&&x>max)){i.focus();throw Error('Check '+name+(max!==undefined?': enter '+min+' to '+max+'.':': enter '+min+' or more.'))}return x}
 /* panel */
 const PB=$('pRows').tBodies[0],one=()=>$('pSys').selectedIndex===2;let panel=null;
 const PH=()=>one()?['A','B','AB']:['A','B','C','AB','BC','CA','ABC'];

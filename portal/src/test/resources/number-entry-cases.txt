@@ -1,0 +1,42 @@
+# What a typed number means, in every app. Read by number-entry.test.cjs, NumberEntryTest.kt and NumberEntrySelfTest.swift.
+# [typed]|value where the decimal sign is a point|value where it is a comma. "refused" means the entry is not guessed.
+# \uXXXX stands for a character that is hard to see.
+[1500]|1500|1500
+[1,500]|1500|1.5
+[1 500]|1500|1500
+[1\u00a0500]|1500|1500
+[1\u202f500]|1500|1500
+[12,345,678.5]|12345678.5|refused
+[12 345 678,5]|refused|refused
+[ 0.82 ]|0.82|0.82
+[0,82]|0.82|0.82
+[12,5]|refused|12.5
+[1,25]|refused|1.25
+[,5]|0.5|0.5
+[.5]|0.5|0.5
+[5.]|5|5
+[1e3]|1000|1000
+[-40]|-40|-40
+[\u221240]|-40|-40
+[+7]|7|7
+[]|refused|refused
+[ ]|refused|refused
+[abc]|refused|refused
+[12abc]|refused|refused
+[40 A]|refused|refused
+[100k]|refused|refused
+[5/8]|refused|refused
+[1 1/2]|refused|refused
+[1,5000]|refused|1.5
+[1,00,000]|refused|refused
+[1,234 567]|refused|refused
+[0,820,000]|refused|refused
+[1.2.3]|refused|refused
+[--5]|refused|refused
+[Infinity]|refused|refused
+[NaN]|refused|refused
+[0x10]|refused|refused
+[1f]|refused|refused
+[1d]|refused|refused
+[1e999]|refused|refused
+[\u0661\u0662]|refused|refused

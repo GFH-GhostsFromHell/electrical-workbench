@@ -195,8 +195,7 @@ private fun ThunderstormSafety(store: MobileWorkspaceStore, onChanged: () -> Uni
             MWField("Seconds from flash to thunder", seconds) { seconds = it }
             Button(onClick = {
                 distanceResult = runCatching {
-                    val s = seconds.toDouble()
-                    require(s >= 0.0)
+                    val s = NumberEntry.notNegative("Seconds", seconds)
                     val km = s / 3.0
                     String.format(
                         Locale.CANADA,
@@ -204,7 +203,7 @@ private fun ThunderstormSafety(store: MobileWorkspaceStore, onChanged: () -> Uni
                         km,
                         if (s < 30.0) "UNDER 30 SECONDS — seek shelter under public 30–30 guidance." else "This estimate does not authorize work."
                     )
-                }.getOrElse { "Enter a valid non-negative time." }
+                }.getOrElse { it.message ?: "Enter a valid non-negative time." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate lightning distance") }
             if (distanceResult.isNotBlank()) Text(distanceResult, color = MWText)
         }
@@ -237,12 +236,11 @@ private fun PpePlanner(store: MobileWorkspaceStore, onChanged: () -> Unit) {
     var status by remember { mutableStateOf("") }
 
     fun calculate(): String = runCatching {
-        val systemV = voltage.toDouble()
-        val incident = incidentEnergy.toDouble()
-        val garmentRating = garment.toDouble()
-        val faceRating = face.toDouble()
-        val gloveVoltage = glove.toDouble()
-        require(systemV > 0 && incident > 0 && garmentRating > 0 && faceRating > 0 && gloveVoltage > 0)
+        val systemV = NumberEntry.positive("System voltage", voltage)
+        val incident = NumberEntry.positive("Incident energy", incidentEnergy)
+        val garmentRating = NumberEntry.positive("Garment arc rating", garment)
+        val faceRating = NumberEntry.positive("Face/head arc rating", face)
+        val gloveVoltage = NumberEntry.positive("Glove maximum-use voltage", glove)
         String.format(
             Locale.CANADA,
             "Incident energy: %.2f cal/cm²\nGarment: %.2f → %s\nFace/head: %.2f → %s\nGlove max-use voltage: %.0f V vs %.0f V system → %s\n\nRating comparison only. Use the full employer hazard assessment and current PPE requirements.",
@@ -255,7 +253,7 @@ private fun PpePlanner(store: MobileWorkspaceStore, onChanged: () -> Unit) {
             systemV,
             if (gloveVoltage >= systemV) "not below entered system voltage" else "INSUFFICIENT"
         )
-    }.getOrElse { "Check all numeric inputs." }
+    }.getOrElse { it.message ?: "Check all numeric inputs." }
 
     MWPage("PPE / Arc Flash", "Enter incident energy from an authorized label/study and compare it with entered PPE ratings.") {
         MWCard("PPE rating comparison") {
@@ -311,7 +309,7 @@ private fun ApproachPlanner() {
             MWField("Nominal phase-to-phase voltage (V)", voltage) { voltage = it }
             Button(onClick = {
                 overheadResult = runCatching {
-                    val v = voltage.toDouble()
+                    val v = NumberEntry.positive("Nominal voltage", voltage)
                     val distance = when {
                         v < 750.0 -> "The public construction table starts at 750 V; use the applicable site/employer procedure for lower-voltage proximity work."
                         v <= 150000.0 -> "Minimum distance: 3.0 m"
@@ -319,7 +317,7 @@ private fun ApproachPlanner() {
                         else -> "Minimum distance: 6.0 m"
                     }
                     "$distance\nOntario construction reference: O. Reg. 213/91 s.188, subject to the regulation and applicable conditions."
-                }.getOrElse { "Enter a valid voltage." }
+                }.getOrElse { it.message ?: "Enter a valid voltage." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate Ontario overhead minimum") }
             if (overheadResult.isNotBlank()) Text(overheadResult, color = MWText)
         }
@@ -332,7 +330,8 @@ private fun ApproachPlanner() {
             MWField("Boundary source", source) { source = it }
             Button(onClick = {
                 boundaryResult = runCatching {
-                    val l = limited.toDouble(); val r = restricted.toDouble(); val a = arc.toDouble(); val p = planned.toDouble()
+                    val l = NumberEntry.positive("Limited approach boundary", limited); val r = NumberEntry.positive("Restricted approach boundary", restricted)
+                    val a = NumberEntry.positive("Arc-flash boundary", arc); val p = NumberEntry.notNegative("Planned closest distance", planned)
                     val shock = when {
                         p < r -> "INSIDE entered restricted boundary"
                         p < l -> "INSIDE entered limited boundary"
@@ -340,7 +339,7 @@ private fun ApproachPlanner() {
                     }
                     val arcState = if (p < a) "INSIDE entered arc-flash boundary" else "OUTSIDE entered arc-flash boundary"
                     "Shock status: $shock\nArc-flash status: $arcState\nSource: $source\n\nAuthorized boundary values must come from the employer assessment, label/study or other approved source."
-                }.getOrElse { "Check boundary inputs." }
+                }.getOrElse { it.message ?: "Check boundary inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Check planned working distance") }
             if (boundaryResult.isNotBlank()) Text(boundaryResult, color = MWText)
         }
