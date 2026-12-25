@@ -205,7 +205,7 @@ private struct LightningStandDownView: View {
             .buttonStyle(.bordered)
 
             safetyField("Flash-to-thunder delay (seconds)", $timeSeconds, numeric: true)
-            if let seconds = Double(timeSeconds), seconds >= 0 {
+            if let seconds = NumberEntry.parse(timeSeconds), seconds >= 0 {
                 Text(String(format: "Approximate lightning distance %.1f km (seconds ÷ 3). This estimate is NOT work clearance.", seconds / 3))
                     .font(.caption).foregroundStyle(WorkbenchStyle.muted)
             }
@@ -226,11 +226,11 @@ private struct PPEComparisonView: View {
     @State private var gloves = ""
 
     private var evaluated: String? {
-        guard let v = Double(voltage), v > 0,
-              let e = Double(incident), e > 0,
-              let g = Double(garment), g > 0,
-              let f = Double(face), f > 0,
-              let rating = Double(gloves), rating > 0 else { return nil }
+        guard let v = NumberEntry.parse(voltage), v > 0,
+              let e = NumberEntry.parse(incident), e > 0,
+              let g = NumberEntry.parse(garment), g > 0,
+              let f = NumberEntry.parse(face), f > 0,
+              let rating = NumberEntry.parse(gloves), rating > 0 else { return nil }
         return "Incident energy \(e) cal/cm². Garment \(g >= e ? "meets entered energy" : "INSUFFICIENT"), face \(f >= e ? "meets entered energy" : "INSUFFICIENT"), glove maximum-use voltage \(rating >= v ? "not below system voltage" : "INSUFFICIENT"). This is NOT an assembled PPE selection or work authorization."
     }
 
@@ -274,7 +274,7 @@ private struct ApproachComparisonView: View {
             safetyField("Nominal voltage (V)", $voltage, numeric: true)
             safetyField("Applicable required boundary (mm)", $required, numeric: true)
             safetyField("Planned worker/equipment clearance (mm)", $actual, numeric: true)
-            if let boundary = Double(required), let proposed = Double(actual),
+            if let boundary = NumberEntry.parse(required), let proposed = NumberEntry.parse(actual),
                boundary > 0, proposed > 0 {
                 Label(proposed >= boundary
                       ? "Entered clearance exceeds entered boundary; authorization and all other controls still required."

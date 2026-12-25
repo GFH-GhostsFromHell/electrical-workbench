@@ -89,7 +89,7 @@ struct IndustrialFieldView: View {
     }
 
     private var pictureFields:[String:String] {
-        entries.merging(["mode":selected.rawValue]){ _,mode in mode }
+        entries.mapValues(NumberEntry.plain).merging(["mode":selected.rawValue]){ _,mode in mode }
     }
 
     private func reset(){
@@ -104,7 +104,7 @@ struct IndustrialFieldView: View {
         var inputs:[String:Double]=[:]
         for field in selected.fields{
             let raw=entries[field.id]?.trimmingCharacters(in:.whitespaces) ?? ""
-            guard !raw.isEmpty,let n=Double(raw),n.isFinite else {
+            guard !raw.isEmpty,let n=NumberEntry.parse(raw),n.isFinite else {
                 status="Cannot calculate; check the entered measurements."
                 output="Enter a finite measurement for "+field.label+"."
                 return

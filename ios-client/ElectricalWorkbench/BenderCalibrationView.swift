@@ -30,15 +30,15 @@ struct BenderCalibrationView: View {
     private var factor: Double { useInches ? 25.4 : 1 }
 
     private var deduct: Double? {
-        guard let arrow = Double(arrowMark), arrow >= 0,
-              let height = Double(finishedStub), height > arrow else { return nil }
+        guard let arrow = NumberEntry.parse(arrowMark), arrow >= 0,
+              let height = NumberEntry.parse(finishedStub), height > arrow else { return nil }
         return height - arrow
     }
 
     private var gain: Double? {
-        guard let stock = Double(originalStock), stock > 0,
-              let a = Double(firstLeg), a > 0,
-              let b = Double(secondLeg), b > 0,
+        guard let stock = NumberEntry.parse(originalStock), stock > 0,
+              let a = NumberEntry.parse(firstLeg), a > 0,
+              let b = NumberEntry.parse(secondLeg), b > 0,
               a + b >= stock else { return nil }
         return a + b - stock
     }
@@ -159,7 +159,7 @@ struct BenderCalibrationView: View {
             guard previous != current else { return }
             let multiplier = current ? (1 / 25.4) : 25.4
             for value in [$arrowMark, $finishedStub, $originalStock, $firstLeg, $secondLeg, $minimumMarkGap, $minimumArcStraight] {
-                if let original = Double(value.wrappedValue), original.isFinite {
+                if let original = NumberEntry.parse(value.wrappedValue), original.isFinite {
                     value.wrappedValue = format(original * multiplier)
                 }
             }
@@ -195,14 +195,14 @@ struct BenderCalibrationView: View {
             return
         }
         let gapInput = minimumMarkGap.trimmingCharacters(in: .whitespaces)
-        let measuredGap = gapInput.isEmpty ? 0 : (Double(gapInput) ?? -1)
+        let measuredGap = gapInput.isEmpty ? 0 : (NumberEntry.parse(gapInput) ?? -1)
         guard measuredGap.isFinite, measuredGap >= 0, measuredGap * factor <= 3048,
               (gapInput.isEmpty || measuredGap > 0) else {
             notice = "Enter a positive, verified spacing no greater than 10 ft, or leave the shoe gap blank."
             return
         }
         let straightInput = minimumArcStraight.trimmingCharacters(in: .whitespaces)
-        let measuredStraight = straightInput.isEmpty ? 0 : (Double(straightInput) ?? -1)
+        let measuredStraight = straightInput.isEmpty ? 0 : (NumberEntry.parse(straightInput) ?? -1)
         guard measuredStraight.isFinite, measuredStraight >= 0, measuredStraight * factor <= 3048,
               (straightInput.isEmpty || measuredStraight > 0) else {
             notice = "Enter a positive verified straight between bend arcs within 10 ft, or leave it blank."

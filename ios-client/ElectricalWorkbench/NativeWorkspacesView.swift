@@ -309,8 +309,8 @@ struct NativeFieldToolsView: View {
                     workNumeric("Scale drawing units", $denominator)
                     workNumeric("Scale actual units", $numerator)
                     workNumeric("Route/waste allowance (%)", $waste)
-                    if let length = Double(drawing), let d = Double(denominator),
-                       let actualUnits = Double(numerator), let allowance = Double(waste),
+                    if let length = NumberEntry.parse(drawing), let d = NumberEntry.parse(denominator),
+                       let actualUnits = NumberEntry.parse(numerator), let allowance = NumberEntry.parse(waste),
                        d > 0, length >= 0, actualUnits > 0, allowance >= 0 {
                         let actual = length * actualUnits / d
                         Text(String(format: "Actual: %.1f mm · %.2f m\nWith allowance: %.1f mm", actual, actual / 1000, actual * (1 + allowance / 100)))
@@ -374,17 +374,8 @@ struct NativeProjectView: View {
     @State private var phase3 = true
 
     private var takeoffTotal: Double? {
-        let lines = takeoff.split(separator: "\n")
-        guard !lines.isEmpty else { return nil }
-        var result = 0.0
-        for line in lines {
-            let parts = line.split(separator: ",", omittingEmptySubsequences: false)
-            guard parts.count >= 3, let quantity = Double(parts[1].trimmingCharacters(in: .whitespaces)),
-                  let cost = Double(parts[2].trimmingCharacters(in: .whitespaces)),
-                  quantity >= 0, cost >= 0 else { return nil }
-            result += quantity * cost
-        }
-        return result
+        if case .total(let total) = MaterialTakeoff.read(takeoff) { return total }
+        return nil
     }
 
     var body: some View {
@@ -420,6 +411,10 @@ struct NativeProjectView: View {
                             .font(.headline)
                             .foregroundStyle(WorkbenchStyle.cyan)
                     }
+                    if case .problem(let reason) = MaterialTakeoff.read(takeoff) {
+                        Text(reason).font(.subheadline).foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Button("Save takeoff") {
                         if let total = takeoffTotal {
                             store.add(category: "materials", title: "Material takeoff",
@@ -440,8 +435,8 @@ struct NativeProjectView: View {
                     workNumeric("Circular mil area", $cm)
                     workNumeric("System voltage", $voltage)
                     Toggle("Three-phase", isOn: $phase3).tint(WorkbenchStyle.cyan)
-                    if let current = Double(amps), let distance = Double(lengthM),
-                       let k = Double(kFactor), let area = Double(cm), let v = Double(voltage),
+                    if let current = NumberEntry.parse(amps), let distance = NumberEntry.parse(lengthM),
+                       let k = NumberEntry.parse(kFactor), let area = NumberEntry.parse(cm), let v = NumberEntry.parse(voltage),
                        current > 0, distance > 0, k > 0, area > 0, v > 0 {
                         let drop = (phase3 ? sqrt(3) : 2) * current * distance * 3.28084 * k / area
                         Text(String(format: "Estimated drop: %.2f V (%.2f%%). Verify AC impedance and CEC Table D3 notes.", drop, 100 * drop / v))
@@ -499,13 +494,13 @@ struct NativeCareerView: View {
                     workField("Work category", $category)
                     workNumeric("Hours", $hours)
                     Button("Record work hours") {
-                        if let number = Double(hours), number > 0 {
+                        if let number = NumberEntry.parse(hours), number > 0 {
                             store.add(category: "hours", title: employer,
                                       notes: category, amount: number)
                             hours = ""
                         }
                     }
-                    .disabled(employer.isEmpty || (Double(hours) ?? 0) <= 0)
+                    .disabled(employer.isEmpty || (NumberEntry.parse(hours) ?? 0) <= 0)
                     .buttonStyle(.borderedProminent)
                     Text("Personal record only; employer and Skilled Trades Ontario official records govern recognized hours.")
                         .font(.caption).foregroundStyle(WorkbenchStyle.muted)
@@ -536,8 +531,8 @@ struct NativeCareerView: View {
                     workNumeric("Overtime hours / week", $ot)
                     workNumeric("Overtime multiplier", $multiplier)
                     workNumeric("Weeks per year", $weeks)
-                    if let pay = Double(pay), let reg = Double(regular), let ot = Double(ot),
-                       let multiplier = Double(multiplier), let weeks = Double(weeks),
+                    if let pay = NumberEntry.parse(pay), let reg = NumberEntry.parse(regular), let ot = NumberEntry.parse(ot),
+                       let multiplier = NumberEntry.parse(multiplier), let weeks = NumberEntry.parse(weeks),
                        pay >= 0, reg >= 0, ot >= 0, multiplier > 0, weeks >= 0 {
                         let weekly = pay * (reg + multiplier * ot)
                         Text("Weekly gross: \(weekly, format: .currency(code: "CAD"))\nAnnualized gross: \(weekly * weeks, format: .currency(code: "CAD"))")

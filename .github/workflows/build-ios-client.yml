@@ -137,6 +137,10 @@ jobs:
         run: |
           swiftc ElectricalWorkbench/IndustrialFieldMath.swift Tests/IndustrialFieldMathSelfTest.swift -o "$RUNNER_TEMP/industrial-field-tests"
           "$RUNNER_TEMP/industrial-field-tests"
+      - name: Test typed numbers against the list shared with the other apps
+        run: |
+          swiftc -parse-as-library ElectricalWorkbench/NumberEntry.swift Tests/NumberEntrySelfTest.swift -o "$RUNNER_TEMP/number-entry-tests"
+          "$RUNNER_TEMP/number-entry-tests" ../portal/src/test/resources/number-entry-cases.txt
       - name: Test App Store worksheet navigation policy
         run: |
           swiftc ElectricalWorkbench/AppStorePolicy.swift Tests/AppStorePolicySelfTest.swift -o "$RUNNER_TEMP/store-policy-tests"

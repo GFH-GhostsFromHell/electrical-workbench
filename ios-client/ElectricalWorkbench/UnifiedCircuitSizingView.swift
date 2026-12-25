@@ -276,7 +276,7 @@ struct UnifiedCircuitSizingView: View {
     }
 
     private func finite(_ value: String) -> Double? {
-        guard let number = Double(value.trimmingCharacters(in: .whitespaces)),
+        guard let number = NumberEntry.parse(value.trimmingCharacters(in: .whitespaces)),
               number.isFinite else { return nil }
         return number
     }
