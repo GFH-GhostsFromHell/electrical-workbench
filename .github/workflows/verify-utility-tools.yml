@@ -8,6 +8,8 @@ on:
       - 'portal/src/main/resources/static/pole-guy.html'
       - 'portal/src/main/resources/static/transformer-*.html'
       - 'portal/src/main/resources/static/service-voltage.html'
+      - 'portal/src/main/resources/static/unit-conversions.*'
+      - 'portal/src/test/js/unit-conversions.test.cjs'
       - 'portal/src/main/resources/static/tool-catalog.js'
       - 'portal/src/main/resources/static/workbench-themes.css'
       - 'portal/src/test/js/utility-math.test.cjs'
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test portal/src/test/js/utility-math.test.cjs portal/src/test/js/calculator-navigation.test.cjs
+      - run: node --test portal/src/test/js/utility-math.test.cjs portal/src/test/js/unit-conversions.test.cjs portal/src/test/js/calculator-navigation.test.cjs
       - name: Browser check
         run: |
           mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"

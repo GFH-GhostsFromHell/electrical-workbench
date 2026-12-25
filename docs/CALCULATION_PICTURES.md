@@ -19,7 +19,7 @@ Each result is drawn as equipment: service entrances, panels, transformers, moto
 - Native screens send `{kind, text, fields, data, body}` to `EWBVisuals.render`. The page has no network, file or account access.
 - Changing the wording of a result can hide its picture. `portal/src/test/js/worksheet-visuals.test.cjs` checks sample wording and that every kind an app asks for exists. Update it with any wording change.
 
-Not drawn: unit conversions and record-keeping tools. Tools that already had their own drawing keep it.
+Not drawn: record-keeping tools. Unit conversions (`unit-conversions.js`) draws its own scale and circuit from the value entered and the answer. Tools that already had their own drawing keep it.
 
 ## Built into the apps, not loaded from the website
 
