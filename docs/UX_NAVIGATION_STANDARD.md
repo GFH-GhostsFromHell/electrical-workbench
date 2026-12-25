@@ -2,7 +2,7 @@
 
 ## Why
 
-The product spans web, Android, iOS and JavaFX/Windows. Users should not have to understand
+The product spans web, Android, iOS and Windows. Users should not have to understand
 internal names such as **pack**, **suite**, **workbench**, **lab** or **KB** to find an action.
 
 ## Preferred customer-facing tool labels
