@@ -32,6 +32,8 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 .meter{display:inline-block;color:#83f5ca;font-weight:800}.muted{color:#9ebace}
 .check{display:flex;align-items:start;gap:8px;padding:7px;border-bottom:1px solid #335169}.check input{width:19px;height:19px;min-height:auto;margin-top:3px}
 .bigcontrols button{min-height:52px;padding:14px 18px;font-size:17px}.highcontrast{--card:#030c15;--line:#b4e9f7;--link:#a4faff}
+#quoteTotals.refused{border:2px solid #c9741f}[aria-invalid=true]{outline:3px solid #c9741f}#view-quote.refused .ewb-visual{display:none}.grid+.scroll,.grid+.actions,.scroll+.actions,.actions+.scroll,.scroll+.field{margin-top:12px}
+@media screen and (max-width:760px){#quoteTable,#quoteRows{display:block}#quoteTable thead{display:none}#quoteRows tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}#quoteRows td{display:block;border:0;padding:0}#quoteRows td:first-child{grid-column:1/-1;grid-row:1;padding-right:54px}#quoteRows td:last-child{grid-column:3;grid-row:1;align-self:end;justify-self:end}#quoteRows td:last-child button{width:44px;padding:0}#quoteRows td[data-label]::before{content:attr(data-label);display:block;font-weight:700;margin-bottom:4px}#quoteRows td input,#quoteRows td button{min-height:44px}}
 @media(max-width:760px){.cols,.three,.grid,.grid.threecol{grid-template-columns:1fr}.wrap{padding:12px}.tabs{position:sticky;top:0;background:#071827;z-index:2}button{min-height:43px}}
 @media print{header,.tabs,.topbar,.actions,.noprint{display:none!important}body{background:white;color:black}.view{display:none!important}.view.active{display:block!important}.card{background:white;color:black;border:1px solid #888}p,.note,.muted{color:#333}.result{background:white;color:black}input,select,textarea{background:white;color:black;border:1px solid #aaa}svg.diagram{background:#fff}}
 </style>
@@ -64,7 +66,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <section class="view" id="view-code"><div class="card"><h2>CEC 2024 / Ontario rule starting points</h2><p>Plain-language topic prompts and rule/section starting points. These are <b>not reproduced CSA tables</b> and are not a legal code interpretation. Verify actual CEC 2024 text, Ontario amendments, ESA bulletins, equipment ratings and the AHJ before installation.</p><div class="field"><label for="codeSearch">Search task</label><input id="codeSearch" placeholder="e.g. motor, service, bonding, box fill"></div><div id="codeResults" class="three" style="margin-top:14px"></div><div class="actions"><a href="/start.html?category=calculations">Find a calculation</a><a href="/news.html">Ontario code news</a></div></div></section>
 <section class="view" id="view-quote"><div class="card"><h2>Electrical quotation worksheet</h2><div class="grid"><div class="field"><label for="quoteCustomer">Customer / project title</label><input id="quoteCustomer" placeholder="Customer / job"></div><div class="field"><label for="quoteRate">Labour rate (CAD/hour)</label><input id="quoteRate" type="number" min="0" value="85"></div></div>
 <div class="grid threecol"><div class="field"><label for="quoteMarkup">Material markup (%)</label><input id="quoteMarkup" type="number" min="0" value="20"></div><div class="field"><label for="quoteTax">Applicable sales tax (%)</label><input id="quoteTax" type="number" min="0" value="13"></div><div class="field"><label for="quoteContingency">Contingency (%)</label><input id="quoteContingency" type="number" min="0" value="5"></div></div>
-<div class="scroll" tabindex="0" role="region" aria-label="Quote table"><table><thead><tr><th>Material / service</th><th>Qty</th><th>Unit cost</th><th>Labour hours</th><th></th></tr></thead><tbody id="quoteRows"></tbody></table></div><div class="actions"><button class="primary" id="addQuoteRow">+ Add line item</button><button id="saveQuote">Save quote to project</button><button id="exportQuote">Export quote CSV</button><button id="printQuote">Print / save PDF</button></div><div class="result" id="quoteTotals"></div><p class="note">Default rate, markup and 13% tax are editable planning inputs, not quotes for a given supplier or tax advice. Verify permit, travel, equipment rental, insurance, terms and taxable treatment.</p></div></section>
+<div class="scroll" tabindex="0" role="region" aria-label="Quote table"><table id="quoteTable"><thead><tr><th>Material / service</th><th>Qty</th><th>Unit cost</th><th>Labour hours each</th><th></th></tr></thead><tbody id="quoteRows"></tbody></table></div><div class="actions"><button class="primary" id="addQuoteRow">+ Add line item</button><button id="saveQuote">Save quote to project</button><button id="exportQuote">Export quote CSV</button><button id="printQuote">Print / save PDF</button></div><div class="result" id="quoteTotals"></div><p class="note">Default rate, markup and 13% tax are editable planning inputs, not quotes for a given supplier or tax advice. Verify permit, travel, equipment rental, insurance, terms and taxable treatment.</p></div></section>
 <section class="view" id="view-projects"><div class="card"><h2>Projects and calculation history</h2><p>Save project notes, takeoffs, test results, diagrams and quotations locally first. Account synchronization uploads records when signed in and online; conflicts are preserved for review.</p>
 <div class="grid"><div class="field"><label for="projectName">Project name</label><input id="projectName" placeholder="e.g. Site B - Pump Upgrade"></div><div class="field"><label for="projectNotes">Project site / notes</label><input id="projectNotes" placeholder="Site / electrical system"></div></div>
 <div class="actions"><button class="primary" id="createProject">Create / update project</button><button id="exportProjects">Export all projects JSON</button><button id="importProjectsButton">Import projects JSON</button><input id="importProjectsFile" type="file" accept="application/json" style="display:none"><button class="danger" id="deleteProject">Delete selected project</button></div>
@@ -179,7 +181,8 @@ $('drawingCanvas').onclick=function(e){
 function renderTakeoff(){
  $('takeoffRows').innerHTML=runs.map(function(r,i){return '<tr><td>'+esc(r.desc)+'</td><td>'+fmt(r.length,2)+' m</td><td>'+r.qty+'</td><td>'+fmt(r.qty*r.length,2)+' m</td><td><button data-del="'+i+'">Remove</button></td></tr>'}).join('');
  $('takeoffRows').querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){runs.splice(Number(b.dataset.del),1);renderTakeoff()}});
- var subtotal=runs.reduce(function(sum,r){return sum+r.length*r.qty},0),waste=num('wastePct');if(!Number.isFinite(waste)||waste<0)waste=0;
+ var subtotal=runs.reduce(function(sum,r){return sum+r.length*r.qty},0),waste=num('wastePct');
+ if(!(waste>=0)){$('takeoffSummary').textContent='Base run length: '+fmt(subtotal,2)+' m\nEnter the waste allowance as one number, or 0 for none. Totals with waste are not shown until then.';return}
  var group={};runs.forEach(function(r){group[r.desc]=(group[r.desc]||0)+r.length*r.qty});
  $('takeoffSummary').textContent='Base run length: '+fmt(subtotal,2)+' m\nIncluding '+waste+'% waste: '+fmt(subtotal*(1+waste/100),2)+' m\nBy material:\n'+Object.keys(group).map(function(k){return k+': '+fmt(group[k]*(1+waste/100),2)+' m incl. waste'}).join('\n')+'\nVerify fittings, bends, supports, pulls, conduit fill, labour and field routing separately.';
 }
@@ -189,7 +192,7 @@ $('exportTakeoff').onclick=function(){download(csv([['Description','Run metres',
 $('saveTakeoff').onclick=function(){saveRecord('Takeoff','Conduit/material takeoff',runs.length+' rows',runs.slice())};
 $('takeoffToQuote').onclick=function(){
  if(!runs.length){alert('Add at least one takeoff run.');return}
- var waste=Math.max(0,num('wastePct')||0);
+ var waste=num('wastePct');if(!(waste>=0)){alert('Enter the waste allowance as one number, or 0 for none.');$('wastePct').focus();return}
  runs.forEach(function(r){quoteLines.push({desc:r.desc+' (metres)',qty:Number((r.length*r.qty*(1+waste/100)).toFixed(3)),cost:0,hours:0})});
  renderQuote();show('quote');alert('Takeoff quantities added to the quote. Enter your actual unit prices and labour hours.');
 };
@@ -251,20 +254,31 @@ $('codeSearch').oninput=renderCode;renderCode();
 
 function newQuoteLine(desc,qty,unit,hours){quoteLines.push({desc:desc||'',qty:qty===undefined?1:qty,cost:unit===undefined?0:unit,hours:hours===undefined?0:hours});renderQuote()}
 function renderQuote(){
- $('quoteRows').innerHTML=quoteLines.map(function(r,i){return '<tr><td><input data-row="'+i+'" data-col="desc" value="'+esc(r.desc)+'" aria-label="Line description"></td><td><input type="number" min="0" data-row="'+i+'" data-col="qty" value="'+r.qty+'" aria-label="Quantity"></td><td><input type="number" min="0" data-row="'+i+'" data-col="cost" value="'+r.cost+'" aria-label="Unit cost"></td><td><input type="number" min="0" data-row="'+i+'" data-col="hours" value="'+r.hours+'" aria-label="Labour hours per unit"></td><td><button data-remove="'+i+'">×</button></td></tr>'}).join('');
- $('quoteRows').querySelectorAll('input').forEach(function(e){e.oninput=function(){var row=quoteLines[Number(e.dataset.row)];row[e.dataset.col]=e.dataset.col==='desc'?e.value:Number(e.value)||0;quoteTotal()}});
+ $('quoteRows').innerHTML=quoteLines.map(function(r,i){return '<tr><td data-label="Material / service"><input data-row="'+i+'" data-col="desc" value="'+esc(r.desc)+'" aria-label="Line description"></td><td data-label="Qty"><input type="number" min="0" step="any" data-row="'+i+'" data-col="qty" value="'+(r.qty??'')+'" aria-label="Quantity"></td><td data-label="Unit cost $"><input type="number" min="0" step="any" data-row="'+i+'" data-col="cost" value="'+(r.cost??'')+'" aria-label="Unit cost"></td><td data-label="Hours each"><input type="number" min="0" step="any" data-row="'+i+'" data-col="hours" value="'+(r.hours??'')+'" aria-label="Labour hours per unit"></td><td><button data-remove="'+i+'" aria-label="Remove line '+(i+1)+'">×</button></td></tr>'}).join('');
+ $('quoteRows').querySelectorAll('input').forEach(function(e){e.oninput=function(){var row=quoteLines[Number(e.dataset.row)];row[e.dataset.col]=e.dataset.col==='desc'?e.value:e.value===''?null:Number(e.value);quoteTotal()}});
  $('quoteRows').querySelectorAll('button').forEach(function(b){b.onclick=function(){quoteLines.splice(Number(b.dataset.remove),1);renderQuote()}});
  quoteTotal();
 }
-function quoteTotal(){var rate=num('quoteRate'),markup=num('quoteMarkup'),tax=num('quoteTax'),cont=num('quoteContingency');if([rate,markup,tax,cont].some(function(x){return !Number.isFinite(x)||x<0})){$('quoteTotals').textContent='Check rates, markup, tax, and contingency.';return null}
+// A blank or unreadable quantity, cost or time is refused by name. Counting it as zero gave a price that was too low.
+function quoteProblem(){
+ for(const [i,r] of quoteLines.entries())for(const [key,name] of [['qty','quantity'],['cost','unit cost'],['hours','labour hours']])
+  if(!(r[key]!==null&&Number.isFinite(r[key])&&r[key]>=0))return {field:$('quoteRows').querySelector('[data-row="'+i+'"][data-col="'+key+'"]'),text:'Line '+(i+1)+(r.desc.trim()?' ('+r.desc.trim()+')':'')+': enter the '+name+' as one number, or 0 for none.\nNo total is shown until then.'};
+ return null;
+}
+function quoteTotal(){
+ var bad=quoteProblem();$('quoteRows').querySelectorAll('[aria-invalid]').forEach(function(e){e.removeAttribute('aria-invalid')});$('quoteTotals').classList.toggle('refused',!!bad);$('view-quote').classList.toggle('refused',!!bad);
+ if(bad){bad.field.setAttribute('aria-invalid','true');$('quoteTotals').textContent=bad.text;return null}
+ var rate=num('quoteRate'),markup=num('quoteMarkup'),tax=num('quoteTax'),cont=num('quoteContingency');if([rate,markup,tax,cont].some(function(x){return !Number.isFinite(x)||x<0})){$('quoteTotals').textContent='Check rates, markup, tax, and contingency.';return null}
  var materials=quoteLines.reduce(function(s,r){return s+r.qty*r.cost},0),hours=quoteLines.reduce(function(s,r){return s+r.qty*r.hours},0),labour=hours*rate,marked=materials*(1+markup/100),before=(marked+labour)*(1+cont/100),taxAmt=before*tax/100,total=before+taxAmt;
  $('quoteTotals').textContent='Materials cost: '+money(materials)+'\nMaterials including markup: '+money(marked)+'\nLabour: '+fmt(hours,1)+' hours × '+money(rate)+' = '+money(labour)+'\nSubtotal with contingency: '+money(before)+'\nEstimated tax: '+money(taxAmt)+'\nESTIMATED TOTAL: '+money(total);
+ var free=quoteLines.map(function(r,i){return r.qty>0&&!r.cost&&!r.hours?i+1:0}).filter(Boolean);if(free.length)$('quoteTotals').textContent+='\nNot priced yet: line '+free.join(', ')+' (no unit cost or labour hours).';
  return {materials:materials,marked:marked,hours:hours,labour:labour,subtotal:before,tax:taxAmt,total:total};
 }
 $('addQuoteRow').onclick=function(){newQuoteLine('',1,0,0)};
 ['quoteRate','quoteMarkup','quoteTax','quoteContingency'].forEach(function(id){$(id).oninput=quoteTotal});
-$('saveQuote').onclick=function(){var t=quoteTotal();if(t)saveRecord('Quote',$('quoteCustomer').value||'Electrical estimate',money(t.total),{items:quoteLines.slice(),totals:t,customer:$('quoteCustomer').value})};
-$('exportQuote').onclick=function(){var t=quoteTotal();if(!t)return;download(csv([['Item','Quantity','Unit cost CAD','Labour hours per unit']].concat(quoteLines.map(function(r){return[r.desc,r.qty,r.cost,r.hours]}),[['TOTAL','','',t.total]])),'electrical-quote.csv','text/csv')};
+function quoteReady(){var t=quoteTotal();if(!t){alert($('quoteTotals').textContent);var bad=quoteProblem();if(bad)bad.field.focus()}return t}
+$('saveQuote').onclick=function(){var t=quoteReady();if(t)saveRecord('Quote',$('quoteCustomer').value||'Electrical estimate',money(t.total),{items:quoteLines.slice(),totals:t,customer:$('quoteCustomer').value})};
+$('exportQuote').onclick=function(){var t=quoteReady();if(!t)return;download(csv([['Item','Quantity','Unit cost CAD','Labour hours per unit']].concat(quoteLines.map(function(r){return[r.desc,r.qty,r.cost,r.hours]}),[['TOTAL','','',t.total]])),'electrical-quote.csv','text/csv')};
 $('printQuote').onclick=function(){show('quote');window.print()};
 newQuoteLine('21 mm EMT conduit (per metre)',30,4.5,.15);newQuoteLine('Receptacle / box installation',4,28,1.1);
 

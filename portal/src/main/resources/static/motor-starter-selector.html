@@ -212,6 +212,9 @@ function show(){
  if(assistantActive&&(!$('motorAssistantConfirmed').checked||requiredDraftFields.some(id=>!$(id).value.trim())||($('family').value==='ac_induction_3'&&!$('leads').value))){
   clearResult();const error=$('errors');error.replaceChildren(node('p','Complete the missing inputs and confirm review before comparing starting options.'));error.hidden=false;return;
  }
+ // An unreadable number field reports '' like a blank one, so an optional rating would be left out without a word.
+ const unread=[...form.querySelectorAll('input')].filter(e=>e.validity.badInput&&!e.closest('[hidden]'));
+ if(unread.length){clearResult();$('errors').replaceChildren(...unread.map(e=>node('p',e.labels[0].textContent.trim()+': enter one number only, without units, letters or commas.')));$('errors').hidden=false;return;}
  const values=collect(),res=engine.compute(values);latest=res;lastValues=values;
  const error=$('errors');error.replaceChildren();error.hidden=res.valid;
  if(!res.valid){
