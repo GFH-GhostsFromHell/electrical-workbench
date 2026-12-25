@@ -109,15 +109,16 @@
     if (!browse(address)) show(address, link);
   }, true);
 
-  // A style rule, so links a worksheet draws later are covered too.
-  if (Array.isArray(root.EWBPages)) {
+  // Hides links to pages this edition does not hold. A style rule, so links a worksheet draws later are covered too.
+  function hideMissing() {
+    if (!Array.isArray(root.EWBPages)) return;
     const style = root.document.createElement('style'), kept = HOME.concat(root.EWBPages).map(p => p.slice(1)).filter(p => /^[a-z0-9-]+\.html$/.test(p));
     style.textContent = 'a[href*=".html"]:not([href*="://"])' + kept.map(p => ':not([href^="' + p + '"]):not([href^="/' + p + '"])').join('') + '{display:none!important}';
-    (root.document.head || root.document.documentElement).appendChild(style);
+    root.document.head.appendChild(style);
   }
 
   // Making an offline copy only helps in a browser. The app already holds the page.
-  const hide = () => root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; });
+  const hide = () => { hideMissing(); root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; }); };
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', hide); else hide();
   root.EWBAppOutput = { take };
 })(window);

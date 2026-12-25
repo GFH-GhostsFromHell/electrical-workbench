@@ -79,13 +79,20 @@ const apps = {
     const editions = { play: list('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt', /PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/) };
     // Only on the iPhone release branches until they are merged.
     const iphone = fs.existsSync(path.join(repo, 'ios-client/ElectricalWorkbench/WorksheetFileSharing.swift')) && list('ios-client/ElectricalWorkbench/AppStorePolicy.swift', /bundledPaths: Set<String> = \[([^\]]+)\]/);
-    if (iphone) editions.iphone = iphone;
+    editions.iphone = iphone || editions.play;
     const home = ['/start.html', '/calculator-center.html', '/portal.html']; let kept = 0, hidden = 0;
     for (const [app, held] of Object.entries(editions)) {
       assert.ok(held.length > 30, app); const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
       for (const name of held) {
         const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name);
-        if (name === '/field-workflows.html') await p.locator('.job').first().click();
+        if (name === '/field-workflows.html') {
+          await p.locator('.job').first().click();
+          for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) {
+            await p.evaluate(t => { document.documentElement.dataset.ewbTheme = t; }, theme);
+            const [ink, paper] = await p.locator('a.action.primary').evaluate(x => [getComputedStyle(x).color, getComputedStyle(x).backgroundColor].map(c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(n => (n /= 255) <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }));
+            assert.ok((Math.max(ink, paper) + .05) / (Math.min(ink, paper) + .05) >= 4.5, `${where} Open calculator cannot be read in ${theme}`);
+          }
+        }
         const look = () => p.$$eval('a[href]', a => a.filter(x => x.host === location.host && x.pathname !== location.pathname && !x.hasAttribute('download')).map(x => ({ to: x.pathname, shown: getComputedStyle(x).display !== 'none' })));
         let before = null; if (app !== 'iphone') { before = await look(); await p.evaluate(setup); }
         const seen = await look();
