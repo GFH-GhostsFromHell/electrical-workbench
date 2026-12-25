@@ -209,6 +209,9 @@
   // It does not change the task the plain page remembers.
   let linkedFrom = null;
   if (tool.picker) { const asked = new URLSearchParams(location.search).get('task'); if (tool.modes.some(m => m[0] === asked)) { linkedFrom = state.mode; state.mode = asked; } }
+  // A worksheet can hand over its answer in the address: #task=motor&amps=60. Those values are shown, but not remembered for next time.
+  const handed = tool.fromLink?.(new URLSearchParams(location.hash.slice(1)));
+  if (handed) { Object.assign(state.raw, handed.raw); state.mode = handed.mode; state.borrowed = true; }
   const picker = () => `<label class="field task"><span>${esc(tool.picker)}</span><select id="task">${[...new Set(tool.modes.map(m => m[2]))].map(g => `<optgroup label="${esc(g)}">${tool.modes.filter(m => m[2] === g).map(([k, s]) => `<option value="${k}" ${k === state.mode ? 'selected' : ''}>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 
   host.innerHTML = `<div class="unit-bar"><a href="/start.html?category=${tool.category || 'utility'}">← Tools</a><div class="seg" role="group" aria-label="Units"><button type="button" data-units="metric">Metric</button><button type="button" data-units="imperial">Imperial</button></div></div><h1>${esc(title)}</h1>` + (tool.picker ? picker() : tool.modes ? `<div class="seg modes" role="group" aria-label="Type">${tool.modes.map(([k, s]) => `<button type="button" data-mode="${k}">${s}</button>`).join('')}</div>` : '') + `<div class="work"><section class="card" aria-label="Result"><div class="answer" id="answer" role="status" aria-live="polite"></div><div class="picture" id="picture"></div><div class="tiles" id="tiles"></div><div id="extra"></div><ul class="alerts" id="alerts"></ul></section><section class="card" aria-label="Inputs"><div class="fields" id="fields"></div><details id="more"><summary>More options</summary><div class="fields" id="moreFields"></div></details><details><summary>How this is worked out</summary><div id="math"></div><p class="hint">${esc(tool.planning || planning)}</p></details><div class="actions"><button type="button" id="play" hidden>Pause</button><button type="button" id="copy">Copy result</button><button type="button" id="reset">Reset</button></div></section></div>`;
@@ -253,7 +256,7 @@
     $('play').hidden = !r.animate; $('copy').disabled = !!r.error;
     last = r.error ? '' : [title + (tool.picker ? ': ' + tool.modes.find(m => m[0] === state.mode)[1] : ''), r.head.join(' '), ...(r.tiles || []).map(x => x[0] + ': ' + x[1]), ...(r.notes || []), tool.planning || planning].join('\n');
     if (again) host.querySelector(again)?.focus();
-    store.set(KEY, JSON.stringify({ units: imperial ? 'imperial' : 'metric', raw: state.raw, mode: linkedFrom || state.mode }));
+    if (!state.borrowed) store.set(KEY, JSON.stringify({ units: imperial ? 'imperial' : 'metric', raw: state.raw, mode: linkedFrom || state.mode }));
   }
   function setUnits(next) {
     if (next === imperial) return;
@@ -290,7 +293,7 @@
   host.addEventListener('click', press);
   host.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('g[role=button]') && press(e)) e.preventDefault(); });
   $('copy').addEventListener('click', async () => { const b = $('copy'); try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch (e) { const a = document.createElement('textarea'); a.value = last; document.body.append(a); a.select(); b.textContent = document.execCommand('copy') ? 'Copied' : 'Copy failed'; a.remove(); } setTimeout(() => { b.textContent = 'Copy result'; }, 1500); });
-  $('reset').addEventListener('click', () => { store.set(KEY, ''); location.reload(); });
+  $('reset').addEventListener('click', () => { store.set(KEY, ''); if (state.borrowed) history.replaceState(null, '', location.pathname + location.search); location.reload(); });
   // One slow cycle every six seconds. Signs, phasors and the time marker move together.
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, phase = 0, then = 0;
   $('play').textContent = playing ? 'Pause' : 'Play'; $('play').addEventListener('click', () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; });

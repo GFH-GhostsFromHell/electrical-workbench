@@ -226,3 +226,7 @@ Added user-entered correction factors, feeder raceway sizes, fault rating sugges
 | Fence and gates | Rule 36-312 | Two independent sources agree on 1 m, 12 m and No. 2/0 AWG |
 
 Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer soil, irregular shapes, transferred voltage, split-factor study or fence touch voltage. The page names designs that fall outside the formula's range. It is not an engineer's design and says so.
+
+### Fuse and breaker type (2026-12-25)
+
+`fuse-selector.html` picks a class or type for a size already worked out. No size, table or existing formula changed. **Unverified:** rules come from published guides, some for the 2012 and 2018 editions. Open points, mainly the 85% limit for Class C and any Ontario amendment, are in [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).

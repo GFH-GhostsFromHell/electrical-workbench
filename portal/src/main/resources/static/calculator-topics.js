@@ -37,6 +37,8 @@
     L('Section 14 tap / splitter',C('s14',0)),[L('Motor-specific tap check',G('motor'),'Use the motor/splitter tap path with motor current and tap length.')]);
   add('motors','Motor protection and overload','Motors & Protection','AC/DC motor conductors, overloads, breakers and starting checks.','flc fla ocpd motors starters section 28',
     L('AC motor protection',C('s28',0)),[L('DC motor branch circuit',C('s28',1),'Use for DC motors instead of AC induction motors.'),L('Select a VFD, starter or soft starter','/motor-starter-selector.html','Choose and compare controllers, not branch overcurrent protection.')],false);
+  add('fuse-type','Fuse and breaker type','Motors & Protection','Pick the fuse class or breaker type for a size already worked out, with drawings of the fuses that suit.','fuse class j rk1 rk5 cc t l hrc hrci hrcii time delay fast acting plug type d p interrupting rating kaic 14-212 14-012 moulded case inverse time instantaneous',
+    L('Choose a fuse or breaker type','/fuse-selector.html'));
   add('multi-motor','Multiple motor feeder','Motors & Protection','Calculate feeder conductor and OCPD for several motors, including simultaneous start.','28-204 motor feeder largest simultaneous start motors',
     L('Multiple motors · Section 28',C('s28',2)),[]);
   add('transformer','Transformer sizing / protection','Motors & Protection','Primary/secondary currents, protection, transformer banks and impedance.','kva 600 208 4160 volts xfmr fusing transformer fault current',

@@ -127,6 +127,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <div class="card" id="stepAnswer" aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <ul id="answerFacts" class="facts"></ul>
 <pre id="result" class="math-shut">No conductor or device has been approved by this worksheet.</pre>
+<p><a id="deviceType" href="/fuse-selector.html" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650">Choose the fuse or breaker type</a></p>
 <button type="button" id="showMath" data-stay aria-expanded="false" aria-controls="result">Show the math</button></div>
 </div>
 <details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
@@ -201,6 +202,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
   line(wire,'Needs '+plain(r.designCurrentA)+' A. This wire carries '+plain(r.adjustedAmpacityA)+' A after corrections.');
   line(drop,'Loses '+plain(r.voltageDropV)+' V on the way ('+plain(r.voltageDropPercent)+'%). Your limit is '+plain(i.maxVoltageDropPercent)+'%.');
   line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.designCurrentA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
+  el('deviceType').href='/fuse-selector.html#'+new URLSearchParams({task:'general',amps:String(i.selectedOcpdA),...([120,480].includes(Number(i.voltageV))?{system:String(i.voltageV)}:{})});
   line(null,'Longest one-way run at this size and limit: '+plain(r.maximumOneWayLengthM)+' m.');
  }
  // Works the review again as the inputs change, without moving the page.
