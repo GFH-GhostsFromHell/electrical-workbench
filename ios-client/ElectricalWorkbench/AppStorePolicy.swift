@@ -58,19 +58,46 @@ enum AppStorePolicy {
         "/transformer-taps.html",
         "/transformer-connections.html",
         "/service-voltage.html",
+        "/unit-conversions.html",
         "/health-safety.html",
-        "/worker-timesheets.html"
+        "/worker-timesheets.html",
+        "/field-workflows.html"
     ]
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
-    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus)=[a-z0-9]+(&(section|tab|tool|focus)=[a-z0-9]+)*)?(#[a-z-]+)?$"
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow)=[a-z0-9]+(&(section|tab|tool|focus|workflow)=[a-z0-9]+)*)?(#[a-z-]+)?$"
     static func worksheetFile(_ path: String) -> String? {
         guard path.range(of: route, options: .regularExpression) != nil else { return nil }
         let file = String(path.prefix { $0 != "?" && $0 != "#" })
         return bundledPaths.contains(file) ? file : nil
     }
-    /// A bundled page's own link back to the tool list, such as /start.html?category=utility.
+    /// A bundled page's own link back to the app, such as /start.html?category=utility or Dashboard.
     static func opensToolList(_ url: URL) -> Bool {
-        url.isFileURL && ["start.html", "calculator-center.html"].contains(url.lastPathComponent)
+        url.isFileURL && ["start.html", "calculator-center.html", "portal.html"].contains(url.lastPathComponent)
+    }
+    /// Tells app-output.js which worksheets are bundled, so links to any other page are hidden instead of doing nothing.
+    static var worksheetPagesScript: String {
+        "window.EWBPages=[" + bundledPaths.sorted().map { "\"" + $0 + "\"" }.joined(separator: ",") + "];"
+    }
+    /// The reference sites the worksheets link to. A worksheet can open no other website.
+    static let referenceSites: Set<String> = [
+        "data.kleintools.com",
+        "el-sales.ca.abb.com",
+        "esasafe.com",
+        "handbook.ashrae.org",
+        "literature.rockwellautomation.com",
+        "ontariodigauthority.ca",
+        "productinfo.se.com",
+        "www.ccohs.ca",
+        "www.greenlee.com",
+        "www.manualslib.com",
+        "www.nexans.ca",
+        "www.ontario.ca"
+    ]
+    static func referenceSite(_ address: String) -> URL? {
+        guard let url = URL(string: address), let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme?.lowercased() == "https", let host = parts.host?.lowercased(), referenceSites.contains(host),
+              parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
+        return url
     }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// The bundled file with its calculator selection. Nothing is loaded from the website.

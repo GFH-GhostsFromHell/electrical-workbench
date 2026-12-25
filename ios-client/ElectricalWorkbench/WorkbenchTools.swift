@@ -23,6 +23,7 @@ struct WorkbenchTools: View {
 
     // Stable identifiers match the web tool catalog and Android where tools overlap.
     private let nativeTools: [ElectricalTool] = [
+        .init(id: "guided-workflows", name: "Guided Workflows (optional)", description: "Checklists for a conduit run, box or cable pull", category: "Installation", terms: "plan job checklist conduit run outlet junction cable pull", icon: "checklist", path: "/field-workflows.html"),
         .init(id: "overhead-layout", name: "Overhead Layout & Service Mast", description: "Overhead spans, clearances and service mast planning", category: "Installation", terms: "overhead pole mast guys service spacing", icon: "point.3.connected.trianglepath.dotted", path: "/overhead-layout.html"),
         .init(id: "calc-panel-load-balancing", name: "Panel Schedule & Load Balancing", description: "Visual split-phase panel and connected load estimates", category: "Calculations", terms: "panel schedule breaker tandem neutral L1 L2 kVA kW power factor service capacity", icon: "square.grid.2x2", path: "/panel-load-balancing.html"),
         .init(id: "industrial-commissioning", name: "Industrial Commissioning Worksheet", description: "Field verification and commissioning calculations", category: "Testing & Commissioning", terms: "relay CT PT instrument loop commissioning", icon: "checkmark.seal", path: "/industrial-commissioning.html"),

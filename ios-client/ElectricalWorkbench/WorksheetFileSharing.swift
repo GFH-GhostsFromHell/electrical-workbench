@@ -2,16 +2,18 @@ import UIKit
 import WebKit
 
 /// Receives a file made by a bundled worksheet and offers it in the share sheet, and opens the print window for its print button.
+/// It opens a worksheet's reference link in the person's browser when the site is on the reviewed list.
 /// It never reads files or sends anything itself. app-output.js connects the worksheets' buttons to it.
 final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
-    /// Adds the save and print connections to a bundled worksheet's page view.
+    /// Adds the save, print and reference link connections to a bundled worksheet's page view.
     static func connect(to controller: WKUserContentController) {
         let output = WorksheetFileSharing()
         controller.add(output, name: "ewbFiles")
         controller.add(output, name: "ewbPrint")
+        controller.add(output, name: "ewbLink")
         guard let file = Bundle.main.url(forResource: "app-output.js", withExtension: nil),
               let script = try? String(contentsOf: file, encoding: .utf8) else { return }
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        controller.addUserScript(WKUserScript(source: (AppStorePolicy.enabled ? AppStorePolicy.worksheetPagesScript : "") + script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 
     private func printPage(_ view: WKWebView, title: String) {
@@ -45,6 +47,10 @@ final class WorksheetFileSharing: NSObject, WKScriptMessageHandler {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true else { return }
         if message.name == "ewbPrint" {
             if let view = message.webView { printPage(view, title: message.body as? String ?? "") }
+            return
+        }
+        if message.name == "ewbLink" {
+            if let address = message.body as? String, let site = AppStorePolicy.referenceSite(address) { UIApplication.shared.open(site) }
             return
         }
         guard let body = message.body as? [String: Any], let raw = body["name"] as? String, let name = Self.fileName(raw),
