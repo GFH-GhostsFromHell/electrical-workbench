@@ -19,6 +19,7 @@ const jobs = [
   ['service-mast-planner', press('Calculate installation pl'), 'mast-export', /^mast-planning-record\.json$/, /^\{/, 'mast-print'],
   ['field-suite.html#quote', null, 'exportQuote', /^electrical-quote\.csv$/, /TOTAL/, 'printQuote'],
   ['field-suite.html#projects', async p => { await p.fill('#projectName', 'Site B'); await press('createProject')(p); }, 'exportProjects', /^electrical-workbench-projects\.json$/, /Site B/, null],
+  ['troubleshooting-kb', async p => { await p.fill('#caseAsset', 'Pump P-102'); await press('saveCase')(p); }, 'exportCases', /^electrical-workbench-troubleshooting-cases\.json$/, /Pump P-102/, 'printCase'],
   ['health-safety', p => p.fill('#asset', 'Harness 12'), 'export', /^safety-inspection\.json$/, /Harness 12/, 'printInspection'],
   ['health-safety', p => p.fill('#hazards', 'Open edge'), 'planExport', /^safety-planning\.json$/, /Open edge/, 'printPlan'],
 ];
@@ -76,6 +77,17 @@ const apps = {
       }
       await c.close();
     }
+    // The troubleshooting guide copies its text in a browser and in a packaged page, which has no navigator.clipboard on iPhone.
+    for (const packaged of [false, true]) {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); await p.goto(base + 'troubleshooting-kb.html');
+      if (packaged) await p.evaluate(() => { window.realClipboard = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', { value: undefined }); });
+      for (const [button, said, words] of [['copySteps', /^Procedure copied/, /^Three-phase motor fails to start\nSymptom: [^]+\n1\. Safety/], ['prepareAi', /AI prompt copied/, /DIAGNOSTIC STEPS: 1\. [^\n]+\n2\. /]]) {
+        await press(button)(p); await p.waitForFunction(() => document.getElementById('caseStatus').textContent); assert.match(await p.innerText('#caseStatus'), said, `${button} packaged: ${packaged}`);
+        const text = await p.evaluate(() => (window.realClipboard || navigator.clipboard).readText()); assert.match(text, words, button); assert.ok(!text.includes('\\n'), button + ' copies a stray backslash');
+        await p.evaluate(() => { document.getElementById('caseStatus').textContent = ''; }); checked++;
+      }
+      await c.close();
+    }
     // A store edition: every link that shows opens a worksheet it holds or goes back to its tool list. Nothing is a dead tap.
     const repo = path.resolve(__dirname, '..'), list = (file, start) => fs.readFileSync(path.join(repo, file), 'utf8').match(start)?.[1].match(/\/[a-z0-9-]+\.html/g);
     const editions = { play: list('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt', /PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/) };
@@ -107,6 +119,6 @@ const apps = {
     // The website keeps its normal downloads, and does not load this file.
     const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.fill('#asset', 'Harness 12');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]); assert.equal(file.suggestedFilename(), 'safety-inspection.json');
-    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
+    console.log(`App output passed: ${checked} export, print and copy buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
