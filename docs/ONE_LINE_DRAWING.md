@@ -1,6 +1,6 @@
 # One-line drawing tool
 
-`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
+`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
@@ -15,6 +15,19 @@ Radial network from each utility or generator, nominal voltages, constant power,
 - **Fault**: bolted symmetrical, series impedance, 4 × FLA motor contribution (on for new drawings, can be switched off). Cable resistance uses K = 12.9 (copper) or 21.2 (aluminum) ohm-cmil/ft and 0.00005 ohm/ft reactance. A supply with no fault level is treated as unlimited.
 - **Voltage**: I(R cos + X sin) through wires and transformers, plus a starting dip at 6 × FLA.
 - With a loop or a second supply, automatic sizes are left out and the studies below supply every current, voltage and fault level.
+
+## Panels and branch circuits
+Tap a panel, then **Branch circuits**. Each circuit has a kind, load, poles, length, demand and space. With circuits, the panel's own load field is replaced by their demand.
+- **Phase** follows the space: each row down is the next phase. New circuits go to a light phase; **Balance phases** moves them all, largest first.
+- **Breaker**: next standard size at or above the load, or load / 0.8 when continuous (Rule 8-104, breakers marked for 80 %). Lighting and receptacles: up to 12 outlets on 15 A and 16 on 20 A (Rule 8-304 as changed in the 2021 Code). 1 A per outlet is a planning load, not a Code value. A range counts as 8 kW plus 40 % over 12 kW for its own circuit (Rule 8-300) and starts at 40 A. Motors use the motor worksheet: wire at 125 %, breaker at or under 250 %.
+- **Wire**: the app's 75 °C column, with small wire held to its Rule 14-104(2) breaker. With a length it is made larger until the drop is 3 % or less.
+- **Demand**: the circuits with their own demand %, or the single dwelling worksheet (`service/residential`, Rule 8-200) from the living area. The dwelling result is not treated as continuous (Rule 8-200(3)). Tankless, pool and spa heaters need 100 % and are not separated from other loads over 1500 W.
+- Not decided: ground-fault, arc-fault, tamper-resistant, required circuits (Section 26), neutral sizing, temperature and grouping corrections.
+
+## Sizing a transformer
+Leave its kVA blank. The size is the next standard kVA at or above the load below it, on its busiest phase, plus **Room for growth**. With no load entered yet, it plans on 80 % of the rating of the first panel or bus below and says so. **What size?** compares neighbouring sizes. A panel offers **Put one before this** and **Feed another panel through one**; a wire offers **Put a transformer in this wire**. Breakers are added with it.
+- A main or feeder breaker is held to the rating of the panel it protects, is not smaller than a transformer breaker it feeds, and the wire matches the breaker ahead of it.
+- Seen from a delta primary, a load from one secondary phase to neutral is a load between two primary phases. Continuous panel load adds 25 % to feeder wires and breakers.
 
 ## Studies
 Everything joined without impedance is one bus. Wires with a length and size, transformers and overhead lines are the branches.

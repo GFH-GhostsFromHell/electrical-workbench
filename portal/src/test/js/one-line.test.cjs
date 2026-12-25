@@ -57,7 +57,7 @@ test('CSV, saved drawings and System Designer projects open; other files are ref
   assert.throws(() => E.clean({ schema: 'ewb.one-line.v1', items: [{ id: 'a', type: '__proto__' }], wires: [] }), /cannot read/);
   d.items[1].tag = d.items[0].tag; assert.throws(() => X.toWorkbook(d), /both named/);
 });
-test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js', 'one-line-etap.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
+test('the page uses only packaged files', () => { const h = fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'); for (const m of h.matchAll(/(?:src|href)="\/([\w-]+\.(?:js|css))/g)) assert.ok(fs.existsSync(path.join(dir, m[1])), m[1]); for (const f of ['one-line-studies.js', 'one-line-reports.js', 'one-line.js', 'one-line-engine.js', 'one-line-exchange.js', 'one-line-etap.js', 'one-line-panels.js']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /fetch\(|XMLHttpRequest/); });
 
 // ---- studies ----
 const S = require(path.join(dir, 'one-line-studies.js')), tagged = (d, t) => d.items.find(i => i.tag === t), at = (f, t) => f.buses.find(b => b.name === t);
@@ -153,4 +153,53 @@ test('ETAP equipment this app does not draw is reported, not guessed', async () 
   const f = S.apply(d).flow; assert.ok(f.ok); for (const [n, v] of [['B', 13.8], ['B2', 13.8], ['S', 4.16], ['T', .6]]) near(f.buses.find(b => b.name === n).kv, v, 1e-6);
   for (const w of [/three windings/, /exact ohms/, /wind turbine/, /Out of service.*Off/]) assert.ok(notes.some(n => w.test(n)), String(w));
   await assert.rejects(X.open(new TextEncoder().encode('<?xml version="1.0"?><html/>'), 'a.xml'), /not an ETAP one-line/);
+});
+
+// ---- panels and transformer sizing -------------------------------------------------------------------------------
+const L = E.panels, panelOf = d => d.items.find(i => i.type === 'panel'), ckt = (v, p, kind, extra) => { const i = {}; L.add(i, kind, v, p, E.wireOhms, extra); return L.work(i, v, p, E.wireOhms).rows[0]; };
+test('branch circuits get the breaker and wire worked by hand', () => {
+  let q = ckt(208, 3, 'recept', { qty: 12 }); near(q.amps, 12); assert.deepEqual([q.breaker, q.size, q.poles], [15, '14 AWG', 1]);
+  q = ckt(208, 3, 'light', { qty: 12 }); near(q.need, 15); assert.equal(q.breaker, 15); q = ckt(208, 3, 'light', { qty: 13 }); assert.deepEqual([q.breaker, q.size, q.notes.length], [20, '12 AWG', 0]); // 13 / 0.8 = 16.25 A
+  q = ckt(208, 3, 'recept', { qty: 14 }); assert.deepEqual([q.breaker, q.notes.length], [20, 0]); q = ckt(208, 3, 'recept', { qty: 17 }); assert.match(q.notes[0], /usual 16 on a 20 A/); q = ckt(208, 3, 'recept', { qty: 13, breaker: 15 }); assert.match(q.notes[0], /usual 12 on a 15 A/);
+  q = ckt(208, 3, 'ev'); assert.deepEqual([q.breaker, q.size, q.poles], [40, '8 AWG', 2]); near(q.va, 6656); // 32 / 0.8 = 40 A
+  q = ckt(240, 1, 'range'); assert.equal(q.breaker, 40); near(q.need, 33.33, .01); near(q.amps, 50); q = ckt(240, 1, 'range', { each: 16 }); near(q.need, 40, .01); // 8 kW + 40 % of 4 kW
+  q = ckt(600, 3, 'heat', { each: 30 }); near(q.amps, 28.87, .01); assert.deepEqual([q.breaker, q.size, q.poles], [40, '8 AWG', 3]); near(q.need, 36.08, .01);
+  q = ckt(208, 3, 'motor', { each: 14 }); assert.deepEqual([q.breaker, q.size], [35, '12 AWG']); // 17.5 A of wire, breaker at or under 35 A
+  q = ckt(208, 3, 'other', { each: 28, unit: 'A', material: 'aluminum' }); assert.deepEqual([q.breaker, q.size], [30, '8 AWG']);
+  q = ckt(208, 3, 'recept', { qty: 12, breaker: 10 }); assert.match(q.notes[0], /too small/); q = ckt(208, 3, 'recept', { qty: 20, size: '14 AWG' }); assert.ok(q.notes.some(n => /#14 is too small/.test(n)));
+});
+test('a long branch circuit gets larger wire until the drop is 3 %', () => {
+  const q = ckt(208, 3, 'recept', { qty: 12, lenM: 60 }), feet = 60 / .3048, drop = cm => 2 * 12 * (12.9 * feet / cm * .95 + .00005 * feet * Math.sqrt(1 - .95 ** 2)) / 120.09 * 100;
+  assert.equal(q.size, '8 AWG'); assert.ok(q.upsized); near(q.drop, drop(16510), .01); assert.ok(drop(10380) > 3);
+});
+test('panel spaces set the phase, and balancing evens them out', () => {
+  const i = {}; for (let n = 0; n < 6; n++) L.add(i, 'recept', 208, 3, E.wireOhms); let w = L.work(i, 208, 3, E.wireOhms); assert.deepEqual(w.rows.map(q => q.slots[0]).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6]); near(w.unbalance, 0);
+  const at = s => { const c = {}; L.add(c, 'other', 208, 3, E.wireOhms, { poles: 2 }); c.circuits[0].slot = s; return L.work(c, 208, 3, E.wireOhms); }; assert.deepEqual([at(1), at(3), at(5), at(2)].map(q => q.rows[0].on.join()), ['0,1', '1,2', '2,0', '0,1']); assert.deepEqual([at(1), at(3), at(5)].map(q => q.pairs.findIndex(v => v > 0)), [0, 1, 2]);
+  i.circuits.forEach((c, n) => { c.slot = 1 + n * 6; c.qty = 12; }); assert.ok(L.work(i, 208, 3, E.wireOhms).unbalance > 190); L.balance(i, 208, 3, E.wireOhms); near(L.work(i, 208, 3, E.wireOhms).unbalance, 0);
+  i.circuits[1].slot = i.circuits[0].slot; assert.ok(L.work(i, 208, 3, E.wireOhms).rows[1].notes.some(n => /share a space/.test(n)));
+  const one = {}; L.add(one, 'heat', 240, 1, E.wireOhms, { poles: 3 }); w = L.work(one, 240, 1, E.wireOhms); assert.equal(w.rows[0].poles, 2); assert.equal(w.np, 2);
+});
+test('dwelling demand is the residential worksheet', () => {
+  const d = E.templates.house.make(), i = panelOf(d), w = S.apply(d).items[i.id].panel, calc = require(path.join(dir, 'offline-calculators.js')).calculate('service/residential', { groundArea: 140, rangeKw: 12, roomHeatKw: 6, acKw: 16 * 240 * .9 / 1000, otherOver1500Kw: 8, evseKw: 7.68, voltage: 240 });
+  near(w.dwelling.calculatedDemandW, calc.calculatedDemandW, .1); near(w.va * w.pf, calc.calculatedDemandW, .1); assert.equal(w.continuous, false); i.area = null; assert.match(S.apply(d).items[i.id].panel.notes[0], /living area/);
+});
+test('a transformer is sized from the panel below it, with growth, or from the panel rating', () => {
+  const d = E.templates.panel.make(), t = tagged(d, 'T1'), lp = panelOf(d), r = E.calculate(d), x = r.items[t.id]; near(x.needKva, Math.sqrt(3) * .208 * x.outAmps, .001); near(x.spareKva, x.needKva * 1.25, .001); assert.equal(x.suggestedKva, 75);
+  // Power is conserved through the transformer, and each phase is the vector sum of its circuits.
+  near(r.items[t.id].kw, r.items[lp.id].kw, 1e-6); near(x.kva, x.panel === undefined ? r.items[lp.id].kva : 0, 1e-6);
+  assert.equal(r.items[tagged(d, 'CB-LP').id].suggested, 225); assert.equal(r.wires[d.wires.at(-1).id].size, '4/0 AWG'); // held to the panel rating, and the wire matches it
+  assert.equal(r.items[tagged(d, 'Main').id].suggested, r.items[tagged(d, 'CB-T1').id].suggested);
+  delete lp.circuits; const e = E.calculate(d).items[t.id]; assert.equal(e.guessed.amps, 225); near(e.spareKva, Math.sqrt(3) * .208 * 180, .001); assert.equal(e.rating, 75);
+  const one = E.build('a', [['U', null, 'utility', { volts: 208 }], ['P', 'U', 'panel', { rating: 100 }]]); L.add(panelOf(one), 'recept', 208, 3, E.wireOhms, { qty: 12 }); const y = E.calculate(one).items[tagged(one, 'U').id]; near(y.phases[0], 12, .01); near(y.phases[1], 0); near(y.phases[2], 0);
+  const up = E.build('b', [['U', null, 'utility', { volts: 600 }], ['T', 'U', 'transformer', { volts: 208 }], ['P', 'T', 'panel', {}]]); L.add(panelOf(up), 'recept', 208, 3, E.wireOhms, { qty: 12 }); const p = E.calculate(up).items[tagged(up, 'T').id].phases.sort((a, b) => a - b); near(p[0], 0); near(p[1], p[2], 1e-9); near(p[2], 12 * 120.09 / 600, .01); // one secondary phase shows on two delta primary phases
+});
+test('panel circuits survive saving, Excel and the ETAP totals', async () => {
+  for (const k of ['panel', 'house']) { const d = E.templates[k].make(), i = panelOf(d); i.circuits[0].name = 'Shop <b>'; i.circuits[1].lenM = 22; const c = E.clean(JSON.parse(JSON.stringify(d))); assert.deepEqual(panelOf(c).circuits, i.circuits); const b = (await X.open(X.toWorkbook(d), 'a.xlsx')).drawing; assert.deepEqual(panelOf(b).circuits, i.circuits); assert.equal(panelOf(b).method, i.method);
+    const f = S.apply(d).flow, g = S.apply(P.fromXml(P.toXml(d).text).drawing).flow, name = E.tag(i); near(g.buses.find(z => z.name === name).mag, f.buses.find(z => z.name === name).mag, .02); assert.ok(!L.face(S.apply(d).items[i.id].panel, '<x>', 200).includes('<b>')); }
+  assert.deepEqual(L.clean([{ kind: 'x' }, null, { kind: 'light', slot: 999, qty: -4, demand: 'a' }]).map(c => [c.slot, c.qty, c.demand]), [[null, 0, 100]]);
+});
+
+test('a panel shows its own circuits plus what is drawn below it, on the busiest phase', () => {
+  const d = E.build('a', [['U', null, 'utility', { volts: 208, faultKA: 20 }], ['P', 'U', 'panel', { rating: 200, amps: 50, pf: .9 }], ['B', 'P', 'breaker', {}], ['X', 'B', 'load', { amps: 30, pf: .9 }]]); near(S.apply(d).items[panelOf(d).id].amps, 80, .01);
+  const e = E.templates.panel.make(), r = S.apply(e), q = E.calculate(e), id = panelOf(e).id, v = r.items[id].mag / 100; near(r.items[id].amps, q.items[id].amps, q.items[id].amps * .001); near(r.items[tagged(e, 'T1').id].outAmps, q.items[id].amps, q.items[id].amps * .002); assert.ok(v > .97);
 });

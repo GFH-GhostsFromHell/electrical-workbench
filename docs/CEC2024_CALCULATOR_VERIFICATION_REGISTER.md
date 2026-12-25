@@ -200,3 +200,5 @@ Conductor weight, sag and tension, pole and guy, transformer taps, transformer c
 ## 2026-12-22 meter and panel scheduling preview
 - PR #77: short-interval energy via verified Wh/revolution or impulses/kWh; W/VA conversion and ideal balanced split/three-phase current. Does not establish maximum demand, line imbalance, equipment capability or CEC compliance. No live measurements or new Code-table values verified.
 - Visual conventional split-phase panel slot/leg mapping and connected load magnitude arithmetic; verified label required for tandem positions. Unknown connected inputs remain incomplete; neutral estimate restricted to unity-PF assumptions. Code demand and equipment compatibility require independent review. Regression fixtures do not prove OESC compliance.
+
+Added branch circuits and transformer sizing to the one-line drawing (`one-line-panels.js`). Rule 8-104, 8-200(3), 8-300 and 8-304 use was compared with published summaries by IAEI, Electro-Federation Canada and Manitoba Hydro, not with the licensed Code text, so it stays unverified. Details are in `ONE_LINE_DRAWING.md`.
