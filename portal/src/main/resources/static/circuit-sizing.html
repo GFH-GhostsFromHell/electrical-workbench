@@ -31,8 +31,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 @media print {
   @page{size:letter;margin:14mm}
   body{color:#172b3a;background:white!important;font-family:Arial,Helvetica,sans-serif}
-  body>header,body>main{display:none!important}
-  #printSheet{display:block!important;width:100%;color:#15283a}
+  body.print-report>header,body.print-report>main{display:none!important}
+  body.print-report #printSheet{display:block!important;width:100%;color:#15283a}
   #printSheet .pdf-kicker{font-size:10pt;font-weight:bold;color:#244d65}
   #printSheet h1{font-size:19pt;margin:5pt 0 9pt}
   #printSheet .pdf-warning{font-weight:bold;border:1px solid #9a5b20;padding:7pt;color:#75420d;line-height:1.4}
@@ -73,6 +73,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 @media(min-width:900px){.flow-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}#stepAnswer{position:sticky;top:12px}.live-bar{position:static;box-shadow:none}html body main{max-width:1240px}html body header{padding-left:max(16px,calc((100vw - 1212px)/2));padding-right:max(16px,calc((100vw - 1212px)/2))}}
 @media(max-width:520px){html body .quick-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important}html body .quick-presets button{padding:6px 2px!important;font-size:12px!important;line-height:1.25}}
 @media(max-height:520px){.live-bar{position:static}}
+@media print{html[data-ewb-theme] body :is(#stepLoad,#stepWire,#stepAnswer) .step-n{background:none!important;color:#14283e!important;border:1px solid #14283e}.live-bar{position:static!important;box-shadow:none!important}}
 </style>
 </head>
 <body>
@@ -108,7 +109,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <label>Verified conductor grouping (Table 5C)<input id="groupingFactor" type="number" min="0" max="1" step="any" value="1"></label>
 </div>
 <p class="note">1 means no correction. Hot rooms and crowded conduit lower what a wire can carry.</p>
-<details id="wireValues"><summary>Table values and temperatures</summary>
+<details id="wireValues" data-print-open><summary>Table values and temperatures</summary>
 <p class="note warning">Use the ampacity from the verified equipment TERMINATION temperature column and relevant installation factors. A 90°C insulation rating does not automatically authorize a 90°C ampacity.</p>
 <div class="grid">
 <label>Selected conductor name / size<input id="conductorDescription" value="4 AWG copper" type="text"></label>
@@ -306,6 +307,9 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
       ' · '+new Date(saved.saved).toLocaleString()+(usingLocal?'. Browser-only: export a backup.':'. Account sync queued.');
   }catch(e){archiveStatus.textContent='Not saved: '+e.message;}
  });
+ // The next touch of the page ends the saved report, so an ordinary print shows the worksheet on screen.
+ // Not 'afterprint': a phone's print window lays the pages out again while it is open.
+ for(const act of ['pointerdown','keydown','input'])document.addEventListener(act,()=>document.body.classList.remove('print-report'),true);
  el('printSavedPdf').addEventListener('click',()=>{
    try {
      const selected=archive().find(r=>r.id===el('savedWorksheet').value);
@@ -317,6 +321,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
      });
      archiveStatus.textContent='Prepared PDF report for '+selected.title+
        ' · revision '+selected.revision+'. In the print dialog choose Save as PDF.';
+     document.body.classList.add('print-report');
      window.print();
    }catch(e){archiveStatus.textContent='PDF report not generated: '+e.message}
  });

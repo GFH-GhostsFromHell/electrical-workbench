@@ -40,7 +40,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 </style>
 <link rel="stylesheet" href="/readable-daylight.css?v=1"><link rel="stylesheet" href="/workbench-themes.css">
 </head><body>
-<header><b><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench</b><nav><a href="/start.html">← All tools</a> · <a href="/field-suite.html#projects">Projects</a> · <a href="/portal.html">Home</a></nav></header>
+<header><b><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench</b><nav><a href="/start.html">← All tools</a> · <a href="#projects">Projects</a> · <a href="/portal.html">Home</a></nav></header>
 <main class="wrap"><h1 id="worksheetTitle">Field worksheet</h1><p id="worksheetIntro">Enter job details and verify the results before saving.</p>
 <div class="topbar"><div class="field"><label for="projectChoice">Active local project</label><select id="projectChoice"><option value="">No project selected</option></select></div><div class="actions"><button id="newProject">+ Project</button><span id="connection" class="note"></span></div></div><p id="openedNote" class="notice noprint no-print" role="status" hidden></p>
 <section class="view" id="view-blueprint"><div class="card"><h2>Blueprint measurements and materials takeoff</h2>
@@ -68,7 +68,7 @@ svg.diagram{width:100%;max-width:950px;background:#f1f7f9;border-radius:9px;over
 <section class="view" id="view-quote"><div class="card"><h2>Electrical quotation worksheet</h2><div class="grid"><div class="field"><label for="quoteCustomer">Customer / project title</label><input id="quoteCustomer" placeholder="Customer / job"></div><div class="field"><label for="quoteRate">Labour rate (CAD/hour)</label><input id="quoteRate" type="number" min="0" value="85"></div></div>
 <div class="grid threecol"><div class="field"><label for="quoteMarkup">Material markup (%)</label><input id="quoteMarkup" type="number" min="0" value="20"></div><div class="field"><label for="quoteTax">Applicable sales tax (%)</label><input id="quoteTax" type="number" min="0" value="13"></div><div class="field"><label for="quoteContingency">Contingency (%)</label><input id="quoteContingency" type="number" min="0" value="5"></div></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Quote table"><table id="quoteTable"><thead><tr><th>Material / service</th><th>Qty</th><th>Unit cost</th><th>Labour hours each</th><th></th></tr></thead><tbody id="quoteRows"></tbody></table></div><div class="actions"><button class="primary" id="addQuoteRow">+ Add line item</button><button id="saveQuote">Save quote to project</button><button id="exportQuote">Export quote CSV</button><button id="printQuote">Print / save PDF</button></div><div class="result" id="quoteTotals"></div><p class="note">Default rate, markup and 13% tax are editable planning inputs, not quotes for a given supplier or tax advice. Verify permit, travel, equipment rental, insurance, terms and taxable treatment.</p></div></section>
-<section class="view" id="view-projects"><div class="card"><h2>Projects and calculation history</h2><p>Save project notes, takeoffs, test results, diagrams and quotations locally first. Account synchronization uploads records when signed in and online; conflicts are preserved for review.</p>
+<section class="view" id="view-projects"><div class="card"><h2>Projects and calculation history</h2><p id="projectStorage">Save project notes, takeoffs, test results, diagrams and quotations locally first. Account synchronization uploads records when signed in and online; conflicts are preserved for review.</p>
 <div class="grid"><div class="field"><label for="projectName">Project name</label><input id="projectName" placeholder="e.g. Site B - Pump Upgrade"></div><div class="field"><label for="projectNotes">Project site / notes</label><input id="projectNotes" placeholder="Site / electrical system"></div></div>
 <div class="actions"><button class="primary" id="createProject">Create / update project</button><button id="exportProjects">Export all projects JSON</button><button id="importProjectsButton">Import projects JSON</button><input id="importProjectsFile" type="file" accept="application/json" style="display:none"><button class="danger" id="deleteProject">Delete selected project</button></div>
 <div class="card" style="margin-top:14px"><h3>Save an existing calculator result to this project</h3><p class="note">Paste a verified output from a CEC worksheet or calculation. This stores a reference copy; it does not independently verify the calculation.</p>
@@ -175,15 +175,20 @@ var screens={
   return setChoice($('photoType'),data.type)?'':'Its equipment type was "'+words(data.type)+'". Choose the type again.';
  }}
 };
-function chooseProject(id){try{localStorage.setItem(PROJECT,id)}catch(e){} updateProjectUI()}
+// Saving with no project leads here. Once there is one, go back to the work that was being saved, which is still on its screen.
+var waiting=null;
+function chooseProject(id){
+ try{localStorage.setItem(PROJECT,id)}catch(e){} updateProjectUI();
+ if(id&&waiting){var kind=waiting;waiting=null;show(screens[kind].view||'controls');savedNote(kind,'Not saved yet. Press Save again to save to this project.');$(screens[kind].save).focus()}
+}
 function createProject(){
- var name=$('projectName').value.trim()||prompt('Project name');if(!name)return;
+ var name=$('projectName').value.trim();if(!name){alert('Enter a project name first.');$('projectName').focus();return}
  var all=getProjects(),id=selected(),p=all.find(function(x){return x.id===id});
  if(p){p.name=name;p.notes=$('projectNotes').value.trim()}else{id='p'+Date.now().toString(36);all.push({id:id,name:name,notes:$('projectNotes').value.trim(),records:[]})}
  if(putProjects(all))chooseProject(id);
 }
 function saveRecord(kind,title,summary,payload){
- var id=selected();if(!id){alert('Create or select a local project first.');show('projects');return false}
+ var id=selected();if(!id){alert('Create or select a local project first.');show('projects');waiting=screens[kind]?kind:null;return false}
  var all=getProjects(),p=all.find(function(v){return v.id===id});
  if(!p)return false;p.records=p.records||[];p.records.unshift({id:'r'+Date.now(),kind:kind,title:title,summary:summary,created:new Date().toISOString(),payload:payload});
  var ok=putProjects(all);if(ok){updateProjectUI();if(screens[kind]){if(screens[kind].state)screens[kind].clean=screens[kind].state();savedNote(kind,'Saved to '+p.name+'.')}}return ok;
@@ -200,7 +205,7 @@ function show(name){
  document.querySelector('.topbar').hidden=name==='code';
  document.querySelector('.topbar').style.display=name==='code'?'none':'';
  $('worksheetIntro').hidden=name==='code';
- $('openedNote').hidden=true;
+ $('openedNote').hidden=true;waiting=null;
  activeView=name;document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('active',v.id==='view-'+name)});document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('active',b.dataset.view===name)});try{history.replaceState(null,'','#'+name)}catch(e){}window.scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.view)}});
 document.querySelectorAll('[data-jump]').forEach(function(b){b.onclick=function(){show(b.dataset.jump)}});
@@ -382,7 +387,12 @@ $('saveNameplate').onclick=function(){
 };
 Object.values(screens).forEach(function(s){if(s.state)s.clean=s.state()});
 updateProjectUI();show(location.hash.slice(1)||'home');window.addEventListener('hashchange',function(){show(location.hash.slice(1)||'home')});
-if(window.EWAccountSync){
+// The App Store and Google Play editions open this page with no route to the account service, so nothing here is synchronized.
+var onDevice=location.protocol==='file:'||/(^|\.)appassets\.androidplatform\.net$/.test(location.hostname);
+if(onDevice){
+ window.removeEventListener('online',net);window.removeEventListener('offline',net);$('connection').textContent='Saved on this device only';
+ $('projectStorage').textContent='Project notes, takeoffs, test results, diagrams and quotations are saved on this device only. They are not uploaded, and removing the app removes them. Use Export all projects to keep a copy.';
+}else if(window.EWAccountSync){
  EWAccountSync.onStatus(function(message){$('connection').textContent=message});
  EWAccountSync.register('projects',STORAGE,function(rows){
    updateProjectUI();

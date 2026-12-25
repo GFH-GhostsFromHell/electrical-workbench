@@ -177,12 +177,14 @@ Engineering Power (also its "no access" page), Field Operations, the system desi
 
 ## Answers beside the inputs (2026-12-25)
 
-Circuit sizing, box fill and the Section 28 motor worksheets show the answer next to the inputs and update it as they change.
+Circuit sizing, box fill and the CEC motor, transformer, capacitor, service, tap, single welder and derating worksheets show the answer next to the inputs and update it as they change.
 
 - On a phone the answer stays on screen while typing. A missing or bad entry clears it. Until something is typed it says the numbers are an example.
 - **Circuit sizing**: load, wire, answer. Picking a size fills in the app's 75°C planning values (the list the one-line uses), circular mils and K. **Find the smallest size that fits** tries that list with the same review the page runs. The app's 15/20/30 A small-wire limits (15/25 A aluminum) also apply. Choosing 60°C or 90°C terminations clears the ampacity, because the app holds no values for them.
 - **Box fill**: the bar shows what uses the room. "Room for N more" is the volume left divided by one wire's allowance; it is not a Table 23 count.
 - **Motors**: the live numbers use the packaged offline arithmetic. The Calculate button still gives the full worksheet. Fields that cannot affect the answer are hidden.
+- **Transformers, capacitors, service demand, taps, single welder, derating**: the same bar, in `calculators.html`. A new worksheet joins it with one entry in `say`. If no listed fuse or breaker is within the limit, it says "None listed". A wire that is too small is named first. An unused field that is blank stays visible, because the worksheet still asks for it.
+- Not yet: busbars, Class 1 and 2 circuits, multiple welders and supports. They write their answer as text on the page.
 - The Android and iPhone circuit screens are native. They have the same wire picker, size finder and live answer; `scripts/validate-wire-sizes.cjs` keeps their size list equal to the web list.
 - `scripts/test-answers-first-browser.cjs` checks that the live numbers equal the full calculation.
 

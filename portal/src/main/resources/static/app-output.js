@@ -118,7 +118,9 @@
   }
 
   // Making an offline copy only helps in a browser. The app already holds the page.
-  const hide = () => { hideMissing(); root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; }); };
+  // The iPhone app does not ask to use the camera, and iOS closes an app that opens it without asking. Its photo pickers offer the camera.
+  const hidePhotos = () => { if (ios().ewbFiles) root.document.querySelectorAll('input[type=file][accept^="image/"]').forEach(x => { x.disabled = true; (x.closest('.field') || x.parentElement).hidden = true; }); };
+  const hide = () => { hideMissing(); hidePhotos(); root.document.querySelectorAll('[data-browser-only]').forEach(x => { x.hidden = true; }); };
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', hide); else hide();
   root.EWBAppOutput = { take };
 })(window);

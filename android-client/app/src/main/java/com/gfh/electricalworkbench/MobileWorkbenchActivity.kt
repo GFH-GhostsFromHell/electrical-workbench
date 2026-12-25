@@ -115,16 +115,19 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html")
+/** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
-internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html")
+internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
 /** Tells app-output.js which worksheets this edition holds, so links to any other page are hidden instead of doing nothing. */
 internal fun worksheetPagesScript() = PLAY_LOCAL_WEB_PATHS.joinToString(",", "window.EWBPages=[", "];") { "\"$it\"" }
 /** Destinations that never need a connection in this edition. */
 internal fun opensOffline(destination: String, play: Boolean) =
-    destination.startsWith("native:") || localWorksheetPage(destination) in if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES
+    destination.startsWith("native:") || localWorksheetPage(destination) in (if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES) &&
+        (!play || localWorksheetPage(destination) != "/field-suite.html" || destination in PLAY_PROJECT_ROUTES)
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -371,8 +374,8 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            } else if (BuildConfig.PLAY_DISTRIBUTION && path == "/account-records.html") webPath = PLAY_RECORDS_PATH
+            else if (!BuildConfig.PLAY_DISTRIBUTION || opensOffline(path, play = true) || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -814,7 +817,7 @@ private fun MobileProfile(
             }, modifier = Modifier.fillMaxWidth()) {
                 Text("Review / share sync conflict backups")
             }
-            Button(onClick = { onOpenWeb("/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { onOpenWeb(if (BuildConfig.PLAY_DISTRIBUTION) PLAY_RECORDS_PATH else "/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved account records" else "Open shared project records")
             }
         }
