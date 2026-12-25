@@ -83,3 +83,66 @@ enum UnifiedCircuitMath {
         )
     }
 }
+
+/// The app's unverified 75°C planning sizes, the same list the web page and one-line use. scripts/validate-wire-sizes.cjs keeps them equal.
+enum WireSizes {
+    struct Size: Equatable { let name: String; let amps: Double; let circularMils: Double }
+    static let copper: [Size] = [
+        Size(name: "14 AWG", amps: 20, circularMils: 4110), Size(name: "12 AWG", amps: 25, circularMils: 6530),
+        Size(name: "10 AWG", amps: 35, circularMils: 10380), Size(name: "8 AWG", amps: 50, circularMils: 16510),
+        Size(name: "6 AWG", amps: 65, circularMils: 26240), Size(name: "4 AWG", amps: 85, circularMils: 41740),
+        Size(name: "3 AWG", amps: 100, circularMils: 52620), Size(name: "2 AWG", amps: 115, circularMils: 66360),
+        Size(name: "1 AWG", amps: 130, circularMils: 83690), Size(name: "1/0 AWG", amps: 150, circularMils: 105600),
+        Size(name: "2/0 AWG", amps: 175, circularMils: 133100), Size(name: "3/0 AWG", amps: 200, circularMils: 167800),
+        Size(name: "4/0 AWG", amps: 230, circularMils: 211600), Size(name: "250 kcmil", amps: 255, circularMils: 250000),
+        Size(name: "300 kcmil", amps: 285, circularMils: 300000), Size(name: "350 kcmil", amps: 310, circularMils: 350000),
+        Size(name: "400 kcmil", amps: 335, circularMils: 400000), Size(name: "500 kcmil", amps: 380, circularMils: 500000),
+        Size(name: "600 kcmil", amps: 420, circularMils: 600000), Size(name: "750 kcmil", amps: 475, circularMils: 750000),
+        Size(name: "1000 kcmil", amps: 545, circularMils: 1000000)
+    ]
+    static let aluminum: [Size] = [
+        Size(name: "12 AWG", amps: 20, circularMils: 6530), Size(name: "10 AWG", amps: 30, circularMils: 10380),
+        Size(name: "8 AWG", amps: 40, circularMils: 16510), Size(name: "6 AWG", amps: 50, circularMils: 26240),
+        Size(name: "4 AWG", amps: 65, circularMils: 41740), Size(name: "3 AWG", amps: 75, circularMils: 52620),
+        Size(name: "2 AWG", amps: 90, circularMils: 66360), Size(name: "1 AWG", amps: 100, circularMils: 83690),
+        Size(name: "1/0 AWG", amps: 120, circularMils: 105600), Size(name: "2/0 AWG", amps: 135, circularMils: 133100),
+        Size(name: "3/0 AWG", amps: 155, circularMils: 167800), Size(name: "4/0 AWG", amps: 180, circularMils: 211600),
+        Size(name: "250 kcmil", amps: 205, circularMils: 250000), Size(name: "300 kcmil", amps: 230, circularMils: 300000),
+        Size(name: "350 kcmil", amps: 250, circularMils: 350000), Size(name: "400 kcmil", amps: 270, circularMils: 400000),
+        Size(name: "500 kcmil", amps: 310, circularMils: 500000), Size(name: "600 kcmil", amps: 340, circularMils: 600000),
+        Size(name: "750 kcmil", amps: 385, circularMils: 750000), Size(name: "1000 kcmil", amps: 445, circularMils: 1000000)
+    ]
+    static let metals = ["Copper", "Aluminum"]
+    static func list(_ metal: String) -> [Size] { metal == "Aluminum" ? aluminum : copper }
+    static func k(_ metal: String) -> Double { metal == "Aluminum" ? 21.2 : 12.9 }
+    static func table(_ metal: String) -> String { metal == "Aluminum" ? "Table 4" : "Table 2" }
+    static func label(_ size: Size, _ metal: String) -> String { size.name + " " + metal.lowercased() }
+    /// Largest breaker the app allows on a small wire, or nil when it has no such limit.
+    static func smallLimit(_ name: String, _ metal: String) -> Double? {
+        let limits: [String: Double] = metal == "Aluminum" ? ["12 AWG": 15, "10 AWG": 25] : ["14 AWG": 15, "12 AWG": 20, "10 AWG": 30]
+        return limits[name]
+    }
+    /// The listed size whose values are all still in place, so an edited value never keeps a size name.
+    static func match(_ v: UnifiedCircuitMath.Input, description: String, metal: String) -> Size? {
+        guard v.terminalC == 75, v.kOhmCircularMilPerFoot == k(metal) else { return nil }
+        return list(metal).first { size in
+            description == label(size, metal) && v.terminalColumnAmpacityA == size.amps && v.circularMils == size.circularMils
+        }
+    }
+    static func with(_ v: UnifiedCircuitMath.Input, _ size: Size, _ metal: String) -> UnifiedCircuitMath.Input {
+        UnifiedCircuitMath.Input(
+            loadA: v.loadA, designMultiplier: v.designMultiplier, voltageV: v.voltageV, phases: v.phases,
+            oneWayLengthM: v.oneWayLengthM, circularMils: size.circularMils, kOhmCircularMilPerFoot: k(metal),
+            terminalColumnAmpacityA: size.amps, terminalC: 75, insulationC: max(75, v.insulationC),
+            ambientFactor: v.ambientFactor, groupingFactor: v.groupingFactor,
+            selectedOcpdA: v.selectedOcpdA, maxVoltageDropPercent: v.maxVoltageDropPercent)
+    }
+    /// Smallest listed size passing all three checks and the small-wire limit.
+    static func smallest(_ v: UnifiedCircuitMath.Input, metal: String) -> Size? {
+        list(metal).first { size in
+            guard let r = UnifiedCircuitMath.calculate(with(v, size, metal)) else { return false }
+            let limit = smallLimit(size.name, metal) ?? Double.greatestFiniteMagnitude
+            return r.ampacityArithmeticFits && r.voltageDropArithmeticFits && r.protectionScreenFits && v.selectedOcpdA <= limit
+        }
+    }
+}
