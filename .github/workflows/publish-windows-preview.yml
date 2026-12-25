@@ -16,28 +16,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, expected size. The files come from tested build 51832605334.
+          get() { # name, artifact id, expected size. The files come from tested build 51846721702.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.13-x64.msi 17867017724
-          get ElectricalWorkbench-0.8.13-arm64.msi 17867590055
+          get ElectricalWorkbench-0.8.14-x64.msi 17872057327
+          get ElectricalWorkbench-0.8.14-arm64.msi 17872971410
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.13**
-          - Fixes the white taskbar icon. The app repairs its own pinned button when it starts. If it stays white, sign out of Windows and back in, or pin it again.
-          - Tells you about an update across the top of the sign-in screen and the app, with Update now. Later keeps an Update button in the menu.
-          - A cleaner look: calmer colours, a new sign-in screen, and check boxes, menus and tips that follow your theme.
-          - Equipment pre-use checks with saved dates.
-          - Timesheets can keep your week on this PC.
-          - Print and Save PDF no longer give an empty page for circuit sizing, pull box and the one-line drawing.
-          - Fourteen more CEC worksheets show the key answers as you type.
+          **New in 0.8.14**
+          - Grounding and Bonding now sizes the job you pick and draws the conductor you are sizing: service, equipment, transformer, second building, rods and plates.
+          - New Substation Grounding and Bonding: ground grid touch and step voltage, rods and loop, fence and gates, switch handle and mat, and equipment connections.
+          - Sizes from CEC Tables 16, 51 and 52 are not in the app. Look them up in your code book. A substation grid needs an engineer's design.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -45,4 +41,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.13 ElectricalWorkbench-0.8.13-x64.msi ElectricalWorkbench-0.8.13-arm64.msi SHA256SUMS.txt --target 7d83940d1549a1abc5f8f4f25c2e794bd2220856 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.13 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.14 ElectricalWorkbench-0.8.14-x64.msi ElectricalWorkbench-0.8.14-arm64.msi SHA256SUMS.txt --target cb6fa250a202763dcbf7f0bb19755d175124ed87 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.14 (preview)" --notes-file notes.md
