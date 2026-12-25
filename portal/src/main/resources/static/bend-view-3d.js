@@ -44,7 +44,7 @@
   if(kind==='stub'){
    const h=v('stub');if(h<=0)return null;
    return make('90° stub',[[0,0,h],[0,0,0],[Math.max(minimum,h*2),0,0]],{1:'90°'},
-    'Finished stub schematic; the shoe ARROW location is obtained separately from the calibrated take-up/deduct.');
+    'Finished stub schematic; the shoe ARROW or STAR mark is calculated separately.');
   }
   if(kind==='kick90'){
    const h=v('stub'),k=v('kick');if(h<=0||k<=0)return null;
@@ -55,7 +55,7 @@
   if(kind==='back2back'){
    const h=v('stub'),gap=v('backdist');if(h<=0||gap<=0)return null;
    return make('Back-to-back 90s',[[0,0,h],[0,0,0],[gap,0,0],[gap,0,h]],{1:'1',2:'2'},
-    'The second 90° uses your bender STAR / back-of-90 method; this model does not establish that shoe reference.');
+    'The STAR or ARROW marks are calculated separately; this model does not establish a shoe reference.');
   }
   if(kind==='segment90'){
    const r=v('radius'),N=Math.max(3,Math.min(12,Math.round(v('segments')||6)));if(r<=0)return null;
