@@ -473,8 +473,8 @@ function preparePullBoxRecord(){
 }
 function fabCopy(){if(!pullReviewReady())return;const text=fabWorksheet();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));else fallbackCopy(text)}
 /* The next touch of the page ends the marking sheet, so an ordinary print shows the calculation. */
-for(const act of ['pointerdown','keydown','input'])document.addEventListener(act,()=>document.body.classList.remove('print-marking'),true);
-function fabPrint(){if(!pullReviewReady())return;by('fabPrintSchedule').textContent=fabWorksheet();document.body.classList.add('print-marking');if(typeof window.print==='function')window.print();else fabCopy()}
+function fabEndPrint(){document.body.classList.remove('print-marking')}
+function fabPrint(){if(!pullReviewReady())return;by('fabPrintSchedule').textContent=fabWorksheet();document.body.classList.add('print-marking');for(const act of ['pointerdown','keydown','input'])document.addEventListener(act,fabEndPrint,true);if(typeof window.print==='function')window.print();else fabCopy()}
 ['fabW','fabH','fabD'].forEach(id=>by(id).addEventListener('input',fabRender));
 ['fabAlign','fabPitchU','fabPitchV','fabMargin','fabOffsetU','fabOffsetV'].forEach(id=>by(id).addEventListener(id==='fabAlign'?'change':'input',()=>{fabReadConfig();fabRender()}));
 // The worksheet owns the wall and units. Per-wall overrides remain in millimetres.
