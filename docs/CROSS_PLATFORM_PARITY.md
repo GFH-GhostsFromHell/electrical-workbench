@@ -16,6 +16,15 @@ The JavaFX app was retired on 2026-12-24. Rows that name it are history; new wor
 
 All five use the same `utility-math.js`, so there is one set of formulas and test values. The app stores update only after a release is approved.
 
+## Equipment pre-use checks (2026-12-25)
+
+| Platform | Delivery | Account sync | Not done |
+| --- | --- | --- | --- |
+| Web | Portal, cached by the field-tools service worker | Yes | Production check after release |
+| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: this phone only | Physical device |
+| iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
+| Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
+
 ## Whole catalog
 
 - Web to Windows C#: every canonical web tool has a Windows route, enforced by `windows-client-preview/verify-assets.cjs`.
