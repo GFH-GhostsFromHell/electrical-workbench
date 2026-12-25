@@ -25,7 +25,7 @@ Started 2026-12-25. Arithmetic is tested. **Nothing here is a claim of CEC or OE
 
 ## Course answer keys
 
-The owner confirmed the supplied keys as verified solutions. The files are not stored here because this repository is public. Only the numbers are kept, with the worksheet and question.
+The owner confirmed the typed keys as verified solutions. Handwritten pages are not treated as verified: each result was recalculated, and only answers that held up are used. Motor full-load currents looked up by hand (Tables 44, 45 and D2) could not be checked without the tables. The files are not stored here because this repository is public. Only the numbers are kept, with the worksheet and question.
 
 Covered: transformers, capacitors, taps, motors, refrigeration, welders, houses, apartments, a school, hospitals, conductor correction factors, continuous-load wire sizes, raceway fill, box fill and bonding basis.
 
@@ -39,6 +39,9 @@ Checked by hand and left out because the printed answer does not follow from its
 | Section 8 sheet, first Hospital | 1200 A service for 613.5 A | Next listed size is 700 A |
 | Motor handouts, hand-worked | 66 A gives 70 A; 56 A gives 60 A | 60 A and 50 A. The printed keys round down |
 | Motor handouts, hand-worked | 68 A DC motor breaker at 250% | 150%, so 100 A |
+| Motor handouts, hand-worked | 74.8 A at 225% written as 163.3 A | 168.3 A |
+| Motor Assignment 1, question 11, hand-worked | No. 8 at 55 A | 50 A in the 75 °C column. The size is still right |
+| Motor Assignment 1, question 19, hand-worked | 13.2 A at 115% written as 14.95 A | 15.18 A |
 | Motor handouts, hand-worked | Overload at 115% for a 1.2 service factor motor | 125%, so 100 A |
 
 ## Open

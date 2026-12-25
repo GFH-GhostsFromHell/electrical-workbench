@@ -237,7 +237,7 @@ Corrected guided voltage drop units, the fire alarm wire default, the transforme
 
 ### Course answer keys (2026-12-25)
 
-The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed them as verified solutions. Their numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.
+The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed the typed ones as verified solutions. Handwritten pages were recalculated first and only answers that held up are used. The numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.
 
 ### Count symbols on a plan (2026-12-25)
 

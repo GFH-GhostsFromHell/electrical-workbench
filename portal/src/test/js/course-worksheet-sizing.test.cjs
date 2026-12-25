@@ -13,7 +13,9 @@ test('conductor ampacity keys 1 and 2: 75 °C column times the correction factor
 });
 test('conductor sizing keys: load divided by the factors, then the 75 °C column', () => {
   for (const [metal, need, want] of [['aluminum', 38, '8 AWG'], ['copper', 15 / .82, '14 AWG'], ['copper', 16 / .7, '12 AWG'], ['copper', 15 / (.7 * .88), '12 AWG'], ['copper', 200 / (.8 * .82), '350 kcmil'], ['copper', 200 / .88, '4/0 AWG'], ['aluminum', 75 / (.8 * .88), '1/0 AWG'],
-    ['copper', 132 / .8, '2/0 AWG'], ['copper', 72 / .8, '3 AWG'], ['copper', 255 / .88 / .8, '500 kcmil'], ['copper', 150 / .8, '3/0 AWG'], ['copper', 166.56, '2/0 AWG'], ['aluminum', 100, '1 AWG'], ['copper', 220.9, '4/0 AWG'], ['copper', 197, '3/0 AWG']]) assert.equal(pick(metal, need), want, need.toFixed(1) + ' A ' + metal);
+    ['copper', 132 / .8, '2/0 AWG'], ['copper', 72 / .8, '3 AWG'], ['copper', 255 / .88 / .8, '500 kcmil'], ['copper', 150 / .8, '3/0 AWG'], ['copper', 166.56, '2/0 AWG'], ['aluminum', 100, '1 AWG'], ['copper', 220.9, '4/0 AWG'], ['copper', 197, '3/0 AWG'],
+    // Handwritten motor handout 1, recalculated: full-load current times 125%.
+    ['copper', 27 * 1.25, '10 AWG'], ['copper', 50 * 1.25, '6 AWG'], ['copper', 30.8 * 1.25, '8 AWG'], ['copper', 76 * 1.25, '3 AWG'], ['copper', 74.8 * 1.25, '3 AWG'], ['copper', 96 * 1.25, '1 AWG'], ['copper', 46.2 * .85, '8 AWG']]) assert.equal(pick(metal, need), want, need.toFixed(1) + ' A ' + metal);
 });
 test('raceway keys give the same trade sizes and the same number of conductors', () => {
   const raceways = Function('return ' + fs.readFileSync(at('conduit-fill.html'), 'utf8').match(/const raceways=(\{.*?\});/s)[1])();
