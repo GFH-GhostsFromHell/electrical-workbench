@@ -75,10 +75,12 @@ function startWeek(week,from){
 }
 $('nextWeek').onclick=()=>{if(!leave())return;let s;try{s=api.newestWeek(weeks()).find(r=>r.id===openId)?.summary}catch(e){}if(!s)return;const d=new Date(s.week+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+7);
  const next=iso(d),saved=api.newestWeek(weeks()).find(r=>r.summary.week===next&&r.summary.employer.trim().toLowerCase()===s.employer.trim().toLowerCase());if(saved)openWeek(saved);else startWeek(next,s);showWeeks();say(saved?'Opened the week you already saved.':'New week. The employer and pay settings are from the last one: check them.')};
-// Moving the week drops the hours of days that leave the screen, so ask first.
-$('week').onchange=()=>{const next=$('week').value;if(!next){$('week').value=shownWeek;return}const stay=new Set(dates()),lost=[...$('days').children].some(r=>!stay.has(r.dataset.date)&&[1,2].some(i=>Number(r.children[i].firstChild.value)));
+// Moving the week drops the hours of days that leave the screen, so ask first. It is then no longer the saved week that was open: coming back and saving must ask before replacing it.
+$('week').onchange=()=>{const next=$('week').value;if(!next){$('week').value=shownWeek;return}
+ const bad=[...$('days').querySelectorAll('input')].find(e=>e.validity.badInput);if(bad){$('week').value=shownWeek;say('The week was not changed. '+bad.getAttribute('aria-label')+': enter one number only.');return}
+ const stay=new Set(dates()),lost=[...$('days').children].some(r=>!stay.has(r.dataset.date)&&[1,2].some(i=>Number(r.children[i].firstChild.value)));
  if(lost&&dirty&&!confirm('Hours entered for days outside the new week will be cleared. Change the week?')){$('week').value=shownWeek;return}
- shownWeek=next;renderDays();$('nextWeek').hidden=true;touched()};
+ shownWeek=next;openId='';renderDays();$('nextWeek').hidden=true;touched();showWeeks()};
 function firstWeek(){let rows=[];try{rows=api.newestWeek(weeks())}catch(e){}
  const now=iso(today0()),current=rows.find(r=>{const d=(Date.parse(now)-Date.parse(r.summary.week))/86400000;return d>=0&&d<7});
  if(!dirty){if(current){openWeek(current);say('Opened this week as you last saved it.')}else if(rows.length){const d=new Date(rows[0].summary.week+'T00:00:00Z'),behind=Math.floor((Date.parse(now)-d)/604800000);if(behind>0){d.setUTCDate(d.getUTCDate()+7*behind);startWeek(iso(d),rows[0].summary);say('New week. The employer and pay settings are from the last one: check them.')}}}
