@@ -13,6 +13,13 @@ private enum BendMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// STAR marks the back of a 90 (full distance, no deduct). ARROW needs the shoe deduct and the opposite hook direction.
+private enum NinetyMark: String, CaseIterable, Identifiable {
+    case arrow = "ARROW"
+    case star = "STAR"
+    var id: String { rawValue }
+}
+
 private enum BendUnits: String, CaseIterable, Identifiable {
     case mm = "mm"
     case inches = "in"
@@ -87,6 +94,8 @@ struct QuickBenderView: View {
     @State private var width = ""
     @State private var centre = ""
     @State private var saddleMethod = "Traditional"
+    @State private var firstNinety: NinetyMark = .arrow
+    @State private var secondNinety: NinetyMark = .star
     @AppStorage("ewb.ios.calibration.deduct.mm") private var savedDeductMm = 0.0
     @AppStorage("ewb.ios.calibration.minMarkGap.mm") private var savedMinMarkGapMm = 0.0
     @AppStorage("ewb.ios.calibration.name") private var savedName = ""
@@ -322,8 +331,13 @@ struct QuickBenderView: View {
 
     @ViewBuilder private var ninetyInputs: some View {
                     if [.stub, .back, .kicked90].contains(mode) {
+                        markPicker(mode == .back ? "First 90° · line up with" : "Line up the 90° with", $firstNinety)
+                        if mode == .back {
+                            markPicker("Second 90° · line up with", $secondNinety)
+                        }
                         entry("Finished first stub (\(units.rawValue))", id: "stub", value: $finishedStub,
                               help: "From the original short end using the verified shoe reference.")
+                        if needsDeduct {
                         entry("Actual shoe deduct (\(units.rawValue))", id: "deduct", value: $deduct,
                               help: "Use your exact bender's measured or stamped deduct.")
                         if savedDeductMm > 0 {
@@ -340,12 +354,37 @@ struct QuickBenderView: View {
                             BenderCalibrationView()
                         }
                         .font(.caption)
+                        }
                         if mode == .back {
-                            entry("Back-of-first-90 to second STAR (\(units.rawValue))",
+                            entry("Back-to-back distance (\(units.rawValue))",
                                   id: "width", value: $width,
-                                  help: "Measure AFTER bending the first 90. Do not use original tape zero.")
+                                  help: "Between the BACKS of the two finished 90s.")
                         }
                     }
+    }
+
+    private var needsDeduct: Bool {
+        firstNinety == .arrow || (mode == .back && secondNinety == .arrow)
+    }
+
+    private func markPicker(_ label: String, _ choice: Binding<NinetyMark>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(WorkbenchStyle.text)
+            Picker(label, selection: choice) {
+                ForEach(NinetyMark.allCases) { mark in
+                    Text(mark.rawValue).tag(mark)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text(choice.wrappedValue == .star
+                 ? "Full distance, no deduct. Hook AWAY from where you measured."
+                 : "Deduct is subtracted. Hook TOWARD where you measured.")
+                .font(.caption)
+                .foregroundStyle(WorkbenchStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder private var riseInputs: some View {
@@ -451,8 +490,8 @@ struct QuickBenderView: View {
         switch mode {
         case .stub:
             return ["Measure the required finished stub height.",
-                    "Measure your shoe deduct, then subtract it from the stub height.",
-                    "Align the shoe ARROW at that mark; the hook faces the short end for matching tools."]
+                    "ARROW: subtract your measured shoe deduct; the hook faces the short end.",
+                    "STAR: mark the full height with no deduct; the hook faces away from the short end."]
         case .offset:
             return ["Measure along the run from tape zero to your critical-bend reference.",
                     "Measure rise UP between original and final centreline, including clearance.",
@@ -462,8 +501,8 @@ struct QuickBenderView: View {
                     "Measure rise UP and sideways roll separately — not the diagonal.",
                     "The app combines them into the true offset; bend in the required rolled plane."]
         case .back:
-            return ["Measure first finished stub and actual deduct from the short end.",
-                    "Bend the first 90 at its ARROW, then measure FROM ITS BACK for the second STAR.",
+            return ["Measure the first finished stub from the short end; ARROW also needs your actual deduct.",
+                    "Bend the first 90, then measure FROM ITS BACK for the second mark.",
                     "The second mark has a different reference, not the original tape end."]
         case .saddle3:
             return ["Measure from tape zero to the CENTRE of the obstruction.",
@@ -474,7 +513,7 @@ struct QuickBenderView: View {
                     "Four bend centres are geometric layout points, not verified shoe alignment marks.",
                     "Use the 3D advanced bender and calibrate your shoe before fabrication."]
         case .kicked90:
-            return ["Measure first finished stub from the short end and use actual deduct.",
+            return ["Measure the first finished stub from the short end; ARROW also needs your actual deduct.",
                     "Measure kick rise perpendicular to the first bent run.",
                     "Kick rise alone cannot locate a physical kick mark; choose a measured kick datum."]
         }
@@ -495,9 +534,9 @@ struct QuickBenderView: View {
     private var planState: PlanState {
         let needed: [String]
         switch mode {
-        case .stub: needed = [finishedStub, deduct]
-        case .back: needed = [finishedStub, deduct, width]
-        case .kicked90: needed = [finishedStub, deduct, rise]
+        case .stub: needed = [finishedStub] + (needsDeduct ? [deduct] : [])
+        case .back: needed = [finishedStub, width] + (needsDeduct ? [deduct] : [])
+        case .kicked90: needed = [finishedStub, rise] + (needsDeduct ? [deduct] : [])
         case .offset: needed = [rise, distance]
         case .rolling: needed = [rise, roll, distance]
         case .saddle3: needed = [rise, centre]
@@ -522,27 +561,38 @@ struct QuickBenderView: View {
         return value
     }
 
+    private func ninetyPosition(_ distance: Double, mark: NinetyMark, label: String) throws -> Double {
+        if mark == .star { return distance }
+        let takeup = try positive(deduct, label: "measured shoe deduct")
+        guard distance > takeup else {
+            throw FieldError.invalid("The \(label) must exceed your verified deduct for an ARROW mark.")
+        }
+        return distance - takeup
+    }
+
     private func calculatePlan() throws -> BendPlan {
         let stock = units.stock
         let shoeWarning = "Marks fit within 10 ft. Confirm shoe radius, hook clearance and springback on your actual bender."
         if [.stub, .back, .kicked90].contains(mode) {
             let required = try positive(finishedStub, label: "finished stub height")
-            let takeup = try positive(deduct, label: "measured shoe deduct")
-            guard required > takeup else {
-                throw FieldError.invalid("Stub height must exceed your verified deduct.")
-            }
-            let mark = required - takeup
+            let mark = try ninetyPosition(required, mark: firstNinety, label: "stub height")
             guard mark <= stock && required <= stock else {
                 throw FieldError.invalid("CALCULATION NOT POSSIBLE on one 10-ft EMT length.")
             }
-            var extra = "Finished stub − verified deduct = ARROW distance. Check the finished dimension after bending."
+            var extra = firstNinety == .star
+                ? "STAR distance = full finished stub, no deduct. Hook faces AWAY from tape zero for matching shoes; the other leg lifts off the floor, so check you have room. Check the finished dimension after bending."
+                : "Finished stub − verified deduct = ARROW distance. Hook faces tape zero for matching shoes. Check the finished dimension after bending."
             if mode == .back {
                 let separation = try positive(width, label: "back-to-back spacing")
                 guard separation <= stock else {
                     throw FieldError.invalid("Second 90 spacing exceeds one 10-ft piece.")
                 }
-                extra += "\nSECOND 90 · STAR: measure " + separation.measurement(units) +
-                    " from BACK of the first FINISHED 90, not the original tape zero. Hook faces remaining free end for matching shoes."
+                let second = try ninetyPosition(separation, mark: secondNinety, label: "back-to-back distance")
+                extra += "\nSECOND 90 · \(secondNinety.rawValue): measure " + second.measurement(units) +
+                    " from BACK of the first FINISHED 90, not the original tape zero. " +
+                    (secondNinety == .star
+                     ? "Hook faces remaining free end for matching shoes."
+                     : "Deduct already subtracted. Hook faces the FIRST BEND for matching shoes; the first leg swings up toward you, so keep clear.")
             }
             if mode == .kicked90 {
                 let height = try positive(rise, label: "kick rise")
@@ -554,7 +604,7 @@ struct QuickBenderView: View {
                     " at " + String(format: "%.1f", angle) +
                     "°. This is NOT a physical kick mark. Locate it from a separate measured reference."
             }
-            return BendPlan(marks: [PencilMark(id: "A", distance: mark, shoeReference: "ARROW")],
+            return BendPlan(marks: [PencilMark(id: "A", distance: mark, shoeReference: firstNinety.rawValue)],
                             spacing: nil, shrink: nil, detail: extra,
                             warning: mode == .stub ? shoeWarning :
                                 "Additional bends are NOT fully stock/clearance verified. Confirm developed length and shoe geometry.")
