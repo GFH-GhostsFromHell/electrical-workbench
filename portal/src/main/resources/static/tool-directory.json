@@ -78,6 +78,19 @@
     ]
   },
   {
+    "id": "substation-grounding",
+    "name": "Substation Grounding & Bonding",
+    "description": "Ground grid, fence, gate, switch handle and mat, drawn from your numbers",
+    "category": "utility",
+    "keywords": "substation station ground grid mat gradient fence gate bonding switch handle gang operated touch step potential gpr ground potential rise ieee 80 electrode loop arrester structure section 36 voltage bonds rods equipment connections.",
+    "path": "/grounding-bonding.html?task=grid",
+    "steps": [
+      "Choose the grid, rods, fence, switch handle or equipment.",
+      "Enter the site measurements and your code book limits.",
+      "Have the station engineer confirm the design and test it."
+    ]
+  },
+  {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
     "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
@@ -653,12 +666,22 @@
   {
     "id": "calc-grounding",
     "name": "Grounding and bonding",
-    "description": "Size grounding and bonding wires",
+    "description": "Size the ground wire, bonding jumper or ground rods, with a picture of each",
     "category": "calculations",
-    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 Conductors & Wiring calculator cec earthing select path verify conductor geometry.",
-    "path": "/guided-calculators.html?tool=ground",
-    "primaryLabel": "Guided grounding and bonding",
+    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 service equipment transformer building Conductors & Wiring calculator cec earthing second-building check plates.",
+    "path": "/grounding-bonding.html",
+    "primaryLabel": "Grounding and bonding",
     "alternatives": [
+      {
+        "label": "Substation grounding",
+        "url": "/grounding-bonding.html?task=grid",
+        "purpose": "Ground grid, fence, switch handle, mat and equipment connections."
+      },
+      {
+        "label": "Compare two conductor areas",
+        "url": "/guided-calculators.html?tool=ground",
+        "purpose": "Check a chosen area against a minimum you already know."
+      },
       {
         "label": "Rod, ground plate and ring geometry",
         "url": "/advanced-calculations.html?tool=ground&focus=electrode",

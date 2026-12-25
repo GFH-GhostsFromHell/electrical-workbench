@@ -197,19 +197,22 @@
   }
 
   /* ---- page ---- */
-  const tool = tools[name], KEY = 'ewb.utility.v1.' + name, state = { raw: {}, mode: tool.modes?.[0][0], jumpers: [['X2', 'X3']], pick: null, compare: null };
+  const tool = tools[name] || window.EWBToolPage({ M, UNITS, n, len, volts, amps, pct, unit, per, svg, t, l, dims, esc, isImperial: () => imperial }), KEY = 'ewb.utility.v1.' + name, state = { raw: {}, mode: tool.modes?.[0][0], jumpers: [['X2', 'X3']], pick: null, compare: null };
   let saved = null; try { saved = JSON.parse(store.get(KEY)); } catch (e) { saved = null; }
   const show = v => String(Number(v.toPrecision(5))), kindOf = f => f.u === 'lenList' ? 'len' : f.u;
   const conductor = () => M.CONDUCTORS.find(c => c.id === state.raw.conductor);
   function useConductor() { const c = conductor(); if (!c) return; state.raw.mass = String(imperial ? c.lbFt : c.kgM); if (name === 'sag-tension') { state.raw.dia = c.diameterMm ? show(fromSi('small', c.diameterMm / 1000)) : ''; state.raw.rbs = c.strengthLb ? show(fromSi('force', c.strengthLb * LB)) : ''; } }
-  for (const f of tool.fields) { const start = f.type === 'check' ? false : f.blank ? '' : f.si !== undefined ? show(UNITS[f.u] ? fromSi(f.u, f.si) : f.si) : f.value === undefined ? '' : ['dist', 'perKm'].includes(f.u) ? show(fromSi(f.u, f.value)) : String(f.value); state.raw[f.k] = start; }
+  for (const f of tool.fields) { const start = f.type === 'check' ? false : f.blank ? '' : imperial && f.im !== undefined ? String(f.im) : f.si !== undefined ? show(UNITS[f.u] ? fromSi(f.u, f.si) : f.si) : f.value === undefined ? '' : ['dist', 'perKm'].includes(f.u) ? show(fromSi(f.u, f.value)) : String(f.value); state.raw[f.k] = start; }
   if (conductor()) useConductor();
   if (saved && saved.units === (imperial ? 'imperial' : 'metric') && saved.raw) { for (const f of tool.fields) if (typeof saved.raw[f.k] === typeof state.raw[f.k]) state.raw[f.k] = saved.raw[f.k]; if (tool.modes?.some(m => m[0] === saved.mode)) state.mode = saved.mode; }
+  // A link can open one task directly: ?task=fence
+  if (tool.picker) { const asked = new URLSearchParams(location.search).get('task'); if (tool.modes.some(m => m[0] === asked)) state.mode = asked; }
+  const picker = () => `<label class="field task"><span>${esc(tool.picker)}</span><select id="task">${[...new Set(tool.modes.map(m => m[2]))].map(g => `<optgroup label="${esc(g)}">${tool.modes.filter(m => m[2] === g).map(([k, s]) => `<option value="${k}" ${k === state.mode ? 'selected' : ''}>${esc(s)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 
-  host.innerHTML = `<div class="unit-bar"><a href="/start.html?category=utility">← Tools</a><div class="seg" role="group" aria-label="Units"><button type="button" data-units="metric">Metric</button><button type="button" data-units="imperial">Imperial</button></div></div><h1>${esc(title)}</h1>` + (tool.modes ? `<div class="seg modes" role="group" aria-label="Type">${tool.modes.map(([k, s]) => `<button type="button" data-mode="${k}">${s}</button>`).join('')}</div>` : '') + `<div class="work"><section class="card" aria-label="Result"><div class="answer" id="answer" role="status" aria-live="polite"></div><div class="picture" id="picture"></div><div class="tiles" id="tiles"></div><div id="extra"></div><ul class="alerts" id="alerts"></ul></section><section class="card" aria-label="Inputs"><div class="fields" id="fields"></div><details id="more"><summary>More options</summary><div class="fields" id="moreFields"></div></details><details><summary>How this is worked out</summary><div id="math"></div><p class="hint">${planning}</p></details><div class="actions"><button type="button" id="play" hidden>Pause</button><button type="button" id="copy">Copy result</button><button type="button" id="reset">Reset</button></div></section></div>`;
+  host.innerHTML = `<div class="unit-bar"><a href="/start.html?category=${tool.category || 'utility'}">← Tools</a><div class="seg" role="group" aria-label="Units"><button type="button" data-units="metric">Metric</button><button type="button" data-units="imperial">Imperial</button></div></div><h1>${esc(title)}</h1>` + (tool.picker ? picker() : tool.modes ? `<div class="seg modes" role="group" aria-label="Type">${tool.modes.map(([k, s]) => `<button type="button" data-mode="${k}">${s}</button>`).join('')}</div>` : '') + `<div class="work"><section class="card" aria-label="Result"><div class="answer" id="answer" role="status" aria-live="polite"></div><div class="picture" id="picture"></div><div class="tiles" id="tiles"></div><div id="extra"></div><ul class="alerts" id="alerts"></ul></section><section class="card" aria-label="Inputs"><div class="fields" id="fields"></div><details id="more"><summary>More options</summary><div class="fields" id="moreFields"></div></details><details><summary>How this is worked out</summary><div id="math"></div><p class="hint">${esc(tool.planning || planning)}</p></details><div class="actions"><button type="button" id="play" hidden>Pause</button><button type="button" id="copy">Copy result</button><button type="button" id="reset">Reset</button></div></section></div>`;
   const $ = id => document.getElementById(id), hasUnits = tool.fields.some(f => f.u);
   host.querySelector('[aria-label=Units]').hidden = !hasUnits;
-  const visible = f => (!f.mode || f.mode === state.mode) && (!f.when || f.when(state.raw));
+  const visible = f => (!f.mode || [].concat(f.mode).includes(state.mode)) && (!f.when || f.when(state.raw, state.mode));
   function fieldHtml(f) {
     const id = 'f-' + f.k, u = f.u === 'lenList' ? unit('len') + ', separate with commas' : f.u === 'forceLen' ? (imperial ? 'lb/ft' : 'N/m') : f.u ? unit(f.u) : '';
     if (f.type === 'check') return `<label class="check"><input type="checkbox" id="${id}" data-k="${f.k}" ${state.raw[f.k] ? 'checked' : ''}>${esc(f.label)}</label>`;
@@ -246,7 +249,7 @@
     const open = [...$('extra').querySelectorAll('details')].map(d => d.open); $('extra').innerHTML = r.html || ''; [...$('extra').querySelectorAll('details')].forEach((d, i) => { d.open = !!open[i]; });
     $('alerts').innerHTML = (r.notes || []).map(s => `<li>${esc(s)}</li>`).join(''); $('math').innerHTML = (r.math || []).map(s => `<p>${esc(s)}</p>`).join('');
     $('play').hidden = !r.animate; $('copy').disabled = !!r.error;
-    last = r.error ? '' : [title, r.head.join(' '), ...(r.tiles || []).map(x => x[0] + ': ' + x[1]), ...(r.notes || []), planning].join('\n');
+    last = r.error ? '' : [title + (tool.picker ? ': ' + tool.modes.find(m => m[0] === state.mode)[1] : ''), r.head.join(' '), ...(r.tiles || []).map(x => x[0] + ': ' + x[1]), ...(r.notes || []), tool.planning || planning].join('\n');
     if (again) host.querySelector(again)?.focus();
     store.set(KEY, JSON.stringify({ units: imperial ? 'imperial' : 'metric', raw: state.raw, mode: state.mode }));
   }
@@ -259,7 +262,7 @@
     drawFields(); render();
   }
   const edit = e => {
-    const el = e.target, k = el.dataset?.k; if (!k) return; state.raw[k] = el.type === 'checkbox' ? el.checked : el.value; state.compare = null;
+    const el = e.target, k = el.dataset?.k; if (el.id === 'task') { state.mode = el.value; $('more').open = false; drawFields(); render(); return; } if (!k) return; state.raw[k] = el.type === 'checkbox' ? el.checked : el.value; state.compare = null;
     const f = tool.fields.find(x => x.k === k);
     if (k === 'conductor') { useConductor(); drawFields(); }
     else if (k === 'mass' && conductor()) { state.raw.conductor = 'custom'; $('f-conductor').value = 'custom'; }

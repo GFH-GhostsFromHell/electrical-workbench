@@ -91,8 +91,8 @@ test('conductor data keeps both training values and says which rows are not veri
 });
 test('every tool is listed, bundled for Android and Windows, and cached offline on the web', () => {
   const root = path.resolve(__dirname, '../../../..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), S = 'portal/src/main/resources/static/';
-  const tools = JSON.parse(read(S + 'tool-directory.json')).filter(t => t.category === 'utility'); assert.equal(tools.length, 7);
-  const files = [...tools.map(t => t.path.slice(1)).filter(p => p !== 'overhead-layout.html'), 'utility-math.js', 'utility-tools.js', 'utility-tools.css'], gradle = read('android-client/app/build.gradle.kts'), activity = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), win = read('windows-client-preview/PreviewPolicy.cs'), sw = read(S + 'field-tools-sw.js');
+  const tools = JSON.parse(read(S + 'tool-directory.json')).filter(t => t.category === 'utility'); assert.equal(tools.length, 8);
+  const files = [...tools.map(t => t.path.slice(1)).filter(p => !['overhead-layout.html', 'grounding-bonding.html?task=grid'].includes(p)), 'utility-math.js', 'utility-tools.js', 'utility-tools.css'], gradle = read('android-client/app/build.gradle.kts'), activity = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), win = read('windows-client-preview/PreviewPolicy.cs'), sw = read(S + 'field-tools-sw.js');
   for (const f of files) { assert.ok(gradle.includes(`"${f}"`) && win.includes(`"${f}"`) && sw.includes(`'/${f}'`), f); if (f.endsWith('.html')) { assert.ok(activity.includes(`"/${f}"`), f); assert.ok(read(S + 'utility-tools.js').includes(`'${read(S + f).match(/data-tool="([^"]+)"/)[1]}': {`), f); } }
   for (const [f, s] of [['android-client/app/src/main/java/com/gfh/electricalworkbench/MobileToolFinder.kt', '"utility" to "Powerline & Utility"'], ['ios-client/ElectricalWorkbench/WorkbenchTools.swift', '"utility":"Powerline & Utility"'], [S + 'start.html', 'data-category="utility"']]) assert.ok(read(f).includes(s), f);
 });
