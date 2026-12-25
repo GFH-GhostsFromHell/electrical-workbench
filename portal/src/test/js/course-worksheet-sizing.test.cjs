@@ -17,6 +17,14 @@ test('conductor sizing keys: load divided by the factors, then the 75 °C column
     // Handwritten motor handout 1, recalculated: full-load current times 125%.
     ['copper', 27 * 1.25, '10 AWG'], ['copper', 50 * 1.25, '6 AWG'], ['copper', 30.8 * 1.25, '8 AWG'], ['copper', 76 * 1.25, '3 AWG'], ['copper', 74.8 * 1.25, '3 AWG'], ['copper', 96 * 1.25, '1 AWG'], ['copper', 46.2 * .85, '8 AWG']]) assert.equal(pick(metal, need), want, need.toFixed(1) + ' A ' + metal);
 });
+test('single wires in free air: Section 8 questions 24 and 25, Review 2 question 34', () => {
+  const run = (loadA, designMultiplier, freeAir, table, selectedOcpdA) => circuitReview({ loadA, designMultiplier, freeAir, voltageV: 600, phases: 3, oneWayLengthM: 10, circularMils: 52620, kOhmCircularMilPerFoot: 21.2, terminalColumnAmpacityA: table, terminalC: 75, insulationC: 75, ambientFactor: 1, groupingFactor: 1, selectedOcpdA, maxVoltageDropPercent: 3 });
+  const a = run(72, 1.25, 1, 115, 90); assert.equal(a.designCurrentA.toFixed(1), '102.9'); assert.equal(a.breakerMinimumA, 90); assert.ok(a.ampacityArithmeticFits && a.protectionScreenFits);
+  assert.equal(run(72, 1.25, 1, 100, 90).ampacityArithmeticFits, false); assert.equal(run(72, 1.25, 0, 100, 90).ampacityArithmeticFits, true);
+  assert.equal(run(72, 1, 1, 100, 80).designCurrentA.toFixed(1), '84.7'); assert.equal(run(175, 1.25, 1, 265, 225).designCurrentA.toFixed(1), '250.0');
+  assert.equal(run(40, 1.25, undefined, 85, 50).designCurrentA, 50); // worksheets saved before this choice existed
+  assert.throws(() => run(72, 1.25, 2, 115, 90), /how the wires run/);
+});
 test('raceway keys give the same trade sizes and the same number of conductors', () => {
   const raceways = Function('return ' + fs.readFileSync(at('conduit-fill.html'), 'utf8').match(/const raceways=(\{.*?\});/s)[1])();
   const metric = (type, area) => +Object.entries(raceways[type]).find(([, inside]) => inside * .4 >= area)[0].split(' ')[0];

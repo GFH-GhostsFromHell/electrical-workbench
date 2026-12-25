@@ -22,6 +22,7 @@ Started 2026-12-25. Arithmetic is tested. **Nothing here is a claim of CEC or OE
 | School, hospital and other services | Showed the plain load current. School example: 275 A | Also shows the size for an 80%-rated main: 343.75 A. Apartments add 25% to common and vehicle loads only. Houses add it to vehicle charging only | Section 8 key, questions 8, 22 to 29; Section 8 sheets | Server and offline engine |
 | School and hospital heating | First 10 kW at 100%, the rest at 75% | All at 75%. Lowers the 60 kW example by 2.5 kW | Hospital sheets citing Rule 62-118(5)(b) | Server and offline engine |
 | Box fill, deep device | Two wires plus 32 mL/cm | 32 mL/cm in place of the two wires, never less than them. 245 mL box, 3 cm timer: 5 No. 12, was 3 | Outlet Box Fill, question 16 | Shared page |
+| Circuit sizing, single wires in free air | 125% at most. 72 A asked for a 90 A wire | New choice, continuous load only: load ÷ 0.70 on 80%-rated equipment, ÷ 0.85 on 100%-rated. 72 A asks for 102.9 A. The breaker is still checked at 125% or 100% | Section 8 key, questions 24 and 25; Review 2, question 34 | Web and Windows (shared page), Android, iOS |
 
 ## Course answer keys
 
@@ -48,8 +49,8 @@ Checked by hand and left out because the printed answer does not follow from its
 
 | Question | Why it is open |
 | --- | --- |
-| Single wires in free air on a continuous load | The keys divide by 0.70 on 80%-rated equipment and 0.85 on 100%-rated equipment. Circuit sizing offers only 100% and 125%, so it can pick a wire too small. 72 A in free air needs 102.9 A; the tool asks for 90 A. Needs a change on web, Windows, Android and iOS together. **Next fix** |
 | Group of welders | The key uses 126 A for the largest welder although its own device is held to 70 A. The app matches the key |
+| Free-air table values | The app holds only the conduit and cable sizes, so its suggested free-air size can be larger than needed. Table 1 or 3 values can be typed in |
 | Hotels and motels | The sheet applies 80% to the whole non-heating load under Rule 8-208. There is no tool for it. The other-occupancy tool does not do this |
 | Simple welder route | Rounds up. The welder worksheet rounds down. No page uses the simple route |
 | Taps other than one-third, 7.5 m | Not evaluated. The tool says so |
