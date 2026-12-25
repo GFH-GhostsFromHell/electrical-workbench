@@ -1,16 +1,14 @@
 /*
- * One-line drawing files: ETAP-ready Excel workbook out, Excel or CSV in.
+ * One-line drawing files: spreadsheets in and out, and one place that opens every kind of file.
  *
- * ETAP's DataX "Excel - Open Format" import reads one worksheet per kind of equipment (Bus, Cable, two-winding
- * transformer, induction motor, lumped load) and joins them by bus ID. So the drawing is turned into buses joined by
- * branches, and back. The column names are plain ETAP-style captions; ETAP's own mapping window can match them.
- * Protection and supplies are not part of that ETAP import. They are written on extra sheets so nothing is lost here.
- * This has not been tested with a licensed copy of ETAP, and it never reads or writes ETAP's own project files.
+ * ETAP drawings travel as ETAP's own XML, in one-line-etap.js. The workbook here is for reading and editing in Excel:
+ * one worksheet per kind of equipment, joined by bus ID. ETAP 19 only opens the old .xls format, so it does not import this workbook.
  */
 (function (root) {
 'use strict';
 const engine = typeof module === 'object' && module.exports ? require('./one-line-engine.js') : root.EWBOneLine;
 const studies = typeof module === 'object' && module.exports ? require('./one-line-studies.js') : root.EWBStudies;
+const etap = typeof module === 'object' && module.exports ? require('./one-line-etap.js') : root.EWBEtap;
 const { TYPES, FT, pos, num } = engine, split = t => t === 'transformer' || t === 'line';
 
 // ---- spreadsheet container ------------------------------------------------------------------------------------
@@ -119,9 +117,9 @@ function reports(d) {
   if (x.short.buses.some(b => b.three)) S['Report Short Circuit'] = [['Bus', 'kV', '3-Phase kA', 'Line-Line kA', 'Line-Ground kA', 'Line-Line-Ground kA', 'X/R'], ...x.short.buses.map(b => [b.name, b.kv, q(b.three), q(b.ll), q(b.lg), q(b.llg), q(b.xr, 1)])];
   return S;
 }
-const NOTE = [['Electrical Workbench one-line export'], ['Import into ETAP with File > Data Exchange > Excel - Open Format (DataX), then match any column ETAP does not recognise.'],
-  ['ETAP reads the sheets Bus, Cable, 2-Winding Transformer, Induction Motor, Lumped Load and Static Load. Enter supplies, lines, breakers, fuses and relay settings in ETAP from the Power Grid, Generator, Transmission Line, Protection and Settings sheets.'],
-  ['Values marked Estimated were chosen by this app because the drawing left them blank. Check all of them. Not tested with a licensed copy of ETAP.']];
+const NOTE = [['Electrical Workbench one-line drawing'], ['This workbook is for Excel. To move the drawing into ETAP, use File > Export for ETAP in the app, which writes the XML file that ETAP imports.'],
+  ['Change values here and open the workbook in the app again to update the drawing.'],
+  ['Values marked Estimated were chosen by this app because the drawing left them blank. Check all of them.']];
 function toSheets(d) {
   const n = network(d), { r, bus } = n, k = v => v === null || v === undefined ? null : Math.round(v * 1e4) / 1e4, S = {}, at = i => [k(i.x), k(i.y)];
   S['Bus'] = [['Bus ID', 'Nominal kV', 'Phase', 'Rated Amps', 'Estimated kV', 'Fault kA (estimated)', 'X', 'Y'], ...[...n.name].map(([g, name]) => { const v = n.volts[name] || [], b = v[3]; return [name, v[0] ? k(v[0] / 1000) : null, v[1] === 1 ? '1-Phase' : '3-Phase', b ? pos(b.rating) : null, v[2] ? k(v[2] / 1000) : null, b && r.items[b.id].faultKA ? k(r.items[b.id].faultKA) : null, ...(b ? at(b) : [])]; })];
@@ -150,7 +148,7 @@ function toSheets(d) {
   for (const key of Object.keys(S)) if (S[key].length === 1 && key !== 'Read me') delete S[key];
   return S;
 }
-const toWorkbook = d => { const names = d.items.map(i => (i.tag || i.id).toUpperCase()), twice = names.find((n, k) => names.indexOf(n) !== k); if (twice) throw Error('Two items are both named ' + twice + '. ETAP needs a different ID for each one.'); return workbook(toSheets(d)); };
+const toWorkbook = d => { const names = d.items.map(i => (i.tag || i.id).toUpperCase()), twice = names.find((n, k) => names.indexOf(n) !== k); if (twice) throw Error('Two items are both named ' + twice + '. Each one needs a different name.'); return workbook(toSheets(d)); };
 
 // ---- buses and branches to a drawing ------------------------------------------------------------------------------
 const CONN = ['D-YG', 'D-D', 'YG-YG', 'YG-D', 'Y-YG', 'D-Y'];
@@ -246,9 +244,14 @@ function fromSheets(sheets, name) {
 async function open(bytes, fileName) {
   const title = String(fileName || '').replace(/\.[^.]*$/, '').slice(0, 120) || 'Imported drawing';
   if (bytes[0] === 0x50 && bytes[1] === 0x4B) return fromSheets(await readWorkbook(bytes), title);
-  if (bytes[0] === 0xD0 && bytes[1] === 0xCF) throw Error('This is an older Excel file (.xls) or an ETAP project file. In Excel, save it as .xlsx. From ETAP, export to Excel first.');
+  if (bytes[0] === 0xD0 && bytes[1] === 0xCF) throw Error('This is an older Excel file (.xls) or an ETAP project file. In Excel, save it as .xlsx. In ETAP, use DataX, Export XML – One-Line, Flat Diagram, and open that file here.');
+  if (/<\?xml|<PDE/.test(new TextDecoder().decode(bytes.subarray(0, 400)).replace(/\u0000/g, ''))) {
+    if (bytes.length > 40e6) throw Error('The file is too large (40 MB at most).');
+    const doc = new TextDecoder(bytes[0] === 0xFF && bytes[1] === 0xFE ? 'utf-16le' : 'utf-8').decode(bytes); if (!etap.isXml(doc)) throw Error('This XML file is not an ETAP one-line. In ETAP, use DataX, Export XML – One-Line, Flat Diagram.');
+    return etap.fromXml(doc, title);
+  }
   if (bytes.length > 5e6) throw Error('The file is too large (5 MB at most).');
-  const text = new TextDecoder().decode(bytes).trim(); if (text.includes('\u0000')) throw Error('This kind of file cannot be opened. Use .xlsx, .csv or a saved drawing.');
+  const text = new TextDecoder().decode(bytes).trim(); if (text.includes('\u0000')) throw Error('This kind of file cannot be opened. Use an ETAP .xml, .xlsx, .csv or a saved drawing.');
   if (text[0] === '{') { let raw; try { raw = JSON.parse(text); } catch { throw Error('The drawing file is damaged.'); } return { drawing: engine.clean(raw), notes: [] }; }
   return fromSheets({ [title]: readCsv(text) }, title);
 }

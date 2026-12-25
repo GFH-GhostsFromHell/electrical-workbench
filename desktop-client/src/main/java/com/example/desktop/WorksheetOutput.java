@@ -23,7 +23,7 @@ import java.util.function.BiConsumer;
  * Public because the page calls it. It cannot read files or choose where they go.
  */
 public final class WorksheetOutput {
-    private static final Set<String> KINDS = Set.of("xlsx", "csv", "json", "svg", "png", "txt", "pdf");
+    private static final Set<String> KINDS = Set.of("xlsx", "xml", "csv", "json", "svg", "png", "txt", "pdf");
     private static final int MAX_BASE64 = 40_000_000;
     private final BiConsumer<String, byte[]> keep;
     private final Runnable paper;

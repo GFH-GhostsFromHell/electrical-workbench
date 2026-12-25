@@ -401,9 +401,9 @@
   {
     "id": "one-line",
     "name": "One-line Drawing",
-    "description": "Drag and drop switchgear, MCCs, transformers and lines, then run load flow, short circuit, capacitor and coordination studies. ETAP-ready Excel files.",
+    "description": "Drag and drop switchgear, MCCs, transformers and lines, then run load flow, short circuit, capacitor and coordination studies. Opens and exports ETAP one-line files.",
     "category": "engineering",
-    "keywords": "sld single line one line diagram distribution etap excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit",
+    "keywords": "sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit",
     "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",

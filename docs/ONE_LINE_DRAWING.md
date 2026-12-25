@@ -1,6 +1,6 @@
 # One-line drawing tool
 
-`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-exchange.js` (files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
+`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
@@ -12,14 +12,14 @@ Transformer currents and overcurrent, motor branch, motor group, conductor and s
 Radial network from each utility or generator, nominal voltages, constant power, transformer losses left out.
 - **Load**: complex power added upward. Single-phase loads and single-phase transformers keep their phase pair, and the highest line current is shown.
 - **Sizes**: transformers use the next standard kVA; overcurrent and conductor starting sizes come from `offline-calculators.js`. Nothing is sized above 750 V.
-- **Fault**: bolted symmetrical, series impedance, optional 4 × FLA motor contribution. Cable resistance uses K = 12.9 (copper) or 21.2 (aluminum) ohm-cmil/ft and 0.00005 ohm/ft reactance. A supply with no fault level is treated as unlimited.
+- **Fault**: bolted symmetrical, series impedance, 4 × FLA motor contribution (on for new drawings, can be switched off). Cable resistance uses K = 12.9 (copper) or 21.2 (aluminum) ohm-cmil/ft and 0.00005 ohm/ft reactance. A supply with no fault level is treated as unlimited.
 - **Voltage**: I(R cos + X sin) through wires and transformers, plus a starting dip at 6 × FLA.
 - With a loop or a second supply, automatic sizes are left out and the studies below supply every current, voltage and fault level.
 
 ## Studies
 Everything joined without impedance is one bus. Wires with a length and size, transformers and overhead lines are the branches.
-- **Load flow**: Newton-Raphson, per unit, balanced. Sources are swing, voltage-controlled or fixed. Loads are constant kVA, constant impedance or a mix; a load entered in amps keeps those amps. Taps: `ratio = (1 + primary tap) / (1 + secondary tap)`. Voltage limits, loading cases, losses, line power transfer and alerts.
-- **Short circuit**: bolted three-phase, line-line, line-line-ground and line-ground by symmetrical components at 100 % voltage and nominal taps. Winding connections decide the zero-sequence path. No decay, DC offset or interrupting-duty factors. Cable zero-sequence impedance is taken as 3 × positive.
+- **Load flow**: Newton-Raphson, per unit, balanced. Sources are swing, voltage-controlled or fixed. Loads are constant kVA, constant impedance or a mix; a load entered in amps keeps those amps. Taps: `ratio = (1 + primary tap) / (1 + secondary tap)`, and the percent impedance stays on the tapped secondary voltage, as in ETAP. Voltage limits, loading cases, losses, line power transfer and alerts.
+- **Short circuit**: bolted three-phase, line-line, line-line-ground and line-ground by symmetrical components at 100 % voltage and the entered taps. Running motors add current through 1 / locked-rotor ratio at X/R 10 when motor contribution is on. Winding connections decide the zero-sequence path. No decay, DC offset or interrupting-duty factors. Cable zero-sequence impedance is taken as 3 × positive.
 - **Capacitors**: adds one bank at a time where it helps the limits most for its cost, then sums purchase, installation, running cost and energy saved. Prices are editable examples. Not a global optimum.
 - **Coordination**: U1 to U5 and IEC C1 to C4 curves, 50A/50B, 12 × inrush, 25 × and 10 × through-fault points, fault current along lines, closest gap between relays. Suggested settings are course rules of thumb.
 - **Compare**: up to ten saved revisions inside the drawing.
@@ -29,6 +29,25 @@ Checks in `one-line.test.cjs`: a looped two-source 345 kV system equals printed 
 `one-line.test.cjs` checks a hand-worked 16 kV / 600 V / 240 V layout, an independent point-to-point fault calculation and phase loading.
 
 ## ETAP files
-ETAP's DataX **Excel - Open Format** import reads worksheets of buses, cables, two-winding transformers, induction motors and lumped loads (https://etap.com/product/excel-access-interface). The export writes those sheets with bus IDs. Static loads have their own sheet. Supplies, generators, overhead lines, protective devices and settings go on extra sheets because that import does not list them. `Report` sheets hold results and are ignored on import. The `Drawing` and `Panels` sheets only restore the drawing in this app.
+**ETAP 19.0.1 was used to check this on 2026-12-24.** The format is ETAP's own one-line XML (`<PDE>` with `COMPONENTS` and `CONNECTIONS`).
 
-Import accepts `.xlsx` and `.csv` with common ETAP-style headings, saved drawings, and System Designer project JSON. ETAP project files (`.oti` and databases) are not read. **Not tested with a licensed copy of ETAP; it needs a real ETAP export to confirm the headings.**
+- **Into ETAP:** File > Export for ETAP (XML). In ETAP start a blank project, then DataX > Import XML. Importing twice adds a second copy; it does not update the first.
+- **From ETAP:** DataX > Export XML – One-Line > Flat Diagram, then File > Open a file here.
+
+### Written
+Layout, connections, buses, utilities, generators, two-winding transformers, overhead lines, cables, breakers, reclosers (as HV breakers), fuses, switches, starters, motors, loads and capacitors. ETAP fills in every other field with its defaults. Points found by testing:
+- ETAP needs a bus between any two impedances and never joins two buses directly. `Node n` buses and `Tie` switches are added.
+- Motor load in ETAP comes from horsepower, efficiency and power factor at 745.7 W/hp. When amps are entered as well, the efficiency they imply is written.
+- The load flow uses `MTLoadPercent` for the constant-kVA share of a lumped load. A load entered in amps is written as half constant kVA and half impedance.
+- User-entered line ohms need `CalcButton="1"` and the same resistance at both temperatures.
+- ETAP 19 refuses a single-phase transformer on a three-phase bus without its phase adapter. Single-phase branches are written as balanced equivalents with the same kVA, kW and percent drop; the app says so. Their amps and fault levels in ETAP are not single-phase values.
+- Relay settings are not written.
+
+### Read
+The same equipment, plus panels as buses, synchronous motors as motors and three-winding transformers as two transformers. A cable whose ohms differ by more than 15 % from this app's value for its size is drawn as a line with ETAP's ohms. Anything else is listed under "Please check". ETAP's shipped ANSI example opens and solves.
+
+### Results compared in ETAP 19.0.1
+Six examples were exported, imported and solved there. Every three-phase bus voltage agreed within 0.002 percentage points and every three-phase, line-line, line-ground and line-line-ground fault within 0.15 % (½ cycle, 100 % voltage, all motors running, unlimited supplies aside). `one-line.test.cjs` keeps those ETAP values. ETAP 16 was not tested. This is an arithmetic check, not certification.
+
+## Excel workbook
+File > Excel workbook writes one sheet per kind of equipment for reading and editing, and opens again here. ETAP 19's Excel import accepts only the older `.xls` format and no supplies, lines or breakers, so it is not the way into ETAP. Import accepts `.xlsx` and `.csv` with common ETAP-style headings, saved drawings, and System Designer project JSON. ETAP project files (`.oti` and databases) are not read.

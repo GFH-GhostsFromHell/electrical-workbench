@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   if (root.EWBAppOutput) return;
-  const KINDS = ['xlsx', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
+  const KINDS = ['xlsx', 'xml', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
   const ios = () => (root.webkit && root.webkit.messageHandlers) || {};
   const canSave = () => !!(root.EWBFiles || ios().ewbFiles);
   const canPrint = () => !!(root.EWBFiles || ios().ewbPrint);

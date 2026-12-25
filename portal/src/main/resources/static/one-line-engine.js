@@ -283,7 +283,7 @@ function arrange(d) {
 }
 let count = 0;
 const uid = p => p + Date.now().toString(36) + (count++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
-const blank = name => ({ schema: 'ewb.one-line.v1', id: uid('d'), name: name || 'New drawing', unit: 'ft', motorFault: false, study: { ...STUDY }, revisions: [], items: [], wires: [] });
+const blank = name => ({ schema: 'ewb.one-line.v1', id: uid('d'), name: name || 'New drawing', unit: 'ft', motorFault: true, study: { ...STUDY }, revisions: [], items: [], wires: [] });
 function nextTag(d, type) { const p = TYPES[type].prefix; let n = 1; while (d.items.some(i => (i.tag || '').toUpperCase() === (p + n))) n++; return p + n; }
 const item = (d, type, x, y, props) => { const i = { id: uid('i'), type, tag: nextTag(d, type), x, y, ...TYPES[type].props, ...props }; d.items.push(i); return i; };
 const nextWire = d => { for (let n = 0; n < 702; n++) { const s = (n >= 26 ? String.fromCharCode(96 + Math.floor(n / 26)) : '') + String.fromCharCode(97 + n % 26); if (!d.wires.some(w => w.tag === s)) return s; } return ''; };

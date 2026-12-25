@@ -28,7 +28,7 @@ private const val MAX_WORKSHEET_FILE_BASE64 = 40_000_000
 /** A plain file name of a kind the worksheets make, or null. */
 internal fun worksheetFileName(name: String): String? {
     val clean = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "-").trim(' ', '.').take(120)
-    return clean.takeIf { it.substringAfterLast('.', "").lowercase() in setOf("xlsx", "csv", "json", "svg", "png", "txt", "pdf") && it.substringBeforeLast('.').isNotBlank() }
+    return clean.takeIf { it.substringAfterLast('.', "").lowercase() in setOf("xlsx", "xml", "csv", "json", "svg", "png", "txt", "pdf") && it.substringBeforeLast('.').isNotBlank() }
 }
 
 /** The name Android shows for the print job and suggests for a PDF. */

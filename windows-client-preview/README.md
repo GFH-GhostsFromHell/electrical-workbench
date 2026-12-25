@@ -4,7 +4,8 @@
 >
 > - 69 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
-> - 0.8.6 adds New, Drawings and Clear buttons to the one-line drawing.
+> - 0.8.8 exports the one-line drawing as ETAP XML, opens ETAP one-line XML, and counts running motors and transformer taps in fault levels.
+> - 0.8.7 adds New, Drawings and Clear buttons to the one-line drawing.
 > - 0.8.5 extends the one-line drawing: switchgear, MCCs, switches, starters, reclosers and overhead lines, with load flow, short circuit, capacitor and relay coordination studies.
 > - 0.8.4 updates itself. It checks this repository's `windows-v*` releases shortly after opening and every four hours, downloads the matching installer in the background, checks its size and SHA-256 against GitHub, and offers "Update now". Windows asks for permission, the app updates and opens again. Once the app is code-signed, pin the certificate in `UpdateChannel.cs` so later updates must carry that signature too.
 > - 0.8.3 replaces the one-line sketch with a drag-and-drop drawing tool (`one-line.html`): from/to connections, live load, size, fault and voltage estimates, and ETAP-ready Excel files in and out.
