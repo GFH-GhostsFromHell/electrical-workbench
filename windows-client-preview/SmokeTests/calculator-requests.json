@@ -1,5 +1,5 @@
 [
-{"method": "POST", "path": "/api/calculators/capacitor-bank", "body": "{\"kw\":100,\"existingPf\":0.75,\"targetPf\":0.95,\"voltage\":600,\"phases\":3,\"conductorFactor\":1.35,\"ocpdFactor\":1.65}"},
+{"method": "POST", "path": "/api/calculators/capacitor-bank", "body": "{\"kw\":100,\"existingPf\":0.75,\"targetPf\":0.95,\"voltage\":600,\"phases\":3,\"conductorFactor\":1.35,\"ocpdFactor\":2.5}"},
 {"method": "POST", "path": "/api/calculators/capacitor-worksheet", "body": "{\"kvar\":25,\"voltage\":600,\"phases\":3}"},
 {"method": "POST", "path": "/api/calculators/conductor-review", "body": "{\"requiredLoadA\":30,\"tableAmpacityA\":55,\"terminationTemperatureC\":60,\"insulationTemperatureC\":90,\"ambientCorrection\":0.82,\"groupingCorrection\":0.8,\"tableReference\":\"TABLE_2\"}"},
 {"method": "POST", "path": "/api/calculators/motor", "body": "{\"flc\":34,\"conductorFactor\":1.25,\"overloadFactor\":1.25,\"ocpdFactor\":1.75,\"disconnectFactor\":1.15,\"ocpdDeviceType\":\"TIME_DELAY_FUSE\",\"motorFailsToStart\":false}"},
@@ -14,7 +14,7 @@
 {"method": "POST", "path": "/api/calculators/service/other", "body": "{\"occupancy\":\"Hotel / commercial\",\"area\":775,\"wattsPerM2\":20,\"tableDemand\":0.8,\"specialKw\":40,\"heatKw\":75,\"acKw\":50,\"interlocked\":true,\"motorKw\":0,\"evseKw\":0,\"voltage\":208,\"phases\":3}"},
 {"method": "POST", "path": "/api/calculators/service/residential", "body": "{\"groundArea\":150,\"upperArea\":100,\"basementArea\":100,\"rangeKw\":12,\"roomHeatKw\":25,\"centralHeatKw\":0,\"acKw\":7,\"interlocked\":true,\"otherOver1500Kw\":8.5,\"dedicated100Kw\":0,\"evseKw\":0,\"voltage\":240}"},
 {"method": "POST", "path": "/api/calculators/service/school", "body": "{\"totalArea\":900,\"classroomArea\":550,\"otherKw\":40,\"heatKw\":0,\"acKw\":0,\"interlocked\":true,\"evseKw\":0,\"highPowerCordKw\":0,\"voltage\":240,\"phases\":1}"},
-{"method": "POST", "path": "/api/calculators/tap", "body": "{\"sourceOcpd\":225,\"tapAmpacity\":100,\"minimumRatio\":0.3333333333333333,\"lengthM\":3,\"downstreamOcpd\":100}"},
+{"method": "POST", "path": "/api/calculators/tap", "body": "{\"sourceOcpd\":225,\"sourceConductorAmpacity\":230,\"tapAmpacity\":100,\"minimumRatio\":0.3333333333333333,\"lengthM\":3,\"downstreamOcpd\":100,\"mechanicallyProtected\":false}"},
 {"method": "POST", "path": "/api/calculators/transformer", "body": "{\"kva\":75,\"primaryVoltage\":600,\"secondaryVoltage\":208,\"phases\":3,\"designFactor\":1.25,\"primaryOcpdFactor\":1.25,\"secondaryOcpdFactor\":1.25}"},
 {"method": "POST", "path": "/api/calculators/transformer-dry-worksheet", "body": "{\"kva\":52,\"primaryVoltage\":600,\"secondaryVoltage\":480,\"phases\":3}"},
 {"method": "POST", "path": "/api/calculators/transformer-hv-worksheet", "body": "{\"mva\":10,\"primaryKv\":44,\"secondaryKv\":27.6,\"protection\":\"BREAKER\",\"protectionFactor\":3,\"material\":\"COPPER\",\"wiringMethod\":\"BURIED_CONDUIT\",\"voltageClass\":\"25-46_KV\"}"},

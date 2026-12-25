@@ -44,6 +44,7 @@ enum CircuitProjectReportText {
         heading("Entered electrical circuit and conductor inputs")
         entry("Actual load",input,"loadA"," A")
         entry("Design multiplier",input,"designMultiplier")
+        lines.append("Wires run: "+((input["freeAir"] as? NSNumber)?.intValue == 1 ? "Single wires in free air, continuous load" : "Conduit or cable"))
         entry("Supply voltage",input,"voltageV"," V")
         entry("Phases",input,"phases")
         entry("One-way length",input,"oneWayLengthM"," m")

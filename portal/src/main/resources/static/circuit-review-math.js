@@ -12,6 +12,8 @@
   const load=positive(v.loadA,'load current');
   const basis=positive(v.designMultiplier,'load sizing multiplier');
   if(basis!==1&&basis!==1.25)throw Error('Select 100% or 125% general-circuit sizing treatment.');
+  const air=v.freeAir===undefined?0:Number(v.freeAir);
+  if(air!==0&&air!==1)throw Error('Choose how the wires run.');
   const voltage=positive(v.voltageV,'system voltage');
   const ph=Number(v.phases);
   if(ph!==1&&ph!==3)throw Error('Select 1-phase two-wire or balanced 3-phase.');
@@ -28,7 +30,9 @@
   const ocpd=positive(v.selectedOcpdA,'selected OCPD rating');
   const pct=positive(v.maxVoltageDropPercent,'voltage-drop target');
   if(pct>=100)throw Error('Voltage-drop target must be less than 100%.');
-  const design=load*basis;
+  // Rule 8-104: the breaker loads to 80% or 100%. Single wires in free air on a continuous load go lower, to 70% or 85%.
+  const breakerNeed=load*basis,conductorLoading=air?(basis===1.25?.7:.85):1/basis;
+  const design=air?load/conductorLoading:breakerNeed;
   const corrected=base*amb*grp;
   const phi=ph===3?Math.sqrt(3):2;
   const ft=length*METRES_TO_FEET;
@@ -40,12 +44,12 @@
   if(derived.some(n=>!Number.isFinite(n)||n<=0))
    throw Error('Values exceed supported arithmetic range.');
   return {
-   designCurrentA:design,adjustedAmpacityA:corrected,conductorMarginA:corrected-design,
+   designCurrentA:design,breakerMinimumA:breakerNeed,conductorLoading,adjustedAmpacityA:corrected,conductorMarginA:corrected-design,
    voltageDropV:drop,voltageDropPercent:drop/voltage*100,allowableDropV:limit,
    minimumCircularMilsForDrop:minCM,maximumOneWayLengthM:maxM,
    ampacityArithmeticFits:design<=corrected+1e-9,
    voltageDropArithmeticFits:drop<=limit+1e-9,
-   protectionScreenFits:ocpd+1e-9>=design&&ocpd<=corrected+1e-9,
+   protectionScreenFits:ocpd+1e-9>=breakerNeed&&ocpd<=corrected+1e-9,
    codeComplianceVerified:false
   };
  }

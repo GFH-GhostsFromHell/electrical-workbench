@@ -13,15 +13,15 @@ import Foundation
         terminalC: Int = 75, insulationC: Int = 90,
         tableAmpacity: Double = 85, ambient: Double = 1, grouping: Double = 1,
         circularMils: Double = 66360, device: Double = 50,
-        run: Double = 40
+        run: Double = 40, multiplier: Double = 1.25, freeAir: Bool = false
     ) -> UnifiedCircuitMath.Input {
         UnifiedCircuitMath.Input(
-            loadA: loadA, designMultiplier: 1.25, voltageV: 600,
+            loadA: loadA, designMultiplier: multiplier, voltageV: 600,
             phases: phases, oneWayLengthM: run, circularMils: circularMils,
             kOhmCircularMilPerFoot: 12.9, terminalColumnAmpacityA: tableAmpacity,
             terminalC: terminalC, insulationC: insulationC,
             ambientFactor: ambient, groupingFactor: grouping,
-            selectedOcpdA: device, maxVoltageDropPercent: 3
+            selectedOcpdA: device, maxVoltageDropPercent: 3, freeAir: freeAir
         )
     }
 
@@ -42,6 +42,15 @@ import Foundation
         expect(WireSizes.smallest(input(run: 400), metal: "Copper")?.name == "2 AWG", "voltage drop sizes up")
         expect(WireSizes.smallest(input(loadA: 12, device: 20, run: 10), metal: "Copper")?.name == "12 AWG", "small-wire breaker limit")
         expect(WireSizes.smallest(input(loadA: 60), metal: "Copper") == nil, "breaker below the load has no answer")
+
+        // Section 8 worksheet, questions 24 and 25: 72 A, single wires in free air.
+        let air = UnifiedCircuitMath.calculate(input(loadA: 72, tableAmpacity: 115, device: 90, freeAir: true))
+        near(air!.designCurrentA, 102.857)
+        near(air!.breakerMinimumA, 90)
+        expect(air!.ampacityArithmeticFits && air!.protectionScreenFits, "free air worksheet answer")
+        expect(UnifiedCircuitMath.calculate(input(loadA: 72, tableAmpacity: 100, device: 90, freeAir: true))?.ampacityArithmeticFits == false,
+               "free air needs more than 125%")
+        near(UnifiedCircuitMath.calculate(input(loadA: 72, tableAmpacity: 100, device: 80, multiplier: 1, freeAir: true))!.designCurrentA, 84.706)
 
         let single = UnifiedCircuitMath.calculate(input(phases: 1))
         expect(single != nil, "single phase must be permitted")
