@@ -76,6 +76,14 @@ struct NativeSafetyWorkspaceView: View {
                 }
                 .safetyCard()
 
+                NavigationLink {
+                    PortalScreen(title: "Equipment Checks", path: "/equipment-checks.html")
+                } label: {
+                    Label("Equipment pre-use checks", systemImage: "checklist")
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .buttonStyle(.borderedProminent)
+
                 switch tab {
                 case .dashboard: safetyDashboard
                 case .lightning: LightningStandDownView(log: log)

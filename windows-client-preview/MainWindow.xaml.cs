@@ -64,7 +64,7 @@ public partial class MainWindow : Window
         foreach(var tool in tools){
             var card=new Grid();var row=new DockPanel{Margin=new Thickness(0,0,34,0)};
             var icon=Chip(Icons.For(tool),40,24);icon.VerticalAlignment=VerticalAlignment.Top;row.Children.Add(icon);
-            var words=new StackPanel();var kind=Label(tool.Category,12,true,"AccentBrush");kind.FontWeight=FontWeights.Bold;words.Children.Add(kind);
+            var words=new StackPanel();var kind=Label(tool.Category,12,false,"MutedBrush");words.Children.Add(kind);
             var title=Label(tool.Name,15.5,true);title.Margin=new Thickness(0,0,0,2);words.Children.Add(title);var about=Label(tool.Description,13,false,"MutedBrush");words.Children.Add(about);row.Children.Add(words);
             var open=new Button{Content=row,Style=(Style)FindResource("Tile"),MinHeight=96,Margin=new Thickness(4),Padding=new Thickness(13,11,12,10),VerticalContentAlignment=VerticalAlignment.Top,FontWeight=FontWeights.Normal};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
             var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=Icons.Draw("star",20,isFav?"AccentBrush":"MutedBrush",isFav),BorderThickness=new Thickness(0),Background=Brushes.Transparent,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,6,6,0),Padding=new Thickness(0),ToolTip=isFav?"Remove favourite":"Add favourite"};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);
@@ -135,7 +135,7 @@ public partial class MainWindow : Window
         // The app opens on sign-in, with nothing behind it, until an account is used.
         if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("The app did not open on sign-in.");
         await OpenToolAsync(PreviewPolicy.Tools[0]);ShowTools();ShowSettings();ShowHome();if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("A tool opened before sign-in.");
-        _smokeOpen=true;
+        _smokeOpen=true;SmokeUpdateNotice();SmokeIcons();
         var results=new List<object>();
         foreach(var tool in PreviewPolicy.Tools.Where(t=>t.Page!="calculators.html")){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
         var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);
