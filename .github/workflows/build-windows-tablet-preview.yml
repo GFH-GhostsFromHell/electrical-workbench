@@ -73,6 +73,14 @@ jobs:
           node-version: '24'
       - name: Verify exact worksheet asset inventory
         run: node windows-client-preview/verify-assets.cjs
+      - name: Warn when this version number is already published
+        if: matrix.arch == 'x64'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows-client-preview/Workbench.WindowsPreview.csproj)"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/windows-v$version" --silent 2>/dev/null; then echo "::warning file=windows-client-preview/Workbench.WindowsPreview.csproj::Windows $version is already published. Choose the next number before publishing."; else echo "Windows $version is not published yet."; fi
       - name: Test isolated navigation and local preference policy
         run: dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release
       - name: Publish self-contained portable preview

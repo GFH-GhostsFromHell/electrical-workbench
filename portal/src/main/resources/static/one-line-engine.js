@@ -12,6 +12,7 @@
 (function (root) {
 'use strict';
 const calc = typeof module === 'object' && module.exports ? require('./offline-calculators.js') : root.EWBOfflineCalculators;
+const panels = typeof module === 'object' && module.exports ? require('./one-line-panels.js') : root.EWBPanels;
 const SQRT3 = Math.sqrt(3), FT = 0.3048;
 const RATINGS = calc.tables.ratings;
 const KVA3 = [3, 6, 9, 15, 30, 45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 3750, 5000, 7500, 10000];
@@ -24,11 +25,11 @@ const RELAY = { curve: '', pickup: null, dial: null, inst: null, instB: null };
 const TYPES = {
   utility: { name: 'Utility supply', prefix: 'UTIL', source: true, props: { volts: 600, phase: 3, faultKA: null, xr: 10, faultLG: null, vset: 100 } },
   generator: { name: 'Generator', prefix: 'GEN', source: true, props: { volts: 600, phase: 3, kva: 500, xd: 15, x2: null, x0: null, mode: 'swing', mw: null, mvar: null, vset: 100, ground: 'YG' } },
-  transformer: { name: 'Transformer', prefix: 'TX', props: { volts: 208, phase: 3, kva: null, z: 4, xr: 3, ocf: 1.25, pair: '', vp: null, tap: 0, tapS: 0, conn: 'D-YG' } },
+  transformer: { name: 'Transformer', prefix: 'TX', props: { volts: 208, phase: 3, kva: null, z: 4, xr: 3, ocf: 1.25, pair: '', spare: 0, vp: null, tap: 0, tapS: 0, conn: 'D-YG' } },
   bus: { name: 'Bus', prefix: 'BUS', bar: true, props: { rating: null } },
   switchgear: { name: 'Switchgear', prefix: 'SWGR', bar: true, box: true, props: { rating: null, kaic: null } },
   mcc: { name: 'Motor control centre (MCC)', prefix: 'MCC', bar: true, box: true, props: { rating: 600, kaic: null } },
-  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95 } },
+  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null } },
   breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   recloser: { name: 'Recloser', prefix: 'RC', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   fuse: { name: 'Fused switch', prefix: 'FU', device: true, props: { rating: null, kaic: null, open: false } },
@@ -37,7 +38,7 @@ const TYPES = {
   starter: { name: 'Motor starter', prefix: 'MS', device: true, props: { rating: null, open: false } },
   vfd: { name: 'Drive (VFD)', prefix: 'VFD', device: true, props: { rating: null } },
   line: { name: 'Overhead line', prefix: 'LINE', props: { r: null, xl: null, r0: null, x0: null, b: null, len: 1, per: 'km' } },
-  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4 } },
+  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4, start: 6 } },
   load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100 } },
   capacitor: { name: 'Capacitor', prefix: 'CAP', end: true, props: { kvar: 50 } }
 };
@@ -46,17 +47,17 @@ const pos = v => { const n = num(v); return n !== null && n > 0 ? n : null; };
 const C = (re = 0, im = 0) => ({ re, im }), add = (a, b) => C(a.re + b.re, a.im + b.im), mul = (a, k) => C(a.re * k, a.im * k), abs = a => Math.hypot(a.re, a.im);
 const turn = (a, deg) => { const r = deg * Math.PI / 180; return C(a.re * Math.cos(r) - a.im * Math.sin(r), a.re * Math.sin(r) + a.im * Math.cos(r)); };
 const split = (z, xr) => { const r = z / Math.hypot(1, xr); return C(r, r * xr); };
-const PAIRS = ['AB', 'BC', 'CA'];
-const zero = () => ({ s3: C(), AB: C(), BC: C(), CA: C() });
-const total = s => PAIRS.reduce((t, k) => add(t, s[k]), s.s3);
+const PAIRS = ['AB', 'BC', 'CA'], SINGLE = ['A', 'B', 'C'], KEYS = [...PAIRS, ...SINGLE]; // between two phases, or one phase to neutral
+const zero = () => ({ s3: C(), AB: C(), BC: C(), CA: C(), A: C(), B: C(), C: C() });
+const total = s => KEYS.reduce((t, k) => add(t, s[k]), s.s3);
 
 /** Line currents of a three-phase point, from balanced power plus power taken between phase pairs. */
 function lines(s, v) {
   const conj = a => C(a.re, -a.im), balanced = mul(conj(s.s3), 1 / (SQRT3 * v));
   // Current through each pair, measured from phase A to neutral at 0 degrees.
   const [ab, bc, ca] = [30, -90, 150].map((deg, i) => turn(mul(conj(s[PAIRS[i]]), 1 / v), deg));
-  const neg = a => mul(a, -1);
-  return [add(add(balanced, ab), neg(ca)), add(add(turn(balanced, -120), bc), neg(ab)), add(add(turn(balanced, 120), ca), neg(bc))].map(abs);
+  const neg = a => mul(a, -1), [an, bn, cn] = [0, -120, 120].map((deg, i) => turn(mul(conj(s[SINGLE[i]]), SQRT3 / v), deg));
+  return [add(add(add(balanced, ab), neg(ca)), an), add(add(add(turn(balanced, -120), bc), neg(ab)), bn), add(add(add(turn(balanced, 120), ca), neg(bc)), cn)].map(abs);
 }
 
 /** Whole line in ohms, whatever way its values were entered. */
@@ -100,10 +101,11 @@ function motorAmps(i, v, p) {
 }
 const nextUp = (list, v) => list.find(x => x + 1e-9 >= v) ?? null;
 
-function conductor(amps, material, sets) {
-  const table = calc.tables[material === 'aluminum' ? 'aluminum' : 'copper'], top = table[table.length - 1][1];
-  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), row = table.find(r => r[1] + 1e-9 >= amps / n);
-  return row ? { size: row[0], sets: n, ampacity: row[1] * n } : null;
+/** `guard` holds small wire to its Rule 14-104(2) breaker size. Motor circuits are sized without it. */
+function conductor(amps, material, sets, guard, factor) {
+  const table = calc.tables[material === 'aluminum' ? 'aluminum' : 'copper'], k = Math.min(1, pos(factor) || 1), top = table[table.length - 1][1] * k;
+  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), small = panels.SMALL[material === 'aluminum' ? 'aluminum' : 'copper'], row = table.find(r => r[1] * k + 1e-9 >= amps / n && !(guard && small[r[0]] < amps / n - 1e-9));
+  return row ? { size: row[0], sets: n, ampacity: row[1] * k * n } : null;
 }
 
 function calculate(d) {
@@ -128,9 +130,9 @@ function calculate(d) {
   // Up: power, and what each point feeds.
   for (const n of [...t.order].reverse()) {
     const i = n.item, r = R(i.id), s = zero(); let own = null;
-    r.motors = []; r.other = 0; r.feedsTransformer = false;
+    r.motors = []; r.other = 0; r.lean = 0; r.cont = 0; r.feedsTransformer = false;
     for (const k of n.kids) {
-      const c = R(k.item.id), from = c.s; s.s3 = add(s.s3, from.s3); for (const p of PAIRS) s[p] = add(s[p], from[p]);
+      const c = R(k.item.id), from = c.up || c.s; s.s3 = add(s.s3, from.s3); r.cont += c.cont; if (k.item.type !== 'transformer' && r.p === 1) r.lean += c.lean; for (const p of KEYS) s[p] = add(s[p], from[p]);
       r.motors.push(...(k.item.type === 'transformer' ? [] : c.motors)); r.other += k.item.type === 'transformer' ? 1 : c.other;
     }
     const take = (a, pf, lead) => {
@@ -140,18 +142,30 @@ function calculate(d) {
     const pf = Math.min(1, pos(i.pf) || .9);
     if (i.type === 'motor') {
       const m = motorAmps(i, r.v, r.p); if (m) { take(m.a, pf); r.estimatedFla = m.estimated; r.motors.push({ item: i, a: m.a }); } else issue('warn', i.id, tag(i) + ' needs its full load amps (or horsepower).');
+    } else if (i.type === 'panel' && i.circuits?.length) {
+      const w = r.panel = panels.work(i, r.v, r.p, wireOhms), q = Math.sqrt(Math.max(0, 1 - (w.pf || 1) ** 2)), part = va => C(va * (w.pf || 1), va * q);
+      if (r.p === 3) { s.s3 = add(s.s3, part(w.s3)); PAIRS.forEach((k, n) => { s[k] = add(s[k], part(w.pairs[n])); }); SINGLE.forEach((k, n) => { s[k] = add(s[k], part(w.single[n])); }); }
+      else { s[r.pair] = add(s[r.pair], part(w.va)); if (w.np === 2) r.lean += Math.max(0, w.top - w.va / r.v); } // the heavier leg sets the wire
+      own = w.top; r.other += 1; if (w.continuous) r.cont += w.va;
+      for (const t of w.notes) issue('warn', i.id, tag(i) + ': ' + t); for (const row of w.rows) for (const t of row.notes) issue('warn', i.id, tag(i) + ', ' + row.c.name + ': ' + t);
+      if (w.unbalance > 20 && w.rows.length > 2 && w.np > 1 && w.va > 2000) issue('info', i.id, tag(i) + ': the busiest phase is ' + Math.round(w.unbalance) + '% above average. Balance phases evens it out.');
+      if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A of continuous load, over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
     } else if (i.type === 'load' || i.type === 'panel') {
       const a = pos(i.amps) || (pos(i.kva) || pos(i.kw) ? (pos(i.kva) || pos(i.kw) / pf) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v) : null);
       if (a) { take(a, pf); r.other += 1; } else if (i.type === 'load') issue('warn', i.id, tag(i) + ' needs its amps, kVA or kW.');
     } else if (i.type === 'capacitor' && pos(i.kvar)) take(pos(i.kvar) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v), 0, true);
     r.s = s; const sum = total(s); r.kva = abs(sum) / 1000; r.kw = sum.re / 1000; r.pf = r.kva ? r.kw / r.kva : null;
-    const current = (v, p) => p === 3 ? lines(s, v) : [abs(sum) / v];
+    const current = (v, p) => p === 3 ? lines(s, v) : [abs(sum) / v + r.lean];
     r.phases = current(r.v, r.p); r.amps = Math.max(...r.phases);
     if (i.type === 'transformer') {
+      // Seen from a delta primary, a load on one secondary phase is a load between two primary phases.
+      const up = zero(), delta = r.outP === 3 && String(i.conn || 'D-YG').startsWith('D-Y'); up.s3 = s.s3; for (const p of PAIRS) up[p] = s[p]; SINGLE.forEach((k, n) => { const to = delta ? PAIRS[n] : k; up[to] = add(up[to], s[k]); }); r.up = up; r.phases = r.p === 3 ? lines(up, r.v) : [abs(sum) / r.v]; r.amps = Math.max(...r.phases);
       r.outPhases = current(r.outV, r.outP); r.outAmps = Math.max(...r.outPhases);
       // A three-phase bank is limited by its most loaded phase.
-      r.needKva = r.outP === 3 ? SQRT3 * r.outV * r.outAmps / 1000 : r.kva;
-      r.suggestedKva = r.needKva ? nextUp(r.outP === 3 ? KVA3 : KVA1, r.needKva) : null; r.sized = !pos(i.kva); r.rating = pos(i.kva) || r.suggestedKva;
+      r.needKva = r.outP === 3 ? SQRT3 * r.outV * r.outAmps / 1000 : r.outV * r.outAmps / 1000; r.planKva = r.needKva; r.spareKva = r.needKva * (1 + Math.max(0, num(i.spare) || 0) / 100);
+      // Nothing entered below yet: plan on 80 % of the first panel or bus it feeds.
+      if (!r.needKva) { let k = n; while (k.kids.length === 1 && !TYPES[k.item.type].bar) k = k.kids[0]; const a = TYPES[k.item.type].bar && k.item !== i && pos(k.item.rating); if (a && !pos(i.kva)) { r.planKva = r.spareKva = (r.outP === 3 ? SQRT3 : 1) * r.outV * a * .8 / 1000; r.guessed = { bar: tag(k.item), amps: a }; issue('info', i.id, tag(i) + ' has no load below it yet, so it is sized from 80% of the ' + f(a) + ' A rating of ' + tag(k.item) + '.'); } }
+      r.suggestedKva = r.spareKva ? nextUp(r.outP === 3 ? KVA3 : KVA1, r.spareKva) : null; r.sizes = (r.outP === 3 ? KVA3 : KVA1); r.sized = !pos(i.kva); r.rating = pos(i.kva) || r.suggestedKva;
       if (r.rating) {
         r.fullPrimary = r.rating * 1000 / ((r.outP === 3 ? SQRT3 : 1) * r.vp); r.fullSecondary = r.rating * 1000 / ((r.outP === 3 ? SQRT3 : 1) * r.outV); r.loading = r.needKva / r.rating * 100;
         if (r.loading > 100.05) issue('bad', i.id, tag(i) + ' is overloaded: ' + f(r.needKva) + ' kVA on ' + f(r.rating) + ' kVA. Next size: ' + (r.suggestedKva ?? 'none listed') + ' kVA.');
@@ -165,7 +179,12 @@ function calculate(d) {
   const below = n => { while (device(n) && n.item.type !== 'vfd' && n.kids.length === 1) n = n.kids[0]; return n; };
   const above = n => { let p = n.parent; while (p && p.item.type === 'switch') p = p.parent; return p; };
   const high = v => v > 750;
+  /** A main or feeder breaker does not exceed the rating of the panel or bus it protects. */
   function basis(n) {
+    const b = rawBasis(n), end = below(n).item, max = TYPES[end.type].bar && pos(end.rating); if (!b?.ocpd || !max || b.ocpd <= max || b.need > max * 1.25 + .05) return b;
+    const load = R(end.id).amps || 0; const cap = RATINGS.reduce((a, v) => v <= max ? v : a, null); return cap && cap >= load ? { ...b, ocpd: cap, ocpdWhy: 'held to the ' + f(max) + ' A rating of ' + tag(end) + '. ' + b.ocpdWhy[0].toUpperCase() + b.ocpdWhy.slice(1) } : b;
+  }
+  function rawBasis(n) {
     if (t.looped) return null;
     const end = below(n), r = R(end.item.id), i = end.item, up = above(n), motor = r.motors;
     if (i.type === 'transformer' && r.fullPrimary) {
@@ -184,9 +203,12 @@ function calculate(d) {
     if (one) {
       return { need: one.splitterSupplyAmpacityA, why: 'motor group: 125% of the largest continuous motor plus the others', ocpd: one.feederOcpdStandardMaximumA, ocpdWhy: 'largest motor branch device plus the other motor amps, standard size at or below' };
     }
-    const largest = Math.max(0, ...motor.map(m => m.a)), need = Math.max(r.amps + largest * .25, 0);
+    const largest = Math.max(0, ...motor.map(m => m.a)), cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) * .25 : 0, need = Math.max(r.amps + largest * .25 + cont, 0);
     if (!need) return null;
-    return { need, why: largest ? 'load current plus 25% of the largest motor' : 'load current as entered. Add any continuous-load allowance yourself', ocpd: high(r.v) ? null : nextUp(RATINGS, need), ocpdWhy: 'next standard size at or above the load' };
+    // Whatever feeds a transformer's breaker is at least as large as that breaker.
+    const under = []; const look = q => { for (const k of q.kids) if (device(k)) { if (below(k).item.type === 'transformer') under.push([k, basis(k)]); } else if (TYPES[k.item.type].bar) look(k); }; look(end); const big = under.filter(q => q[1]?.ocpd).sort((a, b) => b[1].ocpd - a[1].ocpd)[0];
+    if (big && !high(r.v) && big[1].ocpd > nextUp(RATINGS, need)) return { big: true, need: Math.max(need, big[1].need), why: 'at least what ' + tag(big[0].item) + ' needs, because it feeds that breaker', ocpd: big[1].ocpd, ocpdWhy: 'the load alone is ' + f(need) + ' A, but it should not be smaller than ' + tag(big[0].item) + ' below it' };
+    return { need, why: cont ? 'load current with continuous panel load at 125%' + (largest ? ', plus 25% of the largest motor' : '') : largest ? 'load current plus 25% of the largest motor' : 'load current as entered. Add any continuous-load allowance yourself', ocpd: high(r.v) ? null : nextUp(RATINGS, need), ocpdWhy: 'next standard size at or above the load' };
   }
   /** Motors only, more than one: the app's own Section 28 group worksheet. */
   function group(n) {
@@ -205,11 +227,14 @@ function calculate(d) {
     } else {
       let z = up.outZ ?? up.z, drop = up.outDrop ?? up.drop, known = up.outKnown ?? up.faultKnown; const w = n.wire, wr = out.wires[w.id] = { live: true, amps: r.amps, phases: r.phases, v: up.outV ?? up.v, p: up.outP ?? up.p, down: i.id };
       const one = r.p === 1 && wr.p === 3; // a single-phase load tapped from a three-phase point
-      const b = basis(n); if (b) Object.assign(wr, { need: b.need, why: b.why });
-      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets);
+      let b = basis(n); const ahead = n.parent.item, feeds = below(n).item;
+      // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
+      if (b && ['breaker', 'fuse'].includes(ahead.type) && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !high(wr.v)) { const rate = pos(ahead.rating) || basis(n.parent)?.ocpd; if (rate > b.need || (rate && b.big)) b = { ...b, need: rate, why: 'to match the ' + f(rate) + ' A of ' + tag(ahead) + ' ahead of it' }; }
+      if (b) Object.assign(wr, { need: b.need, why: b.why });
+      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor', w.factor);
       if (chosen) {
         const row = calc.tables[aluminum ? 'aluminum' : 'copper'].find(x => x[0] === chosen.size);
-        wr.size = chosen.size; wr.sets = chosen.sets; wr.sized = !w.size; wr.ampacity = pos(w.ampacity) || (row && !high(wr.v) ? row[1] * chosen.sets : null); wr.ownAmpacity = !!pos(w.ampacity);
+        wr.size = chosen.size; wr.sets = chosen.sets; wr.sized = !w.size; wr.ampacity = pos(w.ampacity) || (row && !high(wr.v) ? row[1] * Math.min(1, pos(w.factor) || 1) * chosen.sets : null); wr.ownAmpacity = !!pos(w.ampacity);
         if (b && wr.ampacity && wr.ampacity + .05 < b.need) issue('bad', w.id, wireName(d, w) + ': ' + chosen.size + ' is good for ' + f(wr.ampacity) + ' A, but ' + f(b.need) + ' A is needed (' + b.why + ').');
         const base = wireOhms(w, chosen.size, chosen.sets);
         if (base) {
@@ -225,6 +250,7 @@ function calculate(d) {
         if (rate && r.amps > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A but carries ' + f(r.amps) + ' A.');
         const end = below(n); if (rate && r.suggested && ['breaker', 'fuse', 'recloser'].includes(i.type) && rate > r.suggested && (end.item.type === 'motor' || end.item.type === 'transformer')) issue('warn', i.id, tag(i) + ' is ' + f(rate) + ' A. The starting size here is ' + f(r.suggested) + ' A (' + b2.ocpdWhy + ').');
       }
+      if (TYPES[i.type].bar && pos(i.rating)) for (const k of n.kids) if (device(k) && below(k).item.type === 'transformer') { const q = basis(k); if (q?.ocpd > pos(i.rating) && !pos(k.item.rating)) issue('warn', k.item.id, tag(below(k).item) + ' needs a ' + f(q.ocpd) + ' A breaker, more than the ' + f(pos(i.rating)) + ' A rating of ' + tag(i) + '. Use a smaller transformer, or feed it from further up.'); }
       if (TYPES[i.type].bar && pos(i.rating) && r.amps > pos(i.rating) + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(pos(i.rating)) + ' A but carries ' + f(r.amps) + ' A.');
     }
     if (i.type === 'line') { const q = lineOhms(i), pf = r.pf === null ? 1 : Math.abs(r.pf), z = C(q.r, q.x); r.outZ = add(r.z, r.p === 1 ? mul(z, 2) : z); r.lineDrop = (r.p === 1 ? 1 : SQRT3) * r.amps * (z.re * pf + z.im * Math.sqrt(Math.max(0, 1 - pf * pf))) * (r.p === 1 ? 2 : 1) / r.v * 100; r.outDrop = r.drop + r.lineDrop; r.outKnown = r.faultKnown; r.outFaultKA = r.v / ((r.p === 3 ? SQRT3 : 1) * abs(r.outZ)) / 1000; if (!q.r && !q.x) issue('warn', i.id, tag(i) + ' needs its resistance and reactance.'); }
@@ -248,7 +274,7 @@ function calculate(d) {
     const i = n.item, r = R(i.id), k = pos(i.kaic), have = r.faultKA;
     if (k && have && have > k + .005) issue('bad', i.id, tag(i) + ' can interrupt ' + f(k) + ' kA, but the estimated fault there is ' + f(have) + ' kA.');
     if (TYPES[i.type].end && r.drop > 5) issue('warn', i.id, tag(i) + ' sees about ' + f(r.drop) + '% total voltage drop at this load.');
-    if (i.type === 'motor' && r.motors.length && abs(r.z) > 0) r.startDip = 100 * (1 - 1 / (1 + 6 * r.motors[0].a * abs(r.z) * (r.p === 3 ? SQRT3 : 1) / r.v));
+    if (i.type === 'motor' && r.motors.length && abs(r.z) > 0) r.startDip = 100 * (1 - 1 / (1 + (pos(i.start) || 6) * r.motors[0].a * abs(r.z) * (r.p === 3 ? SQRT3 : 1) / r.v));
     r.voltsNow = r.v * (1 - (r.drop || 0) / 100);
   }
   for (const i of d.items) if (!R(i.id)) { out.items[i.id] = { live: false }; if (!openAbove(t, i)) issue('warn', i.id, tag(i) + ' is not connected to a supply.'); }
@@ -283,7 +309,7 @@ function arrange(d) {
 }
 let count = 0;
 const uid = p => p + Date.now().toString(36) + (count++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
-const blank = name => ({ schema: 'ewb.one-line.v1', id: uid('d'), name: name || 'New drawing', unit: 'ft', motorFault: false, study: { ...STUDY }, revisions: [], items: [], wires: [] });
+const blank = name => ({ schema: 'ewb.one-line.v1', id: uid('d'), name: name || 'New drawing', unit: 'ft', motorFault: true, study: { ...STUDY }, revisions: [], items: [], wires: [] });
 function nextTag(d, type) { const p = TYPES[type].prefix; let n = 1; while (d.items.some(i => (i.tag || '').toUpperCase() === (p + n))) n++; return p + n; }
 const item = (d, type, x, y, props) => { const i = { id: uid('i'), type, tag: nextTag(d, type), x, y, ...TYPES[type].props, ...props }; d.items.push(i); return i; };
 const nextWire = d => { for (let n = 0; n < 702; n++) { const s = (n >= 26 ? String.fromCharCode(96 + Math.floor(n / 26)) : '') + String.fromCharCode(97 + n % 26); if (!d.wires.some(w => w.tag === s)) return s; } return ''; };
@@ -325,11 +351,18 @@ const templates = {
     ['52-2', 'SWGR-1', 'breaker', { rating: 1200, kaic: 25 }], ['Compressor', '52-2', 'motor', { fla: 90, pf: .9, eff: .94 }, { lenM: 80, size: '1/0 AWG' }]]) },
   plant: { name: 'Load flow study: 13.8 kV plant with tie breakers and capacitor sizing', make: plant },
   transmission: { name: 'Power system study: two stations, 345 kV lines and a 46 kV load', make: transmission },
+  panel: { name: 'Transformer and 120/208 V panel with branch circuits', make: () => { const d = build('Lighting and receptacle panel', [
+    ['Utility 600 V', null, 'utility', { volts: 600, faultKA: 18 }], ['Main', 'Utility 600 V', 'breaker', {}], ['Panel A 600 V', 'Main', 'bus', { rating: 400 }], ['CB-T1', 'Panel A 600 V', 'breaker', {}], ['T1', 'CB-T1', 'transformer', { volts: 208, z: 4, spare: 25 }, { lenM: 10 }], ['CB-LP', 'T1', 'breaker', {}], ['Panel LP', 'CB-LP', 'panel', { rating: 225 }, { lenM: 5 }]]);
+    return circuits(d, 'Panel LP', 208, 3, [['light', 6], ['recept', 8], ['water', 1], ['heat', 2, { each: 5 }], ['ac', 1], ['ev', 1], ['other', 2, { name: 'Copier' }], ['spare', 2]]); } },
+  house: { name: 'House: 120/240 V panel, dwelling demand', make: () => { const d = build('House service', [['Utility 240 V', null, 'utility', { volts: 240, phase: 1, faultKA: 10 }], ['Main', 'Utility 240 V', 'breaker', {}], ['House panel', 'Main', 'panel', { rating: 200, method: 'dwelling', area: 140 }, { lenM: 8 }]]);
+    return circuits(d, 'House panel', 240, 1, [['light', 5], ['recept', 8], ['range', 1], ['dryer', 1], ['water', 1], ['heat', 2], ['ac', 1], ['ev', 1]]); } },
   feeder: { name: 'Protection study: 4.8 kV feeder with relay and recloser', make: () => { const d = build('Feeder protection study', [
     ['Supply 44 kV', null, 'utility', { volts: 44000 }], ['T1', 'Supply 44 kV', 'transformer', { volts: 4800, kva: 10000, z: 6, xr: 99999 }], ['Station bus', 'T1', 'switchgear', {}],
     ['F1', 'Station bus', 'breaker', { curve: 'U3', pickup: 600, dial: 6, inst: 3938, instB: 2914 }], ['Line A', 'F1', 'line', { r: .277, xl: .352, len: 4 }], ['F1R1', 'Line A', 'recloser', { curve: 'U4', pickup: 600, dial: 4, inst: 4350, instB: 2200 }], ['Line B', 'F1R1', 'line', { r: .277, xl: .352, len: 4 }],
     ['Customer', 'Line B', 'bus', {}], ['FU2', 'Customer', 'fuse', {}], ['T2', 'FU2', 'transformer', { volts: 600, kva: 750, z: 5, xr: 5 }], ['Plant load', 'T2', 'load', { kva: 500 }]]); d.unit = 'm'; d.study.vmin = 88; return d; } }
 };
+/** Fills a panel with circuits: [kind, how many, values]. */
+function circuits(d, label, v, p, rows) { const i = d.items.find(q => q.tag === label); for (const [kind, n, extra] of rows) for (let k = 0; k < n; k++) panels.add(i, kind, v, p, wireOhms, extra); d.unit = 'm'; return d; }
 /** A 13.8 kV to 4.16 kV plant with three 600 V unit substations. Motor amps and power factors are typical values. */
 function plant() {
   const rows = [['Utility 13.8 kV', null, 'utility', { volts: 13800, faultKA: 52.3, xr: 120 }], ['Bus11', 'Utility 13.8 kV', 'bus', {}], ['CB1', 'Bus11', 'breaker', { rating: 1200, kaic: 60 }], ['T1', 'CB1', 'transformer', { volts: 4160, kva: 2000, z: 5.5, xr: 7, tap: 5 }], ['CB2', 'T1', 'breaker', { rating: 2000, kaic: 18 }], ['Bus2', 'CB2', 'switchgear', {}]];
@@ -345,8 +378,8 @@ function transmission() {
   side('Gen1', 150, 20000, 200000, 'CB-G1', 'Bus1', 'T1', 'Bus2', 'CB1', 'CB3', 'Line1', 'Line3', 60, 240, [9.72, 54]); side('Gen3', 945, 21000, 150000, 'CB-G3', 'Bus6', 'T2', 'Bus5', 'CB2', 'CB4', 'Line2', 'Line4', 1110, 780, [14.58, 81]);
   add('Bus4', 'bus', 540, 710, {}, 'Line1', 'Line2'); add('T4', 'transformer', 540, 800, { volts: 46000, kva: 200000, z: 12, xr: 99999 }, 'Bus4'); add('CB-T4', 'breaker', 540, 890, {}, 'T4'); add('Bus8', 'bus', 540, 970, {}, 'CB-T4'); add('Bus3', 'bus', 540, 1240, {}, 'Line3', 'Line4'); add('T3', 'transformer', 540, 1150, { volts: 46000, kva: 200000, z: 12, xr: 99999 }, 'Bus3'); add('CB-T3', 'breaker', 540, 1060, {}, 'T3'); wire(d, ids['CB-T3'], ids.Bus8, { tag: '' }); add('Load1', 'load', 700, 1070, { kva: 175000, pf: .9, cp: 0 }, 'Bus8'); return d;
 }
-const STUDY = { vmin: 95, vmax: 105, loading: 100, low: 98, high: 101, shareLow: 20, shareHigh: 25, energy: .07, years: 10, margin: .3, hours: 8760 };
-function cleanStudy(s) { const out = { ...STUDY }; if (s && typeof s === 'object') for (const k of Object.keys(STUDY)) if (pos(s[k]) || (s[k] === 0 && k.startsWith('share'))) out[k] = Math.max(0, num(s[k])); if (Array.isArray(s?.banks)) out.banks = s.banks.slice(0, 20).filter(b => Array.isArray(b) && b.length === 6 && b.every(x => num(x) !== null && num(x) >= 0)).map(b => b.map(Number)); return out; }
+const STUDY = { vmin: 95, vmax: 105, loading: 100, low: 98, high: 101, shareLow: 20, shareHigh: 25, energy: .07, years: 10, margin: .3, hours: 8760, startMin: 80, startBus: 90, waste: 10 };
+function cleanStudy(s) { const out = { ...STUDY }; if (s && typeof s === 'object') for (const k of Object.keys(STUDY)) if (pos(s[k]) || (s[k] === 0 && (k === 'waste' || k.startsWith('share')))) out[k] = Math.max(0, num(s[k])); if (Array.isArray(s?.banks)) out.banks = s.banks.slice(0, 20).filter(b => Array.isArray(b) && b.length === 6 && b.every(x => num(x) !== null && num(x) >= 0)).map(b => b.map(Number)); return out; }
 /** Accepts a saved drawing only when every part is usable; unknown fields are dropped. */
 function clean(raw) {
   if (!raw || typeof raw !== 'object') throw Error('This is not a one-line drawing.');
@@ -356,8 +389,8 @@ function clean(raw) {
   const d = { ...blank(String(raw.name || 'Imported drawing').slice(0, 120)), unit: raw.unit === 'm' ? 'm' : 'ft', motorFault: raw.motorFault === true }, ids = new Set();
   const value = (v, like) => typeof like === 'boolean' ? v === true : typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : null;
   for (const i of raw.items) { if (!i || !Object.hasOwn(TYPES, i.type) || typeof i.id !== 'string' || ids.has(i.id)) throw Error('The drawing has equipment this app cannot read.'); ids.add(i.id);
-    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; d.items.push(o); }
-  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity) }); }
+    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); d.items.push(o); }
+  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}) }); }
   d.study = cleanStudy(raw.study); d.revisions = (Array.isArray(raw.revisions) ? raw.revisions : []).slice(-10).flatMap(v => { try { const c = clean({ schema: raw.schema, name: v.name, items: v.items, wires: v.wires }); return [{ name: c.name, at: num(v.at) || 0, items: c.items, wires: c.wires }]; } catch { return []; } });
   return d;
 }
@@ -374,6 +407,9 @@ function fromDesigner(nodes) {
     if (up && ids.has(up)) wire(d, ids.get(up), ids.get(n.id), { tag: '', lenM: len ? len * FT : null, sets: sets > 1 ? sets : null }); }
   return arrange(d);
 }
-const api = { TYPES, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+/** What a panel's circuits take together, for the studies and the files. */
+const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); return { va: w.va, pf: w.pf || 1 }; };
+const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
+const api = { TYPES, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

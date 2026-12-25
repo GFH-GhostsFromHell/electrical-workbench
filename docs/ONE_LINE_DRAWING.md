@@ -1,6 +1,6 @@
 # One-line drawing tool
 
-`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-exchange.js` (files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
+`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
@@ -12,14 +12,36 @@ Transformer currents and overcurrent, motor branch, motor group, conductor and s
 Radial network from each utility or generator, nominal voltages, constant power, transformer losses left out.
 - **Load**: complex power added upward. Single-phase loads and single-phase transformers keep their phase pair, and the highest line current is shown.
 - **Sizes**: transformers use the next standard kVA; overcurrent and conductor starting sizes come from `offline-calculators.js`. Nothing is sized above 750 V.
-- **Fault**: bolted symmetrical, series impedance, optional 4 × FLA motor contribution. Cable resistance uses K = 12.9 (copper) or 21.2 (aluminum) ohm-cmil/ft and 0.00005 ohm/ft reactance. A supply with no fault level is treated as unlimited.
+- **Fault**: bolted symmetrical, series impedance, 4 × FLA motor contribution (on for new drawings, can be switched off). Cable resistance uses K = 12.9 (copper) or 21.2 (aluminum) ohm-cmil/ft and 0.00005 ohm/ft reactance. A supply with no fault level is treated as unlimited.
 - **Voltage**: I(R cos + X sin) through wires and transformers, plus a starting dip at 6 × FLA.
 - With a loop or a second supply, automatic sizes are left out and the studies below supply every current, voltage and fault level.
 
+## Panels and branch circuits
+Tap a panel, then **Branch circuits**. Each circuit has a kind, load, poles, length, demand and space. With circuits, the panel's own load field is replaced by their demand.
+- **Phase** follows the space: each row down is the next phase. New circuits go to a light phase; **Balance phases** moves them all, largest first.
+- **Breaker**: next standard size at or above the load, or load / 0.8 when continuous (Rule 8-104, breakers marked for 80 %). Lighting and receptacles: up to 12 outlets on 15 A and 16 on 20 A (Rule 8-304 as changed in the 2021 Code). 1 A per outlet is a planning load, not a Code value. A range counts as 8 kW plus 40 % over 12 kW for its own circuit (Rule 8-300) and starts at 40 A. Motors use the motor worksheet: wire at 125 %, breaker at or under 250 %.
+- **Wire**: the app's 75 °C column, with small wire held to its Rule 14-104(2) breaker. With a length it is made larger until the drop is 3 % or less.
+- **Demand**: the circuits with their own demand %, or the single dwelling worksheet (`service/residential`, Rule 8-200) from the living area. The dwelling result is not treated as continuous (Rule 8-200(3)). Tankless, pool and spa heaters need 100 % and are not separated from other loads over 1500 W.
+- Not decided: ground-fault, arc-fault, tamper-resistant, required circuits (Section 26), neutral sizing, temperature and grouping corrections.
+
+## Sizing a transformer
+Leave its kVA blank. The size is the next standard kVA at or above the load below it, on its busiest phase, plus **Room for growth**. With no load entered yet, it plans on 80 % of the rating of the first panel or bus below and says so. **What size?** compares neighbouring sizes. A panel offers **Put one before this** and **Feed another panel through one**; a wire offers **Put a transformer in this wire**. Breakers are added with it.
+- A main or feeder breaker is held to the rating of the panel it protects, is not smaller than a transformer breaker it feeds, and the wire matches the breaker ahead of it.
+- Seen from a delta primary, a load from one secondary phase to neutral is a load between two primary phases. Continuous panel load adds 25 % to feeder wires and breakers.
+
+## Corrections, raceways and material list
+`one-line-takeoff.js` holds these; none of it invents a Code table value.
+
+- **Correction factor.** One number per feeder wire and per branch circuit, entered by the user from their own Code tables. It lowers the 75 °C column value the app picks from. It does not change an ampacity the user typed.
+- **Raceway.** One raceway per parallel set, from the wire and raceway areas in `conduit-fill.html` (RW90 areas, 53/31/40 % limits). A test keeps the copies equal. The bond size is entered by the user and is counted only when entered. Sizes above 450 kcmil have no area there, so the app says so.
+- **Fault ratings.** The Short circuit study lists each rated device at or below 750 V beside the larger of its three-phase and line-ground fault, with the next common interrupting rating. The button fills blanks only. Series ratings are not considered.
+- **Motor starting.** Each motor is replaced by a fixed impedance drawing its starting current (6 × FLA unless entered) at 25 % power factor, and the load flow is solved again with everything else running. Motors behind a drive are not started. The 80 % and 90 % limits are editable planning values. Acceleration is not worked out. It was checked against a hand-worked series impedance, not against ETAP's motor starting module.
+- **Material list.** Counts equipment, breakers, feeder wire, raceway and branch runs, with an extra-length allowance, and saves as CSV. Runs with no length or size are listed as not counted. Fittings, boxes, devices and supports are left out.
+
 ## Studies
 Everything joined without impedance is one bus. Wires with a length and size, transformers and overhead lines are the branches.
-- **Load flow**: Newton-Raphson, per unit, balanced. Sources are swing, voltage-controlled or fixed. Loads are constant kVA, constant impedance or a mix; a load entered in amps keeps those amps. Taps: `ratio = (1 + primary tap) / (1 + secondary tap)`. Voltage limits, loading cases, losses, line power transfer and alerts.
-- **Short circuit**: bolted three-phase, line-line, line-line-ground and line-ground by symmetrical components at 100 % voltage and nominal taps. Winding connections decide the zero-sequence path. No decay, DC offset or interrupting-duty factors. Cable zero-sequence impedance is taken as 3 × positive.
+- **Load flow**: Newton-Raphson, per unit, balanced. Sources are swing, voltage-controlled or fixed. Loads are constant kVA, constant impedance or a mix; a load entered in amps keeps those amps. Taps: `ratio = (1 + primary tap) / (1 + secondary tap)`, and the percent impedance stays on the tapped secondary voltage, as in ETAP. Voltage limits, loading cases, losses, line power transfer and alerts.
+- **Short circuit**: bolted three-phase, line-line, line-line-ground and line-ground by symmetrical components at 100 % voltage and the entered taps. Running motors add current through 1 / locked-rotor ratio at X/R 10 when motor contribution is on. Winding connections decide the zero-sequence path. No decay, DC offset or interrupting-duty factors. Cable zero-sequence impedance is taken as 3 × positive.
 - **Capacitors**: adds one bank at a time where it helps the limits most for its cost, then sums purchase, installation, running cost and energy saved. Prices are editable examples. Not a global optimum.
 - **Coordination**: U1 to U5 and IEC C1 to C4 curves, 50A/50B, 12 × inrush, 25 × and 10 × through-fault points, fault current along lines, closest gap between relays. Suggested settings are course rules of thumb.
 - **Compare**: up to ten saved revisions inside the drawing.
@@ -29,6 +51,25 @@ Checks in `one-line.test.cjs`: a looped two-source 345 kV system equals printed 
 `one-line.test.cjs` checks a hand-worked 16 kV / 600 V / 240 V layout, an independent point-to-point fault calculation and phase loading.
 
 ## ETAP files
-ETAP's DataX **Excel - Open Format** import reads worksheets of buses, cables, two-winding transformers, induction motors and lumped loads (https://etap.com/product/excel-access-interface). The export writes those sheets with bus IDs. Static loads have their own sheet. Supplies, generators, overhead lines, protective devices and settings go on extra sheets because that import does not list them. `Report` sheets hold results and are ignored on import. The `Drawing` and `Panels` sheets only restore the drawing in this app.
+**ETAP 19.0.1 was used to check this on 2026-12-24.** The format is ETAP's own one-line XML (`<PDE>` with `COMPONENTS` and `CONNECTIONS`).
 
-Import accepts `.xlsx` and `.csv` with common ETAP-style headings, saved drawings, and System Designer project JSON. ETAP project files (`.oti` and databases) are not read. **Not tested with a licensed copy of ETAP; it needs a real ETAP export to confirm the headings.**
+- **Into ETAP:** File > Export for ETAP (XML). In ETAP start a blank project, then DataX > Import XML. Importing twice adds a second copy; it does not update the first.
+- **From ETAP:** DataX > Export XML – One-Line > Flat Diagram, then File > Open a file here.
+
+### Written
+Layout, connections, buses, utilities, generators, two-winding transformers, overhead lines, cables, breakers, reclosers (as HV breakers), fuses, switches, starters, motors, loads and capacitors. ETAP fills in every other field with its defaults. Points found by testing:
+- ETAP needs a bus between any two impedances and never joins two buses directly. `Node n` buses and `Tie` switches are added.
+- Motor load in ETAP comes from horsepower, efficiency and power factor at 745.7 W/hp. When amps are entered as well, the efficiency they imply is written.
+- The load flow uses `MTLoadPercent` for the constant-kVA share of a lumped load. A load entered in amps is written as half constant kVA and half impedance.
+- User-entered line ohms need `CalcButton="1"` and the same resistance at both temperatures.
+- ETAP 19 refuses a single-phase transformer on a three-phase bus without its phase adapter. Single-phase branches are written as balanced equivalents with the same kVA, kW and percent drop; the app says so. Their amps and fault levels in ETAP are not single-phase values.
+- Relay settings are not written.
+
+### Read
+The same equipment, plus panels as buses, synchronous motors as motors and three-winding transformers as two transformers. A cable whose ohms differ by more than 15 % from this app's value for its size is drawn as a line with ETAP's ohms. Anything else is listed under "Please check". ETAP's shipped ANSI example opens and solves.
+
+### Results compared in ETAP 19.0.1
+Six examples were exported, imported and solved there. Every three-phase bus voltage agreed within 0.002 percentage points and every three-phase, line-line, line-ground and line-line-ground fault within 0.15 % (½ cycle, 100 % voltage, all motors running, unlimited supplies aside). `one-line.test.cjs` keeps those ETAP values. ETAP 16 was not tested. This is an arithmetic check, not certification.
+
+## Excel workbook
+File > Excel workbook writes one sheet per kind of equipment for reading and editing, and opens again here. ETAP 19's Excel import accepts only the older `.xls` format and no supplies, lines or breakers, so it is not the way into ETAP. Import accepts `.xlsx` and `.csv` with common ETAP-style headings, saved drawings, and System Designer project JSON. ETAP project files (`.oti` and databases) are not read.

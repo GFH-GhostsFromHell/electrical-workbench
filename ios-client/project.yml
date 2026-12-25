@@ -190,6 +190,12 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-exchange.js
         buildPhase: resources
+      - path: GeneratedWorksheets/one-line-etap.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-panels.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-takeoff.js
+        buildPhase: resources
       - path: GeneratedWorksheets/utility-math.js
         buildPhase: resources
       - path: GeneratedWorksheets/utility-tools.js

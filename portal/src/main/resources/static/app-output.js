@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   if (root.EWBAppOutput) return;
-  const KINDS = ['xlsx', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
+  const KINDS = ['xlsx', 'xml', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
   // The reference sites the worksheets link to. app-output.test.cjs keeps this, the app lists and the links the same.
   const SITES = ['data.kleintools.com', 'el-sales.ca.abb.com', 'esasafe.com', 'handbook.ashrae.org', 'literature.rockwellautomation.com', 'ontariodigauthority.ca', 'productinfo.se.com', 'www.ccohs.ca', 'www.greenlee.com', 'www.manualslib.com', 'www.nexans.ca', 'www.ontario.ca'];
   const HOME = ['/start.html', '/calculator-center.html', '/portal.html'];
