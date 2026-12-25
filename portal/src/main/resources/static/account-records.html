@@ -16,7 +16,7 @@ select,input{width:100%;background:#071d30;color:white;border:1px solid #567992;
 button{background:#14617b;color:white;border:1px solid #54cadd;cursor:pointer;font-weight:700;max-width:100%}
 button.secondary{background:#18394d;border-color:#627f94}button:disabled{opacity:.52;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-#status{color:#98e6ef;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere}
+#status{color:var(--ewb-ok,#98e6ef);font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere}
 .item{border:1px solid #395972;border-radius:11px;background:#0b2236;margin:10px 0;padding:13px;min-width:0}
 .itemhead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .item .name{font-weight:750;overflow-wrap:anywhere}
@@ -66,7 +66,7 @@ const buckets=[
 const $=id=>document.getElementById(id), select=$('bucket');
 for(const [key,label] of buckets){const item=document.createElement('option');item.value=key;item.textContent=label;select.appendChild(item)}
 let records=[],busy=false;
-function message(value,error){$('status').textContent=value;$('status').style.color=error?'#ffc4ad':'#98e6ef'}
+function message(value,error){$('status').textContent=value;$('status').style.color=error?'var(--ewb-bad,#ffc4ad)':'var(--ewb-ok,#98e6ef)'}
 async function query(bucket){
  const response=await fetch('/api/sync/'+encodeURIComponent(bucket),{credentials:'same-origin',cache:'no-store'});
  if(response.status===401||response.status===403)throw Error('Sign in to your Electrical Workbench account to view records.');
