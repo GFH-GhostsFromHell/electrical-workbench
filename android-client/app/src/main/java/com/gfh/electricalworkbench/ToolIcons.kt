@@ -70,7 +70,7 @@ private val drawingByTool = mapOf(
     "one-line" to "line",
     "power" to "power",
     "fault-current" to "power",
-    "takeoff" to "drawing",
+    "takeoff" to "drawing", "symbol-count" to "drawing",
     "quote" to "quote",
     "code-reference" to "code",
     "code-updates" to "news",

@@ -776,4 +776,16 @@ if(platformAndroid){
  }
 }
 init(false);
+// A panel and a device the person just sent from "Count symbols on a plan". Read once; they still measure, confirm and route here.
+function takePlanPoints(){
+ let got=null;try{got=JSON.parse(sessionStorage.getItem('ewb.planTakeoff.route')||'null');sessionStorage.removeItem('ewb.planTakeoff.route')}catch{}
+ const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+ if(!got||!(Math.abs(Date.now()-got.made)<600000)||![.05,.1,.25,.5,1].includes(got.step)||!whole(got.columns,160)||!whole(got.rows,160)||got.columns<2||got.rows<2
+   ||![got.start,got.end].every(p=>p&&whole(p.x,got.columns)&&whole(p.y,got.rows))||(got.start.x===got.end.x&&got.start.y===got.end.y))return;
+ $('step').value=String(got.step);$('calGridStep').value=$('step').value;$('width').value=(got.columns*got.step).toFixed(3);$('height').value=(got.rows*got.step).toFixed(3);
+ for(const key of ['start','end']){mode=key;mark({x:got[key].x,y:got[key].y})}
+ invalidate();gridInfo();render();
+ $('gridInfo').textContent+=' · Panel and device placed from '+String(got.plan??'').slice(0,60)+'. Check them, then add walls and keep-outs on the Route tab.';
+}
+takePlanPoints();
 })();
