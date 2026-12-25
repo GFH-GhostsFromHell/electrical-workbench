@@ -12,7 +12,7 @@ public final class Launcher {
 
     public static void main(String[] args) {
         // Keep a lightweight updater monitor alive for the lifetime of the desktop app.
-        // It checks immediately at startup and then once per minute so users are notified
+        // It checks immediately at startup and then every six hours, because this app is retired. Users are still notified
         // when a new release becomes available while they are already using the app.
         startUpdateMonitor();
         try {
@@ -55,7 +55,7 @@ public final class Launcher {
                 }
 
                 try {
-                    Thread.sleep(60_000L);
+                    Thread.sleep(21_600_000L);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     return;

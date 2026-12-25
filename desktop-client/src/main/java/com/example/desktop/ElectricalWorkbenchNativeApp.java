@@ -274,7 +274,7 @@ public final class ElectricalWorkbenchNativeApp extends Application {
             appearanceMenu.getItems().add(item);
         }
         Button logout=new Button("Sign out");logout.setStyle("-fx-background-color:rgba(255,255,255,.10);-fx-text-fill:white;-fx-border-color:rgba(255,255,255,.20);-fx-border-radius:8;-fx-background-radius:8;-fx-padding:7 10;");logout.setOnAction(e->signOut());
-        top.getChildren().addAll(brand,version,push,appearanceMenu,update,cloud,logout);root.setTop(top);checkForUpdates(update,false);
+        top.getChildren().addAll(brand,version,push,appearanceMenu,update,cloud,logout);root.setTop(new VBox(top,RetirementNotice.banner(this::showRetirement)));checkForUpdates(update,false);
 
         VBox nav=new VBox(6);nav.setPadding(new Insets(18,12,18,12));nav.setPrefWidth(225);nav.setStyle("-fx-background-color:#07111f;");
         Label navTitle=new Label("WORKSPACE");navTitle.setStyle("-fx-text-fill:#67e8f9;-fx-font-size:10px;-fx-font-weight:bold;-fx-padding:0 8 7 8;");
@@ -552,6 +552,15 @@ public final class ElectricalWorkbenchNativeApp extends Application {
         storeToolShortcuts("recent",recent);
     }
     private void setWorkspace(Node node){workspace.getChildren().setAll(node);applyAppearance(node);}
+
+    /** Says how to switch, then opens the new app's installer in the browser. */
+    private void showRetirement(){
+        ButtonType get=new ButtonType("Download",ButtonBar.ButtonData.OK_DONE),later=new ButtonType("Not now",ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert ask=new Alert(Alert.AlertType.INFORMATION,RetirementNotice.details(DesktopAccountSync.status()),get,later);ask.initOwner(stage);ask.setTitle("Electrical Workbench");ask.setHeaderText("Move to the new Windows app");ask.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        if(ask.showAndWait().orElse(later)!=get)return;
+        java.net.URI address=RetirementNotice.download(portal.baseUrl(),System.getenv("PROCESSOR_IDENTIFIER"));
+        try{java.awt.Desktop.getDesktop().browse(address);}catch(Exception e){new Alert(Alert.AlertType.ERROR,"Open this address in your browser: "+address).showAndWait();}
+    }
 
     private void checkForUpdates(Button button){checkForUpdates(button,false);}
     private void checkForUpdates(Button button,boolean manual){
