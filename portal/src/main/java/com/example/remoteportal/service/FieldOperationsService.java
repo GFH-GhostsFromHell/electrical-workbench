@@ -116,7 +116,7 @@ public class FieldOperationsService {
       workers.add(Map.of("username",a.owner(),"displayName","Enterprise owner"));
     }
     var projects=a.ownerAccount()?List.<String>of():db.query("select project_name from ewb_project_manager where owner_name=? and member_name=? order by project_name",(rs,i)->rs.getString(1),a.owner(),a.username().toLowerCase(Locale.ROOT));
-    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"templates",TEMPLATES,"workers",workers,"managedProjects",a.manager()?projects:List.of());
+    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"reviewsOwnWork",reviewsOwnWork(a),"templates",TEMPLATES,"workers",workers,"managedProjects",a.manager()?projects:List.of());
   }
   public List<Map<String,Object>> list(Actor a){return lowerKeys(a.ownerAccount()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):a.manager()?db.queryForList("select * from ewb_field_task t where t.owner_name=? and (lower(t.assigned_to)=lower(?) or exists(select 1 from ewb_project_manager p where p.owner_name=t.owner_name and p.project_name=t.project_name and p.member_name=?)) order by t.updated_at desc",a.owner(),a.username(),a.username().toLowerCase(Locale.ROOT)):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username()));}
   private static List<Map<String,Object>> lowerKeys(List<Map<String,Object>> rows){return rows.stream().map(r->{Map<String,Object> m=new LinkedHashMap<>();r.forEach((k,v)->m.put(k.toLowerCase(Locale.ROOT),v));return m;}).toList();}
@@ -162,6 +162,8 @@ public class FieldOperationsService {
     if(data.has("phase")&&!data.get("phase").asText().isBlank()&&!Set.of("1","3").contains(data.get("phase").asText()))throw bad("Phase must be 1 or 3");
     String value=encode(data);if(value.length()>48000)throw bad("Survey too large");return value;
   }
+  /** Work needs a second person to review it, unless the owner is the only one in the company. */
+  private boolean reviewsOwnWork(Actor a){return a.ownerAccount()&&!enterprise.hasActiveMembers(a.owner());}
   @Transactional public Map<String,Object> change(Actor a,String id,Change c){
     if(c==null)throw bad("Change required");
     var r=task(a,id);int rev=((Number)r.get("revision")).intValue();if(c.revision()!=rev)throw conflict();
@@ -170,7 +172,7 @@ public class FieldOperationsService {
     switch(action){
       case "START" -> {if(!assignee||!Set.of("ASSIGNED","RETURNED").contains(state))throw denied();next="IN_PROGRESS";}
       case "SAVE","SUBMIT" -> {if(!assignee||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw denied();submission=validate(String.valueOf(r.get("task_type")),c.data(),"SUBMIT".equals(action));next="SUBMIT".equals(action)?"SUBMITTED":"IN_PROGRESS";}
-      case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
+      case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));boolean alone=assignee&&reviewsOwnWork(a);if(assignee&&!alone)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),11900,true);if(alone)note="Self-reviewed, no second person: "+note;next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
       case "CANCEL" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
       case "REASSIGN" -> {requireProject(a,String.valueOf(r.get("project_name")));if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
       case "RESCHEDULE" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("Schedule required");due=clean(c.data().path("dueDate").asText(),10,false);if(!due.isEmpty())try{LocalDate.parse(due);}catch(Exception e){throw bad("Invalid due date");}priority=clean(c.data().path("priority").asText(),16,true);if(!Set.of("NORMAL","HIGH","URGENT").contains(priority))throw bad("Invalid priority");clean(c.note(),12000,true);next=state;}
