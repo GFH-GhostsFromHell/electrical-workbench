@@ -83,7 +83,7 @@ function validate({iosOnly = false, requireStore = false} = {}) {
   if (requireStore) assert.ok(exists(storeFile), 'Expected App Store release policy');
   // The App Store edition keeps a native stand-down timer, not a second web timer.
   if (exists(storeFile)) exceptions['lightning-tracker'] = '/lightning.html?timer=app';
-  let store = null, bundled, allowedProjects, power, nativeIDs, resources;
+  let store = null, bundled, allowedProjects, power, nativeIDs, resources, worksheetRoute;
   if (exists(storeFile)) {
     store = read(storeFile);
     bundled = strings(block(store, 'bundledPaths: Set<String> = [', ']'));
@@ -91,6 +91,9 @@ function validate({iosOnly = false, requireStore = false} = {}) {
     power = block(store, 'static let powerPath = "', '"');
     nativeIDs = strings(block(finder, 'let nativeIDs: Set<String> = [', ']'));
     resources = read('ios-client/project.yml');
+    const pattern = store.match(/private static let route = ("[^"\n]+")/);
+    assert.ok(pattern, 'Missing App Store worksheet route pattern');
+    worksheetRoute = new RegExp(JSON.parse(pattern[1]));
   }
   let iosCount = 0;
   for (const tool of catalog) {
@@ -99,11 +102,16 @@ function validate({iosOnly = false, requireStore = false} = {}) {
     if (destination.startsWith('native:') || destination === '/account-records.html') {
       assert.ok(finder.includes('case "' + id + '":'), 'Missing iOS native handler: ' + id);
     }
-    if (store && !nativeIDs.has(id)) {
-      if (destination !== power) {
+    if (store) {
+      if (destination.startsWith('native:') || destination === '/account-records.html') {
+        assert.ok(nativeIDs.has(id), 'Native tool is hidden by App Store policy: ' + id);
+      } else if (destination !== power) {
+        // Native IDs such as bender and pull-box can still open a bundled WebView.
+        // Check their assets too; only true native adapters skip the resource check.
+        assert.ok(worksheetRoute.test(destination), 'iOS route syntax rejected: ' + destination);
         assert.ok(bundled.has(page(destination)), 'App Store worksheet missing: ' + destination);
         assert.ok(resources.includes('GeneratedWorksheets' + page(destination)), 'iOS bundle resource missing: ' + destination);
-        assert.ok(page(destination) !== '/field-suite.html' || allowedProjects.has(destination), 'Unreviewed iOS project route: ' + destination);
+        assert.ok(page(destination) !== '/field-suite.html' || allowedProjects.has(destination) || nativeIDs.has(id), 'Unreviewed iOS project route: ' + destination);
       }
     }
     iosCount++;
