@@ -25,7 +25,7 @@ public class FieldOperationsResource {
     try{String text=com.example.remoteportal.service.FieldNameplateOcr.recognize(com.example.remoteportal.service.FieldNameplateOcr.decode(request.base64()));return Map.of("text",text,"status","UNVERIFIED_OCR");}finally{ocrSlots.release();}
   }
   private void requireEvidence(){if(!evidenceEnabled)throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Photo evidence is disabled pending attachment security review");}
-  @GetMapping("/api/enterprise/field/csrf") public ResponseEntity<Map<String,String>> csrf(Principal p,org.springframework.security.web.csrf.CsrfToken token){actor(p);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("header",token.getHeaderName(),"token",token.getToken()));}
+  @GetMapping("/api/enterprise/field/csrf") public ResponseEntity<Map<String,String>> csrf(Principal p,org.springframework.security.web.csrf.CsrfToken token){if(!service.actor(p==null?null:p.getName()).manager())actor(p);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("header",token.getHeaderName(),"token",token.getToken()));}
   @org.springframework.beans.factory.annotation.Value("${app.enterprise.field.beta-owners:}") private String betaOwners="";
   static boolean allowedBetaOwner(String owner,String configured){
     return owner!=null&&!owner.isBlank()&&Arrays.stream(Objects.toString(configured,"").split(",")).map(String::trim).filter(v->!v.isEmpty()).anyMatch(v->v.equalsIgnoreCase(owner));
@@ -35,6 +35,13 @@ public class FieldOperationsResource {
     if(!allowedBetaOwner(a.owner(),betaOwners))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Enterprise field beta is not enabled for this organization");
     return a;
   }
+  // The system designer and its saved revisions are open to Tier 4 owners and their managers. Everything else here stays on the beta list.
+  private FieldOperationsService.Actor designerActor(Principal p){
+    var a=service.actor(p==null?null:p.getName());
+    if(!a.manager())throw new ResponseStatusException(HttpStatus.FORBIDDEN,"The system designer needs a Tier 4 account or a manager role on one");
+    return a;
+  }
+  @GetMapping("/api/enterprise/field/designer-access") public Map<String,Boolean> designerAccess(Principal p){return Map.of("designer",true,"fieldOperations",allowedBetaOwner(designerActor(p).owner(),betaOwners));}
   @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){var result=new LinkedHashMap<>(service.context(actor(p)));result.put("evidenceEnabled",evidenceEnabled);result.put("ocrEnabled",ocrEnabled);return result;}
   @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
   @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}
@@ -62,9 +69,9 @@ public class FieldOperationsResource {
     var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"png",out);
     return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options","nosniff").body(out.toByteArray());
   }
-  @GetMapping("/api/enterprise/field/design-revisions") public List<Map<String,Object>> designRevisions(Principal p,@RequestParam String project,@RequestParam(defaultValue="") String design){return service.designRevisions(actor(p),project,design);}
-  @GetMapping("/api/enterprise/field/design-revision") public Map<String,Object> designRevision(Principal p,@RequestParam String project,@RequestParam String design,@RequestParam int revision){return service.designRevision(actor(p),project,design,revision);}
-  @PostMapping("/api/enterprise/field/design-revisions") public Map<String,Object> saveDesign(Principal p,@RequestBody FieldOperationsService.DesignSave request){return service.saveDesign(actor(p),request);}
+  @GetMapping("/api/enterprise/field/design-revisions") public List<Map<String,Object>> designRevisions(Principal p,@RequestParam String project,@RequestParam(defaultValue="") String design){return service.designRevisions(designerActor(p),project,design);}
+  @GetMapping("/api/enterprise/field/design-revision") public Map<String,Object> designRevision(Principal p,@RequestParam String project,@RequestParam String design,@RequestParam int revision){return service.designRevision(designerActor(p),project,design,revision);}
+  @PostMapping("/api/enterprise/field/design-revisions") public Map<String,Object> saveDesign(Principal p,@RequestBody FieldOperationsService.DesignSave request){return service.saveDesign(designerActor(p),request);}
   @GetMapping("/api/enterprise/field/operational-register") public Map<String,Object> register(Principal p,@RequestParam String project,@RequestParam String type){return service.operationalRegister(actor(p),project,type);}
   @PostMapping("/api/enterprise/field/tasks/{id}/operational-update") public Map<String,Object> operationalUpdate(Principal p,@PathVariable String id,@RequestBody FieldOperationsService.OperationalUpdate update){return service.operationalUpdate(actor(p),id,update);}
   @GetMapping("/api/enterprise/field/project-report") public Map<String,Object> projectReport(Principal p,@RequestParam String project){return service.projectReport(actor(p),project);}
@@ -72,6 +79,6 @@ public class FieldOperationsResource {
   @GetMapping("/api/enterprise/field/engineering-readiness") public Map<String,Object> engineeringReadiness(Principal p,@RequestParam String project){return service.engineeringReadiness(actor(p),project);}
   @GetMapping("/api/enterprise/field/exchange") public Map<String,Object> exchange(Principal p,@RequestParam String project){return service.exchange(actor(p),project);}
   @GetMapping(value="/field-operations.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> page(Principal p){actor(p);return page("field-operations.html");}
-  @GetMapping(value="/enterprise-system-designer.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> designer(Principal p){if(!actor(p).manager())throw new ResponseStatusException(HttpStatus.FORBIDDEN);return page("enterprise-system-designer.html");}
+  @GetMapping(value="/enterprise-system-designer.html",produces=MediaType.TEXT_HTML_VALUE) public ResponseEntity<ClassPathResource> designer(Principal p){designerActor(p);return page("enterprise-system-designer.html");}
   private ResponseEntity<ClassPathResource> page(String file){return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).cacheControl(CacheControl.noStore()).body(new ClassPathResource("enterprise/"+file));}
 }

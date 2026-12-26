@@ -143,5 +143,6 @@ async function saveProfile(){try{if(profile.subscriptionTier==='ADMIN')throw new
 </script>
 <script src="/calculator-topics.js" defer></script><script src="/tool-catalog.js" defer></script><script src="/tool-state.js" defer></script><script src="/dashboard-tools.js" defer></script>
 <script>
-fetch('/api/enterprise/field/context',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;document.getElementById('fieldOperationsLink').hidden=false;if(c.manager)document.getElementById('enterpriseDesignerLink').hidden=false}).catch(()=>{});
+fetch('/api/enterprise/field/context',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;document.getElementById('fieldOperationsLink').hidden=false}).catch(()=>{});
+fetch('/api/enterprise/field/designer-access',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.designer)document.getElementById('enterpriseDesignerLink').hidden=false}).catch(()=>{});
 </script><style>#fieldOperationsLink[hidden],#enterpriseDesignerLink[hidden]{display:none!important}</style><style>#enterpriseAccountsNav[hidden]{display:none!important}</style></body></html>
