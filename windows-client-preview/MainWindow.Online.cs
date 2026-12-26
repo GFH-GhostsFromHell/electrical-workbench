@@ -140,13 +140,13 @@ public partial class MainWindow
                 var kind = OnlinePolicy.Classify(e.Request.Method, e.Request.Uri);
                 if (!OnlineReady) reply = PortalGateway.Error(401, "Sign in to your account.");
                 else if (kind == OnlinePolicy.Api.Refused) reply = PortalGateway.Error(403, "Not available in this app.");
-                else if (kind is not (OnlinePolicy.Api.Public or OnlinePolicy.Api.LightningMap) && _username == null) reply = PortalGateway.Error(401, "Sign in to your account.");
+                else if (kind is not (OnlinePolicy.Api.Public or OnlinePolicy.Api.LightningMap or OnlinePolicy.Api.Weather) && _username == null) reply = PortalGateway.Error(401, "Sign in to your account.");
                 else if (kind == OnlinePolicy.Api.Sync && !SyncOn) reply = PortalGateway.Error(403, "Sync is off for this account on this PC.");
                 else
                 {
                     byte[]? body = null;
                     if (e.Request.Method == "POST" && e.Request.Content is { } content) { using var copy = new MemoryStream(); await content.CopyToAsync(copy, _stop.Token); body = copy.ToArray(); }
-                    var open = kind is OnlinePolicy.Api.Public or OnlinePolicy.Api.LightningMap;
+                    var open = kind is OnlinePolicy.Api.Public or OnlinePolicy.Api.LightningMap or OnlinePolicy.Api.Weather;
                     reply = open ? await Gateway.SendAsync(e.Request.Method, e.Request.Uri, body, null, _stop.Token) : await SendSignedInAsync(kind, e.Request.Method, e.Request.Uri, body);
                     _bridgeProblem = "last " + e.Request.Method + " " + new Uri(e.Request.Uri).AbsolutePath + " " + reply.Status;
                 }

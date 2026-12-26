@@ -43,6 +43,13 @@ class PlayTaskAvailabilityTest {
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun groundingOpensOffline() { for (route in listOf("/grounding-bonding.html", "/grounding-bonding.html?task=grid")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
     @Test fun fuseTypeOpensOffline() { for (route in listOf("/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
+    @Test fun lightningTrackerOpensAndReadsOnlyTheMapServices() {
+        for (play in listOf(true, false)) assertTrue(opensOffline("/lightning.html?timer=app", play))
+        assertTrue(isLightningPicture("https://geo.weather.gc.ca/geomet?SERVICE=WMS", "GET"))
+        assertTrue(isLightningPicture("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_TXT_3857/MapServer/tile/8/92/71", "GET"))
+        for (bad in listOf("http://geo.weather.gc.ca/geomet?x", "https://geo.weather.gc.ca.evil.example/geomet?", "https://geo.weather.gc.ca/other", "https://maps-cartes.services.geo.ca/other", "https://example.com/")) assertTrue(bad, !isLightningPicture(bad, "GET"))
+        assertTrue(!isLightningPicture("https://geo.weather.gc.ca/geomet?x", "POST"))
+    }
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }
     @Test fun timesheetsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/worker-timesheets.html", play)); assertTrue(isPlayTaskAvailable("/worker-timesheets.html")) }
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }

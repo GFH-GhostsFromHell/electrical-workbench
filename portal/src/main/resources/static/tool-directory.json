@@ -91,6 +91,19 @@
     ]
   },
   {
+    "id": "lightning-tracker",
+    "name": "Lightning Tracker",
+    "description": "See live lightning near your site, how far it is and whether it is getting closer",
+    "category": "safety",
+    "keywords": "lightning storm thunder thunderstorm weather radar strike map alarm alert distance stand down standdown 30-30 rule 108 outdoor substation 30-minute stand-down timer.",
+    "path": "/lightning.html",
+    "steps": [
+      "Choose your site and alarm distance.",
+      "Read the distance to the nearest lightning, and play the last 3 hours.",
+      "Press Thunder heard or Lightning seen to start the 30-minute timer."
+    ]
+  },
+  {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
     "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",

@@ -32,8 +32,12 @@ enum PortalEndpoint {
         // Never use a user-supplied remote URL for authenticated tools.
         let parts = path.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
         let relativePath = String(parts.first ?? "")
-        let cleanPath = relativePath.hasPrefix("/") ? String(relativePath.dropFirst()) : relativePath
+        // A "?" inside a path component would be escaped and the page would not be found.
+        let query = relativePath.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+        let pagePath = String(query.first ?? "")
+        let cleanPath = pagePath.hasPrefix("/") ? String(pagePath.dropFirst()) : pagePath
         var components = URLComponents(url: root.appendingPathComponent(cleanPath), resolvingAgainstBaseURL: false)!
+        if query.count == 2 { components.query = String(query[1]) }
         if parts.count == 2 { components.fragment = String(parts[1]) }
         return components.url ?? root
     }

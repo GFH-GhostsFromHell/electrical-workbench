@@ -115,10 +115,13 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
 internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
+/** The only outside addresses the packaged lightning tracker may read: two fixed public map services, GET only. */
+internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
+    (url.startsWith("https://geo.weather.gc.ca/geomet?") || url.startsWith("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_"))
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
@@ -564,6 +567,7 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        Button(onClick = { onOpenWeb("/lightning.html?timer=app") }, modifier = Modifier.fillMaxWidth()) { Text("Lightning Tracker") }
                         Button(onClick = { onOpenWeb("/equipment-checks.html") }, modifier = Modifier.fillMaxWidth()) { Text("Equipment Pre-Use Checks") }
                         OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
                         Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
@@ -1107,6 +1111,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
                                         else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
                                     }
+                                    // The lightning tracker reads public government map pictures. Nothing else may leave the packaged pages.
+                                    if (offlineBender && isLightningPicture(uri.toString(), request.method) && localWorksheetPage(path) == "/lightning.html") return null
                                     if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")

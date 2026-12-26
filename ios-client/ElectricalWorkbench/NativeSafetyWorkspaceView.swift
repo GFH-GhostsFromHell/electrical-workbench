@@ -77,6 +77,14 @@ struct NativeSafetyWorkspaceView: View {
                 .safetyCard()
 
                 NavigationLink {
+                    PortalScreen(title: "Lightning Tracker", path: "/lightning.html?timer=app")
+                } label: {
+                    Label("Lightning tracker", systemImage: "cloud.bolt.rain")
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                }
+                .buttonStyle(.borderedProminent)
+
+                NavigationLink {
                     PortalScreen(title: "Equipment Checks", path: "/equipment-checks.html")
                 } label: {
                     Label("Equipment pre-use checks", systemImage: "checklist")

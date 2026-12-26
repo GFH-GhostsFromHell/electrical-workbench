@@ -62,3 +62,7 @@ Every app runs the same `grounding-math.js`. JavaFX is being retired and was not
 ## Fuse and breaker type (2026-12-25)
 
 One page, `/fuse-selector.html`, in every app: web (cached offline), Android both editions (bundled), Windows (bundled, `calc-fuse-type`), iPhone (hosted page, needs a connection). JavaFX unchanged.
+
+## Lightning tracker (2026-12-25)
+
+One page, `/lightning.html`. Web: page cached offline, pictures need a connection. Android both editions and Windows: page bundled, pictures need a connection. iPhone: hosted page. Android and iPhone keep their own native stand-down timer, so the page hides its timer there (`?timer=app`). JavaFX unchanged.

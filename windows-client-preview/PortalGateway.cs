@@ -30,6 +30,7 @@ public sealed class PortalGateway : IDisposable
         var kind = OnlinePolicy.Classify(method, localUrl);
         if (kind == OnlinePolicy.Api.Refused) return Error(403, "Not available in this app.");
         if (kind == OnlinePolicy.Api.LightningMap) return await LightningMapAsync(localUrl[PreviewPolicy.Origin.Length..], stop);
+        if (kind == OnlinePolicy.Api.Weather) return await WeatherAsync(OnlinePolicy.WeatherUrl(localUrl[PreviewPolicy.Origin.Length..])!, stop);
         if (kind != OnlinePolicy.Api.Public && string.IsNullOrEmpty(cookie)) return Error(401, "Sign in to your account.");
         if (body?.Length > OnlinePolicy.MaxRequestBytes) return Error(413, "Request is too large.");
         using var request = new HttpRequestMessage(new HttpMethod(method), OnlinePolicy.Origin + localUrl[PreviewPolicy.Origin.Length..]);
@@ -65,6 +66,21 @@ public sealed class PortalGateway : IDisposable
             var bytes = reply.IsSuccessStatusCode ? await reply.Content.ReadAsByteArrayAsync(stop) : [];
             // The weather service reports errors as XML with status 200, so check for a real PNG.
             return bytes.Length is > 100 and < 8_000_000 && bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) ? new(200, bytes, "image/png") : new(503, Unavailable);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { return new(503, Unavailable); }
+    }
+
+    // No account cookie is sent. The answer must be the picture or the time list that was asked for, whatever type the service claims.
+    private async Task<PortalReply> WeatherAsync(string url, CancellationToken stop)
+    {
+        try
+        {
+            using var reply = await _http.GetAsync(url, stop);
+            var bytes = reply.IsSuccessStatusCode ? await reply.Content.ReadAsByteArrayAsync(stop) : [];
+            if (bytes.Length is < 60 or > 8_000_000) return new(503, Unavailable);
+            if (url.Contains("GetCapabilities", StringComparison.Ordinal)) return bytes.AsSpan().IndexOf("<Dimension"u8) >= 0 ? new(200, bytes, "text/xml") : new(503, Unavailable);
+            if (bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 })) return new(200, bytes, "image/png");
+            return bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF }) ? new(200, bytes, "image/jpeg") : new(503, Unavailable);
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { return new(503, Unavailable); }
     }

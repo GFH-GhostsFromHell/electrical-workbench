@@ -5,6 +5,9 @@ on:
       - 'portal/src/main/resources/static/health-safety*'
       - 'portal/src/main/resources/static/equipment-checks*'
       - 'portal/src/test/js/equipment-checks.test.cjs'
+      - 'portal/src/main/resources/static/lightning*'
+      - 'portal/src/test/js/lightning-math.test.cjs'
+      - 'scripts/test-lightning-browser.cjs'
       - 'scripts/test-equipment-checks-browser.cjs'
       - 'scripts/test-health-safety.js'
       - 'scripts/test-health-safety-browser.cjs'
@@ -20,7 +23,7 @@ jobs:
           node-version: '22'
       - run: node --check portal/src/main/resources/static/health-safety.js
       - run: node scripts/test-health-safety.js
-      - run: node --test portal/src/test/js/equipment-checks.test.cjs
+      - run: node --test portal/src/test/js/equipment-checks.test.cjs portal/src/test/js/lightning-math.test.cjs
   safety-browser:
     runs-on: ubuntu-latest
     steps:
@@ -37,3 +40,4 @@ jobs:
           "$CHROME" --version
       - run: node scripts/test-health-safety-browser.cjs
       - run: node scripts/test-equipment-checks-browser.cjs
+      - run: node scripts/test-lightning-browser.cjs
