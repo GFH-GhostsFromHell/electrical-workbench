@@ -79,6 +79,9 @@ test('annunciator power pair', () => {
   // 0.048 A × 2 × 25.478 Ω/km × 0.06 km = 0.14675 V. Longest at 1.2 V: 490.6 m.
   const a = o => F.annunciator({ count: 1, each: 48, other: 0, run: 60, limit: 1.2, awg: 18, ...o }); near(a().drop, .14675, .0001); near(a().longest, 490.6, .1); assert.equal(a().smallest, 18); assert.equal(a({ run: 500 }).dropOk, false); assert.equal(a({ run: 500 }).smallest, 16); assert.equal(a({ count: 9 }).tooMany, true); assert.equal(a({ count: 8 }).tooMany, false); assert.equal(a({ run: 1830, awg: 12 }).far, true); assert.equal(a({ run: 1830 }).smallest, null);
 });
+test('booster output and total limits are separate', () => {
+  const b = (loads, o) => F.booster({ each: 3, total: 10, loads, aux: 0, ...o }); near(b([1.8, 1.2, 1.5, 0]).spare, 5.5, 1e-9); assert.deepEqual(b([3, 3.01, 0, 0]).over, [2]); assert.equal(b([3, 3, 3, 1]).totalOk, true); assert.equal(b([3, 3, 3, 1], { aux: 50 }).totalOk, false); assert.deepEqual(b([3, 3, 3, 2]).over, []); assert.equal(b([3, 3, 3, 2]).totalOk, false); assert.throws(() => b([0, 0, 0, 0])); assert.throws(() => b([NaN, 1, 1, 1]));
+});
 test('missing or impossible numbers are refused, never counted as zero', () => {
   for (const bad of [NaN, null, undefined, Infinity, -1, '4']) { assert.throws(() => nac({ each: bad })); assert.throws(() => bat({ horns: bad })); assert.throws(() => met({ eol: bad })); }
   assert.throws(() => nac({ count: 2.5 }), /whole number/); assert.throws(() => nac({ min: 21 }), /higher than/); assert.throws(() => nac({ classA: true }), /back to the panel/);

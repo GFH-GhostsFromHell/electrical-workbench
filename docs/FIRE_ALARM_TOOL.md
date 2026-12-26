@@ -9,6 +9,7 @@
 | `wiring` | Tap a wire to break it and see which devices die and what the panel shows, including a T-tap |
 | `meter` | What an ohmmeter reading across a disconnected pair points to, with distance to a short |
 | `annun` | Annunciator wire size, voltage loss, longest run and terminals |
+| `booster` | Load on each booster output and in total, and its terminals |
 | `isolator` | Tap a group on an addressable loop to short or break it, with and without isolators, Class A or B |
 | `relay` | Which relay contact to use, whether it can switch the load, and the address switches |
 | `monitor` | Monitor module wiring in Class A or B, and what the panel hears |
@@ -28,6 +29,7 @@ The older worksheet (`guided-calculators.html?tool=firealarm`) is still there an
 - **Isolator, relay and monitor terminals:** the ULC labels on Notifier ISO-XA, FRM-1A and FMM-1A modules, read from the owner's photos. Notifier's newer FRM-1 sheet mentions older terminal numbers, so the page says to follow the label in hand.
 - **25 devices between isolators, a relay base as 2.5:** Notifier DN-2243. **Relay contact limits:** I56-3502-004. **47 kΩ and Class A without a resistor:** the FMM-1 data sheet.
 - **Annunciator:** Fire-Lite ANN-80 instructions 52749 (48 mA, terminals) and data sheet (8 units, 6,000 ft, 1.2 V loss). A distance table in the N-ANN-80 sheet works out to about 6 V, not 1.2 V. The tool uses 1.2 V.
+- **Booster:** 3 A an output, 10 A or 6.5 A in all, 200 mA auxiliary, 15 kΩ, SENSE and TROUBLE terminals and the 30 second wait, from the ULC label of an Edwards APS10A in the owner's photo.
 - **27.6 V charging:** the MS-10UD-7 data sheet, shown as an example only. Power-up order is left to the panel's manual.
 - **4.7 kΩ in Canada:** the owner's photo of a ULC-listed Fire-Lite/Notifier EOL-CR plate shows a yellow, violet, red resistor, which is 4.7 kΩ.
 - **House alarms:** Ontario Fire Code guidance on ontario.ca (smoke alarms on every storey and outside sleeping areas; CO alarms on every storey since 2026-01-01). Bedrooms since 2014 from municipal guidance on the Building Code.
@@ -40,4 +42,4 @@ Candela and sound coverage, detector spacing, loop length and capacitance, sound
 
 ## The photos
 
-The owner's 40 photos (training boards and a store aisle, 2026-12-26) were used as reference. None is stored in the repository or shown in the app. The drawings are plain shapes, not a maker's product. No photo shows a power transformer, so the transformer sizing and connection tools are unchanged.
+The owner's 50 photos (training boards and a store aisle, 2026-12-26) were used as reference. None is stored in the repository or shown in the app. The drawings are plain shapes, not a maker's product. No photo shows a power transformer, so the transformer sizing and connection tools are unchanged.

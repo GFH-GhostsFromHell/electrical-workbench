@@ -84,6 +84,13 @@
     return { count, amps, drop, dropOk: drop <= limit + EPS, far, tooMany: count > 8, longest: Math.min(1829, limit / (amps * 2 * ohmsKm(i.awg)) * 1000), smallest: far ? null : SIZES.find(a => at(a) <= limit + EPS) || null };
   }
 
+  /** Booster supply: each horn output has its own limit, and all of them share one total. */
+  function booster(i) {
+    const each = need(i.each, 'the limit of each output', .1, 20), total = need(i.total, 'the total limit', .1, 100), loads = i.loads.map((a, k) => need(a, 'the load on output ' + (k + 1), 0, 100)), sum = loads.reduce((a, b) => a + b, 0) + need(i.aux, 'the auxiliary load', 0, 5000) / 1000;
+    if (!(sum > 0)) throw Error('Enter the load on at least one output.');
+    const over = loads.flatMap((a, k) => a > each + EPS ? [k + 1] : []); return { loads, each, total, sum, over, totalOk: sum <= total + EPS, spare: total - sum };
+  }
+
   function panel(i) {
     const n = (v, name, max = 100) => need(v, name, 0, max, true), ma = (v, name) => need(v, name, 0, 5000), aux = n(i.keypads, 'the number of keypads') * ma(i.keypadEach, 'the current of each keypad') + n(i.motions, 'the number of motion detectors') * ma(i.motionEach, 'the current of each motion detector') + n(i.smokes, 'the number of smoke detectors') * ma(i.smokeEach, 'the current of each smoke detector') + ma(i.other, 'the other current'), limit = need(i.limit, 'the panel’s auxiliary limit', 1, 20000);
     const siren = ma(i.siren, 'the siren current'), hours = need(i.hours, 'the standby hours', 1, 200), board = ma(i.board, 'the board’s own current'), ah = ((aux + board) * hours + siren * need(i.minutes, 'the siren minutes', 0, 600) / 60) / 1000;
@@ -110,6 +117,6 @@
     const shared = storeys - sleeping + areas, inside = i.work === 'new' ? bedrooms : 0;
     return { storeys, sleeping, areas, bedrooms, shared, inside, smoke: shared + inside, co: i.fuel ? shared : 0, combo: i.fuel ? shared : 0 };
   }
-  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, CONTACT, relay, dials, monitor, annunciator, panel, zone, home };
+  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, CONTACT, relay, dials, monitor, annunciator, booster, panel, zone, home };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFireAlarmMath = api;
 })(typeof window === 'object' ? window : globalThis);
