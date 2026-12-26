@@ -76,6 +76,7 @@
     <header class="topbar"><div><h1 id="pageTitle">Dashboard</h1><div id="who" class="muted" style="font-size:13px">Loading account…</div></div><div class="top-actions"><a href="/start.html">Find a tool</a></div></header>
     <main class="wrap">
       <section id="view-dashboard" class="view active">
+        <section id="recordsNotice" class="card" style="margin-bottom:18px" hidden aria-labelledby="recordsNoticeTitle"><h2 id="recordsNoticeTitle">Your company records will be deleted on <span id="recordsDeletedOn"></span></h2><p>Your account is no longer on an active Tier 4 plan, so your company's field jobs and saved system designs are kept for six months and then permanently deleted.</p><p>To keep them, return to Tier 4 before that date. If you only need a copy, <a href="/support.html">contact support</a> before then.</p></section>
         <div class="field-welcome"><h2 id="welcomeTitle">Welcome back</h2></div>
         <details class="field-account-summary"><summary>Account &amp; available features</summary>
           <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>
@@ -143,6 +144,7 @@ async function saveProfile(){try{if(profile.subscriptionTier==='ADMIN')throw new
 </script>
 <script src="/calculator-topics.js" defer></script><script src="/tool-catalog.js" defer></script><script src="/tool-state.js" defer></script><script src="/dashboard-tools.js" defer></script>
 <script>
-fetch('/api/enterprise/field/context',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(!c)return;document.getElementById('fieldOperationsLink').hidden=false}).catch(()=>{});
-fetch('/api/enterprise/field/designer-access',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.designer)document.getElementById('enterpriseDesignerLink').hidden=false}).catch(()=>{});
-</script><style>#fieldOperationsLink[hidden],#enterpriseDesignerLink[hidden]{display:none!important}</style><style>#enterpriseAccountsNav[hidden]{display:none!important}</style></body></html>
+fetch('/api/enterprise/access',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
+document.getElementById('fieldOperationsLink').hidden=!a.fieldOperations;document.getElementById('enterpriseDesignerLink').hidden=!a.systemDesigner;
+if(a.recordsDeletedOn){const [y,m,d]=a.recordsDeletedOn.split('-').map(Number);document.getElementById('recordsDeletedOn').textContent=new Date(y,m-1,d).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});document.getElementById('recordsNotice').hidden=false}}).catch(()=>{});
+</script><style>#recordsNotice[hidden],#fieldOperationsLink[hidden],#enterpriseDesignerLink[hidden]{display:none!important}</style><style>#enterpriseAccountsNav[hidden]{display:none!important}</style></body></html>

@@ -52,11 +52,11 @@ public partial class MainWindow : Window
     {
         if(!_ready)return;
         RenderFilters();
-        var list=PreviewPolicy.Search(SearchBox.Text).ToList();
+        var list=PreviewPolicy.Search(SearchBox.Text).Where(t=>_access.Offers(t.Id)).ToList();
         if(_filter=="fav")list=list.Where(t=>_prefs.Favorites.Contains(t.Id)).ToList();
         else if(_filter=="recent")list=_prefs.Recent.Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>().ToList();
         else if(_filter!="all")list=list.Where(t=>t.Category==_filter).ToList();
-        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count+" tools shown";
+        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count(t=>_access.Offers(t.Id))+" tools shown";
         if(list.Count>0)ToolHost.Children.Add(Cards(list,ToolColumns()));
     }
     private UniformGrid Cards(IEnumerable<Tool> tools,int columns){

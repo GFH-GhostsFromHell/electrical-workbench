@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.8.20</Version>
+    <Version>0.8.22</Version>
     <!-- Windows shows this name on the taskbar menu and in Task Manager. -->
     <AssemblyTitle>Electrical Workbench</AssemblyTitle>
     <Product>Electrical Workbench</Product>
