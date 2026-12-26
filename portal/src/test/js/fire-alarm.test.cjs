@@ -61,6 +61,24 @@ test('house alarms: one per storey and per sleeping area, bedrooms too in a newe
   assert.equal(h().smoke, 3); assert.equal(h().co, 3); assert.equal(h({ work: 'new' }).smoke, 6); assert.equal(h({ work: 'new' }).co, 3); assert.equal(h({ areas: 2, sleeping: 2 }).smoke, 3); assert.equal(h({ areas: 3, sleeping: 2 }).smoke, 4); assert.equal(h({ fuel: false }).co, 0);
   assert.throws(() => h({ sleeping: 4, areas: 4, bedrooms: 4 }), /cannot be more/); assert.throws(() => h({ sleeping: 2 }), /at least one sleeping area/); assert.throws(() => h({ areas: 4 }), /at least one bedroom/);
 });
+test('isolators: what a short or a break takes down', () => {
+  const z = o => F.isolator({ devices: 20, bases: 0, classA: true, fitted: true, fault: 'short', at: 2, ...o });
+  assert.deepEqual(z().lost, [2]); assert.deepEqual(z().open, [2, 3]); assert.deepEqual(z({ classA: false }).lost, [2, 3]); assert.deepEqual(z({ classA: false }).open, [2]); assert.deepEqual(z({ fitted: false }).lost, [1, 2, 3]); assert.ok(z({ fitted: false }).whole);
+  assert.deepEqual(z({ fault: 'open' }).lost, []); assert.deepEqual(z({ fault: 'open', classA: false }).lost, [2, 3]); assert.deepEqual(z({ fault: 'open' }).open, []); assert.equal(z({ at: 99 }).at, 0, 'a break picked in another job is ignored');
+  assert.equal(z({ devices: 25 }).groupOk, true); assert.equal(z({ devices: 26 }).groupOk, false); assert.equal(z({ devices: 15, bases: 4 }).groupOk, true, '15 + 4 × 2.5 = 25'); assert.equal(z({ devices: 16, bases: 4 }).groupOk, false); assert.throws(() => z({ devices: 0 }));
+});
+test('relay contact choice and limits, and the address switches', () => {
+  const y = o => F.relay({ use: 'nc', load: 'dccoil', amps: .2, state: 'normal', ...o });
+  assert.equal(y().closed, true); assert.equal(y({ state: 'alarm' }).closed, false); assert.equal(y({ use: 'no' }).closed, false); assert.equal(y({ use: 'no', state: 'alarm' }).closed, true); assert.equal(y({ amps: .46 }).ok, true); assert.equal(y({ amps: .47 }).ok, false); assert.equal(y({ load: 'dc', amps: 3 }).ok, true); assert.equal(y({ load: 'ac120', amps: .31 }).ok, false);
+  assert.deepEqual(F.dials(7), { tens: 0, ones: 7, stop: false }); assert.deepEqual(F.dials(159), { tens: 15, ones: 9, stop: true }); assert.equal(F.dials(99).stop, false); assert.throws(() => F.dials(160)); assert.throws(() => F.dials(0));
+});
+test('a monitor module hears a device past a break only in Class A', () => {
+  const m = (classA, state) => F.monitor({ classA, state }); assert.equal(m(false, 'both').missed, true); assert.equal(m(true, 'both').heard, true); assert.ok(m(true, 'both').trouble); assert.equal(m(false, 'active').heard, true); assert.equal(m(false, 'cut').heard, false); assert.ok(m(false, 'cut').trouble); assert.equal(m(false, 'normal').ohms, 47000);
+});
+test('annunciator power pair', () => {
+  // 0.048 A × 2 × 25.478 Ω/km × 0.06 km = 0.14675 V. Longest at 1.2 V: 490.6 m.
+  const a = o => F.annunciator({ count: 1, each: 48, other: 0, run: 60, limit: 1.2, awg: 18, ...o }); near(a().drop, .14675, .0001); near(a().longest, 490.6, .1); assert.equal(a().smallest, 18); assert.equal(a({ run: 500 }).dropOk, false); assert.equal(a({ run: 500 }).smallest, 16); assert.equal(a({ count: 9 }).tooMany, true); assert.equal(a({ count: 8 }).tooMany, false); assert.equal(a({ run: 1830, awg: 12 }).far, true); assert.equal(a({ run: 1830 }).smallest, null);
+});
 test('missing or impossible numbers are refused, never counted as zero', () => {
   for (const bad of [NaN, null, undefined, Infinity, -1, '4']) { assert.throws(() => nac({ each: bad })); assert.throws(() => bat({ horns: bad })); assert.throws(() => met({ eol: bad })); }
   assert.throws(() => nac({ count: 2.5 }), /whole number/); assert.throws(() => nac({ min: 21 }), /higher than/); assert.throws(() => nac({ classA: true }), /back to the panel/);

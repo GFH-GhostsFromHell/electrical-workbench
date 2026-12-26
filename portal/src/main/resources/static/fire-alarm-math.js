@@ -58,6 +58,32 @@
     return { count, tee, at, lost, trouble: at > 0 && at !== 99, hidden: at === 99 };
   }
 
+  /** Addressable loop: three groups, one faulted. With isolators a short is cut out between the two nearest ones. */
+  function isolator(i) {
+    const devices = need(i.devices, 'the devices in each group', 0, 159, true), bases = need(i.bases, 'the relay bases in each group', 0, 159, true); if (!(devices + bases)) throw Error('Enter at least one device in each group.');
+    const at = [1, 2, 3].includes(i.at) ? i.at : 0, units = devices + 2.5 * bases, open = [], lost = []; let whole = false;
+    if (at && i.fault === 'short') { if (!i.fitted) { lost.push(1, 2, 3); whole = true; } else { open.push(at); if (i.classA) { open.push(at + 1); lost.push(at); } else for (let k = at; k <= 3; k++) lost.push(k); } }
+    else if (at && !i.classA) for (let k = at; k <= 3; k++) lost.push(k);
+    return { at, units, groupOk: !i.fitted || units <= 25, open, lost, whole, each: devices + bases, fitted: i.fitted ? (i.classA ? 4 : 3) : 0 };
+  }
+
+  // Contact limits printed in the FRM-1 instructions I56-3502-004.
+  const CONTACT = { dc: { amps: 3, volts: 30, name: 'Up to 30 V DC, no coil' }, dccoil: { amps: .46, volts: 30, name: 'Up to 30 V DC, coil or magnet' }, ac24: { amps: 2, volts: 25, name: 'Up to 25 V AC, coil' }, ac120: { amps: .3, volts: 125, name: 'Up to 125 V AC, coil or motor' } };
+  function relay(i) {
+    const c = CONTACT[i.load]; if (!c) throw Error('Pick the kind of load.');
+    const amps = need(i.amps, 'the load current', .001, 100), opens = i.use === 'nc', alarm = i.state === 'alarm'; return { contact: c, amps, ok: amps <= c.amps + EPS, opens, closed: opens !== alarm, terminal: opens ? 'NC' : 'NO' };
+  }
+  /** Rotary switches on a module: the upper one counts tens up to 15, the lower one ones. */
+  const dials = a => { need(a, 'the address', 1, 159, true); return { tens: Math.floor(a / 10), ones: a % 10, stop: a > 99 }; };
+  function monitor(i) {
+    const cut = i.state === 'cut', active = i.state === 'active' || i.state === 'both', broken = cut || i.state === 'both', heard = active && (!broken || i.classA);
+    return { heard, trouble: broken, missed: active && !heard, ohms: i.state === 'active' ? 0 : broken ? null : i.classA ? 0 : 47000 };
+  }
+  function annunciator(i) {
+    const count = need(i.count, 'the number of annunciators', 1, 32, true), amps = (count * need(i.each, 'the current of each annunciator', 1, 1000) + need(i.other, 'the other current on these wires', 0, 5000)) / 1000, run = need(i.run, 'the length to the last annunciator', .1, 10000), limit = need(i.limit, 'the allowed voltage loss', .1, 10), at = awg => amps * 2 * ohmsKm(awg) * run / 1000, drop = at(i.awg), far = run > 1829;
+    return { count, amps, drop, dropOk: drop <= limit + EPS, far, tooMany: count > 8, longest: Math.min(1829, limit / (amps * 2 * ohmsKm(i.awg)) * 1000), smallest: far ? null : SIZES.find(a => at(a) <= limit + EPS) || null };
+  }
+
   function panel(i) {
     const n = (v, name, max = 100) => need(v, name, 0, max, true), ma = (v, name) => need(v, name, 0, 5000), aux = n(i.keypads, 'the number of keypads') * ma(i.keypadEach, 'the current of each keypad') + n(i.motions, 'the number of motion detectors') * ma(i.motionEach, 'the current of each motion detector') + n(i.smokes, 'the number of smoke detectors') * ma(i.smokeEach, 'the current of each smoke detector') + ma(i.other, 'the other current'), limit = need(i.limit, 'the panel’s auxiliary limit', 1, 20000);
     const siren = ma(i.siren, 'the siren current'), hours = need(i.hours, 'the standby hours', 1, 200), board = ma(i.board, 'the board’s own current'), ah = ((aux + board) * hours + siren * need(i.minutes, 'the siren minutes', 0, 600) / 60) / 1000;
@@ -84,6 +110,6 @@
     const shared = storeys - sleeping + areas, inside = i.work === 'new' ? bedrooms : 0;
     return { storeys, sleeping, areas, bedrooms, shared, inside, smoke: shared + inside, co: i.fuel ? shared : 0, combo: i.fuel ? shared : 0 };
   }
-  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, panel, zone, home };
+  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, CONTACT, relay, dials, monitor, annunciator, panel, zone, home };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFireAlarmMath = api;
 })(typeof window === 'object' ? window : globalThis);
