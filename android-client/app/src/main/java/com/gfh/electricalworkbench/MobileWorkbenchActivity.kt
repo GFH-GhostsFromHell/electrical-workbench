@@ -57,8 +57,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -552,11 +550,11 @@ private fun MobileShell(
         },
         bottomBar = {
             NavigationBar(containerColor = MobileSteel) {
-                MobileNavItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home")
-                MobileNavItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools")
-                MobileNavItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety")
-                MobileNavItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More")
-                MobileNavItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile")
+                MobileTabItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
             }
         }
     ) { padding ->
@@ -688,23 +686,6 @@ private fun MobileUpdateBanner(
 }
 
 @Composable
-private fun MobileNavItem(selected: Boolean, onClick: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
-    NavigationBarItem(
-        selected = selected,
-        onClick = onClick,
-        icon = { Icon(icon, null) },
-        label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = MobileCyan,
-            selectedTextColor = MobileCyan,
-            indicatorColor = MobileNavy2,
-            unselectedIconColor = MobileMuted,
-            unselectedTextColor = MobileMuted
-        )
-    )
-}
-
-@Composable
 private fun MobileHome(
     session: MobileSession, onSelected: (MobileTab) -> Unit,
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
@@ -718,10 +699,7 @@ private fun MobileHome(
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={onOpenWeb("/box-fill.html")},modifier=Modifier.weight(1f)){Text("Box fill")}
-            OutlinedButton(onClick={onOpenWeb("/conduit-fill.html")},modifier=Modifier.weight(1f)){Text("Conduit fill")}
-        }
+        HomeButtons("Box fill" to { onOpenWeb("/box-fill.html") }, "Conduit fill" to { onOpenWeb("/conduit-fill.html") })
         MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
@@ -731,30 +709,14 @@ private fun MobileHome(
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.PROJECTS)},modifier=Modifier.weight(1f)){
-                Text("Projects")
-            }
-            OutlinedButton(onClick={onSelected(MobileTab.Safety)},modifier=Modifier.weight(1f)){
-                Text("Safety")
-            }
-        }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.LEARN)},modifier=Modifier.weight(1f)){
-                Text("Study")
-            }
-            OutlinedButton(onClick={onOpenWeb("/news.html")},modifier=Modifier.weight(1f)){
-                Text("Code updates")
-            }
-        }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.FIELD)},modifier=Modifier.weight(1f)){
-                Text("Testing & commissioning")
-            }
-            OutlinedButton(onClick={onOpenMore(MoreArea.CAREER)},modifier=Modifier.weight(1f)){
-                Text("Trade & career")
-            }
-        }
+        HomeButtons(
+            "Projects" to { onOpenMore(MoreArea.PROJECTS) },
+            "Safety" to { onSelected(MobileTab.Safety) },
+            "Study" to { onOpenMore(MoreArea.LEARN) },
+            "Code updates" to { onOpenWeb("/news.html") },
+            "Testing & commissioning" to { onOpenMore(MoreArea.FIELD) },
+            "Trade & career" to { onOpenMore(MoreArea.CAREER) }
+        )
         Text("Check CEC/OESC rules and equipment ratings before installation.",
             color=MobileMuted,fontSize=12.sp)
     }

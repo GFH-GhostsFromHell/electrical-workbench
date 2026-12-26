@@ -100,7 +100,15 @@ struct WorkbenchRoot: View {
     }
 }
 
+/// Two shortcuts share a row until large text would break a word such as "Troubleshoot".
+enum ShortcutColumns {
+    static func fitting(_ size: DynamicTypeSize) -> [GridItem] {
+        Array(repeating: GridItem(.flexible()), count: size >= .xxLarge ? 1 : 2)
+    }
+}
+
 struct WorkbenchHome: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
@@ -124,7 +132,7 @@ struct WorkbenchHome: View {
                     .foregroundStyle(WorkbenchStyle.text)
                     .padding(.top, 6)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 10) {
                 NavigationLink {
                     PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
                 } label: {

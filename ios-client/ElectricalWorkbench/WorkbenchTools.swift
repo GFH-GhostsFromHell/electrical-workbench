@@ -12,6 +12,7 @@ private struct ElectricalTool: Identifiable {
 
 struct WorkbenchTools: View {
     @EnvironmentObject private var account: CloudAccountSession
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var searchText = ""
     @State private var category = "All tools"
     @State private var favourites: Set<String> = []
@@ -122,7 +123,7 @@ struct WorkbenchTools: View {
             }
             if compact {
                 Section("Quick tools") {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 8) {
                         ForEach(quickTools) { tool in
                             NavigationLink {
                                 destination(for: tool).onAppear { markOpened(tool.id) }

@@ -1,0 +1,78 @@
+package com.gfh.electricalworkbench
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.NavigationBar
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w480dp-h1600dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HomeButtonsTest {
+    @get:Rule val compose = createComposeRule()
+    private val labels = listOf("Projects", "Safety", "Study", "Code updates", "Testing & commissioning", "Trade & career", "Box fill", "Conduit fill")
+    private val tabs = listOf("Home", "Tools", "Safety ", "More", "Profile")
+
+    private fun layout(text: String): TextLayoutResult {
+        val found = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(found)
+        return found.single()
+    }
+
+    @Test fun wordsStayWholeAndTabsStayOnScreenAtEveryTextSize() {
+        var width by mutableStateOf(360); var scale by mutableStateOf(1f)
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(2f, scale)) {
+                Column(Modifier.requiredWidth(width.dp)) {
+                    Box(Modifier.padding(horizontal = 14.dp)) { HomeButtons(*labels.map { it to {} }.toTypedArray()) }
+                    Box(Modifier.testTag("bar")) { NavigationBar { tabs.forEach { MobileTabItem(it == "Home", {}, Icons.Default.Person, it, Color.Blue, Color.Black) } } }
+                }
+            }
+        }
+        for (w in listOf(320, 360, 390, 412)) for (s in listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)) {
+            width = w; scale = s; compose.waitForIdle(); val at = "${w}dp at $s"
+            for (label in labels) {
+                val text = layout(label); assertEquals("$label is cut off, $at", false, text.hasVisualOverflow)
+                Regex("\\S+").findAll(label).forEach { assertEquals("${it.value} is broken, $at", text.getLineForOffset(it.range.first), text.getLineForOffset(it.range.last)) }
+            }
+            val bar = compose.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+            for (tab in tabs) {
+                assertEquals("$tab is cut off, $at", false, layout(tab).hasVisualOverflow)
+                val box = compose.onNodeWithText(tab).fetchSemanticsNode().boundsInRoot
+                assertTrue("$tab leaves the screen, $at", box.left >= bar.left && box.right <= bar.right)
+                assertTrue("$tab is hard to tap, $at", box.width >= 48 * 2 && box.height >= 48 * 2)
+            }
+        }
+    }
+
+    @Test fun ordinaryPhonesKeepTwoColumns() {
+        assertEquals(2, homeButtonColumns(332f, 1f)); assertEquals(2, homeButtonColumns(332f, 1.3f))
+        assertEquals(1, homeButtonColumns(332f, 1.5f)); assertEquals(1, homeButtonColumns(292f, 1.3f))
+    }
+}
