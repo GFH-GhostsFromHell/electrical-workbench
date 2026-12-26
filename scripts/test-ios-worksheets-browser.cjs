@@ -21,9 +21,10 @@ const dark = p => p.evaluate(() => { const k = document.getElementById('ptCanvas
 
       // Count symbols: a scanned plan needs the reader, its worker and the fax decoder, all from memory.
       p = await open('plan-takeoff.html'); await p.setInputFiles('#ptFile', scan); await p.waitForFunction(() => document.getElementById('ptBusy').hidden && (!document.getElementById('ptSide').hidden || document.querySelector('#ptDialog[open]'))); assert.equal(await p.locator('#ptDialog[open]').count(), 0, 'The plan did not open: ' + await p.locator('#ptDialog').innerText());
-      const ink = await dark(p); assert.ok(ink > 300, 'The scan is blank: ' + ink); if (name === 'webkit') assert.ok(await p.evaluate(() => window.workers.some(w => w.spoke > 1)), 'The PDF reader is not using its worker, so big plans would freeze the screen'); await p.close();
+      const ink = await dark(p); assert.ok(ink > 300, 'The scan is blank: ' + ink); assert.ok(await p.evaluate(() => window.workers.some(w => w.spoke > 1)), 'The PDF reader is not using its worker, so big plans would freeze the screen'); await p.close();
 
       // The other picture format scanners use has its own decoder.
+      p = await open('installation-route.html'); await p.click('#openDrawing'); let last = ''; for (const plan of [scan, photo, scan, photo]) { await p.setInputFiles('#pdfFile', plan); await p.waitForFunction(was => { const i = document.querySelector('#pdfDrawing image'), now = i && i.getAttribute('href'); return now && now !== was && /^Page 1 of 1/.test(document.getElementById('pdfStatus').textContent); }, last); last = await p.locator('#pdfDrawing image').getAttribute('href'); } await p.close();
       p = await open('plan-takeoff.html'); await p.setInputFiles('#ptFile', photo); await p.waitForFunction(() => document.getElementById('ptBusy').hidden && (!document.getElementById('ptSide').hidden || document.querySelector('#ptDialog[open]'))); assert.equal(await p.locator('#ptDialog[open]').count(), 0); assert.ok(await dark(p) > 300, 'The JPEG 2000 scan is blank'); await p.close();
 
       // Conduit planner: its plan opens, its page fits, and the portal's own words are shown.

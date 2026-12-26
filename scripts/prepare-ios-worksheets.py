@@ -32,12 +32,24 @@ def packed_pdf():
         decoders+=json.dumps(name)+":(()=>{"+code.replace("export default function","return function")+"\n})(),"
     worker,changed=re.subn(r"import\(\s*/\*webpackIgnore: true\*/\s*/\*@vite-ignore\*/\s*`\$\{WasmImage\.#_\}\$\{this\._noWasmFilename\}`\)","({default:EWB_DECODERS[this._noWasmFilename]})",read("pdf-reader-worker.js"))
     if changed!=1 or "import(" in worker: raise SystemExit("PDF reader changed: check how the worker opens its decoders")
-    text={"reader":read("pdf-reader.js"),"worker":"const EWB_DECODERS={"+decoders+"};\n"+worker}
+    # A plain worker, because that is the one kind both WebKit and Chromium start from memory in a page opened from a file.
+    end="export{WorkerMessageHandler};"
+    if worker.count(end)!=1: raise SystemExit("PDF reader changed: check the end of the worker")
+    worker=worker.replace(end,"").replace("import.meta.url","self.location.href")
+    if "import.meta" in worker: raise SystemExit("PDF reader changed: import.meta in the worker")
+    text={"reader":read("pdf-reader.js"),"decoders":"const EWB_DECODERS={"+decoders+"};\n","worker":worker,"end":end}
     data=json.dumps(text).replace("</","<\\/")
     return """/* Made by prepare-ios-worksheets.py. PDF.js, copyright Mozilla Foundation, Apache License 2.0. */
 (function(){const text="""+data+""";let ready=null;
 const at=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
-window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text.reader));lib.GlobalWorkerOptions.workerSrc=at(text.worker);return lib})();
+window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text.reader));
+  // Left to itself the reader starts its worker through a second file, which a page opened from a file may not do.
+  const own=await new Promise(done=>{let w=null;const stop=()=>{w?.terminate();done(null)},late=setTimeout(stop,8000);try{w=new Worker(at(text.decoders+text.worker));w.onmessage=()=>{clearTimeout(late);w.onmessage=w.onerror=null;done(w)};w.onerror=()=>{clearTimeout(late);stop()}}catch(e){clearTimeout(late);done(null)}});
+  if(!own){lib.GlobalWorkerOptions.workerSrc=at(text.decoders+text.worker+text.end);return lib}
+  // Each plan gets a worker of its own, closed with the plan, so opening another right away never meets one that is still closing.
+  own.terminate();const from=at(text.decoders+text.worker);
+  return {...lib,getDocument(plan){const w=new Worker(from),task=lib.getDocument({...plan,worker:lib.PDFWorker.create({port:w})}),close=task.destroy.bind(task);
+    task.destroy=async()=>{try{await close()}finally{w.terminate()}};return task}}})();
 })();
 """
 
