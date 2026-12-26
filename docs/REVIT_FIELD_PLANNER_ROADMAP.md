@@ -32,6 +32,7 @@ PRs #84/#85 remain separate native-conduit experiments. Do not block the
   verify exact deployed commit, authenticated Tier 4 and denied Tier 1-3
   routes, sample download and web menu, then approved internal Android
   release. Do not enable paid processing or alter account tier restrictions.
+- 2026-12-25: `Dockerfile.portal` sets `EWB_INSTALLATION_REVIT_DRAFT_ENABLED=true` for the live site, because every app listed the planner while it answered 404. The code default stays off, Tier 4 is still required, and the Autodesk sample stays off and out of the package. `scripts/check-planner-access.sh` runs the packaged server with the live settings in CI.
 - [ ] Actual device Play delivery, store/version confirmation.
 
 ## Remaining roadmap
