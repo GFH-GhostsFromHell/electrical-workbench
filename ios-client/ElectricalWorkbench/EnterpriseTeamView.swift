@@ -23,11 +23,18 @@ private struct TeamInvitation: Decodable, Identifiable {
     let ownerUsername: String
 }
 
+/// Which business pages the server will open for this person.
+private struct BusinessAccess: Decodable {
+    let fieldOperations: Bool
+    let recordsDeletedOn: String?
+}
+
 struct EnterpriseTeamView: View {
     @EnvironmentObject private var account: CloudAccountSession
     @State private var dashboard: EnterpriseDashboard?
     @State private var membership: EnterpriseMembership?
     @State private var invitations: [TeamInvitation] = []
+    @State private var access: BusinessAccess?
     @State private var busy = false
     @State private var error = ""
 
@@ -100,7 +107,24 @@ struct EnterpriseTeamView: View {
                     .enterpriseCard()
                 }
 
-                if membership?.managed == true || account.feature("ENTERPRISE_TEAM_MANAGEMENT") {
+                if let date = access?.recordsDeletedOn {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("Your company records will be deleted on \(date)", systemImage: "exclamationmark.triangle")
+                            .font(.headline)
+                            .foregroundStyle(.orange)
+                        Text("Your account is no longer on an active Tier 4 plan. Field jobs and saved system designs are permanently deleted on that date unless you return to Tier 4.")
+                            .font(.subheadline)
+                        NavigationLink {
+                            PortalScreen(title: "Company records", path: "/portal.html")
+                        } label: {
+                            Label("What you can do", systemImage: "arrow.right.circle")
+                        }
+                        .disabled(account.isOffline)
+                    }
+                    .enterpriseCard()
+                }
+
+                if access?.fieldOperations == true {
                     VStack(alignment: .leading, spacing: 8) {
                         NavigationLink {
                             PortalScreen(title: "Field Operations", path: "/field-operations.html")
@@ -183,6 +207,9 @@ struct EnterpriseTeamView: View {
         // Older servers have no invitations; that is not an error worth showing.
         if let data = try? await account.api("/api/enterprise/invitations") {
             invitations = (try? JSONDecoder().decode([TeamInvitation].self, from: data)) ?? []
+        }
+        if let data = try? await account.api("/api/enterprise/access") {
+            access = try? JSONDecoder().decode(BusinessAccess.self, from: data)
         }
         guard account.feature("ENTERPRISE_TEAM_MANAGEMENT") else { return }
         do {

@@ -44,6 +44,14 @@ public class CompanyRecordRetention {
     return removed;
   }
 
+  /** The day a company's records go, for its owner's notice. Empty while the company is active or before the daily check has noticed. */
+  public Optional<LocalDate> deletionDate(String username){
+    if(months<1||username==null)return Optional.empty();
+    var since=db.queryForList("select lapsed_at from ewb_company_lapse where lower(owner_name)=lower(?)",String.class,username);
+    if(since.isEmpty()||active(username))return Optional.empty();
+    return Optional.of(Instant.parse(since.getFirst()).atZone(ZoneOffset.UTC).plusMonths(months).toLocalDate());
+  }
+
   private boolean check(String owner,Instant now){
     if(active(owner)){db.update("delete from ewb_company_lapse where owner_name=?",owner);return false;}
     var since=db.queryForList("select lapsed_at from ewb_company_lapse where owner_name=?",String.class,owner);
