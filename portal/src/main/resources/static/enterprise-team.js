@@ -16,6 +16,28 @@
     card.append(h,d,note);tiers.appendChild(card);
   }
 
+  // Reasons come back as {"message": "..."}.
+  function reason(e){try{return JSON.parse(e.message).message||e.message}catch(_){return e.message}}
+  const day=v=>new Date(v).toLocaleDateString(undefined,{month:'long',day:'numeric'});
+  async function loadInvitations(profile){
+    let rows=[];try{rows=await api('/api/enterprise/invitations')}catch(e){return}
+    document.getElementById('teamInvitations')?.remove();
+    const view=document.getElementById('view-dashboard');if(!view||!Array.isArray(rows)||!rows.length)return;
+    const box=make('section','card');box.id='teamInvitations';box.style.marginBottom='18px';box.setAttribute('aria-labelledby','teamInvitationsTitle');
+    const h=make('h2','','Team invitation'+(rows.length>1?'s':''));h.id='teamInvitationsTitle';box.append(h);
+    for(const r of rows){
+      const item=make('div','admin-user');item.dataset.invitation=r.id;
+      item.append(make('b','',r.businessName),make('div','muted','From the account '+r.ownerUsername+(r.roleLabel?' · Role: '+r.roleLabel:'')+' · Expires '+day(r.expiresAt)),
+        make('p','','If you accept, this business sets your plan. You would have '+tierLabel(r.assignedTier)+(profile?.subscriptionTier&&profile.subscriptionTier!==r.assignedTier?' instead of '+tierLabel(profile.subscriptionTier):'')+', and the owner would see your name and email. Only accept if you know them.'));
+      const bar=make('div');bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px';const yes=make('button','btn','Accept'),no=make('button','btn ghost','Decline'),note=make('div','status');note.setAttribute('role','status');note.style.minHeight='0';yes.style.minHeight=no.style.minHeight='44px';
+      yes.setAttribute('aria-label','Accept invitation from '+r.businessName);no.setAttribute('aria-label','Decline invitation from '+r.businessName);
+      const answer=async what=>{yes.disabled=no.disabled=true;try{await api('/api/enterprise/invitations/'+encodeURIComponent(r.id)+'/'+what,{method:'POST',headers:{'X-EWB-Invitation-Action':'1'}});if(what==='accept'){location.reload();return}await loadInvitations(profile)}catch(e){status(note,reason(e),false);yes.disabled=no.disabled=false}};
+      yes.addEventListener('click',()=>{if(confirm('Join '+r.businessName+'? They will manage your plan.'))answer('accept')});no.addEventListener('click',()=>answer('decline'));
+      bar.append(yes,no);item.append(bar,note);box.append(item);
+    }
+    view.prepend(box);
+  }
+
   function applyManagedNotice(membership){
     if(!membership?.managed)return;
     const tiers=document.getElementById('tiers');
@@ -55,9 +77,10 @@
       </div>
       <div class="grid">
         <section class="card"><h2>Business profile</h2><p class="muted">This name appears to users managed by the enterprise account.</p><div class="field"><label for="entBusinessName">Business / organization name</label><input id="entBusinessName" maxlength="255"></div><button class="btn" id="entSaveBusiness">Save business name</button><div id="entBusinessStatus" class="status" role="status"></div></section>
-        <section class="card"><h2>Add an existing user</h2><p class="muted">The user must already have an Electrical Workbench account. Personal active paid subscriptions must be cancelled or transferred before the seat can be business-managed.</p><div class="field"><label for="entAddUsername">Username</label><input id="entAddUsername" placeholder="employee username"></div><div class="field"><label for="entAddRole">Role / trade label</label><input id="entAddRole" maxlength="120" placeholder="Apprentice, Journeyperson, Foreperson..."></div><div class="field"><label for="entAddTier">Assigned subscription tier</label><select id="entAddTier"><option value="TIER_1">Tier 1</option><option value="TIER_2">Tier 2</option><option value="TIER_3">Tier 3</option></select></div><button class="btn" id="entAddButton">Add to business</button><div id="entAddStatus" class="status" role="status"></div></section>
+        <section class="card"><h2>Invite someone</h2><p class="muted">They need an Electrical Workbench account. They join after they accept the invitation on their own Home page. We do not email them, so let them know.</p><div class="field"><label for="entAddUsername">Username</label><input id="entAddUsername" placeholder="employee username"></div><div class="field"><label for="entAddRole">Role / trade label</label><input id="entAddRole" maxlength="120" placeholder="Apprentice, Journeyperson, Foreperson..."></div><div class="field"><label for="entAddTier">Assigned subscription tier</label><select id="entAddTier"><option value="TIER_1">Tier 1</option><option value="TIER_2">Tier 2</option><option value="TIER_3">Tier 3</option></select></div><button class="btn" id="entAddButton">Send invitation</button><div id="entAddStatus" class="status" role="status"></div></section>
       </div>
-      <section class="card" style="margin-top:18px"><div class="section-title" style="margin-top:0"><div><h2>Team roster</h2><div class="muted">Assign each managed user Tier 1, 2 or 3 and optionally label their field role.</div></div></div><div id="entTeamList"></div></section>`;
+      <section class="card" style="margin-top:18px"><div class="section-title" style="margin-top:0"><div><h2>Team roster</h2><div class="muted">Assign each managed user Tier 1, 2 or 3 and optionally label their field role.</div></div></div><div id="entTeamList"></div></section>
+      <section class="card" id="entInvitedCard" style="margin-top:18px" hidden><h2>Invitations</h2><div id="entInvited"></div></section>`;
     wrap.appendChild(section);
     document.getElementById('entSaveBusiness').addEventListener('click',saveBusinessName);
     document.getElementById('entAddButton').addEventListener('click',addEnterpriseMember);
@@ -73,13 +96,22 @@
       document.getElementById('entTier1').textContent=String(data.tier1Count??0);
       document.getElementById('entTier2').textContent=String(data.tier2Count??0);
       document.getElementById('entTier3').textContent=String(data.tier3Count??0);
-      renderMembers(data.members||[]);
-    }catch(e){list.textContent=e.message||'Enterprise team could not be loaded.'}
+      renderMembers(data.members||[]);renderInvited(data.invitations||[]);
+    }catch(e){list.textContent=reason(e)||'Enterprise team could not be loaded.'}
+  }
+
+  function renderInvited(rows){
+    const card=document.getElementById('entInvitedCard'),list=document.getElementById('entInvited');list.replaceChildren();card.hidden=!rows.length;
+    for(const r of rows){
+      const item=make('div','admin-user'),waiting=r.state==='PENDING';item.append(make('b','',r.username),make('div','muted',tierLabel(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · '+(waiting?'Waiting for an answer until '+day(r.expiresAt):'Declined. You can invite them again after '+day(r.expiresAt))));
+      if(waiting){const b=make('button','btn ghost','Cancel invitation'),note=make('div','status');b.setAttribute('aria-label','Cancel invitation to '+r.username);note.setAttribute('role','status');b.addEventListener('click',async()=>{b.disabled=true;try{await api('/api/enterprise/invitations/'+encodeURIComponent(r.id),{method:'DELETE'});await loadEnterprise()}catch(e){status(note,reason(e),false);b.disabled=false}});item.append(b,note)}
+      list.append(item);
+    }
   }
 
   function renderMembers(members){
     const list=document.getElementById('entTeamList');list.innerHTML='';
-    if(!members.length){const p=make('div','placeholder');p.append(make('b','', 'No managed users yet'),make('div','muted','Add an existing user above to create the first business-managed seat.'));list.appendChild(p);return}
+    if(!members.length){const p=make('div','placeholder');p.append(make('b','', 'No managed users yet'),make('div','muted','Invite someone above. They appear here once they accept.'));list.appendChild(p);return}
     members.forEach(u=>{
       const card=make('div','admin-user');
       const title=make('b','',u.displayName||u.username);card.append(title,document.createTextNode(' · '+u.username),document.createElement('br'));
@@ -89,21 +121,22 @@
       const roleWrap=make('div','field');roleWrap.style.margin='0';const roleLabelText=make('label','', 'Role / trade');roleLabelText.htmlFor=roleId;roleWrap.appendChild(roleLabelText);const role=make('input');role.id=roleId;role.maxLength=120;role.value=u.roleLabel||'';role.placeholder='Apprentice / Journeyperson';roleWrap.appendChild(role);
       const saveTier=make('button','btn ghost','Save tier');const saveRole=make('button','btn ghost','Save role');const remove=make('button','btn secondary','Remove');
       const rowStatus=make('div','status');rowStatus.setAttribute('role','status');rowStatus.style.gridColumn='1 / -1';
-      saveTier.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/tier',jsonOpt('PUT',{subscriptionTier:tier.value}));status(rowStatus,'Tier updated.');await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
-      saveRole.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/role',jsonOpt('PUT',{roleLabel:role.value}));status(rowStatus,'Role updated.');await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
-      remove.addEventListener('click',async()=>{if(!confirm('Remove '+u.username+' from this business account? Their prior personal tier will be restored.'))return;try{await api('/api/enterprise/members/'+encodeURIComponent(u.username),{method:'DELETE'});await loadEnterprise()}catch(e){status(rowStatus,e.message,false)}});
+      saveTier.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/tier',jsonOpt('PUT',{subscriptionTier:tier.value}));status(rowStatus,'Tier updated.');await loadEnterprise()}catch(e){status(rowStatus,reason(e),false)}});
+      saveRole.addEventListener('click',async()=>{try{await api('/api/enterprise/members/'+encodeURIComponent(u.username)+'/role',jsonOpt('PUT',{roleLabel:role.value}));status(rowStatus,'Role updated.');await loadEnterprise()}catch(e){status(rowStatus,reason(e),false)}});
+      remove.addEventListener('click',async()=>{if(!confirm('Remove '+u.username+' from this business account? Their prior personal tier will be restored.'))return;try{await api('/api/enterprise/members/'+encodeURIComponent(u.username),{method:'DELETE'});await loadEnterprise()}catch(e){status(rowStatus,reason(e),false)}});
       controls.append(tierWrap,roleWrap,saveTier,saveRole,remove,rowStatus);card.appendChild(controls);const credentials=make('a','btn ghost','View shared credentials');credentials.href='/trade-credentials.html?member='+encodeURIComponent(u.username);credentials.style.marginTop='10px';card.appendChild(credentials);list.appendChild(card);
     });
   }
 
-  async function saveBusinessName(){const s=document.getElementById('entBusinessStatus');try{await api('/api/enterprise',jsonOpt('PUT',{businessName:document.getElementById('entBusinessName').value}));status(s,'Business name saved.');await loadEnterprise()}catch(e){status(s,e.message,false)}}
-  async function addEnterpriseMember(){const s=document.getElementById('entAddStatus');try{await api('/api/enterprise/members',jsonOpt('POST',{username:document.getElementById('entAddUsername').value,subscriptionTier:document.getElementById('entAddTier').value,roleLabel:document.getElementById('entAddRole').value}));document.getElementById('entAddUsername').value='';document.getElementById('entAddRole').value='';status(s,'User added to the business account.');await loadEnterprise()}catch(e){status(s,e.message,false)}}
+  async function saveBusinessName(){const s=document.getElementById('entBusinessStatus');try{await api('/api/enterprise',jsonOpt('PUT',{businessName:document.getElementById('entBusinessName').value}));status(s,'Business name saved.');await loadEnterprise()}catch(e){status(s,reason(e),false)}}
+  async function addEnterpriseMember(){const s=document.getElementById('entAddStatus');try{await api('/api/enterprise/members',jsonOpt('POST',{username:document.getElementById('entAddUsername').value,subscriptionTier:document.getElementById('entAddTier').value,roleLabel:document.getElementById('entAddRole').value}));document.getElementById('entAddUsername').value='';document.getElementById('entAddRole').value='';status(s,'Invitation saved. Ask them to open their Home page and accept it.');await loadEnterprise()}catch(e){status(s,reason(e),false)}}
 
   async function init(){
     try{
       const p=await api('/api/profile');
       addTierFourCard(p);
       applyTierFourOwnerBillingState(p);
+      await loadInvitations(p);
       let membership={managed:false};
       try{membership=await api('/api/enterprise/membership')}catch(e){}
       applyManagedNotice(membership);

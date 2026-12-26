@@ -17,10 +17,17 @@ private struct EnterpriseMembership: Decodable {
     let roleLabel: String?
 }
 
+private struct TeamInvitation: Decodable, Identifiable {
+    let id: String
+    let businessName: String
+    let ownerUsername: String
+}
+
 struct EnterpriseTeamView: View {
     @EnvironmentObject private var account: CloudAccountSession
     @State private var dashboard: EnterpriseDashboard?
     @State private var membership: EnterpriseMembership?
+    @State private var invitations: [TeamInvitation] = []
     @State private var busy = false
     @State private var error = ""
 
@@ -47,6 +54,27 @@ struct EnterpriseTeamView: View {
                     .font(.subheadline.weight(.semibold))
                 }
                 .enterpriseCard()
+
+                if !invitations.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(invitations.count == 1 ? "TEAM INVITATION" : "TEAM INVITATIONS")
+                            .font(.caption.bold())
+                            .foregroundStyle(WorkbenchStyle.cyan)
+                        ForEach(invitations) { invitation in
+                            Text("\(invitation.businessName) (account \(invitation.ownerUsername)) invited you to join its team.")
+                        }
+                        Text("Nothing changes unless you accept. Open your online Home page to see what would change, then accept or decline.")
+                            .font(.caption)
+                            .foregroundStyle(WorkbenchStyle.muted)
+                        NavigationLink {
+                            PortalScreen(title: "Team invitation", path: "/portal.html")
+                        } label: {
+                            Label("See invitation", systemImage: "envelope.open")
+                        }
+                        .disabled(account.isOffline)
+                    }
+                    .enterpriseCard()
+                }
 
                 if let membership, membership.managed {
                     VStack(alignment: .leading, spacing: 7) {
@@ -144,6 +172,10 @@ struct EnterpriseTeamView: View {
             membership = try JSONDecoder().decode(EnterpriseMembership.self, from: data)
         } catch {
             self.error = "Business membership could not be verified: " + error.localizedDescription
+        }
+        // Older servers have no invitations; that is not an error worth showing.
+        if let data = try? await account.api("/api/enterprise/invitations") {
+            invitations = (try? JSONDecoder().decode([TeamInvitation].self, from: data)) ?? []
         }
         guard account.feature("ENTERPRISE_TEAM_MANAGEMENT") else { return }
         do {
