@@ -2,8 +2,9 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 82 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 83 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.17 adds Lightning tracker: a live map with satellite, radar and cloud views, the distance to the nearest lightning, an alarm while the page is open, 3 hours of playback and a stand-down timer. It needs the internet and shows missing or old data as unknown, never as clear.
 > - 0.8.16 adds Count symbols on a plan: open a PDF, photo or screenshot, count receptacles, lights and other symbols, then plan BX or EMT runs and send the list to a quote. The PDF reader is built in, so it works offline and no drawing leaves the PC. It also corrects calculations: guided voltage drop, fuse limits, taps, capacitors, motor feeders, service size, box fill depth and more (see `docs/CALCULATION_ENGINE_AUDIT.md`).
 > - 0.8.15 adds Fuse and breaker type: after a size is worked out, it suggests a fuse class or breaker type and draws it. The AC motor, transformer and circuit sizing worksheets carry their size over.
 > - 0.8.14 makes grounding and bonding a sizing tool with a picture of each job, and adds substation grounding: ground grid voltage, rods and loop, fence and gates, switch handle and mat, and equipment connections.
