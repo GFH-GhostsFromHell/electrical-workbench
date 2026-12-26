@@ -31,8 +31,8 @@
   }
   const text = v => typeof v === 'string' ? v.trim() : '';
   function describe(record, section) {
-    const r = record || {}, title = text(r.title) || text(r.name) || text(r.equipment) || text(r.location) || section, project = text(r.projectName) || text(r.project);
-    return { title, project: title.includes(project) ? '' : project, when: String(r.saved || r.savedAt || r.date || r.created || r.createdAt || '').slice(0, 10), body: text(r.result) || text(r.rawResult) || text(r.summary) || lines(r).slice(0, 60).join('\n'), notes: text(r.rawResult) || text(r.result) ? text(r.notes) : '' };
+    const r = record || {}, named = ['title', 'name', 'equipment', 'location'].find(k => text(r[k])), title = named ? text(r[named]) : section, project = text(r.projectName) || text(r.project);
+    return { title, project: title.includes(project) ? '' : project, when: String(r.saved || r.savedAt || r.date || r.created || r.createdAt || '').slice(0, 10), body: text(r.result) || text(r.rawResult) || text(r.summary) || lines({ ...r, [named]: '' }).slice(0, 60).join('\n'), notes: text(r.rawResult) || text(r.result) ? text(r.notes) : '' };
   }
   /** Projects made on the shared project page hold their own list of saved results. Others are one record each. */
   const projectRows = projects => projects.flatMap(p => Array.isArray(p.records) && p.records.length ? p.records.map(r => ({ ...r, project: text(p.name) })) : text(p.name) ? [p] : []);

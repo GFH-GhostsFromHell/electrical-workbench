@@ -53,6 +53,22 @@ Every app runs the same `grounding-math.js`. JavaFX is being retired and was not
 
 `worker-timesheets.html` is hosted on the web and bundled in Windows, both Android editions and the App Store branch. Weeks saved with "Save week on this device" stay on that device in every app: they are not uploaded or synchronized. The website and the Android direct download keep them apart by account name. Not checked on a physical device.
 
+## Transformer from connected loads, and calculation report (2026-12-25)
+
+`/transformer-loads.html` and `/calculation-report.html` replace two tabs of the Windows design desk. The arithmetic is unchanged and held to that page's recorded answers (`transformer-loads-cases.json`).
+
+| Platform | Transformer | Report reads | Not done |
+| --- | --- | --- | --- |
+| Web | Hosted, cached offline | This browser, and the account when signed in | Production check after release |
+| Android direct download | Bundled | The app's own screens, the page store, and the account when online | Physical device |
+| Android Google Play | Bundled | The app's own screens and the page store. Nothing is sent | Physical device |
+| iOS App Store edition | Bundled on the iOS release branch | The app's own screens and the page store. Nothing is sent | Physical device |
+| Windows C# | Bundled, same IDs as before | This PC, and the linked account | Installed-app check |
+
+The apps hand over only the record types the report lists. Hours, credentials and quiz results are never passed to it.
+
+Google Play and the App Store edition also list the Motor Control Simulator and Electrical Code Reference, which were already packed in both.
+
 ## Whole catalog
 
 - Web to Windows C#: every canonical web tool has a Windows route, enforced by `windows-client-preview/verify-assets.cjs`.
