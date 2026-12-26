@@ -7,6 +7,8 @@
 | --- | --- | --- |
 | Lightning | Environment and Climate Change Canada GeoMet, `Lightning_2.5km_Density`, every 10 minutes, last 3 hours | Data Server End-use Licence: commercial use allowed, attribution required, no implied endorsement |
 | Rain radar | Same service, `RADAR_1KM_RRAI`, every 6 minutes | Same |
+| Clouds | Same service, `GOES-East_1km_DayVis-NightIR`, every 10 minutes. Shown as white where the picture is bright | Same |
+| Satellite ground view | Sentinel-2 cloudless 2016 by EOX, layer `s2cloudless_3857` | CC BY 4.0: commercial use allowed with the credit shown. **Only the 2016 layer.** Layers from 2018 on are non-commercial |
 | Map | Natural Resources Canada CBMT, web Mercator tiles | Open Government Licence - Canada |
 
 - These are squares about 2.5 km wide, not single strikes. The page never calls them strikes or counts them.
@@ -21,6 +23,9 @@
 - The stand-down timer starts only when a person presses a button. Its end is not permission to restart.
 - The 30 km default is this app's choice. The site procedure decides.
 
+## Satellite service
+The licence covers the picture. EOX publishes no service promise or usage limit for its free tile server that could be found on 2026-12-25. If the app grows, ask EOX or host the 2016 tiles. When the satellite picture does not load, the map stays usable and the lightning is unaffected.
+
 ## Privacy
 The site stays on the device. Requests carry a 500 km square centred on it and map tile numbers, so the services can work out the approximate position. No account detail is sent.
 
@@ -31,4 +36,4 @@ Pages cannot reach the internet, so the app fetches the pictures itself (`Online
 On 2026-12-25, from a browser on the owner's PC: the time lists parse, both layers answer in web Mercator with the styles used here, and a page may read the pictures (`Access-Control-Allow-Origin: *`). The newest lightning picture was about 13 minutes old.
 
 ## Not verified
-There was no lightning in Canada that day, so real lightning has not been seen on the page. Tests use made-up storms. Compare it with the official map during the first real storm. Not tried on a phone.
+The cloud and satellite layers also answered from that PC. There was no lightning in Canada that day, so real lightning has not been seen on the page. Tests use made-up storms. Compare it with the official map during the first real storm. Not tried on a phone.

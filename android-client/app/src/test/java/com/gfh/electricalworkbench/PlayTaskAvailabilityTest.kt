@@ -47,7 +47,8 @@ class PlayTaskAvailabilityTest {
         for (play in listOf(true, false)) assertTrue(opensOffline("/lightning.html?timer=app", play))
         assertTrue(isLightningPicture("https://geo.weather.gc.ca/geomet?SERVICE=WMS", "GET"))
         assertTrue(isLightningPicture("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_TXT_3857/MapServer/tile/8/92/71", "GET"))
-        for (bad in listOf("http://geo.weather.gc.ca/geomet?x", "https://geo.weather.gc.ca.evil.example/geomet?", "https://geo.weather.gc.ca/other", "https://maps-cartes.services.geo.ca/other", "https://example.com/")) assertTrue(bad, !isLightningPicture(bad, "GET"))
+        assertTrue(isLightningPicture("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/9/184/143.jpg", "GET"))
+        for (bad in listOf("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/x", "http://geo.weather.gc.ca/geomet?x", "https://geo.weather.gc.ca.evil.example/geomet?", "https://geo.weather.gc.ca/other", "https://maps-cartes.services.geo.ca/other", "https://example.com/")) assertTrue(bad, !isLightningPicture(bad, "GET"))
         assertTrue(!isLightningPicture("https://geo.weather.gc.ca/geomet?x", "POST"))
     }
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }

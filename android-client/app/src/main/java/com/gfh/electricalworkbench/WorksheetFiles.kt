@@ -60,6 +60,8 @@ internal val WORKSHEET_SITES = setOf(
     "www.nexans.ca",
     "www.ontario.ca",
     "weather.gc.ca",
+    "s2maps.eu",
+    "creativecommons.org",
 )
 
 internal fun isWorksheetReferenceSite(address: String): Boolean = isWorksheetWebsite(address) && java.net.URI(address).let {

@@ -15,7 +15,7 @@
   if (root.EWBAppOutput) return;
   const KINDS = ['xlsx', 'xml', 'csv', 'json', 'svg', 'png', 'txt', 'pdf'];
   // The reference sites the worksheets link to. app-output.test.cjs keeps this, the app lists and the links the same.
-  const SITES = ['data.kleintools.com', 'el-sales.ca.abb.com', 'esasafe.com', 'handbook.ashrae.org', 'literature.rockwellautomation.com', 'ontariodigauthority.ca', 'productinfo.se.com', 'www.ccohs.ca', 'www.greenlee.com', 'www.manualslib.com', 'www.nexans.ca', 'www.ontario.ca', 'weather.gc.ca'];
+  const SITES = ['data.kleintools.com', 'el-sales.ca.abb.com', 'esasafe.com', 'handbook.ashrae.org', 'literature.rockwellautomation.com', 'ontariodigauthority.ca', 'productinfo.se.com', 'www.ccohs.ca', 'www.greenlee.com', 'www.manualslib.com', 'www.nexans.ca', 'www.ontario.ca', 'weather.gc.ca', 's2maps.eu', 'creativecommons.org'];
   const HOME = ['/start.html', '/calculator-center.html', '/portal.html'];
   const ios = () => (root.webkit && root.webkit.messageHandlers) || {};
   const canSave = () => !!(root.EWBFiles || ios().ewbFiles);
