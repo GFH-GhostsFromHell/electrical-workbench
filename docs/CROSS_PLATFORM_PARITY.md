@@ -96,8 +96,6 @@ One page, `/lightning.html`. Web: page cached offline, pictures need a connectio
 
 These live on the iOS release branch. WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
 
-One page, `/lightning.html`. Web: page cached offline, pictures need a connection. Android both editions and Windows: page bundled, pictures need a connection. iPhone: hosted page. Android and iPhone keep their own native stand-down timer, so the page hides its timer there (`?timer=app`). JavaFX unchanged.
-
 ## EV charger and hot tub circuits (2026-12-25)
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
