@@ -30,3 +30,7 @@ Only generic draft inspection prompts, hazard notes and local exports are access
 - **Rules in the code:** no "mark all OK" button; an unfinished check cannot be saved unless it found a defect; a defect needs a description; the date cannot be edited; an earlier defect on the same unit is shown to the next person.
 - **Where records go:** saved on the device first. Website and Windows also use the `equipmentChecks` account bucket (Windows only after the person agrees to sync). Website records are kept apart by account, and signed-out checks join an account only when asked. Google Play and iPhone editions keep checks on the phone only.
 - **Change to the note above:** this is the one safety form here that syncs by itself for a signed-in website user. It does not tell a supervisor or share with a team.
+
+## Lightning tracker (2026-12-25)
+
+A view of public weather data, not a lightning detector or a warning system. Limits and sources: [LIGHTNING_TRACKER.md](LIGHTNING_TRACKER.md). A competent safety person should review the wording and the default 30 km alarm distance, which is this app's choice and not a published rule.

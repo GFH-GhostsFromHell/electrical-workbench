@@ -12,8 +12,8 @@ Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#de
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/box-fill.html"),"Unexpected frame allowed");
 Require(!PreviewPolicy.FrameAllowed("https://example.invalid/circuit-visual.html"),"External frame allowed");
 Require(PreviewPolicy.Columns(480)==1&&PreviewPolicy.Columns(800)==2&&PreviewPolicy.Columns(1200)==3,"Responsive columns");
-Require(PreviewPolicy.Tools.Count==82,"Expected eighty-two exact worksheet routes");
-Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==82&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==82,"Duplicate tool ID or route");
+Require(PreviewPolicy.Tools.Count==83,"Expected eighty-three exact worksheet routes");
+Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==83&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==83,"Duplicate tool ID or route");
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/"+tool.Route)==tool,"Route opens a different tool: "+tool.Route);
 foreach(var query in new[]{"","?","?tool=","?tool=XFMR","?tool=motor","?tool=xfmr&tool=service","?tool=xfmr&next=https://example.invalid","?tool=%78fmr","?category=calculations"})Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/guided-calculators.html"+query),"Unregistered query allowed: "+query);
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/box-fill.html?tool=xfmr"),"Query accepted on another worksheet");
