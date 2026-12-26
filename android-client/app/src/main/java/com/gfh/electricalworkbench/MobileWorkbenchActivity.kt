@@ -115,7 +115,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
 internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
@@ -124,6 +124,11 @@ internal fun isLightningPicture(url: String, method: String) = method == "GET" &
     (url.startsWith("https://geo.weather.gc.ca/geomet?") || url.startsWith("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_") ||
         url.startsWith("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/") || url.startsWith("https://geolocator.api.geo.ca/?"))
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
+// These existing direct-download worksheets share the local asset origin. Other
+// packaged worksheets use the portal origin to retain their account sync.
+internal val DIRECT_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+internal fun directWorksheetRoute(route: String): String? =
+    route.takeIf { localWorksheetPage(it) in PACKAGED_PORTAL_PAGES }
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
 /** Tells app-output.js which worksheets this edition holds, so links to any other page are hidden instead of doing nothing. */
@@ -362,7 +367,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
-        else MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
+        else MobileAuthenticatedWeb(active, webPath!!, onOpenPackaged = { webPath = it }) { webPath = null }
         return
     }
 
@@ -906,8 +911,8 @@ private fun MobileProfile(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenPackaged: (String) -> Unit, onClose: () -> Unit) {
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else localWorksheetPage(path) in DIRECT_LOCAL_WEB_PATHS
     // The packaged copy is shown at the portal address, so drafts and account projects keep working when online.
     val packaged = !BuildConfig.PLAY_DISTRIBUTION && !offlineBender && localWorksheetPage(path) in PACKAGED_PORTAL_PAGES
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
@@ -1151,10 +1156,18 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         val uri = request?.url ?: return true
                                         return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
                                     }
-                                    if (offlineBender && url.startsWith("$assetOrigin/")) {
-                                        val localPath = request?.url?.path.orEmpty()
-                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")) return false
-                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
+                                    if (offlineBender && request.isForMainFrame && url.startsWith("$assetOrigin/")) {
+                                        // Retain the exact query and fragment (calculator tabs and draft links).
+                                        // Keep local worksheets together; restart a portal-origin packaged tool
+                                        // through the app shell, not an external browser that requires internet.
+                                        val route = url.removePrefix(assetOrigin)
+                                        if (localWorksheetPage(route) in DIRECT_LOCAL_WEB_PATHS) return false
+                                        val packagedRoute = directWorksheetRoute(route)
+                                        if (packagedRoute != null) {
+                                            onOpenPackaged(packagedRoute)
+                                        } else {
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + route))) }
+                                        }
                                         return true
                                     }
                                     return if (url.startsWith(MOBILE_PORTAL_URL)) false else {
@@ -1232,8 +1245,8 @@ private val mobileAssistantTargets=mapOf(
     "calc-box-fill" to MobileAssistantTarget("Box fill","/box-fill.html","/box-fill.html"),
     "calc-conduit-fill" to MobileAssistantTarget("Conduit fill","/conduit-fill.html","/conduit-fill.html"),
     "pull-box" to MobileAssistantTarget("Size a pull box","/pull-box-calcs.html","/pull-box-calcs.html"),
-    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","native:circuit"),
-    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","native:transformer"),
+    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","/circuit-sizing.html"),
+    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","/guided-calculators.html?tool=xfmr"),
     "calc-drives" to MobileAssistantTarget("Motor starter / VFD","/motor-starter-selector.html","/motor-starter-selector.html"),
     "calc-existing-service-capacity" to MobileAssistantTarget("Service capacity","/existing-service-capacity.html","/existing-service-capacity.html"),
     "guided-workflows" to MobileAssistantTarget("Guided workflows","/field-workflows.html","/field-workflows.html")
@@ -1245,7 +1258,6 @@ private data class MobileAssistantResponse(val message:String,val suggestions:Li
 
 @Composable
 private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onOpenChat:()->Unit,onClose:()->Unit){
-    val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var task by remember(session.username){mutableStateOf("")}
     var busy by remember(session.username){mutableStateOf(false)}
@@ -1277,11 +1289,9 @@ private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->
         if(message.isNotBlank())Text(message,color=MobileText,fontSize=13.sp)
         for(suggestion in suggestions){
             MWHubCard(suggestion.target.title,suggestion.reason+" · Enter and review measurements in the calculator."){
-                when(suggestion.target.destination){
-                    "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",session.username))
-                    "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
-                    else->onOpenWeb(suggestion.target.destination)
-                }
+                // Every allowlisted suggestion opens the shared worksheet with AI Assist.
+                // The native calculators remain independently available in Quick Tools.
+                onOpenWeb(suggestion.target.destination)
             }
         }
         Text("Suggestions are not calculations or code approval. Android preview launches tools without overwriting or importing values.",color=MobileMuted,fontSize=12.sp)

@@ -468,6 +468,19 @@
     ]
   },
   {
+    "id": "splitter-planner",
+    "name": "Splitters, Taps & Disconnects",
+    "description": "Size a splitter, its feeder, and every tap and disconnect",
+    "category": "installation",
+    "keywords": "splitter box trough feeder tap taps tap conductor one third 3 m 7.5 m 14-100 28-110 multiple disconnects fused switch gutter motor welder transformer panel group any mix motors welders transformers panels with the wire for each.",
+    "path": "/splitter-planner.html",
+    "steps": [
+      "Add each motor, welder, transformer or panel.",
+      "Enter the distance from the splitter to its disconnect.",
+      "Read the feeder, splitter, tap wire and disconnect sizes, then clear anything marked Fix."
+    ]
+  },
+  {
     "id": "home-circuits",
     "name": "EV Charger & Hot Tub Circuits",
     "description": "Wire a car charger or hot tub at a house, start to finish",
