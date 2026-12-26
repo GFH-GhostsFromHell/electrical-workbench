@@ -1,0 +1,72 @@
+'use strict';
+// Expected answers were worked out by hand; the working is beside each one.
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const S = path.join(__dirname, '../../main/resources/static'), F = require(path.join(S, 'fire-alarm-math.js')), root = path.resolve(__dirname, '../../../..');
+const near = (a, b, d = .005) => assert.ok(Math.abs(a - b) <= d, a + ' is not ' + b);
+const nac = o => F.nac({ count: 4, each: 100, start: 20.4, min: 16, first: 30, gap: 10, awg: 14, limit: 2.5, dropLimit: null, classA: false, back: null, ...o });
+const bat = o => F.battery({ building: 'min30', hours: 24, margin: 20, max: 26, supply: 7, panelStandby: 150, panelAlarm: 300, detectors: 20, detectorEach: .1, otherStandby: 40, otherAlarm: 60, horns: 1.5, ...o });
+const met = o => F.meter({ eol: 4700, run: 100, awg: 18, ohms: 4700, ...o });
+
+test('wire resistance at 75 °C agrees with the 3.07 Ω per 1000 ft commonly used for No. 14', () => near(F.ohmsKm(14) * .3048, 3.07, .005));
+test('each length of a horn circuit carries every device past it', () => {
+  // No. 14 at 75 °C: 8.286 × 1.21615 = 10.077 Ω/km. 0.4 A × 0.6046 Ω = 0.2418 V, then (0.3 + 0.2 + 0.1) A × 0.20154 Ω = 0.1209 V.
+  const r = nac(); near(r.total, .4, 1e-9); near(r.volts[0], 20.1582, .0005); near(r.end, 20.0372, .0005); near(r.lump, 20.4 - .4 * 2 * 10.077 * .06, .0005); assert.ok(r.lump < r.end); assert.ok(r.voltsOk && r.currentOk);
+});
+test('a horn circuit fails on voltage, current or the panel’s own drop limit, each by itself', () => {
+  assert.equal(nac({ awg: 18, first: 500 }).voltsOk, false); assert.equal(nac({ awg: 18, first: 500 }).currentOk, true);
+  assert.equal(nac({ limit: .4 }).currentOk, true, 'exactly at the limit'); assert.equal(nac({ limit: .399 }).currentOk, false);
+  assert.equal(nac({ dropLimit: .37 }).dropOk, true); assert.equal(nac({ dropLimit: .36 }).dropOk, false);
+});
+test('the smallest wire and most devices are the true edges', () => {
+  const far = { count: 10, each: 150, first: 80, gap: 15 }, r = nac(far), fits = o => { const x = nac({ ...far, ...o }); return x.voltsOk && x.currentOk; };
+  for (const a of F.SIZES) if (a > r.smallest) assert.ok(!fits({ awg: a }), a + ' should fail'); assert.ok(fits({ awg: r.smallest }));
+  assert.ok(fits({ count: r.most })); assert.ok(!fits({ count: r.most + 1 })); assert.equal(nac({ first: 5000 }).smallest, null); assert.equal(nac({ first: 5000 }).most, 0);
+});
+test('Class A is judged from its worse end', () => {
+  const b = nac(), far = nac({ classA: true, back: 200 }), same = nac({ classA: true, back: 5 });
+  near(same.end, b.end, 1e-9); assert.equal(far.from, 'return'); near(far.end, nac({ first: 200 }).end, 1e-9); assert.ok(far.volts[0] < far.volts[3]);
+});
+test('battery size: standby plus alarm plus margin', () => {
+  // Standby .150 + .002 + .040 = .192 A × 24 h = 4.608 Ah. Alarm .300 + .002 + .060 + 1.5 = 1.862 A × 0.5 h = .931 Ah. Sum 5.539 × 1.2 = 6.6468 Ah.
+  const r = bat(); near(r.ah, 6.6468, 1e-6); assert.equal(r.size, 7); assert.equal(r.chargeOk, true);
+  near(bat({ building: 'min5' }).ah, (4.608 + 1.862 / 12) * 1.2, 1e-6); assert.equal(bat({ building: 'h2' }).size, 12); assert.equal(bat({ panelStandby: 900 }).size, 33); assert.equal(bat({ panelStandby: 900 }).chargeOk, false); assert.equal(bat({ supply: 1.8 }).supplyOk, false); assert.equal(bat({ max: null }).chargeOk, null); assert.equal(bat({ panelStandby: 9000 }).size, null);
+});
+test('meter readings point to the right trouble', () => {
+  // 100 m of No. 18 is 4.19 Ω there and back at 20 °C.
+  assert.equal(met().kind, 'good'); assert.equal(met({ ohms: null }).kind, 'open'); near(met().loop, 4.19, .001);
+  const s = met({ ohms: 2.095 }); assert.equal(s.kind, 'short'); near(s.metres, 50, .01); assert.equal(met({ ohms: 0 }).metres, 0);
+  assert.equal(met({ ohms: 2350 }).kind, 'double'); assert.equal(met({ ohms: 900 }).kind, 'leak'); assert.equal(met({ ohms: 9000 }).kind, 'high'); assert.equal(met({ ohms: null, ground: true }).kind, 'ground');
+  near(met({ ohms: 900 }).across, 1 / (1 / 900 - 1 / 4704.19), .1);
+});
+test('a broken wire: Class B loses what is past it, Class A loses nothing, a branch hides it', () => {
+  const b = o => F.broken({ count: 4, classA: false, tee: false, at: 0, ...o });
+  assert.deepEqual(b({ at: 2 }).lost, [2, 3, 4]); assert.ok(b({ at: 2 }).trouble); assert.deepEqual(b({ at: 5 }).lost, []); assert.ok(b({ at: 5 }).trouble); assert.deepEqual(b({ at: 2, classA: true }).lost, []); assert.ok(b({ at: 2, classA: true }).trouble);
+  const t = b({ at: 99, tee: true }); assert.deepEqual(t.lost, [2]); assert.equal(t.trouble, false); assert.ok(t.hidden); assert.equal(b({ at: 99 }).at, 0); assert.equal(b().trouble, false);
+});
+test('security panel load, battery and transformer wire', () => {
+  const p = o => F.panel({ keypads: 1, keypadEach: 125, motions: 2, motionEach: 25, smokes: 2, smokeEach: 40, other: 100, limit: 700, siren: 400, minutes: 5, hours: 4, board: 110, volts: 16.5, va: 40, run: 10, awg: 18, ...o }), r = p();
+  assert.equal(r.aux, 355); assert.equal(r.spare, 345); near(r.ah, 1.86 + .4 * 5 / 60, 1e-6); assert.equal(r.size, 4);
+  // 40 ÷ 16.5 = 2.4242 A through 2 × 10 m of 25.478 Ω/km = 1.2353 V.
+  near(r.drop, 1.2353, .001); near(r.atPanel, 15.2647, .001); assert.equal(p({ other: 445 }).auxOk, true); assert.equal(p({ other: 446 }).auxOk, false);
+  // The panel label: 24 h needs 14 Ah when the devices draw no more than 470 mA.
+  const label = p({ keypads: 0, motions: 0, smokes: 0, other: 470, siren: 0, hours: 24 }); assert.ok(label.ah > 13.5 && label.ah <= 14);
+});
+test('zone readings for every wiring and state', () => {
+  const z = (style, contact, atPanel) => ['normal', 'active', 'cut', 'short'].map(state => F.zone({ eol: 5600, style, contact, atPanel, state })), o = a => a.map(x => x.ohms);
+  assert.deepEqual(o(z('eol', 'nc')), [5600, null, null, 0]); assert.deepEqual(o(z('eol', 'no')), [5600, 0, null, 0]); assert.deepEqual(o(z('deol', 'nc')), [5600, 11200, null, 0]); assert.deepEqual(z('deol', 'nc').map(x => x.sees), ['normal', 'open', 'tamper', 'fault']);
+  assert.deepEqual(z('eol', 'nc', true).map(x => x.missed), [false, false, false, true]); assert.deepEqual(z('eol', 'no', true).map(x => x.missed), [false, false, true, false]); assert.ok(z('eol', 'nc').every(x => !x.missed));
+});
+test('house alarms: one per storey and per sleeping area, bedrooms too in a newer home', () => {
+  const h = o => F.home({ storeys: 3, sleeping: 1, areas: 1, bedrooms: 3, fuel: true, work: 'old', ...o });
+  assert.equal(h().smoke, 3); assert.equal(h().co, 3); assert.equal(h({ work: 'new' }).smoke, 6); assert.equal(h({ work: 'new' }).co, 3); assert.equal(h({ areas: 2, sleeping: 2 }).smoke, 3); assert.equal(h({ areas: 3, sleeping: 2 }).smoke, 4); assert.equal(h({ fuel: false }).co, 0);
+  assert.throws(() => h({ sleeping: 4, areas: 4, bedrooms: 4 }), /cannot be more/); assert.throws(() => h({ sleeping: 2 }), /at least one sleeping area/); assert.throws(() => h({ areas: 4 }), /at least one bedroom/);
+});
+test('missing or impossible numbers are refused, never counted as zero', () => {
+  for (const bad of [NaN, null, undefined, Infinity, -1, '4']) { assert.throws(() => nac({ each: bad })); assert.throws(() => bat({ horns: bad })); assert.throws(() => met({ eol: bad })); }
+  assert.throws(() => nac({ count: 2.5 }), /whole number/); assert.throws(() => nac({ min: 21 }), /higher than/); assert.throws(() => nac({ classA: true }), /back to the panel/);
+});
+test('every app carries the page and its files', () => {
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8'), files = ['fire-alarm.html', 'fire-alarm.js', 'fire-alarm-math.js'];
+  for (const list of ['portal/src/main/resources/static/field-tools-sw.js', 'android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj']) for (const f of files) assert.ok(read(list).includes(f), list + ' ' + f);
+  assert.ok(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt').includes('"/fire-alarm.html"')); assert.match(read('portal/src/main/resources/static/tool-directory.json'), /"id": "calc-firealarm"[\s\S]{0,900}"path": "\/fire-alarm\.html"/);
+});

@@ -1,0 +1,89 @@
+/* Fire alarm, home alarm and security panel arithmetic. No page code. Sources and limits: docs/FIRE_ALARM_TOOL.md. */
+(function (root) {
+  'use strict';
+  // Solid copper, ohms per km of one wire at 20 °C.
+  const WIRE = { 18: 20.95, 16: 13.18, 14: 8.286, 12: 5.211 }, SIZES = [18, 16, 14, 12], BATTERIES = [4, 5, 7, 8, 12, 18, 26, 33, 40, 55, 65, 75, 100];
+  const ohmsKm = (awg, c = 75) => { if (!WIRE[awg]) throw Error('Pick a wire size.'); return WIRE[awg] * (1 + .00393 * (c - 20)); };
+  const EPS = 1e-9;
+  function need(v, name, min, max, whole) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw Error('Enter ' + name + ' as one number.');
+    if (v < min || v > max) throw Error('Check ' + name + ': enter ' + min + ' to ' + max.toLocaleString('en-CA') + '.');
+    if (whole && !Number.isInteger(v)) throw Error('Enter ' + name + ' as a whole number.'); return v;
+  }
+  /** Volts at each device, fed from one end. Each length carries the current of every device past it. */
+  function along(count, each, start, first, gap, r) { const out = []; let v = start; for (let k = 0; k < count; k++) { v -= (count - k) * each * 2 * r * (k ? gap : first) / 1000; out.push(v); } return out; }
+
+  function nac(i) {
+    const count = need(i.count, 'the number of devices', 1, 100, true), each = need(i.each, 'the current of each device', .1, 5000) / 1000, start = need(i.start, 'the panel voltage on battery', 1, 60), min = need(i.min, 'the lowest voltage a device works at', 1, 60), first = need(i.first, 'the length to the first device', 0, 5000), gap = need(i.gap, 'the length between devices', 0, 5000), limit = need(i.limit, 'the circuit current limit', .01, 50), dropLimit = i.dropLimit === null || i.dropLimit === undefined ? null : need(i.dropLimit, 'the panel’s wiring drop limit', .1, 60);
+    if (min >= start) throw Error('The panel voltage must be higher than the device’s lowest voltage.');
+    const back = i.classA ? need(i.back, 'the length back to the panel', 0, 5000) : null, total = count * each;
+    const at = (n, awg) => {
+      const r = ohmsKm(awg), out = along(n, each, start, first, gap, r); if (!i.classA) return { volts: out, end: out[n - 1], from: 'start' };
+      // Class A: a break next to the panel feeds every device from the other end. Take the worse direction.
+      const other = along(n, each, start, back, gap, r).reverse(); return other[0] < out[n - 1] ? { volts: other, end: other[0], from: 'return' } : { volts: out, end: out[n - 1], from: 'start' };
+    };
+    const good = end => end + EPS >= min && (dropLimit === null || start - end <= dropLimit + EPS), now = at(count, i.awg), length = first + gap * (count - 1);
+    let most = 0; for (let n = 1; n <= Math.min(100, Math.floor(limit / each + EPS)); n++) { if (!good(at(n, i.awg).end)) break; most = n; }
+    return { total, volts: now.volts, end: now.end, from: now.from, drop: start - now.end, voltsOk: now.end + EPS >= min, dropOk: dropLimit === null || start - now.end <= dropLimit + EPS, currentOk: total <= limit + EPS, smallest: SIZES.find(a => good(at(count, a).end)) || null, most, length: length + (back || 0), lump: start - total * 2 * ohmsKm(i.awg) * Math.max(length, i.classA ? back + gap * (count - 1) : 0) / 1000 };
+  }
+
+  const LOADS = { min5: 5, min30: 30, h1: 60, h2: 120 };
+  function battery(i) {
+    const minutes = LOADS[i.building]; if (!minutes) throw Error('Pick the building type.');
+    const hours = need(i.hours, 'the standby hours', 1, 200), margin = need(i.margin, 'the spare capacity', 0, 200), max = i.max === null || i.max === undefined ? null : need(i.max, 'the largest battery the panel charges', 1, 1000), supply = need(i.supply, 'the panel’s total current limit', .1, 100);
+    const ma = (v, name) => need(v, name, 0, 100000), n = need(i.detectors, 'the number of detectors', 0, 1000, true);
+    const standby = (ma(i.panelStandby, 'the panel standby current') + n * ma(i.detectorEach, 'the current of each detector') + ma(i.otherStandby, 'the other standby current')) / 1000, alarm = (ma(i.panelAlarm, 'the panel alarm current') + n * i.detectorEach + ma(i.otherAlarm, 'the other alarm current')) / 1000 + need(i.horns, 'the horn and strobe current', 0, 100);
+    if (!(standby > 0)) throw Error('Enter the standby current of the panel.');
+    const base = standby * hours + alarm * minutes / 60, ah = base * (1 + margin / 100), size = BATTERIES.find(b => b + EPS >= ah) || null;
+    return { standby, alarm, minutes, hours, base, ah, size, chargeOk: max === null ? null : size !== null && size <= max, supplyOk: alarm <= supply + EPS };
+  }
+
+  /** What an ohmmeter reading across a disconnected pair points to. Reading null means open (OL). */
+  function meter(i) {
+    const eol = need(i.eol, 'the end-of-line resistor', 500, 100000), run = need(i.run, 'the length of the circuit', 1, 5000), perKm = 2 * ohmsKm(i.awg, 20), loop = perKm * run / 1000, m = i.ohms;
+    if (i.ground) return { kind: 'ground', loop };
+    if (m === null) return { kind: 'open', loop };
+    need(m, 'the meter reading', 0, 1e7);
+    if (Math.abs(m - eol - loop) <= .1 * eol) return { kind: 'good', loop };
+    if (m <= loop * 1.2 + 2) return { kind: 'short', loop, metres: Math.min(run, m / perKm * 1000) };
+    if (m > eol + loop) return { kind: 'high', loop, extra: m - eol - loop };
+    const across = 1 / (1 / m - 1 / (eol + loop)); return { kind: Math.abs(across - eol) <= .2 * eol ? 'double' : 'leak', loop, across };
+  }
+
+  /** A row of devices with one broken wire. Break n is just before device n; the last one is before the resistor or on the way back. */
+  function broken(i) {
+    const count = need(i.count, 'the number of devices', 1, 12, true), tee = i.tee ? Math.ceil(count / 2) : 0, at = i.at || 0; if (at > count + 1 && at !== 99) throw Error('Pick a wire to break.');
+    if (at === 99 && !tee) return broken({ ...i, at: 0 });
+    const lost = []; if (at === 99) lost.push(tee); else if (at && !i.classA) for (let k = at; k <= count; k++) lost.push(k);
+    return { count, tee, at, lost, trouble: at > 0 && at !== 99, hidden: at === 99 };
+  }
+
+  function panel(i) {
+    const n = (v, name, max = 100) => need(v, name, 0, max, true), ma = (v, name) => need(v, name, 0, 5000), aux = n(i.keypads, 'the number of keypads') * ma(i.keypadEach, 'the current of each keypad') + n(i.motions, 'the number of motion detectors') * ma(i.motionEach, 'the current of each motion detector') + n(i.smokes, 'the number of smoke detectors') * ma(i.smokeEach, 'the current of each smoke detector') + ma(i.other, 'the other current'), limit = need(i.limit, 'the panel’s auxiliary limit', 1, 20000);
+    const siren = ma(i.siren, 'the siren current'), hours = need(i.hours, 'the standby hours', 1, 200), board = ma(i.board, 'the board’s own current'), ah = ((aux + board) * hours + siren * need(i.minutes, 'the siren minutes', 0, 600) / 60) / 1000;
+    const volts = need(i.volts, 'the transformer voltage', 5, 50), va = need(i.va, 'the transformer VA', 1, 500), run = need(i.run, 'the transformer wire length', 0, 500), amps = va / volts, drop = amps * 2 * ohmsKm(i.awg) * run / 1000;
+    if (drop >= volts) throw Error('That transformer wire is too long to work at all.');
+    return { aux, limit, spare: limit - aux, auxOk: aux <= limit + EPS, ah, size: BATTERIES.find(b => b + EPS >= ah) || null, amps, drop, percent: drop / volts * 100, atPanel: volts - drop };
+  }
+
+  /** Ohms a zone input sees. Contact: nc or no. Style: eol or deol (normally closed only). null means open. */
+  function zone(i) {
+    const R = need(i.eol, 'the resistor value', 100, 100000), deol = i.style === 'deol', atPanel = !deol && i.atPanel, nc = deol || i.contact === 'nc', s = i.state; let ohms;
+    if (deol) ohms = { normal: R, active: 2 * R, cut: null, short: 0 }[s];
+    else if (atPanel) ohms = nc ? { normal: R, active: null, cut: null, short: R }[s] : { normal: R, active: 0, cut: R, short: 0 }[s];
+    else ohms = nc ? { normal: R, active: null, cut: null, short: 0 }[s] : { normal: R, active: 0, cut: null, short: 0 }[s];
+    if (ohms === undefined) throw Error('Pick what is happening.');
+    return { ohms, sees: ohms === null ? (deol ? 'tamper' : 'open') : ohms === 0 ? (deol ? 'fault' : 'open') : ohms > R ? 'open' : 'normal', missed: s !== 'normal' && ohms === R, nc, atPanel: !!atPanel };
+  }
+
+  function home(i) {
+    const storeys = need(i.storeys, 'the number of storeys', 1, 6, true), areas = need(i.areas, 'the number of sleeping areas', 1, 12, true), sleeping = need(i.sleeping, 'the storeys with bedrooms', 1, 6, true), bedrooms = need(i.bedrooms, 'the number of bedrooms', 1, 20, true);
+    if (sleeping > storeys) throw Error('Storeys with bedrooms cannot be more than all the storeys.');
+    if (areas < sleeping) throw Error('Each storey with bedrooms has at least one sleeping area.');
+    if (bedrooms < areas) throw Error('Each sleeping area has at least one bedroom.');
+    const shared = storeys - sleeping + areas, inside = i.work === 'new' ? bedrooms : 0;
+    return { storeys, sleeping, areas, bedrooms, shared, inside, smoke: shared + inside, co: i.fuel ? shared : 0, combo: i.fuel ? shared : 0 };
+  }
+  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, panel, zone, home };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFireAlarmMath = api;
+})(typeof window === 'object' ? window : globalThis);

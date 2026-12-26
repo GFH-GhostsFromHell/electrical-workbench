@@ -1066,13 +1066,24 @@
   },
   {
     "id": "calc-firealarm",
-    "name": "Fire-alarm power / EOL",
-    "description": "End-of-line resistor, battery size and voltage drop for fire alarm",
+    "name": "Fire Alarm & Security Circuits",
+    "description": "Fire alarm circuits, house smoke and CO alarms, and security panels",
     "category": "calculations",
-    "keywords": "fire alarm class a class b nac 24v 3.9k battery standby resistor Services & Equipment calculator notification device current drop.",
-    "path": "/guided-calculators.html?tool=firealarm",
-    "primaryLabel": "Guided fire alarm",
-    "alternatives": [],
+    "keywords": "fire alarm class a class b nac idc 24v 3.9k 4.7k 5.6k eol end of line battery standby resistor horn strobe pull station smoke detector carbon monoxide co heat detector security burglar motion zone keypad plug-in transformer 16.5 trouble ground fault Services & Equipment calculator notification batteries broken wires meter readings each with picture.",
+    "path": "/fire-alarm.html",
+    "primaryLabel": "Fire alarm and security",
+    "alternatives": [
+      {
+        "label": "How many smoke and CO alarms a house needs",
+        "url": "/fire-alarm.html?task=home",
+        "purpose": "Counts and places them by storey and bedroom."
+      },
+      {
+        "label": "Security panel transformer and battery",
+        "url": "/fire-alarm.html?task=power",
+        "purpose": "Device load, battery and transformer wire."
+      }
+    ],
     "steps": [
       "Enter the equipment and circuit data.",
       "Confirm applicable CEC/OESC tables and manufacturer data.",
