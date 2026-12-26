@@ -19,6 +19,7 @@ internal sealed class SmokePortal : HttpMessageHandler
     public readonly List<string> Calls = new();
     public string Session = "";
     public bool Offline;
+    public string Access = "{\"fieldOperations\":false,\"systemDesigner\":true,\"recordsDeletedOn\":null}";
     private int _sessions;
 
     public void Attach(CoreWebView2Environment environment, CoreWebView2 web)
@@ -48,6 +49,7 @@ internal sealed class SmokePortal : HttpMessageHandler
         }
         if (Session == "" || !request.Headers.TryGetValues("Cookie", out var cookies) || cookies.Single() != Session) return new HttpResponseMessage(HttpStatusCode.Found);
         if (path == "/api/profile") return Json(JsonSerializer.Serialize(new { username = User, displayName = "Smoke Person", subscriptionTier = "TIER_4" }));
+        if (path == "/api/enterprise/access") return Json(Access);
         if (path.StartsWith("/api/sync/", StringComparison.Ordinal))
         {
             var bucket = User + "/" + path.Split('/')[3]; if (!Synced.TryGetValue(bucket, out var rows)) Synced[bucket] = rows = new();
@@ -156,6 +158,11 @@ public partial class MainWindow
         Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
         Check(await FetchAsync("/api/profile/password", "PUT") == "403" && !portal.Calls.Any(c => c.StartsWith("PUT")), "a worksheet could change the account");
         Check(await FetchAsync("/api/desktop/find-place?q=Barrie") == "200" && await FetchAsync("/api/desktop/weather/lightning/202612251920/-8871000/5530000/350000") == "200" && portal.Calls.Contains("GET /geomet"), "place lookup and lightning picture");
+        // Business pages follow the portal's answer.
+        await UntilAsync(() => _access.SystemDesigner, "business access"); ShowTools();
+        Check(_shown == PreviewPolicy.AllTools.Count - 1 && !_access.Offers("field-operations"), "a page this account cannot open was offered");
+        portal.Access = "{\"fieldOperations\":true,\"systemDesigner\":true,\"recordsDeletedOn\":\"2027-06-27\"}"; await LoadAccessAsync(); Check(_shown == PreviewPolicy.AllTools.Count, "a page this account can open was hidden");
+        ShowHome(); Check(((StackPanel)HomeHost.Children[0]).Children.OfType<TextBlock>().First().Text.EndsWith("June 27, 2027"), "deletion notice"); portal.Access = "{}"; await LoadAccessAsync();
         // Hours saved earlier in this self-test must reach the linked account.
         await OpenToolAsync(career); await WaitPageAsync(career);
         await UntilAsync(() => portal.Synced.TryGetValue("smoke-one/hours", out var h) && h.Count == 1 && h[0].Contains("7.5"), "hours sync");

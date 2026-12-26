@@ -9,6 +9,12 @@ namespace Workbench.WindowsPreview;
 
 public sealed record PortalReply(int Status, byte[] Body, string ContentType = "application/json");
 public enum SignInOutcome { Ok, Rejected, Unavailable }
+// Which business pages the portal will open for this person, and when a lapsed company loses its records.
+public sealed record BusinessAccess(bool FieldOperations, bool SystemDesigner, string? RecordsDeletedOn)
+{
+    public static readonly BusinessAccess None = new(false, false, null);
+    public bool Offers(string toolId) => toolId switch { "field-operations" => FieldOperations, "system-designer" => SystemDesigner, _ => true };
+}
 public sealed record SignInReply(SignInOutcome Outcome, string? Cookie = null, string? Username = null, string? Profile = null);
 
 // Forwards the few allowed worksheet requests to the existing portal with the signed-in session cookie.
@@ -56,6 +62,25 @@ public sealed class PortalGateway : IDisposable
         var reply = await SendAsync("GET", PreviewPolicy.Origin + "/api/profile", null, cookie, stop);
         if (reply.Status != 200) return null;
         return SavedSignIn.UsernameIn(reply.Body);
+    }
+
+    // Asked by the app itself. Worksheet pages cannot make this request. Null means there was no usable answer.
+    public async Task<BusinessAccess?> BusinessAccessAsync(string? cookie, CancellationToken stop = default)
+    {
+        if (string.IsNullOrEmpty(cookie)) return null;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, OnlinePolicy.Origin + "/api/enterprise/access");
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            if (!request.Headers.TryAddWithoutValidation("Cookie", cookie)) return null;
+            using var reply = await _http.SendAsync(request, stop);
+            if (reply.StatusCode != HttpStatusCode.OK) return null;
+            using var json = JsonDocument.Parse(await reply.Content.ReadAsByteArrayAsync(stop)); var a = json.RootElement;
+            if (a.ValueKind != JsonValueKind.Object) return null;
+            bool Yes(string name) => a.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
+            return new(Yes("fieldOperations"), Yes("systemDesigner"), a.TryGetProperty("recordsDeletedOn", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException) { return null; }
     }
 
     // No account cookie is sent. Only a JSON list counts as an answer.
