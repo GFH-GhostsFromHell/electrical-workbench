@@ -262,3 +262,7 @@ Checked against ESA Bulletin 8-3-16: its 140 m² house with a 32 A charger (26,0
 Tap paths: 3 m (Rule 14-100(b), or 28-110(2)(a) for motors, which needs metal), one-third and 7.5 m (14-100(c) or 28-110(2)(b)), or full size. Course answers are test cases: motor taps of 52.5, 37.5 and 85 A, the 140 A one-third tap, the 208.75 A motor feeder, the 81.95 A welder feeder and the 70 A welder device.
 
 **Unverified:** compared with published guidance and course worksheets, not the licensed Code. Open points: the 3 m path uses the switch rating, not the fuse size, which may be stricter than needed; the main for a mix of motors, welders and other loads; resistance welders are added at 100% because no group factor was confirmed; Rule 26-256 for transformer groups. A tap run straight to a transformer (14-100(f)) is not checked, because the sources disagree on its length limit.
+
+## Fire alarm and security circuits (2026-12-26)
+
+Status: Unverified. `fire-alarm.html` replaces the catalogue link to the guided fire alarm worksheet. Arithmetic is tested against hand-worked answers. Rule 32-200 and Building Code Article 3.2.7.8 were read in published guides, not the licensed text. Sources and gaps: [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).

@@ -113,3 +113,7 @@ At the main snapshot (73 canonical IDs): Android has 62 bundled destinations, 9 
 This change aligns the Android heating and motor opening tabs, the iOS motor opening tab and the Android rules-preview assistant's circuit and transformer destinations with the shared calculators. Native calculators remain accessible from the existing tool finder. In the Android direct-download edition, links from local worksheets to other packaged worksheets now remain within the app and preserve their query/fragment; the existing local/portal storage boundaries still apply. Assistant words stored on one origin are not implicitly transferred to another.
 
 Not covered by the route gate: formula equivalence for native adapters, live model availability, account entitlement and synchronization differences, network behavior, actual offline execution, visual accessibility on hardware and store versions. Retired JavaFX stays unchanged. No store publishing is implied.
+
+## Fire alarm and security circuits (2026-12-26)
+
+One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.

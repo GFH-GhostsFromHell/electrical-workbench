@@ -16,7 +16,7 @@ test('one unique task entry per calculator family',()=>{
  assert.ok(topics.every(t=>Array.isArray(t.alternatives)));
 });
 test('every internal deep link maps to an actual worksheet',()=>{
- const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html','/box-fill.html','/soil-resistivity.html','/panel-load-balancing.html','/fuse-selector.html']);
+ const extra=new Set(['/existing-service-capacity.html','/circuit-sizing.html','/pull-box-calcs.html','/bend-calcs.html','/motor-starter-selector.html','/industrial-commissioning.html','/conduit-fill.html','/box-fill.html','/soil-resistivity.html','/panel-load-balancing.html','/fire-alarm.html','/fuse-selector.html']);
  for(const task of topics)for(const l of [task.primary,...task.alternatives]){
   const {pathname,params}=info(l.url);
   if(pathname==='/guided-calculators.html'){
