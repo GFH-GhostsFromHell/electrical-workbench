@@ -16,27 +16,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 51902326162.
+          get() { # name, artifact id, SHA-256. The files come from tested build 51992249536.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.20-x64.msi 17894690315 5ac7c4b716cbfd06883c79a63f5cafcf07009fa7df195396fbc08da3d1744657
-          get ElectricalWorkbench-0.8.20-arm64.msi 17894172264 9c2621566f4e8e9b9f56222b726cf8e6dd6c488eaeaee64c2acde748b4c498bd
+          get ElectricalWorkbench-0.8.21-x64.msi 17929206696 8b4424bee0198a8bb278387740788179c140684a627a4e14801689bbf1602892
+          get ElectricalWorkbench-0.8.21-arm64.msi 17928778374 a6bb637651e282c4704e72cfcea5120d748ff4cc619f3e00e4d6dcf19d06b208
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.20**
-          - Wire connectors is redesigned: your wires and the matching connectors side by side, drawn connectors, and one-tap common splices.
-          - A new Guide tab shows what each package takes, strip lengths and install steps.
-          - Added from package labels: C3 orange, C4 yellow, C6 red, and WingTwist WT51, WT52 and WT54. Labels print only the smallest and largest splice, so anything between shows as "Within label range". Check the package chart for those.
-          - The connector catalog is still a testing preview. Do not use it to make installation decisions.
-          - New EV Charger & Hot Tub Circuits: breaker, wire, room on the service, load management and placement checks.
+          **New in 0.8.21**
+          - Field operations and the Enterprise system designer are listed only for people who can open them, so they no longer lead to a refusal.
+          - If your company leaves Tier 4, its owner sees the date its field jobs and saved designs will be deleted.
+          - Business team invitations and the Leave team button are in the Workbench portal, under Online workspace.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -44,4 +42,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.20 ElectricalWorkbench-0.8.20-x64.msi ElectricalWorkbench-0.8.20-arm64.msi SHA256SUMS.txt --target ab7e6d38df0348d651a7454e763c2005a15d0d17 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.20 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.21 ElectricalWorkbench-0.8.21-x64.msi ElectricalWorkbench-0.8.21-arm64.msi SHA256SUMS.txt --target 6acae7c5a7e1745aa58b0aa093b2558b5cfe9e05 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.21 (preview)" --notes-file notes.md
