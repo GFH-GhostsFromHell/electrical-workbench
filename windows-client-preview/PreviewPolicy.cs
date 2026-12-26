@@ -59,6 +59,7 @@ public static class PreviewPolicy
         new Tool("health-safety", "Health and safety", "Draft working-at-heights inspections and hazard planning", "health-safety.html", "Study, safety and career"),
         new Tool("worker-timesheets", "Timesheets and pay review", "Hours, expected pay and local export", "worker-timesheets.html", "Projects and estimating"),
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
+        new Tool("home-circuits", "EV charger and hot tub circuits", "Breaker, wire, voltage drop, room on the service and placement checks", "home-circuits.html", "Installation"),
         new Tool("receptacle-installation", "Receptacle planner", "Dwelling room, hallway and kitchen outlet layout", "receptacle-planner.html", "Installation"),
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
         new Tool("fault", "Equipment troubleshooting", "Diagnostic guides for motors, drives, PLCs and relays", "troubleshooting-kb.html", "Engineering and testing"),
@@ -133,7 +134,7 @@ public static class PreviewPolicy
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
         "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
-        "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
+        "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"

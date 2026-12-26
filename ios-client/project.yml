@@ -176,6 +176,10 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.html
         buildPhase: resources
+      - path: GeneratedWorksheets/home-circuits.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/home-circuits.js
+        buildPhase: resources
       - path: GeneratedWorksheets/lightning.html
         buildPhase: resources
       - path: GeneratedWorksheets/lightning.js

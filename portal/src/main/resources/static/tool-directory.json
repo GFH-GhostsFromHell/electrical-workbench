@@ -468,6 +468,19 @@
     ]
   },
   {
+    "id": "home-circuits",
+    "name": "EV Charger & Hot Tub Circuits",
+    "description": "Wire a car charger or hot tub at a house, start to finish",
+    "category": "installation",
+    "keywords": "ev charger evse electric vehicle car charging level 2 tesla autel wall connector hot tub spa swim spa jacuzzi gfci disconnect bonding ring service capacity load management house residential breaker voltage drop room the and placement checks for house.",
+    "path": "/home-circuits.html",
+    "steps": [
+      "Choose EV charger or hot tub and enter its nameplate.",
+      "Enter each wire run, then check the room on the service.",
+      "Clear the items marked Fix and Check before you start."
+    ]
+  },
+  {
     "id": "transformer-from-loads",
     "name": "Transformer From Connected Loads",
     "description": "Add up your loads and see which transformer size carries them",
