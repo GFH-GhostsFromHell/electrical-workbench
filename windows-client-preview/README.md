@@ -4,6 +4,7 @@
 >
 > - 85 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.24 redraws the Box fill pictures: an open box with cables, wires by gauge, caps and a plain device block, or an empty place when there is no device, in Front, Side and 3D views. The calculation is unchanged. It also adds Fire alarm and security circuits, twelve picture-first jobs that replace the single worksheet (electrical content unverified).
 > - 0.8.23 rebuilds four tools so the answer or picture comes first and follows typing: Panel schedule and load balancing, Existing service capacity (with a tap counter for timing the meter), Soil resistivity and the Strut rack builder. No calculation changed. AI Assist can fill folded inputs.
 > - 0.8.22 adds Splitters, taps and disconnects: one feeder to any mix of motors, welders, transformers and panels, with the tap wire and disconnect for each. The motor, welder and transformer worksheets carry their numbers over to it.
 > - 0.8.21 offers Field operations and the Enterprise system designer only to people the portal will open them for, and tells the owner of a company that left Tier 4 when its records will be deleted.
