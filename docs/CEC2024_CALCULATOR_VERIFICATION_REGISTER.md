@@ -204,3 +204,61 @@ Conductor weight, sag and tension, pole and guy, transformer taps, transformer c
 Added branch circuits and transformer sizing to the one-line drawing (`one-line-panels.js`). Rule 8-104, 8-200(3), 8-300 and 8-304 use was compared with published summaries by IAEI, Electro-Federation Canada and Manitoba Hydro, not with the licensed Code text, so it stays unverified. Details are in `ONE_LINE_DRAWING.md`.
 
 Added user-entered correction factors, feeder raceway sizes, fault rating suggestions, motor starting and a material list to the one-line drawing (`one-line-takeoff.js`). Raceway sizes reuse the conduit fill tool's areas and limits and carry its verification status. Tables 5A, 5C and 16 are not included; correction factors and bond sizes are user entries. All of it stays unverified planning help.
+
+### Grounding, bonding and substation grounding (2026-12-25)
+
+`grounding-bonding.html` replaces the single area comparison as the main grounding tool in every app. The old comparison stays at `/guided-calculators.html?tool=ground`.
+
+| Task | Basis | Status |
+| --- | --- | --- |
+| Service grounding conductor | Rule 10-114, No. 6 AWG copper or No. 4 AWG aluminum | From secondary sources that quote the rule. Check against a licensed copy |
+| Bonding conductor and jumpers | Rule 10-616 current only. Table 16 sizes are entered by the user and never stored | Same arithmetic as the existing bonding worksheet, enforced by a unit test |
+| Transformer jumper, second building | Secondary or feeder protective device | Basis needs a licensed-copy check for layouts where the first device is not at the transformer |
+| Rods and plates | Rule 10-102; Ontario ESA Bulletin 10-17 for rock and shallow plates | Bulletin read directly. Rule text from secondary sources |
+| Rod resistance | Dwight, uniform soil, rods in a line | Tested against Dwight's two-rod series |
+| Ground grid | IEEE Std 80-2013 with Sverak resistance | Tested against the guide's published sample grids, with and without rods, within 0.4% |
+| Conductor heating | IEEE Std 80 copper equation | Tested against published constants |
+| Grid voltage rise | Rule 36-304, 5000 V | From secondary sources |
+| Table 51 and Table 52 | Not stored. Table 52 limits can be entered; Table 51 is named only | User must look these up |
+| Rods around equipment | Rule 36-302 | From secondary sources |
+| Station equipment | Rule 36-308 smallest conductors | From secondary sources, some written for older editions. Licensed-copy check needed |
+| Switch handle and mat | Rule 36-310 | Three independent sources agree |
+| Fence and gates | Rule 36-312 | Two independent sources agree on 1 m, 12 m and No. 2/0 AWG |
+
+Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer soil, irregular shapes, transferred voltage, split-factor study or fence touch voltage. The page names designs that fall outside the formula's range. It is not an engineer's design and says so.
+
+### Fuse and breaker type (2026-12-25)
+
+`fuse-selector.html` picks a class or type for a size already worked out. No size, table or existing formula changed. **Unverified:** rules come from published guides, some for the 2012 and 2018 editions. Open points, mainly the 85% limit for Class C and any Ontario amendment, are in [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+
+### Calculation unit and limit corrections (2026-12-25)
+
+Corrected guided voltage drop units, the fire alarm wire default, the transformer fuse limit, tap checks, power-factor capacitor protection and the simple motor feeder rounding. Arithmetic is tested. Rules 14-100, 26-210, 26-250 and 28-204 were compared with published guidance and course worksheets, not the licensed Code, so their family status stays Unverified. Open questions are in [CALCULATION_ENGINE_AUDIT.md](CALCULATION_ENGINE_AUDIT.md).
+
+### Course answer keys (2026-12-25)
+
+The owner, a licensed electrician, supplied course answer keys and calculation sheets and confirmed the typed ones as verified solutions. Handwritten pages were recalculated first and only answers that held up are used. The numbers are regression cases in `course-worksheets.json` and `course-worksheet-sizing.test.cjs`. This is owner evidence for the arithmetic and rounding, not a check against the licensed 2024 Code; several keys use older rule numbers. Family status is unchanged. Results changed for the detailed motor feeder, disconnect sizes, tap basis, 80%-rated service size, school and hospital heating, and deep devices in a box.
+
+### Count symbols on a plan (2026-12-25)
+
+`plan-takeoff.html` counts symbols by example and estimates BX or EMT for runs. It makes no Code decision. Strap spacing (1.5 m; 0.3 m from a box for BX, 1 m for EMT) is the same as `cableStrapRule` and `conduitSupportRule` in `calculators.html`, enforced by a unit test, and carries their verification status. Box heights, slack, waste, wires and devices on a run are editable starting values with no Code basis. Conduit fill, bends, boxes, loading and voltage drop are not checked. Details are in `PLAN_SYMBOL_COUNT.md`.
+
+### Transformer from connected loads (2026-12-25)
+
+`transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.
+
+### EV charger and hot tub circuits (2026-12-25)
+
+`home-circuits.html` adds no table. Service demand uses the existing `service/residential` path, burial cover the existing Table 53 screen, and wire the existing 75 °C planning values. New logic: the breaker (125% of the charging current, 50 A for a 50 A receptacle, or the tub's nameplate), a 3% voltage-drop budget shared over two runs, the utility-peak method, and placement checks.
+
+Checked against ESA Bulletin 8-3-16: its 140 m² house with a 32 A charger (26,055 W, 108.6 A) and its utility peak (9.99 kWh gives 52.04 A) are test cases. Placement comes from Bulletins 68-7-16 and 86-1-7. The hot tub ring in Rule 68-058 comes from published guidance and an Alberta interpretation that quotes the 2024 Code.
+
+**Unverified:** not compared with the licensed Code. Open points: whether Rule 8-104 treats a tub as continuous (the tool flags a load over 80%), when a ring is not needed, Rule 14-104 for 60 °C terminals, and Table 61 separation. The whole tub is counted at 100%, which is at or above the Rule 8-200 heater requirement.
+
+### Splitters, taps and disconnects (2026-12-26)
+
+`splitter-planner.html` puts motors, welders, transformers and other loads on one feeder. It adds no table: equipment sizes come from the existing `motor`, `multi-motor-detailed`, `transformer` and `welder-worksheet` routes, and wire from the 75 °C planning values. New logic: adding the groups together, the largest main for a mix, disconnect switch sizes, and choosing the tap path.
+
+Tap paths: 3 m (Rule 14-100(b), or 28-110(2)(a) for motors, which needs metal), one-third and 7.5 m (14-100(c) or 28-110(2)(b)), or full size. Course answers are test cases: motor taps of 52.5, 37.5 and 85 A, the 140 A one-third tap, the 208.75 A motor feeder, the 81.95 A welder feeder and the 70 A welder device.
+
+**Unverified:** compared with published guidance and course worksheets, not the licensed Code. Open points: the 3 m path uses the switch rating, not the fuse size, which may be stricter than needed; the main for a mix of motors, welders and other loads; resistance welders are added at 100% because no group factor was confirmed; Rule 26-256 for transformer groups. A tap run straight to a transformer (14-100(f)) is not checked, because the sources disagree on its length limit.

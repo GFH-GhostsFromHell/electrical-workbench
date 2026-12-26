@@ -60,7 +60,7 @@ internal fun EnterpriseMobileScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Business Team", fontSize = 26.sp, fontWeight = FontWeight.Black, color = MWText)
+        Text("Business Team", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MWText)
         Text(
             "Tier 4 · Business / Enterprise account management for electricians, apprentices and field staff.",
             color = MWMuted,
@@ -83,7 +83,7 @@ internal fun EnterpriseMobileScreen(
                 }
                 MWCard("Team management") {
                     Text(
-                        "Add existing users, assign Tier 1–3 seats, label field roles such as Apprentice or Journeyperson, and remove users from the business account.",
+                        "Invite people, assign Tier 1–3 seats, label field roles such as Apprentice or Journeyperson, and remove users from the business account.",
                         color = MWMuted,
                         lineHeight = 19.sp
                     )
@@ -126,7 +126,7 @@ private fun EnterpriseStat(label: String, value: String, modifier: Modifier = Mo
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MWCard2)) {
         Column(Modifier.padding(12.dp)) {
             Text(label.uppercase(), color = MWMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = MWCyan, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text(value, color = MWCyan, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -134,15 +134,39 @@ private fun EnterpriseStat(label: String, value: String, modifier: Modifier = Mo
 @Composable
 internal fun BusinessMembershipCard(username: String, password: String, onOpenWeb: ((String) -> Unit)? = null) {
     var membership by remember(username) { mutableStateOf<JSONObject?>(null) }
+    var invitations by remember(username) { mutableStateOf<List<TeamInvitation>>(emptyList()) }
+    var access by remember(username) { mutableStateOf<JSONObject?>(null) }
 
     DisposableEffect(username, password) {
         Thread {
             val parsed = runCatching {
                 JSONObject(MobileEnterpriseApi.get("/api/enterprise/membership", username, password))
             }.getOrNull()
-            mainThreadEnterprise { membership = parsed }
+            val waiting = runCatching {
+                teamInvitations(MobileEnterpriseApi.get("/api/enterprise/invitations", username, password))
+            }.getOrDefault(emptyList())
+            // The server decides which business pages this person can open, so no button leads to a refusal.
+            val allowed = runCatching {
+                JSONObject(MobileEnterpriseApi.get("/api/enterprise/access", username, password))
+            }.getOrNull()
+            mainThreadEnterprise { membership = parsed; invitations = waiting; access = allowed }
         }.start()
         onDispose { }
+    }
+
+    if (invitations.isNotEmpty()) MWCard(if (invitations.size == 1) "Team invitation" else "Team invitations") {
+        invitations.forEach { Text("${it.businessName} (account ${it.ownerUsername}) invited you to join its team.", color = MWText) }
+        Text("Nothing changes unless you accept. Open your online Home page to see what would change, then accept or decline.", color = MWMuted, fontSize = 12.sp, lineHeight = 17.sp)
+        if (onOpenWeb != null) Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) { Text("See invitation") }
+    }
+
+    val deletedOn = access?.takeUnless { it.isNull("recordsDeletedOn") }?.optString("recordsDeletedOn").orEmpty()
+    if (deletedOn.isNotBlank()) MWCard("Your company records will be deleted on $deletedOn") {
+        Text("Your account is no longer on an active Tier 4 plan. Field jobs and saved system designs are permanently deleted on that date unless you return to Tier 4.", color = MWDanger)
+        if (onOpenWeb != null) Button(onClick = { onOpenWeb("/portal.html") }, modifier = Modifier.fillMaxWidth()) { Text("What you can do") }
+    }
+    if (onOpenWeb != null && access?.optBoolean("fieldOperations", false) == true) {
+        androidx.compose.material3.OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("My assignments & field operations (online)") }
     }
 
     val data = membership ?: return
@@ -153,15 +177,25 @@ internal fun BusinessMembershipCard(username: String, password: String, onOpenWe
         Text("Assigned seat: ${tierName(data.optString("assignedTier", "TIER_1"))}", color = MWMuted)
         val role = data.optString("roleLabel", "").trim()
         if (role.isNotBlank()) Text("Role: $role", color = MWMuted)
-        if (onOpenWeb != null) {
-            androidx.compose.material3.OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("My assignments & field operations (online)") }
-        }
         Text(
             "Your subscription level is managed by the business account while you remain on its team roster.",
             color = MWMuted,
             fontSize = 12.sp,
             lineHeight = 17.sp
         )
+        if (onOpenWeb != null) {
+            androidx.compose.material3.TextButton(onClick = { onOpenWeb("/portal.html#team") }) { Text("Leave this team (online)", color = MWMuted) }
+        }
+    }
+}
+
+internal data class TeamInvitation(val businessName: String, val ownerUsername: String)
+
+internal fun teamInvitations(body: String): List<TeamInvitation> {
+    val rows = org.json.JSONArray(body)
+    return (0 until rows.length()).map { rows.getJSONObject(it) }.map {
+        val owner = it.optString("ownerUsername")
+        TeamInvitation(it.optString("businessName").ifBlank { owner }, owner)
     }
 }
 

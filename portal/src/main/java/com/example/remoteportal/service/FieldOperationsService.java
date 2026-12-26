@@ -45,6 +45,8 @@ public class FieldOperationsService {
     db.execute("create table if not exists ewb_field_message (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, kind varchar(16) not null, body text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_evidence (id varchar(36) primary key, task_id varchar(36) not null, actor varchar(255) not null, filename varchar(160) not null, media_type varchar(32) not null, size_bytes integer not null, sha256 varchar(64) not null, payload text not null, occurred_at varchar(40) not null)");
     db.execute("create table if not exists ewb_field_event (id varchar(36) primary key, task_id varchar(36) not null, revision integer not null, actor varchar(255) not null, action_name varchar(24) not null, snapshot text not null, occurred_at varchar(40) not null, unique(task_id,revision))");
+    db.execute("create index if not exists ewb_field_message_task on ewb_field_message(task_id)");
+    db.execute("create index if not exists ewb_field_evidence_task on ewb_field_evidence(task_id)");
   }
   public record Actor(String username,String owner,boolean manager,boolean ownerAccount){}
   public Actor actor(String username){
@@ -61,6 +63,24 @@ public class FieldOperationsService {
       String role=Objects.toString(membership.get("roleLabel"),"").trim().toLowerCase(Locale.ROOT);
       return new Actor(canonical,owner.toLowerCase(Locale.ROOT),MANAGERS.contains(role),false);
     }catch(ResponseStatusException e){throw e;}catch(Exception e){throw denied();}
+  }
+  @org.springframework.beans.factory.annotation.Value("${app.enterprise.records.company-mb:50}") private int companyMb=50;
+  @org.springframework.beans.factory.annotation.Value("${app.enterprise.records.total-mb:400}") private int totalMb=400;
+  // Stored text plus about 500 bytes a row for the short columns and indexes.
+  private long stored(String owner){
+    String own=owner==null?"":" where owner_name=?",task=owner==null?"":" where task_id in (select id from ewb_field_task where owner_name=?)";
+    String sql="select cast(coalesce(sum(n),0) as bigint) from (select sum(500+octet_length(instructions)+octet_length(submission)+octet_length(review_note)) as n from ewb_field_task"+own
+      +" union all select sum(500+octet_length(snapshot)) from ewb_field_event"+task+" union all select sum(500+octet_length(body)) from ewb_field_message"+task
+      +" union all select sum(500+octet_length(payload)) from ewb_field_evidence"+task+" union all select sum(500+octet_length(note)) from ewb_operational_event"+task
+      +" union all select sum(500+octet_length(change_note)+octet_length(model_json)) from ewb_design_revision"+own+") used";
+    Long n=owner==null?db.queryForObject(sql,Long.class):db.queryForObject(sql,Long.class,owner,owner,owner,owner,owner,owner);
+    return n==null?0:n;
+  }
+  /** Keeps one company, or all of them together, from filling the database that sign-in also depends on. */
+  private void requireSpace(Actor a,String... adding){
+    long more=0;for(String s:adding)more+=500+s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    if(stored(a.owner())+more>companyMb*1_000_000L)throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,"This company has used its "+companyMb+" MB of saved records");
+    if(stored(null)+more>totalMb*1_000_000L)throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,"Record storage is full; contact support");
   }
   private static ResponseStatusException denied(){return new ResponseStatusException(HttpStatus.FORBIDDEN,"Active enterprise membership and permission required");}
   private static ResponseStatusException bad(String m){return new ResponseStatusException(HttpStatus.BAD_REQUEST,m);}
@@ -96,7 +116,7 @@ public class FieldOperationsService {
       workers.add(Map.of("username",a.owner(),"displayName","Enterprise owner"));
     }
     var projects=a.ownerAccount()?List.<String>of():db.query("select project_name from ewb_project_manager where owner_name=? and member_name=? order by project_name",(rs,i)->rs.getString(1),a.owner(),a.username().toLowerCase(Locale.ROOT));
-    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"templates",TEMPLATES,"workers",workers,"managedProjects",a.manager()?projects:List.of());
+    return Map.of("username",a.username(),"manager",a.manager(),"ownerAccount",a.ownerAccount(),"reviewsOwnWork",reviewsOwnWork(a),"templates",TEMPLATES,"workers",workers,"managedProjects",a.manager()?projects:List.of());
   }
   public List<Map<String,Object>> list(Actor a){return lowerKeys(a.ownerAccount()?db.queryForList("select * from ewb_field_task where owner_name=? order by updated_at desc",a.owner()):a.manager()?db.queryForList("select * from ewb_field_task t where t.owner_name=? and (lower(t.assigned_to)=lower(?) or exists(select 1 from ewb_project_manager p where p.owner_name=t.owner_name and p.project_name=t.project_name and p.member_name=?)) order by t.updated_at desc",a.owner(),a.username(),a.username().toLowerCase(Locale.ROOT)):db.queryForList("select * from ewb_field_task where owner_name=? and lower(assigned_to)=lower(?) order by updated_at desc",a.owner(),a.username()));}
   private static List<Map<String,Object>> lowerKeys(List<Map<String,Object>> rows){return rows.stream().map(r->{Map<String,Object> m=new LinkedHashMap<>();r.forEach((k,v)->m.put(k.toLowerCase(Locale.ROOT),v));return m;}).toList();}
@@ -118,6 +138,7 @@ public class FieldOperationsService {
     if(!TEMPLATES.containsKey(type)||!Set.of("NORMAL","HIGH","URGENT").contains(priority))throw bad("Unsupported template or priority");
     if(!due.isEmpty())try{LocalDate.parse(due);}catch(Exception e){throw bad("Invalid due date");}
     Actor assigned=actor(assignee);if(!assigned.owner().equals(a.owner()))throw denied();
+    requireSpace(a,instructions,instructions);
     String id=UUID.randomUUID().toString(),now=Instant.now().toString();
     db.update("insert into ewb_field_task(id,owner_name,project_name,title,equipment_tag,task_type,assigned_to,created_by,priority,due_date,instructions,state,revision,submission,review_note,updated_at) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",id,a.owner(),project,title,tag,type,assigned.username(),a.username(),priority,due,instructions,"ASSIGNED",1,"{}","",now);
     var r=task(a,id);event(a,id,1,"CREATE",r);return r;
@@ -141,6 +162,8 @@ public class FieldOperationsService {
     if(data.has("phase")&&!data.get("phase").asText().isBlank()&&!Set.of("1","3").contains(data.get("phase").asText()))throw bad("Phase must be 1 or 3");
     String value=encode(data);if(value.length()>48000)throw bad("Survey too large");return value;
   }
+  /** Work needs a second person to review it, unless the owner is the only one in the company. */
+  private boolean reviewsOwnWork(Actor a){return a.ownerAccount()&&!enterprise.hasActiveMembers(a.owner());}
   @Transactional public Map<String,Object> change(Actor a,String id,Change c){
     if(c==null)throw bad("Change required");
     var r=task(a,id);int rev=((Number)r.get("revision")).intValue();if(c.revision()!=rev)throw conflict();
@@ -149,12 +172,14 @@ public class FieldOperationsService {
     switch(action){
       case "START" -> {if(!assignee||!Set.of("ASSIGNED","RETURNED").contains(state))throw denied();next="IN_PROGRESS";}
       case "SAVE","SUBMIT" -> {if(!assignee||!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw denied();submission=validate(String.valueOf(r.get("task_type")),c.data(),"SUBMIT".equals(action));next="SUBMIT".equals(action)?"SUBMITTED":"IN_PROGRESS";}
-      case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));if(assignee)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),12000,true);next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
+      case "RETURN","ACCEPT" -> {requireProject(a,String.valueOf(r.get("project_name")));boolean alone=assignee&&reviewsOwnWork(a);if(assignee&&!alone)throw denied();if(!"SUBMITTED".equals(state))throw conflict();note=clean(c.note(),11900,true);if(alone)note="Self-reviewed, no second person: "+note;next="ACCEPT".equals(action)?"ACCEPTED":"RETURNED";}
       case "CANCEL" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();note=clean(c.note(),12000,true);next="CANCELLED";}
       case "REASSIGN" -> {requireProject(a,String.valueOf(r.get("project_name")));if(!Set.of("ASSIGNED","IN_PROGRESS","RETURNED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("New assignee required");Actor target=actor(clean(c.data().path("assignee").asText(),255,true));if(!a.owner().equals(target.owner()))throw denied();if(target.username().equalsIgnoreCase(assignedTo))throw bad("Choose a different assignee");assignedTo=target.username();note=clean(c.note(),12000,true);next="ASSIGNED";}
       case "RESCHEDULE" -> {requireProject(a,String.valueOf(r.get("project_name")));if(Set.of("ACCEPTED","CANCELLED").contains(state))throw conflict();if(c.data()==null||!c.data().isObject())throw bad("Schedule required");due=clean(c.data().path("dueDate").asText(),10,false);if(!due.isEmpty())try{LocalDate.parse(due);}catch(Exception e){throw bad("Invalid due date");}priority=clean(c.data().path("priority").asText(),16,true);if(!Set.of("NORMAL","HIGH","URGENT").contains(priority))throw bad("Invalid priority");clean(c.note(),12000,true);next=state;}
       default -> throw bad("Unsupported transition");
     }
+    // The history keeps a full copy of the job at every step.
+    requireSpace(a,submission,submission,note,note,String.valueOf(r.get("instructions")));
     int changed=db.update("update ewb_field_task set state=?,revision=?,submission=?,review_note=?,assigned_to=?,due_date=?,priority=?,updated_at=? where id=? and owner_name=? and revision=?",next,rev+1,submission,note,assignedTo,due,priority,Instant.now().toString(),id,a.owner(),rev);
     if(changed!=1)throw conflict();
     var result=task(a,id);var snapshot=new LinkedHashMap<>(result);if("RESCHEDULE".equals(action))snapshot.put("scheduleReason",c.note().trim());event(a,id,rev+1,action,snapshot);return result;
@@ -181,6 +206,7 @@ public class FieldOperationsService {
   @Transactional public Map<String,Object> message(Actor a,String id,Message m){
     var r=task(a,id);if(m==null)throw bad("Message required");if(Set.of("ACCEPTED","CANCELLED").contains(r.get("state")))throw conflict();
     String kind=clean(m.kind(),16,true),body=clean(m.body(),4000,true);if(!Set.of("COMMENT","RFI","RESPONSE").contains(kind))throw bad("Invalid message type");
+    requireSpace(a,body);
     String mid=UUID.randomUUID().toString(),now=Instant.now().toString();
     db.update("insert into ewb_field_message(id,task_id,actor,kind,body,occurred_at) values(?,?,?,?,?,?)",mid,id,a.username(),kind,body,now);
     return Map.of("id",mid,"actor",a.username(),"kind",kind,"body",body,"occurred_at",now);
@@ -199,6 +225,7 @@ public class FieldOperationsService {
     boolean jpeg=(bytes[0]&255)==255&&(bytes[1]&255)==216&&(bytes[2]&255)==255;
     boolean png=Arrays.equals(Arrays.copyOf(bytes,8),new byte[]{(byte)137,80,78,71,13,10,26,10});
     if(!("image/jpeg".equals(media)&&jpeg||"image/png".equals(media)&&png))throw bad("Only JPEG or PNG evidence is accepted");
+    requireSpace(a,encoded,String.valueOf(r.get("submission")),String.valueOf(r.get("instructions")));
     // Serialize evidence changes with survey transitions. The immutable original is always downloaded, never rendered by this application.
     int changed=db.update("update ewb_field_task set revision=?,updated_at=? where id=? and owner_name=? and revision=?",rev+1,Instant.now().toString(),id,a.owner(),rev);if(changed!=1)throw conflict();
     Integer count=db.queryForObject("select count(*) from ewb_field_evidence where task_id=?",Integer.class,id);if(count!=null&&count>=5)throw bad("Five attachments per task maximum");
@@ -313,9 +340,19 @@ public class FieldOperationsService {
     if(request==null)throw bad("Design required");String project=clean(request.project(),160,true),design=clean(request.design(),120,true),note=clean(request.note(),4000,true);requireProject(a,project);
     String model=validateDesign(request.model());Integer latest=db.queryForObject("select coalesce(max(revision),0) from ewb_design_revision where owner_name=? and project_name=? and design_name=?",Integer.class,a.owner(),project,design);
     if(latest==null||latest!=request.baseRevision())throw conflict();
+    requireSpace(a,model,note);
     String digest;try{digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(model.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}
     int rev=latest+1;try{db.update("insert into ewb_design_revision(owner_name,project_name,design_name,revision,author_name,change_note,model_json,model_sha256,created_at) values(?,?,?,?,?,?,?,?,?)",a.owner(),project,design,rev,a.username(),note,model,digest,Instant.now().toString());}catch(org.springframework.dao.DuplicateKeyException e){throw conflict();}
     return designRevision(a,project,design,rev);
+  }
+  public record DesignDelete(String project,String design){}
+  /** The owner can remove a saved design and all its revisions, which is also how a full company makes room. */
+  @Transactional public Map<String,Object> deleteDesign(Actor a,DesignDelete request){
+    if(!a.ownerAccount())throw denied();if(request==null)throw bad("Design required");
+    String project=clean(request.project(),160,true),design=clean(request.design(),120,true);
+    int removed=db.update("delete from ewb_design_revision where owner_name=? and project_name=? and design_name=?",a.owner(),project,design);
+    if(removed==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Design not found");
+    return Map.of("removed",removed);
   }
   private static final Set<String> REGISTER_TYPES=Set.of("MATERIAL_REQUEST","COMPETENCY_RECORD","MAINTENANCE","COMMISSIONING","INSTALLATION","DRAWING");
   private static final Map<String,Set<String>> OP_TRANSITIONS=Map.of(
@@ -347,6 +384,7 @@ public class FieldOperationsService {
     String type=String.valueOf(r.get("task_type")),next=clean(update.status(),24,true),note=clean(update.note(),4000,true),reference=clean(update.reference(),160,true);
     var history=operationalHistory(id);String current=history.isEmpty()?"REVIEWED":String.valueOf(history.getLast().get("status"));int rev=history.size();
     if(update.revision()!=rev||!OP_TRANSITIONS.getOrDefault(type+":"+current,Set.of()).contains(next))throw conflict();
+    requireSpace(a,note);
     try{db.update("insert into ewb_operational_event(task_id,revision,actor,status,note,reference_code,occurred_at) values(?,?,?,?,?,?,?)",id,rev+1,a.username(),next,note,reference,Instant.now().toString());}catch(org.springframework.dao.DuplicateKeyException e){throw conflict();}
     return Map.of("taskId",id,"status",next,"revision",rev+1);
   }

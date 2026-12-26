@@ -18,6 +18,8 @@ const PRIVATE = /\b(name|e-?mail|phone|address|password|passcode|project|custome
 /* A person has to look at the equipment before ticking these, so words alone never do it. */
 const OATH = /\b(i (?:have|verified|confirm|checked|reviewed)|verified|confirmed?|inspected|not inspected|approved|acknowledge)\b/i;
 const seen = e => e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0, text = e => String(e?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/* A closed fold marked data-assist still counts: its inputs are part of the calculator, and filling one opens the fold so the change is seen. */
+const folds = e => { const all = []; for (let f = e.parentElement?.closest('details:not([open])'); f; f = f.parentElement?.closest('details:not([open])')) all.push(f); return all; }, within = e => { if (seen(e)) return true; const all = folds(e); if (!all.length || !all.every(f => f.dataset.assist !== undefined) || !seen(all[all.length - 1])) return false; for (let x = e; x && x !== all[all.length - 1]; x = x.parentElement) if (x.hidden) return false; return true; };
 let host, ui, engine, changes = [], openers = [], lastFocus = null, chat = null, asked = '';
 
 // ---- what is on the page ----------------------------------------------------------------------------------------------------
@@ -29,9 +31,9 @@ function label(e) {
 function group(e) { const f = e.closest('fieldset'), legend = f && text(f.querySelector('legend')); if (legend) return legend.slice(0, 60); const box = e.closest('article,section,.card,details,tr'), head = box && box.querySelector('h2,h3,h4,summary,th'); return head ? text(head).slice(0, 60) : ''; }
 function fields() {
   const list = []; for (const e of d.querySelectorAll('input,select')) {
-    const type = (e.type || '').toLowerCase(); if (!seen(e) || e.disabled || e.readOnly || e.closest('[role=dialog],dialog,#ewb-theme-panel') || /^(password|email|tel|file|hidden|submit|button|reset|image|search|url|date|time|month|datetime-local|color|radio)$/.test(type)) continue;
+    const type = (e.type || '').toLowerCase(); if (!within(e) || e.disabled || e.readOnly || e.closest('[role=dialog],dialog,#ewb-theme-panel') || /^(password|email|tel|file|hidden|submit|button|reset|image|search|url|date|time|month|datetime-local|color|radio)$/.test(type)) continue;
     const name = label(e); if (!name || PRIVATE.test(name)) continue; const base = { el: e, label: name, id: String(list.length) };
-    if (e.tagName === 'SELECT') { if (e.multiple || e.options.length > 400) continue; const options = [...e.options].filter(o => !o.disabled).map(o => ({ value: o.value, text: text(o).slice(0, 90) })); if (options.some(o => /not inspected/i.test(o.text))) continue; list.push({ ...base, kind: 'choice', value: e.value, options }); }
+    if (e.tagName === 'SELECT') { if (e.multiple || e.options.length > 400) continue; const options = [...e.options].filter(o => !o.disabled).map(o => ({ value: o.value, text: (o.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) })); if (options.some(o => /not inspected/i.test(o.text))) continue; list.push({ ...base, kind: 'choice', value: e.value, options }); }
     else if (type === 'checkbox') { if (!OATH.test(name)) list.push({ ...base, kind: 'check', value: e.checked }); }
     else if (type === 'number' || (type === 'text' && ((e.value.trim() !== '' && Number.isFinite(Number(e.value))) || engine?.fieldUnit({ label: name }))) || type === 'range' || /decimal|numeric/.test(e.inputMode || '')) { const n = v => v === '' || v === null || !Number.isFinite(Number(v)) ? null : Number(v); list.push({ ...base, kind: 'number', value: e.value, min: n(e.getAttribute('min')), max: n(e.getAttribute('max')) }); }
   }
@@ -50,7 +52,7 @@ const engineTool = () => { const here = HERE + w.location.search, tools = w.EWBA
 
 // ---- filling the page ---------------------------------------------------------------------------------------------------------
 function fill(c) {
-  const e = c.field.el; if (!e.isConnected || e.disabled) return false; if (c.field.kind === 'check') { if (e.checked !== c.value) e.click(); return e.checked === c.value; }
+  const e = c.field.el; if (!e.isConnected || e.disabled) return false; for (const f of folds(e)) if (f.dataset.assist !== undefined) f.open = true; if (c.field.kind === 'check') { if (e.checked !== c.value) e.click(); return e.checked === c.value; }
   const proto = e.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : w.HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, c.value); e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); return !e.isConnected || e.value === c.value;
 }
 /** The page's own calculate button, looking outward from the inputs that changed. */
@@ -58,14 +60,14 @@ function runner(e) { const is = b => seen(b) && !b.disabled && /^(calculate|size
 const wait = ms => new Promise(r => w.setTimeout(r, ms));
 
 // ---- the panel ----------------------------------------------------------------------------------------------------------------
-const THEMES = { daylight: ['#ffffff', '#10273a', '#4a6072', '#c3d3df', '#eef5fa', '#14557b', '#ffffff', '#8a2b00'], midnight: ['#15283b', '#f4f8ff', '#c3d5e4', '#56738b', '#1d3850', '#75daf0', '#06202c', '#ffcf8a'], workshop: ['#fffaf2', '#392b20', '#64503e', '#cdb99c', '#f6ead9', '#74411e', '#ffffff', '#8a2b00'], contrast: ['#050505', '#ffffff', '#ffffff', '#ffe15c', '#111111', '#ffe15c', '#000000', '#ffe15c'] };
+const THEMES = { daylight: ['#ffffff', '#10273a', '#4a6072', '#c3d3df', '#eef5fa', '#14557b', '#ffffff', '#8a2b00'], midnight: ['#15283b', '#f4f8ff', '#c3d5e4', '#56738b', '#1d3850', '#86c8e4', '#06202c', '#ffcf8a'], workshop: ['#fffaf2', '#392b20', '#64503e', '#cdb99c', '#f6ead9', '#74411e', '#ffffff', '#8a2b00'], contrast: ['#050505', '#ffffff', '#ffffff', '#ffe15c', '#111111', '#ffe15c', '#000000', '#ffe15c'] };
 const CSS = `:host{all:initial;position:fixed;z-index:9000;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--t)}*{box-sizing:border-box}[hidden]{display:none!important}
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
 #panel{position:fixed;right:12px;bottom:12px;top:12px;width:400px;display:flex;flex-direction:column;background:var(--b);border:1px solid var(--l);border-radius:16px;box-shadow:0 8px 40px #0006;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}#body{padding:14px 16px 20px;overflow:auto;flex:1;overscroll-behavior:contain}
 textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
 ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
-@media(max-width:640px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;max-height:78dvh;border-radius:16px 16px 0 0;border-width:1px 0 0}}@media print{:host{display:none}}`;
+@media(max-width:640px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;max-height:78dvh;border-radius:16px 16px 0 0;border-width:1px 0 0}}@media print{:host{display:none!important}}`;
 const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
 function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
 function mount() {
@@ -79,9 +81,10 @@ function mount() {
 /** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
 function place() {
   const marked = [...d.querySelectorAll('[data-ai-assist]')], head = d.querySelector('.top-actions') || d.querySelector('header nav') || d.querySelector('header .toplinks') || row(), spots = [...marked, head.appendChild(make('span'))];
-  for (const s of spots) { s.classList.add('ewb-assist-spot', 'no-print'); s.style.cssText += ';display:inline-block;flex:none'; const r = s.attachShadow({ mode: 'open' }); r.innerHTML = `<style>:host{font:16px/1.2 Inter,system-ui,sans-serif}button{font:700 15px Inter,system-ui,sans-serif;min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--b);background:var(--a);color:var(--o);cursor:pointer;white-space:nowrap}button:focus-visible{outline:3px solid #c77700;outline-offset:2px}@media print{:host{display:none}}</style><button type="button" class="opener" aria-expanded="false">✦ Assist</button>`; openers.push(r.querySelector('button')); }
+  for (const s of spots) { s.classList.add('ewb-assist-spot', 'no-print'); s.style.cssText += ';display:inline-block;flex:none'; const r = s.attachShadow({ mode: 'open' }); r.innerHTML = `<style>:host{font:16px/1.2 Inter,system-ui,sans-serif}button{font:600 14px Inter,"Segoe UI",system-ui,sans-serif;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--b);background:var(--a);color:var(--o);cursor:pointer;white-space:nowrap}button:focus-visible{outline:3px solid #c77700;outline-offset:2px}@media print{:host{display:none!important}}</style><button type="button" class="opener" aria-expanded="false">Assist</button>`; openers.push(r.querySelector('button')); }
 }
 function row() {
+  const shared = w.EWBTheme?.bar?.(); if (shared) return shared;
   const bar = make('div', { id: 'ewb-top-row', className: 'no-print' }); bar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:8px 12px 4px;grid-column:1/-1;width:100%;box-sizing:border-box'; d.body.prepend(bar);
   const theme = () => { const t = d.getElementById('ewb-theme-host'); if (t && t.parentElement !== bar) { t.classList.remove('ewb-theme-floating'); bar.append(t); } }; theme(); w.setTimeout(theme, 0); return bar;
 }

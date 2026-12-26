@@ -675,7 +675,7 @@ const server = http.createServer((req, res) => {
     await openBendInstructions();
     await page.locator('#fieldFocusToggle').click();
     const backSteps=await page.locator('#stepList').innerText();
-    assert.ok(backSteps.includes('BACK of that FINISHED FIRST 90°')&&backSteps.includes('NOT from the original START END'),'Second STAR bend clearly changes measuring reference');
+    assert.ok(backSteps.includes('BACK of the finished first 90°')&&backSteps.includes('Do not measure B from START END'),'Second STAR bend clearly changes measuring reference');
     await page.locator('#toolScreen .back').click();
     // Multi-bend mark math stays intact; only the step presentation changes.
     await openMultiFromMenu();
@@ -1085,7 +1085,7 @@ const server = http.createServer((req, res) => {
     assert.ok(rackRecord.rawResult.includes('NOMINAL CUT LIST'));
     await page.locator('#rackPrepareRecord').click();
     await page.locator('#rackRecordHost select').selectOption(projectFixture.id);
-    await page.locator('#gap').fill('100');
+    await page.locator('details:has(#gap) > summary').click();await page.locator('#gap').fill('100');
     await page.locator('#rackRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,16);
     assert.ok((await page.locator('#rackRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));

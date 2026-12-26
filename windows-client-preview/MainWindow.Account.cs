@@ -52,7 +52,7 @@ public partial class MainWindow
     // After any successful sign-in: offer sync once, then return to whatever the person was opening.
     private async Task SignedInAsync(string name)
     {
-        SetUser(name); AskToSync();
+        SetUser(name); _ = LoadAccessAsync(); AskToSync();
         var tool = _returnTool; var page = _pendingOnline; _returnTool = null;
         if (tool != null) await OpenToolAsync(tool);
         else if (page != null) await OpenOnlineAsync(page, null);
@@ -79,7 +79,7 @@ public partial class MainWindow
             if (reply.Outcome == SignInOutcome.Ok && reply.Username == saved.Username)
             {
                 _session = reply.Cookie; _state = Link.Online; _profile = reply.Profile; if (reply.Profile != saved.Profile) { _saved = saved with { Profile = reply.Profile! }; _saved.Save(SignInFile, Protect); }
-                AccountChanged(); await PushSessionAsync(); return SignInOutcome.Ok;
+                AccountChanged(); _ = LoadAccessAsync(); await PushSessionAsync(); return SignInOutcome.Ok;
             }
             if (reply.Outcome == SignInOutcome.Unavailable) { _session = null; _state = Link.Offline; _retryAfter = DateTime.UtcNow.AddSeconds(45); AccountChanged(); return SignInOutcome.Unavailable; }
             var open = _active; ForgetSignIn(); SetUser(null); ShowSignIn("Your saved password no longer works. Sign in again. Records on this PC are safe.", open, null); return SignInOutcome.Rejected;
@@ -128,11 +128,23 @@ public partial class MainWindow
     }
 
     private void ForgetSignIn() { _saved = null; if (!SavedSignIn.Forget(SignInFile)) StatusText.Text = "The saved sign-in could not be removed. Delete sign-in.bin from the data folder in Settings."; }
+    // Business pages are offered only when the portal says this person can open them.
+    private BusinessAccess _access = BusinessAccess.None;
+    private async Task LoadAccessAsync()
+    {
+        try
+        {
+            var who = _username; var answer = await Gateway.BusinessAccessAsync(_session, _stop.Token);
+            if (_stop.IsCancellationRequested || who == null || who != _username || answer == null || answer == _access) return;
+            _access = answer; Reflow();
+        }
+        catch (Exception ex) { ErrorLog.Write(ex); }
+    }
     private void SetUser(string? name)
     {
         if (name == null) { _session = null; _profile = null; _state = Link.None; }
         if (_username == name) { AccountChanged(); return; }
-        _username = name; if (name == null) _askedToSync = false; AccountChanged();
+        _username = name; _access = BusinessAccess.None; if (name == null) _askedToSync = false; AccountChanged();
     }
     private void AccountChanged()
     {

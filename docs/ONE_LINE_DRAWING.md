@@ -73,3 +73,5 @@ Six examples were exported, imported and solved there. Every three-phase bus vol
 
 ## Excel workbook
 File > Excel workbook writes one sheet per kind of equipment for reading and editing, and opens again here. ETAP 19's Excel import accepts only the older `.xls` format and no supplies, lines or breakers, so it is not the way into ETAP. Import accepts `.xlsx` and `.csv` with common ETAP-style headings, saved drawings, and System Designer project JSON. ETAP project files (`.oti` and databases) are not read.
+
+Numbers written as text are read by the same rules as typed numbers (`number-entry-cases.txt`). `1,500` and `1 500` are 1500. The heading's own unit may follow a number (`75 kVA`), `7 1/2` is accepted for HP, and a length may carry ft, m, km or miles. Anything else with digits in it, such as `12,5` or `480 V` under a kV heading, stops the import and is named, because a blank would be filled with a usual value. Cells with no digits (`N/A`, `TBD`) are blanks. In a CSV separated by semicolons the comma is the decimal sign, and the app says so. An unknown wire size is left blank and listed. An ETAP XML file with a comma inside a number it uses is refused.

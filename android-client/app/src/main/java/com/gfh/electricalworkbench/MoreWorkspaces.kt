@@ -35,7 +35,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 import kotlin.math.sqrt
 
-enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT, GROUND_BOND }
+enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT }
 
 @Composable
 fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB) {
@@ -60,7 +60,6 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
                     MoreArea.INSPECTION -> DirectFieldRecord(username, 2)
                     MoreArea.BLUEPRINT -> BlueprintTool(onOpenWeb)
                     MoreArea.FAULT_CURRENT -> FaultCurrentTool()
-                    MoreArea.GROUND_BOND -> GroundBondTool(onOpenWeb)
                     MoreArea.PROJECTS -> ProjectsWorkspace(username,onOpenWeb)
                     MoreArea.CAREER -> CareerWorkspace(username)
                     else -> Unit
@@ -100,7 +99,7 @@ private fun DailyQuiz(username: String, store: MobileWorkspaceStore) {
     MWPage("Red Seal / C of Q Daily 25", "Five questions from each A–E task category. The set is stable for the user and date.") {
         if (index >= questions.size) {
             MWCard("Daily quiz complete") {
-                Text("Final score: $score / ${questions.size}", color = MWCyan, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                Text("Final score: $score / ${questions.size}", color = MWCyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Review explanations and use the CEC Navigator for weak topics.", color = MWMuted)
                 if (!saved) {
                     Button(onClick = {
@@ -460,30 +459,6 @@ private fun FaultCurrentTool() {
 }
 
 @Composable
-private fun GroundBondTool(onOpenWeb: (String)->Unit = {}) {
-    val items = listOf("Service grounding conductor", "Equipment bonding conductor", "Transformer secondary bonding jumper", "Grounding electrode conductor", "Ground rod / plate", "Grounding electrode ring", "HV station grounding grid")
-    var item by remember { mutableStateOf(items.first()) }
-    val answer = when (item) {
-        "Equipment bonding conductor" -> "Start with Section 10 equipment bonding requirements and the applicable bonding-conductor sizing table. Identify circuit/feeder OCPD and conductor material before sizing."
-        "Transformer secondary bonding jumper" -> "Use the separately derived system / transformer secondary bonding provisions in Section 10. Determine derived conductor size, transformer arrangement and connection point."
-        "Ground rod / plate" -> "Use the electrode installation requirements for the selected electrode type, including dimensions, burial/location and connection method."
-        "Grounding electrode ring" -> "Confirm ring-electrode construction, conductor material/size and burial conditions under Section 10."
-        "HV station grounding grid" -> "High-voltage station grounding is specialized design work. Applicable high-voltage grounding provisions and engineering criteria, including touch/step potential, may apply."
-        else -> "Identify service/derived-system rating, electrode type, conductor material and applicable Section 10 sizing rule/table. Verify the final size against CEC 2024."
-    }
-    MWPage("Grounding & Bonding Wizard", "Choose an installation element to identify the calculation/reference path.") {
-        OutlinedButton(onClick={onOpenWeb("/guided-calculators.html?tool=ground")},modifier=Modifier.fillMaxWidth()){Text("Detailed sizing worksheet (internet required)")}
-        MWCard("Sizing path") {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.forEach { option -> OutlinedButton(onClick = { item = option }) { Text(option) } }
-            }
-            Text(item, color = MWCyan, fontWeight = FontWeight.Bold)
-            Text(answer, color = MWText)
-        }
-    }
-}
-
-@Composable
 private fun ProjectsWorkspace(username: String, onOpenWeb: (String)->Unit) {
     val context = LocalContext.current
     val store = remember(username) { MobileWorkspaceStore(context, username) }
@@ -492,7 +467,8 @@ private fun ProjectsWorkspace(username: String, onOpenWeb: (String)->Unit) {
     Column(Modifier.fillMaxSize()) {
         MWSectionPicker("Projects & Saved Work", names, tab) { tab = it }
         if(tab==2){
-            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved project records" else "Open full project history (online)")}
+            OutlinedButton(onClick={onOpenWeb("/field-suite.html#projects")},modifier=Modifier.fillMaxWidth()){Text(if (BuildConfig.PLAY_DISTRIBUTION) "Open quotes and worksheet projects (this phone)" else "Open full project history (online)")}
+            if (BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb(PLAY_RECORDS_PATH)},modifier=Modifier.fillMaxWidth()){Text("Browse saved account records")}
             if (!BuildConfig.PLAY_DISTRIBUTION) OutlinedButton(onClick={onOpenWeb("/account-records.html")},modifier=Modifier.fillMaxWidth()){Text("Account records & export (online)")}
         }
         when (tab) {
@@ -629,7 +605,7 @@ private fun HoursTracker(store: MobileWorkspaceStore) {
     var revision by remember { mutableIntStateOf(0) }
     val total = remember(revision) { store.records("hours").sumOf { it.optDouble("hours", 0.0) } }
     MWPage("Apprenticeship / Trade Hours", "Track work hours locally by employer and category.") {
-        MWCard("Current total") { Text("%.1f h".format(total), color = MWCyan, fontSize = 26.sp, fontWeight = FontWeight.Black) }
+        MWCard("Current total") { Text("%.1f h".format(total), color = MWCyan, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
         MWCard("Add hours") {
             MWField("Employer", employer) { employer = it }
             MWField("Work category", category) { category = it }

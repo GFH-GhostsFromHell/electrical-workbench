@@ -78,6 +78,45 @@
     ]
   },
   {
+    "id": "substation-grounding",
+    "name": "Substation Grounding & Bonding",
+    "description": "Ground grid, fence, gate, switch handle and mat, drawn from your numbers",
+    "category": "utility",
+    "keywords": "substation station ground grid mat gradient fence gate bonding switch handle gang operated touch step potential gpr ground potential rise ieee 80 electrode loop arrester structure section 36 voltage bonds rods equipment connections.",
+    "path": "/grounding-bonding.html?task=grid",
+    "steps": [
+      "Choose the grid, rods, fence, switch handle or equipment.",
+      "Enter the site measurements and your code book limits.",
+      "Have the station engineer confirm the design and test it."
+    ]
+  },
+  {
+    "id": "lightning-tracker",
+    "name": "Lightning Tracker",
+    "description": "See live lightning near your site, how far it is and whether it is getting closer",
+    "category": "safety",
+    "keywords": "lightning storm thunder thunderstorm weather radar strike map alarm alert distance stand down standdown 30-30 rule 108 outdoor substation 30-minute stand-down timer.",
+    "path": "/lightning.html",
+    "steps": [
+      "Choose your site and alarm distance.",
+      "Read the distance to the nearest lightning, and play the last 3 hours.",
+      "Press Thunder heard or Lightning seen to start the 30-minute timer."
+    ]
+  },
+  {
+    "id": "equipment-checks",
+    "name": "Equipment Pre-Use Checks",
+    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "category": "safety",
+    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "path": "/equipment-checks.html",
+    "steps": [
+      "Choose the machine and enter its unit number.",
+      "Mark each item OK, Defect or N/A while looking at the machine.",
+      "Save the check. It keeps the date and time."
+    ]
+  },
+  {
     "id": "health-safety",
     "name": "Health & Safety",
     "description": "Working-at-heights checklists and hazard notes for the job",
@@ -212,7 +251,7 @@
     "name": "Conduit Bender · Field Marks",
     "description": "Where to put your pencil marks, and how to make each bend",
     "category": "installation",
-    "keywords": "offset saddle kick 90 stub mark hook flip pipe emt rolling bending bends back diagrams tape shoe-facing cues optional step-by-step view.",
+    "keywords": "offset saddle kick 90 stub gooseneck shepherd shepherds sheppard mark hook flip pipe emt rolling bending bends back diagrams tape shoe-facing cues optional step-by-step view.",
     "path": "/bend-calcs.html",
     "steps": [
       "Enter the conduit size and required bend measurements.",
@@ -429,6 +468,71 @@
     ]
   },
   {
+    "id": "splitter-planner",
+    "name": "Splitters, Taps & Disconnects",
+    "description": "Size a splitter, its feeder, and every tap and disconnect",
+    "category": "installation",
+    "keywords": "splitter box trough feeder tap taps tap conductor one third 3 m 7.5 m 14-100 28-110 multiple disconnects fused switch gutter motor welder transformer panel group any mix motors welders transformers panels with the wire for each.",
+    "path": "/splitter-planner.html",
+    "steps": [
+      "Add each motor, welder, transformer or panel.",
+      "Enter the distance from the splitter to its disconnect.",
+      "Read the feeder, splitter, tap wire and disconnect sizes, then clear anything marked Fix."
+    ]
+  },
+  {
+    "id": "home-circuits",
+    "name": "EV Charger & Hot Tub Circuits",
+    "description": "Wire a car charger or hot tub at a house, start to finish",
+    "category": "installation",
+    "keywords": "ev charger evse electric vehicle car charging level 2 tesla autel wall connector hot tub spa swim spa jacuzzi gfci disconnect bonding ring service capacity load management house residential breaker voltage drop room the and placement checks for house.",
+    "path": "/home-circuits.html",
+    "steps": [
+      "Choose EV charger or hot tub and enter its nameplate.",
+      "Enter each wire run, then check the room on the service.",
+      "Clear the items marked Fix and Check before you start."
+    ]
+  },
+  {
+    "id": "transformer-from-loads",
+    "name": "Transformer From Connected Loads",
+    "description": "Add up your loads and see which transformer size carries them",
+    "category": "calculations",
+    "keywords": "transformer kva size connected load list demand factor continuous spare capacity add up loads secondary primary current lighting motors heat receptacles charging with then pick the next common size.",
+    "path": "/transformer-loads.html",
+    "steps": [
+      "Enter the voltages and spare capacity.",
+      "Add each load with its demand and continuous use.",
+      "Check the size, then confirm protection and the manufacturer rating."
+    ]
+  },
+  {
+    "id": "calculation-report",
+    "name": "Calculation Report",
+    "description": "Turn your saved work into one report to print or send",
+    "category": "projects",
+    "keywords": "report print pdf save saved calculations client site package test sheets inspections summary printable from designs and projects.",
+    "path": "/calculation-report.html",
+    "steps": [
+      "Name the report and add the client and site.",
+      "Choose what to include.",
+      "Print it or save it as a PDF."
+    ]
+  },
+  {
+    "id": "symbol-count",
+    "name": "Count Symbols on a Plan",
+    "description": "Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.",
+    "category": "projects",
+    "keywords": "symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list",
+    "path": "/plan-takeoff.html",
+    "steps": [
+      "Open a PDF, photo or screenshot of the plan.",
+      "Read the legend or show one symbol, then check the matches.",
+      "Set the scale, plan the runs and send the list to a quote."
+    ]
+  },
+  {
     "id": "takeoff",
     "name": "Drawing Takeoff",
     "description": "Measure runs on a drawing and list the material",
@@ -640,12 +744,22 @@
   {
     "id": "calc-grounding",
     "name": "Grounding and bonding",
-    "description": "Size grounding and bonding wires",
+    "description": "Size the ground wire, bonding jumper or ground rods, with a picture of each",
     "category": "calculations",
-    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 Conductors & Wiring calculator cec earthing select path verify conductor geometry.",
-    "path": "/guided-calculators.html?tool=ground",
-    "primaryLabel": "Guided grounding and bonding",
+    "keywords": "electrode rod plate ring bond ground secondary jumper section 10 service equipment transformer building Conductors & Wiring calculator cec earthing second-building check plates.",
+    "path": "/grounding-bonding.html",
+    "primaryLabel": "Grounding and bonding",
     "alternatives": [
+      {
+        "label": "Substation grounding",
+        "url": "/grounding-bonding.html?task=grid",
+        "purpose": "Ground grid, fence, switch handle, mat and equipment connections."
+      },
+      {
+        "label": "Compare two conductor areas",
+        "url": "/guided-calculators.html?tool=ground",
+        "purpose": "Check a chosen area against a minimum you already know."
+      },
       {
         "label": "Rod, ground plate and ring geometry",
         "url": "/advanced-calculations.html?tool=ground&focus=electrode",
@@ -750,6 +864,21 @@
         "purpose": "Choose and compare controllers, not branch overcurrent protection."
       }
     ],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-fuse-type",
+    "name": "Fuse and breaker type",
+    "description": "Which fuse class or breaker type to use, with a picture of each",
+    "category": "calculations",
+    "keywords": "fuse class j rk1 rk5 cc t l hrc hrci hrcii time delay fast acting plug type d p interrupting rating kaic 14-212 14-012 moulded case inverse time instantaneous Motors & Protection calculator breakers selector selection recommended overcurrent device ocpd kind which pick the for size already worked out drawings fuses that suit.",
+    "path": "/fuse-selector.html",
+    "primaryLabel": "Choose a fuse or breaker type",
+    "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
       "Confirm applicable CEC/OESC tables and manufacturer data.",

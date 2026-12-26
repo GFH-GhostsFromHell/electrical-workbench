@@ -31,8 +31,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Conso
 @media print {
   @page{size:letter;margin:14mm}
   body{color:#172b3a;background:white!important;font-family:Arial,Helvetica,sans-serif}
-  body>header,body>main{display:none!important}
-  #printSheet{display:block!important;width:100%;color:#15283a}
+  body.print-report>header,body.print-report>main{display:none!important}
+  body.print-report #printSheet{display:block!important;width:100%;color:#15283a}
   #printSheet .pdf-kicker{font-size:10pt;font-weight:bold;color:#244d65}
   #printSheet h1{font-size:19pt;margin:5pt 0 9pt}
   #printSheet .pdf-warning{font-weight:bold;border:1px solid #9a5b20;padding:7pt;color:#75420d;line-height:1.4}
@@ -73,6 +73,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 @media(min-width:900px){.flow-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}#stepAnswer{position:sticky;top:12px}.live-bar{position:static;box-shadow:none}html body main{max-width:1240px}html body header{padding-left:max(16px,calc((100vw - 1212px)/2));padding-right:max(16px,calc((100vw - 1212px)/2))}}
 @media(max-width:520px){html body .quick-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important}html body .quick-presets button{padding:6px 2px!important;font-size:12px!important;line-height:1.25}}
 @media(max-height:520px){.live-bar{position:static}}
+@media print{html[data-ewb-theme] body :is(#stepLoad,#stepWire,#stepAnswer) .step-n{background:none!important;color:#14283e!important;border:1px solid #14283e}.live-bar{position:static!important;box-shadow:none!important}}
 </style>
 </head>
 <body>
@@ -100,7 +101,9 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <div class="grid">
 <label>Wire size<select id="wirePick"><option value="own">My own table values</option></select></label>
 <label>Metal<select id="wireMetal"><option value="copper">Copper</option><option value="aluminum">Aluminum</option></select></label>
+<label>How the wires run<select id="freeAir"><option value="0" selected>Conduit or cable</option><option value="1">Single wires in free air, continuous load</option></select></label>
 </div>
+<p class="note">Pick free air only for single wires spaced apart that carry a continuous load. The size list holds conduit values, so in free air it can run large. Enter your Table 1 or 3 value for a closer size.</p>
 <button type="button" id="wireSuggest" data-stay>Find the smallest size that fits</button>
 <p class="note" id="wireNote" role="status">Sizes fill in the app’s 75°C planning values. They are not a verified Code table.</p>
 <div class="grid">
@@ -108,7 +111,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <label>Verified conductor grouping (Table 5C)<input id="groupingFactor" type="number" min="0" max="1" step="any" value="1"></label>
 </div>
 <p class="note">1 means no correction. Hot rooms and crowded conduit lower what a wire can carry.</p>
-<details id="wireValues"><summary>Table values and temperatures</summary>
+<details id="wireValues" data-print-open><summary>Table values and temperatures</summary>
 <p class="note warning">Use the ampacity from the verified equipment TERMINATION temperature column and relevant installation factors. A 90°C insulation rating does not automatically authorize a 90°C ampacity.</p>
 <div class="grid">
 <label>Selected conductor name / size<input id="conductorDescription" value="4 AWG copper" type="text"></label>
@@ -126,6 +129,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <div class="card" id="stepAnswer" aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <ul id="answerFacts" class="facts"></ul>
 <pre id="result" class="math-shut">No conductor or device has been approved by this worksheet.</pre>
+<p><a id="deviceType" href="/fuse-selector.html" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650">Choose the fuse or breaker type</a></p>
 <button type="button" id="showMath" data-stay aria-expanded="false" aria-controls="result">Show the math</button></div>
 </div>
 <details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
@@ -165,14 +169,14 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <script src="/offline-calculators.js?v=1"></script>
 <script src="/one-line-panels.js"></script>
 <script src="/one-line-engine.js"></script>
-<script src="/circuit-review-math.js?v=20261108-v1"></script>
-<script src="/circuit-project-print.js?v=20261108-v1"></script>
+<script src="/circuit-review-math.js?v=20261225-v2"></script>
+<script src="/circuit-project-print.js?v=20261225-v2"></script>
 <script src="/circuit-project-archive.js?v=20261108-sync-v2"></script>
 <script src="/account-sync.js?v=20261108-sync-v2"></script>
 <script>
 (function(){
  'use strict';
- const fields=['loadA','designMultiplier','voltageV','phases','oneWayLengthM','circularMils','kOhmCircularMilPerFoot','terminalColumnAmpacityA','terminalC','insulationC','ambientFactor','groupingFactor','selectedOcpdA','maxVoltageDropPercent'];
+ const fields=['loadA','designMultiplier','freeAir','voltageV','phases','oneWayLengthM','circularMils','kOhmCircularMilPerFoot','terminalColumnAmpacityA','terminalC','insulationC','ambientFactor','groupingFactor','selectedOcpdA','maxVoltageDropPercent'];
  const el=id=>document.getElementById(id);
  const num=n=>Number(el(n).value);
  const fmt=n=>Number(n).toFixed(2);
@@ -199,7 +203,8 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
   box(wire,'Wire carries',plain(r.adjustedAmpacityA)+' A');box(drop,'Voltage drop',plain(r.voltageDropPercent)+'%');box(dev,'Breaker',plain(i.selectedOcpdA)+' A');
   line(wire,'Needs '+plain(r.designCurrentA)+' A. This wire carries '+plain(r.adjustedAmpacityA)+' A after corrections.');
   line(drop,'Loses '+plain(r.voltageDropV)+' V on the way ('+plain(r.voltageDropPercent)+'%). Your limit is '+plain(i.maxVoltageDropPercent)+'%.');
-  line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.designCurrentA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
+  line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.breakerMinimumA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
+  el('deviceType').href='/fuse-selector.html#'+new URLSearchParams({task:'general',amps:String(i.selectedOcpdA),...([120,480].includes(Number(i.voltageV))?{system:String(i.voltageV)}:{})});
   line(null,'Longest one-way run at this size and limit: '+plain(r.maximumOneWayLengthM)+' m.');
  }
  // Works the review again as the inputs change, without moving the page.
@@ -233,7 +238,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
     el('conductorDescription').value+' · '+el('tableReference').value+' / '+inputs.terminalC+'°C terminations',
     '',
     '1 · LOAD / AMPACITY',
-    'Required design current = '+fmt(inputs.loadA)+' × '+fmt(inputs.designMultiplier)+' = '+fmt(r.designCurrentA)+' A',
+    'Required design current = '+fmt(inputs.loadA)+(inputs.freeAir?' ÷ '+fmt(r.conductorLoading)+' (single wires in free air)':' × '+fmt(inputs.designMultiplier))+' = '+fmt(r.designCurrentA)+' A',
     'Adjusted ampacity = '+fmt(inputs.terminalColumnAmpacityA)+' × '+fmt(inputs.ambientFactor)+' × '+fmt(inputs.groupingFactor)+' = '+fmt(r.adjustedAmpacityA)+' A',
     'Difference = '+fmt(r.conductorMarginA)+' A',
     'Conductor arithmetic: '+(r.ampacityArithmeticFits?'WITHIN INPUT LIMIT':'FAIL / INCREASE CONDUCTOR'),
@@ -246,7 +251,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
     'Maximum one-way length at selected area = '+fmt(r.maximumOneWayLengthM)+' m',
     '',
     '3 · GENERAL-PURPOSE OCPD SCREEN',
-    'Entered OCPD = '+fmt(inputs.selectedOcpdA)+' A',
+    'Entered OCPD = '+fmt(inputs.selectedOcpdA)+' A. Smallest for this load = '+fmt(r.breakerMinimumA)+' A',
     'Conservative arithmetic bounds: '+(r.protectionScreenFits?'WITHIN ENTERED LIMITS':'REVIEW PROTECTION'),
     ...(top?['App small-wire breaker limit for '+size+' '+metal()+' = '+top+' A: '+(over?'EXCEEDED':'WITHIN LIMIT')]:[]),
     '',
@@ -306,6 +311,9 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
       ' · '+new Date(saved.saved).toLocaleString()+(usingLocal?'. Browser-only: export a backup.':'. Account sync queued.');
   }catch(e){archiveStatus.textContent='Not saved: '+e.message;}
  });
+ // The next touch of the page ends the saved report, so an ordinary print shows the worksheet on screen.
+ // Not 'afterprint': a phone's print window lays the pages out again while it is open.
+ for(const act of ['pointerdown','keydown','input'])document.addEventListener(act,()=>document.body.classList.remove('print-report'),true);
  el('printSavedPdf').addEventListener('click',()=>{
    try {
      const selected=archive().find(r=>r.id===el('savedWorksheet').value);
@@ -317,6 +325,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
      });
      archiveStatus.textContent='Prepared PDF report for '+selected.title+
        ' · revision '+selected.revision+'. In the print dialog choose Save as PDF.';
+     document.body.classList.add('print-report');
      window.print();
    }catch(e){archiveStatus.textContent='PDF report not generated: '+e.message}
  });
@@ -327,6 +336,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
    fields.forEach(name=>{
       if(Object.prototype.hasOwnProperty.call(selected.inputs,name))
         el(name).value=String(selected.inputs[name]);
+      else if(name==='freeAir')el(name).value='0'; // saved before this choice existed
    });
    el('conductorDescription').value=selected.inputs.conductorDescription||'Selected conductor';
    el('tableReference').value=selected.inputs.tableReference||'Table 2';
@@ -422,7 +432,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  el('wireMetal').addEventListener('change',()=>{const size=picked();listSizes(size);if(size&&!picked()){for(const id of ['conductorDescription','terminalColumnAmpacityA','circularMils'])el(id).value='';wireNote(size+' is not in the app’s '+metal()+' list. Pick another size.');}else if(!size){el('kOhmCircularMilPerFoot').value=EWBOneLine.KOHM[metal()];wireNote('Enter the '+metal()+' values from your own table below.');}else wireNote('Filled in the app’s 75°C planning values for '+size+' '+metal()+'.');pick(picked());});
  el('wireSuggest').addEventListener('click',()=>{
   let found=null,why='';const base=Object.fromEntries(fields.map(id=>[id,num(id)]));Object.assign(base,{terminalC:75,insulationC:Math.max(75,base.insulationC||90),kOhmCircularMilPerFoot:EWBOneLine.KOHM[metal()]});
-  try{for(const [size,amps] of sizes()){const r=CircuitReviewMath.circuitReview({...base,terminalColumnAmpacityA:amps,circularMils:EWBOneLine.area(size)});if(r.designCurrentA>base.selectedOcpdA){why='The breaker is smaller than the '+plain(r.designCurrentA)+' A this load needs. Change the breaker first.';break;}if(r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!overSmall(size,metal(),base.selectedOcpdA)){found=size;break;}}}catch(e){why=e.message;}
+  try{for(const [size,amps] of sizes()){const r=CircuitReviewMath.circuitReview({...base,terminalColumnAmpacityA:amps,circularMils:EWBOneLine.area(size)});if(r.breakerMinimumA>base.selectedOcpdA){why='The breaker is smaller than the '+plain(r.breakerMinimumA)+' A this load needs. Change the breaker first.';break;}if(r.ampacityArithmeticFits&&r.voltageDropArithmeticFits&&r.protectionScreenFits&&!overSmall(size,metal(),base.selectedOcpdA)){found=size;break;}}}catch(e){why=e.message;}
   if(!found){wireNote(why||'No single wire in the app’s '+metal()+' list fits. Review the breaker, the run length or parallel wires.');return;}
   pick(found);wireNote(found+' '+metal()+' is the smallest size in the app’s 75°C list that passes all three checks. A starting point only: check it against your Code book.');
  });

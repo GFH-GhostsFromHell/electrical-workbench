@@ -56,7 +56,7 @@ private data class MobileTask(
 
 private val nativeTasks = listOf(
     MobileTask("wire-connector-selector", "Wire Nut & Connector Sizing", "Testing preview: compare wire nuts, Marrettes and lever splices", "Installation", "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", "/wire-connector-selector.html"),
-    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 hook shoe", "/bend-calcs.html", true),
+    MobileTask("conduit-marks", "Conduit Bender · Field Marks", "Tape marks, facing and guided bend steps", "Installation", "conduit offset saddle kick 90 gooseneck shepherd shepherds sheppard hook shoe", "/bend-calcs.html", true),
     MobileTask("bender-calibrate", "Calibrate a Conduit Bender", "Measure shoe deduct and gain", "Installation", "shoe profile", "/bender-calibration.html", true),
     MobileTask("pull-box", "Pull Box Dimensions", "Straight, angle, U-pull, multi-row entries and 3D", "Installation", "junction box wall", "/pull-box-calcs.html", true),
     MobileTask("burial-depth", "Underground Burial Depth · LV & HV", "CEC Table 53 cover, HV and utility trench planning", "Installation", "high voltage low voltage cable conduit direct burial table 53 trench depths 12-012 36 excavation", "/burial-depth.html"),
@@ -67,14 +67,15 @@ private val nativeTasks = listOf(
     MobileTask("capacitor", "Capacitor & Power Factor", "kVAR and capacitor bank calculations", "Calculations", "capacitor power factor pf correction kvar", "/calculators.html?section=s26&tab=5"),
     MobileTask("conduit-fill", "Conduit Fill & Sizing", "Mixed conductors, 2D cross-section and rotatable 3D", "Calculations", "conduit wire fill emt pvc raceway sizing", "/conduit-fill.html", true),
     MobileTask("box-fill", "Box Fill · Testing Preview", "Mixed conductors, box catalog and 2D/3D", "Calculations", "box junction conductor volume hickey stud 1900 octagon part number", "/box-fill.html", true),
-    MobileTask("heating", "Electric Heating", "Electric heater current and continuous-load review", "Calculations", "heater heating watts continuous hvac", "/advanced-calculations.html?tool=hvac"),
+    MobileTask("heating", "Electric Heating", "Electric heater current and continuous-load review", "Calculations", "heater heating watts continuous hvac", "/advanced-calculations.html?tool=hvac&focus=heating"),
     MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
     MobileTask("transformer", "Transformer & Load Sizing", "Transformer currents and loads", "Calculations", "kva primary secondary", "native:transformer", true),
-    MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28"),
+    MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28&tab=0"),
+    MobileTask("fuse-type", "Fuse & Breaker Type", "Which fuse class or breaker type to use, with pictures", "Calculations", "fuse class j rk1 rk5 cc t l hrc time delay breaker interrupting rating", "/fuse-selector.html", true),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
     MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
-    MobileTask("grounding", "Grounding & Bonding", "Conductors and electrodes", "Calculations", "cec section 10", "native:ground-bond", true),
+    MobileTask("grounding", "Grounding & Bonding", "Ground wire, bonding jumper, rods, and substation grounding", "Calculations", "cec section 10 ground wire jumper electrode rod plate substation fence mat", "/grounding-bonding.html", true),
     MobileTask("fire-pump", "Fire Pump Circuit", "Pump motor and controller worksheet", "Calculations", "jockey locked rotor", "/guided-calculators.html?tool=firepump"),
     MobileTask("advanced-code", "Previous Advanced CEC Shortcut", "Opens unified calculator finder (older favourites)", "Calculations", "legacy advanced cec calculator", "/start.html?category=calculations"),
     MobileTask("relay", "Protection & Relay Calculators", "CT/PT ratios and relay pickup", "Power & Protection", "4 20ma", "native:relay", true),
@@ -83,6 +84,7 @@ private val nativeTasks = listOf(
     MobileTask("nameplates", "Equipment Nameplates", "Capture and verify equipment ratings", "Testing & Commissioning", "field records photo asset", "native:nameplate", true),
     MobileTask("commission", "Testing & Commissioning", "Record test measurements and equipment sign-off", "Testing & Commissioning", "field test records", "native:commission", true),
     MobileTask("inspection", "Inspection Records", "Record field inspection findings", "Testing & Commissioning", "field inspection", "native:inspection", true),
+    MobileTask("symbol-count", "Count Symbols on a Plan", "Count receptacles, lights and other symbols on a PDF or photo, then plan BX or conduit runs", "Projects & Learning", "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing", "/plan-takeoff.html"),
     MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
     MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
     MobileTask("motor-control", "Motor Control Simulator", "Starter logic, timers and interlocks", "Power & Protection", "ladder control simulation", "/field-suite.html#controls"),
@@ -132,7 +134,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             "native:inspection"->onOpenMore(MoreArea.INSPECTION)
             "native:blueprint"->onOpenMore(MoreArea.BLUEPRINT)
             "native:fault-current"->onOpenMore(MoreArea.FAULT_CURRENT)
-            "native:ground-bond"->onOpenMore(MoreArea.GROUND_BOND)
+            "native:ground-bond"->onOpenWeb("/grounding-bonding.html")
             "native:projects"->onOpenMore(MoreArea.PROJECTS)
             "native:learn"->onOpenMore(MoreArea.LEARN)
             "native:career"->onOpenMore(MoreArea.CAREER)
@@ -169,7 +171,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.weight(1f)){
-                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(10.dp)) {
+                OutlinedButton(onClick={menu=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(8.dp)) {
                     Text(group+" ▾",maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
                 DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
@@ -180,7 +182,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
         }
         if(pinned.isNotEmpty()){
-            Text("★ Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            Text("Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
             pinned.forEach { task ->
                 ToolShortcutCard(task, true, true, Modifier.fillMaxWidth(), { open(task) }, { toggleFavourite(task) })
             }
@@ -188,7 +190,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if(recentlyUsed!=null&&recentlyUsed.id !in favourites) {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 Text("Recent",color=MWMuted,fontSize=12.sp)
-                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(10.dp),
+                OutlinedButton(onClick={open(recentlyUsed)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(8.dp),
                     contentPadding=PaddingValues(horizontal=12.dp,vertical=8.dp)){
                     Text(recentlyUsed.title,maxLines=2,overflow=TextOverflow.Ellipsis)
                 }
@@ -245,14 +247,15 @@ private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Bool
     val needsInternet=!task.offline && !opensOffline(task.destination, BuildConfig.PLAY_DISTRIBUTION)
     val secondary=if(compact) listOfNotNull(label.subtitle, if(needsInternet) "Online" else null).joinToString(" · ")
         else task.detail + if(needsInternet) " · Internet required" else ""
-    Surface(modifier=modifier, shape=RoundedCornerShape(12.dp),
-        color=EWColors.card, border=BorderStroke(1.dp,EWColors.outline)) {
+    Surface(modifier=modifier, shape=RoundedCornerShape(10.dp),
+        color=EWColors.card, border=BorderStroke(1.dp,EWColors.hairline)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f).heightIn(min=72.dp)
                 .clickable(role=Role.Button,onClick=onOpen)
                 .semantics { contentDescription=task.title }
-                .padding(start=12.dp,end=2.dp,top=8.dp,bottom=8.dp),
-                verticalArrangement=Arrangement.Center) {
+                .padding(start=12.dp,end=2.dp,top=10.dp,bottom=10.dp),
+                verticalArrangement=Arrangement.spacedBy(4.dp,Alignment.CenterVertically)) {
+                ToolTile(toolDrawing(task.id,task.group))
                 Text(if(compact) label.title else task.title,color=EWColors.text,
                     fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold)
                 if(secondary.isNotBlank()) Text(secondary,color=EWColors.muted,fontSize=11.sp,lineHeight=14.sp)
@@ -270,11 +273,11 @@ private fun ToolShortcutCard(task: MobileTask, favourite: Boolean, compact: Bool
 /** Canonical catalog entries use the existing native destination wherever available. */
 internal fun isPlayTaskAvailable(destination: String): Boolean =
     opensOffline(destination, play = true) ||
-        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/field-suite.html#projects", "/troubleshooting-kb.html")
+        destination in setOf("/news.html", PLAY_CONDUIT_ROUTE_PATH, PLAY_ENGINEERING_PATH, PLAY_RECORDS_PATH, "/account-records.html", "/troubleshooting-kb.html")
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
-    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
+    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-fuse-type" to "fuse-type","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
     val groups=mapOf("installation" to "Installation","utility" to "Powerline & Utility","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference","safety" to "Health & Safety")
     val native=nativeTasks.associateBy { it.id }
     val shared=runCatching {

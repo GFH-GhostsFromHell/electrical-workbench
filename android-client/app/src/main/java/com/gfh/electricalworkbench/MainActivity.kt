@@ -257,7 +257,7 @@ private fun LoginScreen(
                     Text(
                         "ELECTRICAL WORKBENCH",
                         color = TextPrimary,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp
                     )
                     Text("CEC 2024 · ANDROID", color = ElectricCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -270,7 +270,7 @@ private fun LoginScreen(
                 color = TextPrimary,
                 fontSize = 29.sp,
                 lineHeight = 34.sp,
-                fontWeight = FontWeight.Black
+                fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -282,12 +282,12 @@ private fun LoginScreen(
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = EWColors.card),
-                border = BorderStroke(1.dp, EWColors.outline),
-                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, EWColors.hairline),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("SECURE ACCOUNT ACCESS", color = ElectricCyan, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Account access", color = ElectricCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(7.dp))
                     Text("Sign in", color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                     Text(
@@ -516,10 +516,10 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Welcome, ${session.displayName}", fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("Welcome, ${session.displayName}", fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Start with a task instead of guessing which calculator to open.", color = TextSecondary, fontSize = 15.sp, lineHeight = 21.sp)
         ElectricalCard {
-            Text("1 · CHOOSE YOUR JOB", color = ElectricCyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            Text("1 · CHOOSE YOUR JOB", color = ElectricCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             Text("Find a tool", fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("Search by job: conduit offset, voltage drop, motor starter, transformer or troubleshooting.", color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp)
@@ -529,7 +529,7 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
             }
         }
         ElectricalCard {
-            Text("COMMON WORKFLOWS", color = ElectricCyan, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            Text("COMMON WORKFLOWS", color = ElectricCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             Spacer(Modifier.height(9.dp))
             OutlinedButton(onClick = { onOpenWeb("/electrician-calculator.html") }, modifier = Modifier.fillMaxWidth()) { Text("Electrician’s calculator · offline") }
             OutlinedButton(onClick = { onOpenWeb("/bend-calcs.html") }, modifier = Modifier.fillMaxWidth()) { Text("Conduit bends & tape marks") }
@@ -545,7 +545,6 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
         }
         BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
-            OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("Field operations & project assignments (online)") }
             OutlinedButton(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Text("Manage Business Team")
             }
@@ -561,12 +560,12 @@ private fun CalculatorsScreen(onOpenWeb: (String) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Find an electrical calculation", fontSize = 25.sp, fontWeight = FontWeight.Black)
+        Text("Find an electrical calculation", fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Search by the job or equipment. You do not need to choose between regular and advanced CEC calculators.",
             color = TextSecondary, fontSize = 15.sp, lineHeight = 21.sp)
         ElectricalCard {
             Text("ALL ELECTRICAL CALCULATORS", color = ElectricCyan,
-                fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Button(onClick = { onOpenWeb("/start.html?category=calculations") }, modifier = Modifier.fillMaxWidth()) {
                 Text("Search all calculations", fontWeight = FontWeight.Bold)
@@ -575,7 +574,7 @@ private fun CalculatorsScreen(onOpenWeb: (String) -> Unit) {
                 color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
         }
         Text("COMMON CALCULATIONS", color = ElectricCyan,
-            fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            fontSize = 12.sp, fontWeight = FontWeight.Bold)
         OutlinedButton(onClick = { onOpenWeb("/guided-calculators.html?tool=conductor") },
             modifier = Modifier.fillMaxWidth()) { Text("Conductor sizing & voltage drop") }
         OutlinedButton(onClick = { onOpenWeb("/guided-calculators.html?tool=service") },
@@ -600,9 +599,9 @@ private fun ProfileScreen(session: Session, onOpenWeb: (String) -> Unit, onLogou
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Profile & Settings", fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text("Profile & Settings", fontSize = 26.sp, fontWeight = FontWeight.Bold)
         ElectricalCard {
-            Text("APPEARANCE", color = ElectricCyan, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+            Text("APPEARANCE", color = ElectricCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text("Choose a readable colour theme. The setting is saved on this Android device.",
                 color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp)
             Box {
@@ -660,7 +659,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier = Modifier
                 color = ElectricCyan,
                 fontSize = 19.sp,
                 lineHeight = 22.sp,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

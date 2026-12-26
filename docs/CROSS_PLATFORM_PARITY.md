@@ -16,8 +16,100 @@ The JavaFX app was retired on 2026-12-24. Rows that name it are history; new wor
 
 All five use the same `utility-math.js`, so there is one set of formulas and test values. The app stores update only after a release is approved.
 
+## Equipment pre-use checks (2026-12-25)
+
+| Platform | Delivery | Account sync | Not done |
+| --- | --- | --- | --- |
+| Web | Portal, cached by the field-tools service worker | Yes | Production check after release |
+| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: this phone only | Physical device |
+| iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
+| Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
+
+## Count symbols on a plan (2026-12-25)
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | Portal, cached by the field-tools service worker | Production check after release |
+| Android (Play and direct download) | Bundled, with the PDF reader | Physical device, speed on an older phone |
+| iOS | Hosted, in the native tool list | Device run, bundling |
+| Windows C# | Bundled, with the PDF reader | Installed-app check |
+
+## Grounding and bonding, buildings and substations (2026-12-25)
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | `/grounding-bonding.html`, cached by the field-tools service worker | Production check after release |
+| Android (Play and direct download) | Bundled. Replaces the text-only native wizard | Physical device |
+| iOS | Hosted page from the tool list and the Workspaces tab. Needs a connection | Bundling, physical device |
+| Windows C# | Bundled, two exact routes (`calc-grounding`, `substation-grounding`) | Installed-app check |
+
+Every app runs the same `grounding-math.js`. JavaFX is being retired and was not changed.
+
+## Detailed troubleshooting guide (2026-12-25)
+
+`troubleshooting-kb.html` is hosted on the web, bundled in Windows, and bundled in the App Store edition on `hourly/ios`. Android opens its own native guide instead. Cases saved in the page stay on that device.
+
+## Timesheets and pay review (2026-12-25)
+
+`worker-timesheets.html` is hosted on the web and bundled in Windows, both Android editions and the App Store branch. Weeks saved with "Save week on this device" stay on that device in every app: they are not uploaded or synchronized. The website and the Android direct download keep them apart by account name. Not checked on a physical device.
+
+## Transformer from connected loads, and calculation report (2026-12-25)
+
+`/transformer-loads.html` and `/calculation-report.html` replace two tabs of the Windows design desk. The arithmetic is unchanged and held to that page's recorded answers (`transformer-loads-cases.json`).
+
+| Platform | Transformer | Report reads | Not done |
+| --- | --- | --- | --- |
+| Web | Hosted, cached offline | This browser, and the account when signed in | Production check after release |
+| Android direct download | Bundled | The app's own screens, the page store, and the account when online | Physical device |
+| Android Google Play | Bundled | The app's own screens and the page store. Nothing is sent | Physical device |
+| iOS App Store edition | Bundled on the iOS release branch | The app's own screens and the page store. Nothing is sent | Physical device |
+| Windows C# | Bundled, same IDs as before | This PC, and the linked account | Installed-app check |
+
+The apps hand over only the record types the report lists. Hours, credentials and quiz results are never passed to it.
+
+Google Play and the App Store edition also list the Motor Control Simulator and Electrical Code Reference, which were already packed in both.
+
 ## Whole catalog
 
 - Web to Windows C#: every canonical web tool has a Windows route, enforced by `windows-client-preview/verify-assets.cjs`.
 - Web to iOS and Android: tools are listed from the generated `tool-directory.json`, enforced by `scripts/validate-tool-navigation.cjs`. Many open as hosted pages.
 - Android Play blocks tools that are not bundled. Compare `PLAY_LOCAL_WEB_PATHS` with the directory before claiming Android coverage.
+
+## Fuse and breaker type (2026-12-25)
+
+One page, `/fuse-selector.html`, in every app: web (cached offline), Android both editions (bundled), Windows (bundled, `calc-fuse-type`), iPhone (hosted page, needs a connection). JavaFX unchanged.
+
+## EV charger and hot tub circuits (2026-12-25)
+
+One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
+
+## Splitters, taps and disconnects (2026-12-26)
+
+One page, `/splitter-planner.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. The motor, welder and transformer pages link to it through `splitter-link.js` and carry their numbers over. Saved splitters use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
+
+## Lightning tracker (2026-12-25)
+
+One page, `/lightning.html`. Web: page cached offline, pictures need a connection. Android both editions and Windows: page bundled, pictures need a connection. iPhone: page bundled in the App Store edition, pictures need a connection. Android and iPhone keep their own native stand-down timer, so the page hides its timer there (`?timer=app`). JavaFX unchanged.
+
+## Six tools added to the iPhone App Store edition (2026-12-25)
+
+| Tool | On the iPhone | Needs a connection |
+|---|---|---|
+| Drawing Takeoff | Bundled. Uses the camera or a picture | No |
+| Count Symbols on a Plan | Bundled, with the PDF reader packed as `pdf-packed.js` | No |
+| Lightning Tracker | Bundled. May read only the four federal and satellite map services | For the pictures |
+| Code Updates & Bulletins | Bundled. The app fetches the list | For the list |
+| Plan a Conduit Run | Bundled. The portal checks the account first and works out the route | Yes |
+| Power System Analysis | The portal's cut-down page, as on Google Play | Yes |
+
+These live on the iOS release branch. WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
+
+## Catalog route parity gate (2026-12-25)
+
+`node scripts/validate-cross-platform-catalog.cjs` now audits the generated catalog against the Windows route map, the Android native aliases, Play allowlist and packaged-resource list, and iOS's native aliases and route selector. The standard tool-navigation check invokes it. On a branch containing the App Store policy, `--ios-only --require-store` also checks the iOS allowlist and Xcode resources. Deliberate native alternatives are enumerated, not treated as proof of equal results. New catalog entries that are absent, silently redirected, or not approved for a store edition fail this gate.
+
+At the main snapshot (73 canonical IDs): Android has 62 bundled destinations, 9 native adapters (including one online engineering adapter) and 2 special/online routes; Windows has 73 exact catalog paths; iOS main has 73 route mappings, not 73 installed offline tools. The separate iOS release branch includes the pending home-circuits tool (74 IDs). Its source policy/resource audit must pass on that branch before release.
+
+This change aligns the Android heating and motor opening tabs, the iOS motor opening tab and the Android rules-preview assistant's circuit and transformer destinations with the shared calculators. Native calculators remain accessible from the existing tool finder. In the Android direct-download edition, links from local worksheets to other packaged worksheets now remain within the app and preserve their query/fragment; the existing local/portal storage boundaries still apply. Assistant words stored on one origin are not implicitly transferred to another.
+
+Not covered by the route gate: formula equivalence for native adapters, live model availability, account entitlement and synchronization differences, network behavior, actual offline execution, visual accessibility on hardware and store versions. Retired JavaFX stays unchanged. No store publishing is implied.

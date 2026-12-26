@@ -76,6 +76,7 @@ private fun CircuitSizingScreen(username:String) {
     var run by remember {mutableStateOf("40")}
     var device by remember {mutableStateOf("50")}
     var multiplier by remember {mutableStateOf("1.25")}
+    var wiring by remember {mutableStateOf(WIRES_IN_CONDUIT)}
     var description by remember {mutableStateOf("4 AWG copper")}
     var metal by remember {mutableStateOf("Copper")}
     var wireNote by remember {mutableStateOf("Sizes fill in the app’s 75°C planning values. They are not a verified Code table.")}
@@ -104,7 +105,8 @@ private fun CircuitSizingScreen(username:String) {
         NumberEntry.read("K factor",k),NumberEntry.read("Column ampacity",base),
         NumberEntry.whole("Termination temperature",terminal),NumberEntry.whole("Insulation temperature",insulation),
         NumberEntry.read("Ambient factor",ambient),NumberEntry.read("Grouping factor",group),
-        NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit)
+        NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit),
+        freeAir=wiring==WIRES_IN_FREE_AIR
     )
 
     fun reviewCircuit() {
@@ -118,8 +120,8 @@ private fun CircuitSizingScreen(username:String) {
                     appendLine(description+" · "+table+" / "+terminal+"°C termination")
                     appendLine()
                     appendLine("1 · LOAD & CONDUCTOR")
-                    appendLine("Required sizing current = "+fmt(inputs.loadA)+" × "+
-                        fmt(inputs.designMultiplier)+" = "+fmt(r.designCurrentA)+" A")
+                    appendLine("Required sizing current = "+fmt(inputs.loadA)+
+                        (if(inputs.freeAir)" ÷ "+fmt(r.conductorLoading)+" (single wires in free air)" else " × "+fmt(inputs.designMultiplier))+" = "+fmt(r.designCurrentA)+" A")
                     appendLine("Corrected ampacity = "+fmt(inputs.terminalColumnAmpacityA)+" × "+
                         fmt(inputs.ambientFactor)+" × "+fmt(inputs.groupingFactor)+" = "+
                         fmt(r.adjustedAmpacityA)+" A")
@@ -134,7 +136,7 @@ private fun CircuitSizingScreen(username:String) {
                     appendLine("Maximum one-way length for selected area: "+fmt(r.maximumOneWayLengthM)+" m")
                     appendLine()
                     appendLine("3 · GENERAL-PURPOSE OCPD ARITHMETIC")
-                    appendLine("Selected device: "+fmt(inputs.selectedOcpdA)+" A")
+                    appendLine("Selected device: "+fmt(inputs.selectedOcpdA)+" A. Smallest for this load: "+fmt(r.breakerMinimumA)+" A")
                     WireSizes.match(inputs,description,metal)?.let{size->WireSizes.smallLimit(size.name,metal)?.let{top->
                         appendLine("App small-wire breaker limit for "+WireSizes.label(size,metal)+" = "+fmt(top)+" A: "+
                             if(inputs.selectedOcpdA>top)"EXCEEDED" else "WITHIN LIMIT")}}
@@ -266,13 +268,17 @@ private fun CircuitSizingScreen(username:String) {
                     if(size!=null)useSize(size) else {base="";cm="";k=WireSizes.k(choice).toString();description=choice+" wire"
                         showWireValues=true;invalidateReview();wireNote="Pick a size, or enter your own "+choice.lowercase()+" values below."}
                 } })
+            CircuitSelect("How the wires run",wiring,listOf(WIRES_IN_CONDUIT,WIRES_IN_FREE_AIR)){wiring=it;invalidateReview()}
+            Text("Pick free air only for single wires spaced apart that carry a continuous load. The size list holds conduit values, so in free air it can run large. Enter your Table 1 or 3 value for a closer size.",
+                style=MaterialTheme.typography.bodySmall,color=EWColors.muted)
             OutlinedButton(onClick={
                 // Only the load, run, breaker and corrections matter here; the wire values are what is being looked for.
                 val wanted=runCatching{CircuitReviewMath.Input(
                     NumberEntry.read("Actual load",load),NumberEntry.read("Load multiplier",multiplier),NumberEntry.read("System voltage",voltage),
                     NumberEntry.phases(phases),NumberEntry.read("One-way run",run),1.0,1.0,1.0,75,90,
                     NumberEntry.read("Ambient factor",ambient),NumberEntry.read("Grouping factor",group),
-                    NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit))}
+                    NumberEntry.read("Breaker / fuse",device),NumberEntry.read("Maximum voltage drop",dropLimit),
+                    freeAir=wiring==WIRES_IN_FREE_AIR)}
                 val found=wanted.mapCatching{WireSizes.smallest(it,metal)}
                 val size=found.getOrNull();val need=wanted.getOrNull()
                 wireNote=when {
@@ -392,6 +398,7 @@ private fun CircuitSizingScreen(username:String) {
                     }
                     val data=JSONObject().apply {
                         put("loadA",inputs.loadA);put("designMultiplier",inputs.designMultiplier)
+                        put("freeAir",if(inputs.freeAir)1 else 0)
                         put("voltageV",inputs.voltageV);put("phases",inputs.phases)
                         put("oneWayLengthM",inputs.oneWayLengthM);put("circularMils",inputs.circularMils)
                         put("kOhmCircularMilPerFoot",inputs.kOhmCircularMilPerFoot)
@@ -404,6 +411,7 @@ private fun CircuitSizingScreen(username:String) {
                     }
                     val numeric=JSONObject().apply {
                         put("designCurrentA",output.designCurrentA)
+                        put("breakerMinimumA",output.breakerMinimumA);put("conductorLoading",output.conductorLoading)
                         put("adjustedAmpacityA",output.adjustedAmpacityA)
                         put("conductorMarginA",output.conductorMarginA)
                         put("voltageDropV",output.voltageDropV)
@@ -448,6 +456,7 @@ private fun CircuitSizingScreen(username:String) {
                             phases=data.optString("phases",phases);run=data.optString("oneWayLengthM",run)
                             device=data.optString("selectedOcpdA",device)
                             multiplier=data.optString("designMultiplier",multiplier)
+                            wiring=if(data.optInt("freeAir",0)==1)WIRES_IN_FREE_AIR else WIRES_IN_CONDUIT
                             description=data.optString("conductorDescription",description)
                             table=data.optString("tableReference",table)
                             metal=if(description.contains("alum",ignoreCase=true))"Aluminum" else "Copper"
@@ -513,6 +522,9 @@ private fun CircuitSizingScreen(username:String) {
         }
     }
 }
+
+private const val WIRES_IN_CONDUIT="Conduit or cable"
+private const val WIRES_IN_FREE_AIR="Single wires in free air, continuous load"
 
 /** The answer in one line and three checks, kept above the button while typing. */
 @Composable

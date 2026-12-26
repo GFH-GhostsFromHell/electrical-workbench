@@ -1,5 +1,7 @@
 # AI Assist in the calculators
 
+Inputs inside a closed `<details>` are skipped, unless it has `data-assist`. Then AI Assist can use them, and opens the fold when it fills one.
+
 One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-engine.js` (language, no page code) and `ai-assist-tools.js` (tool list made by `scripts/generate-tool-directory.cjs`).
 
 ## What it does
@@ -24,7 +26,7 @@ The button is in the page's header, at a place marked `data-ai-assist`, or in a 
 Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the three files in every app.
 
 ## Not covered
-- One-line drawing, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
+- One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
 - Jurisdiction, Code edition and references are only what the page itself shows.

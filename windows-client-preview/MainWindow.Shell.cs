@@ -71,8 +71,6 @@ public partial class MainWindow
     }
     private void BuildShell()
     {
-        foreach (var chip in new[] { "CEC 2024", "Worksheet-style calculations", "Works offline", "Desktop + Web" })
-            HeroChips.Children.Add(new Border { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)), Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 0, 8, 8), Child = new TextBlock { Text = chip, FontSize = 12.5, FontWeight = FontWeights.SemiBold } });
         Arrange();
     }
     // The sidebar shrinks to icons and the sign-in picture hides when the window is narrow.
@@ -95,8 +93,8 @@ public partial class MainWindow
         Border Row(string icon, string name, bool on)
         {
             var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
-            var row = new Border { CornerRadius = new CornerRadius(10), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
-            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(38, 255, 255, 255)); row.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255)); }
+            var row = new Border { CornerRadius = new CornerRadius(8), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
+            if (on) { row.Background = new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)); if (_prefs.Theme == "contrast" || SystemParameters.HighContrast) row.BorderBrush = Brushes.White; }
             return row;
         }
         foreach (var place in Places)
@@ -104,6 +102,7 @@ public partial class MainWindow
             bool on = place.Key == _place; var b = new Button { Style = (Style)FindResource("Nav"), Content = Row(place.Icon, place.Name, on), ToolTip = Compact ? place.Name : null };
             AutomationProperties.SetName(b, place.Name + (on ? ", current page" : "")); b.Click += async (_, _) => await place.Open(this); NavHost.Children.Add(b);
         }
+        if (_foundUpdate is { } update) { var words = "Update to " + update.Version; SideUpdate.Content = Row("save", words, true); SideUpdate.ToolTip = Compact ? words : null; AutomationProperties.SetName(SideUpdate, words); }
         SideSignOut.Content = Row("signout", "Sign out", false); SideSignOut.ToolTip = Compact ? "Sign out" : null;
     }
     private void SetPage(string place, string title, string detail)
@@ -114,7 +113,7 @@ public partial class MainWindow
     // Panes share one heading bar. Sign-in covers the whole window.
     private void ShowPane(UIElement pane)
     {
-        bool gate = ReferenceEquals(pane, SignInPane); SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible;
+        bool gate = ReferenceEquals(pane, SignInPane); if (gate && _laterUpdate != null) { _laterUpdate = null; AnnounceUpdate(); } SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible;
         foreach (var p in new UIElement[] { HomePane, ToolsPane, WorksheetPane, OnlinePane, SettingsPane }) p.Visibility = ReferenceEquals(p, pane) ? Visibility.Visible : Visibility.Collapsed;
         bool sheet = ReferenceEquals(pane, WorksheetPane), online = ReferenceEquals(pane, OnlinePane);
         WorksheetActions.Visibility = sheet ? Visibility.Visible : Visibility.Collapsed; OnlineActions.Visibility = online ? Visibility.Visible : Visibility.Collapsed; HomeActions.Visibility = sheet || online ? Visibility.Collapsed : Visibility.Visible;
@@ -140,7 +139,7 @@ public partial class MainWindow
     private async void SearchKey(object s, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || Locked || SearchBox.Text.Trim().Length == 0) return; e.Handled = true;
-        if (PreviewPolicy.Search(SearchBox.Text).FirstOrDefault() is { } first) await LaunchAsync(first);
+        if (PreviewPolicy.Search(SearchBox.Text).FirstOrDefault(t => _access.Offers(t.Id)) is { } first) await LaunchAsync(first);
     }
 
     // Fills the window: common tools and your own on the left, shortcuts and types of work on the right.
@@ -155,6 +154,11 @@ public partial class MainWindow
         else { HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grid.SetRow(right, 1); }
         HomeHost.Children.Add(main); HomeHost.Children.Add(right);
         void Heading(Panel host, string text) { var h = Label(text, 16.5, true); h.Margin = new Thickness(2, host.Children.Count == 0 ? 0 : 14, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); host.Children.Add(h); }
+        if (DateTime.TryParseExact(_access.RecordsDeletedOn, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var gone))
+        {
+            Heading(main, "Your company records will be deleted on " + gone.ToString("MMMM d, yyyy"));
+            var why = Label("Your account is no longer on an active Tier 4 plan. Field jobs and saved system designs are permanently deleted on that date unless you return to Tier 4. Open Online Workspace to see what you can do.", 14); why.Margin = new Thickness(2, 0, 0, 8); main.Children.Add(why);
+        }
         Heading(main, "Quick tools");
         var quick = new UniformGrid { Columns = room < 640 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
         foreach (var (id, shown) in QuickTools)
@@ -164,14 +168,14 @@ public partial class MainWindow
         }
         main.Children.Add(quick);
         var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 410) / 126));
-        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Take(Math.Min(rows, 5) * columns).ToList();
+        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
-        Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
+        Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.Where(t => _access.Offers(t.Id)).GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
     }
     private static Border Chip(string icon, double size, double drawing)
     {
-        var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
+        var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
     }
     private Border List(IEnumerable<(string Icon, string Name, string Note, Action Open)> items)
     {
@@ -195,7 +199,7 @@ public partial class MainWindow
     }
     private void CloudChanged()
     {
-        var (text, colour) = _state switch { Link.Online => ("Cloud connected", "#6EE7A0"), Link.Connecting => ("Connecting…", "#FFC83D"), Link.Offline => ("Working offline", "#FFC83D"), _ => ("Not signed in", "#AABFD0") };
+        var (text, colour) = _state switch { Link.Online => ("Cloud connected", "#6EE7A0"), Link.Connecting => ("Connecting…", "#FFC83D"), Link.Offline => ("Working offline", "#FFC83D"), _ => ("Not signed in", "#D0DBE5") };
         CloudText.Text = text; CloudDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colour)); CloudPill.ToolTip = text; AutomationProperties.SetName(CloudPill, text);
     }
     // Also wakes the server while the person is typing, because the first request of the day is slow.

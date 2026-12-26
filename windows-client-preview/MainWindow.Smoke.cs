@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -19,6 +20,7 @@ internal sealed class SmokePortal : HttpMessageHandler
     public readonly List<string> Calls = new();
     public string Session = "";
     public bool Offline;
+    public string Access = "{\"fieldOperations\":false,\"systemDesigner\":true,\"recordsDeletedOn\":null}";
     private int _sessions;
 
     public void Attach(CoreWebView2Environment environment, CoreWebView2 web)
@@ -36,6 +38,7 @@ internal sealed class SmokePortal : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath; lock (Calls) Calls.Add(request.Method + " " + path);
         if (Offline) throw new HttpRequestException("Self-test: offline");
         static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        if (request.RequestUri.Host == "geolocator.api.geo.ca") return Json("[]");
         if (request.RequestUri.Host != OnlinePolicy.Host) { var png = new byte[200]; new byte[] { 0x89, 0x50, 0x4E, 0x47 }.CopyTo(png, 0); return new(HttpStatusCode.OK) { Content = new ByteArrayContent(png) }; }
         if (path.StartsWith("/api/public/", StringComparison.Ordinal)) return Json("{}");
         if (path == "/login")
@@ -47,6 +50,7 @@ internal sealed class SmokePortal : HttpMessageHandler
         }
         if (Session == "" || !request.Headers.TryGetValues("Cookie", out var cookies) || cookies.Single() != Session) return new HttpResponseMessage(HttpStatusCode.Found);
         if (path == "/api/profile") return Json(JsonSerializer.Serialize(new { username = User, displayName = "Smoke Person", subscriptionTier = "TIER_4" }));
+        if (path == "/api/enterprise/access") return Json(Access);
         if (path.StartsWith("/api/sync/", StringComparison.Ordinal))
         {
             var bucket = User + "/" + path.Split('/')[3]; if (!Synced.TryGetValue(bucket, out var rows)) Synced[bucket] = rows = new();
@@ -82,6 +86,62 @@ public partial class MainWindow
     }
     private static void Check(bool ok, string why) { if (!ok) throw new Exception("Online self-test: " + why); }
 
+    // An update must be announced, with its button, on sign-in and in the workspace, before the download ends.
+    private void SmokeUpdateNotice()
+    {
+        void Shown(string where, string words) { UpdateLayout(); Check(UpdateBanner.IsVisible && UpdateBanner.ActualHeight > 40 && UpdateNowButton.IsVisible && UpdateBannerText.Text.Contains("9.9.9") && UpdateBannerText.Text.Contains(words), "update notice " + where); }
+        _updateBusy = true; ShowSignIn("", null, null); UpdateProgressed(new(new(new Version(9, 9, 9), "", 1, ""), 0)); Shown("on sign-in", "available");
+        Check(SignInPane.IsVisible && UpdateProgressBar.IsVisible, "update download on sign-in");
+        ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");
+        UpdateNowClicked(this, new RoutedEventArgs()); Shown("after choosing Update now", "when it is ready"); Check(_installWhenReady && !UpdateNowButton.IsEnabled, "update after download");
+        UpdateLaterClicked(this, new RoutedEventArgs()); UpdateLayout(); Check(!UpdateBanner.IsVisible && SideUpdate.IsVisible && !_installWhenReady, "Later must leave a way to update");
+        ShowSignIn("", null, null); Shown("on the next sign-in", "available");
+        _downloading = false; AnnounceUpdate(); Shown("after a failed download", "did not finish");
+        _updateBusy = false; _foundUpdate = null; AnnounceUpdate(); UpdateBanner.Visibility = Visibility.Collapsed; UpdateStatus.Text = "Update networking disabled during smoke tests."; ShowHome();
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] private static extern uint ExtractIconEx(string file, int index, out IntPtr large, out IntPtr small, uint count);
+    // The taskbar uses the window's icon, or the program's icon when it is pinned. Both must be the blue and yellow logo.
+    private void SmokeIcons()
+    {
+        void Logo(IntPtr icon, string what)
+        {
+            Check(icon != IntPtr.Zero, what + " icon missing");
+            var picture = new FormatConvertedBitmap(System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()), PixelFormats.Bgra32, null, 0);
+            int w = picture.PixelWidth, h = picture.PixelHeight, blue = 0, yellow = 0; var p = new byte[w * h * 4]; picture.CopyPixels(p, w * 4, 0);
+            for (int i = 0; i < p.Length; i += 4) { if (p[i + 3] < 200) continue; if (p[i] > 100 && p[i + 2] < 90) blue++; else if (p[i] < 130 && p[i + 2] > 200) yellow++; }
+            Check(blue > w * h / 3 && yellow > w * h / 20, what + " icon is not the logo: " + w + "x" + h + ", " + blue + " blue, " + yellow + " yellow");
+        }
+        Logo(SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, 0x7F, 1, IntPtr.Zero), "Window");
+        ExtractIconEx(Environment.ProcessPath!, 0, out var large, out _, 1); Logo(large, "Program");
+        // A pin left behind by an older version is repaired once; other shortcuts are not touched.
+        var pins = Path.Combine(_data, "pins"); Directory.CreateDirectory(pins); string app = Environment.ProcessPath!, notepad = Path.Combine(Environment.SystemDirectory, "notepad.exe"), ours = Path.Combine(pins, "Electrical Workbench Windows Preview.lnk"), other = Path.Combine(pins, "Notepad.lnk");
+        const string gone = @"C:\Windows\Installer\{11111111-2222-3333-4444-555555555555}\Workbench.exe";
+        TaskbarShortcut.Write(ours, app, gone); TaskbarShortcut.Write(other, notepad, notepad); Check(TaskbarShortcut.Read(ours).Icon == gone, "test pin");
+        Check(TaskbarShortcut.Repair(pins, app) == 1 && TaskbarShortcut.Repair(pins, app) == 0, "white taskbar pin not repaired once");
+        var link = TaskbarShortcut.Read(ours); Check(string.Equals(link.Target, app, StringComparison.OrdinalIgnoreCase) && string.Equals(link.Icon, app, StringComparison.OrdinalIgnoreCase) && string.Equals(TaskbarShortcut.Read(other).Icon, notepad, StringComparison.OrdinalIgnoreCase), "repaired pin: " + link);
+    }
+
+    // A small made-up PDF, opened by the packaged reader without internet: the legend is read and five symbols are counted.
+    private const string PlanPdf = """
+        (() => {
+          const box = (x, y) => `${x} ${y} 16 16 re S ${x} ${y} m ${x + 16} ${y + 16} l S ${x} ${y + 16} m ${x + 16} ${y} l S `, bars = (x, y) => `${x} ${y} 24 12 re S ${x} ${y + 6} m ${x + 24} ${y + 6} l S `;
+          const say = (x, y, t) => `BT /F 12 Tf ${x} ${y} Td (${t}) Tj ET `, ink = '1 w ' + box(80, 380) + box(240, 300) + box(400, 160) + bars(120, 200) + bars(330, 400) + say(560, 440, 'LEGEND') + box(570, 396) + say(620, 400, 'CEILING LIGHT') + bars(566, 358) + say(620, 360, 'RECEPTACLE');
+          const parts = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 800 500]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>', `<</Length ${ink.length}>>stream\n${ink}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+          let out = '%PDF-1.4\n'; const at = parts.map((p, i) => { const n = out.length; out += `${i + 1} 0 obj${p}\nendobj\n`; return n; }), end = out.length;
+          out += `xref\n0 6\n0000000000 65535 f \n${at.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${end}\n%%EOF`;
+          const pick = document.getElementById('ptFile'), given = new DataTransfer(); given.items.add(new File([out], 'smoke.pdf', { type: 'application/pdf' })); pick.files = given.files; pick.dispatchEvent(new Event('change'));
+        })()
+        """;
+    private async Task SmokePlanAsync()
+    {
+        async Task Until(string js, string what) { for (int i = 0; i < 300; i++) { if (await ScriptAsync(js) == "true") return; await Task.Delay(100); } throw new Exception("Plan self-test: " + what + ". Page says: " + await ScriptAsync("document.body.innerText.slice(0,400)")); }
+        var plan = PreviewPolicy.Tools.Single(t => t.Id == "symbol-count"); await OpenToolAsync(plan); await WaitPageAsync(plan); await ScriptAsync(PlanPdf);
+        await Until("document.getElementById('ptDialog').open&&document.querySelectorAll('.pt-found li').length===2", "the PDF did not open, or its legend was not read"); await ScriptAsync("document.querySelector('#ptDialog .pt-main').click()");
+        await Until("document.getElementById('ptBusy').hidden&&[...document.querySelectorAll('.pt-n')].map(n=>n.textContent).join()==='3,2'", "the symbols were not counted");
+    }
+
     private async Task SmokeOnlineAsync()
     {
         _smokeOpen = false; var portal = _smokePortal = new SmokePortal(); const string calculator = "/api/calculators/catalog", packaged = "/api/calculators/motor"; // The first is answered by the portal, the second inside the app.
@@ -98,7 +158,12 @@ public partial class MainWindow
         Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");
         Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
         Check(await FetchAsync("/api/profile/password", "PUT") == "403" && !portal.Calls.Any(c => c.StartsWith("PUT")), "a worksheet could change the account");
-        Check(await FetchAsync("/api/desktop/lightning-map?lat=44.2500&lon=-79.5000") == "200" && portal.Calls.Contains("GET /geomet"), "lightning map");
+        Check(await FetchAsync("/api/desktop/find-place?q=Barrie") == "200" && await FetchAsync("/api/desktop/weather/lightning/202612251920/-8871000/5530000/350000") == "200" && portal.Calls.Contains("GET /geomet"), "place lookup and lightning picture");
+        // Business pages follow the portal's answer.
+        await UntilAsync(() => _access.SystemDesigner, "business access"); ShowTools();
+        Check(_shown == PreviewPolicy.AllTools.Count - 1 && !_access.Offers("field-operations"), "a page this account cannot open was offered");
+        portal.Access = "{\"fieldOperations\":true,\"systemDesigner\":true,\"recordsDeletedOn\":\"2027-06-27\"}"; await LoadAccessAsync(); Check(_shown == PreviewPolicy.AllTools.Count, "a page this account can open was hidden");
+        ShowHome(); Check(((StackPanel)HomeHost.Children[0]).Children.OfType<TextBlock>().First().Text.EndsWith("June 27, 2027"), "deletion notice"); portal.Access = "{}"; await LoadAccessAsync();
         // Hours saved earlier in this self-test must reach the linked account.
         await OpenToolAsync(career); await WaitPageAsync(career);
         await UntilAsync(() => portal.Synced.TryGetValue("smoke-one/hours", out var h) && h.Count == 1 && h[0].Contains("7.5"), "hours sync");
@@ -155,7 +220,7 @@ public partial class MainWindow
             _smokeOpen = false; _prefs.Favorites = ["calc-voltage", "strut-rack"]; _prefs.Theme = "midnight"; ApplyTheme();
             // Larger than the build machine's screen, to match a full HD monitor.
             async Task Wide(double w, double h) { Width = 1000; Height = h * 1000 / w; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); _simulated = w / ActualWidth; ((FrameworkElement)Content).LayoutTransform = new ScaleTransform(1 / _simulated, 1 / _simulated); Arrange(); Reflow(); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
-            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in");
+            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in"); ShowUpdate("Version 9.9.9 is available and is downloading. You can keep working.", "Update now", "Later"); UpdateProgressBar.Value = 45; UpdateProgressBar.Visibility = Visibility.Visible; await Shot("1b-sign-in-update"); UpdateProgressBar.Visibility = UpdateBanner.Visibility = Visibility.Collapsed;
             _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); await Shot("2-home");
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings"); ShowUpdate("Version 9.9.9 is ready. The app closes, updates and opens again.", "Update now", "Later"); ShowHome(); await Shot("4b-update"); UpdateBanner.Visibility = Visibility.Collapsed;
             _prefs.SmallMenu = true; Arrange(); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); await Shot("5-daylight-small-menu"); _prefs.SmallMenu = false; Arrange();

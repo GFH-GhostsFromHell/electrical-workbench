@@ -8,14 +8,14 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 class FieldOperationsServiceTest {
- FieldOperationsService s; ClientAccountStore accounts; EnterpriseAccountService enterprise;
+ JdbcTemplate db; CompanyRecordRetention retention; FieldOperationsService s; ClientAccountStore accounts; EnterpriseAccountService enterprise;
  @BeforeEach void setup(){
   String pg=System.getenv("EWB_FIELD_TEST_POSTGRES_URL"); 
   var ds=pg==null?new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","sa",""):new DriverManagerDataSource(pg,System.getenv("EWB_FIELD_TEST_POSTGRES_USER"),System.getenv("EWB_FIELD_TEST_POSTGRES_PASSWORD"));
-  var db=new JdbcTemplate(ds);
+  db=new JdbcTemplate(ds);
   if(pg!=null){ // isolated CI service only; refuse to operate on a non-test database
     if(!pg.endsWith("/ewb_field_ci"))throw new IllegalStateException("Expected dedicated ewb_field_ci test database");
-    for(String table:List.of("ewb_operational_event","ewb_design_revision","ewb_field_event","ewb_field_evidence","ewb_field_message","ewb_field_task","ewb_project_access_event","ewb_project_manager"))db.execute("drop table if exists "+table);
+    for(String table:List.of("ewb_company_lapse","ewb_operational_event","ewb_design_revision","ewb_field_event","ewb_field_evidence","ewb_field_message","ewb_field_task","ewb_project_access_event","ewb_project_manager"))db.execute("drop table if exists "+table);
   }
   accounts=mock(ClientAccountStore.class);enterprise=mock(EnterpriseAccountService.class);
   for(String user:List.of("owner","worker","other","owner2","foreman")){
@@ -26,6 +26,74 @@ class FieldOperationsServiceTest {
   when(enterprise.membership("foreman")).thenReturn(Map.of("managed",true,"ownerUsername","owner","roleLabel","Foreman"));
   when(enterprise.membership("other")).thenReturn(Map.of("managed",true,"ownerUsername","owner2","roleLabel","Electrician"));
   s=new FieldOperationsService(db,enterprise,accounts,new ObjectMapper());s.init();
+  retention=new CompanyRecordRetention(db,accounts,new org.springframework.jdbc.datasource.DataSourceTransactionManager(ds),s);
+ }
+ private static final List<String> TABLES=List.of("ewb_field_task","ewb_field_event","ewb_field_message","ewb_field_evidence","ewb_operational_event","ewb_design_revision","ewb_project_manager","ewb_project_access_event");
+ private int rows(String table){return db.queryForObject("select count(*) from "+table,Integer.class);}
+ private FieldOperationsService.DesignSave design(int base,String label) throws Exception {
+  return new FieldOperationsService.DesignSave("P","Main",base,"note",new ObjectMapper().readTree("{\"schema\":1,\"nodes\":[{\"id\":\"s\",\"parent\":null,\"type\":\"source\",\"label\":\""+label+"\"}]}"));
+ }
+ private void fillEveryTable(String name,String worker) throws Exception {
+  var owner=s.actor(name);var crew=s.actor(worker);var json=new ObjectMapper();
+  String id=(String)s.create(owner,new FieldOperationsService.Create("P","Wire","M1","MATERIAL_REQUEST",worker,"NORMAL","","Order")).get("id");
+  s.message(crew,id,new FieldOperationsService.Message("COMMENT","Hello"));
+  s.upload(crew,id,new FieldOperationsService.Upload(1,"a.png","image/png",Base64.getEncoder().encodeToString(new byte[]{(byte)137,80,78,71,13,10,26,10})));
+  s.change(crew,id,new FieldOperationsService.Change(2,"SUBMIT",json.readTree("{\"itemDescription\":\"Wire\",\"quantity\":\"1\",\"unit\":\"m\",\"requiredBy\":\"2027-01-01\",\"location\":\"Shop\",\"specificationReference\":\"A\",\"evidence\":\"B\"}"),""));
+  s.change(owner,id,new FieldOperationsService.Change(3,"ACCEPT",null,"ok"));
+  s.operationalUpdate(owner,id,new FieldOperationsService.OperationalUpdate(0,"ORDER_RECORDED","Ordered","PO1"));
+  s.saveDesign(owner,design(0,"Supply"));
+ }
+ @Test void recordsGoSixMonthsAfterACompanyLeavesAndNeverBefore() throws Exception {
+  when(enterprise.membership("other")).thenReturn(Map.of("managed",true,"ownerUsername","owner2","roleLabel","Foreman"));
+  fillEveryTable("owner","worker");s.projectAccess(s.actor("owner"),new FieldOperationsService.ProjectAccess("P","foreman",true));
+  fillEveryTable("owner2","other");s.projectAccess(s.actor("owner2"),new FieldOperationsService.ProjectAccess("P","other",true));
+  var before=new HashMap<String,Integer>();for(String t:TABLES){before.put(t,rows(t));assertTrue(rows(t)>=2,t+" is not covered");}
+  var start=java.time.Instant.parse("2027-01-15T03:45:00Z");
+  assertEquals(0,retention.run(start.plusSeconds(3L*365*86400)),"an active company keeps old records");
+  when(accounts.tier("owner")).thenReturn("TIER_1");
+  assertTrue(retention.deletionDate("owner").isEmpty());
+  assertEquals(0,retention.run(start));assertEquals(0,retention.run(java.time.Instant.parse("2027-07-14T03:45:00Z")));
+  assertEquals(java.time.LocalDate.parse("2027-07-15"),retention.deletionDate("Owner").orElseThrow());assertTrue(retention.deletionDate("owner2").isEmpty());assertTrue(retention.deletionDate("worker").isEmpty());
+  when(accounts.tier("owner")).thenReturn("TIER_4");assertTrue(retention.deletionDate("owner").isEmpty());retention.run(java.time.Instant.parse("2027-07-14T12:00:00Z")); // came back in time
+  when(accounts.tier("owner")).thenReturn("TIER_1");var again=java.time.Instant.parse("2027-08-01T03:45:00Z");
+  assertEquals(0,retention.run(again));assertEquals(0,retention.run(java.time.Instant.parse("2028-01-31T03:45:00Z")));
+  for(String t:TABLES)assertEquals(before.get(t),rows(t),t);
+  doThrow(new org.springframework.dao.DataAccessResourceFailureException("down")).when(accounts).get("owner");
+  assertEquals(0,retention.run(java.time.Instant.parse("2028-03-01T03:45:00Z")),"a database fault is not a closed company");
+  doThrow(new org.springframework.security.core.userdetails.UsernameNotFoundException("owner")).when(accounts).get("owner");
+  assertEquals(1,retention.run(java.time.Instant.parse("2028-02-01T03:45:00Z")));
+  for(String t:TABLES)assertEquals(before.get(t)/2,rows(t),t+" of the other company must stay");
+  assertEquals(0,rows("ewb_company_lapse"));assertEquals(1,s.list(s.actor("owner2")).size());
+ }
+ @Test void aFullCompanyKeepsItsRecordsAndCanMakeRoom() throws Exception {
+  var owner=s.actor("owner");s.saveDesign(owner,design(0,"Supply"));
+  db.update("update ewb_design_revision set change_note=?","x".repeat(999_000));
+  org.springframework.test.util.ReflectionTestUtils.setField(s,"companyMb",1);
+  var full=assertThrows(ResponseStatusException.class,()->s.saveDesign(owner,design(1,"Supply")));assertEquals(507,full.getStatusCode().value());
+  var job=new FieldOperationsService.Create("P","Survey","M1","GENERAL","worker","NORMAL","","Collect");
+  assertEquals(507,assertThrows(ResponseStatusException.class,()->s.create(owner,job)).getStatusCode().value());
+  assertEquals(1,s.designRevisions(owner,"P","Main").size());
+  var next=s.actor("owner2");s.saveDesign(next,design(0,"Supply")); // another company is not affected
+  org.springframework.test.util.ReflectionTestUtils.setField(s,"totalMb",1);
+  assertEquals(507,assertThrows(ResponseStatusException.class,()->s.saveDesign(next,design(1,"Supply"))).getStatusCode().value());
+  var gone=new FieldOperationsService.DesignDelete("P","Main");
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("P","foreman",true));
+  assertThrows(ResponseStatusException.class,()->s.deleteDesign(s.actor("foreman"),gone));
+  assertEquals(1,s.deleteDesign(owner,gone).get("removed"));assertEquals(1,s.designRevisions(next,"P","Main").size());
+  assertThrows(ResponseStatusException.class,()->s.deleteDesign(owner,gone));
+  s.saveDesign(owner,design(0,"Supply"));s.create(owner,job);
+ }
+ @Test void onlyAnOwnerWithNoCrewReviewsTheirOwnWork() throws Exception {
+  var owner=s.actor("owner");var foreman=s.actor("foreman");var data=new ObjectMapper().readTree("{\"completionNotes\":\"Done\",\"evidence\":\"Photo\"}");
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("P","foreman",true));
+  String mine=(String)s.create(owner,new FieldOperationsService.Create("P","Mine","E1","GENERAL","owner","NORMAL","","Do")).get("id"),theirs=(String)s.create(owner,new FieldOperationsService.Create("P","Theirs","E2","GENERAL","foreman","NORMAL","","Do")).get("id");
+  s.change(owner,mine,new FieldOperationsService.Change(1,"SUBMIT",data,""));s.change(foreman,theirs,new FieldOperationsService.Change(1,"SUBMIT",data,""));
+  when(enterprise.hasActiveMembers("owner")).thenReturn(true);
+  assertThrows(ResponseStatusException.class,()->s.change(owner,mine,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")));
+  when(enterprise.hasActiveMembers("owner")).thenReturn(false);
+  assertThrows(ResponseStatusException.class,()->s.change(foreman,theirs,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")));
+  assertTrue(String.valueOf(s.change(owner,mine,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")).get("review_note")).startsWith("Self-reviewed"));
+  assertFalse(String.valueOf(s.change(owner,theirs,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")).get("review_note")).startsWith("Self-reviewed"));
  }
  @Test void evidenceMessagesAndReassignment() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");

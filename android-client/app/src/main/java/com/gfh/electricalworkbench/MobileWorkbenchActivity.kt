@@ -43,7 +43,8 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.ElectricBolt
-import androidx.compose.material.icons.filled.Launch
+import androidx.compose.material.icons.filled.HealthAndSafety
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
@@ -56,8 +57,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -79,7 +78,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -115,16 +113,37 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/circuit-sizing.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+/** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
-internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS + setOf("/field-suite.html")
+/** The only outside addresses the packaged lightning tracker may read: three fixed public map services and the Natural Resources Canada place lookup, GET only. */
+internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
+    (url.startsWith("https://geo.weather.gc.ca/geomet?") || url.startsWith("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_") ||
+        url.startsWith("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/") || url.startsWith("https://geolocator.api.geo.ca/?"))
+internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
+// These existing direct-download worksheets share the local asset origin. Other
+// packaged worksheets use the portal origin to retain their account sync.
+internal val DIRECT_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+internal fun directWorksheetRoute(route: String): String? =
+    route.takeIf { localWorksheetPage(it) in PACKAGED_PORTAL_PAGES }
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
 /** Tells app-output.js which worksheets this edition holds, so links to any other page are hidden instead of doing nothing. */
 internal fun worksheetPagesScript() = PLAY_LOCAL_WEB_PATHS.joinToString(",", "window.EWBPages=[", "];") { "\"$it\"" }
+internal const val REPORT_PATH = "/calculation-report.html"
+/** The kinds of record the report reads. Hours, credentials and quiz results stay out of it. */
+internal val REPORT_RECORDS = listOf("designReports", "projects", "estimates", "commissioning", "inspections", "nameplates", "materials", "unsafeConditions")
+internal fun deviceRecordsScript(rows: (String) -> String): String {
+    val all = REPORT_RECORDS.joinToString(",", "{", "}") { "\"$it\":" + rows(it) }
+    // Line separators are not allowed in older scripts, and "</" would end one.
+    val safe = all.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029").replace("</", "<\\/")
+    return "window.EWBDeviceRecords=$safe;window.dispatchEvent(new Event('ewb-device-records'));"
+}
 /** Destinations that never need a connection in this edition. */
 internal fun opensOffline(destination: String, play: Boolean) =
-    destination.startsWith("native:") || localWorksheetPage(destination) in if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES
+    destination.startsWith("native:") || localWorksheetPage(destination) in (if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES) &&
+        (!play || localWorksheetPage(destination) != "/field-suite.html" || destination in PLAY_PROJECT_ROUTES)
 private const val UPDATE_CHECK_INTERVAL_MS = 30L * 60L * 1000L
 private val MobileNavy get() = EWColors.background
 private val MobileNavy2 get() = EWColors.raised
@@ -346,7 +365,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
-        else MobileAuthenticatedWeb(active, webPath!!) { webPath = null }
+        else MobileAuthenticatedWeb(active, webPath!!, onOpenPackaged = { webPath = it }) { webPath = null }
         return
     }
 
@@ -371,8 +390,8 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             if (path.substringBefore('?').substringBefore('#') == "/troubleshooting-kb.html") {
                 context.startActivity(Intent(context,FieldSizingActivity::class.java)
                     .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            } else if (BuildConfig.PLAY_DISTRIBUTION && path in setOf("/field-suite.html#projects", "/account-records.html")) webPath = PLAY_RECORDS_PATH
-            else if (!BuildConfig.PLAY_DISTRIBUTION || localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
+            } else if (BuildConfig.PLAY_DISTRIBUTION && path == "/account-records.html") webPath = PLAY_RECORDS_PATH
+            else if (!BuildConfig.PLAY_DISTRIBUTION || opensOffline(path, play = true) || path == PLAY_ENGINEERING_PATH || path == PLAY_CONDUIT_ROUTE_PATH || path == "/news.html" || path == PLAY_RECORDS_PATH) webPath = path
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
@@ -404,7 +423,7 @@ private fun MobileLoginScreen(
     val context = LocalContext.current
     Box(
         Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(EWColors.raised, MobileNavy, EWColors.background)))
+            .background(MobileNavy)
             .statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp)
     ) {
         Column(
@@ -415,18 +434,15 @@ private fun MobileLoginScreen(
                 Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan, modifier = Modifier.size(34.dp))
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("ELECTRICAL WORKBENCH", color = MobileText, fontWeight = FontWeight.Black)
-                    Text("TOOLS FOR THE JOBSITE", color = MobileMuted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Electrical Workbench", color = MobileText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Built around CEC 2024", color = MobileMuted, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(22.dp))
-            Text("Field-ready electrical tools.", color = MobileText, fontSize = 29.sp, fontWeight = FontWeight.Black)
-            Text("Calculators, study, field records, safety, projects and career tools in one app.", color = MobileMuted)
-            Spacer(Modifier.height(18.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = EWColors.card),
-                border = BorderStroke(1.dp, EWColors.outline),
-                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, EWColors.hairline),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -442,10 +458,10 @@ private fun MobileLoginScreen(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
                     ) {
                         if (loggingIn) {
-                            CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = Color.White)
+                            CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = EWColors.onPrimary)
                             Spacer(Modifier.width(8.dp))
                             Text("Connecting…")
-                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.Bold)
+                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.SemiBold)
                     }
                     Text("Account help",color=MobileMuted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -529,16 +545,16 @@ private fun MobileShell(
                             modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileSteel, titleContentColor = MobileText)
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MobileNavy2) {
-                MobileNavItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home")
-                MobileNavItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools")
-                MobileNavItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.ElectricBolt, "Safety")
-                MobileNavItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.Launch, "More")
-                MobileNavItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile")
+            NavigationBar(containerColor = MobileSteel) {
+                MobileTabItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
             }
         }
     ) { padding ->
@@ -564,6 +580,8 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        Button(onClick = { onOpenWeb("/lightning.html?timer=app") }, modifier = Modifier.fillMaxWidth()) { Text("Lightning Tracker") }
+                        Button(onClick = { onOpenWeb("/equipment-checks.html") }, modifier = Modifier.fillMaxWidth()) { Text("Equipment Pre-Use Checks") }
                         OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
                         Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
                     }
@@ -668,73 +686,37 @@ private fun MobileUpdateBanner(
 }
 
 @Composable
-private fun MobileNavItem(selected: Boolean, onClick: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
-    NavigationBarItem(
-        selected = selected,
-        onClick = onClick,
-        icon = { Icon(icon, null) },
-        label = { Text(label, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = EWColors.onPrimary,
-            selectedTextColor = MobileCyan,
-            indicatorColor = MobileCyan,
-            unselectedIconColor = MobileMuted,
-            unselectedTextColor = MobileMuted
-        )
-    )
-}
-
-@Composable
 private fun MobileHome(
     session: MobileSession, onSelected: (MobileTab) -> Unit,
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
     MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
-        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions") {
+        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
             onOpenWeb("/bend-calcs.html")
         }
-        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review") {
+        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review", "bolt") {
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={onOpenWeb("/box-fill.html")},modifier=Modifier.weight(1f)){Text("Box fill")}
-            OutlinedButton(onClick={onOpenWeb("/conduit-fill.html")},modifier=Modifier.weight(1f)){Text("Conduit fill")}
-        }
-        MWHubCard("Troubleshoot equipment", "Fault checks and work orders") {
+        HomeButtons("Box fill" to { onOpenWeb("/box-fill.html") }, "Conduit fill" to { onOpenWeb("/conduit-fill.html") })
+        MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
         }
-        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more") {
+        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more", "search") {
             onSelected(MobileTab.Workbench)
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.PROJECTS)},modifier=Modifier.weight(1f)){
-                Text("Projects")
-            }
-            OutlinedButton(onClick={onSelected(MobileTab.Safety)},modifier=Modifier.weight(1f)){
-                Text("Safety")
-            }
-        }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.LEARN)},modifier=Modifier.weight(1f)){
-                Text("Study")
-            }
-            OutlinedButton(onClick={onOpenWeb("/news.html")},modifier=Modifier.weight(1f)){
-                Text("Code updates")
-            }
-        }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-            OutlinedButton(onClick={onOpenMore(MoreArea.FIELD)},modifier=Modifier.weight(1f)){
-                Text("Testing & commissioning")
-            }
-            OutlinedButton(onClick={onOpenMore(MoreArea.CAREER)},modifier=Modifier.weight(1f)){
-                Text("Trade & career")
-            }
-        }
+        HomeButtons(
+            "Projects" to { onOpenMore(MoreArea.PROJECTS) },
+            "Safety" to { onSelected(MobileTab.Safety) },
+            "Study" to { onOpenMore(MoreArea.LEARN) },
+            "Code updates" to { onOpenWeb("/news.html") },
+            "Testing & commissioning" to { onOpenMore(MoreArea.FIELD) },
+            "Trade & career" to { onOpenMore(MoreArea.CAREER) }
+        )
         Text("Check CEC/OESC rules and equipment ratings before installation.",
             color=MobileMuted,fontSize=12.sp)
     }
@@ -816,7 +798,7 @@ private fun MobileProfile(
             }, modifier = Modifier.fillMaxWidth()) {
                 Text("Review / share sync conflict backups")
             }
-            Button(onClick = { onOpenWeb("/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { onOpenWeb(if (BuildConfig.PLAY_DISTRIBUTION) PLAY_RECORDS_PATH else "/field-suite.html#projects") }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved account records" else "Open shared project records")
             }
         }
@@ -891,8 +873,8 @@ private fun MobileProfile(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose: () -> Unit) {
-    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else path in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/cable-tray-planner.html")
+private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenPackaged: (String) -> Unit, onClose: () -> Unit) {
+    val offlineBender = if (BuildConfig.PLAY_DISTRIBUTION) localWorksheetPage(path) in PLAY_LOCAL_WEB_PATHS else localWorksheetPage(path) in DIRECT_LOCAL_WEB_PATHS
     // The packaged copy is shown at the portal address, so drafts and account projects keep working when online.
     val packaged = !BuildConfig.PLAY_DISTRIBUTION && !offlineBender && localWorksheetPage(path) in PACKAGED_PORTAL_PAGES
     val engineering = BuildConfig.PLAY_DISTRIBUTION && path == PLAY_ENGINEERING_PATH
@@ -1030,7 +1012,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                     }){Text("Sample PDF")}
                 },
                 navigationIcon = { OutlinedButton(onClick = onClose, modifier = Modifier.padding(start = 6.dp)) { Text("Back") } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileNavy2, titleContentColor = MobileText)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MobileSteel, titleContentColor = MobileText)
             )
         }
     ) { padding ->
@@ -1106,6 +1088,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
                                         else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
                                     }
+                                    // The lightning tracker reads public government map pictures. Nothing else may leave the packaged pages.
+                                    if (offlineBender && isLightningPicture(uri.toString(), request.method) && localWorksheetPage(path) == "/lightning.html") return null
                                     if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
@@ -1134,10 +1118,18 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         val uri = request?.url ?: return true
                                         return uri.scheme != "https" || uri.host != assetHost || uri.port != -1 || uri.path !in PLAY_LOCAL_WEB_PATHS
                                     }
-                                    if (offlineBender && url.startsWith("$assetOrigin/")) {
-                                        val localPath = request?.url?.path.orEmpty()
-                                        if (localPath in setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html")) return false
-                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + localPath))) }
+                                    if (offlineBender && request.isForMainFrame && url.startsWith("$assetOrigin/")) {
+                                        // Retain the exact query and fragment (calculator tabs and draft links).
+                                        // Keep local worksheets together; restart a portal-origin packaged tool
+                                        // through the app shell, not an external browser that requires internet.
+                                        val route = url.removePrefix(assetOrigin)
+                                        if (localWorksheetPage(route) in DIRECT_LOCAL_WEB_PATHS) return false
+                                        val packagedRoute = directWorksheetRoute(route)
+                                        if (packagedRoute != null) {
+                                            onOpenPackaged(packagedRoute)
+                                        } else {
+                                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(MOBILE_PORTAL_URL + route))) }
+                                        }
                                         return true
                                     }
                                     return if (url.startsWith(MOBILE_PORTAL_URL)) false else {
@@ -1156,6 +1148,11 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     view?.let(::applyMobileWebStyle)
                                     if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
                                         .onSuccess { view?.evaluateJavascript(if (BuildConfig.PLAY_DISTRIBUTION) worksheetPagesScript() + it else it, null) }
+                                    // The report also lists records saved in the app's own screens. They go to this packaged page only.
+                                    if ((packaged || offlineBender) && Uri.parse(url.orEmpty()).path == REPORT_PATH) {
+                                        val store = MobileWorkspaceStore(context, session.username)
+                                        view?.evaluateJavascript(deviceRecordsScript { org.json.JSONArray(store.records(it)).toString() }, null)
+                                    }
                                     // Read the exact authenticated planner page's server-rendered availability marker.
                                     // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
                                     if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
@@ -1210,8 +1207,8 @@ private val mobileAssistantTargets=mapOf(
     "calc-box-fill" to MobileAssistantTarget("Box fill","/box-fill.html","/box-fill.html"),
     "calc-conduit-fill" to MobileAssistantTarget("Conduit fill","/conduit-fill.html","/conduit-fill.html"),
     "pull-box" to MobileAssistantTarget("Size a pull box","/pull-box-calcs.html","/pull-box-calcs.html"),
-    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","native:circuit"),
-    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","native:transformer"),
+    "calc-voltage" to MobileAssistantTarget("Size a circuit","/circuit-sizing.html","/circuit-sizing.html"),
+    "calc-transformer" to MobileAssistantTarget("Transformer sizing","/guided-calculators.html?tool=xfmr","/guided-calculators.html?tool=xfmr"),
     "calc-drives" to MobileAssistantTarget("Motor starter / VFD","/motor-starter-selector.html","/motor-starter-selector.html"),
     "calc-existing-service-capacity" to MobileAssistantTarget("Service capacity","/existing-service-capacity.html","/existing-service-capacity.html"),
     "guided-workflows" to MobileAssistantTarget("Guided workflows","/field-workflows.html","/field-workflows.html")
@@ -1223,7 +1220,6 @@ private data class MobileAssistantResponse(val message:String,val suggestions:Li
 
 @Composable
 private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->Unit,onOpenChat:()->Unit,onClose:()->Unit){
-    val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var task by remember(session.username){mutableStateOf("")}
     var busy by remember(session.username){mutableStateOf(false)}
@@ -1255,11 +1251,9 @@ private fun MobileElectricalAssistant(session:MobileSession,onOpenWeb:(String)->
         if(message.isNotBlank())Text(message,color=MobileText,fontSize=13.sp)
         for(suggestion in suggestions){
             MWHubCard(suggestion.target.title,suggestion.reason+" · Enter and review measurements in the calculator."){
-                when(suggestion.target.destination){
-                    "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",session.username))
-                    "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
-                    else->onOpenWeb(suggestion.target.destination)
-                }
+                // Every allowlisted suggestion opens the shared worksheet with AI Assist.
+                // The native calculators remain independently available in Quick Tools.
+                onOpenWeb(suggestion.target.destination)
             }
         }
         Text("Suggestions are not calculations or code approval. Android preview launches tools without overwriting or importing values.",color=MobileMuted,fontSize=12.sp)

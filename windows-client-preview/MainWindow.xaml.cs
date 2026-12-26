@@ -52,11 +52,11 @@ public partial class MainWindow : Window
     {
         if(!_ready)return;
         RenderFilters();
-        var list=PreviewPolicy.Search(SearchBox.Text).ToList();
+        var list=PreviewPolicy.Search(SearchBox.Text).Where(t=>_access.Offers(t.Id)).ToList();
         if(_filter=="fav")list=list.Where(t=>_prefs.Favorites.Contains(t.Id)).ToList();
         else if(_filter=="recent")list=_prefs.Recent.Select(id=>list.FirstOrDefault(t=>t.Id==id)).OfType<Tool>().ToList();
         else if(_filter!="all")list=list.Where(t=>t.Category==_filter).ToList();
-        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count+" tools shown";
+        ToolHost.Children.Clear();EmptyText.Visibility=list.Count==0?Visibility.Visible:Visibility.Collapsed;_shown=list.Count;CountText.Text=list.Count+" of "+PreviewPolicy.AllTools.Count(t=>_access.Offers(t.Id))+" tools shown";
         if(list.Count>0)ToolHost.Children.Add(Cards(list,ToolColumns()));
     }
     private UniformGrid Cards(IEnumerable<Tool> tools,int columns){
@@ -64,7 +64,7 @@ public partial class MainWindow : Window
         foreach(var tool in tools){
             var card=new Grid();var row=new DockPanel{Margin=new Thickness(0,0,34,0)};
             var icon=Chip(Icons.For(tool),40,24);icon.VerticalAlignment=VerticalAlignment.Top;row.Children.Add(icon);
-            var words=new StackPanel();var kind=Label(tool.Category,12,true,"AccentBrush");kind.FontWeight=FontWeights.Bold;words.Children.Add(kind);
+            var words=new StackPanel();var kind=Label(tool.Category,12,false,"MutedBrush");words.Children.Add(kind);
             var title=Label(tool.Name,15.5,true);title.Margin=new Thickness(0,0,0,2);words.Children.Add(title);var about=Label(tool.Description,13,false,"MutedBrush");words.Children.Add(about);row.Children.Add(words);
             var open=new Button{Content=row,Style=(Style)FindResource("Tile"),MinHeight=96,Margin=new Thickness(4),Padding=new Thickness(13,11,12,10),VerticalContentAlignment=VerticalAlignment.Top,FontWeight=FontWeights.Normal};AutomationProperties.SetName(open,"Open "+tool.Name);open.Click+=async (_,_)=>await LaunchAsync(tool);
             var isFav=_prefs.Favorites.Contains(tool.Id);var fav=new Button{Content=Icons.Draw("star",20,isFav?"AccentBrush":"MutedBrush",isFav),BorderThickness=new Thickness(0),Background=Brushes.Transparent,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,6,6,0),Padding=new Thickness(0),ToolTip=isFav?"Remove favourite":"Add favourite"};AutomationProperties.SetName(fav,(isFav?"Remove favourite ":"Add favourite ")+tool.Name);
@@ -135,11 +135,11 @@ public partial class MainWindow : Window
         // The app opens on sign-in, with nothing behind it, until an account is used.
         if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("The app did not open on sign-in.");
         await OpenToolAsync(PreviewPolicy.Tools[0]);ShowTools();ShowSettings();ShowHome();if(SignInPane.Visibility!=Visibility.Visible||Shell.Visibility==Visibility.Visible)throw new Exception("A tool opened before sign-in.");
-        _smokeOpen=true;
+        _smokeOpen=true;SmokeUpdateNotice();SmokeIcons();
         var results=new List<object>();
         foreach(var tool in PreviewPolicy.Tools.Where(t=>t.Page!="calculators.html")){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
         var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);
-        var soilResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('a').value='2';document.getElementById('b').value='5';document.getElementById('depth').value='';document.getElementById('calc').click();document.getElementById('single').textContent");
+        var soilResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('a').value='2';document.getElementById('depth').value='';document.getElementById('b').value='5';document.getElementById('b').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('single').textContent");
         if(!(JsonSerializer.Deserialize<string>(soilResult)??"").Contains("62.83"))throw new Exception("Soil worksheet arithmetic did not match fixture: "+soilResult);
         var rack=PreviewPolicy.Tools.Single(t=>t.Id=="strut-rack");await OpenToolAsync(rack);await WaitPageAsync(rack);
         var rackResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("JSON.stringify({status:document.getElementById('status').textContent,cuts:document.querySelectorAll('#cutBody tr').length,hardware:document.querySelectorAll('#hardwareBody tr').length,canvas:document.getElementById('rackCanvas').width>0,summary:document.getElementById('cutSummary').textContent})");
@@ -164,7 +164,6 @@ public partial class MainWindow : Window
         var guidedFixtures=new (string Id,string Script,string[] Expected)[]{
             ("calc-transformer","document.querySelector('#xfmr .fields ~ .btn').click();document.getElementById('o_xfmr').textContent",new[]{"72.17","208.18"}),
             ("calc-service","document.querySelector('#service .fields ~ .btn').click();document.getElementById('o_service').textContent",new[]{"96.23"}),
-            ("calc-grounding","document.getElementById('g_sel').value='10';document.querySelector('#ground .fields ~ .btn').click();document.getElementById('o_ground').textContent",new[]{"DOES NOT PASS"}),
             ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
             ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
             ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"}),
@@ -180,6 +179,13 @@ public partial class MainWindow : Window
             var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect,svg circle').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
             if(drawn!="true")throw new Exception("Worksheet picture missing: "+fixture.Id);
         }
+        // One page, two entries: buildings, and the substation tasks. Changing the task changes the picture.
+        foreach(var (id,answer) in new[]{("calc-grounding","No. 6 AWG copper"),("substation-grounding","worst touch voltage")}){
+            var grounding=PreviewPolicy.Tools.Single(t=>t.Id==id);await OpenToolAsync(grounding);await WaitPageAsync(grounding);
+            if(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('answer').textContent.includes('"+answer+"')&&!!document.querySelector('#picture svg .key')")!="true")throw new Exception("Grounding page did not open its task: "+id);
+        }
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const t=document.getElementById('task');t.value='handle';t.dispatchEvent(new Event('input',{bubbles:true}));return document.getElementById('answer').textContent.includes('Mat meets the rule')&&document.querySelectorAll('#picture svg').length===2})()")!="true")throw new Exception("Switch handle and mat check failed.");
+        await OpenToolAsync(PreviewPolicy.Tools.Single(t=>t.Id=="calc-transformer"));await WaitPageAsync(PreviewPolicy.Tools.Single(t=>t.Id=="calc-transformer"));
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/start.html?category=calculations");await Task.Delay(500);
         if(ToolsPane.Visibility!=Visibility.Visible||PreviewPolicy.AssetName(Worksheet.CoreWebView2.Source)!="guided-calculators.html")throw new Exception("All tools did not return to the native launcher.");
         Worksheet.CoreWebView2.Navigate(PreviewPolicy.Origin+"/portal.html");await Task.Delay(500);if(HomePane.Visibility!=Visibility.Visible)throw new Exception("A worksheet Home link did not open the dashboard.");
@@ -197,8 +203,13 @@ public partial class MainWindow : Window
         var study=PreviewPolicy.Tools.Single(t=>t.Id=="study-centre");await OpenToolAsync(study);await WaitPageAsync(study);
         var bank=await Worksheet.CoreWebView2.ExecuteScriptAsync("window.EWBQuestionBank.length===165&&document.querySelectorAll('#dq input').length>=3");if(bank!="true")throw new Exception("Study bank did not load.");
         var transformer=PreviewPolicy.Tools.Single(t=>t.Id=="transformer-from-loads");await OpenToolAsync(transformer);await WaitPageAsync(transformer);
-        var sized=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('tCalc').click();document.getElementById('tOut').textContent"))??"";
+        var sized=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('save').click();document.getElementById('math').textContent"))??"";
         if(!sized.Contains("With 20% spare: 50.15 kVA")||!sized.Contains("Next common size: 75 kVA"))throw new Exception("Transformer sizing fixture mismatch: "+sized);
+        // The saved design must reach the report, from the same record store the design desk used.
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("JSON.parse(localStorage.getItem('ewb.records.v1.transformerDesigns')||'[]').length>0")!="true")throw new Exception("Transformer design was not saved.");
+        var report=PreviewPolicy.Tools.Single(t=>t.Id=="calculation-report");await OpenToolAsync(report);await WaitPageAsync(report);
+        for(int i=0;i<50&&await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('report').textContent.includes('Next common size: 75 kVA')")!="true";i++)await Task.Delay(100);
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('report').textContent.includes('Next common size: 75 kVA')")!="true")throw new Exception("Saved design is missing from the report.");
         var pdf=Path.Combine(_data,"smoke.pdf");if(!await Worksheet.CoreWebView2.PrintToPdfAsync(pdf)||new FileInfo(pdf).Length<1000)throw new Exception("PDF export failed.");
         var calc=PreviewPolicy.Tools[0];await OpenToolAsync(calc);await WaitPageAsync(calc);
         string result=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('expr').value='(120 + 24) / 3'; [...document.querySelectorAll('#keys button')].find(b=>b.textContent==='=').click(); document.getElementById('result').textContent.trim()");
@@ -209,6 +220,7 @@ public partial class MainWindow : Window
         // ExecuteScriptAsync does not await unresolved promises in all runtime versions;
         // check the observed WebResourceRequested event instead.
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
+        await SmokePlanAsync();
         await SmokeOnlineAsync();
         ShowHome();SearchBox.Text="conduit";if(_shown<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
         if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");

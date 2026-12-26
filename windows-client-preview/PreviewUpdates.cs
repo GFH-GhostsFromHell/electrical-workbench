@@ -10,6 +10,8 @@ using System.Text.Json;
 namespace Workbench.WindowsPreview;
 
 internal sealed record UpdateRelease(Version Version, string Url, long Bytes, string Sha256);
+// Reported while a found update downloads.
+internal sealed record UpdateProgress(UpdateRelease Release, int Percent);
 internal sealed record StagedUpdate(UpdateRelease Release, string File);
 
 /// Finds, downloads and checks the newest published Windows release. Nothing is installed here.
@@ -21,7 +23,7 @@ internal sealed class PreviewUpdateClient
     internal const string TagStart = "windows-v";
     internal const int AnswerLimit = 512 * 1024;
     internal const long PackageLimit = 256L * 1024 * 1024;
-    internal static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
+    internal static readonly TimeSpan CheckInterval = TimeSpan.FromHours(1);
     private static readonly HashSet<string> DownloadHosts = new(StringComparer.OrdinalIgnoreCase) { "release-assets.githubusercontent.com", "objects.githubusercontent.com" };
     private readonly HttpClient http;
     private readonly string repository, publisher;
@@ -45,13 +47,13 @@ internal sealed class PreviewUpdateClient
         request.Headers.CacheControl = new() { NoCache = true };
         return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
     }
-    private static async Task CopyBoundedAsync(Stream source, Stream target, long max, CancellationToken ct)
+    private static async Task CopyBoundedAsync(Stream source, Stream target, long max, CancellationToken ct, Action<long>? copied = null)
     {
         byte[] buffer = new byte[64 * 1024]; long total = 0;
         for (int n; (n = await source.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false)) > 0;)
         {
             if ((total += n) > max) throw new InvalidDataException("Update response exceeds allowed length.");
-            await target.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+            await target.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false); copied?.Invoke(total);
         }
     }
     private async Task<JsonDocument?> AskAsync(string path, CancellationToken ct)
@@ -107,7 +109,7 @@ internal sealed class PreviewUpdateClient
         response.Dispose(); throw new HttpRequestException("Update download failed.");
     }
     /// Returns a downloaded and checked installer, or null when this version is current.
-    internal async Task<StagedUpdate?> CheckAndStageAsync(Version installed, string root, CancellationToken cancellation)
+    internal async Task<StagedUpdate?> CheckAndStageAsync(Version installed, string root, CancellationToken cancellation, IProgress<UpdateProgress>? progress = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation); deadline.CancelAfter(TimeSpan.FromMinutes(30)); var ct = deadline.Token;
         var release = await FindAsync(installed, ct).ConfigureAwait(false); string? folder = release == null ? null : Path.Combine(root, release.Version.ToString(3));
@@ -115,6 +117,8 @@ internal sealed class PreviewUpdateClient
         var stage = new StagedUpdate(release, Path.Combine(folder, AssetName(release.Version)));
         // Already downloaded earlier: check it again instead of downloading it again.
         if (File.Exists(stage.File)) { if (await VerifyAsync(stage, installed, ct).ConfigureAwait(false)) return stage; File.Delete(stage.File); }
+        // The person hears about the update now, not after the download.
+        progress?.Report(new(release, 0)); int shown = 0;
         Directory.CreateDirectory(folder); string partial = Path.Combine(folder, "download.partial");
         try
         {
@@ -123,7 +127,7 @@ internal sealed class PreviewUpdateClient
                 if (response.Content.Headers.ContentLength is long length && length != release.Bytes) throw new InvalidDataException("Unexpected update size.");
                 using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
                 using var output = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 65536, true);
-                await CopyBoundedAsync(source, output, release.Bytes, ct).ConfigureAwait(false);
+                await CopyBoundedAsync(source, output, release.Bytes, ct, n => { int percent = (int)(n * 100 / release.Bytes); if (percent != shown) progress?.Report(new(release, shown = percent)); }).ConfigureAwait(false);
             }
             File.Move(partial, stage.File);
             if (!await VerifyAsync(stage, installed, ct).ConfigureAwait(false)) throw new CryptographicException("The update did not match the published file.");

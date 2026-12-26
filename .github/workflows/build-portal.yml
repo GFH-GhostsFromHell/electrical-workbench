@@ -25,6 +25,7 @@ on:
       - '.github/workflows/verify-production-release.yml'
       - 'docs/CEC2024_TABLE_VERIFICATION_REGISTER.json'
       - 'Dockerfile.portal'
+      - 'scripts/check-planner-access.sh'
       - '.github/workflows/build-portal.yml'
   pull_request:
     branches:
@@ -48,6 +49,7 @@ on:
       - '.github/workflows/verify-production-release.yml'
       - 'docs/CEC2024_TABLE_VERIFICATION_REGISTER.json'
       - 'Dockerfile.portal'
+      - 'scripts/check-planner-access.sh'
       - '.github/workflows/build-portal.yml'
 
 permissions:
@@ -65,6 +67,8 @@ jobs:
         run: node --test portal/src/test/js/cable-tray-planner.test.cjs
       - name: Test the calculation pictures shared by every app
         run: node --test portal/src/test/js/worksheet-visuals.test.cjs
+      - name: Test guided voltage drop and the offline calculation engine
+        run: node --test portal/src/test/js/guided-voltage-drop.test.cjs portal/src/test/js/offline-calculators.test.cjs portal/src/test/js/course-worksheets.test.cjs portal/src/test/js/course-worksheet-sizing.test.cjs
       - name: Validate static field tools and troubleshooting KB
         run: node scripts/validate-field-tools.cjs
       - name: Validate clear cross-platform tool names and quick links
@@ -109,5 +113,7 @@ jobs:
             exit 1
           fi
           grep -F 'BOOT-INF/classes/enterprise/installation-route.html' /tmp/ewb-portal-jar.txt
+      - name: Open the conduit planner on the packaged server with the live settings
+        run: bash scripts/check-planner-access.sh portal/target/remote-portal-0.1.0.jar
 
 # Trigger: calculator selection parity across Web, Windows and Android.

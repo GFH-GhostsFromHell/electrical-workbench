@@ -102,13 +102,15 @@ public final class RevitRouteDraftController {
     }
 
     @PostMapping(value="/api/installation-route/revit-draft",consumes=MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<RevitRouteDraftPlanner.Result> draft(Principal principal,
+    public ResponseEntity<?> draft(Principal principal,
             @RequestBody RevitRouteDraftPlanner.BankRequest request){
         requireAccess(principal);
         try {
             return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(RevitRouteDraftPlanner.plan(request));
         } catch(IllegalArgumentException invalid) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,invalid.getMessage());
+            // The planner's own fixed wording tells the user which input to fix.
+            return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.APPLICATION_JSON).body(Map.of("message",invalid.getMessage()));
         }
     }
 }

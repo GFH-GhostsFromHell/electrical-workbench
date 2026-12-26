@@ -1,0 +1,166 @@
+[
+ {
+  "three": true,
+  "pv": 600,
+  "sv": 208,
+  "spare": 20,
+  "loads": [
+   [
+    "Lighting",
+    "Lighting",
+    1,
+    12,
+    "kW",
+    0.95,
+    100,
+    true
+   ],
+   [
+    "Receptacles",
+    "Receptacles",
+    1,
+    8,
+    "kVA",
+    1,
+    100,
+    false
+   ],
+   [
+    "Mechanical",
+    "Motor / HVAC",
+    1,
+    18,
+    "kVA",
+    0.9,
+    100,
+    false
+   ]
+  ],
+  "text": "System: 3-phase, 600 V to 208 V\n\nLoads\n  Lighting: 12.63 kVA, 100% demand, 125% continuous = 15.79 kVA\n  Receptacles: 8.00 kVA, 100% demand = 8.00 kVA\n  Mechanical: 18.00 kVA, 100% demand = 18.00 kVA\n\nConnected: 38.63 kVA\nAfter demand: 38.63 kVA\nAfter continuous factor: 41.79 kVA\nWith 20% spare: 50.15 kVA\n\nNext common size: 75 kVA\nPrimary full-load current: 72.2 A\nSecondary full-load current: 208.2 A\nLoaded to 55.7% without the spare\nOne size up: 112.5 kVA"
+ },
+ {
+  "three": false,
+  "pv": 600,
+  "sv": 240,
+  "spare": 0,
+  "loads": [
+   [
+    "Heater",
+    "Heating",
+    2,
+    3000,
+    "W",
+    1,
+    100,
+    true
+   ],
+   [
+    "Bench",
+    "General",
+    1,
+    30,
+    "A",
+    1,
+    80,
+    false
+   ]
+  ],
+  "text": "System: 1-phase, 600 V to 240 V\n\nLoads\n  Heater: 6.00 kVA, 100% demand, 125% continuous = 7.50 kVA\n  Bench: 7.20 kVA, 80% demand = 5.76 kVA\n\nConnected: 13.20 kVA\nAfter demand: 11.76 kVA\nAfter continuous factor: 13.26 kVA\nWith 0% spare: 13.26 kVA\n\nNext common size: 15 kVA\nPrimary full-load current: 25.0 A\nSecondary full-load current: 62.5 A\nLoaded to 88.4% without the spare\nOne size up: 25 kVA"
+ },
+ {
+  "three": true,
+  "pv": 600,
+  "sv": 480,
+  "spare": 25,
+  "loads": [
+   [
+    "Service",
+    "Service (finished demand)",
+    1,
+    410,
+    "kVA",
+    1,
+    100,
+    false
+   ],
+   [
+    "Pump",
+    "Motor / HVAC",
+    2,
+    27,
+    "A",
+    0.85,
+    100,
+    true
+   ]
+  ],
+  "text": "System: 3-phase, 600 V to 480 V\n\nLoads\n  Service: 410.00 kVA, finished service demand = 410.00 kVA\n  Pump: 44.89 kVA, 100% demand, 125% continuous = 56.12 kVA\n\nConnected: 454.89 kVA\nAfter demand: 454.89 kVA\nAfter continuous factor: 466.12 kVA\nWith 25% spare: 582.65 kVA\n\nNext common size: 750 kVA\nPrimary full-load current: 721.7 A\nSecondary full-load current: 902.1 A\nLoaded to 62.1% without the spare\nOne size up: 1000 kVA"
+ },
+ {
+  "three": true,
+  "pv": 4160,
+  "sv": 600,
+  "spare": 10,
+  "loads": [
+   [
+    "Plant",
+    "General",
+    1,
+    2900,
+    "kVA",
+    0.9,
+    100,
+    false
+   ]
+  ],
+  "text": "System: 3-phase, 4160 V to 600 V\n\nLoads\n  Plant: 2,900.00 kVA, 100% demand = 2,900.00 kVA\n\nConnected: 2,900.00 kVA\nAfter demand: 2,900.00 kVA\nAfter continuous factor: 2,900.00 kVA\nWith 10% spare: 3,190.00 kVA\n\nLarger than the biggest common size listed (3000 kVA). Use a manufacturer size or split the loads."
+ },
+ {
+  "three": false,
+  "pv": 347,
+  "sv": 120,
+  "spare": 15,
+  "loads": [
+   [
+    "Controls",
+    "Controls",
+    4,
+    250,
+    "VA",
+    0.9,
+    60,
+    true
+   ],
+   [
+    "EV",
+    "EV charging",
+    1,
+    7.2,
+    "kW",
+    0.98,
+    100,
+    true
+   ]
+  ],
+  "text": "System: 1-phase, 347 V to 120 V\n\nLoads\n  Controls: 1.00 kVA, 60% demand, 125% continuous = 0.75 kVA\n  EV: 7.35 kVA, 100% demand, 125% continuous = 9.18 kVA\n\nConnected: 8.35 kVA\nAfter demand: 7.95 kVA\nAfter continuous factor: 9.93 kVA\nWith 15% spare: 11.42 kVA\n\nNext common size: 15 kVA\nPrimary full-load current: 43.2 A\nSecondary full-load current: 125.0 A\nLoaded to 66.2% without the spare\nOne size up: 25 kVA"
+ },
+ {
+  "three": true,
+  "pv": 600,
+  "sv": 208,
+  "spare": 0,
+  "loads": [
+   [
+    "Exact",
+    "General",
+    1,
+    45,
+    "kVA",
+    1,
+    100,
+    false
+   ]
+  ],
+  "text": "System: 3-phase, 600 V to 208 V\n\nLoads\n  Exact: 45.00 kVA, 100% demand = 45.00 kVA\n\nConnected: 45.00 kVA\nAfter demand: 45.00 kVA\nAfter continuous factor: 45.00 kVA\nWith 0% spare: 45.00 kVA\n\nNext common size: 45 kVA\nPrimary full-load current: 43.3 A\nSecondary full-load current: 124.9 A\nLoaded to 100.0% without the spare\nOne size up: 75 kVA"
+ }
+]

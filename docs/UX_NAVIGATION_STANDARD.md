@@ -159,6 +159,7 @@ Read a typed number with `EWBResults.readNumber(field)` in `calculation-results.
 - "1,500" and "1 500" are 1500, and the field then shows 1500. Units, letters, fractions and unclear commas are refused. On a French device a comma is the decimal sign.
 - A refused entry is named in the result and explained under its field. An optional field may be blank, but not unreadable.
 - A result that contains Infinity or NaN is refused.
+- A `type="number"` field that holds text it cannot read reports the same empty value as a blank one. Before treating an optional field as blank, or a row as 0, check `field.validity.badInput`. The job quote gave a total that was too low this way, and panel balancing dropped an equipment limit. `scripts/test-unreadable-numbers-browser.cjs` checks the tools that do not use `readNumber`.
 - Native Android screens use `NumberEntry.kt`, iPhone screens `NumberEntry.swift`, and the Windows-only pages `Desk.num`. All follow the same rules; `portal/src/test/resources/number-entry-cases.txt` is the shared list their tests read. Android and iPhone also take a comma as the decimal sign where the device's region does.
 - `scripts/test-number-entry-browser.cjs` checks this for every field on the CEC, guided and specialist worksheets.
 
@@ -176,12 +177,14 @@ Engineering Power (also its "no access" page), Field Operations, the system desi
 
 ## Answers beside the inputs (2026-12-25)
 
-Circuit sizing, box fill and the Section 28 motor worksheets show the answer next to the inputs and update it as they change.
+Circuit sizing, box fill and the CEC motor, transformer, capacitor, service, tap, single welder and derating worksheets show the answer next to the inputs and update it as they change.
 
 - On a phone the answer stays on screen while typing. A missing or bad entry clears it. Until something is typed it says the numbers are an example.
 - **Circuit sizing**: load, wire, answer. Picking a size fills in the app's 75°C planning values (the list the one-line uses), circular mils and K. **Find the smallest size that fits** tries that list with the same review the page runs. The app's 15/20/30 A small-wire limits (15/25 A aluminum) also apply. Choosing 60°C or 90°C terminations clears the ampacity, because the app holds no values for them.
 - **Box fill**: the bar shows what uses the room. "Room for N more" is the volume left divided by one wire's allowance; it is not a Table 23 count.
 - **Motors**: the live numbers use the packaged offline arithmetic. The Calculate button still gives the full worksheet. Fields that cannot affect the answer are hidden.
+- **Transformers, capacitors, service demand, taps, single welder, derating**: the same bar, in `calculators.html`. A new worksheet joins it with one entry in `say`. If no listed fuse or breaker is within the limit, it says "None listed". A wire that is too small is named first. An unused field that is blank stays visible, because the worksheet still asks for it.
+- Not yet: busbars, Class 1 and 2 circuits, multiple welders and supports. They write their answer as text on the page.
 - The Android and iPhone circuit screens are native. They have the same wire picker, size finder and live answer; `scripts/validate-wire-sizes.cjs` keeps their size list equal to the web list.
 - `scripts/test-answers-first-browser.cjs` checks that the live numbers equal the full calculation.
 

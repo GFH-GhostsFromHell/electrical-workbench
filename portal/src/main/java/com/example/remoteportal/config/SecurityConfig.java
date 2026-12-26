@@ -122,7 +122,8 @@ public class SecurityConfig {
         .roles("ADMIN")
         .build();
     return username -> {
-      if (adminUser.equalsIgnoreCase(username)) return admin;
+      // A fresh copy each time: Spring Security clears the password on the account it has just signed in.
+      if (adminUser.equalsIgnoreCase(username)) return User.withUserDetails(admin).build();
       return clientAccounts.loadUserByUsername(username);
     };
   }

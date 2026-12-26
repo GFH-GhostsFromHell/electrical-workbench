@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Count Symbols on a Plan · Electrical Workbench</title>
+<script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css"><link rel="stylesheet" href="/plan-takeoff.css">
+<script src="/plan-takeoff-engine.js" defer></script><script src="/plan-takeoff.js" defer></script></head>
+<body class="pt"><div class="ol-top pt-top"><a class="pt-back" href="/start.html?category=projects" aria-label="Back to tools">‹ Tools</a><h1 id="ptName">Count symbols on a plan</h1>
+<div class="pt-acts"><select id="ptPage" aria-label="Page" hidden></select><button type="button" id="ptUndo" aria-label="Undo" disabled>↶</button><button type="button" id="ptOpen" class="pt-main">Open plan</button></div></div>
+<input id="ptFile" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple hidden aria-label="Plan file">
+<div class="pt-body"><div class="pt-stage" id="ptStage" role="main"><canvas id="ptCanvas" tabindex="0" role="img" aria-label="Plan drawing. Symbols are also listed beside it."></canvas>
+<p class="pt-hint" id="ptHint" hidden><span id="ptHintText" role="status"></span><button type="button" id="ptHintDone">Done</button></p>
+<div class="pt-zoom" id="ptZoom" hidden><button type="button" id="ptIn" aria-label="Zoom in">+</button><button type="button" id="ptOut" aria-label="Zoom out">−</button><button type="button" id="ptFit">Fit</button></div>
+<div class="pt-mark" id="ptMark" role="group" aria-label="Selected symbol" hidden></div>
+<section class="pt-empty" id="ptEmpty"><h2>Count the symbols on a plan</h2><p>Open a PDF, a photo or a screenshot. Show one symbol, or let the legend be read, and every match is counted.</p>
+<div class="pt-start"><button type="button" class="pt-main" id="ptStart">Open a PDF or picture</button><button type="button" id="ptSample">Try a sample plan</button></div><p class="pt-small" id="ptPaste">You can also paste a screenshot, or drop a file here. The plan stays on this device.</p><div id="ptRecent"></div></section>
+<div class="pt-busy" id="ptBusy" role="status" hidden><b id="ptBusyText"></b><progress id="ptBar" max="1" value="0"></progress><button type="button" id="ptStop">Stop</button></div></div>
+<aside class="pt-side" id="ptSide" aria-label="Counts, runs and list" hidden><div class="pt-tabs" role="tablist" aria-label="Steps"><button type="button" role="tab" id="ptTabCount" data-tab="count" aria-controls="ptPanel">Symbols</button><button type="button" role="tab" id="ptTabRuns" data-tab="runs" aria-controls="ptPanel">Runs</button><button type="button" role="tab" id="ptTabList" data-tab="list" aria-controls="ptPanel">Material list</button></div><div class="pt-panel" id="ptPanel" role="tabpanel"></div>
+<p class="pt-foot">Check every count against the drawing. Lengths and parts are estimates, not a design or a Code check.</p></aside></div>
+<dialog id="ptDialog" class="pt-dialog"></dialog></body></html>

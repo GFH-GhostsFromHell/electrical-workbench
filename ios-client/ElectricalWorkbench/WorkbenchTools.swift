@@ -12,6 +12,7 @@ private struct ElectricalTool: Identifiable {
 
 struct WorkbenchTools: View {
     @EnvironmentObject private var account: CloudAccountSession
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var searchText = ""
     @State private var category = "All tools"
     @State private var favourites: Set<String> = []
@@ -26,7 +27,7 @@ struct WorkbenchTools: View {
         .init(id: "wire-connector-selector", name: "Wire Nut & Connector Sizing", description: "Testing preview: compare wire nuts, Marrettes and lever splices", category: "Installation", terms: "wire nut wire nuts wire connector selector sizing marrette marrettes marette marets splice connector wagos wago ideal lever push in twist on wing awg stranded solid pigtail", icon: "bolt.horizontal", path: "/wire-connector-selector.html"),
         .init(id: "burial-depth", name: "Underground Burial Depth · LV & HV", description: "CEC Table 53 cover and trench-depth planning for underground cables", category: "Installation", terms: "underground cable conduit high voltage burial depth table 53 trench", icon: "arrow.down.to.line.compact", path: "/burial-depth.html"),
         .init(id: "electrician-calculator", name: "Electrician’s Calculator", description: "Offline fractional measurements, formulas and history", category: "Calculations", terms: "feet inches fractions math calculator tape history", icon: "plus.forwardslash.minus", path: "/electrician-calculator.html"),
-        .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe hook", icon: "ruler", path: "/bend-calcs.html"),
+        .init(id: "conduit-marks", name: "Conduit Bender · Field Marks", description: "Bend marks, shoe facing and simple guided steps", category: "Installation", terms: "conduit offset saddle 90 kick pipe gooseneck shepherd shepherds sheppard hook", icon: "ruler", path: "/bend-calcs.html"),
         .init(id: "bender-calibrate", name: "Calibrate a Conduit Bender", description: "Save your shoe deduct and gain", category: "Installation", terms: "shoe gain calibration", icon: "slider.horizontal.3", path: nil),
         .init(id: "fabrication", name: "Conduit Cut Length & Racks", description: "Parallel runs, gain and cut length", category: "Installation", terms: "fabrication rack", icon: "square.stack.3d.up", path: nil),
         .init(id: "conduit-fill", name: "Conduit Fill & Sizing", description: "Mixed conductor sizes, 2D cross-section and 3D bundle", category: "Calculations", terms: "conduit wire fill emt pvc raceway sizing", icon: "circle.grid.3x3.fill", path: "/conduit-fill.html"),
@@ -39,7 +40,7 @@ struct WorkbenchTools: View {
         .init(id: "guided", name: "Guided CEC Worksheets", description: "Guided inputs and worked electrical solutions", category: "Calculations", terms: "cec conductor transformer motor grounding", icon: "list.number", path: "/guided-calculators.html"),
         .init(id: "service-demand", name: "Service Load Calculations", description: "Hospital, apartment, dwelling and school", category: "Calculations", terms: "demand feeder residential hotel", icon: "building.2", path: "/guided-calculators.html?tool=service"),
         .init(id: "transformer", name: "Transformer Sizing", description: "Current, ratio and protection worksheets", category: "Calculations", terms: "primary secondary kva", icon: "bolt", path: "/guided-calculators.html?tool=xfmr"),
-        .init(id: "motor", name: "Motor Protection & Starter Sizing", description: "Motor fuses, breakers and overloads", category: "Calculations", terms: "flc ocpd starter", icon: "gearshape", path: "/calculators.html?section=s28"),
+        .init(id: "motor", name: "Motor Protection & Starter Sizing", description: "Motor fuses, breakers and overloads", category: "Calculations", terms: "flc ocpd starter", icon: "gearshape", path: "/calculators.html?section=s28&tab=0"),
         .init(id: "motor-drive-select", name: "Motor Starter & Drive Selector", description: "DOL, wye–delta, soft starters, VFDs and AC/DC controls", category: "Calculations", terms: "motor starter vfd soft start capacitor dc ac", icon: "gearshape.2", path: "/motor-starter-selector.html"),
         .init(id: "advanced-code", name: "Previous Advanced CEC Shortcut", description: "Opens the unified calculator finder", category: "Calculations", terms: "legacy advanced cec", icon: "function", path: "/start.html?category=calculations"),
         .init(id: "cec-sections", name: "CEC Calculators · Find a Tool", description: "Search CEC calculations by task, then open the best worksheet", category: "Calculations", terms: "cec advanced regular guided conductor busbar welder motor transformer capacitor hospital hotel service conduit fill", icon: "magnifyingglass", path: "/start.html?category=calculations"),
@@ -47,6 +48,7 @@ struct WorkbenchTools: View {
         .init(id: "power", name: "Power System Analysis", description: "Per-unit and short-circuit studies", category: "Power & Protection", terms: "sequence components faults", icon: "bolt.horizontal.circle", path: "/engineering-power.html"),
         .init(id: "fault", name: "Equipment Troubleshooting", description: "Local fault diagnosis, work orders and detailed references", category: "Troubleshooting", terms: "vfd plc motor mining no start step by step faults", icon: "wrench.and.screwdriver", path: nil),
         .init(id: "jobsite", name: "Testing & Equipment Records", description: "Offline inspections, nameplates and commissioning", category: "Projects", terms: "field inspection", icon: "folder", path: nil),
+        .init(id: "symbol-count", name: "Count Symbols on a Plan", description: "Count receptacles, lights and other symbols on a PDF or photo, then plan BX or conduit runs", category: "Projects", terms: "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing", icon: "viewfinder", path: "/plan-takeoff.html"),
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
         .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
@@ -121,13 +123,13 @@ struct WorkbenchTools: View {
             }
             if compact {
                 Section("Quick tools") {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 8) {
                         ForEach(quickTools) { tool in
                             NavigationLink {
                                 destination(for: tool).onAppear { markOpened(tool.id) }
                             } label: {
                                 VStack(spacing: 6) {
-                                    Image(systemName: tool.icon).foregroundStyle(WorkbenchStyle.cyan)
+                                    ToolTile(icon: tool.icon)
                                     Text(tool.name).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
                                 }.frame(maxWidth: .infinity, minHeight: 72)
                             }.buttonStyle(.plain)
@@ -137,7 +139,7 @@ struct WorkbenchTools: View {
                 }
             }
             if searchText.isEmpty && category == "All tools" {
-                Section("★ Favourites") {
+                Section("Favourites") {
                     if pinned.isEmpty {
                         Text("Tap the star beside a tool to pin it here.")
                             .foregroundStyle(WorkbenchStyle.muted)
@@ -185,10 +187,8 @@ struct WorkbenchTools: View {
             NavigationLink {
                 destination(for: tool).onAppear { markOpened(tool.id) }
             } label: {
-                HStack(spacing: 9) {
-                    Image(systemName: tool.icon)
-                        .frame(width: 22)
-                        .foregroundStyle(WorkbenchStyle.cyan)
+                HStack(spacing: 12) {
+                    ToolTile(icon: tool.icon, size: 36)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tool.name).font(.subheadline.weight(.semibold))
                         Text(tool.description).font(.caption)
@@ -201,7 +201,7 @@ struct WorkbenchTools: View {
                 toggleFavourite(tool.id)
             } label: {
                 Image(systemName: favourites.contains(tool.id) ? "star.fill" : "star")
-                    .foregroundStyle(favourites.contains(tool.id) ? .yellow : WorkbenchStyle.muted)
+                    .foregroundStyle(favourites.contains(tool.id) ? WorkbenchStyle.mark : WorkbenchStyle.muted)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.borderless)

@@ -12,11 +12,14 @@ const jobs = [
   ['strut-rack-builder', null, 'downloadCsv', /\.csv$/, /[a-z]/i, 'print'],
   ['strut-rack-builder', null, 'downloadJson', /\.json$/, /^\{/, null],
   ['burial-depth', null, 'csv', /^burial-depth-planning\.csv$/, /,/, 'print'],
-  ['soil-resistivity', async p => { await press('example')(p); await press('survey')(p); }, 'export', /^soil-resistivity-survey\.csv$/, /,/, null],
+  ['soil-resistivity', press('example'), 'export', /^soil-resistivity-survey\.csv$/, /,/, null],
   ['panel-load-balancing', press('example'), 'export', /^panel-schedule\.txt$/, /./, null],
   ['motor-starter-selector', press('calculate'), 'export', /^motor-starter-drive-selection\.json$/, /^\{/, 'print'],
   ['receptacle-planner', press('Calculate layout'), 'room-export', /^receptacle-plan\.json$/, /^\{/, 'room-print'],
   ['service-mast-planner', press('Calculate installation pl'), 'mast-export', /^mast-planning-record\.json$/, /^\{/, 'mast-print'],
+  ['field-suite.html#quote', null, 'exportQuote', /^electrical-quote\.csv$/, /TOTAL/, 'printQuote'],
+  ['field-suite.html#projects', async p => { await p.fill('#projectName', 'Site B'); await press('createProject')(p); }, 'exportProjects', /^electrical-workbench-projects\.json$/, /Site B/, null],
+  ['troubleshooting-kb', async p => { await p.fill('#caseAsset', 'Pump P-102'); await press('saveCase')(p); }, 'exportCases', /^electrical-workbench-troubleshooting-cases\.json$/, /Pump P-102/, 'printCase'],
   ['health-safety', p => p.fill('#asset', 'Harness 12'), 'export', /^safety-inspection\.json$/, /Harness 12/, 'printInspection'],
   ['health-safety', p => p.fill('#hazards', 'Open edge'), 'planExport', /^safety-planning\.json$/, /Open edge/, 'printPlan'],
 ];
@@ -35,7 +38,7 @@ const apps = {
       if (app === 'iphone') await c.addInitScript(script);
       for (const [name, first, save, file, words, print] of jobs) {
         const where = `${app} ${name} ${save}`, p = await c.newPage(); let downloads = 0; p.on('download', () => downloads++); p.on('dialog', d => { console.error(where + ' said: ' + d.message()); d.dismiss(); });
-        await p.goto(base + name + '.html'); if (app !== 'iphone') await p.evaluate(script);
+        await p.goto(base + (name.includes('.html') ? name : name + '.html')); if (app !== 'iphone') await p.evaluate(script);
         if (first) await first(p);
         await press(save)(p); await p.waitForFunction(() => got.length > 0, null, { timeout: 5000 }).catch(() => assert.fail(where + ' saved nothing'));
         const saved = await p.evaluate(() => got.shift()); assert.match(saved.name, file, where); assert.match(Buffer.from(saved.data, 'base64').toString('utf8'), words, where); checked++;
@@ -74,6 +77,17 @@ const apps = {
       }
       await c.close();
     }
+    // The troubleshooting guide copies its text in a browser and in a packaged page, which has no navigator.clipboard on iPhone.
+    for (const packaged of [false, true]) {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); await p.goto(base + 'troubleshooting-kb.html');
+      if (packaged) await p.evaluate(() => { window.realClipboard = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', { value: undefined }); });
+      for (const [button, said, words] of [['copySteps', /^Procedure copied/, /^Three-phase motor fails to start\nSymptom: [^]+\n1\. Safety/], ['prepareAi', /AI prompt copied/, /DIAGNOSTIC STEPS: 1\. [^\n]+\n2\. /]]) {
+        await press(button)(p); await p.waitForFunction(() => document.getElementById('caseStatus').textContent); assert.match(await p.innerText('#caseStatus'), said, `${button} packaged: ${packaged}`);
+        const text = await p.evaluate(() => (window.realClipboard || navigator.clipboard).readText()); assert.match(text, words, button); assert.ok(!text.includes('\\n'), button + ' copies a stray backslash');
+        await p.evaluate(() => { document.getElementById('caseStatus').textContent = ''; }); checked++;
+      }
+      await c.close();
+    }
     // A store edition: every link that shows opens a worksheet it holds or goes back to its tool list. Nothing is a dead tap.
     const repo = path.resolve(__dirname, '..'), list = (file, start) => fs.readFileSync(path.join(repo, file), 'utf8').match(start)?.[1].match(/\/[a-z0-9-]+\.html/g);
     const editions = { play: list('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt', /PLAY_LOCAL_WEB_PATHS = setOf\(([^)]+)\)/) };
@@ -84,7 +98,7 @@ const apps = {
     for (const [app, held] of Object.entries(editions)) {
       assert.ok(held.length > 30, app); const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
       for (const name of held) {
-        const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name);
+        const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name + (name === '/field-suite.html' ? '#quote' : ''));
         if (name === '/field-workflows.html') {
           await p.locator('.job').first().click();
           for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) {
@@ -105,6 +119,6 @@ const apps = {
     // The website keeps its normal downloads, and does not load this file.
     const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.fill('#asset', 'Harness 12');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]); assert.equal(file.suggestedFilename(), 'safety-inspection.json');
-    console.log(`App output passed: ${checked} export and print buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
+    console.log(`App output passed: ${checked} export, print and copy buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

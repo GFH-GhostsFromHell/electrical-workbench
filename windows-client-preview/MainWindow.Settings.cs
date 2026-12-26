@@ -14,14 +14,14 @@ namespace Workbench.WindowsPreview;
 public partial class MainWindow
 {
     // The same five choices and colours as the web app (workbench-themes.css).
-    private static readonly string[] BrushNames = ["Background", "Surface", "Raised", "Text", "Muted", "Border", "Accent", "OnAccent", "Nav", "NavText", "Danger", "Focus"];
+    private static readonly string[] BrushNames = ["Background", "Surface", "Raised", "Text", "Muted", "Border", "Accent", "OnAccent", "Nav", "NavText", "Danger", "Focus", "Field"];
     private static readonly (string Id, string Name, string[] Colours, string[] Hero)[] Themes =
     [
         ("system", "Follow Windows", [], []),
-        ("daylight", "Daylight", ["#F2F6FB", "#FFFFFF", "#E8F1F8", "#14283E", "#455B70", "#AABFD0", "#145A7F", "#FFFFFF", "#15384F", "#F4FBFF", "#912B22", "#BD7600"], ["#103851", "#186984"]),
-        ("midnight", "Midnight", ["#0A1625", "#182C40", "#243B50", "#F2F7FF", "#D0DFEC", "#69859B", "#78DFF2", "#08222E", "#0A1826", "#F4FBFF", "#FFB5B5", "#FFD166"], ["#0B2239", "#0E4F66"]),
-        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F0E2CF", "#392B20", "#604E3C", "#BDA78E", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B"], ["#493124", "#79411C"]),
-        ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF"], ["#000000", "#000000"])
+        ("daylight", "Daylight", ["#F2F6FB", "#FFFFFF", "#EBF1F6", "#14283E", "#4A5D70", "#D0DBE5", "#145A7F", "#FFFFFF", "#132A3C", "#F4FBFF", "#912B22", "#BD7600", "#7F93A5"], ["#132A3C", "#132A3C"]),
+        ("midnight", "Midnight", ["#0A1625", "#182C40", "#22384C", "#F2F7FF", "#D0DFEC", "#3A546B", "#86C8E4", "#08222E", "#0A1826", "#F4FBFF", "#FFB5B5", "#FFD166", "#7690A5"], ["#0D1E2E", "#0D1E2E"]),
+        ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F3E8D9", "#392B20", "#604E3C", "#DFCFBA", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B", "#9B8267"], ["#493124", "#493124"]),
+        ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF", "#FFE15C"], ["#000000", "#000000"])
     ];
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
     private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
@@ -35,7 +35,7 @@ public partial class MainWindow
         Closing += (_, _) => { if (_isSmoke) return; var b = RestoreBounds; if (!b.IsEmpty) _prefs.Window = [b.Left, b.Top, b.Width, b.Height]; _prefs.Maximized = WindowState == WindowState.Maximized; _prefs.Save(_prefsFile); };
         foreach (var t in Themes)
         {
-            var choice = new RadioButton { Content = t.Name, GroupName = "Theme", MinHeight = 38, VerticalContentAlignment = VerticalAlignment.Center, IsChecked = _prefs.Theme == t.Id };
+            var choice = new RadioButton { Content = Swatch(t.Name, t.Colours), GroupName = "Theme", MinHeight = 38, VerticalContentAlignment = VerticalAlignment.Center, IsChecked = _prefs.Theme == t.Id };
             choice.SetResourceReference(ForegroundProperty, "TextBrush"); AutomationProperties.SetName(choice, "Theme " + t.Name);
             choice.Margin = new Thickness(0, 0, 22, 0); choice.Tag = t.Id; choice.Checked += async (_, _) => await ChooseThemeAsync(t.Id);
             ThemeChoices.Children.Add(choice);
@@ -47,6 +47,15 @@ public partial class MainWindow
         ApplyTheme(); SourceInitialized += (_, _) => ApplyTheme();
     }
 
+    // A small sample of each theme: menu, page and accent. Follow Windows shows light and dark.
+    private static StackPanel Swatch(string name, string[] colours)
+    {
+        static SolidColorBrush Paint(string c) => new((Color)ColorConverter.ConvertFromString(c));
+        string[] parts = colours.Length == 0 ? ["#F2F6FB", "#0A1625"] : [colours[8], colours[0], colours[6]];
+        var strip = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var c in parts) strip.Children.Add(new Border { Width = 30.0 / parts.Length, Height = 18, Background = Paint(c) });
+        var frame = new Border { BorderThickness = new Thickness(1), Child = strip, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }; frame.SetResourceReference(Border.BorderBrushProperty, "FieldBrush");
+        var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(frame); row.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center }); return row;
+    }
     private static bool WindowsIsDark() { try { return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is 0; } catch { return false; } }
     private void ApplyTheme()
     {

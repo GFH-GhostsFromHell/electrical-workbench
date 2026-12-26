@@ -20,5 +20,29 @@ function ledger(records){
 }
 function clockActions(state){return ({OFF:["IN"],WORK:["UNPAID_BREAK","PAID_BREAK","OUT"],UNPAID:["RESUME","OUT"],PAID:["RESUME","OUT"]})[state]||[];}
 function clockDuration(seconds){const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/3600)+":"+String(Math.floor(n/60)%60).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
-return {calculate,suggest,publicSummary,ledger,clockActions,clockDuration};
+// Weeks kept on this device. One employer and week is one record, the same rule ledger() uses.
+// A week with another first day that has hours on the same day is the same work again, and would be counted twice.
+const weekEmployer=s=>s.employer.trim().toLowerCase(),workedDays=s=>s.days.filter(d=>d.workedMinutes||d.apprenticeMinutes);
+/** The saved weeks that these hours would replace, other than the one that is open. */
+function weekClashes(rows,summary,openId){
+ const dates=new Set(workedDays(summary).map(d=>d.date));
+ return rows.filter(r=>r.id!==openId&&readable(r)&&weekEmployer(r.summary)===weekEmployer(summary)&&(r.summary.week===summary.week||workedDays(r.summary).some(d=>dates.has(d.date))));
+}
+/** Days with hours in a saved week that are outside the week replacing it. */
+function daysLost(saved,summary){const dates=new Set(summary.days.map(d=>d.date));return workedDays(saved).filter(d=>!dates.has(d.date));}
+/** Saves the open week, or a new one when the work week was changed after opening. */
+function putWeek(rows,summary,openId,id,at){
+ calculate(summary);const open=rows.find(r=>r.id===openId&&readable(r)&&r.summary.week===summary.week),clashes=weekClashes(rows,summary,open&&open.id),keep=(open||clashes[0]||{id}).id;
+ return {id:keep,rows:rows.filter(r=>r!==open&&!clashes.includes(r)).concat({id:keep,summary,savedAt:at})};
+}
+function readable(r){try{if(typeof r.id!=="string"||typeof r.summary.employer!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.summary.week))return false;calculate(r.summary);return true}catch(e){return false}}
+const newestWeek=rows=>rows.filter(readable).sort((a,b)=>b.summary.week.localeCompare(a.summary.week)||String(b.savedAt).localeCompare(String(a.savedAt)));
+/** Hours as typed, for a box that takes steps of 0.01 h. It rounds back to the same minute. */
+const hoursText=m=>String(Math.round(m/60*100)/100);
+/** Hours only: no pay, no notes. A leading = + - or @ would run as a formula in a spreadsheet. */
+function hoursCsv(summaries){
+ const quote=v=>'"'+String(v).replace(/^\s*[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
+ return [["Employer","Project","Date","Worked hours","Self-reported apprenticeship hours"]].concat(...summaries.map(s=>s.days.map(d=>[s.employer,s.project,d.date,(d.workedMinutes/60).toFixed(2),(d.apprenticeMinutes/60).toFixed(2)]))).map(r=>r.map(quote).join(",")).join("\r\n");
+}
+return {calculate,suggest,publicSummary,ledger,clockActions,clockDuration,weekClashes,daysLost,putWeek,readable,newestWeek,hoursText,hoursCsv};
 });

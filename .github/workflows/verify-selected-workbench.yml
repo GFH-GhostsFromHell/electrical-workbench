@@ -11,10 +11,15 @@ on:
       - 'scripts/test-app-output-browser.cjs'
       - 'scripts/test-print-browser.cjs'
       - 'scripts/test-number-entry-browser.cjs'
+      - 'scripts/test-unreadable-numbers-browser.cjs'
+      - 'scripts/test-saved-work-browser.cjs'
+      - 'scripts/test-panel-service-browser.cjs'
+      - 'scripts/test-timesheet-weeks-browser.cjs'
       - 'portal/src/test/js/number-entry.test.cjs'
       - 'scripts/test-accessibility-browser.cjs'
       - 'scripts/test-ai-assist-browser.cjs'
       - 'scripts/test-signed-in-accessibility-browser.cjs'
+      - 'scripts/test-button-words-browser.cjs'
       - 'portal/src/test/js/app-output.test.cjs'
       - '.github/workflows/verify-selected-workbench.yml'
   workflow_dispatch:
@@ -38,7 +43,11 @@ jobs:
           "$CHROME" --version
       - run: node scripts/test-selected-workbench-browser.cjs
       - name: Check that worksheets refuse unclear numbers
-        run: node --test portal/src/test/js/number-entry.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-number-entry-browser.cjs
+        run: node --test portal/src/test/js/number-entry.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-number-entry-browser.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-unreadable-numbers-browser.cjs
+      - name: Panel, service, soil and strut pages work the way people use them
+        run: PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-panel-service-browser.cjs
+      - name: Saved quotes and records open again
+        run: PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-saved-work-browser.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-timesheet-weeks-browser.cjs
       - name: Export and print buttons inside the apps
         run: node --test portal/src/test/js/app-output.test.cjs && PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-app-output-browser.cjs
       - name: Printed worksheets are dark on white in every theme
@@ -57,6 +66,7 @@ jobs:
           set -e
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-button-words-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-accessibility-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
           WIDTH=320 THEMES=daylight PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-signed-in-accessibility-browser.cjs
