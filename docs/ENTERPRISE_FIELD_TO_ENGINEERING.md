@@ -70,3 +70,8 @@ The designer can export a timestamped calculation snapshot with model inputs, en
 Owner decision, 2026-12-25: company records are kept for six months. Field records and saved designs are kept while the company is an active Tier 4 account and removed by a daily job six months after it is first found closed, disabled or below Tier 4 (`APP_ENTERPRISE_RECORDS_RETENTION_MONTHS`, default 6). Becoming active again resets the clock. Only the live database is affected; backup copies follow the hosting provider. There is no warning email yet.
 
 Stored records are limited to 50 MB a company and 400 MB for all companies together (`APP_ENTERPRISE_RECORDS_COMPANY_MB`, `APP_ENTERPRISE_RECORDS_TOTAL_MB`). A full company gets HTTP 507 and keeps everything already saved. Owners can delete a saved design with all its revisions. Deleting single field jobs is not available yet. Timesheets and the credential vault have their own rules.
+
+## Full sign-in test
+`scripts/test-field-operations-sign-in.cjs` runs in CI on the packaged server and PostgreSQL. An owner, foreman and worker take a job from start to finish through the real pages; a second company, a one-person company and a person with no company try what they should and should not reach. It also covers removal, blocking and leaving Tier 4 while still signed in. It closes the browser, tenant isolation and session parts of release gate 1. It does not cover load, a security review by a second person, or real phones.
+
+An owner with no active members may review their own work. The review note then starts with "Self-reviewed, no second person". With anyone else in the company, a second person is still required.

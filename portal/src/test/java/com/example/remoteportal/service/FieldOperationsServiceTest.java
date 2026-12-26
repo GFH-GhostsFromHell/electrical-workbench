@@ -81,6 +81,18 @@ class FieldOperationsServiceTest {
   assertThrows(ResponseStatusException.class,()->s.deleteDesign(owner,gone));
   s.saveDesign(owner,design(0,"Supply"));s.create(owner,job);
  }
+ @Test void onlyAnOwnerWithNoCrewReviewsTheirOwnWork() throws Exception {
+  var owner=s.actor("owner");var foreman=s.actor("foreman");var data=new ObjectMapper().readTree("{\"completionNotes\":\"Done\",\"evidence\":\"Photo\"}");
+  s.projectAccess(owner,new FieldOperationsService.ProjectAccess("P","foreman",true));
+  String mine=(String)s.create(owner,new FieldOperationsService.Create("P","Mine","E1","GENERAL","owner","NORMAL","","Do")).get("id"),theirs=(String)s.create(owner,new FieldOperationsService.Create("P","Theirs","E2","GENERAL","foreman","NORMAL","","Do")).get("id");
+  s.change(owner,mine,new FieldOperationsService.Change(1,"SUBMIT",data,""));s.change(foreman,theirs,new FieldOperationsService.Change(1,"SUBMIT",data,""));
+  when(enterprise.hasActiveMembers("owner")).thenReturn(true);
+  assertThrows(ResponseStatusException.class,()->s.change(owner,mine,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")));
+  when(enterprise.hasActiveMembers("owner")).thenReturn(false);
+  assertThrows(ResponseStatusException.class,()->s.change(foreman,theirs,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")));
+  assertTrue(String.valueOf(s.change(owner,mine,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")).get("review_note")).startsWith("Self-reviewed"));
+  assertFalse(String.valueOf(s.change(owner,theirs,new FieldOperationsService.Change(2,"ACCEPT",null,"ok")).get("review_note")).startsWith("Self-reviewed"));
+ }
  @Test void evidenceMessagesAndReassignment() throws Exception {
   var owner=s.actor("owner");var worker=s.actor("worker");var foreign=s.actor("other");var foreman=s.actor("foreman");
   var task=s.create(owner,new FieldOperationsService.Create("P2","Survey","M2","GENERAL","worker","NORMAL","","Collect"));String id=(String)task.get("id");
