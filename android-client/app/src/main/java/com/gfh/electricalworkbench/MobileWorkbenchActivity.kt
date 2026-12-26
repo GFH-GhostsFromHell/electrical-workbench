@@ -119,10 +119,10 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
 internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
-/** The only outside addresses the packaged lightning tracker may read: three fixed public map services, GET only. */
+/** The only outside addresses the packaged lightning tracker may read: three fixed public map services and the Natural Resources Canada place lookup, GET only. */
 internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
     (url.startsWith("https://geo.weather.gc.ca/geomet?") || url.startsWith("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_") ||
-        url.startsWith("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/"))
+        url.startsWith("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/") || url.startsWith("https://geolocator.api.geo.ca/?"))
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"

@@ -29,7 +29,7 @@ public sealed class PortalGateway : IDisposable
     {
         var kind = OnlinePolicy.Classify(method, localUrl);
         if (kind == OnlinePolicy.Api.Refused) return Error(403, "Not available in this app.");
-        if (kind == OnlinePolicy.Api.LightningMap) return await LightningMapAsync(localUrl[PreviewPolicy.Origin.Length..], stop);
+        if (kind == OnlinePolicy.Api.Place) return await PlaceAsync(OnlinePolicy.PlaceUrl(localUrl[PreviewPolicy.Origin.Length..])!, stop);
         if (kind == OnlinePolicy.Api.Weather) return await WeatherAsync(OnlinePolicy.WeatherUrl(localUrl[PreviewPolicy.Origin.Length..])!, stop);
         if (kind != OnlinePolicy.Api.Public && string.IsNullOrEmpty(cookie)) return Error(401, "Sign in to your account.");
         if (body?.Length > OnlinePolicy.MaxRequestBytes) return Error(413, "Request is too large.");
@@ -58,16 +58,19 @@ public sealed class PortalGateway : IDisposable
         return SavedSignIn.UsernameIn(reply.Body);
     }
 
-    private async Task<PortalReply> LightningMapAsync(string path, CancellationToken stop)
+    // No account cookie is sent. Only a JSON list counts as an answer.
+    private async Task<PortalReply> PlaceAsync(string url, CancellationToken stop)
     {
         try
         {
-            using var reply = await _http.GetAsync(OnlinePolicy.LightningMapUrl(path)!, stop);
-            var bytes = reply.IsSuccessStatusCode ? await reply.Content.ReadAsByteArrayAsync(stop) : [];
-            // The weather service reports errors as XML with status 200, so check for a real PNG.
-            return bytes.Length is > 100 and < 8_000_000 && bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 }) ? new(200, bytes, "image/png") : new(503, Unavailable);
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop); limit.CancelAfter(TimeSpan.FromSeconds(20));
+            using var reply = await _http.GetAsync(url, limit.Token);
+            var bytes = reply.IsSuccessStatusCode ? await reply.Content.ReadAsByteArrayAsync(limit.Token) : [];
+            if (bytes.Length is < 2 or > 2_000_000) return new(503, Unavailable);
+            using var list = JsonDocument.Parse(bytes);
+            return list.RootElement.ValueKind == JsonValueKind.Array ? new(200, bytes) : new(503, Unavailable);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException) { return new(503, Unavailable); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or JsonException) { return new(503, Unavailable); }
     }
 
     // No account cookie is sent. The answer must be the picture or the time list that was asked for, whatever type the service claims.
