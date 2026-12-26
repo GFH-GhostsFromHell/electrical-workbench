@@ -16,26 +16,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 51889488258.
+          get() { # name, artifact id, SHA-256. The files come from tested build 51902326162.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.19-x64.msi 17889256947 a7a6df8662700ebaf6e2015f91764328b8f2044a59e59819c8de235384dd95e7
-          get ElectricalWorkbench-0.8.19-arm64.msi 17889142276 fa07c54082889ac54e54e7fbb957f5e427f82091c30a3cc9ff4d0f7d552dbee1
+          get ElectricalWorkbench-0.8.20-x64.msi 17894690315 5ac7c4b716cbfd06883c79a63f5cafcf07009fa7df195396fbc08da3d1744657
+          get ElectricalWorkbench-0.8.20-arm64.msi 17894172264 9c2621566f4e8e9b9f56222b726cf8e6dd6c488eaeaee64c2acde748b4c498bd
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.19**
-          - Lightning: type a city, town or address to set your site. The old latitude and longitude boxes are gone, and the Electrical safety page has the same search.
-          - The Lightning Tracker suggests towns as you type, keeps your five recent sites on this PC, and has a full screen map with the alarm switch on it.
-          - Check the marker on the map after you pick an address. Some come back several kilometres off where towns have merged.
-          - The alarm works only while the page is open. Do not rely on it as your only storm warning. It has been tested on made-up storms only.
+          **New in 0.8.20**
+          - Wire connectors is redesigned: your wires and the matching connectors side by side, drawn connectors, and one-tap common splices.
+          - A new Guide tab shows what each package takes, strip lengths and install steps.
+          - Added from package labels: C3 orange, C4 yellow, C6 red, and WingTwist WT51, WT52 and WT54. Labels print only the smallest and largest splice, so anything between shows as "Within label range". Check the package chart for those.
+          - The connector catalog is still a testing preview. Do not use it to make installation decisions.
+          - New EV Charger & Hot Tub Circuits: breaker, wire, room on the service, load management and placement checks.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -43,4 +44,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.19 ElectricalWorkbench-0.8.19-x64.msi ElectricalWorkbench-0.8.19-arm64.msi SHA256SUMS.txt --target ee75b3951a8e401675e993bcb0c3df474cacbf70 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.19 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.20 ElectricalWorkbench-0.8.20-x64.msi ElectricalWorkbench-0.8.20-arm64.msi SHA256SUMS.txt --target ab7e6d38df0348d651a7454e763c2005a15d0d17 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.20 (preview)" --notes-file notes.md
