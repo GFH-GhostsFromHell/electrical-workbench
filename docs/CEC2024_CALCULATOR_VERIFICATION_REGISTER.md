@@ -254,3 +254,11 @@ The owner, a licensed electrician, supplied course answer keys and calculation s
 Checked against ESA Bulletin 8-3-16: its 140 m² house with a 32 A charger (26,055 W, 108.6 A) and its utility peak (9.99 kWh gives 52.04 A) are test cases. Placement comes from Bulletins 68-7-16 and 86-1-7. The hot tub ring in Rule 68-058 comes from published guidance and an Alberta interpretation that quotes the 2024 Code.
 
 **Unverified:** not compared with the licensed Code. Open points: whether Rule 8-104 treats a tub as continuous (the tool flags a load over 80%), when a ring is not needed, Rule 14-104 for 60 °C terminals, and Table 61 separation. The whole tub is counted at 100%, which is at or above the Rule 8-200 heater requirement.
+
+### Splitters, taps and disconnects (2026-12-26)
+
+`splitter-planner.html` puts motors, welders, transformers and other loads on one feeder. It adds no table: equipment sizes come from the existing `motor`, `multi-motor-detailed`, `transformer` and `welder-worksheet` routes, and wire from the 75 °C planning values. New logic: adding the groups together, the largest main for a mix, disconnect switch sizes, and choosing the tap path.
+
+Tap paths: 3 m (Rule 14-100(b), or 28-110(2)(a) for motors, which needs metal), one-third and 7.5 m (14-100(c) or 28-110(2)(b)), or full size. Course answers are test cases: motor taps of 52.5, 37.5 and 85 A, the 140 A one-third tap, the 208.75 A motor feeder, the 81.95 A welder feeder and the 70 A welder device.
+
+**Unverified:** compared with published guidance and course worksheets, not the licensed Code. Open points: the 3 m path uses the switch rating, not the fuse size, which may be stricter than needed; the main for a mix of motors, welders and other loads; resistance welders are added at 100% because no group factor was confirmed; Rule 26-256 for transformer groups. A tap run straight to a transformer (14-100(f)) is not checked, because the sources disagree on its length limit.

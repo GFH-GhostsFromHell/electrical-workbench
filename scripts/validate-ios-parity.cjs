@@ -86,7 +86,7 @@ const requiredNative = [
   ['NativeSafetyWorkspaceView.swift', ['Thunderstorm', 'PPEComparisonView', 'ApproachComparisonView', 'GloveInspectionView', 'SafetyMaintenanceView']],
   ['NativeWorkspacesView.swift', ['NativeLearnView', 'NativeFieldToolsView', 'NativeProjectView', 'NativeCareerView']],
   ['NativeChatGPTWorkspaceView.swift', ['/api/chatgpt/status', '/api/chatgpt/models', '/api/chatgpt/respond']],
-  ['EnterpriseTeamView.swift', ['/api/enterprise/membership', 'ENTERPRISE_TEAM_MANAGEMENT']],
+  ['EnterpriseTeamView.swift', ['/api/enterprise/membership', '/api/enterprise/invitations', 'ENTERPRISE_TEAM_MANAGEMENT']],
 ];
 for (const [file, required] of requiredNative) {
   const code = fs.readFileSync(path.join(ios, file), 'utf8');
