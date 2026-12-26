@@ -468,6 +468,32 @@
     ]
   },
   {
+    "id": "transformer-from-loads",
+    "name": "Transformer From Connected Loads",
+    "description": "Add up your loads and see which transformer size carries them",
+    "category": "calculations",
+    "keywords": "transformer kva size connected load list demand factor continuous spare capacity add up loads secondary primary current lighting motors heat receptacles charging with then pick the next common size.",
+    "path": "/transformer-loads.html",
+    "steps": [
+      "Enter the voltages and spare capacity.",
+      "Add each load with its demand and continuous use.",
+      "Check the size, then confirm protection and the manufacturer rating."
+    ]
+  },
+  {
+    "id": "calculation-report",
+    "name": "Calculation Report",
+    "description": "Turn your saved work into one report to print or send",
+    "category": "projects",
+    "keywords": "report print pdf save saved calculations client site package test sheets inspections summary printable from designs and projects.",
+    "path": "/calculation-report.html",
+    "steps": [
+      "Name the report and add the client and site.",
+      "Choose what to include.",
+      "Print it or save it as a PDF."
+    ]
+  },
+  {
     "id": "symbol-count",
     "name": "Count Symbols on a Plan",
     "description": "Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.",

@@ -36,9 +36,16 @@ class PlayTaskAvailabilityTest {
         for (page in listOf("/portal.html","/account")) assertFalse(page,script.contains(page))
     }
     @Test fun jobQuoteAndProjectsOpenOfflineInBothEditions() {
-        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
+        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/transformer-loads.html","/calculation-report.html")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
         // The Play edition has its own screens for drawings and nameplates.
         for (route in listOf("/field-suite.html","/field-suite.html#blueprint","/field-suite.html#capture")) { assertFalse(route,opensOffline(route,true)); assertTrue(route,opensOffline(route,false)) }
+    }
+    @Test fun reportGetsOnlyTheRecordsItLists() {
+        val asked = mutableListOf<String>()
+        val script = deviceRecordsScript { name -> asked.add(name); "[{\"name\":\"A </script> \u2028 B\"}]" }
+        assertEquals(REPORT_RECORDS, asked)
+        for (hidden in listOf("credentials", "hours", "quizHistory")) assertFalse(hidden, hidden in asked)
+        assertTrue(script.startsWith("window.EWBDeviceRecords={")); assertFalse(script.contains("</script>")); assertFalse(script.contains("\u2028"))
     }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun groundingOpensOffline() { for (route in listOf("/grounding-bonding.html", "/grounding-bonding.html?task=grid")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }

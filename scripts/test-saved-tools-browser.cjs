@@ -1,0 +1,47 @@
+/* Transformer From Connected Loads and Calculation Report in a real browser: phone layout, saving, accounts, and the records an app hands over. */
+'use strict';
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), dir = path.join(__dirname, '../portal/src/main/resources/static'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+let user = ''; const cloud = {}, calls = [];
+const server = http.createServer((q, r) => {
+  const u = q.url.split('?')[0], json = (v, s = 200) => { r.statusCode = s; r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(v)); };
+  if (u === '/api/profile') return user ? json({ username: user }) : json({}, 401);
+  const m = /^\/api\/sync\/(\w+)(\/batch)?$/.exec(u);
+  if (m) { calls.push(q.method + ' ' + u); if (!user) return json({}, 401); const mine = ((cloud[user] ||= {})[m[1]] ||= new Map()); if (!m[2]) return json([...mine.values()]); let b = ''; q.on('data', d => { b += d; }); q.on('end', () => { const accepted = JSON.parse(b).records.map(x => { const row = { ...x, revision: (mine.get(x.id)?.revision || 0) + 1 }; mine.set(x.id, row); return row; }); json({ accepted, conflicts: [] }); }); return; }
+  const f = path.join(dir, u); if (!f.startsWith(dir) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', types[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f));
+});
+(async () => {
+  await new Promise(d => server.listen(0, '127.0.0.1', d)); const base = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), problems = [];
+  const room = async (o = {}) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block', ...o }); c.setDefaultTimeout(10000); return c; };
+  const open = async (c, file) => { const p = await c.newPage(); p.on('pageerror', e => problems.push(file + ': ' + e.message)); p.on('dialog', d => d.accept()); await p.goto(base + file); await p.waitForSelector('#answer strong'); return p; };
+  try {
+    for (const width of [320, 390, 768, 1280]) for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) { const c = await room({ viewport: { width, height: 800 } }); await c.addInitScript(t => localStorage.setItem('ewb.theme.v1', t), theme);
+      for (const f of ['transformer-loads.html', 'calculation-report.html']) { const p = await open(c, f), where = `${f} ${width} ${theme}`; if (f[0] === 't') await p.locator('.load summary').first().click();
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), where + ' scrolls sideways'); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('main button, main input:not([type=checkbox]), main select, main summary')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.id || e.textContent)), [], where + ' has a small target');
+        assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#picture svg')].flatMap(s => { const b = s.viewBox.baseVal; return [...s.querySelectorAll('text')].filter(t => { const x = t.getBBox(); return x.x < 0 || x.x + x.width > b.width || x.y + x.height > b.height; }).map(t => t.textContent); })), [], where + ' cuts off a label'); }
+      await c.close(); }
+
+    // Signed out: size, edit, save, reopen, then report.
+    let c = await room(), p = await open(c, 'transformer-loads.html'); const answer = () => p.locator('#answer').innerText();
+    assert.match(await answer(), /^75 kVA/); await p.click('#add'); await p.keyboard.type('Chiller <b>'); await p.fill('[data-i="3"][data-k=load]', '1,50'); assert.match(await answer(), /the load for Chiller/); await p.fill('[data-i="3"][data-k=load]', '40'); assert.match(await answer(), /^112\.5 kVA/); assert.equal(await p.locator('#picture b').count(), 0);
+    await p.selectOption('[data-i="3"][data-k=type]', 'Service (finished demand)'); assert.equal(await p.locator('[data-i="3"][data-k=demand]').count(), 0); assert.match(await p.locator('#alerts').innerText(), /counted twice/);
+    assert.equal(await p.locator('[data-i="3"][data-k=pf]').count(), 0); await p.selectOption('[data-i="3"][data-k=unit]', 'kW'); await p.fill('[data-i="3"][data-k=pf]', '0.5'); assert.match(await answer(), /^150 kVA/);
+    await p.click('#save'); assert.match(await p.locator('#designs').innerText(), /150 kVA/); await p.click('#reset'); assert.match(await answer(), /^75 kVA/); await p.reload(); await p.locator('#designs summary').click(); await p.click('[data-open]'); assert.match(await answer(), /^150 kVA/); assert.equal(await p.locator('.load').count(), 4);
+    let r = await open(c, 'calculation-report.html'); await r.waitForFunction(() => /^1 record/.test(document.getElementById('answer').innerText)); assert.match(await r.locator('#report').innerText(), /Next common size: 150 kVA/); assert.match(await r.locator('#where').innerText(), /this device only/); assert.deepEqual(calls, [], 'Signed out, nothing is asked of the account service');
+    await r.fill('#client', 'Acme <i>'); assert.match(await r.locator('#report').innerText(), /Client: Acme <i>/); await r.uncheck('[data-section=transformerDesigns]'); assert.ok(await r.locator('#print').isDisabled()); await r.reload(); assert.ok(!await r.locator('[data-section=transformerDesigns]').isChecked()); await r.check('[data-section=transformerDesigns]');
+    await r.emulateMedia({ media: 'print' }); assert.ok(!await r.locator('#print').isVisible()); assert.ok(!await r.locator('#title').isVisible()); assert.ok(await r.locator('#report').isVisible());
+
+    // Two people on one browser: neither sees or uploads the other's designs. Signed-out work moves only when asked.
+    user = 'ann'; await p.reload(); await p.waitForSelector('#adopt:not([hidden])'); assert.match(await p.locator('#designs').innerText(), /No designs saved/); assert.equal(cloud.ann?.transformerDesigns?.size || 0, 0); await p.click('#adoptGo'); await p.waitForFunction(() => /150 kVA/.test(document.getElementById('designs').innerText)); for (let i = 0; i < 50 && !cloud.ann.transformerDesigns.size; i++) await new Promise(d => setTimeout(d, 100)); assert.equal(cloud.ann.transformerDesigns.size, 1);
+    user = 'bob'; await p.reload(); await p.waitForFunction(() => /Synced/.test(document.getElementById('where').innerText)); assert.match(await p.locator('#designs').innerText(), /No designs saved/); assert.equal(cloud.bob.transformerDesigns.size, 0); await r.reload(); await r.waitForFunction(() => /in your account/.test(document.getElementById('where').innerText)); assert.match(await r.locator('#answer').innerText(), /^0 records/);
+    user = 'ann'; cloud.ann.calculationRecords = new Map([['c1', { id: 'c1', revision: 1, deleted: false, data: { title: 'Voltage drop', projectName: 'Mill', savedAt: '2026-12-20T10:00:00Z', rawResult: 'Drop 2.1%', notes: 'Feeder 3' } }], ['c2', { id: 'c2', revision: 2, deleted: true, data: { title: 'Gone' } }]]);
+    const far = await room(), q = await open(far, 'calculation-report.html'); await q.waitForFunction(() => /^2 records/.test(document.getElementById('answer').innerText)); const said = await q.locator('#report').innerText(); assert.match(said, /Voltage drop[\s\S]*Mill, 2026-12-20[\s\S]*Drop 2\.1%[\s\S]*Notes: Feeder 3/); assert.doesNotMatch(said, /Gone/); assert.ok(!calls.some(x => /POST .*calculationRecords/.test(x)), 'The report must not write'); await far.close(); await c.close(); user = '';
+
+    // Inside a phone app: the app hands over its own records, and nothing goes to the network.
+    c = await room(); const asked = []; await c.route('https://u-1.appassets.androidplatform.net/**', x => { const f = path.join(dir, new URL(x.request().url()).pathname); if (!fs.existsSync(f)) { asked.push(x.request().url()); return x.fulfill({ status: 404 }); } return x.fulfill({ body: fs.readFileSync(f), contentType: types[path.extname(f)] }); });
+    p = await c.newPage(); p.on('pageerror', e => problems.push('app: ' + e.message)); await p.goto('https://u-1.appassets.androidplatform.net/calculation-report.html'); await p.waitForFunction(() => /^0 records/.test(document.getElementById('answer').innerText));
+    await p.evaluate(() => { window.EWBDeviceRecords = { inspections: [{ _syncId: 'i1', date: '2026-12-24', project: 'Shop', location: 'Room 4', bonding: true }], projects: [{ _syncId: 'p1', created: '2026-12-01', name: 'Shop', client: 'Bo' }], credentials: [{ name: 'Secret ticket' }] }; dispatchEvent(new Event('ewb-device-records')); });
+    await p.waitForFunction(() => /^2 records/.test(document.getElementById('answer').innerText)); const app = await p.locator('#report').innerText(); assert.match(app, /Room 4[\s\S]*Bonding: Yes/); assert.match(app, /Client: Bo/); assert.doesNotMatch(app, /Secret ticket/); assert.deepEqual(asked.filter(x => x.includes('/api/')), []); await c.close();
+    assert.deepEqual(problems, []); console.log('Transformer loads and calculation report: layout, saving, accounts and app records checked.');
+  } finally { await browser.close(); server.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });
