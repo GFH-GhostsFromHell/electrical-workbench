@@ -116,7 +116,7 @@ html[data-app] .fields,html[data-app] .grid:not(:has(>.card,>.panel,>section)){g
 html[data-app=bend-calcs] #menu{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 html[data-app=bender-calibration] .cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}html[data-app=bender-calibration] .cards>.full{grid-column:1/-1!important}
 html[data-app=pull-box-calcs] .app-col>.grid{grid-template-columns:1fr!important}
-html[data-app=wire-connector-selector] .gauges{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+html[data-app=wire-connector-selector] .gauges{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 html[data-app=box-fill] #boxLayout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important}
 html[data-app=box-fill] #boxInputs{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;align-content:start}html[data-app=box-fill] #boxInputs>details{grid-column:1/-1}
 html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) form{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))!important;gap:14px 16px!important;align-items:end}
