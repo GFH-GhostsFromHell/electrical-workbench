@@ -76,7 +76,7 @@ const CSS = `:host{all:initial;position:fixed;z-index:9000;font:16px/1.45 Inter,
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
 #panel{position:fixed;right:12px;bottom:12px;top:12px;width:400px;display:flex;flex-direction:column;background:var(--b);border:1px solid var(--l);border-radius:16px;box-shadow:0 8px 40px #0006;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;overflow:auto;flex:1;overscroll-behavior:contain}
-textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
+.handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
 button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
 @media(max-width:640px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;max-height:78dvh;border-radius:16px 16px 0 0;border-width:1px 0 0}}@media print{:host{display:none!important}}`;
 const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
@@ -88,7 +88,7 @@ function mount() {
   openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; }); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(report()); } } catch(e) { say(e.message,true); } };
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
-  if (!receiveTransformerHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+  if (!receiveTransformerHandoff() && !receiveCircuitHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
 /** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
 function place() {
@@ -169,6 +169,7 @@ function undo(picked, state) {
  * calculator, not parsed result text or a provider suggestion. One tab,
  * same origin, fixed destination, no workflow account record. */
 function sourceHandoff(c) {
+  if(c.route===engine.CIRCUIT_HANDOFF.sourceRoute)return circuitSource(c);
   const h = engine.TRANSFORMER_HANDOFF;
   if (c.id!==h.sourceId || c.route!==h.sourceRoute || !available(h.targetRoute) ||
       !w.EWBAssistTools?.some(t=>t.id===h.targetId&&t.path===h.targetRoute)) return null;
@@ -245,6 +246,102 @@ function offerTransformerHandoff(draft) {
             say('Restored previous input values. The result and confirmation remain invalidated; review and calculate again.');more(report());
           }},'Undo handoff')),handoffSummary(draft));
     }},'Use four inputs'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
+}
+
+/** An optional follow-on for the exact primary or secondary winding circuit.
+ * Source voltage/phase are entered worksheet values, not a recalculation or
+ * nameplate certification. The user supplies actual A and measured metres. */
+const sideName=side=>side==='primary'?'Primary':'Secondary';
+function circuitSource(c) {
+  const cfg=engine.CIRCUIT_HANDOFF,adapter=w.EWBTransformerHandoff;
+  if(c.id!==cfg.sourceId||!adapter||!available(cfg.targetRoute)||
+    !w.EWBAssistTools?.some(t=>t.id===cfg.targetId&&t.path===cfg.targetRoute))return null;
+  const before=adapter.capture();
+  const options=['primary','secondary'].map(side=>({side,basis:engine.transformerCircuitBasis(before.values,side)}));
+  return make('div',{className:'tools'},make('h3',{},'Continue to circuit sizing'),
+    ...options.map(({side,basis})=>basis?make('button',{type:'button',onclick:()=>previewCircuitHandoff(side)},
+      'Review '+side+' circuit',make('small',{},basis.voltage+' V · '+basis.phases+'-phase · enter actual load and length')):
+      make('p',{className:'dim'},sideName(side)+': enter a supported voltage (up to 1,000 V) and phase to use this circuit worksheet.')),
+    make('p',{className:'dim'},'For the winding circuit only, not a different-voltage branch. General circuit arithmetic does not replace transformer-specific protection or conductor rules.'));
+}
+function circuitSummary(data) {
+  return make('div',{},make('h3',{},sideName(data.side)+' transformer circuit → circuit sizing'),
+    make('ul',{className:'out'},make('li',{},'Entered winding voltage: '+data.voltage+' V'),
+      make('li',{},'System: '+(data.phases===3?'3-phase balanced':'1-phase two-wire')),
+      make('li',{},'Actual load entered: '+data.load+' A'),
+      make('li',{},'Measured one-way run entered: '+data.lengthM+' m')),
+    make('p',{className:'dim'},'Planning inputs only. No transformer FLA, breaker, conductor, impedance, factor or approval is transferred.'));
+}
+function previewCircuitHandoff(side) {
+  if(busy)return;
+  const cfg=engine.CIRCUIT_HANDOFF, adapter=w.EWBTransformerHandoff, before=adapter?.capture();
+  const basis=engine.transformerCircuitBasis(before?.values,side);
+  if(!basis||context().route!==cfg.sourceRoute){say('Review the selected winding voltage and phase first.',true);more(report());return;}
+  const token=++interaction;
+  const load=make('input',{id:'handoff-load',className:'handoff-entry',type:'number',min:'0.000001',max:'10000',step:'any',required:true,inputMode:'decimal'});
+  const length=make('input',{id:'handoff-length',className:'handoff-entry',type:'number',min:'0.000001',max:'10000',step:'any',required:true,inputMode:'decimal'});
+  say('Enter the actual circuit load and measured run. No values are assumed from transformer kVA.');
+  more(make('h3',{},sideName(side)+' circuit · '+basis.voltage+' V · '+basis.phases+'-phase'),
+    make('p',{className:'dim'},'Verify the actual operating voltage and system (balanced 3-phase or 2-wire 1-phase). Use the applicable transformer rules separately.'),
+    make('label',{htmlFor:load.id},'Actual circuit load (A)'),load,make('label',{htmlFor:length.id},'Measured one-way run (m)'),length,
+    make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+      if(busy||token!==interaction)return;
+      if(JSON.stringify(adapter.capture())!==JSON.stringify(before)){say('Transformer worksheet changed. Review the new winding inputs first.',true);more(report());return;}
+      const draft=engine.makeCircuitHandoff({...basis,load:Number(load.value),lengthM:Number(length.value)});
+      if(!load.checkValidity()||!length.checkValidity()||!draft){say('Enter a positive actual load and measured one-way length in metres (up to six decimal places); both are required.',true);return;}
+      // Review the exact values before transferring. Editing the form is
+      // possible before this step; the second page accepts them separately.
+      const approvedData=JSON.stringify(draft.data), reviewToken=++interaction;
+      say('Review the four proposed inputs before opening the circuit worksheet.');
+      more(circuitSummary(draft.data),make('div',{className:'row'},
+        make('button',{type:'button',className:'main',onclick:()=>{
+          if(busy||reviewToken!==interaction)return;
+          if(JSON.stringify(adapter.capture())!==JSON.stringify(before)){say('Transformer worksheet changed. Review again before continuing.',true);more(report());return;}
+          const latest=engine.makeCircuitHandoff(JSON.parse(approvedData));
+          if(!latest||context().route!==cfg.sourceRoute)return;
+          try{
+            w.sessionStorage.removeItem(cfg.key);const raw=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,raw);
+            if(w.sessionStorage.getItem(cfg.key)!==raw)throw Error('Draft not retained');
+          }catch(e){say('This app cannot carry a draft between pages. Enter the four reviewed values manually.',true);return;}
+          go(cfg.targetRoute);
+        }},'Open circuit sizing'),
+        make('button',{type:'button',onclick:()=>previewCircuitHandoff(side)},'Edit inputs')));
+    }},'Review circuit inputs'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
+}
+function receiveCircuitHandoff() {
+  if(HERE+w.location.search+w.location.hash!=='/circuit-sizing.html')return false;
+  let raw;try{
+    raw=w.sessionStorage.getItem('ewb.assist.circuit-handoff.v1');if(!raw)return false;
+    w.sessionStorage.removeItem('ewb.assist.circuit-handoff.v1');
+  }catch(e){return false;}
+  if(raw.length>2048)return false;
+  let draft;try{draft=JSON.parse(raw);}catch(e){return false;}
+  const token=++interaction;
+  ready().then(()=>{
+    if(token!==interaction||!engine.validCircuitHandoff(draft,context().route)||!w.EWBCircuitHandoff)return;
+    show(true);offerCircuitHandoff(draft);
+  }).catch(()=>{});
+  return true;
+}
+function offerCircuitHandoff(draft) {
+  const adapter=w.EWBCircuitHandoff,before=adapter.capture(),token=++interaction;
+  say('A reviewed circuit draft is available. No inputs have been changed.');
+  more(circuitSummary(draft.data),make('p',{className:'dim'},'Accept only if this describes the intended circuit. Existing conductor, sizing, correction, voltage-drop and protective-device values will be cleared. Review remaining settings before calculating.'),
+    make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+      if(busy||token!==interaction)return;
+      if(!engine.validCircuitHandoff(draft,context().route)||JSON.stringify(before)!==JSON.stringify(adapter.capture())){
+        say('The draft expired or the destination changed. No inputs were replaced. Start from the transformer worksheet again.',true);more(report());return;}
+      if(!adapter.apply(draft.data)){say('The circuit worksheet rejected this draft. Nothing was approved.',true);more(report());return;}
+      const after=adapter.capture();
+      say('Copied four planning inputs only. Review the remaining settings; no calculation was requested.');
+      more(make('h3',{},'Complete the circuit worksheet'),make('p',{},'Choose actual conductor material, installation conditions, protective device and voltage-drop target. Check transformer-specific rules separately.'),
+        make('div',{className:'row'},make('button',{type:'button',onclick:()=>show(false)},'Back to worksheet'),
+          make('button',{type:'button',onclick:()=>{
+            if(busy)return;
+            if(!adapter.restore(before,after)){say('Inputs or results changed after the handoff. Undo would overwrite newer work, so it was skipped.',true);more(report());return;}
+            say('Restored previous inputs. Review and calculate again; prior results and confirmation remain invalidated.');more(report());
+          }},'Undo circuit handoff')),circuitSummary(draft.data));
+    }},'Use four circuit inputs'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
 }
 
 /** Review what the calculator has, not what the Code requires. Never declares a pass. */

@@ -148,3 +148,36 @@ test('handoff destinations match their real catalog pages and existing guarded d
   assert.ok(page('ai-assist.js').includes(cfg.key));
   assert.ok(page('electrical-assistant-transformer-apply.js').includes('EWBApplyTransformerAssistantDraft(d)'));
 });
+
+test('transformer circuit basis selects only the requested winding and refuses unsupported systems',()=>{
+  const values={x_pv:'600',x_sv:'208',x_ph:'3-phase',x_kva:'75',x_pf:'1.25'};
+  assert.deepEqual(E.transformerCircuitBasis(values,'primary'),{side:'primary',voltage:600,phases:3});
+  assert.deepEqual(E.transformerCircuitBasis(values,'secondary'),{side:'secondary',voltage:208,phases:3});
+  assert.deepEqual(E.transformerCircuitBasis({...values,x_pv:'480',x_ph:'1-phase'},'primary'),{side:'primary',voltage:480,phases:1});
+  for(const v of ['4160','0','-1','','600 V','3/4','Infinity'])assert.equal(E.transformerCircuitBasis({...values,x_pv:v},'primary'),null);
+  assert.equal(E.transformerCircuitBasis({...values,x_ph:''},'secondary'),null);
+  assert.equal(E.transformerCircuitBasis(values,'branch'),null);
+  assert.equal(E.transformerCircuitBasis(null,'primary'),null);
+});
+
+test('circuit transfer requires actual load and metric length, with no FLA or protection assumptions',()=>{
+  const basis=E.transformerCircuitBasis({x_pv:'600',x_sv:'208',x_ph:'3-phase'},'secondary');
+  assert.equal(E.makeCircuitHandoff(basis,1000),null);
+  const d=E.makeCircuitHandoff({...basis,load:72.5,lengthM:31.25},1000);
+  assert.deepEqual(d.data,{side:'secondary',voltage:208,phases:3,load:72.5,lengthM:31.25});
+  assert.equal(d.verification,'planning-only');assert.equal(d.jurisdiction,'not-verified');
+  assert.ok(require(path.join(dir,'electrical-assistant-design-drafts.js')).valid('circuit',d.data));
+  assert.equal(E.validCircuitHandoff(JSON.parse(JSON.stringify(d)),'/circuit-sizing.html',300999),true);
+  for(const [route,time] of [['/circuit-sizing.html',301000],['/circuit-sizing.html',999],['/circuit-sizing.html?assistantDraft=1',1000],['/guided-calculators.html?tool=xfmr',1000]])assert.equal(E.validCircuitHandoff(d,route,time),false);
+  for(const modify of [
+    x=>x.data.load=0,x=>x.data.load='72.5',x=>x.data.lengthM=0,
+    x=>x.data.lengthM=0.0000001,x=>x.data.lengthM=10.1234567,x=>x.data.lengthM=10001,
+    x=>x.data.voltage=4160,x=>x.data.phases=2,x=>x.data.side='branch',
+    x=>x.data.fla=208,x=>x.data.breaker=100,x=>x.data.project='private',
+    x=>x.targetRoute='/another.html',x=>x.expiresAt+=1,x=>x.verification='approved',
+    x=>x.source='calc-voltage',x=>x.user='private'
+  ]){const copy=JSON.parse(JSON.stringify(d));modify(copy);assert.equal(E.validCircuitHandoff(copy,'/circuit-sizing.html',1000),false);}
+  const cfg=E.CIRCUIT_HANDOFF;
+  assert.equal(directory.find(t=>t.id===cfg.sourceId).path,cfg.sourceRoute);
+  assert.equal(directory.find(t=>t.id===cfg.targetId).path,cfg.targetRoute);
+});

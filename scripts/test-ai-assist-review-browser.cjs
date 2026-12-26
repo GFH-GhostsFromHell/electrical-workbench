@@ -154,6 +154,90 @@ const server = http.createServer((q,r)=>{
     assert.equal(await flow.locator('#x_kva').inputValue(),'75');
     assert.deepEqual(flow.errors,[]);await flow.context().close();
 
+    // Transformer winding -> general circuit worksheet. Both actual load
+    // and measured length are explicit; neither is derived from kVA/FLA.
+    const winding=await open('/guided-calculators.html?tool=xfmr',390,'midnight');
+    const circuitKey='ewb.assist.circuit-handoff.v1', circuitRoute='/circuit-sizing.html';
+    const selectSide=async side=>{
+      await winding.locator('#ewb-assist #explain').click();
+      await more(winding).getByRole('button',{name:new RegExp('^Review '+side+' circuit')}).click();
+      await winding.locator('#ewb-assist #handoff-load').waitFor();
+      assert.equal(await winding.locator('#ewb-assist #handoff-load').inputValue(),'');
+      assert.equal(await winding.locator('#ewb-assist #handoff-length').inputValue(),'');
+    };
+    const enterRun=async(load,length)=>{
+      await winding.locator('#ewb-assist #handoff-load').fill(String(load));
+      await winding.locator('#ewb-assist #handoff-length').fill(String(length));
+      await button(winding,'Review circuit inputs').click();
+      await button(winding,'Open circuit sizing').waitFor();
+      assert.equal(await winding.evaluate(k=>sessionStorage.getItem(k),circuitKey),null);
+    };
+    const openCircuit=async()=>{
+      await Promise.all([winding.waitForURL(base+circuitRoute),button(winding,'Open circuit sizing').click()]);
+      await button(winding,'Use four circuit inputs').waitFor();
+      assert.equal(await winding.evaluate(k=>sessionStorage.getItem(k),circuitKey),null);
+      assert.equal(await winding.locator('#loadA').inputValue(),'40');
+      assert.equal(await winding.locator('#voltageV').inputValue(),'600');
+      assert.equal(await winding.locator('#selectedOcpdA').inputValue(),'50');
+    };
+    const reopenWinding=async()=>{
+      await winding.goto(base+'/guided-calculators.html?tool=xfmr');
+      await winding.locator('.ewb-assist-spot .opener').first().click();
+      await winding.waitForFunction(()=>window.EWBAssist&&window.EWBTransformerHandoff);
+    };
+    await selectSide('secondary');
+    await button(winding,'Review circuit inputs').click();
+    assert.match(await status(winding).innerText(),/both are required/);
+    await enterRun(72.5,31.25);
+    assert.match(await more(winding).innerText(),/208 V/);
+    assert.match(await more(winding).innerText(),/72.5 A/);
+    await edit(winding,'#x_sv','240');await button(winding,'Open circuit sizing').click();
+    assert.match(await status(winding).innerText(),/Transformer worksheet changed/);
+    assert.match(winding.url(),/tool=xfmr$/);
+    assert.equal(await winding.evaluate(k=>sessionStorage.getItem(k),circuitKey),null);
+    await selectSide('secondary');await enterRun(72.5,31.25);await openCircuit();
+    await edit(winding,'#groupingFactor','0.8');await button(winding,'Use four circuit inputs').click();
+    assert.match(await status(winding).innerText(),/destination changed/);
+    assert.equal(await winding.locator('#loadA').inputValue(),'40');
+    assert.equal(await winding.locator('#groupingFactor').inputValue(),'0.8');
+    await reopenWinding();await edit(winding,'#x_pv','480');await edit(winding,'#x_ph','1-phase');
+    await edit(winding,'#x_sv','4160');
+    await winding.locator('#ewb-assist #explain').click();
+    assert.match(await more(winding).innerText(),/Secondary: enter a supported voltage/);
+    assert.equal(await more(winding).getByRole('button',{name:/^Review secondary circuit/}).count(),0);
+    await selectSide('primary');await enterRun(36,18.5);await openCircuit();
+    const priorCircuit=await winding.evaluate(()=>window.EWBCircuitHandoff.capture().values);
+    await button(winding,'Use four circuit inputs').click();await button(winding,'Undo circuit handoff').waitFor();
+    assert.equal(await winding.locator('#loadA').inputValue(),'36');
+    assert.equal(await winding.locator('#voltageV').inputValue(),'480');
+    assert.equal(await winding.locator('#phases').inputValue(),'1');
+    assert.equal(await winding.locator('#oneWayLengthM').inputValue(),'18.5');
+    for(const id of ['selectedOcpdA','designMultiplier','groupingFactor','ambientFactor','circularMils','terminalColumnAmpacityA','maxVoltageDropPercent','conductorDescription'])assert.equal(await winding.locator('#'+id).inputValue(),'');
+    assert.equal(await winding.locator('#circuitAssistantConfirmed').isChecked(),false);
+    assert.match(await winding.locator('#result').textContent(),/No current screening result/);
+    await button(winding,'Undo circuit handoff').click();
+    assert.deepEqual(await winding.evaluate(()=>window.EWBCircuitHandoff.capture().values),priorCircuit);
+    assert.equal(await winding.locator('#circuitAssistantConfirmed').isChecked(),false);
+    assert.match(await winding.locator('#result').textContent(),/No current screening result/);
+    await reopenWinding();await selectSide('secondary');await enterRun(72.5,31.25);await openCircuit();
+    await button(winding,'Use four circuit inputs').click();await button(winding,'Undo circuit handoff').waitFor();
+    assert.equal(await winding.locator('#voltageV').inputValue(),'208');
+    assert.equal(await winding.locator('#loadA').inputValue(),'72.5');
+    await winding.locator('#calculate').evaluate(b=>b.click());
+    assert.match(await winding.locator('#result').textContent(),/Complete all circuit inputs and confirm review/);
+    await edit(winding,'#loadA','80');await button(winding,'Undo circuit handoff').click();
+    assert.match(await status(winding).innerText(),/Undo.*skipped/);
+    assert.equal(await winding.locator('#loadA').inputValue(),'80');
+    await winding.evaluate(k=>sessionStorage.setItem(k,JSON.stringify(EWBAssist.makeCircuitHandoff({
+      side:'secondary',voltage:208,phases:3,load:72.5,lengthM:31.25
+    },Date.now()-300001))),circuitKey);
+    await winding.goto(base+circuitRoute);await winding.waitForSelector('#ewb-assist',{state:'attached'});
+    await winding.waitForTimeout(300);
+    assert.equal(await winding.locator('#ewb-assist #panel').isVisible(),false);
+    assert.equal(await winding.evaluate(k=>sessionStorage.getItem(k),circuitKey),null);
+    assert.equal(await winding.locator('#loadA').inputValue(),'40');
+    assert.deepEqual(winding.errors,[]);await winding.context().close();
+
     sharing=false;
     const local=await open('/review-fixture.html');
     await ask(local,'ambient -10 °C');assert.match(await more(local).innerText(),/-10 °C/);assert.equal(await local.locator('#temperature').inputValue(),'25');
@@ -196,6 +280,6 @@ const server = http.createServer((q,r)=>{
     await more(remote).locator('button.main').click();await button(remote,'Undo').waitFor();
     assert.equal(await remote.locator('#temperature').inputValue(),'-10');
     assert.deepEqual(remote.errors,[]);await remote.context().close();
-    console.log('AI Assist contextual review, transformer handoff, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
+    console.log('AI Assist contextual review, transformer and circuit handoffs, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

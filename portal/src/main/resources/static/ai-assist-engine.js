@@ -328,7 +328,44 @@ function validTransformerHandoff(d, route, now = Date.now()) {
   return !!expected && d.createdAt<=now && now<d.expiresAt &&
     ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
 }
+/** Transformer worksheet -> general circuit arithmetic. The voltage and
+ * phase describe the selected winding circuit, not a branch or a verified
+ * transformer rating. Actual current and measured one-way length must be
+ * separately supplied. No FLA, device ratings or factors are transferred. */
+const CIRCUIT_HANDOFF=Object.freeze({
+  key:'ewb.assist.circuit-handoff.v1',sourceId:'calc-transformer',
+  sourceRoute:TRANSFORMER_HANDOFF.targetRoute,targetId:'calc-voltage',
+  targetRoute:'/circuit-sizing.html',ttlMs:300000
+});
+const circuitKeys=['side','voltage','phases','load','lengthM'];
+const circuitPositive=(n,max)=>Number.isFinite(n)&&n>0&&n<=max;
+function transformerCircuitBasis(values,side) {
+  if(!['primary','secondary'].includes(side)||!values||!['1-phase','3-phase'].includes(values.x_ph))return null;
+  const raw=values[side==='primary'?'x_pv':'x_sv'];
+  // Refuse expressions, ambiguous units or unsupported circuit voltages.
+  if(typeof raw!=='string'||!/^\s*[0-9]+(?:\.[0-9]+)?\s*$/.test(raw))return null;
+  const voltage=Number(raw);
+  return circuitPositive(voltage,1000)?{side,voltage,phases:values.x_ph==='3-phase'?3:1}:null;
+}
+function makeCircuitHandoff(data,now=Date.now()) {
+  if(!hasKeys(data,circuitKeys)||!['primary','secondary'].includes(data.side)||
+    !circuitPositive(data.voltage,1000)||![1,3].includes(data.phases)||
+    !circuitPositive(data.load,10000)||!circuitPositive(data.lengthM,10000)||
+    Number(data.lengthM.toFixed(6))!==data.lengthM||
+    !Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-CIRCUIT_HANDOFF.ttlMs)return null;
+  return {version:1,source:CIRCUIT_HANDOFF.sourceId,target:CIRCUIT_HANDOFF.targetId,targetRoute:CIRCUIT_HANDOFF.targetRoute,
+    verification:'planning-only',jurisdiction:'not-verified',createdAt:now,expiresAt:now+CIRCUIT_HANDOFF.ttlMs,
+    data:Object.fromEntries(circuitKeys.map(k=>[k,data[k]]))};
+}
+function validCircuitHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==CIRCUIT_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeCircuitHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
 const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext,
-  TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff };
+  TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
+  CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBAssist = api;
 })(typeof globalThis === 'object' ? globalThis : this);

@@ -150,3 +150,66 @@ Next: offer distinct primary/secondary circuit handoffs with actual load
 and measured one-way length explicitly provided; never substitute nameplate
 full-load current for actual load. Then panel/load pathways and physically
 tested app parity. Keep manual tools independently accessible.
+
+### Follow-on: primary or secondary winding circuit
+
+The preceding connected-loads → transformer-protection revision
+(389528910e5393106c3b58927db66ec197721261) passed real-browser handoff and
+review/undo checks in workflow 52027117691 (accessibility job 160864577164).
+That workflow also passed the AI Assist browser check on 55 calculator
+addresses. Android candidate build/test workflow 52027117689 passed; the
+Windows workflow was still finishing its final ARM64 installation check at
+the time of this update. These are candidate checks, not store publication
+or proof of native same-tab handoff continuity.
+
+From the transformer protection worksheet, **Review inputs & results** in
+AI Assist now offers **Review primary circuit** and **Review secondary
+circuit**. The fixed source adapter supplies only the selected winding
+voltage and phase as entered, **not a calculated result or verified
+nameplate**. The general circuit tool is limited to its existing voltage
+input range (up to 1,000 V). A 3-phase balanced circuit or a 1-phase
+two-wire circuit is offered, not an assumed line-to-neutral branch.
+Single-phase derived branches and higher-voltage circuits require their
+own appropriate tool and actual inputs.
+
+- Actual circuit load (A) and measured one-way length (m) start blank.
+  Enter both explicitly. Never infer the actual load from transformer
+  nameplate full-load current, derive a branch voltage, select protection
+  factors or calculate a cable size in the assistant.
+- Review those four values before opening the exact circuit-sizing route.
+  The source snapshot includes hidden transformer factors and the displayed
+  result, so an intervening edit aborts the transfer. The five-minute
+  local session record contains only winding side, numeric voltage, phase,
+  actual current and length, plus fixed planning/verification metadata.
+  No project or provider data is sent.
+- Destination consumes once and requires a second explicit acceptance.
+  The existing circuit draft adapter clears load-sizing, conductor,
+  termination, correction, voltage-drop and OCPD inputs. Existing metal
+  choice is visible and must be reviewed; no conductor size is carried.
+  Invalidate prior answer, confirmation, visual and device link; repeat
+  the existing circuit review. Undo compares the complete electrical
+  state and restores previous input values only, never the old result or
+  review confirmation. New edits block stale undo.
+- The generic circuit worksheet screens arithmetic only; it does not
+  replace transformer-specific conductor/OCPD sizing, Code checks,
+  unbalanced-system analysis or protection coordination. Apply the
+  correct rules and equipment parameters independently.
+
+Local tests: 19/19 (includes the previous 17 plus winding selection and
+strict actual-load/length validation, unsupported voltage, route/expiry,
+unit-specific fields, malformed and extra-data rejection). Inline script
+and shared JavaScript syntax checks passed. The real-page browser
+regression now also exercises both winding paths, required fields,
+stale source/destination, one-time consent, cleared settings, gate,
+undo and expired draft; automated browser verification awaits the next
+GitHub CI run. Local Playwright is installed but its Chromium executable
+is missing; no local browser/device result is claimed.
+
+Uses the existing shared assets and adapters for web and the bundled
+Android/Windows worksheets; native cross-page session continuity and
+iOS hosted/bundled compatibility still require device testing. JavaFX
+remains retired. No licensing data, formulas, rules, entitlement,
+billing, external provider, production deployment or store submission
+changed. Next optional workflows: service demand → panel sizing and
+motor circuits, with applicable winding/feeder or demand assumptions
+reviewed individually.
