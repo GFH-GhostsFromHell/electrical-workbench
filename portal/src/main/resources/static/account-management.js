@@ -28,6 +28,7 @@ if(typeof document!=='undefined')(() => {
     const options={method,credentials:'same-origin',cache:'no-store',redirect:'manual',headers:{Accept:'application/json'}};
     if(body!==undefined){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
     const r=await fetch(path,options);
+    if(r.status===400){let why='';try{why=(await r.json()).message}catch(e){/* No reason given. */}if(why)throw Error(why);}
     if(r.status===401||r.status===403||r.type==='opaqueredirect')throw Error('Access denied. Sign in with the appropriate account.');
     if(!r.ok)throw Error('Request failed (HTTP '+r.status+'). No success has been confirmed.');
     return r.json();
@@ -49,6 +50,12 @@ if(typeof document!=='undefined')(() => {
     }
     if(!found.length){const tr=element('tr'),td=element('td','No matching accounts.');td.colSpan=6;tr.append(td);$('roster').append(tr);}
   }
+  function renderInvitations(list){
+    $('invited').hidden=!list.length;$('invitations').replaceChildren();
+    for(const r of list){const day=new Date(r.expiresAt).toLocaleDateString(undefined,{month:'long',day:'numeric'}),waiting=r.state==='PENDING',li=element('li',r.username+' · '+tierName(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · '+(waiting?'waiting for an answer until '+day:'declined; you can invite them again after '+day)+' ');
+      if(waiting){const b=element('button','Cancel invitation');b.type='button';b.setAttribute('aria-label','Cancel invitation to '+r.username);b.addEventListener('click',()=>{if(confirm('Cancel the invitation to '+r.username+'?'))mutate(()=>api('/api/enterprise/invitations/'+encodeURIComponent(r.id),'DELETE'));});li.append(b);}
+      $('invitations').append(li);}
+  }
   async function refresh(){
     ready=false;$('dashboard').hidden=true;status('Loading account data…');
     try{
@@ -56,7 +63,7 @@ if(typeof document!=='undefined')(() => {
         const data=await api('/api/admin/users');if(!Array.isArray(data))throw Error('Unexpected account response.');rows=data;
         $('deletionSection').hidden=false;$('deletions').replaceChildren(element('li','Loading requests…'));
       }else{
-        const data=await api('/api/enterprise');if(!Array.isArray(data.members))throw Error('Unexpected enterprise response.');rows=data.members;
+        const data=await api('/api/enterprise');if(!Array.isArray(data.members))throw Error('Unexpected enterprise response.');rows=data.members;renderInvitations(Array.isArray(data.invitations)?data.invitations:[]);
         $('businessName').value=data.businessName||'';text('subtitle','Business owner · '+(data.ownerUsername||''));$('business').hidden=false;
         $('fieldLink').hidden=true;
         try{const context=await api('/api/enterprise/field/context');if(context.manager===true)$('fieldLink').hidden=false;}catch(e){/* Field module is optional. */}
@@ -69,10 +76,10 @@ if(typeof document!=='undefined')(() => {
     if(!ready||busy)return;editing=r;const existing=Boolean(r);
     $('editForm').reset();$('username').readOnly=existing;$('username').value=r?.username||'';$('username').maxLength=existing?255:40;
     $('displayName').value=r?.displayName||'';$('email').value=r?.email||'';$('tier').value=r?.subscriptionTier||'TIER_1';$('roleLabel').value=r?.roleLabel||'';$('enabled').value=String(r?.enabled!==false);
-    $('password').required=admin&&!existing;$('consentField').hidden=admin||existing;$('consent').required=!admin&&!existing;$('remove').hidden=admin||!existing;
-    text('editorTitle',existing?'Manage '+r.username:admin?'Create customer account':'Add an existing worker account');
-    text('editNote',admin?'Account changes affect sign-in and entitlements, not provider subscription charges. Verify billing before changing paid tiers or resetting a password.':existing?'Changing a seat tier changes the worker’s managed entitlement. Removing membership returns the account to its prior tier; it does not delete the worker’s personal account.':'Use the exact username of an existing account. The worker must agree before being added. Existing personal subscriptions may need to be resolved first.');
-    $('editor').hidden=false;$('editor').scrollIntoView({block:'start'});$('username').focus();
+    $('password').required=admin&&!existing;$('remove').hidden=admin||!existing;
+    text('editorTitle',existing?'Manage '+r.username:admin?'Create customer account':'Invite a worker');
+    text('editNote',admin?'Account changes affect sign-in and entitlements, not provider subscription charges. Verify billing before changing paid tiers or resetting a password.':existing?'Changing a seat tier changes the worker’s managed entitlement. Removing membership returns the account to its prior tier; it does not delete the worker’s personal account.':'Use the exact username of an existing account. The worker joins after accepting the invitation on their own Home page. We do not email them, so let them know.');
+    text('save',!admin&&!existing?'Send invitation':'Save changes');$('editor').hidden=false;$('editor').scrollIntoView({block:'start'});$('username').focus();
   }
   async function mutate(action){
     if(!ready||busy)return;busy=true;$('save').disabled=true;$('remove').disabled=true;$('refresh').disabled=true;$('newAccount').disabled=true;
@@ -85,8 +92,7 @@ if(typeof document!=='undefined')(() => {
     const username=$('username').value.trim(),tier=$('tier').value,roleLabel=$('roleLabel').value.trim();
     if(!editing&&!/^[A-Za-z0-9._-]{3,40}$/.test(username)){status('Use a username with 3–40 letters, numbers, periods, underscores or hyphens.',true);return;}
     if(!TIERS_FOR_EDIT(admin).includes(tier)){status('Choose an allowed account tier.',true);return;}
-    if(!admin&&!editing&&!$('consent').checked)return;
-    if(!confirm('Save these account changes for '+username+'?'))return;
+    if(!confirm(!admin&&!editing?'Invite '+username+' to your business?':'Save these account changes for '+username+'?'))return;
     const original=editing;
     mutate(async()=>{
       if(admin)await api('/api/admin/users/'+encodeURIComponent(username),'PUT',{displayName:$('displayName').value.trim(),email:$('email').value.trim(),password:$('password').value,enabled:$('enabled').value==='true',subscriptionTier:tier});
@@ -105,7 +111,7 @@ if(typeof document!=='undefined')(() => {
   ['search','tierFilter','stateFilter'].forEach(id=>$(id).addEventListener('input',()=>{if(ready)renderRows();}));
   text('title',admin?'Platform administration':'Enterprise workforce');
   text('subtitle',admin?'Restricted to authorized Electrical Workbench platform administrators.':'Restricted to verified Tier 4 business owners.');
-  text('rosterTitle',admin?'Customer account directory':'Worker directory');text('newAccount',admin?'Create account':'Add worker');text('roleHeading',admin?'Sign-in provider':'Job title');
+  text('rosterTitle',admin?'Customer account directory':'Worker directory');text('newAccount',admin?'Create account':'Invite worker');text('roleHeading',admin?'Sign-in provider':'Job title');
   text('operationsText',admin?'Support requests currently arrive in the support mailbox; ratings, refund requests and issue metrics are not yet stored in this dashboard.':'Manage company seats and worker roles. Project access and assignments use the separate field operations module when available.');
   for(const id of ['nameField','emailField','enabledField','passwordField','tier4Filter','tier4Edit'])$(id).hidden=!admin;$('tier4Edit').disabled=!admin;$('tier4Filter').disabled=!admin;$('roleField').hidden=admin;
   refresh();
