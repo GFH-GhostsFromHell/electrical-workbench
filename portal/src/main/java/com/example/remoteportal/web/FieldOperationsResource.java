@@ -41,7 +41,8 @@ public class FieldOperationsResource {
     if(!a.manager())throw new ResponseStatusException(HttpStatus.FORBIDDEN,"The system designer needs a Tier 4 account or a manager role on one");
     return a;
   }
-  @GetMapping("/api/enterprise/field/designer-access") public Map<String,Boolean> designerAccess(Principal p){return Map.of("designer",true,"fieldOperations",allowedBetaOwner(designerActor(p).owner(),betaOwners));}
+  @GetMapping("/api/enterprise/field/designer-access") public Map<String,Boolean> designerAccess(Principal p){var a=designerActor(p);return Map.of("designer",true,"owner",a.ownerAccount(),"fieldOperations",allowedBetaOwner(a.owner(),betaOwners));}
+  @PostMapping("/api/enterprise/field/design-delete") public Map<String,Object> deleteDesign(Principal p,@RequestBody FieldOperationsService.DesignDelete request){return service.deleteDesign(designerActor(p),request);}
   @GetMapping("/api/enterprise/field/context") public Map<String,Object> context(Principal p){var result=new LinkedHashMap<>(service.context(actor(p)));result.put("evidenceEnabled",evidenceEnabled);result.put("ocrEnabled",ocrEnabled);return result;}
   @GetMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p){return service.projectAccess(actor(p));}
   @PostMapping("/api/enterprise/field/project-access") public List<Map<String,Object>> projectAccess(Principal p,@RequestBody FieldOperationsService.ProjectAccess request){return service.projectAccess(actor(p),request);}

@@ -35,5 +35,7 @@ code=$(curl -s -c "$jar_cookies" -o "$work/body" -w '%{http_code}' "${person[@]}
 token=$(sed -n 's/.*"token":"\([^"]*\)".*/\1/p' "$work/body"); header=$(sed -n 's/.*"header":"\([^"]*\)".*/\1/p' "$work/body")
 code=$(curl -s -b "$jar_cookies" -o "$work/body" -w '%{http_code}' "${person[@]}" -H 'Content-Type: application/json' -H "$header: $token" -d "$design" "$base/api/enterprise/field/design-revisions"); [ "$code" = 200 ] || fail "Saving a design gave $code"
 code=$(data "${person[@]}" "$base/api/enterprise/field/design-revision?project=QA&design=Main&revision=1"); [ "$code" = 200 ] || fail "Opening a saved design gave $code"; grep -q '"label":"Supply"' "$work/body" || fail "The saved design came back wrong"
-echo "System designer checks passed: opens, saves and reopens on Tier 4, refused on Tier 1, field records still closed."
+code=$(curl -s -b "$jar_cookies" -o "$work/body" -w '%{http_code}' "${person[@]}" -H 'Content-Type: application/json' -H "$header: $token" -d '{"project":"QA","design":"Main"}' "$base/api/enterprise/field/design-delete"); [ "$code" = 200 ] || fail "Deleting a design gave $code"
+code=$(data "${person[@]}" "$base/api/enterprise/field/design-revisions?project=QA&design=Main"); [ "$code" = 200 ] && grep -qx '\[\]' "$work/body" || fail "The deleted design is still listed: $code"
+echo "System designer checks passed: opens, saves, reopens and deletes on Tier 4, refused on Tier 1, field records still closed."
 echo "Planner checks passed: refused below Tier 4 in plain words, opens and plans a route on Tier 4, Autodesk sample off."

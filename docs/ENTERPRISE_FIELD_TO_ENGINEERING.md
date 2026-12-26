@@ -65,3 +65,8 @@ Enterprise field JSON mutations are limited to 512 KB, or 2.9 MB for base64 phot
 
 ## Advisory calculation records
 The designer can export a timestamped calculation snapshot with model inputs, engine identifier, results, warnings and revision provenance, and print a record including the diagram and calculation trace. A saved-revision claim is shown only while the current model inputs exactly match those loaded from or returned by the server. Changed inputs are marked unsaved. Duplicate accepted equipment tags are excluded from survey staging, both live and imported. These are browser-generated advisory records, not signed or independently validated inspection documents.
+
+## Storage limits and retention
+Owner decision, 2026-12-25: company records are kept for six months. Field records and saved designs are kept while the company is an active Tier 4 account and removed by a daily job six months after it is first found closed, disabled or below Tier 4 (`APP_ENTERPRISE_RECORDS_RETENTION_MONTHS`, default 6). Becoming active again resets the clock. Only the live database is affected; backup copies follow the hosting provider. There is no warning email yet.
+
+Stored records are limited to 50 MB a company and 400 MB for all companies together (`APP_ENTERPRISE_RECORDS_COMPANY_MB`, `APP_ENTERPRISE_RECORDS_TOTAL_MB`). A full company gets HTTP 507 and keeps everything already saved. Owners can delete a saved design with all its revisions. Deleting single field jobs is not available yet. Timesheets and the credential vault have their own rules.
