@@ -47,7 +47,9 @@ function split(g, W, H) {
   const H1 = joinUp(segs(hor, true), u, true), V1 = joinUp(segs(ver, false), u, false);
   // Letters: what is left once lines, symbols and specks are gone.
   const rest = new Uint8Array(W * H); for (let i = 0; i < rest.length; i++) if (f[i] & INK && !hor[i] && !ver[i]) rest[i] = INK;
-  const out = new Uint8Array(W * H).fill(255), q = { f: rest, W, H }, keep = P.pieces(q, { x: 0, y: 0, w: W, h: H }, 200000).filter(b => b.h <= u * 2.4 && b.w <= u * 4 && b.n > Math.max(3, u * u / 90) && !(Math.min(b.w, b.h) < u * .22 && nearLine(b) || b.h < u * .16 && b.w > u * .5 || b.w < 3 && b.h > u * .5 || b.w < u * .2 && b.h > u * 1.35));
+  const out = new Uint8Array(W * H).fill(255), q = { f: rest, W, H }, keep = P.pieces(q, { x: 0, y: 0, w: W, h: H }, 200000).filter(b => b.h <= u * 2.4 && b.w <= u * 12 && (b.w <= u * 3.5 || dense(b)) && b.n > Math.max(3, u * u / 90) && !(Math.min(b.w, b.h) < u * .22 && nearLine(b) || b.h < u * .16 && b.w > u * .5 || b.w < 3 && b.h > u * .5 || b.w < u * .2 && b.h > u * 1.35));
+  // Letters that touch each other cross most columns twice or more. A winding or a curve crosses each column once.
+  function dense(b) { let runs = 0, cols = 0; for (let x = b.x; x < b.x + b.w; x++) { let c = 0, on = false; for (let y = b.y; y < b.y + b.h; y++) { const i = rest[y * W + x]; if (i && !on) c++; on = !!i; } if (c) { cols++; runs += c; } } return runs / Math.max(1, cols) > 1.3; }
   function nearLine(b) { for (let y = Math.max(0, b.y - 3); y < Math.min(H, b.y + b.h + 3); y++) for (let x = Math.max(0, b.x - 3); x < Math.min(W, b.x + b.w + 3); x++) if (hor[y * W + x] | ver[y * W + x]) return true; return false; }
   // The soft edge left beside a line is not part of a letter.
   const edge = new Uint8Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1, i = y * W + 1; x < W - 1; x++, i++) if (hor[i] | ver[i]) edge[i] = edge[i - 1] = edge[i + 1] = edge[i - W] = edge[i + W] = 1;
@@ -96,7 +98,7 @@ function lines(words) {
 }
 const n = s => { const v = Number(String(s).replace(/,/g, '')); return Number.isFinite(v) ? v : null; };
 /** Letters the reader mixes up with digits, only where a number is expected. */
-const digits = s => s.replace(/(?<=\d)[oO](?=\d|\b|[Aa]\b)/g, '0').replace(/(?<=\d)[lI](?=\d)/g, '1').replace(/(?<=\d)S(?=\d)/g, '5').replace(/\bS[0O](?=A\b|KA|\/)/g, '50');
+const digits = s => s.replace(/(?<=\d)[oO](?=\d|\b|[Aa]\b)/g, '0').replace(/(?<=\d)[lI](?=\d)/g, '1').replace(/(?<=\d)S(?=\d)/g, '5').replace(/\bS[0O](?=A\b|KA|\/)/g, '50').replace(/\b(PANEL)([A-RT-Z]\d?|\d[A-Z]?)\b/g, '$1 $2');
 /** 13.8 kV, 600/347 V, 208Y/120 V: the voltage between phases. */
 function voltsIn(s) {
   const out = [], used = [], hit = (m, v) => { if (used.some(([a, b]) => m.index < b && m.index + m[0].length > a)) return; used.push([m.index, m.index + m[0].length]); if (v >= 100 && v <= 500000) out.push([m.index, nominal(v)]); };
@@ -151,7 +153,7 @@ function schedule(raw, down = []) {
         else if ((m = /^(\d{2,4})A[TF]?$/i.exec(t)) && STANDARD.has(+m[1]) && k !== 'load') put('amps', +m[1], w);
         else if (k === 'cct' && v >= 1 && v <= 84 && v % 1 === 0) put('cct', v, w);
         else if (k === 'poles' && v >= 1 && v <= 3) put('poles', v, w);
-        else if (k === 'load') { const q = n(t.replace(/(?:K?VA|K?W)$/i, '')); if (q !== null) put('load', q, w); else if (/\d/.test(t)) o.sure = 0; }
+        else if (k === 'load') { const q = n(t.replace(/(?:K?VA|K?W)$/i, '')); if (q !== null) { put('load', q, w); if (o.load === q) o.dot = /\./.test(t); } else if (/\d/.test(t)) o.sure = 0; }
         else if (/^[A-Za-z]{3,}/.test(t) && !drawn) o.name.push(w);
       }
       o.name = o.name.map(w => w.s).join(' ').replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)]+$/g, ''); return o;
@@ -162,9 +164,12 @@ function schedule(raw, down = []) {
   const odd = s => two ? s : 0, step = two || sides[0].filter(r => r.cct).every((r, i, a) => !i || (r.cct - a[i - 1].cct) % 2 === 0) && sides[0].filter(r => r.cct).length > 2 ? 2 : 1;
   const readNos = sides.flatMap((rows, s) => rows.filter(r => r.cct).map(r => ({ r, s }))), slope = (() => { const k = []; for (const a of readNos) for (const b of readNos) if (a.s === b.s && b.r.cct > a.r.cct) k.push((b.r.y - a.r.y) / ((b.r.cct - a.r.cct) / step)); return k.length ? mid(k) : pitch; })();
   const zero = sides.map((rows, s) => { const v = rows.filter(r => r.cct).map(r => r.y - (r.cct - 1 - odd(s)) / step * slope); return v.length ? mid(v) : null; }), first = zero.find(z => z !== null) ?? ys[0];
+  // A small decimal point is easily lost: 1.5 kVA must not become 15. Where the column has decimals, or the breaker could never carry it, the reading is a tenth and is marked.
+  if (unit[1] === 1000) { const all = sides.flat().filter(r => r.load), dotted = all.filter(r => r.dot).length > all.length * .3; for (const r of all) if (!r.dot) { const heavy = r.amps && r.load > r.amps * .36 * Math.max(1, r.poles || 1); if (heavy || dotted && r.load >= 10) r.load /= 10; if (heavy || dotted) r.loadSure = 0; } }
   const list = []; sides.forEach((rows, s) => { let open = null; for (const r of rows) {
-    const line = Math.round((r.y - (zero[s] ?? first)) / slope), slot = line * step + 1 + odd(s); if (slot < 1 || slot > 84) continue; const blank = !r.name || /^[-"'.]+$/.test(r.name);
-    if (open && open.left > 0 && blank && slot === open.next) { if (r.load) open.c.load = (open.c.load || 0) + r.load * unit[1]; open.left--; open.next += 2; continue; }
+    const line = Math.round((r.y - (zero[s] ?? first)) / slope), slot = line * step + 1 + odd(s); if (slot < 1 || slot > 84) continue; const own = r.cct === null && /^(\d{1,2})\s+(?=[A-Za-z])/.exec(r.name), blank = !r.name || /^[-"'.]+$/.test(r.name);
+    if (own && +own[1] === slot) r.name = r.name.slice(own[0].length);
+    if (open && open.left > 0 && blank && slot === open.next) { if (r.load) { open.c.load = (open.c.load || 0) + r.load * unit[1]; if (r.loadSure < 45) open.c.guess = true; } open.left--; open.next += 2; continue; }
     if (blank && !r.amps || /^(SPACE|BLANK|PROVISION)\b/i.test(r.name)) { open = null; continue; }
     const c = { slot, name: blank ? '' : r.name.slice(0, 60), amps: r.amps, poles: r.poles || 1, load: r.load, unit: unit[0], guess: !!(r.cct && r.cct !== slot || readNos.length < 3 || r.sure < 60 || blank || !r.amps || !r.poles && by('poles').length || r.amps && r.ampsSure < 45 || r.poles && r.polesSure < 45 || r.load && r.loadSure < 45) }; if (r.load) c.load = r.load * unit[1]; list.push(c); open = { c, left: c.poles - 1, next: slot + 2 };
   } });
@@ -268,25 +273,57 @@ function build(list, name, E) {
   for (const i of list) for (const f of [i.from, i.also]) if (f && ids.has(f)) E.wire(d, ids.get(f), ids.get(i.id), { tag: '' }); return E.clean(E.arrange(d));
 }
 /** Two readings of the same page as one list. Where they overlap the surer word is kept. */
-function merge(a, b) { const out = [...a]; for (const w of b) { const same = out.filter(q => Math.min(q.x + q.w, w.x + w.w) - Math.max(q.x, w.x) > Math.min(q.w, w.w) * .4 && Math.min(q.y + q.h, w.y + w.h) - Math.max(q.y, w.y) > Math.min(q.h, w.h) * .4); if (!same.length) { if (w.sure > 45) out.push(w); } else if (same.length === 1 && w.sure > same[0].sure + 8) out[out.indexOf(same[0])] = w; } return out; }
-/** Straightens a grey picture by its own lines, then splits it. `corners` tells where the straight page sits in the picture. */
-function prepare(g, W, H) {
-  let a = split(g, W, H), corners = null, k = 1;
-  // Small lettering reads much better at twice the size.
-  if (a.unit < 19 && W * H < 8e6) { k = Math.min(2, 28 / a.unit, Math.sqrt(16e6 / (W * H))); const w = Math.round(W * k), h = Math.round(H * k), big = new Uint8Array(w * h); for (let y = 0, o = 0; y < h; y++) { const v = Math.min(H - 1.001, y / k), j = v | 0, t = v - j; for (let x = 0; x < w; x++, o++) { const u = Math.min(W - 1.001, x / k), i = u | 0, q = u - i, z = j * W + i; big[o] = (g[z] * (1 - q) + g[z + 1] * q) * (1 - t) + (g[z + W] * (1 - q) + g[z + W + 1] * q) * t; } } g = big; W = w; H = h; a = split(g, W, H); } if (a.slant && convex(a.slant)) { const [p, q, r, s, t, v, m, n] = homography(a.slant, W, H), out = new Uint8Array(W * H); for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o++) { const z = m * x + n * y + 1, u = Math.min(W - 1.001, Math.max(0, (p * x + q * y + r) / z)), w = Math.min(H - 1.001, Math.max(0, (s * x + t * y + v) / z)), i = u | 0, j = w | 0, b = u - i, c = w - j, k = j * W + i; out[o] = (g[k] * (1 - b) + g[k + 1] * b) * (1 - c) + (g[k + W] * (1 - b) + g[k + W + 1] * b) * c; } corners = a.slant; a = split(out, W, H); }
-  return { ...a, corners, W, H, k };
+function merge(a, b) { const out = [...a]; for (const w of b) { const same = out.filter(q => shared(q, w) > .4); if (!same.length) { if (w.sure > 45) out.push(w); } else if (same.length === 1 && w.sure > same[0].sure + 8) out[out.indexOf(same[0])] = w; } return single(out); }
+/** How much of the smaller word the two have in common, side to side, when they are on one line. */
+const shared = (p, q) => Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) > Math.min(p.h, q.h) * .4 ? (Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x)) / Math.min(p.w, q.w) : 0;
+/** The same spot may be read as one word and as two. The surer, longer reading stays. */
+function single(list) { const out = []; for (const w of [...list].sort((p, q) => (q.sure ?? 100) + q.s.length * 3 - (p.sure ?? 100) - p.s.length * 3)) if (!out.some(q => shared(q, w) > .5)) out.push(w); return out; }
+/** One small area of the letters, trimmed to its ink and enlarged for a closer reading. Null when it is empty. */
+function enlarge(art, W, H, d, tall = 44) {
+  const x0 = Math.max(0, Math.round(d.x)), y0 = Math.max(0, Math.round(d.y)), w = Math.min(W - x0, Math.round(d.w)), h = Math.min(H - y0, Math.round(d.h)), L = art.letters; let a = w, b = 0, c = h, e = 0, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (L[(y + y0) * W + x + x0] < 140) { n++; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > e) e = y; } if (n < 8 || e - c < art.unit * .5) return null;
+  const S = Math.max(1, Math.round(tall / (e - c + 1))), pad = 14, iw = (b - a + 1) * S + pad * 2, ih = (e - c + 1) * S + pad * 2, g = new Uint8Array(iw * ih).fill(255);
+  for (let y = 0; y < (e - c + 1) * S; y++) for (let x = 0; x < (b - a + 1) * S; x++) { const u = Math.min(b - a, x / S), v = Math.min(e - c, y / S), i = u | 0, j = v | 0, p = u - i, q = v - j, at = (y0 + c + j) * W + x0 + a + i, r = i < b - a ? 1 : 0, s = j < e - c ? W : 0; g[(y + pad) * iw + x + pad] = (L[at] * (1 - p) + L[at + r] * p) * (1 - q) + (L[at + s] * (1 - p) + L[at + s + r] * p) * q; }
+  return { g, w: iw, h: ih, box: { x: x0 + a, y: y0 + c, w: b - a + 1, h: e - c + 1 }, back: q => ({ ...q, x: x0 + a + (q.x - pad) / S, y: y0 + c + (q.y - pad) / S, w: q.w / S, h: q.h / S }) };
 }
 /** Reads the doubtful cells again, one at a time and larger. `read` takes a grey picture and gives its words. */
 async function closer(words, doubt, art, W, H, read, tick) {
   let out = words, k = 0; for (const d of doubt.slice(0, 260)) {
-    tick?.(k++ / Math.min(260, doubt.length)); const x0 = Math.max(0, Math.round(d.x)), y0 = Math.max(0, Math.round(d.y)), w = Math.min(W - x0, Math.round(d.w)), h = Math.min(H - y0, Math.round(d.h)); let a = w, b = 0, c = h, e = 0, n = 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (art.letters[(y + y0) * W + x + x0] < 140) { n++; if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > e) e = y; } if (n < 8 || e - c < art.unit * .5) continue;
-    const S = Math.max(1, Math.round(44 / (e - c + 1))), pad = 14, iw = (b - a + 1) * S + pad * 2, ih = (e - c + 1) * S + pad * 2, g = new Uint8Array(iw * ih).fill(255);
-    for (let y = 0; y < (e - c + 1) * S; y++) for (let x = 0; x < (b - a + 1) * S; x++) { const u = Math.min(b - a, x / S), v = Math.min(e - c, y / S), i = u | 0, j = v | 0, p = u - i, q = v - j, at = (y0 + c + j) * W + x0 + a + i, r = i < b - a ? 1 : 0, s = j < e - c ? W : 0, L = art.letters; g[(y + pad) * iw + x + pad] = (L[at] * (1 - p) + L[at + r] * p) * (1 - q) + (L[at + s] * (1 - p) + L[at + s + r] * p) * q; }
-    const got = (await read(g, iw, ih, 7)).filter(q => /\d/.test(q.s)); if (!got.length) continue; const text = got.map(q => q.s).join(''), sure = Math.min(...got.map(q => q.sure)), box = { x: x0 + a, y: y0 + c, w: b - a + 1, h: e - c + 1 }, old = out.filter(q => cx(q) > d.x && cx(q) < d.x + d.w && cy(q) > d.y && cy(q) < d.y + d.h), best = Math.max(0, ...old.map(q => q.sure ?? 100));
-    if (sure >= best - 5) out = [...out.filter(q => !old.includes(q)), { ...box, s: text, sure }];
+    tick?.(k++ / Math.min(260, doubt.length)); const z = enlarge(art, W, H, d); if (!z) continue;
+    const got = (await read(z.g, z.w, z.h, 7)).filter(q => /\d/.test(q.s)); if (!got.length) continue; const text = got.map(q => q.s).join(''), sure = Math.min(...got.map(q => q.sure)), old = out.filter(q => cx(q) > d.x && cx(q) < d.x + d.w && cy(q) > d.y && cy(q) < d.y + d.h), best = Math.max(0, ...old.map(q => q.sure ?? 100));
+    if (sure >= best - 5) out = [...out.filter(q => !old.includes(q)), { ...z.box, s: text, sure }];
   } return out;
 }
-const api = { closer, prepare, merge, homography, convex, flatSize, flatten, split, lines, voltsIn, schedule, circuits, kindOf, typeOf, valuesOf, tagOf, oneLine, build, digits };
+/** Lines of lettering on the page, whether or not they were read. */
+function strips(art, W, H) {
+  const u = art.unit, f = new Uint8Array(W * H); for (let i = 0; i < f.length; i++) if (art.letters[i] < 140) f[i] = INK;
+  const all = P.pieces({ f, W, H }, { x: 0, y: 0, w: W, h: H }, 100000).filter(b => b.h > u * .45 && b.h < u * 2 && b.w < u * 4).sort((a, b) => a.x - b.x), out = [];
+  for (const b of all) { const l = out.filter(l => b.x - (l.x + l.w) < u * 1.1 && b.x - (l.x + l.w) > -u * .8 && Math.abs(cy(l.last) - cy(b)) < u * .6).sort((p, q) => q.x + q.w - p.x - p.w)[0]; if (!l) { out.push({ x: b.x, y: b.y, w: b.w, h: b.h, first: b, last: b, n: 1, parts: [b] }); continue; } const y = Math.min(l.y, b.y); l.w = Math.max(l.x + l.w, b.x + b.w) - l.x; l.h = Math.max(l.y + l.h, b.y + b.h) - y; l.y = y; l.last = b; l.n++; l.parts.push(b); }
+  return out;
+}
+/** Sparse labels are sometimes skipped or half read. Every strip of lettering without a sure reading is read again on its own. */
+async function missed(words, art, W, H, read, tick) {
+  const u = art.unit, over = (q, l) => Math.min(q.x + q.w, l.x + l.w) - Math.max(q.x, l.x) > q.w * .5 && Math.abs(cy(q) - cy(l)) < Math.max(q.h, l.h) * .6; let out = words, k = 0;
+  // A piece of lettering outside every sure word means something was skipped.
+  const todo = strips(art, W, H).filter(l => l.n > 1 && l.h < u * 2.6 || l.w > u * 2 && l.h < u * 2).map(l => { const on = words.filter(q => over(q, l)), sure = on.filter(q => q.sure >= 70 && /[A-Za-z0-9]/.test(q.s)); return { l, on, left: l.parts.filter(b => b.h > u * .6 && !sure.some(q => cx(b) > q.x - 2 && cx(b) < q.x + q.w + 2)).length }; }).filter(t => t.left).slice(0, 220);
+  for (const { l, on, left } of todo) {
+    tick?.(k++ / todo.length); const z = enlarge(art, W, H, { x: l.x - 1, y: l.y - 1, w: l.w + 2, h: l.h + 2 }, 40); if (!z) continue; const got = (await read(z.g, z.w, z.h, 7)).filter(q => /[A-Za-z0-9]/.test(q.s)); if (!got.length) continue;
+    const mean = a => a.reduce((t, q) => t + q.sure * q.s.length, 0) / Math.max(1, a.reduce((t, q) => t + q.s.length, 0)), now = mean(got), was = on.length ? mean(on) * (1 - left / l.parts.length) : 0;
+    if (now > 40 && now > was) out = [...out.filter(q => !on.includes(q)), ...got.map(z.back)];
+  } return single(out);
+}
+/** A page with no long lines is turned level by its lines of lettering. */
+function tilted(list, W, H, u) {
+  const k = list.filter(l => l.n > 6 && l.w > u * 6).map(l => (cy(l.last) - cy(l.first)) / (cx(l.last) - cx(l.first))); if (k.length < 3) return null; const t = mid(k); if (Math.abs(t) < .004 || Math.abs(t) > .2) return null;
+  const c = W / 2, m = H / 2, at = (x, y) => ({ x: x - (y - m) * t, y: y + (x - c) * t }); return [at(0, 0), at(W, 0), at(W, H), at(0, H)];
+}
+/** Straightens a grey picture by its own lines, then splits it. `corners` tells where the straight page sits in the picture. */
+function prepare(g, W, H) {
+  let a = split(g, W, H), corners = null, k = 1; const tilt = () => a.slant || tilted(strips(a, W, H), W, H, a.unit);
+  // Small lettering reads much better at twice the size.
+  if (a.unit < 19 && W * H < 8e6) { k = Math.min(2, 28 / a.unit, Math.sqrt(16e6 / (W * H))); const w = Math.round(W * k), h = Math.round(H * k), big = new Uint8Array(w * h); for (let y = 0, o = 0; y < h; y++) { const v = Math.min(H - 1.001, y / k), j = v | 0, t = v - j; for (let x = 0; x < w; x++, o++) { const u = Math.min(W - 1.001, x / k), i = u | 0, q = u - i, z = j * W + i; big[o] = (g[z] * (1 - q) + g[z + 1] * q) * (1 - t) + (g[z + W] * (1 - q) + g[z + W + 1] * q) * t; } } g = big; W = w; H = h; a = split(g, W, H); } const lean = tilt(); if (lean && convex(lean)) { const [p, q, r, s, t, v, m, n] = homography(lean, W, H), out = new Uint8Array(W * H); for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < W; x++, o++) { const z = m * x + n * y + 1, u = Math.min(W - 1.001, Math.max(0, (p * x + q * y + r) / z)), w = Math.min(H - 1.001, Math.max(0, (s * x + t * y + v) / z)), i = u | 0, j = w | 0, b = u - i, c = w - j, k = j * W + i; out[o] = (g[k] * (1 - b) + g[k + 1] * b) * (1 - c) + (g[k + W] * (1 - b) + g[k + W + 1] * b) * c; } corners = lean; a = split(out, W, H); }
+  return { ...a, corners, W, H, k };
+}
+const api = { missed, closer, prepare, merge, homography, convex, flatSize, flatten, split, lines, voltsIn, schedule, circuits, kindOf, typeOf, valuesOf, tagOf, oneLine, build, digits };
 if (typeof module === 'object' && module.exports) module.exports = api; root.EWBDrawing = api;
 })(typeof window !== 'undefined' ? window : globalThis);

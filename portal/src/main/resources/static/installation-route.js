@@ -616,6 +616,7 @@ function body(){
 }
 function init(isSample){
  resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
+ $('drawingFirst').hidden=sample||drawingsOff;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  for(const id of runIds)$(id).value=id==='maxBend'?'360':'';$('runDetails').open=false;
  $('calGridStep').value=$('step').value;drawingStage='files';syncDrawingStage();drawingSummary();

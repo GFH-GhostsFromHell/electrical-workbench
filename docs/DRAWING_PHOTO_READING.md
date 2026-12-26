@@ -12,10 +12,11 @@ A one-line and a panel schedule can be read from a photo, screenshot or PDF. The
 
 ## How it works
 1. The person drags four corners around the drawing. The page is then straightened again by its own long lines.
-2. Lines and symbols are wiped before the words are read, twice, and the two readings are compared. Doubtful numbers in a ruled schedule are read again one at a time, larger. A PDF with its own text is not read as a picture.
+2. Lines and symbols are wiped before the words are read, twice, and the two readings are compared. A page without long lines is levelled by its lettering. Doubtful numbers in a ruled schedule are read again one at a time, larger. A PDF with its own text is not read as a picture.
 3. Panel schedule: the heading row gives the columns. Spaces that were not read follow from the even row spacing.
 4. One-line: words such as PANEL, KVA, HP or 100A/3P give the equipment. Each one is followed up its line to the next equipment or bus.
-5. Every value is shown beside the picture for checking. Doubtful or missing ones are orange. Nothing reaches the drawing until the person accepts it.
+5. Lettering that no sure word covers is read again on its own, larger.
+6. Every value is shown beside the picture for checking. Doubtful or missing ones are orange. Nothing reaches the drawing until the person accepts it.
 
 ## Measured on made-up drawings
 `scripts/test-drawing-read-browser.cjs`: two one-lines and two schedules, each as a PDF and as a rough photo (angled, unevenly lit, noisy).
@@ -23,11 +24,18 @@ A one-line and a panel schedule can be read from a photo, screenshot or PDF. The
 | Drawing | PDF | Rough photo |
 | --- | --- | --- |
 | One-line, 12 items | 12 items, 12 connections | 12 items, 12 connections |
-| One-line with switchboard and transfer switch, 18 items | 18, 18 | 17 (one rating not read, marked), 18 |
+| One-line with switchboard and transfer switch, 18 items | 18, 18 | 18, 18 |
 | Ruled schedule, 13 circuits | 13 | 13 |
 | Schedule without lines, 10 circuits | 10 | 10 |
 
-The reader was adjusted on these same four drawings, so expect worse on others.
+The reader was adjusted on these same four drawings. A one-off wider measurement on 2026-12-26 used them in four typefaces, each photographed three ways (tilt, angle, blur, noise, dim light, smaller pictures), 48 photos and 1,824 values and connections:
+
+| Lettering | Right |
+| --- | --- |
+| Sans, wide sans and typewriter, 36 photos | 95% |
+| Narrow sans, 12 photos | 68% |
+
+Most misses are labels that were not read at all, so equipment is missing from the list, or a circuit name that lost a word. A few wrong values were not marked in orange. That is why every value has to be checked.
 
 ## Limits
 - Not tried on real drawings or real phone photos. Handwriting is not read.
