@@ -109,9 +109,22 @@ public partial class MainWindow
         {
             Check(icon != IntPtr.Zero, what + " icon missing");
             var picture = new FormatConvertedBitmap(System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()), PixelFormats.Bgra32, null, 0);
-            int w = picture.PixelWidth, h = picture.PixelHeight, blue = 0, yellow = 0; var p = new byte[w * h * 4]; picture.CopyPixels(p, w * 4, 0);
-            for (int i = 0; i < p.Length; i += 4) { if (p[i + 3] < 200) continue; if (p[i] > 100 && p[i + 2] < 90) blue++; else if (p[i] < 130 && p[i + 2] > 200) yellow++; }
-            Check(blue > w * h / 3 && yellow > w * h / 20, what + " icon is not the logo: " + w + "x" + h + ", " + blue + " blue, " + yellow + " yellow");
+            // The approved mark is an amber W and white E with a small cyan bolt on dark navy.
+            // Count all four colours with anti-aliasing tolerance, across small and large icon frames.
+            int w = picture.PixelWidth, h = picture.PixelHeight, navy = 0, cyan = 0, amber = 0, white = 0;
+            var pixels = new byte[w * h * 4]; picture.CopyPixels(pixels, w * 4, 0);
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (pixels[i + 3] < 200) continue;
+                int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
+                if (r < 40 && g > 10 && g < 90 && b > g && b < 135) navy++;
+                else if (r < 120 && g > 110 && b > 145 && b >= g) cyan++;
+                else if (r > 195 && g > 85 && g < 220 && b < 120) amber++;
+                else if (r > 215 && g > 215 && b > 215) white++;
+            }
+            int area = w * h;
+            Check(navy > area / 2 && cyan > area / 100 && amber > area / 25 && white > area * 3 / 100,
+                what + " icon is not the new EW logo: " + w + "x" + h + ", " + navy + " navy, " + cyan + " cyan, " + amber + " amber, " + white + " white");
         }
         Logo(SendMessage(new System.Windows.Interop.WindowInteropHelper(this).Handle, 0x7F, 1, IntPtr.Zero), "Window");
         ExtractIconEx(Environment.ProcessPath!, 0, out var large, out _, 1); Logo(large, "Program");

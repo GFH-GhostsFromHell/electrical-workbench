@@ -166,8 +166,7 @@ public partial class MainWindow : Window
             ("calc-service","document.querySelector('#service .fields ~ .btn').click();document.getElementById('o_service').textContent",new[]{"96.23"}),
             ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
             ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
-            ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"}),
-            ("calc-firealarm","document.querySelector('#firealarm .fields ~ .btn').click();document.getElementById('o_firealarm').textContent",new[]{"6.15","13.14"})
+            ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"})
         };
         foreach(var fixture in guidedFixtures){
             var guided=PreviewPolicy.Tools.Single(t=>t.Id==fixture.Id);await OpenToolAsync(guided);await WaitPageAsync(guided);
@@ -179,6 +178,9 @@ public partial class MainWindow : Window
             var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect,svg circle').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
             if(drawn!="true")throw new Exception("Worksheet picture missing: "+fixture.Id);
         }
+        // Fire alarm: the starting horn circuit works, and the page follows a change of job.
+        var alarm=PreviewPolicy.Tools.Single(t=>t.Id=="calc-firealarm");await OpenToolAsync(alarm);await WaitPageAsync(alarm);
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const s=document.getElementById('task'),a=()=>document.getElementById('answer').textContent;s.value='horns';s.dispatchEvent(new Event('input',{bubbles:true}));const first=a();s.value='home';s.dispatchEvent(new Event('input',{bubbles:true}));return first.includes('at the farthest device')&&a().includes('3 alarms')&&!!document.querySelector('#picture svg')})()")!="true")throw new Exception("Fire alarm page did not answer.");
         // One page, two entries: buildings, and the substation tasks. Changing the task changes the picture.
         foreach(var (id,answer) in new[]{("calc-grounding","No. 6 AWG copper"),("substation-grounding","worst touch voltage")}){
             var grounding=PreviewPolicy.Tools.Single(t=>t.Id==id);await OpenToolAsync(grounding);await WaitPageAsync(grounding);

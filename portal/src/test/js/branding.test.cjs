@@ -23,7 +23,11 @@ test('web marks, favicons and approved login wording use the shared identity', (
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
-    for (const variant of ['main','playRelease']) assert.ok(read(android+variant+'/AndroidManifest.xml').includes('android:icon="@mipmap/ewb_launcher"'));
+    for (const variant of ['main','playRelease','playQa']) {
+        const manifest=read(android+variant+'/AndroidManifest.xml');
+        assert.ok(manifest.includes('android:icon="@mipmap/ewb_launcher"'), variant);
+        assert.ok(manifest.includes('android:roundIcon="@mipmap/ewb_launcher"'), variant);
+    }
     const vector=read(android+'main/res/drawable/ewb_brand_icon.xml');
     for (const color of ['#06254B','#FFAA00','#15CDEB','#FFFFFF']) assert.ok(vector.includes(color));
     assert.equal(vector,read(android+'playRelease/res/drawable/ew_play_icon.xml'));

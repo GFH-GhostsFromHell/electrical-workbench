@@ -237,7 +237,7 @@
     "description": "Work through EOL and other fire-alarm circuit checks.",
     "category": "calculations",
     "keywords": "fire alarm eol resistor notification class",
-    "path": "/guided-calculators.html?tool=firealarm",
+    "path": "/fire-alarm.html",
     "steps": [
       "Enter source voltage and device values.",
       "Verify output and panel manufacturer instructions.",
@@ -573,7 +573,7 @@
    "calc-refrigeration": "Wire and breaker for AC and refrigeration units, from the nameplate",
    "calc-heating": "Wire and breaker for electric heat",
    "calc-firepump": "Wire and protection for a fire pump",
-   "calc-firealarm": "End-of-line resistor, battery size and voltage drop for fire alarm",
+   "calc-firealarm": "Fire alarm circuits, house smoke and CO alarms, and security panels",
    "calc-welders": "Feeder size for welders, using duty cycle",
    "calc-class-circuits": "Low-voltage and control wiring limits",
    "calc-patient-care": "Checks for hospital patient areas and isolated power"

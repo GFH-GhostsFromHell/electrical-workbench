@@ -7,7 +7,7 @@ const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../po
 const pages = {
   'strut-rack-builder': null, 'burial-depth': null, 'motor-starter-selector': 'calculate', 'receptacle-planner': 'Calculate layout', 'service-mast-planner': 'Calculate installation pl', 'overhead-layout': 'Calculate',
   'panel-load-balancing': 'example', 'existing-service-capacity': null, 'electrician-calculator': null, 'soil-resistivity': 'example', 'conduit-fill': null, 'box-fill': null, 'bend-calcs': null, 'bender-calibration': null,
-  'pull-box-calcs': null, 'cable-tray-planner': null, 'wire-connector-selector': null, 'termination-torque': null, 'transformer-connections': null, 'transformer-taps': null, 'grounding-bonding': null, 'transformer-loads': null, 'home-circuits': null, 'splitter-planner': null, 'calculation-report': null, 'fuse-selector': null, 'conductor-weight': null, 'sag-tension': null,
+  'pull-box-calcs': null, 'cable-tray-planner': null, 'wire-connector-selector': null, 'termination-torque': null, 'transformer-connections': null, 'transformer-taps': null, 'grounding-bonding': null, 'transformer-loads': null, 'home-circuits': null, 'splitter-planner': null, 'calculation-report': null, 'fire-alarm': null, 'fuse-selector': null, 'conductor-weight': null, 'sag-tension': null,
   'pole-guy': null, 'service-voltage': null, 'unit-conversions': null, 'field-suite': null, 'troubleshooting-kb': null, 'industrial-commissioning': null, 'health-safety': null, 'equipment-checks': 'Forklift', 'worker-timesheets': null, 'guided-calculators': null, 'power-design': null,
   'circuit-sizing': 'calculate', 'one-line': null,
 };
