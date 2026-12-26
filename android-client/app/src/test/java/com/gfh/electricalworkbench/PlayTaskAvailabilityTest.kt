@@ -3,7 +3,7 @@ import org.junit.Assert.*
 import org.junit.Test
 class PlayTaskAvailabilityTest {
     @Test fun supportedRoutesAreSeparatedFromUnreviewedWebPages() {
-        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=service","/power-design.html#generator","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
+        for (route in listOf("native:circuit","/bend-calcs.html","/box-fill.html","/field-workflows.html","/cable-tray-planner.html","/calculators.html?section=s28&tab=0","/advanced-calculations.html?tool=hvac&focus=heating","/guided-calculators.html?tool=service","/power-design.html#generator","/news.html","/account-records.html","/field-suite.html#projects",PLAY_ENGINEERING_PATH,PLAY_RECORDS_PATH,PLAY_CONDUIT_ROUTE_PATH))
             assertTrue(route,isPlayTaskAvailable(route))
         for (route in listOf("/portal.html","/account.html","/api/profile/checkout/TIER_2","/field-suite.html#blueprint","/field-suite.html#capture","https://example.com/checkout"))
             assertFalse(route,isPlayTaskAvailable(route))
