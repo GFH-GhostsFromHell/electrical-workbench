@@ -36,7 +36,7 @@ public static class PreviewPolicy
         new Tool("transformer-connections", "Transformer Connections and Banking", "Join bushings, bank three units or parallel two, and see voltages, polarity and faults", "transformer-connections.html", "Powerline and utility"),
         new Tool("service-voltage-feasibility", "Service Voltage Feasibility", "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance", "service-voltage.html", "Powerline and utility"),
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
-        new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
+        new Tool("calc-service", "Service demand", "House, apartment, school, hospital and other buildings, with the demand rule applied", "guided-calculators.html", "Calculations", "?tool=service"),
         new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
         new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
@@ -46,7 +46,6 @@ public static class PreviewPolicy
         new Tool("standby-generator", "Standby generator and ATS", "Generator, transfer switch and motor starting", "power-design.html", "Power design", "", "#generator"),
         new Tool("bare-busbar-review", "Bare busbar review", "Busbar ampacity with 2D and 3D views", "power-design.html", "Power design", "", "#bar"),
         new Tool("termination-temperature", "Termination temperature", "Marked or default Rule 4-006 temperature basis", "power-design.html", "Power design", "", "#termination-review"),
-        new Tool("mixed-suite-demand", "Mixed-suite apartment demand", "Ontario diversity for suites with different loads", "power-design.html", "Power design", "", "#apartments"),
         new Tool("bonding-lookup-basis", "Bonding conductor lookup", "Rule 10-616 current basis for Table 16", "power-design.html", "Power design", "", "#bond"),
         new Tool("continuous-load-limit", "Continuous load limit", "Device and conductor limits under Rule 8-104", "power-design.html", "Power design", "", "#continuous-load"),
         new Tool("ontario-service-capacity", "Service capacity and EV charging", "Existing and added demand with managed charging", "power-design.html", "Power design", "", "#service"),
@@ -96,7 +95,6 @@ public static class PreviewPolicy
         new Tool("calc-supports", "Conduit and cable supports", "Support and strap spacing", "calculators.html", "CEC calculators", "?section=s12&tab=5"),
         new Tool("calc-class-circuits", "Class 1 and Class 2 circuits", "Low-voltage source and conductor checks", "calculators.html", "CEC calculators", "?section=s16&tab=0"),
         new Tool("calc-patient-care", "Patient care and isolated systems", "Section 24 study worksheets", "calculators.html", "CEC calculators", "?section=s24&tab=0"),
-        new Tool("cec-service-load", "Service loads by occupancy", "Dwelling, apartment, school, hospital and other", "calculators.html", "CEC calculators", "?section=s8&tab=0"),
         new Tool("cec-transformer", "Dry, medium and high-voltage transformers", "Section 26 transformer worksheets", "calculators.html", "CEC calculators", "?section=s26&tab=1")
     });
     // Opened in the online workspace. The portal checks sign-in and plan for every page.
