@@ -36,13 +36,28 @@ class PlayTaskAvailabilityTest {
         for (page in listOf("/portal.html","/account")) assertFalse(page,script.contains(page))
     }
     @Test fun jobQuoteAndProjectsOpenOfflineInBothEditions() {
-        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
+        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/transformer-loads.html","/calculation-report.html")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
         // The Play edition has its own screens for drawings and nameplates.
         for (route in listOf("/field-suite.html","/field-suite.html#blueprint","/field-suite.html#capture")) { assertFalse(route,opensOffline(route,true)); assertTrue(route,opensOffline(route,false)) }
+    }
+    @Test fun reportGetsOnlyTheRecordsItLists() {
+        val asked = mutableListOf<String>()
+        val script = deviceRecordsScript { name -> asked.add(name); "[{\"name\":\"A </script> \u2028 B\"}]" }
+        assertEquals(REPORT_RECORDS, asked)
+        for (hidden in listOf("credentials", "hours", "quizHistory")) assertFalse(hidden, hidden in asked)
+        assertTrue(script.startsWith("window.EWBDeviceRecords={")); assertFalse(script.contains("</script>")); assertFalse(script.contains("\u2028"))
     }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun groundingOpensOffline() { for (route in listOf("/grounding-bonding.html", "/grounding-bonding.html?task=grid")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
     @Test fun fuseTypeOpensOffline() { for (route in listOf("/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
+    @Test fun lightningTrackerOpensAndReadsOnlyTheMapServices() {
+        for (play in listOf(true, false)) assertTrue(opensOffline("/lightning.html?timer=app", play))
+        assertTrue(isLightningPicture("https://geo.weather.gc.ca/geomet?SERVICE=WMS", "GET"))
+        assertTrue(isLightningPicture("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_TXT_3857/MapServer/tile/8/92/71", "GET"))
+        assertTrue(isLightningPicture("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/9/184/143.jpg", "GET"))
+        for (bad in listOf("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/x", "http://geo.weather.gc.ca/geomet?x", "https://geo.weather.gc.ca.evil.example/geomet?", "https://geo.weather.gc.ca/other", "https://maps-cartes.services.geo.ca/other", "https://example.com/")) assertTrue(bad, !isLightningPicture(bad, "GET"))
+        assertTrue(!isLightningPicture("https://geo.weather.gc.ca/geomet?x", "POST"))
+    }
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }
     @Test fun timesheetsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/worker-timesheets.html", play)); assertTrue(isPlayTaskAvailable("/worker-timesheets.html")) }
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }

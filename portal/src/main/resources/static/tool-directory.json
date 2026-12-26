@@ -91,6 +91,19 @@
     ]
   },
   {
+    "id": "lightning-tracker",
+    "name": "Lightning Tracker",
+    "description": "See live lightning near your site, how far it is and whether it is getting closer",
+    "category": "safety",
+    "keywords": "lightning storm thunder thunderstorm weather radar strike map alarm alert distance stand down standdown 30-30 rule 108 outdoor substation 30-minute stand-down timer.",
+    "path": "/lightning.html",
+    "steps": [
+      "Choose your site and alarm distance.",
+      "Read the distance to the nearest lightning, and play the last 3 hours.",
+      "Press Thunder heard or Lightning seen to start the 30-minute timer."
+    ]
+  },
+  {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
     "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
@@ -452,6 +465,32 @@
       "Identify the symptom and safe isolation procedure.",
       "Follow a documented fault-finding path.",
       "Record findings in a work order."
+    ]
+  },
+  {
+    "id": "transformer-from-loads",
+    "name": "Transformer From Connected Loads",
+    "description": "Add up your loads and see which transformer size carries them",
+    "category": "calculations",
+    "keywords": "transformer kva size connected load list demand factor continuous spare capacity add up loads secondary primary current lighting motors heat receptacles charging with then pick the next common size.",
+    "path": "/transformer-loads.html",
+    "steps": [
+      "Enter the voltages and spare capacity.",
+      "Add each load with its demand and continuous use.",
+      "Check the size, then confirm protection and the manufacturer rating."
+    ]
+  },
+  {
+    "id": "calculation-report",
+    "name": "Calculation Report",
+    "description": "Turn your saved work into one report to print or send",
+    "category": "projects",
+    "keywords": "report print pdf save saved calculations client site package test sheets inspections summary printable from designs and projects.",
+    "path": "/calculation-report.html",
+    "steps": [
+      "Name the report and add the client and site.",
+      "Choose what to include.",
+      "Print it or save it as a PDF."
     ]
   },
   {

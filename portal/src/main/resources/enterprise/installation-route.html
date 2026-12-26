@@ -1,34 +1,46 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Plan a Conduit Run · Electrical Workbench</title>
 <script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css">
 <link rel="stylesheet" href="/installation-route.css"><script src="/installation-route.js" defer></script>
-</head><body data-revit-sample="disabled">
-<header><nav><a href="/start.html?category=installation">‹ Installation</a></nav><h1>Plan a Conduit Run</h1><p class="muted">Business / Enterprise · Online planning preview</p></header>
-<div class="warning">Concept only — measured single-elevation geometry; not a fabrication drawing or CEC/OESC approval.</div>
-<div class="tabs" aria-label="Planning steps"><button id="drawingTab" class="filter" data-tab="plan" aria-pressed="false">Drawing</button><button id="measureTab" class="filter" data-tab="measure" aria-pressed="true">Measure</button><button class="filter" data-tab="route" aria-pressed="false">Route</button><button class="filter" data-tab="results" aria-pressed="false">Results</button></div>
-<main>
-<section id="measure">
-<div class="actions measure-stages" aria-label="Measurement steps"><button class="filter" data-measure-stage="room" aria-pressed="true">Room &amp; clearance</button><button class="filter" data-measure-stage="conduits" aria-pressed="false">Conduit groups</button></div>
-<p id="sampleNotice" class="warning" hidden>Illustrative hallway dimensions and support limits — not installation recommendations.</p>
+</head><body class="cr" data-revit-sample="disabled">
+<div class="ol-top cr-top"><a class="cr-back" href="/start.html?category=installation" aria-label="Back to tools">‹ Tools</a><h1>Plan a conduit run</h1><div class="cr-acts"><button id="sample">Example</button><button id="new">New</button></div></div>
+<div class="cr-body" role="main">
+<div class="cr-stage" id="stage">
+<svg id="drawing" role="img" aria-label="Measured room plan with route markers"></svg>
+<svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines" hidden></svg>
+<svg id="pdfDrawing" role="img" aria-label="Selected PDF page and rectangular crop" hidden></svg>
+<svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points" hidden></svg>
+<div class="cr-blank" id="stageBlank"><h2>Your room appears here</h2><p>Enter the room width and length, or open a floor plan and set its scale.</p><div class="actions"><button type="button" id="blankPlan">Open a floor plan</button><button type="button" id="blankSample">See an example</button></div></div>
+<div class="cr-tools" id="routeTools" hidden><div id="markers" role="group" aria-label="What to mark"><button data-mode="start" aria-pressed="true"><i class="k k-a">A</i>Start</button><button data-mode="end" aria-pressed="false"><i class="k k-b">B</i>End</button><button data-mode="obstacle" aria-pressed="false"><i class="k k-o"></i>Keep-out</button><button data-mode="wall" aria-pressed="false"><i class="k k-w"></i>Wall</button><button data-mode="via" aria-pressed="false"><i class="k k-v"></i>Pass through</button></div><p id="markStatus" aria-live="polite"></p></div>
+<div class="cr-undo" id="routeUndo" hidden><button id="undo">Undo</button><button id="reset">Clear marks</button></div>
+<p class="cr-at" id="pointer" aria-hidden="true" hidden></p>
+</div>
+<aside class="cr-side" aria-label="Planning steps">
+<div class="tabs" role="group" aria-label="Steps"><button id="drawingTab" data-tab="plan" aria-pressed="false">Floor plan</button><button id="measureTab" data-tab="measure" aria-pressed="true">Measure</button><button data-tab="route" aria-pressed="false">Route</button><button data-tab="results" aria-pressed="false">Results</button></div>
+<div class="cr-panel" id="panel">
+<section id="measure" aria-label="Measure">
+<div class="measure-stages" role="group" aria-label="Measurement steps"><button data-measure-stage="room" aria-pressed="true">Room</button><button data-measure-stage="conduits" aria-pressed="false">Conduit</button></div>
+<p id="sampleNotice" class="warning" hidden>Example only. Its sizes and support limits are not recommendations.</p>
 <div id="roomSetup">
-<div class="actions"><button id="sample">Load hallway example</button><button id="new">New layout</button></div>
 <div class="fields">
 <label>Room width (m)<input type="number" id="width" min=".1" max="160" step="any" required></label>
 <label>Room length (m)<input type="number" id="height" min=".1" max="160" step="any" required></label>
-<label>Grid spacing (m)<select id="step"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label>
-<label>Keep-out clearance (mm)<input type="number" id="clearance" min="0" max="5000" step="any" required></label>
-<label>Gap between pipes (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
 </div><p id="gridInfo" class="muted"></p>
+<h2>Spacing</h2>
+<div class="fields">
+<label>Clear of walls and keep-outs (mm)<input type="number" id="clearance" min="0" max="5000" step="any" required></label>
+<label>Gap between conduits (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
+<label>Grid spacing (m)<select id="step"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label>
+</div>
 <p id="drawingSummary" class="muted" hidden></p><button id="openDrawing" class="secondary">Open a floor plan (optional)</button>
-
-<button class="primary" id="roomNext">Set conduit groups</button>
+<div class="cr-next"><button class="primary" id="roomNext">Next: conduit</button></div>
 </div>
 <div id="conduitSetup" hidden>
-<div class="actions group-controls"><label>Conduit group<select id="sizePicker" aria-describedby="sizeSummary"></select></label><button id="addSize">+ Add size</button></div>
+<div class="group-controls"><label>Conduit size<select id="sizePicker" aria-describedby="sizeSummary"></select></label><button id="addSize">Add a size</button></div>
 <p id="sizeSummary" class="muted" aria-live="polite"></p>
 <div id="sizes"></div>
-<p class="muted">Enter measured outside diameter and verified support limits. No preset trade-size or code allowances.</p>
+<p class="muted">Use the measured outside diameter and support limits you have checked. Nothing is filled in for you.</p>
 <details id="runDetails"><summary>Heights, bends &amp; pull points (optional)</summary>
 <p class="muted">Enter all three heights to add the vertical conduit and its bends.</p>
 <div class="fields">
@@ -41,76 +53,73 @@
 <p class="muted">360° is four 90° bends. Confirm the limit in your adopted Code; leave blank to skip a check.</p>
 </details>
 <output id="sizeStatus" aria-live="polite"></output>
-<button class="primary" id="next">Mark start and end</button>
+<div class="cr-next"><button class="primary" id="next">Next: mark the route</button></div>
 </div>
 </section>
-<section id="plan" hidden>
+<section id="plan" aria-label="Floor plan" hidden>
 <div id="localCalibration">
-<div class="actions drawing-stages" aria-label="Drawing steps"><button class="filter" data-drawing-stage="files" aria-pressed="true">Open</button><button class="filter" data-drawing-stage="crop" aria-pressed="false" disabled>Crop PDF</button><button class="filter" data-drawing-stage="scale" aria-pressed="false" disabled>Set scale</button></div>
+<div class="drawing-stages" role="group" aria-label="Floor plan steps"><button data-drawing-stage="files" aria-pressed="true">Open</button><button data-drawing-stage="crop" aria-pressed="false" disabled>Crop</button><button data-drawing-stage="scale" aria-pressed="false" disabled>Scale</button></div>
 <div id="drawingFiles">
-<p class="muted">Web only. Open a PDF or a cropped PNG/JPEG/WebP plan. The file stays in this browser; only confirmed grid and markers are sent to the route service. Use a straight top-down plan and independently measured scale.</p>
-<label>Local PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
-<label>Or local cropped image<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<p class="muted">No drawing? Continue directly to Measure.</p>
-<button id="backToMeasure" class="secondary">Enter dimensions manually</button>
+<p>Put your floor plan under the route. It stays on this device.</p>
+<label>PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
+<label>Or a picture of the plan<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p class="muted">Use a straight, top-down plan with a length you have measured. You can also drop a file on the drawing area.</p>
+<button id="backToMeasure" class="secondary">Type the room size instead</button>
 </div>
 <div id="drawingCrop" hidden>
 <output id="pdfStatus" aria-live="polite"></output>
 <div id="pdfControls" hidden>
-<label>PDF page<select id="pdfPage" disabled></select></label>
+<div class="group-controls"><label>PDF page<select id="pdfPage" disabled></select></label><button id="pdfRemove" class="secondary">Close PDF</button></div>
 <div id="pdfCropControls" hidden>
-<p class="muted">Tap opposite corners of the measured layout. Exclude title block and margins.</p>
-<svg id="pdfDrawing" role="img" aria-label="Selected PDF page and rectangular crop"></svg>
+<p>Tap two opposite corners of the room on the plan. Leave out the title block and margins.</p>
 <details><summary>Exact crop rectangle (pixels)</summary><div class="fields"><label>First X<input id="pdfAx" type="number" min="0" step="1"></label><label>First Y<input id="pdfAy" type="number" min="0" step="1"></label><label>Second X<input id="pdfBx" type="number" min="0" step="1"></label><label>Second Y<input id="pdfBy" type="number" min="0" step="1"></label></div></details>
-<div class="actions"><button class="secondary" id="pdfWhole">Whole page</button><button id="pdfUse" disabled>Use selected crop</button></div>
-<p class="warning">Raster preview only. Compare with the original drawing, especially missing fonts, fine lines, annotations or scaled details. Never infer scale from page size.</p>
+<div class="actions"><button class="secondary" id="pdfWhole">Whole page</button></div>
+<p class="warning">Compare the preview with the original. Fine lines, notes and fonts can be missing. Never take the scale from the page size.</p>
+<div class="cr-next"><button id="pdfUse" class="primary" disabled>Use this area</button></div>
 </div>
-<button id="pdfRemove" class="secondary">Close PDF</button>
 </div>
 </div>
 <div id="drawingScale" hidden>
 <div id="calControls" hidden>
-<p class="muted">Tap two points with a known real distance between them.</p>
-<svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points"></svg>
-<details id="calExact"><summary>Exact reference coordinates (pixels)</summary><div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div></details>
-<div class="fields"><label>Known distance A–B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
-<p id="calGridNote" class="muted">Grid spacing applies to Measure only after confirmation.</p>
+<p>Tap the two ends of a length you know, then enter it.</p>
+<div class="fields"><label>Known length A to B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
+<p id="calGridNote" class="muted">The grid changes only after you confirm.</p>
 <output id="calStatus" aria-live="polite"></output>
-<label class="check"><input type="checkbox" id="calConfirm"> I checked the crop, reference distance and proposed rounded dimensions against real measurements.</label>
-<div class="actions"><button id="calApply" disabled>Apply &amp; measure</button><button id="calRemove" class="secondary">Remove image</button></div>
-<p class="warning">The overlay is fitted to the rounded grid. Walls/keep-outs are still manually marked; measure and verify independently. Applying dimensions clears previous markers and results.</p>
+<details id="calExact"><summary>Exact reference coordinates (pixels)</summary><div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div></details>
+<p class="warning">The plan is fitted to the rounded grid. Walls and keep-outs still have to be marked and measured. Applying a new size clears earlier marks and results.</p>
+<button id="calRemove" class="secondary">Remove picture</button>
+<label class="check"><input type="checkbox" id="calConfirm"> I checked the area, the known length and the rounded size against real measurements.</label>
+<div class="cr-next"><button id="calApply" class="primary" disabled>Use this scale</button></div>
 </div>
 </div>
 </div>
 </section>
-<section id="route" hidden>
-<div id="markers" class="actions"><button class="filter" data-mode="start" aria-pressed="true">Start</button><button class="filter" data-mode="end" aria-pressed="false">End</button><button class="filter" data-mode="obstacle" aria-pressed="false">Keep-out</button><button class="filter" data-mode="wall" aria-pressed="false">Wall</button><button class="filter" data-mode="via" aria-pressed="false">Pass through</button></div>
-<p id="markStatus" aria-live="polite"></p>
-<svg id="drawing" role="img" aria-label="Measured room plan with route markers"></svg>
-<div class="actions"><button id="undo">Undo last mark</button><button id="reset">Clear markers</button></div>
-<details><summary>Enter exact grid coordinates</summary><p>Coordinates are in metres from the upper left, using the selected grid spacing.</p><div class="fields"><label>X (m)<input id="px" type="number" min="0" step="any"></label><label>Y (m)<input id="py" type="number" min="0" step="any"></label></div><button id="addPoint">Place selected marker</button></details>
-<label class="check"><input type="checkbox" id="confirmed"> I confirm these measured dimensions, pipe outside diameters, clearances and support limits (or am using the illustrative example only).</label>
-<button id="calculate" class="primary">Generate proposed routes</button>
+<section id="route" aria-label="Route" hidden>
+<h2>Before you plan</h2>
+<ul class="cr-ready" id="ready"></ul>
+<details><summary>Type an exact position</summary><p class="muted">Metres from the top left corner, in steps of the grid spacing.</p><div class="fields"><label>Across (m)<input id="px" type="number" min="0" step="any"></label><label>Down (m)<input id="py" type="number" min="0" step="any"></label></div><button id="addPoint">Place the selected mark</button></details>
+<label class="check"><input type="checkbox" id="confirmed"> I checked the room, conduit diameters, clearances and support limits. (Or this is only the example.)</label>
 <output id="routeStatus" aria-live="polite"></output>
+<div class="cr-next"><button id="calculate" class="primary">Plan the route</button></div>
 </section>
-<section id="results" hidden>
-<p id="resultStatus" role="status">Generate a route first.</p>
+<section id="results" aria-label="Results" hidden>
+<p id="resultStatus" role="status">Plan a route first.</p>
 <div id="result" hidden>
-<label id="routeOptionLabel">Route option<select id="options"></select></label>
-<details id="routeComparison" hidden><summary>Compare proposed routes</summary><ul id="comparisonRows" class="comparison-rows"></ul><p class="muted">Same measurements and pipe bank; preliminary quantities only. Select a route above to view or export it.</p></details>
-<div class="metrics"><div><strong id="length">—</strong><span>Total centreline</span></div><div><strong id="sticks">—</strong><span>Stock pieces</span></div><div><strong id="couplings">—</strong><span>Straight couplings</span></div><div><strong id="clamps">—</strong><span>Individual clamps</span></div></div>
+<label id="routeOptionLabel">Route<select id="options"></select></label>
+<div class="metrics"><div><strong id="length">—</strong><span>Total conduit</span></div><div><strong id="sticks">—</strong><span>Straight lengths</span></div><div><strong id="couplings">—</strong><span>Couplings</span></div><div><strong id="clamps">—</strong><span>Clamps</span></div></div>
 <p id="runSummary" aria-live="polite"></p>
-<svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines"></svg>
-<div class="actions result-actions"><button id="change">Mark conflict / reroute</button><button class="secondary" id="exportConceptPdf">Save concept PDF</button><button class="secondary" id="export">Export draft JSON</button></div>
-<p class="warning compact-result-warning">Straight estimates exclude bends, fittings, waste and reuse. Individual clamp locations are preliminary, not rack spans or structural or code approval.</p>
-<details id="resultDetails"><summary>Quantities by size &amp; limitations</summary><div id="sizeTakeoff"></div><ul id="pullSections" class="comparison-rows"></ul><p id="notice"></p><button class="secondary" id="exportQuantitiesCsv">Save route quantities CSV</button></details>
+<p class="warning compact-result-warning">For straight conduit only. Bends, fittings and waste are not included. Clamp positions are preliminary, not a structural or Code approval.</p>
+<details id="routeComparison" hidden><summary>Compare routes</summary><ul id="comparisonRows" class="comparison-rows"></ul><p class="muted">Same room and conduit. Choose a route above to see or save it.</p></details>
+<details id="resultDetails"><summary>Amounts by size and limits</summary><div id="sizeTakeoff"></div><ul id="pullSections" class="comparison-rows"></ul><p id="notice"></p><button class="secondary" id="exportQuantitiesCsv">Save amounts (CSV)</button></details>
+<div class="actions result-actions"><button id="change">Change the route</button><button class="secondary" id="export">Save draft (JSON)</button></div>
+<div class="cr-next"><button class="primary" id="exportConceptPdf">Save as PDF</button></div>
 </div>
-<p class="muted">Save concept PDF exports your measured route locally, without Autodesk or the imported source drawing. It is not a Revit-generated plan. Custom Autodesk cloud PDF generation is not enabled.</p>
-<p id="sampleUnavailable" class="muted">The genuine Revit sample is not enabled for this build. The hallway concept and measurements are still available.</p>
 <details id="samplePdf" hidden><summary>Verified Revit sample drawing</summary><p>The fixed hallway example was generated by Revit 2025 in a successful Autodesk cloud test. It does not change when you edit your own layout.</p>
 <img id="sampleImage" loading="lazy" alt="Raster preview of the original Revit cloud generated hallway plan" width="1400" height="1250">
 <a class="download" download>Download original Revit sample PDF</a>
 </details>
 </section>
-</main>
+</div>
+<p class="cr-foot">A planning concept at one height. Not an installation drawing, and not a CEC or OESC approval.</p>
+</aside></div>
 </body></html>

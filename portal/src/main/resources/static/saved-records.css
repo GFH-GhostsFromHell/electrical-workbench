@@ -1,0 +1,9 @@
+/* Transformer From Connected Loads and Calculation Report. The rest comes from utility-tools.css. */
+#utility-tool h2{font-size:17px;margin:14px 0 6px}#utility-tool .saved{margin-top:10px}#utility-tool .badText{color:var(--ewb-bad,#ab271c)!important}#utility-tool #message:empty{display:none}
+#utility-tool .saved a{display:inline-flex;align-items:center;min-height:44px;color:var(--ewb-accent,#145a7f);font-weight:650}
+#utility-tool pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace;margin:4px 0;color:inherit;background:transparent}
+#utility-tool .load{border-top:1px solid var(--ewb-border,#aabfd0)}#utility-tool .load .actions{margin:8px 0 12px}#utility-tool .load .soft{color:var(--ewb-muted,#455b70);font-weight:400}#utility-tool .load summary{padding:4px 0}
+#utility-tool textarea{width:100%;font:inherit;font-size:16px;padding:8px 9px;border:1px solid var(--ewb-border,#aabfd0);border-radius:8px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e)}
+#utility-tool textarea:focus-visible{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:1px}
+#report{overflow-wrap:anywhere}#utility-tool #report h1{font-size:22px;margin:4px 0 8px}#report h2{border-bottom:2px solid var(--ewb-border,#aabfd0);padding-bottom:4px}#report h3{font-size:15px;margin:12px 0 0}#report p{margin:2px 0 6px}#report .entry{break-inside:avoid-page}
+@media print{#utility-tool .screen{display:none!important}#utility-tool{max-width:none;padding:0}#utility-tool .work{display:block}#utility-tool #report{border:0;padding:0}#utility-tool .saved{display:none}#utility-tool .load .actions{display:none}}

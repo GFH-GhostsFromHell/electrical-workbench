@@ -242,3 +242,7 @@ The owner, a licensed electrician, supplied course answer keys and calculation s
 ### Count symbols on a plan (2026-12-25)
 
 `plan-takeoff.html` counts symbols by example and estimates BX or EMT for runs. It makes no Code decision. Strap spacing (1.5 m; 0.3 m from a box for BX, 1 m for EMT) is the same as `cableStrapRule` and `conduitSupportRule` in `calculators.html`, enforced by a unit test, and carries their verification status. Box heights, slack, waste, wires and devices on a run are editable starting values with no Code basis. Conduit fill, bends, boxes, loading and voltage drop are not checked. Details are in `PLAN_SYMBOL_COUNT.md`.
+
+### Transformer from connected loads (2026-12-25)
+
+`transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.

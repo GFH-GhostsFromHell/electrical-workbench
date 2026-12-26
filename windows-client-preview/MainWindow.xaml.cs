@@ -203,8 +203,13 @@ public partial class MainWindow : Window
         var study=PreviewPolicy.Tools.Single(t=>t.Id=="study-centre");await OpenToolAsync(study);await WaitPageAsync(study);
         var bank=await Worksheet.CoreWebView2.ExecuteScriptAsync("window.EWBQuestionBank.length===165&&document.querySelectorAll('#dq input').length>=3");if(bank!="true")throw new Exception("Study bank did not load.");
         var transformer=PreviewPolicy.Tools.Single(t=>t.Id=="transformer-from-loads");await OpenToolAsync(transformer);await WaitPageAsync(transformer);
-        var sized=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('tCalc').click();document.getElementById('tOut').textContent"))??"";
+        var sized=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('save').click();document.getElementById('math').textContent"))??"";
         if(!sized.Contains("With 20% spare: 50.15 kVA")||!sized.Contains("Next common size: 75 kVA"))throw new Exception("Transformer sizing fixture mismatch: "+sized);
+        // The saved design must reach the report, from the same record store the design desk used.
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("JSON.parse(localStorage.getItem('ewb.records.v1.transformerDesigns')||'[]').length>0")!="true")throw new Exception("Transformer design was not saved.");
+        var report=PreviewPolicy.Tools.Single(t=>t.Id=="calculation-report");await OpenToolAsync(report);await WaitPageAsync(report);
+        for(int i=0;i<50&&await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('report').textContent.includes('Next common size: 75 kVA')")!="true";i++)await Task.Delay(100);
+        if(await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('report').textContent.includes('Next common size: 75 kVA')")!="true")throw new Exception("Saved design is missing from the report.");
         var pdf=Path.Combine(_data,"smoke.pdf");if(!await Worksheet.CoreWebView2.PrintToPdfAsync(pdf)||new FileInfo(pdf).Length<1000)throw new Exception("PDF export failed.");
         var calc=PreviewPolicy.Tools[0];await OpenToolAsync(calc);await WaitPageAsync(calc);
         string result=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('expr').value='(120 + 24) / 3'; [...document.querySelectorAll('#keys button')].find(b=>b.textContent==='=').click(); document.getElementById('result').textContent.trim()");

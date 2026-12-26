@@ -115,15 +115,28 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/transformer-loads.html", "/calculation-report.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
-internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects")
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
+/** The only outside addresses the packaged lightning tracker may read: three fixed public map services, GET only. */
+internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
+    (url.startsWith("https://geo.weather.gc.ca/geomet?") || url.startsWith("https://maps-cartes.services.geo.ca/server2_serveur2/rest/services/BaseMaps/CBMT_") ||
+        url.startsWith("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/"))
 internal val PACKAGED_PORTAL_PAGES = PLAY_LOCAL_WEB_PATHS
 /** Worksheet links that mean "back to the app": the worksheet closes and the app's own tool list shows. */
 internal fun leavesWorksheet(path: String?, play: Boolean) = path in setOf("/start.html", "/calculator-center.html") || play && path == "/portal.html"
 /** Tells app-output.js which worksheets this edition holds, so links to any other page are hidden instead of doing nothing. */
 internal fun worksheetPagesScript() = PLAY_LOCAL_WEB_PATHS.joinToString(",", "window.EWBPages=[", "];") { "\"$it\"" }
+internal const val REPORT_PATH = "/calculation-report.html"
+/** The kinds of record the report reads. Hours, credentials and quiz results stay out of it. */
+internal val REPORT_RECORDS = listOf("designReports", "projects", "estimates", "commissioning", "inspections", "nameplates", "materials", "unsafeConditions")
+internal fun deviceRecordsScript(rows: (String) -> String): String {
+    val all = REPORT_RECORDS.joinToString(",", "{", "}") { "\"$it\":" + rows(it) }
+    // Line separators are not allowed in older scripts, and "</" would end one.
+    val safe = all.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029").replace("</", "<\\/")
+    return "window.EWBDeviceRecords=$safe;window.dispatchEvent(new Event('ewb-device-records'));"
+}
 /** Destinations that never need a connection in this edition. */
 internal fun opensOffline(destination: String, play: Boolean) =
     destination.startsWith("native:") || localWorksheetPage(destination) in (if (play) PLAY_LOCAL_WEB_PATHS else PACKAGED_PORTAL_PAGES) &&
@@ -564,6 +577,7 @@ private fun MobileShell(
                         onOpenSafety = { onSelected(MobileTab.Safety) }
                     )
                     MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
+                        Button(onClick = { onOpenWeb("/lightning.html?timer=app") }, modifier = Modifier.fillMaxWidth()) { Text("Lightning Tracker") }
                         Button(onClick = { onOpenWeb("/equipment-checks.html") }, modifier = Modifier.fillMaxWidth()) { Text("Equipment Pre-Use Checks") }
                         OutlinedButton(onClick = { onOpenWeb("/health-safety.html") }, modifier = Modifier.fillMaxWidth()) { Text("Working at Heights & Safety Tools") }
                         Box(Modifier.weight(1f).fillMaxWidth()) { SafetyWorkspaceScreen(session.username) }
@@ -1107,6 +1121,8 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                         return if(isConduitPlannerRequest(uri.toString(),request.method,MOBILE_PORTAL_URL)) null
                                         else android.webkit.WebResourceResponse("text/plain","UTF-8",403,"Blocked",emptyMap(),"Blocked".byteInputStream())
                                     }
+                                    // The lightning tracker reads public government map pictures. Nothing else may leave the packaged pages.
+                                    if (offlineBender && isLightningPicture(uri.toString(), request.method) && localWorksheetPage(path) == "/lightning.html") return null
                                     if (BuildConfig.PLAY_DISTRIBUTION && (uri.scheme != "https" || uri.host != assetHost || uri.port != -1)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), "Blocked".byteInputStream())
                                     if (!offlineBender || uri.host != assetHost) return null
                                     val file = uri.path.orEmpty().removePrefix("/")
@@ -1157,6 +1173,11 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onClose
                                     view?.let(::applyMobileWebStyle)
                                     if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
                                         .onSuccess { view?.evaluateJavascript(if (BuildConfig.PLAY_DISTRIBUTION) worksheetPagesScript() + it else it, null) }
+                                    // The report also lists records saved in the app's own screens. They go to this packaged page only.
+                                    if ((packaged || offlineBender) && Uri.parse(url.orEmpty()).path == REPORT_PATH) {
+                                        val store = MobileWorkspaceStore(context, session.username)
+                                        view?.evaluateJavascript(deviceRecordsScript { org.json.JSONArray(store.records(it)).toString() }, null)
+                                    }
                                     // Read the exact authenticated planner page's server-rendered availability marker.
                                     // No new network allowlist entry or JavaScript bridge; download rechecks authorization.
                                     if(conduitPlanner && view!=null && url!=null && isConduitPlannerNavigation(url,MOBILE_PORTAL_URL)){
