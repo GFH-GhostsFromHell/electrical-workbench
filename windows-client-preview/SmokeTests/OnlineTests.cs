@@ -87,6 +87,7 @@ static class OnlineTests
             require(await g.UsernameAsync("JSESSIONID=abc") == "bryn" && seen!.RequestUri!.AbsoluteUri == P + "/api/profile" && seen.Headers.GetValues("Cookie").Single() == "JSESSIONID=abc", "Profile request");
             var reply = await g.SendAsync("POST", L + "/api/sync/projects/batch", Encoding.UTF8.GetBytes("{\"records\":[]}"), "JSESSIONID=abc");
             require(reply.Status == 200 && sent == "{\"records\":[]}" && seen!.Content!.Headers.ContentType!.MediaType == "application/json", "Sync body forwarded");
+            require(await g.BusinessAccessAsync("JSESSIONID=abc") == BusinessAccess.None && seen!.RequestUri!.AbsoluteUri == P + "/api/enterprise/access" && await g.BusinessAccessAsync(null) == null, "Business access request");
             await g.SendAsync("GET", L + "/api/public/news/electrical", null, "JSESSIONID=abc");
             require(!seen!.Headers.Contains("Cookie"), "Session cookie sent to a public service");
             int before = ok.Calls;
@@ -94,6 +95,8 @@ static class OnlineTests
         }
         using (var g = new PortalGateway(new Fake((_, _) => new HttpResponseMessage(HttpStatusCode.Found)))) require((await g.SendAsync("GET", L + "/api/sync/projects", null, "x=1")).Status == 401 && await g.UsernameAsync("x=1") is null, "Expired session");
         using (var g = new PortalGateway(new Fake((_, _) => Json("<html>", type: "text/html")))) require((await g.SendAsync("GET", L + "/api/sync/projects", null, "x=1")).Status == 502, "HTML accepted as data");
+        using (var g = new PortalGateway(new Fake((_, _) => Json("{\"fieldOperations\":true,\"systemDesigner\":false,\"recordsDeletedOn\":\"2027-06-27\"}")))) { var a = await g.BusinessAccessAsync("x=1"); require(a is { FieldOperations: true, SystemDesigner: false, RecordsDeletedOn: "2027-06-27" } && a.Offers("field-operations") && !a.Offers("system-designer") && a.Offers("quote"), "Business access answer"); }
+        foreach (var bad in new[] { "[]", "<html>" }) using (var g = new PortalGateway(new Fake((_, _) => Json(bad)))) require(await g.BusinessAccessAsync("x=1") == null, "Business access from " + bad);
         using (var g = new PortalGateway(new Fake((_, _) => throw new HttpRequestException("offline")))) require((await g.SendAsync("GET", L + "/api/public/build-info", null, null)).Status == 503, "Offline");
         using (var g = new PortalGateway(new Fake((_, _) => Json("not json")))) require(await g.UsernameAsync("x=1") is null, "Bad profile");
         using (var g = new PortalGateway(new Fake((_, _) => Json("{\"message\":\"Tier\"}", HttpStatusCode.Forbidden)))) { var r = await g.SendAsync("POST", L + "/api/calculators/motor", [], "x=1"); require(r.Status == 403 && Encoding.UTF8.GetString(r.Body).Contains("Tier"), "Portal errors pass through"); }

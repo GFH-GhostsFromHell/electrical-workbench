@@ -545,7 +545,6 @@ private fun DashboardScreen(session: Session, onOpenWeb: (String) -> Unit) {
         }
         BusinessMembershipCard(session.username, session.password, onOpenWeb)
         if (session.tier == "TIER_4") {
-            OutlinedButton(onClick = { onOpenWeb("/field-operations.html") }, modifier = Modifier.fillMaxWidth()) { Text("Field operations & project assignments (online)") }
             OutlinedButton(onClick = { onOpenWeb("/portal.html#enterprise") }, modifier = Modifier.fillMaxWidth()) {
                 Text("Manage Business Team")
             }

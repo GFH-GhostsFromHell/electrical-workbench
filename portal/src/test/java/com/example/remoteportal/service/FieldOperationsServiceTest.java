@@ -51,8 +51,10 @@ class FieldOperationsServiceTest {
   var start=java.time.Instant.parse("2027-01-15T03:45:00Z");
   assertEquals(0,retention.run(start.plusSeconds(3L*365*86400)),"an active company keeps old records");
   when(accounts.tier("owner")).thenReturn("TIER_1");
+  assertTrue(retention.deletionDate("owner").isEmpty());
   assertEquals(0,retention.run(start));assertEquals(0,retention.run(java.time.Instant.parse("2027-07-14T03:45:00Z")));
-  when(accounts.tier("owner")).thenReturn("TIER_4");retention.run(java.time.Instant.parse("2027-07-14T12:00:00Z")); // came back in time
+  assertEquals(java.time.LocalDate.parse("2027-07-15"),retention.deletionDate("Owner").orElseThrow());assertTrue(retention.deletionDate("owner2").isEmpty());assertTrue(retention.deletionDate("worker").isEmpty());
+  when(accounts.tier("owner")).thenReturn("TIER_4");assertTrue(retention.deletionDate("owner").isEmpty());retention.run(java.time.Instant.parse("2027-07-14T12:00:00Z")); // came back in time
   when(accounts.tier("owner")).thenReturn("TIER_1");var again=java.time.Instant.parse("2027-08-01T03:45:00Z");
   assertEquals(0,retention.run(again));assertEquals(0,retention.run(java.time.Instant.parse("2028-01-31T03:45:00Z")));
   for(String t:TABLES)assertEquals(before.get(t),rows(t),t);
