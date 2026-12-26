@@ -23,8 +23,8 @@ jobs:
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.25-x64.msi 17941847373 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-          get ElectricalWorkbench-0.8.25-arm64.msi 17942285911 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          get ElectricalWorkbench-0.8.25-x64.msi 17941847373 afe967916de33a5d3109ebd73d0a93e2a855ff2f1d4248fe6a22baac8c97cf81
+          get ElectricalWorkbench-0.8.25-arm64.msi 17942285911 b263bcffeb844b4e380020179c02782444f5db8a024772d6f184d137415850e6
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
