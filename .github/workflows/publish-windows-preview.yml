@@ -16,27 +16,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 51998451949.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52015652369.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.23-x64.msi 17931947343 2d5c2414473c56a408bb8c43d7f06a85067d9e59c980c871b3d37a4e4085fa23
-          get ElectricalWorkbench-0.8.23-arm64.msi 17932346686 9afa9fd71ebffdb4fa2408f9868138501415eedcd10c76c0f6fe96d184fece25
+          get ElectricalWorkbench-0.8.24-x64.msi 17938177227 7f13e8d4de53e34e2bb785f3851993c07ee8a1cfdd8badbe986ddba3bb43343c
+          get ElectricalWorkbench-0.8.24-arm64.msi 17937893500 46274ac0c1daf13b2d3b6eeb4e5b13c7e15038d8914df6c926a77e51d8293777
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.23**
-          - Four tools are rebuilt so the answer or picture comes first and changes as you type. No calculation changed.
-          - Panel Schedule & Load Balancing: tap a space to add or change a circuit. It suggests one circuit to move to even out the legs.
-          - Existing Service & Panel Capacity: shows the room left in amps. Time the meter counts and times the pulses as you tap.
-          - Earth & Soil Resistivity and the Strut Rack Builder: results, graph and 3D picture follow your entries.
-          - The panel, meter and soil tools are still marked as a testing preview. Check their results independently.
+          **New in 0.8.24**
+          - Box fill has new pictures: an open box with cables, wires by gauge, caps and a plain device block, or an empty place when there is no device. See it from the front, the side or in 3D.
+          - Tap anything in the box fill picture, then use - and + to change its count. The outline turns red when the volume is over. The calculation is unchanged.
+          - New Fire Alarm & Security Circuits page with twelve jobs, such as horn circuit voltage, battery size, wiring and meter readings. It replaces the single worksheet.
+          - The fire alarm content is unverified, and its starting values come from a US panel data sheet. Use your own panel and device manuals. A qualified fire alarm technician must install, test and verify the system.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -44,4 +43,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.23 ElectricalWorkbench-0.8.23-x64.msi ElectricalWorkbench-0.8.23-arm64.msi SHA256SUMS.txt --target 502b7375cfa236ed5c0a7edffd10a9ea641a7339 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.23 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.24 ElectricalWorkbench-0.8.24-x64.msi ElectricalWorkbench-0.8.24-arm64.msi SHA256SUMS.txt --target 03a1a7d89ff5eefa60b7bd79c62dc7c473303f3e --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.24 (preview)" --notes-file notes.md
