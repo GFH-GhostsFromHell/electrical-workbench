@@ -23,18 +23,21 @@ MAPS="https://geo.weather.gc.ca https://maps-cartes.services.geo.ca https://tile
 
 def packed_pdf():
     """WebKit does not load script modules from files, so the reader travels as text and is opened from memory."""
-    text={name:(SOURCE/name).read_text(encoding="utf-8") for name in ("pdf-reader.js","pdf-reader-worker.js","pdf-reader-jbig2.js","pdf-reader-jpeg2000.js")}
-    worker=text["pdf-reader-worker.js"]
-    # The worker opens its two picture decoders by address. Those addresses are only known once the page is running.
-    for old,new in (("`${WasmImage.#_}${this._noWasmFilename}`","this._noWasmFilename"),('"pdf-reader-jbig2.js"','"EWB_JBIG2"'),('"pdf-reader-jpeg2000.js"','"EWB_JPEG2000"')):
-        if worker.count(old)!=1: raise SystemExit("PDF reader changed: check "+old)
-        worker=worker.replace(old,new)
-    text["pdf-reader-worker.js"]=worker
+    read=lambda name:(SOURCE/name).read_text(encoding="utf-8")
+    # The worker opens its two picture decoders as separate files, which WebKit refuses there, so they go inside it.
+    decoders=""
+    for name in ("pdf-reader-jbig2.js","pdf-reader-jpeg2000.js"):
+        code=read(name)
+        if code.count("export default function")!=1 or code.count("export ")!=1: raise SystemExit("PDF reader changed: check "+name)
+        decoders+=json.dumps(name)+":(()=>{"+code.replace("export default function","return function")+"\n})(),"
+    worker,changed=re.subn(r"import\(\s*/\*webpackIgnore: true\*/\s*/\*@vite-ignore\*/\s*`\$\{WasmImage\.#_\}\$\{this\._noWasmFilename\}`\)","({default:EWB_DECODERS[this._noWasmFilename]})",read("pdf-reader-worker.js"))
+    if changed!=1 or "import(" in worker: raise SystemExit("PDF reader changed: check how the worker opens its decoders")
+    text={"reader":read("pdf-reader.js"),"worker":"const EWB_DECODERS={"+decoders+"};\n"+worker}
     data=json.dumps(text).replace("</","<\\/")
     return """/* Made by prepare-ios-worksheets.py. PDF.js, copyright Mozilla Foundation, Apache License 2.0. */
 (function(){const text="""+data+""";let ready=null;
 const at=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
-window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text['pdf-reader.js']));lib.GlobalWorkerOptions.workerSrc=at(text['pdf-reader-worker.js'].replace('EWB_JBIG2',at(text['pdf-reader-jbig2.js'])).replace('EWB_JPEG2000',at(text['pdf-reader-jpeg2000.js'])));return lib})();
+window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text.reader));lib.GlobalWorkerOptions.workerSrc=at(text.worker);return lib})();
 })();
 """
 
