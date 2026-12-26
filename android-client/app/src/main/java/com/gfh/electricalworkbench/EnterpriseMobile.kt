@@ -172,6 +172,9 @@ internal fun BusinessMembershipCard(username: String, password: String, onOpenWe
             fontSize = 12.sp,
             lineHeight = 17.sp
         )
+        if (onOpenWeb != null) {
+            androidx.compose.material3.TextButton(onClick = { onOpenWeb("/portal.html#team") }) { Text("Leave this team (online)", color = MWMuted) }
+        }
     }
 }
 

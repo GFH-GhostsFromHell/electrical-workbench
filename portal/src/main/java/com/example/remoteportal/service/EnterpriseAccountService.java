@@ -54,12 +54,13 @@ public class EnterpriseAccountService {
 
   public Map<String,Object> membership(String username) {
     List<Map<String,Object>> rows = db.query(
-        "select em.owner_username,em.assigned_tier,em.role_label,ea.business_name from enterprise_member em left join enterprise_account ea on lower(ea.owner_username)=lower(em.owner_username) where lower(em.member_username)=lower(?)",
+        "select em.owner_username,em.assigned_tier,em.prior_tier,em.role_label,ea.business_name from enterprise_member em left join enterprise_account ea on lower(ea.owner_username)=lower(em.owner_username) where lower(em.member_username)=lower(?)",
         (rs,row) -> {
           Map<String,Object> m = new LinkedHashMap<>();
           m.put("managed", true);
           m.put("ownerUsername", rs.getString("owner_username"));
           m.put("assignedTier", rs.getString("assigned_tier"));
+          m.put("planAfterLeaving", normalizePriorTier(rs.getString("prior_tier")));
           m.put("roleLabel", Objects.toString(rs.getString("role_label"), ""));
           m.put("businessName", Objects.toString(rs.getString("business_name"), rs.getString("owner_username")));
           return m;
@@ -176,7 +177,7 @@ public class EnterpriseAccountService {
   }
 
   private List<Map<String,Object>> sentInvitations(String ownerUsername) {
-    return db.query("select id,member_username,assigned_tier,role_label,state,expires_at from enterprise_invitation where lower(owner_username)=lower(?) and expires_at>? order by created_at",
+    return db.query("select id,member_username,assigned_tier,role_label,state,created_at,expires_at from enterprise_invitation where lower(owner_username)=lower(?) and expires_at>? order by created_at",
         (rs,row) -> {
           Map<String,Object> m = new LinkedHashMap<>();
           m.put("id", rs.getString("id"));
@@ -184,6 +185,7 @@ public class EnterpriseAccountService {
           m.put("subscriptionTier", rs.getString("assigned_tier"));
           m.put("roleLabel", Objects.toString(rs.getString("role_label"), ""));
           m.put("state", rs.getString("state"));
+          m.put("changedAt", rs.getTimestamp("created_at").toInstant().toString());
           m.put("expiresAt", rs.getTimestamp("expires_at").toInstant().toString());
           return m;
         }, ownerUsername, Timestamp.from(Instant.now()));
@@ -208,8 +210,29 @@ public class EnterpriseAccountService {
     return dashboard(ownerUsername);
   }
 
+  @Transactional
   public Map<String,Object> removeMember(String ownerUsername, String memberUsername) {
     requireEnterpriseOwner(ownerUsername);
+    endMembership(ownerUsername, memberUsername);
+    return dashboard(ownerUsername);
+  }
+
+  /** A person can always leave, whatever plan the business is on. The owner sees for 30 days that they left. */
+  @Transactional
+  public Map<String,Object> leaveTeam(String username, String expectedOwner) {
+    String owner = managingOwner(username);
+    if (owner.isBlank()) throw new IllegalArgumentException("You are not on a business team.");
+    if (!owner.equalsIgnoreCase(clean(expectedOwner))) throw new IllegalArgumentException("Your team has changed. Refresh and check which team you are leaving.");
+    String member = String.valueOf(accounts.get(username).get("username"));
+    endMembership(owner, member);
+    db.update("delete from enterprise_invitation where lower(owner_username)=lower(?) and lower(member_username)=lower(?)", owner, member);
+    Instant now = Instant.now();
+    db.update("insert into enterprise_invitation(id,owner_username,member_username,assigned_tier,role_label,state,created_at,expires_at) values(?,?,?,?,?,?,?,?)",
+        UUID.randomUUID().toString(), owner, member, "TIER_1", "", "LEFT", Timestamp.from(now), Timestamp.from(now.plus(Duration.ofDays(30))));
+    return membership(member);
+  }
+
+  private void endMembership(String ownerUsername, String memberUsername) {
     List<String> prior = db.query(
         "select prior_tier from enterprise_member where lower(member_username)=lower(?) and lower(owner_username)=lower(?)",
         (rs,row) -> rs.getString(1), memberUsername, ownerUsername);
@@ -218,7 +241,6 @@ public class EnterpriseAccountService {
     db.update("delete from ewb_project_manager where member_name=lower(?) and owner_name=lower(?)",memberUsername,ownerUsername);
     db.update("delete from enterprise_member where lower(member_username)=lower(?) and lower(owner_username)=lower(?)", memberUsername, ownerUsername);
     db.update("update client_account set subscription_tier=?,requested_tier=? where lower(username)=lower(?)", restoreTier, restoreTier, memberUsername);
-    return dashboard(ownerUsername);
   }
 
   /** Whether anyone else can currently work in this company. */

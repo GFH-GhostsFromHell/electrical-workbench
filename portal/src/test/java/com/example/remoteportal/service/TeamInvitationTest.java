@@ -44,7 +44,7 @@ class TeamInvitationTest {
     team.addMember("Owner","pat","TIER_1","");
     assertTrue(refused(()->team.acceptInvitation("pat",only("pat"))).contains("already on a business team"));
     assertEquals("rival",team.managingOwner("pat"));
-    for(var i:(List<?>)team.dashboard("Owner").get("invitations"))assertEquals(Set.of("id","username","subscriptionTier","roleLabel","state","expiresAt"),((Map<?,?>)i).keySet());
+    for(var i:(List<?>)team.dashboard("Owner").get("invitations"))assertEquals(Set.of("id","username","subscriptionTier","roleLabel","state","changedAt","expiresAt"),((Map<?,?>)i).keySet());
   }
 
   @Test void oldWithdrawnAndLapsedInvitationsDoNotWork() {
@@ -56,6 +56,23 @@ class TeamInvitationTest {
     assertTrue(team.invitationsFor("sam").isEmpty());refused(()->team.acceptInvitation("sam",next));
     accounts.upsert("Owner","Owner name",null,null,true,"TIER_4");
     refused(()->team.cancelInvitation("rival",next));team.cancelInvitation("Owner",next);refused(()->team.acceptInvitation("sam",next));
+  }
+
+  @Test void aPersonCanLeaveAndTheOwnerSeesIt() {
+    team.addMember("Owner","sam","TIER_1","Foreman");team.acceptInvitation("sam",only("sam"));
+    db.update("insert into ewb_project_manager values('owner','P','sam')");
+    assertEquals("TIER_2",team.membership("Sam").get("planAfterLeaving"));
+    refused(()->team.leaveTeam("sam","rival"));refused(()->team.leaveTeam("pat","Owner"));
+    accounts.upsert("Owner","Owner name",null,null,true,"TIER_3"); // leaving does not depend on the business still paying
+    assertEquals(false,team.leaveTeam("SAM","owner").get("managed"));
+    assertEquals("TIER_2",accounts.tier("sam"));assertEquals(0,db.queryForObject("select count(*) from ewb_project_manager",Integer.class));
+    refused(()->team.leaveTeam("sam","Owner"));
+    accounts.upsert("Owner","Owner name",null,null,true,"TIER_4");
+    var left=(Map<?,?>)((List<?>)team.dashboard("Owner").get("invitations")).getFirst();
+    assertEquals("LEFT",left.get("state"));assertEquals("Sam",left.get("username"));assertTrue(team.invitationsFor("sam").isEmpty());
+    refused(()->team.acceptInvitation("sam",String.valueOf(left.get("id"))));
+    team.addMember("Owner","sam","TIER_1","");team.acceptInvitation("sam",only("sam")); // may be invited back
+    assertTrue(team.isManagedMember("sam"));
   }
 
   @Test void aDeclineHoldsForThirtyDaysAndInvitationsAreLimited() {

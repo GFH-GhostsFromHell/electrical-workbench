@@ -64,6 +64,13 @@ public class EnterpriseResource {
     return ownerCall(() -> { enterprise.declineInvitation(principal.getName(), id); return Map.of("declined", true); });
   }
 
+  public record Leave(String ownerUsername) {}
+
+  @PostMapping(value = "/membership/leave", headers = INVITATION)
+  public Map<String,Object> leave(Principal principal, @RequestBody Leave request) {
+    return ownerCall(() -> enterprise.leaveTeam(principal.getName(), request == null ? null : request.ownerUsername()));
+  }
+
   @DeleteMapping("/invitations/{id}")
   public Map<String,Object> cancel(Principal principal, @PathVariable String id) {
     return ownerCall(() -> enterprise.cancelInvitation(principal.getName(), id));

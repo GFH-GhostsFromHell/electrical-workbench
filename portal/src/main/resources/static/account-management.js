@@ -52,7 +52,7 @@ if(typeof document!=='undefined')(() => {
   }
   function renderInvitations(list){
     $('invited').hidden=!list.length;$('invitations').replaceChildren();
-    for(const r of list){const day=new Date(r.expiresAt).toLocaleDateString(undefined,{month:'long',day:'numeric'}),waiting=r.state==='PENDING',li=element('li',r.username+' · '+tierName(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · '+(waiting?'waiting for an answer until '+day:'declined; you can invite them again after '+day)+' ');
+    for(const r of list){const day=new Date(r.expiresAt).toLocaleDateString(undefined,{month:'long',day:'numeric'}),waiting=r.state==='PENDING',li=element('li',r.state==='LEFT'?r.username+' · left your team on '+new Date(r.changedAt).toLocaleDateString(undefined,{month:'long',day:'numeric'}):r.username+' · '+tierName(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · '+(waiting?'waiting for an answer until '+day:'declined; you can invite them again after '+day)+' ');
       if(waiting){const b=element('button','Cancel invitation');b.type='button';b.setAttribute('aria-label','Cancel invitation to '+r.username);b.addEventListener('click',()=>{if(confirm('Cancel the invitation to '+r.username+'?'))mutate(()=>api('/api/enterprise/invitations/'+encodeURIComponent(r.id),'DELETE'));});li.append(b);}
       $('invitations').append(li);}
   }

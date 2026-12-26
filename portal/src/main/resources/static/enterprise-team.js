@@ -46,7 +46,13 @@
       const n=make('div','placeholder');n.id='enterpriseManagedNotice';n.style.marginTop='14px';
       const b=make('b','', 'Business-managed account');
       const detail=make('div','muted',`${membership.businessName||membership.ownerUsername} manages this seat as ${tierLabel(membership.assignedTier)}${membership.roleLabel?' · '+membership.roleLabel:''}.`);
-      n.append(b,detail);card.appendChild(n);
+      const leave=make('button','btn ghost','Leave team'),note=make('div','status');leave.id='leaveTeam';leave.style.cssText='margin-top:10px;min-height:44px';note.setAttribute('role','status');note.style.minHeight='0';
+      const after=membership.planAfterLeaving||'TIER_1',name=membership.businessName||membership.ownerUsername;
+      const effect=make('div','muted','If you leave, your plan '+(after===membership.assignedTier?'stays at ':'goes back to ')+tierLabel(after)+' and you lose access to this team\'s jobs. Work you handed in stays with the team.');
+      leave.addEventListener('click',async()=>{if(!confirm('Leave '+name+'? Only the owner can invite you back.'))return;leave.disabled=true;try{await api('/api/enterprise/membership/leave',{method:'POST',headers:{'Content-Type':'application/json','X-EWB-Invitation-Action':'1'},body:JSON.stringify({ownerUsername:membership.ownerUsername})});location.replace('/portal.html')}catch(e){status(note,reason(e),false);leave.disabled=false}});
+      n.append(b,detail,effect,leave,note);card.appendChild(n);
+      // The phone apps link here with #team.
+      if(location.hash==='#team'){const nav=document.querySelector('.nav [data-view="profile"]');if(nav&&!n.offsetParent)nav.click();n.scrollIntoView({block:'center'})}
     }
     ['buyTier2','buyTier3'].forEach(id=>{const b=document.getElementById(id);if(b){b.disabled=true;b.textContent='Managed by business account'}});
   }
@@ -80,7 +86,7 @@
         <section class="card"><h2>Invite someone</h2><p class="muted">They need an Electrical Workbench account. They join after they accept the invitation on their own Home page. We do not email them, so let them know.</p><div class="field"><label for="entAddUsername">Username</label><input id="entAddUsername" placeholder="employee username"></div><div class="field"><label for="entAddRole">Role / trade label</label><input id="entAddRole" maxlength="120" placeholder="Apprentice, Journeyperson, Foreperson..."></div><div class="field"><label for="entAddTier">Assigned subscription tier</label><select id="entAddTier"><option value="TIER_1">Tier 1</option><option value="TIER_2">Tier 2</option><option value="TIER_3">Tier 3</option></select></div><button class="btn" id="entAddButton">Send invitation</button><div id="entAddStatus" class="status" role="status"></div></section>
       </div>
       <section class="card" style="margin-top:18px"><div class="section-title" style="margin-top:0"><div><h2>Team roster</h2><div class="muted">Assign each managed user Tier 1, 2 or 3 and optionally label their field role.</div></div></div><div id="entTeamList"></div></section>
-      <section class="card" id="entInvitedCard" style="margin-top:18px" hidden><h2>Invitations</h2><div id="entInvited"></div></section>`;
+      <section class="card" id="entInvitedCard" style="margin-top:18px" hidden><h2>Invitations and departures</h2><div id="entInvited"></div></section>`;
     wrap.appendChild(section);
     document.getElementById('entSaveBusiness').addEventListener('click',saveBusinessName);
     document.getElementById('entAddButton').addEventListener('click',addEnterpriseMember);
@@ -103,7 +109,7 @@
   function renderInvited(rows){
     const card=document.getElementById('entInvitedCard'),list=document.getElementById('entInvited');list.replaceChildren();card.hidden=!rows.length;
     for(const r of rows){
-      const item=make('div','admin-user'),waiting=r.state==='PENDING';item.append(make('b','',r.username),make('div','muted',tierLabel(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · '+(waiting?'Waiting for an answer until '+day(r.expiresAt):'Declined. You can invite them again after '+day(r.expiresAt))));
+      const item=make('div','admin-user'),waiting=r.state==='PENDING';item.append(make('b','',r.username),make('div','muted',(r.state==='LEFT'?'':tierLabel(r.subscriptionTier)+(r.roleLabel?' · '+r.roleLabel:'')+' · ')+(waiting?'Waiting for an answer until '+day(r.expiresAt):r.state==='LEFT'?'Left your team on '+day(r.changedAt):'Declined. You can invite them again after '+day(r.expiresAt))));
       if(waiting){const b=make('button','btn ghost','Cancel invitation'),note=make('div','status');b.setAttribute('aria-label','Cancel invitation to '+r.username);note.setAttribute('role','status');b.addEventListener('click',async()=>{b.disabled=true;try{await api('/api/enterprise/invitations/'+encodeURIComponent(r.id),{method:'DELETE'});await loadEnterprise()}catch(e){status(note,reason(e),false);b.disabled=false}});item.append(b,note)}
       list.append(item);
     }
