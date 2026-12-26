@@ -51,7 +51,7 @@
     L('Check existing service capacity','/existing-service-capacity.html'),[]);
   add('panel-load-balancing',"Panel Schedule & Load Balancing","Services & Equipment","Visual 120/240 V breaker layout, L1/L2 current estimates, continuous-load screens, neutral estimate and kVA/kW capacity comparison.","panel schedule circuit directory load balancing split phase L1 L2 tandem breaker two pole neutral current service capacity kVA kW power factor Services & Equipment calculator",L('Plan panel and balance loads','/panel-load-balancing.html'),[]);
   add('service','Service demand / occupancy','Services & Equipment','Residential, apartment, hotel, school, hospital and industrial demand.','dwelling apartments hotel school hospital section 8 commercial industrial',
-    L('Guided service demand',G('service')),[L('Occupancy-specific demand (Section 8)',C('s8',0),'Use when the occupancy has dedicated demand factors or additional load rules.')],false);
+    L('Guided service demand',G('service')),[],false);
   add('refrigeration','Refrigeration / HVAC compressors','Services & Equipment','RLA, LRA, MCA and MOCP worksheets for compressors and refrigeration equipment.','air conditioner compressor refrigeration hvac mca mocp',
     L('Guided refrigeration',G('refrig')),[L('Verify marked MCA and MOCP',A('hvac')+'&focus=nameplate','Use the equipment nameplate instead of estimating a group of compressors.')],false);
   add('heating','Electric heating / continuous load','Services & Equipment','Electric heater current, continuous-load factor and protection.','electric heater watts space heating 208 volt section 62',

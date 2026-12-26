@@ -92,7 +92,7 @@ The splitter tool is no longer listed by itself. Each load page sizes its own ta
 | Web | `splitter-link.js` adds a **Tap and disconnect** panel to the motor, motor tap, welder, transformer, heating, lighting and Section 14 tap pages. Groups of motors or welders go straight to the drawing. `one-line.html` has a Splitter, welders, continuous loads and tap protection. New `calc-lighting` in `advanced-calculations.html`. |
 | Android, both editions | The same bundled pages. A saved `splitter-planner` favourite opens the one-line. |
 | iPhone | The same pages. A saved `splitter-planner` favourite opens the one-line. |
-| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `splitter-planner` and `guided-motor-tap` working from links while the launcher and search show the tool that replaced each one. 86 local routes. |
+| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `splitter-planner` and `guided-motor-tap` working from links while the launcher and search show the tool that replaced each one. 84 local routes. |
 | JavaFX | Retired. No change. |
 
 Kept: the `/splitter-planner.html` address, its saved splitters and drafts, and every tool ID (`splitter-planner` is an alias of `one-line`). The one-line lists a link to it under Drawings when there is something saved there, and the old page can send its splitter to the drawing.

@@ -97,22 +97,6 @@
     return small === large ? null : small ? 60 : 75;
   }
 
-  function suiteDiversity(suiteDemands) {
-    if (suiteDemands.length < 2 || suiteDemands.some(value => !Number.isFinite(value) || value < 0)) {
-      throw new Error('Enter at least two valid suite demands.');
-    }
-    const sorted = [...suiteDemands].sort((a, b) => b - a);
-    const tiers = [[1, 1], [2, 0.65], [2, 0.40], [15, 0.25], [Infinity, 0.10]];
-    let start = 0;
-    const demand = tiers.reduce((sum, [count, factor]) => {
-      const tier = sorted.slice(start, start + count);
-      start += count;
-      return sum + tier.reduce((subtotal, value) => subtotal + value, 0) * factor;
-    }, 0);
-    if (!Number.isFinite(demand)) throw new Error('Demand is outside the supported range.');
-    return demand;
-  }
-
   function modelRatings(startLoad, startRating, availableFault, withstandRating, protectionMatched) {
     function compare(required, limit) {
       return [required, limit].every(positive) ? (required <= limit ? 'within' : 'exceeds') : 'unverified';
@@ -142,7 +126,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings, barProjection};
+    module.exports = {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, modelRatings, barProjection};
     return;
   }
 
@@ -342,15 +326,6 @@
   bind('termination', (data, n) => {
     const column = terminationColumn(n('marking'), n('equipment'), data.get('conductor'), data.has('high'));
     return {text:column === null ? 'Confirm the applicable termination temperature with the equipment documentation and Rule 4-006.' : `Equipment termination basis: ${column} °C. Confirm insulation compatibility and apply the relevant Rule 4-004 corrections.`,evidence:{reference:'Rule 4-006; Rule 4-004',terminationColumnC:column,decision:'Marked rating, or unmarked equipment basis; conflicting/high-voltage cases require verification.'}};
-  });
-  bind('mixed-suites', (data, n) => {
-    const demands = data.get('suites').split(',').map(value => value.trim() ? Number(value) : NaN);
-    const extras = ['hvac', 'evse', 'common'].map(n);
-    if (extras.some(value => !Number.isFinite(value) || value < 0)) throw new Error('Enter valid additional demands.');
-    const diversified = suiteDiversity(demands);
-    const total = diversified + extras[0] + extras[1] + extras[2] * 0.75;
-    if (!Number.isFinite(total)) throw new Error('Demand is outside the supported range.');
-    return {text:`Diversified suite demand: ${diversified.toFixed(2)} kW. Total demand: ${total.toFixed(2)} kW.`,evidence:{reference:'Ontario Rule 8-202(3) worksheet',diversifiedKw:diversified,totalKw:total,sortedSuiteDemandsKw:[...demands].sort((a,b)=>b-a),mathSteps:[{formula:'Rank suite demands descending and apply tier factors 100%, 65%, 40%, 25%, 10%',result:diversified,unit:'kW'},{formula:'Total = diversified + HVAC + EVSE + 0.75 × common load',substitution:diversified+' + '+extras[0]+' + '+extras[1]+' + 0.75 × '+extras[2],result:total,unit:'kW'}]}};
   });
   const serviceForm = document.getElementById('service-capacity');
   const managedField = serviceForm.elements.managed;

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, suiteDiversity, modelRatings, barProjection} = require('../../main/resources/static/power-design.js');
+const {busbar, standby, voltagePath, segmentDrop, voltageDropCurrent, dwellingLengthCheck, serviceCapacity, bondingBasis, continuousLimit, terminationColumn, modelRatings, barProjection} = require('../../main/resources/static/power-design.js');
 
 test('bare busbar screen distinguishes material, thickness and ceiling', () => {
   assert.equal(busbar(645, 1, 'copper').ampacity, 1000);
@@ -53,12 +53,6 @@ test('termination defaults respect the 100 A boundary and defer conflicting case
   assert.equal(terminationColumn(90, 100, 'small', false), 90);
   assert.equal(terminationColumn(0, 100, 'none', true), null);
   assert.equal(terminationColumn(0, 100, 'large', false), null);
-});
-
-test('mixed suites are ranked before Ontario diversity and use the final tier at suite 21', () => {
-  assert.equal(suiteDiversity([4, 10, 6, 8]), 10 + 14 * 0.65 + 4 * 0.4);
-  assert.ok(Math.abs(suiteDiversity(Array(21).fill(10)) - 69.5) < 1e-9);
-  assert.throws(() => suiteDiversity([10]));
 });
 
 test('model-specific ratings remain unverified without matching protection or startup data', () => {
