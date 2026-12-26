@@ -128,4 +128,9 @@ must(read('android-client/app/src/main/AndroidManifest.xml'),'android.permission
 for(const file of fs.readdirSync(path.join(root,a)).filter(f=>f.endsWith('.kt')&&!['CalculationPicture.kt','AccountAccessActivity.kt'].includes(f))){
   for(const made of read(a+file).matchAll(/\bWebView\((?:context|ctx|this)\)([^\n]*\n[^\n]*)/g))must(made[1],'fillsScreen()','Full-screen web view needs its size in '+file);
 }
+// "anywhere" lets a narrow row squeeze a button until its word breaks into letters ("L o a d"). Both apps add this style to every tool page.
+for(const [name,src] of [['Android',web],['iPhone',read('ios-client/ElectricalWorkbench/PortalBrowser.swift')]]){
+  const rule=/\n\s*button,\s*\.btn,\s*\.bendbtn,[^{]*\{([^}]*)\}/.exec(src);
+  assert.ok(rule&&/overflow-wrap:\s*break-word/.test(rule[1])&&!/anywhere/.test(rule[1]),name+' tool buttons keep whole words');
+}
 console.log('Android visual navigation and remembered-login source contracts passed.');
