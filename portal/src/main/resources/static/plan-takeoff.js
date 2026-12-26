@@ -31,7 +31,7 @@ async function start(list, again) {
   if (!again) { S = fresh(); S.name = (list[0].name || 'Pasted picture').replace(/\.\w+$/, ''); } files = list; wait('Opening the plan', () => { token++; wait(null); });
   try {
     if (pdf(list[0])) {
-      const bytes = new Uint8Array(await list[0].arrayBuffer()), lib = await import('/pdf-reader.js'); if (my !== token) return; lib.GlobalWorkerOptions.workerSrc = '/pdf-reader-worker.js';
+      const bytes = new Uint8Array(await list[0].arrayBuffer()), packed = await window.EWBPackedPdf?.(), lib = packed || await import('/pdf-reader.js'); if (my !== token) return; if (!packed) lib.GlobalWorkerOptions.workerSrc = '/pdf-reader-worker.js';
       const task = lib.getDocument({ data: bytes, isEvalSupported: false, enableXfa: false, useSystemFonts: true, useWasm: false, wasmUrl: location.origin + '/' }); let locked = false; task.onPassword = () => { locked = true; task.destroy(); };
       const open = await task.promise.catch(e => { throw Error(locked ? 'It is locked with a password. Save a copy without the password and open that.' : 'The file is damaged or is not a PDF. (' + (e?.message || e) + ')'); }); if (my !== token) return;
       doc = { pdf: open, count: open.numPages };
