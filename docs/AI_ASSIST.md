@@ -31,7 +31,7 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
 - Jurisdiction, Code edition and references are only what the page itself shows.
 - The JavaFX app: it is being retired. It carries the files, because it refuses to open a page with a missing one, but the helper stays off.
-- Following a job through several calculators in one go. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
+- Most multi-calculator jobs still require independent tools. The connected-loads → transformer-protection handoff below is the first typed, reviewed step. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
 
 ## Tests
 `portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
@@ -81,3 +81,72 @@ cross-calculator handoffs with typed units, provenance and stale-result
 invalidation; verified CEC/OESC reference retrieval only from appropriately
 licensed sources; separately approved provider/consent/cost controls before
 live inference. Keep the drawing/OCR and Revit workstreams independent.
+
+
+## 2026-12-26 — first typed workflow handoff
+
+PR #200's head `a5d8384a4aae14e8d67bf7428412588e896a9f91` passed all
+eight triggered CI workflows (including [selected browser and accessibility
+suite 52024789712](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52024789712),
+web, Windows, Google Play candidate, responsive, field edition, enterprise
+and credential vault). That evidence applies only to the prior head; not
+publication or physical devices. Main advanced to the service-demand
+consolidation #199; the follow-up retains the current main catalog and tool
+files, and does not touch #198 splitter or #197 drawing work.
+
+### Connected loads → transformer protection
+
+1. Calculate **Transformer From Connected Loads**. Inside Assist, select
+   **Review inputs & results**, then **Review transformer protection**.
+2. Preview the actual calculator's selected common kVA, primary and
+   secondary voltage, phase and numeric provenance (required kVA, mixed
+   demand flag and in-page calculation revision). Source input edits or
+   an invalid/no-common-size result prevent a stale transfer.
+3. **Open transformer protection** writes only the strictly validated numeric
+   draft to same-tab session storage, for five minutes, and opens the exact
+   existing canonical route. The recipient consumes it once; no field
+   changes on arrival. Different origins or unavailable storage may require
+   manual entry. No private load names, project/customer records, prompt
+   text, manufacturer or Code data, persistent workflow record or provider
+   requests are included. This is a local convenience, not an authentication
+   boundary.
+4. **Use four inputs** requires explicit acceptance again, checks the
+   complete destination snapshot (including hidden factors), and uses
+   the existing transformer draft adapter. It clears bank arrangement,
+   impedance, primary/secondary protection and conductor study factors;
+   leaves review unchecked and invalidates the old result. No calculation
+   runs automatically; confirm actual settings, then calculate separately.
+5. **Undo handoff** only restores the eight original input values if the
+   post-import state is unchanged. Advanced fields remain open and the
+   review gate remains active, with results/confirmation invalidated. It
+   deliberately does not resurrect an old result, confirmation or approval.
+   A user edit or recalculation blocks undo rather than overwrite new work.
+
+The size is an estimated common rating from the original deterministic
+calculator, **not** a verified manufacturer's nameplate or an OCPD
+selection. Mixed service and equipment demand shows a double-counting
+warning; the user must resolve it. Source revision is in-page only, not
+a durable project ID or live cross-tab source link. The destination retains
+the snapshot, not a relationship to a later source recalculation. No changes
+to electrical formulas, datasets, code verification, billing or provider setup.
+
+| Platform | Implementation / remaining |
+| --- | --- |
+| Web | Shared existing assets, same-tab workflow; browser CI for new head pending |
+| Android Play/direct | Existing bundled scripts; same-origin/tab transport if WebView preserves session; actual installed navigation and offline transfer not yet tested |
+| Windows C# | Existing bundled scripts; same session limitation, installed runtime not tested |
+| iOS | Shared hosted pages; separate bundled release branch sync and device test required |
+| JavaFX | Retired, unchanged |
+
+Local: 17/17 AI Assist tests on Node 24.24.0, including independently
+worked 60 kVA × 1.20 = 72 kVA (75 kVA listed), strict expiry/route/units,
+malformed and additional data rejection, source projection and reuse of the
+existing transformer draft validator. Local browser binary still unavailable;
+expanded real-calculator browser regression uses synthetic loads, source and
+destination stale edits, no automatic fill, one-time consent, review gate,
+undo, expired draft and no new model calls. CI pending on this revision.
+
+Next: offer distinct primary/secondary circuit handoffs with actual load
+and measured one-way length explicitly provided; never substitute nameplate
+full-load current for actual load. Then panel/load pathways and physically
+tested app parity. Keep manual tools independently accessible.

@@ -298,6 +298,37 @@ function suggested(answer, fields) {
   return [...byField.values()].filter(c=>String(c.value)!==String(c.field.value));
 }
 
-const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext };
+/** A narrowly scoped, versioned, short-lived local handoff. Fixed source and
+ * destination, exact numeric units and no free text. A recommended rating is
+ * planning data, never a verified nameplate or protection selection. */
+const TRANSFORMER_HANDOFF = Object.freeze({
+  key:'ewb.assist.transformer-handoff.v1', sourceId:'transformer-from-loads',
+  sourceRoute:'/transformer-loads.html', targetId:'calc-transformer',
+  targetRoute:'/guided-calculators.html?tool=xfmr', ttlMs:300000
+});
+const numericKeys = ['kva','primaryV','secondaryV','phases','requiredKva','mixedDemand','sourceRevision'];
+const hasKeys = (o, keys) => o && typeof o === 'object' && !Array.isArray(o) &&
+  Object.keys(o).length === keys.length && keys.every(k=>Object.prototype.hasOwnProperty.call(o,k));
+function makeTransformerHandoff(data, now = Date.now()) {
+  const pos=(n,max)=>Number.isFinite(n)&&n>0&&n<=max;
+  if (!hasKeys(data,numericKeys) || !pos(data.kva,100000) ||
+      !pos(data.primaryV,50000) || !pos(data.secondaryV,50000) ||
+      ![1,3].includes(data.phases) || !pos(data.requiredKva,100000) || data.kva+1e-9<data.requiredKva ||
+      typeof data.mixedDemand!=='boolean' || !Number.isSafeInteger(data.sourceRevision) || data.sourceRevision<1 ||
+      !Number.isSafeInteger(now) || now<0 || now>Number.MAX_SAFE_INTEGER-TRANSFORMER_HANDOFF.ttlMs) return null;
+  return {version:1,source:TRANSFORMER_HANDOFF.sourceId,target:TRANSFORMER_HANDOFF.targetId,
+    targetRoute:TRANSFORMER_HANDOFF.targetRoute,verification:'planning-only',jurisdiction:'not-verified',
+    createdAt:now,expiresAt:now+TRANSFORMER_HANDOFF.ttlMs,
+    data:Object.fromEntries(numericKeys.map(k=>[k,data[k]]))};
+}
+function validTransformerHandoff(d, route, now = Date.now()) {
+  if (!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data']) ||
+      route!==TRANSFORMER_HANDOFF.targetRoute || !Number.isSafeInteger(now)) return false;
+  const expected=makeTransformerHandoff(d.data,d.createdAt);
+  return !!expected && d.createdAt<=now && now<d.expiresAt &&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext,
+  TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBAssist = api;
 })(typeof globalThis === 'object' ? globalThis : this);

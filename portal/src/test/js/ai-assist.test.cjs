@@ -99,3 +99,52 @@ test('two conflicting external SET lines cannot change one input', () => {
   const r=E.suggested('SET: Primary voltage (V) = 600 V\nSET: Primary voltage (V) = 480 V\nSET: Load current (A) = 40 A',f);
   assert.deepEqual(r.map(c=>c.field.id),['load']);
 });
+
+test('connected-loads result exports only typed planning values from the existing calculator',()=>{
+  const T=require(path.join(dir,'transformer-loads.js'));
+  // 60 kVA connected, 100% demand, no continuous multiplier, 20% spare = 72 kVA.
+  const input={three:true,pv:600,sv:208,spare:20,loads:[{name:'PRIVATE project label',qty:1,load:60,unit:'kVA',type:'General',pf:1,demand:100,cont:false}]};
+  const result=T.calculate(input);
+  assert.equal(result.pick,75);
+  const draft=T.handoffResult(result,4);
+  assert.deepEqual(draft,{kva:75,primaryV:600,secondaryV:208,phases:3,requiredKva:72,mixedDemand:false,sourceRevision:4});
+  assert.doesNotMatch(JSON.stringify(draft),/PRIVATE|name|loads|customer|ocpd/i);
+  const single=T.calculate({...input,three:false,loads:[{...input.loads[0],load:600}]});
+  assert.equal(single.pick,null);assert.equal(T.handoffResult(single,5),null);
+  assert.equal(T.handoffResult(null,1),null);
+  assert.equal(T.handoffResult(result,0),null);
+  assert.equal(T.handoffResult({...result,need:76},5),null);
+});
+test('transformer handoff binds fixed route, time, units, verification and exactly allowed fields',()=>{
+  const v={kva:75,primaryV:600,secondaryV:208,phases:3,requiredKva:72,mixedDemand:true,sourceRevision:4};
+  const d=E.makeTransformerHandoff(v,1000), route='/guided-calculators.html?tool=xfmr';
+  assert.equal(d.targetRoute,route);
+  assert.equal(d.verification,'planning-only');assert.equal(d.jurisdiction,'not-verified');
+  assert.equal(d.expiresAt,301000);
+  assert.equal(E.validTransformerHandoff(JSON.parse(JSON.stringify(d)),route,1000),true);
+  assert.equal(E.validTransformerHandoff(d,route,300999),true);
+  assert.equal(E.validTransformerHandoff(d,route,301000),false);
+  assert.equal(E.validTransformerHandoff(d,route,999),false);
+  assert.equal(E.validTransformerHandoff(d,'/guided-calculators.html?tool=service',1001),false);
+  assert.equal(E.validTransformerHandoff(d,route+'&assistantDraft=1',1001),false);
+  for(const change of [
+    x=>x.version=2,x=>x.target='calc-service',x=>x.source='other',
+    x=>x.verification='approved',x=>x.jurisdiction='CEC2024',x=>x.expiresAt+=100,
+    x=>x.data.phases=2,x=>x.data.kva='75',x=>x.data.primaryV=Infinity,
+    x=>x.data.requiredKva=76,x=>x.data.secondaryV=0,x=>x.data.sourceRevision=0,
+    x=>x.data.mixedDemand='true',x=>x.data.project='secret',x=>x.notes='secret'
+  ]){const testDraft=structuredClone(d);change(testDraft);assert.equal(E.validTransformerHandoff(testDraft,route,1001),false,change.toString());}
+  assert.equal(E.makeTransformerHandoff({...v,customer:'private'},1000),null);
+  assert.equal(E.makeTransformerHandoff({...v,phases:1.5},1000),null);
+  assert.equal(E.makeTransformerHandoff({...v,primaryV:50001},1000),null);
+  assert.equal(E.makeTransformerHandoff(null,1000),null);
+});
+test('handoff destinations match their real catalog pages and existing guarded draft validation',()=>{
+  const cfg=E.TRANSFORMER_HANDOFF, drafts=require(path.join(dir,'electrical-assistant-design-drafts.js'));
+  assert.equal(directory.find(t=>t.id===cfg.sourceId).path,cfg.sourceRoute);
+  assert.equal(directory.find(t=>t.id===cfg.targetId).path,cfg.targetRoute);
+  const d=E.makeTransformerHandoff({kva:112.5,primaryV:480,secondaryV:240,phases:1,requiredKva:100,mixedDemand:false,sourceRevision:1},1000);
+  assert.ok(drafts.valid('transformer',d.data));
+  assert.ok(page('ai-assist.js').includes(cfg.key));
+  assert.ok(page('electrical-assistant-transformer-apply.js').includes('EWBApplyTransformerAssistantDraft(d)'));
+});

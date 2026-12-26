@@ -75,6 +75,85 @@ const server = http.createServer((q,r)=>{
       await t.context().close();
     }
 
+    // Real connected-loads -> guarded transformer worksheet. No manual entry
+    // is overwritten until the destination accepts the same one-time draft.
+    const flow=await open('/transformer-loads.html',390,'midnight');
+    const key='ewb.assist.transformer-handoff.v1', target='/guided-calculators.html?tool=xfmr';
+    await flow.waitForFunction(()=>!!window.EWBTransformerLoadsReviewDraft?.());
+    await flow.locator('#pv').evaluate(e=>{e.value='999';});
+    assert.equal(await flow.evaluate(()=>window.EWBTransformerLoadsReviewDraft()),null,'unannounced DOM edit invalidates source projection');
+
+    await edit(flow,'#pv','480');await edit(flow,'#sv','240');
+    await edit(flow,'input[data-i="0"][data-k="load"]','55');
+    const reviewSource=async()=>{
+      await flow.locator('#ewb-assist #explain').click();
+      await more(flow).getByRole('button',{name:/^Review transformer protection/}).click();
+      await button(flow,'Open transformer protection').waitFor();
+    };
+    await reviewSource();
+    assert.equal(await flow.evaluate(k=>sessionStorage.getItem(k),key),null);
+    assert.match(await more(flow).innerText(),/Planning estimate only/);
+    await edit(flow,'#pv','575');await button(flow,'Open transformer protection').click();
+    assert.match(flow.url(),/transformer-loads.html$/);
+    assert.match(await status(flow).innerText(),/Connected loads changed/);
+    assert.equal(await flow.evaluate(k=>sessionStorage.getItem(k),key),null);
+    const navigate=async()=>{
+      await reviewSource();
+      const draft=await flow.evaluate(()=>window.EWBTransformerLoadsReviewDraft());
+      assert.ok(draft.kva>75);assert.equal(draft.primaryV,575);assert.equal(draft.secondaryV,240);
+      assert.ok(!JSON.stringify(draft).includes('Lighting'));
+      await Promise.all([flow.waitForURL(base+target),button(flow,'Open transformer protection').click()]);
+      await button(flow,'Use four inputs').waitFor();
+      assert.equal(await flow.evaluate(k=>sessionStorage.getItem(k),key),null,'handoff consumed once');
+      assert.equal(await flow.locator('#x_kva').inputValue(),'75','no auto fill');
+      assert.equal(await flow.locator('#x_pv').inputValue(),'600','no auto fill');
+      return draft;
+    };
+    const loadAgain=async()=>{
+      await flow.goto(base+'/transformer-loads.html');
+      await flow.locator('.ewb-assist-spot .opener').first().click();
+      await flow.waitForFunction(()=>window.EWBAssist&&!!window.EWBTransformerLoadsReviewDraft?.());
+    };
+    await navigate();
+    // Hidden study settings count in the destination snapshot too.
+    await edit(flow,'#x_pf','1.35');await button(flow,'Use four inputs').click();
+    assert.match(await status(flow).innerText(),/destination changed/i);
+    assert.equal(await flow.locator('#x_pf').inputValue(),'1.35');
+    assert.equal(await flow.locator('#x_kva').inputValue(),'75');
+    await loadAgain();const draft=await navigate();
+    const original=await flow.evaluate(()=>window.EWBTransformerHandoff.capture().values);
+    await button(flow,'Use four inputs').click();await button(flow,'Undo handoff').waitFor();
+    assert.equal(await flow.locator('#x_kva').inputValue(),String(draft.kva));
+    assert.equal(await flow.locator('#x_pv').inputValue(),String(draft.primaryV));
+    assert.equal(await flow.locator('#x_sv').inputValue(),String(draft.secondaryV));
+    assert.equal(await flow.locator('#x_ph').inputValue(),draft.phases+'-phase');
+    for(const id of ['x_bank','x_pf','x_sf','x_cf','x_z'])assert.equal(await flow.locator('#'+id).inputValue(),'');
+    assert.equal(await flow.locator('#transformerAssistantReview').isVisible(),true);
+    assert.equal(await flow.locator('#transformerAssistantConfirmed').isChecked(),false);
+    assert.match(await flow.locator('#o_xfmr').textContent(),/Confirm review and recalculate/);
+    await button(flow,'Undo handoff').click();
+    assert.deepEqual(await flow.evaluate(()=>window.EWBTransformerHandoff.capture().values),original);
+    assert.equal(await flow.locator('#transformerAssistantConfirmed').isChecked(),false);
+    assert.match(await flow.locator('#o_xfmr').textContent(),/Confirm review and recalculate/);
+    // Exercise the existing destination review gate and protect subsequent manual edits.
+    await loadAgain();await navigate();await button(flow,'Use four inputs').click();
+    await button(flow,'Undo handoff').waitFor();
+    await flow.locator('#xfmr').getByRole('button',{name:'Calculate & explain',exact:true}).evaluate(b=>b.click());
+    assert.match(await flow.locator('#o_xfmr').textContent(),/Complete all transformer inputs and confirm review/);
+    await edit(flow,'#x_kva','225');await button(flow,'Undo handoff').click();
+    assert.match(await status(flow).innerText(),/Undo.*skipped/);
+    assert.equal(await flow.locator('#x_kva').inputValue(),'225');
+    // Expired records are removed without opening or modifying the worksheet.
+    await flow.evaluate(k=>sessionStorage.setItem(k,JSON.stringify(EWBAssist.makeTransformerHandoff({
+      kva:150,primaryV:575,secondaryV:240,phases:3,requiredKva:118,mixedDemand:false,sourceRevision:1
+    },Date.now()-300001))),key);
+    await flow.goto(base+target);await flow.waitForSelector('#ewb-assist',{state:'attached'});
+    await flow.waitForTimeout(300);
+    assert.equal(await flow.locator('#ewb-assist #panel').isVisible(),false);
+    assert.equal(await flow.evaluate(k=>sessionStorage.getItem(k),key),null);
+    assert.equal(await flow.locator('#x_kva').inputValue(),'75');
+    assert.deepEqual(flow.errors,[]);await flow.context().close();
+
     sharing=false;
     const local=await open('/review-fixture.html');
     await ask(local,'ambient -10 °C');assert.match(await more(local).innerText(),/-10 °C/);assert.equal(await local.locator('#temperature').inputValue(),'25');
@@ -117,6 +196,6 @@ const server = http.createServer((q,r)=>{
     await more(remote).locator('button.main').click();await button(remote,'Undo').waitFor();
     assert.equal(await remote.locator('#temperature').inputValue(),'-10');
     assert.deepEqual(remote.errors,[]);await remote.context().close();
-    console.log('AI Assist contextual review, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
+    console.log('AI Assist contextual review, transformer handoff, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

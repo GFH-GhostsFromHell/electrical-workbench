@@ -88,7 +88,7 @@ function mount() {
   openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; }); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(report()); } } catch(e) { say(e.message,true); } };
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
-  try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+  if (!receiveTransformerHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
 /** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
 function place() {
@@ -165,6 +165,88 @@ function undo(picked, state) {
   } }, 'Undo'));
 }
 
+/** Reviewed handoff: only the result projection from the real connected-loads
+ * calculator, not parsed result text or a provider suggestion. One tab,
+ * same origin, fixed destination, no workflow account record. */
+function sourceHandoff(c) {
+  const h = engine.TRANSFORMER_HANDOFF;
+  if (c.id!==h.sourceId || c.route!==h.sourceRoute || !available(h.targetRoute) ||
+      !w.EWBAssistTools?.some(t=>t.id===h.targetId&&t.path===h.targetRoute)) return null;
+  const snapshot = w.EWBTransformerLoadsReviewDraft?.();
+  if (!engine.makeTransformerHandoff(snapshot)) return make('p',{className:'dim'},'Complete the connected loads and obtain a common transformer size before preparing a protection review.');
+  return make('div',{className:'tools'},make('h3',{},'Continue this transformer study'),
+    make('button',{type:'button',onclick:previewTransformerHandoff},'Review transformer protection',make('small',{},'Carry the recommended rating, voltages and phase to the existing protection worksheet.')));
+}
+const handoffSummary = h => {
+  const x=h.data;
+  return make('div',{},make('h3',{},'Connected loads → transformer protection'),
+    make('ul',{className:'out'},
+      make('li',{},'Recommended transformer: '+x.kva+' kVA'),
+      make('li',{},'Primary: '+x.primaryV+' V'),make('li',{},'Secondary: '+x.secondaryV+' V'),
+      make('li',{},'Phase: '+x.phases+'-phase'),
+      make('li',{},'Required size with spare: '+Number(x.requiredKva.toFixed(3))+' kVA')),
+    x.mixedDemand?make('p',{className:'bad'},'Source includes both finished service demand and equipment loads. Verify that nothing is counted twice.'):null,
+    make('p',{className:'dim'},'Source: Transformer From Connected Loads; current calculation revision '+x.sourceRevision+'. Planning estimate only. Confirm the actual equipment, connections and adopted Code. This is not an approved nameplate or protection selection.'));
+};
+function previewTransformerHandoff() {
+  if (busy) return;
+  const cfg=engine.TRANSFORMER_HANDOFF, h=engine.makeTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
+  if (!h || context().route!==cfg.sourceRoute) {say('No current transformer estimate to hand off. Review the connected loads first.',true);more(report());return;}
+  const token=++interaction, source=JSON.stringify(h.data);
+  say('Review the four proposed inputs before opening the protection worksheet.');
+  more(handoffSummary(h),make('p',{className:'dim'},'Only the four inputs above and numeric study provenance are stored temporarily in this tab. No load names or records are transferred. The destination will ask again before filling anything.'),
+    make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+      if (busy || token!==interaction) return;
+      const latest=engine.makeTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
+      if (!latest || JSON.stringify(latest.data)!==source) {say('Connected loads changed. Review the new result before continuing.',true);more(report());return;}
+      try {
+        w.sessionStorage.removeItem(cfg.key);
+        const value=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,value);
+        if(w.sessionStorage.getItem(cfg.key)!==value)throw Error('Session storage did not retain the draft');
+      } catch(e) {say('This app cannot carry a draft between pages. Enter the four values manually in the protection worksheet.',true);return;}
+      go(cfg.targetRoute);
+    }},'Open transformer protection'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
+}
+/** Claim a draft once on the exact destination. Opening the destination
+ * never changes an input. A failed/expired/unrecognized draft is ignored. */
+function receiveTransformerHandoff() {
+  if (HERE+w.location.search+w.location.hash!=='/guided-calculators.html?tool=xfmr') return false;
+  let raw;
+  try { raw=w.sessionStorage.getItem('ewb.assist.transformer-handoff.v1');if(!raw)return false;
+    w.sessionStorage.removeItem('ewb.assist.transformer-handoff.v1');
+  } catch(e){return false;}
+  if(raw.length>2048)return false;
+  let draft;try{draft=JSON.parse(raw);}catch(e){return false;}
+  const token=++interaction;
+  ready().then(()=>{
+    if(token!==interaction||!engine.validTransformerHandoff(draft,context().route)||!w.EWBTransformerHandoff)return;
+    // The panel opens with a second explicit review, independently of the optional model-status request.
+    show(true);offerTransformerHandoff(draft);
+  }).catch(()=>{});
+  return true;
+}
+function offerTransformerHandoff(draft) {
+  const adapter=w.EWBTransformerHandoff, before=adapter.capture(), token=++interaction;
+  say('A reviewed planning estimate is available. No inputs have been changed.');
+  more(handoffSummary(draft),make('p',{className:'dim'},'Use these four proposed values only if this is the intended transformer. Existing bank arrangement, impedance and conductor/protection study factors will be cleared. The worksheet requires separate review and calculation.'),
+    make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+      if(busy||token!==interaction)return;
+      if(!engine.validTransformerHandoff(draft,context().route)||JSON.stringify(before)!==JSON.stringify(adapter.capture())) {
+        say('The draft expired or the destination changed. No inputs were replaced. Start from the connected-loads result again.',true);more(report());return;
+      }
+      if(!adapter.apply(draft.data)){say('The transformer worksheet rejected these inputs. Nothing was approved.',true);more(report());return;}
+      const after=adapter.capture();
+      say('Copied the four planning inputs. Protection factors, impedance and bank arrangement need your review. No calculation was requested.');
+      more(make('h3',{},'Review required before calculation'),make('p',{},'Enter the actual transformer settings in the worksheet and confirm review before calculating. The proposed rating is not a selected device.'),
+        make('div',{className:'row'},make('button',{type:'button',onclick:()=>show(false)},'Back to worksheet'),
+          make('button',{type:'button',onclick:()=>{
+            if(busy)return;
+            if(!adapter.restore(before,after)){say('Inputs or results changed after the handoff. Undo would overwrite newer work, so it was skipped.',true);more(report());return;}
+            say('Restored previous input values. The result and confirmation remain invalidated; review and calculate again.');more(report());
+          }},'Undo handoff')),handoffSummary(draft));
+    }},'Use four inputs'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
+}
+
 /** Review what the calculator has, not what the Code requires. Never declares a pass. */
 function report() {
   const c = context(), r = engine.reviewContext(c, w.EWBAssistTools || []);
@@ -184,7 +266,7 @@ function report() {
     ...next.map(t => make('button', { type: 'button', onclick: () => go(t.path) }, t.name, make('small', {}, t.why))),
     make('p', { className: 'dim' }, 'Opens a separate calculator. No inputs or results are transferred automatically.')) : null;
   const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
-  return [make('h3', {}, 'Input review'), ...issues, make('h3', {}, 'What this calculator reported'), out,
+  return [sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, make('h3', {}, 'What this calculator reported'), out,
     make('p', { className: 'dim' }, 'These are the page’s displayed results, not an independent recalculation or verified Code review. Calculate again after changing inputs.'),
     make('h3', {}, 'What to check next'), bullet(r.checks), linked,
     make('div', { className: 'row' }, button),
