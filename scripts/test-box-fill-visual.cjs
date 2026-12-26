@@ -55,6 +55,8 @@ for(const box of catalog)for(const view of ['front','side','three'])for(const tu
  for(const [kind,n] of [['pairs',4],['devices',1],['studs',1],['hickeys',1]])assert.equal(count(svg,'data-kind="'+kind+'"'),n,box[1]+' '+view+' '+kind);
  for(const [,x,y] of svg.matchAll(/(-?[\d.]+),(-?[\d.]+)/g))assert.ok(x>-1&&x<401&&y>-1&&y<321,box[1]+' '+view+' '+turn+': drawn outside the picture at '+x+','+y);
 }
+// A device is a plain block, never a particular product. Without one, only the front view marks the empty place.
+for(const box of catalog)for(const view of ['front','side','three']){const some=render({box,view,input:entered({14:4},{},{devices:1})}).svg,none=render({box,view,input:entered({14:4})}).svg;assert.equal(count(some,'>Device<'),view==='side'?0:1);assert.doesNotMatch(some,/No device/);assert.equal(count(none,'>No device<'),view==='front'?1:0);assert.equal(count(none,'>Device<'),0);assert.match(none,/no device\. Not a wiring/);assert.doesNotMatch(render({box,view}).svg,/No device/);}
 const crowded=render({box:catalog[7],input:entered({14:60,6:1},{12:9},{devices:3})});
 assert.match(crowded.note,/^Showing \d+ of 61 wires · 8 of 18 caps · 2 of 3 devices$/);assert.match(crowded.svg,/data-gauge="6"/);assert.match(crowded.svg,/#14 × 60/);
 // The list under the picture adds up to the calculated total.

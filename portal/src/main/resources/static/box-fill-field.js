@@ -35,7 +35,7 @@ function render({box,view='front',turn=35,input=null,pick={},over=false}){
  lid.push(`<polygon points="${pts(rim.map(v=>[...v,d]))}" fill="none" stroke="${over?'#d92d20':EDGE}" stroke-width="${over?4.5:3}" stroke-linejoin="round" pointer-events="none"/>`);
  for(const [a,b] of octagon?[[-1.75,0],[1.75,0]]:w>=3.5?[[-x+.3,y-.3],[x-.3,-y+.3]]:[[0,-y+.16],[0,y-.16]]){const q=cam(a,b,d);if(view!=='side')lid.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(.13*k*q[3]).toFixed(1)}" fill="#dfe5ea" stroke="${EDGE}" pointer-events="none"/>`);}
  // ---- contents ----
- const items=[],outside=[],outsideNear=[],tags=[];let note='';
+ const items=[],outside=[],outsideNear=[],tags=[];let note='',outline='';
  if(input){
   const list=shown(input.rows),drawn=list.reduce((s,r)=>s+r.draw,0),total=list.reduce((s,r)=>s+r.n,0),slots=entries(w,h,octagon),size=Math.max(2,Math.ceil(drawn/slots.length)),units=Math.min(input.devices,2);
   const bw=units?Math.min(1.3,w*.6/units):0,bh=Math.min(2.6,h*.8),half=units*bw/2+(units-1)*.06;
@@ -70,7 +70,7 @@ function render({box,view='front',turn=35,input=null,pick={},over=false}){
   caps.forEach((g,i)=>{const s=i%2?1:-1,cx=s*lane,cy=(octagon?.5:.76)*y-Math.floor(i/2)*.68*Math.min(1,h/3.6),z=d*.85,q=cam(cx,cy,z),m=.19*k*q[3],[color,thick]=WIRE[g],X=q[0],Y=q[1];
    items.push(part('pairs',g,q[2]+1,(picked('pairs',g)?`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="${(m*1.75).toFixed(1)}" fill="none" ${HALO} stroke-width="5"/>`:'')+[-.42,.42].map(o=>{const line=`M${(X+o*m).toFixed(1)} ${(Y+m*.8).toFixed(1)}c0 ${(m*.6).toFixed(1)} ${(-s*m*.2).toFixed(1)} ${(m*.9).toFixed(1)} ${(-s*m*.7).toFixed(1)} ${(m*1.15).toFixed(1)}`;return `<path d="${line}" fill="none" stroke="${EDGE}" stroke-width="${(thick*k+2).toFixed(1)}"/><path d="${line}" fill="none" stroke="${color}" stroke-width="${(thick*k).toFixed(1)}" stroke-linecap="round"/>`;}).join('')+`<path d="M${(X-m*.45).toFixed(1)} ${(Y-m*1.2).toFixed(1)}q${(m*.45).toFixed(1)} ${(-m*.35).toFixed(1)} ${(m*.9).toFixed(1)} 0l${(m*.5).toFixed(1)} ${(m*2.3).toFixed(1)}h${(-m*1.9).toFixed(1)}z" fill="#d8433b" stroke="${EDGE}" stroke-width="1.4" stroke-linejoin="round"/>${[-.35,0,.35].map(o=>`<path d="M${(X+o*m*.8).toFixed(1)} ${(Y-m*.9).toFixed(1)}L${(X+o*m*1.5).toFixed(1)} ${(Y+m*.7).toFixed(1)}" stroke="#8f211b" stroke-width="1.2"/>`).join('')}`));});
   if(caps.length<capTotal)note+=(note?' · ':'Showing ')+caps.length+' of '+capTotal+' caps';
-  // Devices: a strap across the opening with a receptacle body. The body depth is only to scale when a deep device was entered.
+  // Devices: a strap across the opening with a plain body, because it may be a switch, a receptacle, a dimmer or anything else. The body depth is only to scale when a deep device was entered.
   for(let u=0;u<units;u++){
    const cx=units===1?0:(u?1:-1)*(bw/2+.06),deep=input.deep[u]?input.deep[u]/2.54:0,depth=deep||Math.min(1,d*.55),z1=d+.06,z0=d-depth,a=bw/2,b=bh/2,sy=Math.min(y+.18,b+.42),hot=picked('devices');
    const q=[[cx-a,-b],[cx+a,-b],[cx+a,b],[cx-a,b]],front=q.map(v=>[...v,z1+.12]),rear=q.map(v=>[...v,z0]);let body='';
@@ -81,11 +81,14 @@ function render({box,view='front',turn=35,input=null,pick={},over=false}){
    if(view==='side')body+=rope([[cx,-sy,z1],[cx,sy,z1]],EDGE,5);
    if(facing(front)){
     body+=poly(front,'#fbfbf8');
-    for(const s of [-1,1]){const oy=s*b*.5,at=(m,n)=>[cx+m*a,oy+n*b,z1+.13];
-     body+=poly([...Array(18)].map((_,i)=>{const an=i*Math.PI/9;return at(.74*Math.cos(an),.36*Math.max(-.86,Math.min(.86,Math.sin(an))));}),'#eceee9')+rope([at(-.3,-.17),at(-.3,.06)],EDGE,2.6)+rope([at(.3,-.14),at(.3,.03)],EDGE,2.6)+rope([at(0,.2),at(0,.21)],EDGE,.17*k);}
-    const m=cam(cx,0,z1+.13);body+=`<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="${(.08*k).toFixed(1)}" fill="#aab4be" stroke="${EDGE}"/>`;
+    for(const e of [-1,1]){const m=cam(cx,e*(b+sy)/2,z1);body+=`<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="${(.07*k).toFixed(1)}" fill="#8b98a5" stroke="${EDGE}"/>`;}
+    const m=cam(cx,0,z1+.13),wide=Math.abs(cam(cx+a,0,z1+.12)[0]-cam(cx-a,0,z1+.12)[0]);body+=`<text x="${m[0].toFixed(1)}" y="${(m[1]+4.5).toFixed(1)}" text-anchor="middle" fill="${EDGE}" style="font:700 ${Math.min(13.5,wide/4).toFixed(1)}px system-ui,sans-serif">Device</text>`;
    }
    items.push(part('devices','',cam(cx,0,z1)[2]+(facing(front)?6:0)+(yaw?u*1e-3:0),body));}
+  // No device: an outline in the front view shows where one would go, and is a place to tap to add it.
+  if(!units&&view==='front'){const a=Math.min(1.3,w*.6)/2,b=Math.min(2.6,h*.8)/2,hot=picked('devices'),q=[[-a,-b],[a,-b],[a,b],[-a,b]].map(v=>[...v,d]),m=cam(0,b,d),wide=78;
+   outline=`<g data-kind="devices"><polygon points="${pts(q)}" fill="transparent" ${hot?HALO+' stroke-width="4"':`stroke="${EDGE}" stroke-width="1.6"`} stroke-dasharray="6 5" stroke-linejoin="round"/></g>`;
+   tags.push(`<g data-kind="devices"><rect x="${(m[0]-wide/2).toFixed(1)}" y="${(m[1]-10.5).toFixed(1)}" width="${wide}" height="21" rx="10.5" class="box-tag${hot?' is-picked':''}"/><text x="${m[0].toFixed(1)}" y="${(m[1]+4.8).toFixed(1)}" text-anchor="middle" class="box-tag-text">No device</text></g>`);}
   if(units<input.devices)note+=(note?' · ':'Showing ')+units+' of '+input.devices+' devices';
  }
  items.sort((a,b)=>a.near-b.near);
@@ -93,8 +96,8 @@ function render({box,view='front',turn=35,input=null,pick={},over=false}){
  if(view==='side'){const a=cam(0,y,0),b=cam(0,y,d),q=cam(0,-y,0),yy=a[1]+(input&&outside.length+outsideNear.length>2?44:20),xx=a[0]-22,arrow=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" class="box-dim" marker-start="url(#boxArrow)" marker-end="url(#boxArrow)"/>`;
   dims=`<defs><marker id="boxArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="box-dim-head"/></marker></defs>`+arrow(a[0],yy,b[0],yy)+`<text x="${(a[0]+b[0])/2}" y="${yy+18}" text-anchor="middle" class="box-text">${d} in deep</text>`+arrow(xx,q[1],xx,a[1])+`<text x="${xx-8}" y="${H/2+5}" text-anchor="end" class="box-text">${h} in</text><text x="${a[0]-10}" y="${q[1]-12}" text-anchor="end" class="box-text">Back</text><text x="${b[0]+14}" y="${q[1]-12}" class="box-text">Opening</text>`;}
  const empty=input?'':`Empty box`;
- const words=input?'Contents: '+[...shown(input.rows).map(r=>r.n+' number '+r.g+' wires'),...[['pairs','connector caps',input.rows.reduce((s,r)=>s+r.pairs*2,0)],['devices','devices',input.devices],['studs','fixture studs',input.studs],['hickeys','hickeys',input.hickeys]].filter(v=>v[2]).map(v=>v[2]+' '+v[1])].join(', '):empty;
- return {note,svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${view==='three'?'3D':view==='side'?'Side':'Front'} view of an open ${w} by ${h} by ${d} inch box. ${words}. Not a wiring diagram.`)}">${outside.join('')}${behind.join('')}${items.map(i=>i.svg).join('')}${before.join('').replace(/<polygon /g,'<polygon pointer-events="none" ')}${lid.join('')}${outsideNear.join('')}${tags.join('')}${dims}</svg>`};
+ const words=input?'Contents: '+[...shown(input.rows).map(r=>r.n+' number '+r.g+' wires'),...[['pairs','connector caps',input.rows.reduce((s,r)=>s+r.pairs*2,0)],['devices','devices',input.devices],['studs','fixture studs',input.studs],['hickeys','hickeys',input.hickeys]].filter(v=>v[2]).map(v=>v[2]+' '+v[1]),...(input.devices?[]:['no device'])].join(', '):empty;
+ return {note,svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${view==='three'?'3D':view==='side'?'Side':'Front'} view of an open ${w} by ${h} by ${d} inch box. ${words}. Not a wiring diagram.`)}">${outside.join('')}${behind.join('')}${outline}${items.map(i=>i.svg).join('')}${before.join('').replace(/<polygon /g,'<polygon pointer-events="none" ')}${lid.join('')}${outsideNear.join('')}${tags.join('')}${dims}</svg>`};
 }
 return {render,WIRE};
 })();
