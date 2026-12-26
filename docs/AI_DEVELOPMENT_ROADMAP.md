@@ -1,0 +1,221 @@
+# Electrical Workbench — AI takeoff, design and estimating roadmap
+
+**2026-12-21 — draft development only.** Goal: comparable electrical takeoff,
+route-design and estimating workflows to Drawer AI and Bobyard, plus field
+installation guidance. No claim of competitor parity, automatic engineering
+approval, commercial data licensing, or production readiness. Do not duplicate
+competitor assets/interfaces or modify unrelated calculator arithmetic.
+
+## Ownership and integration boundaries
+
+| Owner (workstream) | Responsibility / reuse | Evidence / dependency |
+|---|---|---|
+| AI development | Drawing recognition, review/provenance, explicit circuit association, structured quantities, estimating handoff, benchmark | This dedicated branch; start with generated condo drawings |
+| Revit development | PDF/image intake and measured scale, route search, clearances/keep-outs, native automation, concept PDF, geometry quantities | #47, #83–88, #90–91, #97–100, #103–104; [Revit roadmap](REVIT_FIELD_PLANNER_ROADMAP.md) |
+| Visual development | Compact, accessible review and installation UI, calculator visual controls and offline workflows | #92–96, #101–102; [visual roadmap](VISUAL_FIELD_WORKSPACE_ROADMAP.md) |
+| Electrical Assistant | Existing allowlisted deterministic draft/handoff, unwired inference adapter and budget ledger | #82/#89, included in #102–104; [assistant notes](ELECTRICAL_ASSISTANT_PREVIEW.md) |
+| Estimating / electrical calculators | Reuse manual takeoff, price imports, labour and bid math; load/phase balancing and verified calculator inputs | Draft #2 (desktop, separate branch, NOT current release); #77 for demand and panel balancing |
+| Play repair / release | Store update, credentials/signing, store review and physical device delivery | #78 and separate release task; do not change these here |
+| Product owner/reviewer | Approve commercial licensing, spending, tier/access policy, release, and source-specific electrical review | Explicit owner authorization required; no automatic activation |
+
+Base snapshot: [#104](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/104)
+`05b11d54fc29634cc25b23611d63042a67fd222c`. Fresh GitHub checks confirmed
+all 12 workflows successful, including [Revit planner](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50919867505),
+[responsive QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50919867405),
+[Play candidate](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50919867605),
+[web](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50919867442),
+[Android](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50919867459).
+#102 and #103 also each have 12 green workflows at their inspected heads.
+These are inherited build/fixture evidence, not evidence of new AI implementation,
+physical usability, native APS execution, licensing or actual Play delivery.
+Keep all existing release branches intact. New AI files are isolated outside
+portal static assets and the existing route/controller/catalog/calculation code.
+
+## Priority checklist and acceptance gates
+
+### P1 — drawing intelligence (AI owner; Revit PDF intake dependency)
+
+- [x] Original fictional multipage condo PDF fixture: two suite plans, panel
+  schedule, and geometric-only sheet; selected crop excludes title and legend.
+- [x] Local PDF.js text extraction across selected pages, explicit tag legend,
+  bounded region and page/item checks, PDF viewport coordinates/provenance.
+- [x] Extract explicit device-tag candidates and structured single-circuit
+  panel schedule rows from clearly positioned vector text; separate unclassified
+  and unsupported evidence. Do not advertise graphical symbol detection yet.
+- [x] Explicit per-candidate accept/reject/correction and manual marker addition
+  (source only), duplicate detection, counts by page/category, review-required
+  schedule association; fire alarm separated from power circuit matching.
+- [x] Reproducible CLI produces real PDF, JSON draft, empty decision template,
+  and reviewed report with operator-entered decisions. No auto-approval.
+- [x] Pinned PDF.js 6.5.438 CI on initial PR #105 head: actual extraction and review fixture passed. Browser-local security, memory/timeouts, encrypted PDF rejection and cancellation are still required before arbitrary document intake integration.
+- [x] Source-byte SHA-256 and review snapshot key: bind decisions to current document, page/crop selections, legend and extracted evidence. Reject stale review templates. Synthetic CLI and unit checks only; not a signature or authorization boundary.
+- [ ] Integrate existing gated local PDF preview and measured two-point scale (do not duplicate #98/#104); include confirmed scale and project revision in the review lifecycle; implement operator review UI.
+- [ ] Geometric vector symbol recognition with user-supplied legend examples
+  (paths/glyphs/transform normalization, duplicate suppression, spatial clues).
+- [ ] Raster OCR and symbol candidates for scans/low-resolution plans; local-first,
+  accuracy, consent, security, processing cap and explicit coverage warnings.
+- [ ] General schedule extraction (split tags, multi-column/multi-pole rows,
+  wrapped descriptions, phase/load fields; reject ambiguous/OCR guesses).
+- [ ] Confidence calibration on annotated synthetic holdouts and authorized
+  anonymized drawings: per-class precision/recall, missed devices, false positives,
+  page/crop error, schedule field exactness and manual correction effort.
+
+### P2 — design and route planning (AI + electrical + Revit)
+
+- [ ] Typed device/circuit/project model and user-confirmed associations; review
+  keys, multi-page/floor zones, unresolved circuit and unsupported equipment.
+- [ ] Circuit grouping and panel/load balancing: reuse #77 and existing tools;
+  no inferred load/duty, multi-pole, neutral or other assumptions silently set.
+- [ ] Handoff to conductor/OCPD and voltage-drop tools; validate CEC 2024 plus
+  Ontario amendments against authorized sources and qualified review before
+  any compliance claim. Printed breaker labels are not selected ratings.
+- [ ] Reuse measured Revit route engine for proposed conduit; explicit start/end,
+  calibrated floors/vertical elevations, parallel runs, constraints/obstructions;
+  BX/AC90, TECK, separate fire alarm and cable tray route concepts.
+- [ ] Native Revit output after genuine free-only authorization and licensing,
+  or local concept PDF clearly distinguished; keep #91 APS guard/no retry.
+
+### P3 — quantity takeoffs (AI + estimating)
+
+- [ ] Typed, sourced quantity rows from reviewed device counts and approved
+  measured route results, revisions/room/floor/circuit/system; unit discipline.
+- [ ] Cable/conduit lengths, fittings/couplings, boxes/connectors, strut, rod,
+  supports and waste/contingency. Distinguish actual geometry, preliminary
+  allowances and unsupported quantities; no inferred structural approval.
+- [ ] Compare drawing revisions by stable source IDs, changes/removed/added
+  items, conflicts and manual audit; report measured vs unscaled.
+
+### P4 — estimating (AI + existing draft #2)
+
+- [ ] Map reviewed rows to existing local desktop estimate schema; preserve
+  manual takeoff, supplier/price date, currency, unit and provenance.
+- [ ] Configurable material/supplier CSV pricing, unpriced item warnings,
+  labour units and installation difficulty, equipment, indirects, overhead,
+  contingency, profit/markup and tax; no fabricated/live prices.
+- [ ] Quote/alternate/estimate review, Excel/PDF exports, reproducible totals
+  and revision snapshots; authorized data/licensing and accuracy regression.
+
+### P5 — electrician field workflow (AI + visual + Revit)
+
+- [ ] Photo-assisted scale with reference and confirmed perspective; no image
+  dimension guarantees without known calibration and site verification.
+- [ ] Proposed installation order, 2D/optional 3D route and material packs,
+  bend marks/tray fabrication via existing engines, foreman assignments,
+  offline work packages, archive/export and inspection evidence.
+- [ ] Compact mobile UI: 320–412 dp, larger fonts, themes, keyboard/touch,
+  primary action/critical limits visible, reviewed results invalidated on edit.
+
+### P6 — commercial readiness (all workstreams)
+
+- [ ] Shared projects and revisions, permissions/tenant isolation and access
+  controls, deletion/export, retention and consent; independent security tests.
+- [ ] Hosted provider activation only after durable quotas and cost bounds,
+  model/price allowlist and owner approval; local/deterministic alternatives.
+- [ ] Benchmark end-to-end independently reviewed plans, cost/time and errors;
+  platform parity and real device/browser accessibility; offline regression.
+- [ ] Verify signed release and actual device delivery in separate release task;
+  no main merge, deployment, store publication, billing/signing/account changes
+  or new paid charges without explicit approval.
+
+## 2026-12-21 — isolated annotated-vector takeoff increment
+
+Source: `integrations/ai-takeoff/annotated-takeoff.mjs`, `synthetic-condo.mjs`,
+`run-synthetic.mjs`, `annotated-takeoff.test.mjs`. Dedicated workflow:
+`.github/workflows/verify-ai-drawing-takeoff.yml`.
+
+Generated four-page PDF; 9 draft candidates (5 receptacle, 2 lighting, 2 fire
+alarm), 5 printed schedule rows; no accepted quantity until review. Synthetic
+expected-value acceptance matches 5 explicit power refs; 1 unlabelled circuit,
+1 missing schedule ref, and 2 fire alarm markers retain separate statuses.
+One unlabelled symbol on each suite is deliberately missed; the geometry-only
+sheet reports no readable text. Counts are not asserted as complete takeoffs.
+Duplicate unresolved tags excluded; duplicate schedules cannot silently match;
+manual additions/edits retain original evidence and review reason.
+
+Local Node 24 with installed PDF.js **5.6.205** tested only these known synthetic
+bytes: **12/12 tests passed**, extraction and pending review CLI also passed.
+This is not an endorsement of the old renderer or replacement for existing
+pinned 6.5.438. CI uses the same exact Maven WebJar pin as #104 (with test-only
+Node rendering dependency in runner scratch directory). The first [GitHub CI run](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50933866767) passed all 12 tests on exact renderer 6.5.438 at `e9ebb4efc3c67a276c913e1f987dcbb2229932f1`; artifact 17495260775 contains synthetic PDF and JSON only. Follow-up adds snapshot binding: 13/13 local tests and v2 CLI passed; [fresh CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50934267928) passed all 13 tests on PDF.js 6.5.438 at source commit `78eafc1665fe3fe325a64b0fed5c477597f1b8da`. No Maven/browser/native execution locally. Current production-grade gaps: generic vector symbols/OCR, explicit scale, real user UI, robust schedule formats, document/security-boundary integration and benchmarking.
+
+Reproduction (from repo root; exact approved PDF.js distribution for CI):
+
+```sh
+PDFJS_ROOT=/path/to/pdfjs-dist PDFJS_EXPECTED_VERSION=6.5.438 \
+  node --test integrations/ai-takeoff/annotated-takeoff.test.mjs
+export PDFJS_ROOT=/path/to/pdfjs-dist PDFJS_EXPECTED_VERSION=6.5.438
+node integrations/ai-takeoff/run-synthetic.mjs extract /tmp/ewb-condo
+# Review synthetic PDF and draft, edit review-template.json: accept/reject
+# selected IDs with a reason (leave pending items pending); optional explicit
+# tag/reference correction, schedule field correction, or additions in a plan.
+node integrations/ai-takeoff/run-synthetic.mjs review /tmp/ewb-condo /tmp/ewb-condo/review-template.json
+```
+
+No user PDF, real provider, inference, APS or remote service request; no new
+third-party runtime dependency or exposed page/API. Draft-only future changes:
+run CI, fix any failures, then next independent milestone is testable vector
+symbol matching with actual synthetic shape fixtures and explicit user legend
+mapping; coordinate integration into selected/cropped PDF review workspace.
+
+### Implemented source commits
+
+- [`d04aac4c`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/d04aac4c348eead42d631a8c4478b54646137597) — `integrations/ai-takeoff/annotated-takeoff.mjs`
+- [`8e875469`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8e875469f4086db9405cf088ed189e0aa31f7feb) — `integrations/ai-takeoff/synthetic-condo.mjs`
+- [`336364e4`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/336364e4173f1aea30d6428e245cee15527867d2) — `integrations/ai-takeoff/annotated-takeoff.test.mjs`
+- [`221b3479`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/221b347932b407d92f097108d928e0202627e8dc) — `integrations/ai-takeoff/run-synthetic.mjs`
+- [`9432fa45`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/9432fa4579de5aed9e759d5b442d4bf0a4eb3864) — `.github/workflows/verify-ai-drawing-takeoff.yml`
+
+### PR and follow-up evidence
+
+- [Draft PR #105](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/105), stacked on #104 and unmerged. Initial head `e9ebb4efc3c67a276c913e1f987dcbb2229932f1`: 12/12 tests and synthetic artifact on PDF.js 6.5.438. Follow-up review schema v2 binds original-byte SHA-256, page regions, schedule selections, legend and evidence. Local 13/13 tests; both extract and pending-review CLI ran successfully with the synthetic fixture. Old-schema review templates fail closed. No general PDF input or live provider.
+
+- **Final source verification:** [review snapshot commit `78eafc16`](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/78eafc1665fe3fe325a64b0fed5c477597f1b8da) — [CI 50934267928](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50934267928) passed all 13 tests with exact 6.5.438, synthetic artifact 17494358884. Local explicit synthetic oracle review CLI also produced 5/2/2 category counts and the expected five explicit schedule matches, one missing schedule row, one absent reference and two separate-system fire alarm markers. This evidence is synthetic/CI only. The next independent feature is graphical symbol candidate matching; no calculator or production release changes.
+
+### 2026-12-21 — confirmed reference and reviewed-quantity handoff
+
+- Optional extraction context now carries operator-confirmed, crop-relative two-point reference via existing `installation-route.js` calibrateReference, with raw and grid-snapped dimensions separated. Explicit revision label required; source-byte hash, revision and calibration bind the review snapshot. Accepted tags retain PDF coordinates; only calibrated plans expose approximate crop-relative tag/manual-marker positions. No automatic scale, lengths, routing or construction approval. Uncalibrated pages stay unscaled. Actual PDF text extraction unchanged; geometry/OCR and human review UI are independent remaining work.
+- Reviewed device quantity rows group accepted, unique devices by page, category and explicit reviewed circuit association state, preserving source IDs and unit=device; missing/pending schedule references and separate fire alarm never become matched power rows. No cable, boxes, fittings, loads, code compliance or cost inferred. Synthetic test coverage for scale/revision invalidation and grouped counts added; new CI pending. Prior head 30906b61688fac7617cbdf55afbe885ec7421ac6 workflow 50934490200 was cancelled; earlier exact-renderer tests passed. No live APS/provider, production, signing or cost changes. Draft #105 remains separate.
+
+
+### 2026-12-22 — bounded graphical symbol candidates
+- Prior [#105](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/105) [commit 0f501a0](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/0f501a0902321a3d293724b983b3b9d030b96418) passed [CI 50972056211](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50972056211) with 15/15 tests on pinned PDF.js 6.5.438, including confirmed scale/revision and reviewed quantity rows.
+- [x] Implemented opt-in same-page graphical candidates: fixed-scale local RGBA crop, explicit category and operator-selected isolated ink component. Eight-connected components, bounded normalized ink-overlap score, size tolerance, crop-edge rejection, maximum 2M pixels/four plan pages and 500 matches per page. The operator's example is a candidate too. No OCR, neural classification, rotation invariance, multi-part or touching symbols, probability estimate, or claim of full vector/raster recognition. Overlapping printed tags and shapes require manual reconciliation.
+- [x] Bind example/category/settings, evidence, candidate bounds and review key. Unlabelled matches carry no circuit, tag or quantities until explicit review assigns a unique tag; pending shapes do not register a null-tag duplicate. Manual corrections and quantity rows reuse the existing review pipeline; matching scores are similarity only. Text-only extraction remains the default.
+- [x] Original four-page fixture includes three isolated squares, a larger rectangle, diagonal square and out-of-crop decoy; CLI extract-graphics/review-graphics uses only generated bytes and emits pending templates. Actual local PDF.js 5.6.205 development renderer: 17/17 tests and graphic extraction, 12 pending device candidates (9 text + 3 graphical), 5 schedule candidates, zero accepted. Fresh pinned 6.5.438 CI pending. No new source drawing, supplier prices, commercial model or external provider.
+- [ ] Continue browser-local visual symbol review, multiple examples/symbols, raster scan/OCR evaluation, precision/recall on independent holdouts, explicit overlap resolution and revision comparison. No change to APS, C# or visual/production branches.
+
+### 2026-12-22 — P3 independent revision comparison
+- AI owner: isolated reviewed-device comparison module [16c97b49](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/16c97b4907808ba427ac4f009c4c105cb78d1963) and regression [5050da85](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/5050da85010b2f29af78bb58c3bcbab97b73398a), draft #105. Compares accepted tags, category, page and explicit circuit references, retaining snapshot provenance. Missing review is not physical removal; newly reviewed is not physical addition. Duplicate accepted tags and identical snapshots rejected. Requires revision-labelled trusted review reports and operator verification of tag continuity.
+- CI pending; no local execution claimed. UI, geometry comparison, project identity binding and route quantities remain outstanding. Independent P3 increment chosen while P1 browser integration remains pending; no shared planner or release edits.
+
+### 2026-12-22 — reviewed quantity CSV handoff (P3/P4)
+- AI owner, draft #105: [CSV source](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/e825f20c405454a98f2ebdbe298ce43736c1052b), [tests](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8d5b76ba47a74556675003fa3be3ef7552df2f3a), [CI wiring](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/a4f403aebdd39294a64675dbc41158c87045ef90). Four isolated local Node tests passed on equivalent source; CI pending. CSV retains revision, source hash, review key, page, category, explicit reviewed circuit association and source IDs; rejects duplicate IDs and inconsistent counts, quotes fields and prefixes formula-like cells. No inferred materials or pricing. Trusted reviewed report input only; not an authentication boundary or full spreadsheet security guarantee.
+- Prior revision comparison head d758f92b: [CI 51007969883](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51007969883) completed successfully. Current export not yet wired into UI or CLI; P1 browser review and P4 estimate schema integration remain open. No shared planner, visual, Play or production changes.
+
+### 2026-12-22 — synthetic review export integration
+- AI owner, draft #105: prior CSV head 98e6bc3c verified successful via GitHub Actions workflow lookup. [CLI integration](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/451488702c5296abacee589fe6c10d423770ea39) writes reviewed-quantities.csv alongside reviewed-report.json using existing validated exporter, exclusive file creation. [CI smoke](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/4cd17cc91f920bccc082a5bc47adc16b388e8405) exercises both text and graphical pending-review paths and checks header-only output. New CI pending; no local execution claimed. Browser UI and accepted-review end-to-end CLI fixture still outstanding.
+- Public feature comparison checked December 22: https://drawer.ai/ and https://www.bobyard.com/trade/electrical advertise reviewed detection, circuit routing and estimate/export workflows. Specification/RFI review and overlapping-sheet reconciliation remain additional parity gaps. No competitor accuracy claim adopted. No changes to shared Revit/visual/release files or paid services.
+
+### 2026-12-22 — explicit accepted-review CLI regression
+- AI owner, draft #105: previous integration head 4127f87c completed successfully in Verify AI Drawing Takeoff (fresh workflow lookup). Added [accepted-review CI regression](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/0315b13acc4b056f4496b08b3cec9072bd547c20): synthetic oracle explicitly accepts R-01 and circuit 1 only, checks one receptacle, eight pending devices, four pending schedule rows, matched circuit and exactly one CSV data row with provenance. New CI pending; no local execution claimed. No automatic acceptance in application source. Browser integration remains outstanding; isolated test increment avoids shared planner and release edits.
+- Refreshed public feature references: https://drawer.ai/ and https://www.bobyard.com/trade/electrical; https://www.bobyard.com/solutions/takeoffs additionally describes submittal packaging and review. Record submittal workflow as a later commercial parity gap, not a completed feature.
+
+### 2026-12-22 — P4 desktop estimate handoff
+- AI owner, draft #105: inspected existing draft #2 EstimatingWorkspaceDraftPane CSV importer and reused its description/quantity/unit and pricing columns, rather than duplicating bid arithmetic. [Source b0bdad6f](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/b0bdad6f4e4529a254afde73f3a668af164b8119), [tests cd4ed169](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/cd4ed169f50dd22cf2cc645414b5736ba1fae23a). Adapter returns unpriced CSV plus review/source keys and explicit non-bid-ready warning; existing quantity validation reused. No inferred assemblies or costs. Existing wildcard CI picks up tests; execution not yet verified. Desktop import smoke test, CLI/UI integration, row-level provenance transfer and pricing remain outstanding. Prior [CI 51044199009](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51044199009) verified successful again. Parallel #107–110 remain separate. Public comparison refreshed: https://www.bobyard.com/solutions/estimates and https://drawer.ai/; reusable cost assemblies and purchase-unit conversion remain gaps. No production or paid changes.
+
+### 2026-12-22 — synthetic desktop estimate export integration
+- AI owner, draft #105: prior head 06df7f3e verified successful in [CI 51092273404](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51092273404). [CLI integration 0b21078c](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/0b21078c870bbaba80d049f5250ddd9fc3927c30) emits desktop-estimate.csv and desktop-estimate-metadata.json alongside reviewed quantities, using existing adapter and exclusive file writes. [CI assertions ebf6ecbd](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/ebf6ecbd714166162ee47b46785cd73e76ccdecf) check empty pending export and one accepted unpriced receptacle with matching review/source keys and bidReady=false. New execution pending; no local execution claimed. Desktop runtime import, row-level provenance and graphical UI still outstanding. No pricing, shared planner, release or production changes. Public comparison refreshed against https://drawer.ai/ and https://www.bobyard.com/trade/electrical; integrated reviewed estimating remains the target.
+
+
+### 2026-12-24 — configurable reviewed device assemblies (P3/P4)
+- AI owner, draft #105: [source 49201e22](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/49201e22705b1f5831b67a28f87bce3ac29de3ef), [four regression cases 44dcb260](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/44dcb260837bdc4bd38df64a3da71a242df29a47). Explicit category-to-assembly mapping, revision, SKU, each/metre units, per-device allowances and waste; retains source IDs and circuit review state, reports unmapped categories and never marks bid ready. No default materials, measured lengths, costs or code claims. Reuses reviewed quantity validator; no shared engine edits. CI for new tests not yet verified; no local execution claimed.
+- Prior exact head 5a98aa40 verified successful in [CI 51105731057](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51105731057). Reviewed recent PRs: #104 merged, #114 Android navigation draft, #113 selected integration open, #115 Windows merged; keep AI draft isolated. Next: connect assembly output to existing desktop estimate handoff with explicit prices/labour, CLI fixture and row provenance; browser review remains outstanding. Public parity references refreshed: https://drawer.ai/ and https://www.bobyard.com/trade/electrical. No production or paid changes.
+
+### 2026-12-25 — priced assembly handoff (P3/P4)
+- AI owner, [draft #105](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/105): implemented `assembly-estimate-handoff.mjs`, eight regression cases, optional synthetic review CLI estimate-config argument and accepted-fixture CI assertions. Explicit revisioned CAD catalogue (SKU, purchase price/unit/quantity, source/date, installed labour hours, productivity and source), prorates material per usable unit; labour is based on base installed quantity rather than purchasing waste. No whole-package procurement rounding, equipment costs, labour wage rates, overhead, markup, taxes or bid totals. Preserves review/source/assembly/catalogue provenance in JSON, separates fire alarm, and uses the existing draft desktop estimator CSV schema inspected in PR #2; no auto-acceptance, inferred prices or automatic CEC engineering judgments. Missing price, labour or assembly blocks the priced CSV (legacy importer silently turns blank numerics into zero); explicit zero values are distinguishable. Rejects invalid units, duplicates, nonfinite arithmetic, and importer row overflow. Partial reviews are flagged and bidReady always false.
+- Evidence: exact fetched modules plus new source tested locally on Node 24.24.0: 15/15 targeted tests (eight new, seven existing); CLI syntax check passed. Prior head 90a141c7386b5e888872bcdc59daa02ba41faf3e passed [CI 51533986664](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51533986664). New pinned-PDF.js full fixture CI pending; desktop runtime import/UI not tested, estimator itself still draft. Existing unpriced export remains a separate review artifact, not a priced bid. Next: connect to real browser-local review interface and make draft estimator import reject missing numeric values/retain provenance; validate full workflow including whole-package purchasing.
+- Coordination: main at 995b707fcbc320ef2805f1dc241a11626e864fd4 has Count Symbols on Plan and CALCULATION_ENGINE_AUDIT.md reports the seven original audit fixes; remaining licensed-CEC verification and known calculator discrepancies are separate work. Do not duplicate existing symbol-count work, modify shared planner/Windows/release branches or declare compliance. No user drawings, live provider/market pricing, paid requests, production changes, releases or merges.
+
+### 2026-12-26 — package procurement (P4, AI owner)
+- [x] Add SKU-aggregated package rounding and surplus/consumption versus purchase cost to existing assembly metadata, preserving source row references and existing CSV pricing. No purchase order authorization; missing material/unmapped scope flagged. Synthetic regression cases added to existing wildcard CI. New CI pending; no local execution claimed.
+- Prior exact head [d5a10efe](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/d5a10efec295edfe5db5b77609128de3335504c4) passed [CI 51866125053](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/51866125053). Draft [#105](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/105). Recent PRs include Android AI Assist parity and field operations; no shared files touched. Browser review and desktop runtime integration remain outstanding. Public feature comparison refreshed against https://drawer.ai/ and https://www.bobyard.com/trade/electrical. No production or paid changes.
