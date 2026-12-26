@@ -14,11 +14,15 @@
   const url = windowsApp ? {
     times: k => '/api/desktop/weather-times/' + k,
     frame: (k, t, b) => `/api/desktop/weather/${k}/${M.stamp(t).replace(/\D/g, '').slice(0, 12)}/${b.x}/${b.y}/${b.half}`,
-    tile: (k, z, x, y) => `/api/desktop/base-map/${k}/${z}/${y}/${x}`
+    tile: (k, z, x, y) => `/api/desktop/base-map/${k}/${z}/${y}/${x}`,
+    place: q => '/api/desktop/find-place?q=' + encodeURIComponent(q),
+    town: q => '/api/desktop/find-town?q=' + encodeURIComponent(q)
   } : {
     times: k => `${WMS}&REQUEST=GetCapabilities&LAYER=${LAYER[k][0]}`,
     frame: (k, t, b) => `${WMS}&REQUEST=GetMap&LAYERS=${LAYER[k][0]}&STYLES=${LAYER[k][1]}&CRS=EPSG:3857&BBOX=${b.x - b.half},${b.y - b.half},${b.x + b.half},${b.y + b.half}&WIDTH=${M.PIXELS}&HEIGHT=${M.PIXELS}&FORMAT=image/png&TRANSPARENT=TRUE&TIME=${M.stamp(t)}`,
-    tile: (k, z, x, y) => k === 'satellite' ? `${SPACE}${z}/${y}/${x}.jpg` : `${BASE}${NAMES[k]}/MapServer/tile/${z}/${y}/${x}`
+    tile: (k, z, x, y) => k === 'satellite' ? `${SPACE}${z}/${y}/${x}.jpg` : `${BASE}${NAMES[k]}/MapServer/tile/${z}/${y}/${x}`,
+    place: q => 'https://geolocator.api.geo.ca/?lang=en&keys=geonames,nominatim,locate,fsa&q=' + encodeURIComponent(q),
+    town: q => 'https://geolocator.api.geo.ca/?lang=en&keys=geonames&q=' + encodeURIComponent(q + '*')
   };
   async function get(address, as) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
@@ -42,7 +46,9 @@
   /* ---- map ---- */
   const map = $('map'), ink = map.getContext('2d'), tiles = new Map(); let queued = false;
   const draw = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paint(); }); } };
-  const W = () => map.clientWidth, H = () => map.clientHeight, sx = x => W() / 2 + (x - view.x) / view.res, sy = y => H() / 2 - (y - view.y) / view.res;
+  const W = () => map.clientWidth, H = () => map.clientHeight, sx = x => W() / 2 + (x - view.x) / view.res, sy = y => mid - (y - view.y) / view.res;
+  // The middle of the open map. On a phone the panels cover the top and bottom, so the site sits between them.
+  let mid = 0; const open = () => W() < 700 ? [$('hud').offsetTop + $('hud').offsetHeight, $('deck').offsetTop] : [0, H()], centre = () => { const [a, b] = open(); mid = b - a > 120 ? (a + b) / 2 : H() / 2; };
   function tile(k, z, x, y) {
     const id = k + z + '/' + y + '/' + x; let t = tiles.get(id); if (t) return t.img; t = { img: null }; tiles.set(id, t);
     if (tiles.size > 500) for (const old of [...tiles.keys()].slice(0, 150)) tiles.delete(old);
@@ -50,7 +56,7 @@
   }
   function layer(k) {
     const world = 20037508.342787, z = Math.max(3, Math.min(14, Math.round(Math.log2(156543.03392804 / view.res)))), n = 2 ** z, size = 2 * world / n;
-    const x0 = Math.floor((view.x - W() / 2 * view.res + world) / size), x1 = Math.floor((view.x + W() / 2 * view.res + world) / size), y0 = Math.floor((world - view.y - H() / 2 * view.res) / size), y1 = Math.floor((world - view.y + H() / 2 * view.res) / size);
+    const x0 = Math.floor((view.x - W() / 2 * view.res + world) / size), x1 = Math.floor((view.x + W() / 2 * view.res + world) / size), y0 = Math.floor((world - view.y - mid * view.res) / size), y1 = Math.floor((world - view.y + (H() - mid) * view.res) / size);
     for (let y = Math.max(0, y0); y <= Math.min(n - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(n - 1, x1); x++) { const i = tile(k, z, x, y); if (i) ink.drawImage(i, sx(x * size - world), sy(world - y * size), size / view.res + .5, size / view.res + .5); }
   }
   // Soft glowing marks, drawn once and stamped many times. The newest are bolts, so age does not depend on colour alone.
@@ -62,7 +68,7 @@
   function pill(text, x, y, back, front) { ink.font = '700 13px system-ui,sans-serif'; const w = ink.measureText(text).width + 16; x = Math.max(4, Math.min(W() - w - 4, x - w / 2)); ink.fillStyle = back; ink.beginPath(); if (ink.roundRect) ink.roundRect(x, y - 12, w, 24, 12); else ink.rect(x, y - 12, w, 24); ink.fill(); ink.fillStyle = front; ink.textBaseline = 'middle'; ink.fillText(text, x + 8, y + 1); }
   function paint() {
     const dpr = Math.min(2, window.devicePixelRatio || 1); if (map.width !== Math.round(W() * dpr) || map.height !== Math.round(H() * dpr)) { map.width = Math.round(W() * dpr); map.height = Math.round(H() * dpr); }
-    ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.fillStyle = look.satellite ? '#0d1b2a' : '#dfe8ee'; ink.fillRect(0, 0, W(), H()); layer(look.satellite ? 'satellite' : 'map');
+    if (!mid || !fingers.size && !$('places').children.length) centre(); ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.fillStyle = look.satellite ? '#0d1b2a' : '#dfe8ee'; ink.fillRect(0, 0, W(), H()); layer(look.satellite ? 'satellite' : 'map');
     // The satellite mosaic is dark. This lifts it without the filter option, which older iPhones do not have.
     if (look.satellite) { ink.globalCompositeOperation = 'color-dodge'; ink.fillStyle = '#5a5a5a'; ink.fillRect(0, 0, W(), H()); ink.globalCompositeOperation = 'source-over'; }
     const at = frames[shown] && frames[shown].t, over = (k, limit, alpha) => { const i = look[k] && site && at && weather(k, at, limit), b = i && M.box(site); if (!i) return; ink.globalAlpha = alpha; ink.drawImage(i, sx(b.x - b.half), sy(b.y + b.half), 2 * b.half / view.res, 2 * b.half / view.res); ink.globalAlpha = 1; };
@@ -78,8 +84,8 @@
       ink.shadowColor = 'rgba(0,0,0,.5)'; ink.shadowBlur = 8; ink.fillStyle = '#fff'; ink.beginPath(); ink.arc(x, y, 11, 0, 7); ink.fill(); ink.shadowBlur = 0; ink.fillStyle = '#1688d4'; ink.beginPath(); ink.arc(x, y, 7.5, 0, 7); ink.fill();
     }
     $('ping').hidden = !ping; if (ping) $('ping').style.transform = `translate(${ping[0]}px,${ping[1]}px)`;
-    const c = site && M.merc(site.lat, site.lon), moved = !c || Math.hypot(c.x - view.x, c.y - view.y) > 12 * view.res; $('here').disabled = !moved;
-    if (moved) { const x = W() / 2, y = H() / 2; for (const [w, s] of [[5, '#fff'], [2, '#14283e']]) { ink.lineWidth = w; ink.strokeStyle = s; ink.beginPath(); ink.moveTo(x - 13, y); ink.lineTo(x + 13, y); ink.moveTo(x, y - 13); ink.lineTo(x, y + 13); ink.stroke(); } }
+    const c = site && M.merc(site.lat, site.lon), moved = !c || Math.hypot(c.x - view.x, c.y - view.y) > 12 * view.res; $('here').hidden = !moved;
+    if (moved) { const x = W() / 2, y = mid; for (const [w, s] of [[5, '#fff'], [2, '#14283e']]) { ink.lineWidth = w; ink.strokeStyle = s; ink.beginPath(); ink.moveTo(x - 13, y); ink.lineTo(x + 13, y); ink.moveTo(x, y - 13); ink.lineTo(x, y + 13); ink.stroke(); } }
     $('mapMsg').textContent = at ? (latest ? 'Latest ' : 'Earlier ') + clock(at) : '–';
   }
   // The rain or cloud picture for a time, fetched once. Clouds arrive as a solid grey picture: dark becomes clear, bright becomes white.
@@ -93,7 +99,7 @@
   }
   const clampView = () => { view.res = Math.max(25, Math.min(3200, view.res)); const a = M.merc(41, -142), b = M.merc(72, -52); view.x = Math.max(a.x, Math.min(b.x, view.x)); view.y = Math.max(a.y, Math.min(b.y, view.y)); draw(); };
   const zoom = f => { view.res *= f; clampView(); };
-  function goHome() { if (!site) return; const c = M.merc(site.lat, site.lon); view = { ...c, res: M.stretch(site.lat, Math.max(45, radius * 1.6)) / Math.max(90, Math.min(W(), H() - 230) / 2) }; clampView(); }
+  function goHome() { if (!site) return; const c = M.merc(site.lat, site.lon); view = { ...c, res: M.stretch(site.lat, Math.max(45, radius * (W() < 700 ? 1.3 : 1.6))) / Math.max(90, Math.min(W(), W() < 700 ? open()[1] - open()[0] : H() - 230) / 2) }; clampView(); }
   const fingers = new Map(); let pinch = 0;
   map.addEventListener('pointerdown', e => { map.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
   map.addEventListener('pointermove', e => {
@@ -158,23 +164,53 @@
   }
   async function stayAwake() { try { if (alarmOn && navigator.wakeLock && document.visibilityState === 'visible') awake = await navigator.wakeLock.request('screen'); } catch (e) { /* the screen may turn off */ } }
   $('alarm').addEventListener('click', async () => {
-    if (!site) { say('Choose your site first.'); return; } alarmOn = !alarmOn; $('alarm').setAttribute('aria-pressed', alarmOn); $('alarm').textContent = alarmOn ? 'Alarm is on' : 'Turn alarm on';
+    if (!site) { tell('Choose your site first.'); $('town').focus(); return; } alarmOn = !alarmOn; $('alarm').setAttribute('aria-checked', alarmOn); $('alarm').textContent = alarmOn ? 'Alarm: on' : 'Alarm: off';
     if (!alarmOn) { if (awake) awake.release().catch(() => {}); awake = null; say('Alarm is off.'); return; }
     try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); await sound.resume(); } catch (e) { sound = null; } alarmed = 0; blind = false; stayAwake();
     say(sound ? 'Alarm is on. You should have heard one beep. Keep this page open and the sound up.' : 'This device cannot play the alarm. Watch the screen.'); beep(1); setTimeout(report, 900);
   });
 
   /* ---- site ---- */
-  function choose(lat, lon, name) { const s = { lat, lon, name }; if (!M.validSite(s)) { say('That is outside the area Environment Canada maps.'); return; } site = s; frames = []; shown = -1; follow = true; stop(); sky = { radar: { times: [], pics: new Map() }, clouds: { times: [], pics: new Map() } }; alarmed = 0; $('town').value = name; keep(); goHome(); report(); load(); }
-  $('towns').append(...Object.keys(TOWNS).sort().map(n => Object.assign(document.createElement('option'), { value: n })));
-  $('town').addEventListener('change', () => { const q = $('town').value.trim().toLowerCase(), name = q && (Object.keys(TOWNS).find(n => n.toLowerCase() === q) || Object.keys(TOWNS).find(n => n.toLowerCase().startsWith(q))); if (name) { say('Site set to the middle of ' + name + '. Move the map and press “Put site here” to be exact.'); choose(...TOWNS[name], name); } else if (q) say('That town is not listed. Move the map to your site and press “Put site here”.'); });
-  $('here').addEventListener('click', () => { const p = M.unmerc(view.x, view.y); say('Site moved.'); choose(+p.lat.toFixed(4), +p.lon.toFixed(4), ''); });
+  function choose(lat, lon, name) { const s = { lat, lon, name }; if (!M.validSite(s)) { tell('That is outside the area Environment Canada maps.'); return; } site = s; frames = []; shown = -1; follow = true; stop(); sky = { radar: { times: [], pics: new Map() }, clouds: { times: [], pics: new Map() } }; alarmed = 0; $('town').value = name; if (name && name !== MINE) { recent = M.remember(recent, s); saveRecent(); } keep(); chips(); goHome(); report(); load(); }
+  // Recent sites: kept on this device only.
+  const RECENT = 'ewb.lightning.sites.v1', MINE = 'My location'; let recent = []; try { recent = JSON.parse(ls.getItem(RECENT) || '[]'); recent = Array.isArray(recent) ? recent.filter(o => o && typeof o.name === 'string' && o.name && M.validSite(o)).slice(0, 5) : []; } catch (e) { /* storage is off */ }
+  const saveRecent = () => { try { ls.setItem(RECENT, JSON.stringify(recent)); } catch (e) { /* works without it */ } };
+  function chips() {
+    const short = n => n.split(',')[0]; for (const old of $('recent').querySelectorAll('span')) old.remove();
+    $('recent').append(...recent.map(o => { const box = document.createElement('span'), go = document.createElement('button'), off = document.createElement('button'), same = recent.filter(p => short(p.name) === short(o.name)).length > 1; go.type = off.type = 'button'; go.textContent = same ? o.name : short(o.name); go.title = o.name; if (site && o.lat === site.lat && o.lon === site.lon) go.setAttribute('aria-current', 'true'); off.textContent = '×'; off.setAttribute('aria-label', 'Forget ' + o.name);
+      go.addEventListener('click', () => { search++; offer([]); tell(''); choose(o.lat, o.lon, o.name); $('recent').scrollLeft = 0; }); off.addEventListener('click', () => { recent = recent.filter(p => p !== o); saveRecent(); chips(); $('town').focus(); }); box.append(go, off); return box; }));
+  }
+  // Find a town or address. Nothing is chosen until the person picks a match, because the lookup can answer with the wrong place.
+  let search = 0; const tell = t => { $('findMsg').textContent = t; }, ROUGH = { street: 'That house number was not found, so this is a point on the street.', town: 'That street was not found, so this is the middle of the town.', postal: 'A postal code covers a wide area, so this is only its middle.' };
+  function offer(list) {
+    $('places').replaceChildren(...list.map(f => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = f.name; b.addEventListener('click', () => { $('places').replaceChildren(); choose(f.lat, f.lon, f.name); tell('Site set to ' + f.name + '. ' + (ROUGH[f.rough] || '') + ' Check the marker on the map. If it is off, move the map and press “Put site here”.'); $('town').blur(); }); li.append(b); return li; }));
+  }
+  $('find').addEventListener('submit', async e => {
+    e.preventDefault(); clearTimeout(pause); const typed = $('town').value.trim(), mine = ++search; offer([]); if (typed.length < 2) { tell('Type a city, town or address.'); return; }
+    tell('Looking for ' + typed + '…'); $('findGo').disabled = true; let rows = null; const q = M.lookup(typed);
+    try { rows = q ? JSON.parse(await get(url.place(q), 'text')) : []; if (!Array.isArray(rows)) rows = null; } catch (x) { rows = null; } if (mine !== search) return; $('findGo').disabled = false;
+    if (!rows) rows = LOCAL, tell('The address lookup did not answer.'); else tell('');
+    const list = M.places(rows, typed), down = $('findMsg').textContent; offer(list);
+    tell(down ? down + (list.length ? ' Pick a town from the built-in list, or try again.' : ' Try again, or move the map and press “Put site here”.') : !list.length ? 'No match for “' + typed + '”. Check the spelling, add the town or province, or move the map and press “Put site here”.' : (list[0].rough ? ROUGH[list[0].rough] + ' ' : '') + (list.length > 1 ? 'Pick the right one:' : 'Press it to set your site:'));
+  });
+  // Suggestions: the built-in towns at once, then official place names. One word is asked for once, after a short pause.
+  const asked = new Map(); let pause = 0; const LOCAL = Object.entries(TOWNS).map(([name, p]) => ({ key: 'geonames', name, province: 'Ontario', category: 'City', lat: p[0], lng: p[1] }));
+  $('town').addEventListener('input', () => {
+    const mine = ++search, typed = $('town').value.trim(), word = M.hint(typed); clearTimeout(pause); $('findGo').disabled = false; tell(''); const known = asked.get(word); offer(typed.length < 2 || /\d/.test(typed) ? [] : M.suggest(known || LOCAL, typed)); if (!word || known) return;
+    pause = setTimeout(async () => { try { const rows = JSON.parse(await get(url.town(word), 'text')); if (!Array.isArray(rows)) return; if (asked.size > 60) asked.clear(); asked.set(word, rows); if (mine === search) { const list = M.suggest(rows, typed); offer(list.length ? list : M.suggest(LOCAL, typed)); } } catch (e) { /* Find still works, and says when it does not */ } }, 350);
+  });
+  $('find').addEventListener('keydown', e => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = [$('town'), ...$('places').querySelectorAll('button')], at = all.indexOf(document.activeElement); if (step && at >= 0 && all.length > 1) { e.preventDefault(); all[Math.max(0, Math.min(all.length - 1, at + step))].focus(); }
+    else if (e.key === 'Escape' && $('places').children.length) { e.stopPropagation(); search++; clearTimeout(pause); offer([]); tell(''); $('town').focus(); }
+  });
+  $('here').addEventListener('click', () => { const p = M.unmerc(view.x, view.y); offer([]); const lat = +p.lat.toFixed(4), lon = +p.lon.toFixed(4), near = site && site.name && site.name !== MINE && !/^Map point/.test(site.name) && M.km(site, { lat, lon }) < 15;
+    choose(lat, lon, near ? site.name.replace(/ \(moved\)$/, '') + ' (moved)' : 'Map point ' + lat.toFixed(2) + ', ' + lon.toFixed(2)); tell('Site moved to the middle of the map.'); });
   $('locate').hidden = windowsApp || packaged || !navigator.geolocation;
-  $('locate').addEventListener('click', () => { say('Finding your location…'); navigator.geolocation.getCurrentPosition(p => { say('Site set to your location.'); choose(+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4), ''); }, () => say('Location is not available. Type a town or move the map.'), { timeout: 15000, maximumAge: 60000 }); });
+  $('locate').addEventListener('click', () => { offer([]); tell('Finding your location…'); navigator.geolocation.getCurrentPosition(p => { tell('Site set to your location.'); choose(+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4), MINE); }, () => tell('Location is not available. Type a town or address.'), { timeout: 15000, maximumAge: 60000 }); });
   $('radius').addEventListener('change', () => { radius = Number($('radius').value); alarmed = 0; if (site) keep(); report(); });
-  function dress() { for (const k of Object.keys(look)) $(k).setAttribute('aria-checked', look[k]); $('credit').innerHTML = 'Data Source: Environment and Climate Change Canada. Map: Natural Resources Canada, Open Government Licence.' + (look.satellite ? ' Satellite: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, brightened.' : ''); draw(); }
+  function dress() { for (const k of Object.keys(look)) $(k).setAttribute('aria-checked', look[k]); $('credit').innerHTML = 'Data Source: Environment and Climate Change Canada. Map and place lookup: Natural Resources Canada, Open Government Licence. Some addresses © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.' + (look.satellite ? ' Satellite: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, brightened.' : ''); draw(); }
   const change = (k, v) => { look[k] = v; try { ls.setItem(LOOK, JSON.stringify(look)); } catch (e) { /* works without it */ } dress(); if (v && k !== 'satellite') extras(); };
-  for (const k of Object.keys(look)) $(k).addEventListener('click', () => change(k, !look[k])); $('refresh').addEventListener('click', () => site ? load() : say('Choose your site first.'));
+  for (const k of Object.keys(look)) $(k).addEventListener('click', () => change(k, !look[k])); $('refresh').addEventListener('click', () => { if (site) load(); else { tell('Choose your site first.'); $('town').focus(); } });
   $('share').addEventListener('click', async () => { const text = $('status').children[0].textContent + ' (' + (site.name || site.lat + ', ' + site.lon) + '). ' + $('status').children[1].textContent + (frames.length ? ' Data to ' + clock(frames[frames.length - 1].t) + ', Environment and Climate Change Canada.' : '') + ' Official map: https://weather.gc.ca/?layers=lightning'; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); say('Copied. Paste it in a message.'); } } catch (e) { if (e.name !== 'AbortError') { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); say(ok ? 'Copied. Paste it in a message.' : 'Could not share from this device.'); } } });
 
   /* ---- playback ---- */
@@ -207,6 +243,11 @@
   $('seconds').addEventListener('input', () => { const v = $('seconds').value.trim().replace(',', '.'); try { const s = v === '' ? NaN : Number(v), d = M.thunder(s); $('flashOut').textContent = 'About ' + d.toFixed(1) + ' km away. ' + (s < 30 ? 'Under 30 seconds: seek shelter now.' : 'This does not clear the work.'); } catch (e) { $('flashOut').textContent = v ? e.message : ''; } });
 
   $('standDown').hidden = appTimer; $('appTimer').hidden = !appTimer; $('radius').value = String(radius); if (site) $('town').value = site.name;
-  dress(); events(); connect(); if (site) goHome(); report(); load(); setInterval(tick, 1000); setInterval(() => { report(); load(); }, 2 * MIN);
+  // Full screen. The credits move with the map, because its licences ask for them beside the picture.
+  function big(on) { $('stage').classList.toggle('big', on); if (on) $('stage').append($('credit')); else $('stage').after($('credit')); document.documentElement.style.overflow = on ? 'hidden' : ''; for (const e of document.querySelectorAll('#top,.cards')) e.inert = on; $('big').textContent = on ? '✕' : '⛶'; $('big').setAttribute('aria-label', on ? 'Close full screen map' : 'Full screen map'); requestAnimationFrame(() => { if (site) goHome(); else draw(); }); }
+  $('big').addEventListener('click', () => big(!$('stage').classList.contains('big'))); document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('stage').classList.contains('big')) { big(false); $('big').focus(); } });
+  chips(); dress(); events(); connect(); if (site) goHome(); report(); load(); setInterval(tick, 1000); setInterval(() => { report(); load(); }, 2 * MIN);
+  // Words typed on another page of the app, such as the Windows safety page.
+  try { const words = ls.getItem('ewb.lightning.find'); if (words) { ls.removeItem('ewb.lightning.find'); $('town').value = words.slice(0, 120); $('find').requestSubmit(); } } catch (e) { /* storage is off */ }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { report(); load(); stayAwake(); if (alarmOn && sound) sound.resume().catch(() => {}); } }); window.addEventListener('online', load);
 })();

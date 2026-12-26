@@ -36,6 +36,7 @@ internal sealed class SmokePortal : HttpMessageHandler
         var path = request.RequestUri!.AbsolutePath; lock (Calls) Calls.Add(request.Method + " " + path);
         if (Offline) throw new HttpRequestException("Self-test: offline");
         static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        if (request.RequestUri.Host == "geolocator.api.geo.ca") return Json("[]");
         if (request.RequestUri.Host != OnlinePolicy.Host) { var png = new byte[200]; new byte[] { 0x89, 0x50, 0x4E, 0x47 }.CopyTo(png, 0); return new(HttpStatusCode.OK) { Content = new ByteArrayContent(png) }; }
         if (path.StartsWith("/api/public/", StringComparison.Ordinal)) return Json("{}");
         if (path == "/login")
@@ -154,7 +155,7 @@ public partial class MainWindow
         Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");
         Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
         Check(await FetchAsync("/api/profile/password", "PUT") == "403" && !portal.Calls.Any(c => c.StartsWith("PUT")), "a worksheet could change the account");
-        Check(await FetchAsync("/api/desktop/lightning-map?lat=44.2500&lon=-79.5000") == "200" && portal.Calls.Contains("GET /geomet"), "lightning map");
+        Check(await FetchAsync("/api/desktop/find-place?q=Barrie") == "200" && await FetchAsync("/api/desktop/weather/lightning/202612251920/-8871000/5530000/350000") == "200" && portal.Calls.Contains("GET /geomet"), "place lookup and lightning picture");
         // Hours saved earlier in this self-test must reach the linked account.
         await OpenToolAsync(career); await WaitPageAsync(career);
         await UntilAsync(() => portal.Synced.TryGetValue("smoke-one/hours", out var h) && h.Count == 1 && h[0].Contains("7.5"), "hours sync");
