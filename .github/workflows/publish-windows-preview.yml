@@ -16,26 +16,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 51865508786.
+          get() { # name, artifact id, SHA-256. The files come from tested build 51880554855.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.16-x64.msi 17878484474 712326f6710eaa6e47c27844bdb8879e9bc560bec2b9a4df5d2ffe3e57acce9e
-          get ElectricalWorkbench-0.8.16-arm64.msi 17879612020 c46c2cb09cd2d5fc6400b21808f3c79650adc426dae3232fa75537bba6cb28bb
+          get ElectricalWorkbench-0.8.17-x64.msi 17884494717 eb822e3353b644d4c30b9ddb542925d194e4837bb110f5df265a91788c4c0dfa
+          get ElectricalWorkbench-0.8.17-arm64.msi 17885603418 f1cb4c453414bf719c86f39a575318ff417339a3574dc2d58c12cba065bee73c
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.16**
-          - New Count Symbols on a Plan: open a PDF, photo or screenshot, and it counts the receptacles, lights, switches and other symbols from the legend or from one you show it.
-          - Set the scale and mark the panel to plan BX or EMT runs, then send the counts and material to a quote or project. It works offline and no drawing leaves your PC.
-          - It has been tested on made-up plans only. Check every count against the drawing. Runs are estimates and do not avoid ducts or beams.
-          - Corrected calculations: guided voltage drop, fire alarm wire, transformer fuses, taps, capacitors, motor feeders, disconnects, service size, school and hospital heating, circuit sizing in free air and deep devices in box fill. If you relied on one of these in an earlier version, work it out again.
+          **New in 0.8.17**
+          - New Lightning Tracker: a live map with satellite, radar and cloud views, and the distance and direction to the nearest lightning.
+          - It also has a distance alarm, 3 hours of playback and a stand-down timer. It needs the internet, and shows missing or old data as unknown, never as clear.
+          - The alarm works only while the page is open. Do not rely on it as your only storm warning. It has been tested on made-up storms only.
+          - The satellite view is a 2016 picture of the ground, not live weather. Use Clouds for current clouds.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -43,4 +43,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.16 ElectricalWorkbench-0.8.16-x64.msi ElectricalWorkbench-0.8.16-arm64.msi SHA256SUMS.txt --target 2a821538d1c4bace24fc2a6ccafc5ba58f841095 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.16 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.17 ElectricalWorkbench-0.8.17-x64.msi ElectricalWorkbench-0.8.17-arm64.msi SHA256SUMS.txt --target 2f09dfad88c0f0b0f913b18db05f6fb7fd356b07 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.17 (preview)" --notes-file notes.md
