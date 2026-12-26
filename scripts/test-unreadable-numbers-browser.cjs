@@ -12,7 +12,7 @@ const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../po
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-CA' });
   const open = async address => { const p = await context.newPage(); p.on('pageerror', e => errors.push(address + ': ' + e.message)); p.messages = []; p.on('dialog', d => { p.messages.push(d.message()); d.accept(); }); await p.goto(`http://127.0.0.1:${server.address().port}/${address}`); return p; };
   const garble = async field => { await field.fill(''); await field.pressSequentially('1e'); assert.equal(await field.evaluate(e => e.value === '' && e.validity.badInput), true, 'the field must hold something unreadable'); };
-  const text = (p, s) => p.locator(s).innerText();
+  const text = (p, s) => p.locator(s).innerText(), openAll = p => p.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; });
   try {
     // Job quote: every line field, blank, unreadable or negative.
     let p = await open('field-suite.html#quote'); const total = await text(p, '#quoteTotals'); assert.match(total, /ESTIMATED TOTAL: \$1,249\.27/);
@@ -39,12 +39,12 @@ const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../po
     await p.click('#takeoffToQuote'); assert.match(p.messages[0], /waste allowance/); assert.equal(await p.locator('#view-quote').isVisible(), false);
     await p.fill('#wastePct', '0'); assert.match(await text(p, '#takeoffSummary'), /Including 0% waste: 10\.00 m/);
     // Optional limits and ratings: blank is allowed, unreadable is not.
-    p = await open('panel-load-balancing.html'); await p.click('#example'); assert.match(await text(p, '#metrics'), /L1 entered current/);
+    p = await open('panel-load-balancing.html'); await p.click('#example'); await openAll(p); assert.match(await text(p, '#metrics'), /L1 entered current/);
     for (const [field, name] of [[p.locator('#limit'), 'Other verified limiting ampacity'], [p.locator('#codeKva'), 'Independent calculated dwelling demand'], [p.locator('.entry').nth(1).locator('.value').first(), 'Kitchen load · Connected input load']]) {
       const was = await field.inputValue(); await garble(field); assert.match(await text(p, 'main'), new RegExp(name.replace(/[().]/g, '\\$&') + '.*enter one number only')); assert.equal((await text(p, '#metrics')).trim(), ''); await field.fill(was); assert.match(await text(p, '#metrics'), /L1 entered current/);
     }
     p = await open('existing-service-capacity.html'); await p.selectOption('#method', 'full'); for (const [id, v] of [['before', '9600'], ['after', '14400'], ['minimum', '60']]) await p.fill('#' + id, v);
-    await p.click('#calculate'); assert.match(await text(p, '#result'), /Proposed total: 60\.00 A/); await garble(p.locator('#limit')); await p.click('#calculate'); assert.match(await text(p, '#result'), /^Invalid or missing: Other limiting equipment/);
+    await openAll(p); assert.match(await text(p, '#result'), /Proposed total: 60\.00 A/); await garble(p.locator('#limit')); assert.match(await text(p, '#answer'), /Other limiting equipment/); assert.equal(await p.locator('#tiles > *').count(), 0); assert.match(await text(p, '#result'), /^Invalid or missing: Other limiting equipment/);
     p = await open('wire-connector-selector.html'); await p.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; }); for (let i = 0; i < 2; i++) await p.locator('#gauges button').nth(1).click(); assert.match(await text(p, '#openCandidates'), /^View/);
     await garble(p.locator('#current')); await p.locator('#current').blur(); assert.match(await text(p, '#summary'), /^Required current: enter one number/); assert.equal(await p.locator('#results > *').count(), 0);
     p = await open('worker-timesheets.html'); await p.locator('#days input').first().fill('8'); assert.match(await text(p, '#result'), /Worked: 8\.00 h/);
