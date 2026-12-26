@@ -12,6 +12,9 @@ on:
       - 'portal/src/main/resources/static/pole-guy.html'
       - 'portal/src/main/resources/static/transformer-*.html'
       - 'portal/src/main/resources/static/transformer-loads.js'
+      - 'portal/src/main/resources/static/home-circuits.*'
+      - 'portal/src/test/js/home-circuits.test.cjs'
+      - 'scripts/test-home-circuits-browser.cjs'
       - 'portal/src/main/resources/static/calculation-report.*'
       - 'portal/src/main/resources/static/saved-records.*'
       - 'portal/src/main/resources/static/account-sync.js'
@@ -38,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test portal/src/test/js/utility-math.test.cjs portal/src/test/js/grounding-math.test.cjs portal/src/test/js/fuse-math.test.cjs portal/src/test/js/transformer-loads.test.cjs portal/src/test/js/unit-conversions.test.cjs portal/src/test/js/calculator-navigation.test.cjs
+      - run: node --test portal/src/test/js/utility-math.test.cjs portal/src/test/js/grounding-math.test.cjs portal/src/test/js/fuse-math.test.cjs portal/src/test/js/transformer-loads.test.cjs portal/src/test/js/home-circuits.test.cjs portal/src/test/js/unit-conversions.test.cjs portal/src/test/js/calculator-navigation.test.cjs
       - name: Browser check
         run: |
           mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
@@ -46,6 +49,7 @@ jobs:
           npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-utility-tools-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-saved-tools-browser.cjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-home-circuits-browser.cjs "$RUNNER_TEMP/screens"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

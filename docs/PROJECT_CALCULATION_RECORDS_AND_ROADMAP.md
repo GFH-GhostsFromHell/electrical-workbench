@@ -46,5 +46,5 @@ Quotes, takeoffs, commissioning records, nameplates and the older one-line sketc
 - A number that was saved blank or unreadable stays blank. A saved check that is no longer on the screen is named.
 - Motor control logic cases are saved for reference only and do not open.
 - The Google Play and App Store editions package this page and list Job Quote and Projects (owner's decision, 2026-12-25). There it has no account service: records stay on the device, separately for each signed-in user, and the page says so. Export all projects makes a copy.
-- The iPhone app does not ask to use the camera, so `app-output.js` hides photo pickers there. iOS closes an app that opens the camera without asking.
+- The iPhone app asks before it uses the camera. `NSCameraUsageDescription` in `ios-client/project.yml` must stay: iOS closes an app that opens the camera without it.
 - `scripts/test-saved-work-browser.cjs` covers all of this.
