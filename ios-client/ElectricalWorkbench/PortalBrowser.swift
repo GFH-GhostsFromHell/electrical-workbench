@@ -63,6 +63,40 @@ final class PortalBrowserModel: ObservableObject {
     weak var view: WKWebView?
     /// Closes this screen when a worksheet's own "Tools" link is tapped.
     var showToolList: (() -> Void)?
+    /// Gets a page from the portal with the person's sign-in. The portal refuses it when their account does not include it.
+    var fetchPage: ((String) async throws -> String)?
+    /// The portal has said this account may open the conduit planner.
+    private(set) var plannerAllowed = false
+    /// Asks the portal again, for the Retry and Reload buttons.
+    private var ask: (() -> Void)?
+
+    /// The planner is packed with the app, but only accounts that hold it may open it, from the tool list or from a counted plan.
+    func openPlanner(_ local: URL) {
+        askPortal(for: AppStorePolicy.checkedPath) { [weak self] browser, _ in
+            self?.plannerAllowed = true
+            self?.ask = nil
+            browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
+        }
+    }
+
+    func askPortal(for page: String, then open: @escaping @MainActor (WKWebView, String) -> Void) {
+        ask = { [weak self] in
+            Task { @MainActor in
+                guard let self, let fetch = self.fetchPage else { return }
+                self.loading = true
+                do {
+                    let html = try await fetch(page)
+                    guard let view = self.view else { return }
+                    open(view, html)
+                } catch {
+                    self.loading = false
+                    if case CloudError.api(let message) = error { self.errorMessage = message }
+                    else { self.errorMessage = "This tool needs an internet connection and a signed-in account." }
+                }
+            }
+        }
+        ask?()
+    }
 
     func back() {
         guard view?.canGoBack == true else { return }
@@ -76,7 +110,7 @@ final class PortalBrowserModel: ObservableObject {
 
     func reload() {
         errorMessage = nil
-        view?.reload()
+        if let ask { ask() } else { view?.reload() }
     }
 
     func update(from webView: WKWebView) {
@@ -117,7 +151,7 @@ struct PortalScreen: View {
                 .background(WorkbenchStyle.surface)
             }
 
-            if AppStorePolicy.enabled && !AppStorePolicy.allowsWorksheet(path) {
+            if !AppStorePolicy.opensPage(path) {
                 ContentUnavailableView("Cloud worksheet unavailable in this edition", systemImage: "wrench.and.screwdriver", description: Text("Use the native and bundled worksheets in Find a Tool."))
             } else {
                 PortalWebView(path: path, model: browser)
@@ -233,6 +267,7 @@ struct PortalWebView: UIViewRepresentable {
         // Bundled worksheets hand finished files to the iOS share sheet, where the person picks what to do with them.
         if AppStorePolicy.allowsWorksheet(path) {
             WorksheetFileSharing.connect(to: config.userContentController)
+            WorksheetPortalBridge.connect(to: config.userContentController, account: account)
         }
         // The report also lists records saved in the app's own screens. They are given to this bundled page only.
         if AppStorePolicy.enabled, AppStorePolicy.worksheetFile(path) == "/calculation-report.html" {
@@ -249,7 +284,10 @@ struct PortalWebView: UIViewRepresentable {
         browser.backgroundColor = UIColor.systemBackground
 
         model.view = browser
-        if AppStorePolicy.allowsWorksheet(path), let local = AppStorePolicy.worksheetURL(path) {
+        model.fetchPage = { [account] in try await account.page($0) }
+        if AppStorePolicy.enabled, path == AppStorePolicy.powerPath {
+            model.askPortal(for: "/engineering-power/play") { browser, html in browser.loadHTMLString(html, baseURL: nil) }
+        } else if AppStorePolicy.allowsWorksheet(path), let local = AppStorePolicy.worksheetURL(path) {
             browser.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
         } else if AppStorePolicy.enabled {
             model.loading = false
@@ -321,6 +359,14 @@ struct PortalWebView: UIViewRepresentable {
                 if AppStorePolicy.allowsWorksheet("/" + url.lastPathComponent),
                    let local = Bundle.main.url(forResource: url.lastPathComponent, withExtension: nil),
                    local.standardizedFileURL.path == url.standardizedFileURL.path {
+                    if "/" + url.lastPathComponent == AppStorePolicy.checkedPath {
+                        Task { @MainActor in
+                            let allowed = model.plannerAllowed
+                            decisionHandler(allowed ? .allow : .cancel)
+                            if !allowed { model.openPlanner(url) }
+                        }
+                        return
+                    }
                     decisionHandler(.allow)
                 } else {
                     decisionHandler(.cancel)

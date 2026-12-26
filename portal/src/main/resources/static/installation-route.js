@@ -385,13 +385,14 @@ async function loadLocalPdf(file){
   if(token!==pdfToken)return;
   // Require the PDF header; do not trust extension alone.
   if(new TextDecoder('ascii').decode(bytes.subarray(0,5))!=='%PDF-')throw Error('This file does not have a PDF header.');
-  const lib=await boundedPdfPromise(import(pdfAssets+'pdf.mjs'));
+  // The iPhone app opens this page from a file, so it brings the same reader with it.
+  const packed=await window.EWBPackedPdf?.(),lib=packed||await boundedPdfPromise(import(pdfAssets+'pdf.mjs'));
   if(token!==pdfToken)return;
   if(lib.version!=='6.5.438')throw Error('Unexpected PDF renderer version.');
-  lib.GlobalWorkerOptions.workerSrc=pdfAssets+'pdf.worker.mjs';
+  if(!packed)lib.GlobalWorkerOptions.workerSrc=pdfAssets+'pdf.worker.mjs';
   pdfTask=lib.getDocument({data:bytes,enableXfa:false,disableFontFace:true,useSystemFonts:false,useWasm:false,
     isEvalSupported:false,maxImageSize:16000000,canvasMaxAreaInBytes:16000000,disableWorkerRendering:true,
-    cMapUrl:pdfBuiltins+'cmaps/',standardFontDataUrl:pdfBuiltins+'standard_fonts/',iccUrl:pdfBuiltins+'iccs/'});
+    ...(packed?{}:{cMapUrl:pdfBuiltins+'cmaps/',standardFontDataUrl:pdfBuiltins+'standard_fonts/',iccUrl:pdfBuiltins+'iccs/'})});
   // Cancel password-protected documents; no password collection or upload.
   const task=pdfTask;task.onPassword=()=>{try{Promise.resolve(task.destroy()).catch(()=>{})}catch{}};
   const doc=await boundedPdfPromise(task.promise);

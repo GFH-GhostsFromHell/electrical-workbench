@@ -176,6 +176,30 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.html
         buildPhase: resources
+      - path: GeneratedWorksheets/lightning.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/lightning.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/lightning-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/news.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-takeoff.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-takeoff.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-takeoff.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-takeoff-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/pdf-packed.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-route.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-route.css
+        buildPhase: resources
+      - path: GeneratedWorksheets/installation-route.js
+        buildPhase: resources
       - path: GeneratedWorksheets/transformer-loads.html
         buildPhase: resources
       - path: GeneratedWorksheets/transformer-loads.js
@@ -252,6 +276,7 @@ targets:
       path: GeneratedInfo.plist
       properties:
         ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take a picture of a drawing, plan or nameplate for a worksheet. The picture stays on this device unless you save or share it.
         CFBundleDisplayName: $(WORKBENCH_DISPLAY_NAME)
         WorkbenchAppleBillingSandbox: $(WORKBENCH_APPLE_BILLING_SANDBOX)
         WorkbenchAppStore: $(WORKBENCH_APP_STORE)

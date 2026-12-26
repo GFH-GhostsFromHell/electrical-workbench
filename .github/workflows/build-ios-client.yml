@@ -101,6 +101,25 @@ permissions:
   contents: read
 
 jobs:
+  worksheets:
+    name: Open packed worksheets from files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/prepare-ios-worksheets.py
+      - name: Check in WebKit and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps webkit chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-ios-worksheets-browser.cjs
+      - name: Map services accept a page opened from the app
+        continue-on-error: true
+        run: |
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/check-ios-lightning-live.cjs
   ios-simulator:
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.

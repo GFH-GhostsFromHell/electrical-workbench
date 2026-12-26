@@ -85,6 +85,25 @@ enum PortalAPI {
 
     static let base = PortalEndpoint.root
 
+    static func reply(path: String, username: String, password: String, json: Data?, accept: String = "application/json") async throws -> (Int, Data) {
+        guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("://") else { throw CloudError.unexpectedResponse }
+        var request = URLRequest(url: base.appendingPathComponent(String(path.dropFirst())))
+        request.timeoutInterval = 25
+        request.setValue("Basic " + Data("\(username):\(password)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
+        if let json {
+            request.httpMethod = "POST"
+            request.httpBody = json
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        do {
+            let (data, response) = try await (AppStorePolicy.enabled ? storeSession : URLSession.shared).data(for: request)
+            // A redirect, such as to the sign-in page, is not an answer.
+            guard let http = response as? HTTPURLResponse, http.url?.path == request.url?.path else { throw CloudError.unexpectedResponse }
+            return (http.statusCode, data)
+        } catch let error as CloudError { throw error } catch { throw CloudError.serviceUnavailable }
+    }
+
     static func request(
         path: String,
         username: String,
@@ -289,6 +308,21 @@ final class CloudAccountSession: ObservableObject {
         }
         return try await PortalAPI.request(path: path, username: identity.username,
                                            password: password, method: method, json: json)
+    }
+
+    /// The two portal services a packed worksheet uses. Returns the status so the page can show the portal's own wording.
+    func worksheetReply(_ path: String, json: Data?) async throws -> (Int, Data) {
+        guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        return try await PortalAPI.reply(path: path, username: identity.username, password: password, json: json)
+    }
+
+    /// A page the portal gives only to accounts that hold it.
+    func page(_ path: String) async throws -> String {
+        guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        let (status, data) = try await PortalAPI.reply(path: path, username: identity.username, password: password, json: nil, accept: "text/html")
+        if status == 401 || status == 403 { throw CloudError.api("Your account does not include this tool.") }
+        guard status == 200, data.count < 4_000_000, let html = String(data: data, encoding: .utf8) else { throw CloudError.serviceUnavailable }
+        return html
     }
 
     func appleBilling(_ path: String, body: [String:String]? = nil) async throws -> [String:Any] {

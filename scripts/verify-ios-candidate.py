@@ -8,6 +8,9 @@ from pathlib import Path
 def verify(app, sandbox):
     with (app / "Info.plist").open("rb") as f:
         info = plistlib.load(f)
+    # Worksheets take pictures of drawings and nameplates. iOS closes an app that opens the camera without this.
+    if not info.get("NSCameraUsageDescription"):
+        raise SystemExit("NSCameraUsageDescription is missing")
     def boolean(key, expected):
         value = info.get(key)
         allowed = ("yes", "true", "1") if expected else ("no", "false", "0")
@@ -61,7 +64,7 @@ def verify(app, sandbox):
         "ios_worksheet_contract", Path(__file__).with_name("prepare-ios-worksheets.py"))
     contract = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(contract)
-    for key, expected in (("pages", contract.PAGES), ("assets", contract.ASSETS)):
+    for key, expected in (("pages", contract.PAGES), ("assets", contract.ASSETS + contract.MADE)):
         actual = manifest.get(key)
         if not isinstance(actual, list) or actual != expected or len(set(actual)) != len(actual):
             raise SystemExit("Incorrect offline worksheet manifest: " + key)

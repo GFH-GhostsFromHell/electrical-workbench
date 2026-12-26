@@ -76,7 +76,8 @@ for (const file of fs.readdirSync(ios).filter(f => f.endsWith('.swift'))) {
 // The app shows alert() and confirm() only, so a bundled page must not depend on prompt().
 const packaged = fs.readFileSync(path.join(root, 'scripts', 'prepare-ios-worksheets.py'), 'utf8').match(/^(?:PAGES|ASSETS)=.*$/gm).join().match(/[a-z0-9-]+\.(?:html|js)\b/g);
 for (const file of packaged) {
-  const code = fs.readFileSync(path.join(root, 'portal', 'src', 'main', 'resources', 'static', file), 'utf8');
+  // The conduit planner is served only to accounts that hold it, so it is not with the public files.
+  const code = fs.readFileSync(path.join(root, 'portal', 'src', 'main', 'resources', file === 'installation-route.html' ? 'enterprise' : 'static', file), 'utf8');
   if (/(?:^|[^\w.$])(?:window\.)?prompt\(/m.test(code)) throw new Error('Bundled iPhone worksheet uses prompt(): ' + file);
 }
 const requiredNative = [

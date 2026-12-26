@@ -61,6 +61,10 @@ enum AppStorePolicy {
         "/unit-conversions.html",
         "/grounding-bonding.html",
         "/fuse-selector.html",
+        "/lightning.html",
+        "/news.html",
+        "/plan-takeoff.html",
+        "/installation-route.html",
         "/transformer-loads.html",
         "/calculation-report.html",
         "/health-safety.html",
@@ -71,12 +75,16 @@ enum AppStorePolicy {
         "/field-suite.html"
     ]
     /// The tasks on the shared project page that this edition lists. Its other tasks were not reviewed for the App Store.
-    static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code"]
+    static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint"]
+    /// Not packed: the portal gives a cut-down copy, with no links or outside scripts, to accounts that hold the feature.
+    static let powerPath = "/engineering-power.html"
+    /// The portal decides who may plan a conduit run. The app asks before it opens the packed page.
+    static let checkedPath = "/installation-route.html"
     static func listsTool(_ path: String) -> Bool {
-        allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
+        path == powerPath || allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
     }
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
-    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task|timer)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task|timer)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
     static func worksheetFile(_ path: String) -> String? {
         guard path.range(of: route, options: .regularExpression) != nil else { return nil }
         let file = String(path.prefix { $0 != "?" && $0 != "#" })
@@ -106,6 +114,7 @@ enum AppStorePolicy {
         "www.ontario.ca",
         "weather.gc.ca",
         "s2maps.eu",
+        "www.openstreetmap.org",
         "creativecommons.org"
     ]
     static func referenceSite(_ address: String) -> URL? {
@@ -116,7 +125,7 @@ enum AppStorePolicy {
     }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// False when a button to this page would only reach "unavailable in this edition". Such buttons are not shown.
-    static func opensPage(_ path: String) -> Bool { !enabled || allowsWorksheet(path) }
+    static func opensPage(_ path: String) -> Bool { !enabled || path == powerPath || allowsWorksheet(path) }
     /// The bundled file with its calculator selection. Nothing is loaded from the website.
     static func worksheetURL(_ path: String) -> URL? {
         guard let file = worksheetFile(path), let local = Bundle.main.url(forResource: String(file.dropFirst()), withExtension: nil) else { return nil }

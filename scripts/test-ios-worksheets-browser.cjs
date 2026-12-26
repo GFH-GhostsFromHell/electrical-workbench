@@ -1,0 +1,39 @@
+/* Opens the iPhone app's packed worksheets from files, as the app does, in WebKit (the iPhone's engine) and Chromium.
+   Run prepare-ios-worksheets.py first. BROWSERS=webkit,chromium. The app side of the two portal services is a stand-in. */
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), { pathToFileURL } = require('node:url');
+const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), dir = path.join(__dirname, '../ios-client/GeneratedWorksheets'), page = f => pathToFileURL(path.join(dir, f.split(/[?#]/)[0])).href + (/[?#].*/.exec(f) || [''])[0];
+const scan = path.join(__dirname, 'fixtures-plan-g4.pdf'), swift = fs.readFileSync(path.join(__dirname, '../ios-client/ElectricalWorkbench/WorksheetPortalBridge.swift'), 'utf8'), MAPS = ['geo.weather.gc.ca', 'maps-cartes.services.geo.ca', 'tiles.maps.eox.at', 'geolocator.api.geo.ca'];
+// The very script the app adds, with a stand-in for its answer.
+const paths = [...swift.matchAll(/"(\/api\/[^"]+)": Service/g)].map(m => JSON.stringify(m[1])).sort().join(','), shim = /addUserScript\(WKUserScript\(source: """\n([\s\S]*?)"""/.exec(swift)[1].replace('\\(paths)', paths);
+const answer = { '/api/public/news/electrical': { status: 'ok', polledAt: '2026-12-25T12:00:00Z', items: [{ title: 'Bulletin one', url: 'https://esasafe.com/a', type: 'OESC Bulletin', severity: 'info', severityColor: '#2563eb', dateLabel: 'Dec 1', summary: 'Text' }, { title: 'Bad link', url: 'https://evil.example/a' }] } };
+(async () => {
+  for (const name of (process.env.BROWSERS || 'webkit,chromium').split(',')) {
+    const browser = await pw[name].launch(name === 'chromium' && process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), problems = [], asked = [];
+    try {
+      const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c.addInitScript(a => { window.sent = []; const h = { ewbPortal: { postMessage: async m => { window.sent.push(m); if (a[m.path]) return { status: 200, body: JSON.stringify(a[m.path]) }; return { status: 400, body: JSON.stringify({ message: 'Planner said no.' }) }; } } }; if (window.webkit?.messageHandlers) return; window.webkit = { messageHandlers: h }; }, answer); await c.addInitScript({ content: shim });
+      await c.route(/^https?:/, r => { asked.push(r.request().url()); r.abort(); });
+      const open = async f => { const p = await c.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => problems.push(`${f}: ${e.message}`)); await p.goto(page(f)); return p; };
+
+      // Code updates come through the app, and links outside the official site are still dropped.
+      let p = await open('news.html'); await p.waitForSelector('#feed .item'); assert.equal(await p.locator('#feed .item').count(), 1); assert.match(await p.innerText('#feed'), /Bulletin one/); assert.deepEqual(await p.evaluate(() => window.sent.map(m => m.path)), ['/api/public/news/electrical']); await p.close();
+
+      // Count symbols: a scanned plan needs the reader, its worker and the fax decoder, all from memory.
+      p = await open('plan-takeoff.html'); await p.setInputFiles('#ptFile', scan); await p.waitForFunction(() => document.getElementById('ptBusy').hidden && (!document.getElementById('ptSide').hidden || document.querySelector('#ptDialog[open]'))); assert.equal(await p.locator('#ptDialog[open]').count(), 0, 'The plan did not open: ' + await p.locator('#ptDialog').innerText());
+      const ink = await p.evaluate(() => { const k = document.getElementById('ptCanvas'), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] < 200) n++; return n; }); assert.ok(ink > 300, 'The scan is blank: ' + ink); await p.close();
+
+      // Conduit planner: its plan opens, its page fits, and the portal's own words are shown.
+      p = await open('installation-route.html'); await p.click('#sample'); await p.click('[data-tab=results]'); if (!await p.isVisible('#calculate')) await p.click('[data-tab=route]'); if (await p.locator('#confirmed').count()) await p.locator('#confirmed').check({ force: true }); await p.locator('#calculate').click({ force: true }); await p.waitForFunction(() => window.sent.length > 0); assert.equal(await p.evaluate(() => window.sent[0].path), '/api/installation-route/revit-draft'); await p.waitForFunction(() => /Planner said no/.test(document.body.innerText)); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await p.close();
+      p = await open('installation-route.html'); await p.click('#openDrawing'); await p.setInputFiles('#pdfFile', scan); await p.waitForFunction(() => !document.getElementById('pdfPage').disabled && !document.getElementById('pdfCropControls').hidden); assert.match(await p.locator('#pdfPage').innerText(), /Page 1 of 1/); await p.close();
+
+      // Lightning asks only the four map services, and never the portal.
+      assert.ok(!asked.length, 'A page used the network: ' + asked[0]); p = await open('lightning.html'); await p.evaluate(() => localStorage.setItem('ewb.lightning.site.v1', '{"lat":43.65,"lon":-79.38,"name":"Toronto","radius":30}')); await p.close(); p = await open('lightning.html?timer=app'); await p.waitForTimeout(3000);
+      const hosts = new Set(asked.map(a => new URL(a).host)); assert.ok(hosts.has(MAPS[0]) && hosts.has(MAPS[1]), 'The map never asked for pictures: ' + [...hosts]); for (const h of hosts) assert.ok(MAPS.includes(h), h); assert.ok(await p.locator('#locate').isHidden()); await p.close();
+
+      // Drawing takeoff takes a picture, and the two learning tools open.
+      p = await open('field-suite.html#blueprint'); assert.ok(await p.isVisible('#drawingFile')); await p.close();
+      for (const [f, at] of [['field-suite.html#controls', '#view-controls'], ['field-suite.html#code', '#view-code'], ['transformer-loads.html', '#answer strong'], ['calculation-report.html', '#report h1']]) { p = await open(f); assert.ok(await p.isVisible(at), f); await p.close(); }
+      assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
+    } finally { await browser.close(); }
+  }
+})().catch(e => { console.error(e); process.exitCode = 1; });

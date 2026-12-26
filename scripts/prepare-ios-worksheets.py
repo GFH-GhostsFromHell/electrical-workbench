@@ -10,8 +10,33 @@ import shutil
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/"portal/src/main/resources/static"
 OUT=ROOT/"ios-client/GeneratedWorksheets"
-PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html","calculators.html","guided-calculators.html","advanced-calculations.html","power-design.html","service-mast-planner.html","soil-resistivity.html","box-fill.html","cable-tray-planner.html","wire-connector-selector.html","circuit-sizing.html","one-line.html","conductor-weight.html","sag-tension.html","pole-guy.html","transformer-taps.html","transformer-connections.html","service-voltage.html","unit-conversions.html","grounding-bonding.html","fuse-selector.html","transformer-loads.html","calculation-report.html","health-safety.html","worker-timesheets.html","field-workflows.html","field-suite.html","equipment-checks.html","troubleshooting-kb.html"]
-ASSETS=["app-output.js","ai-assist.js","ai-assist-engine.js","ai-assist-tools.js","worksheet-visuals.js","electrical-assistant-design-drafts.js","electrical-assistant-wire-groups.js","electrical-assistant-fill-draft.js","electrical-assistant-bend-draft.js","field-workflow-return.js","bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css","offline-calculators.js","calculation-results.js","worksheet-actions.js","electrical-assistant-transformer-apply.js","electrical-assistant-box-draft.js","power-design.js","power-design.css","soil-resistivity.js","box-fill-engine.js","box-fill-field.js","cable-tray-math.js","cable-tray-planner.js","wire-connector-selector.js","circuit-review-math.js","circuit-project-print.js","circuit-project-archive.js","one-line.css","one-line.js","one-line-engine.js","one-line-studies.js","one-line-reports.js","one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js","utility-math.js","utility-tools.js","utility-tools.css","unit-conversions.js","grounding-math.js","grounding-bonding.js","fuse-math.js","fuse-selector.js","transformer-loads.js","calculation-report.js","saved-records.js","saved-records.css","health-safety.js","health-safety-math.js","worker-timesheet.js","field-workflow-engine.js","field-workflow-ui.js","equipment-checks.js"]
+PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html","calculators.html","guided-calculators.html","advanced-calculations.html","power-design.html","service-mast-planner.html","soil-resistivity.html","box-fill.html","cable-tray-planner.html","wire-connector-selector.html","circuit-sizing.html","one-line.html","conductor-weight.html","sag-tension.html","pole-guy.html","transformer-taps.html","transformer-connections.html","service-voltage.html","unit-conversions.html","grounding-bonding.html","fuse-selector.html","lightning.html","news.html","plan-takeoff.html","installation-route.html","transformer-loads.html","calculation-report.html","health-safety.html","worker-timesheets.html","field-workflows.html","field-suite.html","equipment-checks.html","troubleshooting-kb.html"]
+ASSETS=["app-output.js","ai-assist.js","ai-assist-engine.js","ai-assist-tools.js","worksheet-visuals.js","electrical-assistant-design-drafts.js","electrical-assistant-wire-groups.js","electrical-assistant-fill-draft.js","electrical-assistant-bend-draft.js","field-workflow-return.js","bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css","offline-calculators.js","calculation-results.js","worksheet-actions.js","electrical-assistant-transformer-apply.js","electrical-assistant-box-draft.js","power-design.js","power-design.css","soil-resistivity.js","box-fill-engine.js","box-fill-field.js","cable-tray-math.js","cable-tray-planner.js","wire-connector-selector.js","circuit-review-math.js","circuit-project-print.js","circuit-project-archive.js","one-line.css","one-line.js","one-line-engine.js","one-line-studies.js","one-line-reports.js","one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js","utility-math.js","utility-tools.js","utility-tools.css","unit-conversions.js","grounding-math.js","grounding-bonding.js","fuse-math.js","fuse-selector.js","lightning.js","lightning-math.js","plan-takeoff.css","plan-takeoff.js","plan-takeoff-engine.js","installation-route.css","installation-route.js","transformer-loads.js","calculation-report.js","saved-records.js","saved-records.css","health-safety.js","health-safety-math.js","worker-timesheet.js","field-workflow-engine.js","field-workflow-ui.js","equipment-checks.js"]
+
+# Not served as public files. The portal checks the account before it plans a route, and the app checks before it opens the page.
+ELSEWHERE={"installation-route.html":ROOT/"portal/src/main/resources/enterprise/installation-route.html"}
+# Files the app makes while packaging.
+MADE=["pdf-packed.js"]
+PDF_PAGES={"plan-takeoff.html","installation-route.html"}
+# The only addresses any packaged page may read. lightning.js names the same four.
+MAPS="https://geo.weather.gc.ca https://maps-cartes.services.geo.ca https://tiles.maps.eox.at https://geolocator.api.geo.ca"
+
+def packed_pdf():
+    """WebKit does not load script modules from files, so the reader travels as text and is opened from memory."""
+    text={name:(SOURCE/name).read_text(encoding="utf-8") for name in ("pdf-reader.js","pdf-reader-worker.js","pdf-reader-jbig2.js","pdf-reader-jpeg2000.js")}
+    worker=text["pdf-reader-worker.js"]
+    # The worker opens its two picture decoders by address. Those addresses are only known once the page is running.
+    for old,new in (("`${WasmImage.#_}${this._noWasmFilename}`","this._noWasmFilename"),('"pdf-reader-jbig2.js"','"EWB_JBIG2"'),('"pdf-reader-jpeg2000.js"','"EWB_JPEG2000"')):
+        if worker.count(old)!=1: raise SystemExit("PDF reader changed: check "+old)
+        worker=worker.replace(old,new)
+    text["pdf-reader-worker.js"]=worker
+    data=json.dumps(text).replace("</","<\\/")
+    return """/* Made by prepare-ios-worksheets.py. PDF.js, copyright Mozilla Foundation, Apache License 2.0. */
+(function(){const text="""+data+""";let ready=null;
+const at=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'}));
+window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text['pdf-reader.js']));lib.GlobalWorkerOptions.workerSrc=at(text['pdf-reader-worker.js'].replace('EWB_JBIG2',at(text['pdf-reader-jbig2.js'])).replace('EWB_JPEG2000',at(text['pdf-reader-jpeg2000.js'])));return lib})();
+})();
+"""
 
 class References(HTMLParser):
     def __init__(self):
@@ -51,21 +76,25 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     for name in ASSETS:
         shutil.copyfile(SOURCE/name,OUT/name)
+    (OUT/"pdf-packed.js").write_text(packed_pdf(),encoding="utf-8")
     for name in PAGES:
-        html=TAG.sub(localize,(SOURCE/name).read_text(encoding="utf-8"))
+        html=TAG.sub(localize,ELSEWHERE.get(name,SOURCE/name).read_text(encoding="utf-8"))
+        if name in PDF_PAGES: html=html.replace("</head>",'<script src="pdf-packed.js"></script></head>',1)
         # The packaged worksheet must never send entered project data to a remote endpoint.
         # A page may show another packaged page inside it, such as the circuit preview. Nothing else can be framed.
         framed=frames(html)
         for ref in framed:
             if ref not in PAGES: raise SystemExit(name+": frames a page that is not packaged "+ref)
         frame_source="'self' file:" if framed else "'none'"
-        policy="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; object-src 'none'; frame-src "+frame_source+"; form-action 'none'"
+        maps=" "+MAPS if name=="lightning.html" else ""
+        modules=" blob:" if name in PDF_PAGES else ""
+        policy="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval'"+modules+"; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:"+maps+"; connect-src "+(maps.strip() or "'none'")+"; object-src 'none'; frame-src "+frame_source+"; form-action 'none'"
         html,n=re.subn(r"(<head\b[^>]*>)",lambda m:m[0]+'<meta http-equiv="Content-Security-Policy" content="'+policy+'">',html,count=1,flags=re.I)
         if n!=1: raise SystemExit("Missing document head: "+name)
         for ref in dependencies(html):
-            if ref not in ASSETS: raise SystemExit(name+": missing or nonlocal dependency "+ref)
+            if ref not in ASSETS+MADE: raise SystemExit(name+": missing or nonlocal dependency "+ref)
         (OUT/name).write_text(html,encoding="utf-8")
-    (OUT/"offline-worksheet-manifest.json").write_text(json.dumps({"pages":PAGES,"assets":ASSETS},indent=2),encoding="utf-8")
+    (OUT/"offline-worksheet-manifest.json").write_text(json.dumps({"pages":PAGES,"assets":ASSETS+MADE},indent=2),encoding="utf-8")
     print("Packaged",len(PAGES),"offline worksheets and",len(ASSETS),"local resources")
 
 if __name__=="__main__": main()

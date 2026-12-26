@@ -16,8 +16,8 @@ import Foundation
         for path in ["/portal.html","/account.html","/api/profile/checkout/TIER_2","https://example.com/bend-calcs.html","/bend-calcs.html?checkout=1","/../portal.html","//bend-calcs.html","/calculators.html?section=../x","/calculators.html?tab=0&checkout=1","/start.html?category=calculations","/field-suite.html?checkout=1","/fuse-selector.html#task=<b>","/fuse-selector.html#task=a/../portal.html"] {
             precondition(!AppStorePolicy.allowsWorksheet(path))
         }
-        for path in ["/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/transformer-loads.html","/calculation-report.html","/bend-calcs.html"] { precondition(AppStorePolicy.listsTool(path)) }
-        for path in ["/field-suite.html","/field-suite.html#capture","/field-suite.html#blueprint","/portal.html"] { precondition(!AppStorePolicy.listsTool(path)) }
+        for path in ["/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/field-suite.html#blueprint","/lightning.html?timer=app","/news.html","/plan-takeoff.html","/installation-route.html","/engineering-power.html","/transformer-loads.html","/calculation-report.html","/bend-calcs.html"] { precondition(AppStorePolicy.listsTool(path)) }
+        for path in ["/field-suite.html","/field-suite.html#capture","/engineering-power.html?x=1","/portal.html"] { precondition(!AppStorePolicy.listsTool(path)) }
         for link in ["file:///start.html","file:///start.html?category=utility","file:///calculator-center.html?topic=busbar","file:///portal.html","file:///app/ElectricalWorkbench.app/start.html?category=installation"] {
             precondition(AppStorePolicy.opensToolList(URL(string: link)!))
         }

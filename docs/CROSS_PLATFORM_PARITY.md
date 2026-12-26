@@ -81,4 +81,17 @@ One page, `/fuse-selector.html`, in every app: web (cached offline), Android bot
 
 ## Lightning tracker (2026-12-25)
 
-One page, `/lightning.html`. Web: page cached offline, pictures need a connection. Android both editions and Windows: page bundled, pictures need a connection. iPhone: hosted page. Android and iPhone keep their own native stand-down timer, so the page hides its timer there (`?timer=app`). JavaFX unchanged.
+One page, `/lightning.html`. Web: page cached offline, pictures need a connection. Android both editions and Windows: page bundled, pictures need a connection. iPhone: page bundled in the App Store edition, pictures need a connection. Android and iPhone keep their own native stand-down timer, so the page hides its timer there (`?timer=app`). JavaFX unchanged.
+
+## Six tools added to the iPhone App Store edition (2026-12-25)
+
+| Tool | On the iPhone | Needs a connection |
+|---|---|---|
+| Drawing Takeoff | Bundled. Uses the camera or a picture | No |
+| Count Symbols on a Plan | Bundled, with the PDF reader packed as `pdf-packed.js` | No |
+| Lightning Tracker | Bundled. May read only the four federal and satellite map services | For the pictures |
+| Code Updates & Bulletins | Bundled. The app fetches the list | For the list |
+| Plan a Conduit Run | Bundled. The portal checks the account first and works out the route | Yes |
+| Power System Analysis | The portal's cut-down page, as on Google Play | Yes |
+
+WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
