@@ -33,7 +33,7 @@
     L('Pull box sizing & marking','/pull-box-calcs.html'),[],false);
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',
     L('Conduit supports',C('s12',5)),[L('Cable straps (BX, AC90, NMD90)',C('s12',4),'Different installation: estimate cable fasteners rather than conduit supports.')]);
-  add('tap','Tap conductors and splitter rules','Motors & Protection','Review feeder taps, splitter conductors, and protective-device requirements.','one third 1/3 tap 3 m 7.5 m fuse breaker feeder',
+  add('tap','Taps & Disconnects','Motors & Protection','Tap wire, fused switch or breaker, and the wire after it, for one load on a feeder or splitter.','splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder',
     L('Section 14 tap / splitter',C('s14',0)),[L('Motor-specific tap check',G('motor'),'Use the motor/splitter tap path with motor current and tap length.')]);
   add('motors','Motor protection and overload','Motors & Protection','AC/DC motor conductors, overloads, breakers and starting checks.','flc fla ocpd motors starters section 28',
     L('AC motor protection',C('s28',0)),[L('DC motor branch circuit',C('s28',1),'Use for DC motors instead of AC induction motors.'),L('Select a VFD, starter or soft starter','/motor-starter-selector.html','Choose and compare controllers, not branch overcurrent protection.')],false);
@@ -56,6 +56,8 @@
     L('Guided refrigeration',G('refrig')),[L('Verify marked MCA and MOCP',A('hvac')+'&focus=nameplate','Use the equipment nameplate instead of estimating a group of compressors.')],false);
   add('heating','Electric heating / continuous load','Services & Equipment','Electric heater current, continuous-load factor and protection.','electric heater watts space heating 208 volt section 62',
     L('Electric heating worksheet',A('hvac')+'&focus=heating'),[]);
+  add('lighting','Lighting Circuits','Services & Equipment','Share lights over circuits and phases, then size the disconnect and tap.','lights light fixtures luminaire led ballast driver high bay 347 120 circuits per breaker continuous load disconnect tap section 30',
+    L('Lighting circuits',A('lighting')+'&focus=lights'),[]);
   add('firepump','Fire pump feeder','Services & Equipment','Motor and jockey-pump conductor plus controller/protection checks.','fire pumps jockey locked rotor section 32',
     L('Guided fire pump',G('firepump')),[],false);
   add('firealarm','Fire Alarm & Security Circuits','Services & Equipment','Horn circuits, batteries, annunciators, isolator and relay modules, broken wires, house smoke and CO alarms, and security panels, each with a picture.','fire alarm class a class b nac idc 24v 3.9k 4.7k 5.6k eol end of line battery standby resistor horn strobe pull station smoke detector carbon monoxide co heat detector security burglar motion zone keypad annunciator booster power supply isolator isolation module relay module monitor module addressable slc loop fan shutdown door holder plug-in transformer 16.5 trouble ground fault',

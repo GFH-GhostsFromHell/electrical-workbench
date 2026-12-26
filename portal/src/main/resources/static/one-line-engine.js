@@ -13,6 +13,7 @@
 'use strict';
 const calc = typeof module === 'object' && module.exports ? require('./offline-calculators.js') : root.EWBOfflineCalculators;
 const panels = typeof module === 'object' && module.exports ? require('./one-line-panels.js') : root.EWBPanels;
+const splitter = typeof module === 'object' && module.exports ? require('./splitter-planner.js') : root.EWBSplitter; // welders, tap rules and groups on a splitter
 const SQRT3 = Math.sqrt(3), FT = 0.3048;
 const RATINGS = calc.tables.ratings;
 const KVA3 = [3, 6, 9, 15, 30, 45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 3750, 5000, 7500, 10000];
@@ -30,6 +31,7 @@ const TYPES = {
   bus: { name: 'Bus', prefix: 'BUS', bar: true, props: { rating: null } },
   switchgear: { name: 'Switchgear', prefix: 'SWGR', bar: true, box: true, props: { rating: null, kaic: null } },
   mcc: { name: 'Motor control centre (MCC)', prefix: 'MCC', bar: true, box: true, props: { rating: 600, kaic: null } },
+  splitter: { name: 'Splitter', prefix: 'SPL', bar: true, props: { rating: null } },
   panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null } },
   breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   recloser: { name: 'Recloser', prefix: 'RC', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
@@ -40,7 +42,7 @@ const TYPES = {
   vfd: { name: 'Drive (VFD)', prefix: 'VFD', device: true, props: { rating: null } },
   line: { name: 'Overhead line', prefix: 'LINE', props: { r: null, xl: null, r0: null, x0: null, b: null, len: 1, per: 'km' } },
   motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4, start: 6 } },
-  load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100 } },
+  load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100, kind: '', continuous: false, rated: null, cycle: '' } },
   capacitor: { name: 'Capacitor', prefix: 'CAP', end: true, props: { kvar: 50 } }
 };
 const num = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
@@ -49,6 +51,12 @@ const C = (re = 0, im = 0) => ({ re, im }), add = (a, b) => C(a.re + b.re, a.im 
 const turn = (a, deg) => { const r = deg * Math.PI / 180; return C(a.re * Math.cos(r) - a.im * Math.sin(r), a.re * Math.sin(r) + a.im * Math.cos(r)); };
 const split = (z, xr) => { const r = z / Math.hypot(1, xr); return C(r, r * xr); };
 const PAIRS = ['AB', 'BC', 'CA'], SINGLE = ['A', 'B', 'C'], KEYS = [...PAIRS, ...SINGLE]; // between two phases, or one phase to neutral
+const welder = i => i.type === 'load' && (i.kind === 'arc' || i.kind === 'resistance');
+/** A welder's load is its rated current times the duty cycle factor. Kept in amps, so every study and file sees the same load. */
+function syncLoad(i) {
+  if (!welder(i) || !splitter) return i; const table = splitter.DUTY[i.kind]; if (!Object.hasOwn(table, String(i.cycle))) i.cycle = i.kind === 'arc' ? '60' : '30';
+  if (!pos(i.rated)) i.rated = pos(i.amps); i.amps = pos(i.rated) ? Math.round(i.rated * table[i.cycle] * 1000) / 1000 : null; i.kva = i.kw = null; i.continuous = false; return i;
+}
 const zero = () => ({ s3: C(), AB: C(), BC: C(), CA: C(), A: C(), B: C(), C: C() });
 const total = s => KEYS.reduce((t, k) => add(t, s[k]), s.s3);
 
@@ -102,10 +110,10 @@ function motorAmps(i, v, p) {
 }
 const nextUp = (list, v) => list.find(x => x + 1e-9 >= v) ?? null;
 
-/** `guard` holds small wire to its Rule 14-104(2) breaker size. Motor circuits are sized without it. */
+/** `guard` holds small wire to its Rule 14-104(2) breaker size: the amps given, or the device when a number is passed. Motor circuits are sized without it. */
 function conductor(amps, material, sets, guard, factor) {
   const table = calc.tables[material === 'aluminum' ? 'aluminum' : 'copper'], k = Math.min(1, pos(factor) || 1), top = table[table.length - 1][1] * k;
-  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), small = panels.SMALL[material === 'aluminum' ? 'aluminum' : 'copper'], row = table.find(r => r[1] * k + 1e-9 >= amps / n && !(guard && small[r[0]] < amps / n - 1e-9));
+  const n = pos(sets) || Math.max(1, Math.ceil(amps / top - 1e-9)), small = panels.SMALL[material === 'aluminum' ? 'aluminum' : 'copper'], row = table.find(r => r[1] * k + 1e-9 >= amps / n && !(guard && small[r[0]] < (typeof guard === 'number' ? guard : amps / n) - 1e-9));
   return row ? { size: row[0], sets: n, ampacity: row[1] * k * n } : null;
 }
 
@@ -153,7 +161,7 @@ function calculate(d) {
       if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A of continuous load, over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
     } else if (i.type === 'load' || i.type === 'panel') {
       const a = pos(i.amps) || (pos(i.kva) || pos(i.kw) ? (pos(i.kva) || pos(i.kw) / pf) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v) : null);
-      if (a) { take(a, pf); r.other += 1; } else if (i.type === 'load') issue('warn', i.id, tag(i) + ' needs its amps, kVA or kW.');
+      if (a) { take(a, pf); r.other += 1; if (i.continuous === true) r.cont += (r.p === 3 ? SQRT3 : 1) * r.v * a; } else if (i.type === 'load') issue('warn', i.id, tag(i) + ' needs its amps, kVA or kW.');
     } else if (i.type === 'capacitor' && pos(i.kvar)) take(pos(i.kvar) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v), 0, true);
     r.s = s; const sum = total(s); r.kva = abs(sum) / 1000; r.kw = sum.re / 1000; r.pf = r.kva ? r.kw / r.kva : null;
     const current = (v, p) => p === 3 ? lines(s, v) : [abs(sum) / v + r.lean];
@@ -196,6 +204,12 @@ function calculate(d) {
       const u = R(up.item.id), one = calc.calculate('transformer', { kva: u.rating, primaryVoltage: u.vp, secondaryVoltage: u.outV, phases: u.outP });
       return { need: u.fullSecondary * 1.25, why: '125% of ' + tag(up.item) + ' rated secondary current (' + f(u.fullSecondary) + ' A)', ocpd: high(u.outV) ? null : one.secondaryOcpdStandardA, ocpdWhy: high(u.outV) ? 'Above 750 V, so size it from Rule 26-250' : '125% of rated secondary current, standard size at or below' + (group(end) ? '. The motor group alone allows up to ' + group(end).feederOcpdStandardMaximumA + ' A' : '') };
     }
+    if (welder(i) && splitter && pos(i.rated) && !high(r.v)) {
+      const w = end.wire, e = splitter.equipment({ type: 'welder', name: tag(i), amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle, branch: w?.size && !(pos(w.sets) > 1) ? w.size : '' }, 0, { volts: r.v, phases: r.p, metal: w?.material === 'aluminum' ? 'aluminum' : 'copper', factor: Math.min(1, pos(w?.factor) || 1) });
+      return { need: e.need, why: f(pos(i.rated)) + ' A rated × duty cycle', ocpd: e.max, ocpdWhy: e.why + ', standard size at or below' };
+    }
+    const mix = i.type === 'splitter' && tapGroup(end);
+    if (mix) return { mix, need: mix.supply, why: 'splitter load: ' + mix.parts.map(p => p[0].toLowerCase() + ' ' + f(p[1]) + ' A').join(' + '), ocpd: mix.main, ocpdWhy: mix.ceiling ? 'up to ' + mix.ceiling + ' A is allowed: the largest motor or welder device plus the other loads' : 'next standard size at or above the load and the largest tap' };
     if (i.type === 'motor' && motor.length) {
       const duty = pos(i.duty) || 1.25, one = calc.calculate('motor', { flc: motor[0].a, conductorFactor: duty, ocpdFactor: pos(i.ocf) || 2.5 });
       return { need: motor[0].a * duty, why: f(motor[0].a) + ' A × ' + duty, ocpd: high(r.v) ? null : one.branchOcpdStandardA, ocpdWhy: high(r.v) ? 'Above 750 V, so its relay settings protect it' : Math.round((pos(i.ocf) || 2.5) * 100) + '% of motor amps, standard size at or below' };
@@ -209,7 +223,23 @@ function calculate(d) {
     // Whatever feeds a transformer's breaker is at least as large as that breaker.
     const under = []; const look = q => { for (const k of q.kids) if (device(k)) { if (below(k).item.type === 'transformer') under.push([k, basis(k)]); } else if (TYPES[k.item.type].bar) look(k); }; look(end); const big = under.filter(q => q[1]?.ocpd).sort((a, b) => b[1].ocpd - a[1].ocpd)[0];
     if (big && !high(r.v) && big[1].ocpd > nextUp(RATINGS, need)) return { big: true, need: Math.max(need, big[1].need), why: 'at least what ' + tag(big[0].item) + ' needs, because it feeds that breaker', ocpd: big[1].ocpd, ocpdWhy: 'the load alone is ' + f(need) + ' A, but it should not be smaller than ' + tag(big[0].item) + ' below it' };
-    return { need, why: cont ? 'load current with continuous panel load at 125%' + (largest ? ', plus 25% of the largest motor' : '') : largest ? 'load current plus 25% of the largest motor' : 'load current as entered. Add any continuous-load allowance yourself', ocpd: high(r.v) ? null : nextUp(RATINGS, need), ocpdWhy: 'next standard size at or above the load' };
+    return { need, why: cont ? 'load current with the continuous load at 125%' + (largest ? ', plus 25% of the largest motor' : '') : largest ? 'load current plus 25% of the largest motor' : 'load current as entered. Mark a load as continuous to add 25%', ocpd: high(r.v) ? null : nextUp(RATINGS, need), ocpdWhy: 'next standard size at or above the load' };
+  }
+  /** Everything tapped from a splitter, sized together by the splitter engine. Null when it cannot be, and the plain load sum is used. */
+  const mixes = new Map();
+  function tapGroup(n) {
+    if (mixes.has(n)) return mixes.get(n); mixes.set(n, null); const v = R(n.item.id).v; if (!splitter || high(v) || v < 100 || !n.kids.length) return null;
+    try {
+      const taps = n.kids.flatMap(k => {
+        const e = below(k), i = e.item, r = R(i.id), name = tag(i), rate = device(k) && k.item.type !== 'switch' ? pos(k.item.rating) : null, t = { name, metres: 1, run: 'metal', disc: k.item.type === 'fuse' ? 'fused' : 'breaker', device: RATINGS.includes(rate) ? rate : null };
+        if (i.type === 'motor' && r.motors.length) return [{ ...t, type: 'motor', amps: r.motors[0].a, duty: i.continuous === false ? pos(i.duty) || 1 : pos(i.duty) || 1.25, ocf: pos(i.ocf) || 2.5, protect: k.item.type === 'fuse' ? 'fuse' : 'breaker' }];
+        if (welder(i) && pos(i.rated)) return [{ ...t, type: 'welder', amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle }];
+        if (i.type === 'transformer' && r.rating && r.pp === R(n.item.id).p) return [{ ...t, type: 'transformer', kva: r.rating, secondary: r.outV, phases: r.outP }];
+        const need = rawBasis(e)?.need; return need ? [{ ...t, type: 'load', amps: need }] : [];
+      });
+      if (!taps.length) return null; const g = splitter.calculate({ volts: v, phases: R(n.item.id).p, metal: 'copper', factor: 100, layout: 'splitter', main: null, splitter: null, feeder: '', taps });
+      const out = { supply: g.supply, main: g.main, ceiling: g.ceiling, starters: g.most !== null, parts: g.parts, rating: g.rating }; mixes.set(n, out); return out;
+    } catch (e) { return null; }
   }
   /** Motors only, more than one: the app's own Section 28 group worksheet. */
   function group(n) {
@@ -230,9 +260,19 @@ function calculate(d) {
       const one = r.p === 1 && wr.p === 3; // a single-phase load tapped from a three-phase point
       let b = basis(n); const ahead = n.parent.item, feeds = below(n).item;
       // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
-      if (b && ['breaker', 'fuse'].includes(ahead.type) && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !high(wr.v)) { const rate = pos(ahead.rating) || basis(n.parent)?.ocpd; if (rate > b.need || (rate && b.big)) b = { ...b, need: rate, why: 'to match the ' + f(rate) + ' A of ' + tag(ahead) + ' ahead of it' }; }
+      if (b && ['breaker', 'fuse'].includes(ahead.type) && (feeds.type === 'load' || TYPES[feeds.type].bar) && !group(below(n)) && !b.mix?.starters && !welder(feeds) && !high(wr.v)) { const rate = pos(ahead.rating) || basis(n.parent)?.ocpd; if (rate > b.need || (rate && b.big)) b = { ...b, need: rate, why: 'to match the ' + f(rate) + ' A of ' + tag(ahead) + ' ahead of it' }; }
+      // From a splitter to its disconnect, the tap rules decide how small the wire may be.
+      if (b && ahead.type === 'splitter' && splitter && TYPES[i.type].device && !high(wr.v)) {
+        const own = basis(n), rate = pos(i.rating) || own?.ocpd, feed = out.wires[n.parent.wire?.id]?.ampacity, m = num(w.lenM), run = w.run || (/^PVC|plastic|ENT|rigid pvc/i.test(w.raceway || '') ? 'plastic' : w.raceway ? 'metal' : '');
+        let q = n.parent.parent; while (q && q.item.type === 'switch') q = q.parent; const main = q && device(q) ? R(q.item.id).useRating : null;
+        if (rate && feed) {
+          const motor = feeds.type === 'motor', least = motor ? r.motors[0]?.a * 1.15 : 0, t = splitter.path({ metres: m ?? 999, run: run || 'open' }, { type: motor ? 'motor' : 'load', name: tag(feeds), need: b.need, device: rate, switch: i.type === 'fuse' ? splitter.next(Math.max(rate, least), splitter.SWITCHES) || rate : rate }, { main: main || feed, feedAmpacity: feed });
+          b = { ...b, need: t.amps, why: t.rule + ': ' + t.why }; wr.tap = t; wr.tapDevice = rate;
+          if (t.longer) issue(m === null || !run ? 'info' : 'warn', w.id, wireName(d, w) + (m === null || !run ? ': enter the tap length and what protects it. A short, protected tap can be smaller.' : m > 7.5 ? ' is a tap over 7.5 m, so it stays full size. A closer disconnect allows smaller wire.' : ' is a tap with no protection from damage, so it stays full size.'));
+        }
+      }
       if (b) Object.assign(wr, { need: b.need, why: b.why });
-      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor', w.factor);
+      const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor' && !b.mix?.starters && (wr.tap ? wr.tapDevice : !welder(feeds)), w.factor);
       if (chosen) {
         const row = calc.tables[aluminum ? 'aluminum' : 'copper'].find(x => x[0] === chosen.size);
         wr.size = chosen.size; wr.sets = chosen.sets; wr.sized = !w.size; wr.ampacity = pos(w.ampacity) || (row && !high(wr.v) ? row[1] * Math.min(1, pos(w.factor) || 1) * chosen.sets : null); wr.ownAmpacity = !!pos(w.ampacity);
@@ -247,11 +287,17 @@ function calculate(d) {
       r.z = z; r.drop = drop; r.faultKnown = known;
       if (TYPES[i.type].device) {
         const b2 = basis(n); if (b2) { r.suggested = b2.ocpd; r.why = b2.ocpdWhy; }
-        const rate = pos(i.rating); r.useRating = rate || (['breaker', 'fuse', 'recloser', 'starter'].includes(i.type) ? r.suggested : null); r.sized = !rate;
+        const rate = pos(i.rating); if (i.type === 'fuse' && !high(r.v) && splitter && (rate || b2?.ocpd)) r.frame = splitter.next(Math.max(rate || b2.ocpd, below(n).item.type === 'motor' ? r.motors[0]?.a * 1.15 : 0), splitter.SWITCHES);
+        if (rate && b2?.mix?.ceiling && rate > b2.mix.ceiling && rate > (nextUp(RATINGS, wr.ampacity || 0) || 0)) issue('bad', i.id, tag(i) + ' is ' + f(rate) + ' A, over the ' + f(b2.mix.ceiling) + ' A limit for the group on ' + tag(below(n).item) + '.');
+        r.useRating = rate || (['breaker', 'fuse', 'recloser', 'starter'].includes(i.type) ? r.suggested : null); r.sized = !rate;
         if (rate && r.amps > rate + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(rate) + ' A but carries ' + f(r.amps) + ' A.');
         const end = below(n); if (rate && r.suggested && ['breaker', 'fuse', 'recloser'].includes(i.type) && rate > r.suggested && (end.item.type === 'motor' || end.item.type === 'transformer')) issue('warn', i.id, tag(i) + ' is ' + f(rate) + ' A. The starting size here is ' + f(r.suggested) + ' A (' + b2.ocpdWhy + ').');
       }
       if (TYPES[i.type].bar && pos(i.rating)) for (const k of n.kids) if (device(k) && below(k).item.type === 'transformer') { const q = basis(k); if (q?.ocpd > pos(i.rating) && !pos(k.item.rating)) issue('warn', k.item.id, tag(below(k).item) + ' needs a ' + f(q.ocpd) + ' A breaker, more than the ' + f(pos(i.rating)) + ' A rating of ' + tag(i) + '. Use a smaller transformer, or feed it from further up.'); }
+      if (i.type === 'splitter' && splitter) {
+        const mix = tapGroup(n), main = device(n.parent) ? R(n.parent.item.id).useRating : null, size = Math.max(main || 0, mix?.supply || r.amps); if (size) r.suggested = splitter.next(size, splitter.SPLITTERS); r.mix = mix;
+        if (pos(i.rating) && main > pos(i.rating)) issue('bad', i.id, tag(i) + ' is rated ' + f(pos(i.rating)) + ' A, less than the ' + f(main) + ' A of ' + tag(n.parent.item) + ' ahead of it.');
+      }
       if (TYPES[i.type].bar && pos(i.rating) && r.amps > pos(i.rating) + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(pos(i.rating)) + ' A but carries ' + f(r.amps) + ' A.');
     }
     if (i.type === 'line') { const q = lineOhms(i), pf = r.pf === null ? 1 : Math.abs(r.pf), z = C(q.r, q.x); r.outZ = add(r.z, r.p === 1 ? mul(z, 2) : z); r.lineDrop = (r.p === 1 ? 1 : SQRT3) * r.amps * (z.re * pf + z.im * Math.sqrt(Math.max(0, 1 - pf * pf))) * (r.p === 1 ? 2 : 1) / r.v * 100; r.outDrop = r.drop + r.lineDrop; r.outKnown = r.faultKnown; r.outFaultKA = r.v / ((r.p === 3 ? SQRT3 : 1) * abs(r.outZ)) / 1000; if (!q.r && !q.x) issue('warn', i.id, tag(i) + ' needs its resistance and reactance.'); }
@@ -317,6 +363,28 @@ const nextWire = d => { for (let n = 0; n < 702; n++) { const s = (n >= 26 ? Str
 function wire(d, from, to, props) {
   if (from === to || d.wires.some(w => (w.from === from && w.to === to) || (w.from === to && w.to === from))) return null;
   const w = { tag: nextWire(d), lenM: null, size: '', sets: null, material: 'copper', ampacity: null, ...props, id: uid('w'), from, to }; d.wires.push(w); return w;
+}
+
+const RUNS = { metal: 'Metal conduit or armoured cable', plastic: 'Plastic conduit', guarded: 'Protected some other way', open: 'Not protected' };
+/** Name for new equipment: "Motor", then "Motor 2". */
+function newName(d, base) { const used = new Set(d.items.map(i => String(i.tag).toLowerCase())); let name = String(base).slice(0, 54), n = 2; while (used.has(name.toLowerCase())) name = String(base).slice(0, 50) + ' ' + n++; return name; }
+/** Puts loads sized on another page onto a bar: each gets its disconnect, its tap wire and its own wire. `at` picks the place. */
+function addTaps(d, bar, taps, at, metal) {
+  const out = [], sized = s => /^\d+ × /.test(s || '') ? { sets: parseInt(s, 10), size: s.replace(/^\d+ × /, '') } : { size: s || '' }, material = metal === 'aluminum' ? 'aluminum' : 'copper';
+  for (const t of taps) {
+    const motor = t.type === 'motor', weld = t.type === 'welder', p = at ? at(bar) : { x: bar.x, y: bar.y + 104 }, breaker = motor ? t.protect === 'breaker' : t.disc === 'breaker', name = newName(d, t.name || (motor ? 'Motor' : weld ? 'Welder' : t.type === 'transformer' ? 'Transformer' : 'Load'));
+    const q = item(d, breaker ? 'breaker' : 'fuse', p.x, p.y, { rating: pos(t.device) }); wire(d, bar.id, q.id, { tag: '', lenM: num(t.metres), material, ...sized(t.tap), ...(Object.hasOwn(RUNS, t.run) ? { run: t.run } : {}) });
+    const props = motor ? { fla: num(t.amps), duty: pos(t.duty) || 1.25, continuous: (pos(t.duty) || 1.25) === 1.25, ocf: pos(t.ocf) || (splitter?.MOTOR[t.protect] || [0, 2.5])[1] } : weld ? { kind: t.kind === 'resistance' ? 'resistance' : 'arc', rated: num(t.amps), cycle: String(t.dutyCycle), pf: .85 }
+      : t.type === 'transformer' ? { kva: num(t.kva), volts: num(t.secondary) || 208, phase: Number(t.phases) === 1 ? 1 : 3 } : { amps: num(t.amps), continuous: t.continuous === true, kind: ['light', 'heat'].includes(t.kind) ? t.kind : '', pf: pos(t.pf) || (t.kind === 'heat' ? 1 : .9), cp: t.kind === 'heat' ? 0 : 100, phase: Number(t.phases) === 1 ? 1 : '' };
+    const e = syncLoad(item(d, motor ? 'motor' : t.type === 'transformer' ? 'transformer' : 'load', p.x, p.y + 104, { ...props, tag: name })); wire(d, q.id, e.id, { tag: '', material, ...sized(t.branch) }); out.push(e);
+  }
+  return out;
+}
+/** A supply, a main and a splitter with these loads tapped from it. */
+function splitterDrawing(box) {
+  const d = blank('Splitter'), material = box.metal === 'aluminum' ? 'aluminum' : 'copper', chosen = /^(?:(\d+) × )?(.+)$/.exec(box.feeder || ''), volts = pos(box.volts) || 600; d.unit = 'm';
+  const u = item(d, 'utility', 0, 0, { tag: 'Supply', volts, phase: Number(box.phases) === 1 ? 1 : 3 }), m = item(d, 'fuse', 0, 104, { tag: 'Main', rating: pos(box.main) }), s = item(d, 'splitter', 0, 208, { tag: 'Splitter', rating: pos(box.splitter) });
+  wire(d, u.id, m.id, { tag: '' }); wire(d, m.id, s.id, { tag: '', material, ...(chosen ? { size: chosen[2], sets: pos(chosen[1]) } : {}) }); addTaps(d, s, box.taps, null, material); return arrange(d);
 }
 
 /** Builds a drawing from [tag, fed from, type, values, wire] rows. */
@@ -390,8 +458,8 @@ function clean(raw) {
   const d = { ...blank(String(raw.name || 'Imported drawing').slice(0, 120)), unit: raw.unit === 'm' ? 'm' : 'ft', motorFault: raw.motorFault === true }, ids = new Set();
   const value = (v, like) => typeof like === 'boolean' ? v === true : typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : null;
   for (const i of raw.items) { if (!i || !Object.hasOwn(TYPES, i.type) || typeof i.id !== 'string' || ids.has(i.id)) throw Error('The drawing has equipment this app cannot read.'); ids.add(i.id);
-    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); d.items.push(o); }
-  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}) }); }
+    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); d.items.push(syncLoad(o)); }
+  for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(Object.hasOwn(RUNS, w.run) ? { run: w.run } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}) }); }
   d.study = cleanStudy(raw.study); d.revisions = (Array.isArray(raw.revisions) ? raw.revisions : []).slice(-10).flatMap(v => { try { const c = clean({ schema: raw.schema, name: v.name, items: v.items, wires: v.wires }); return [{ name: c.name, at: num(v.at) || 0, items: c.items, wires: c.wires }]; } catch { return []; } });
   return d;
 }
@@ -411,6 +479,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { TYPES, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { TYPES, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

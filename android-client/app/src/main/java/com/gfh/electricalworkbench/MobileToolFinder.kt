@@ -112,10 +112,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var menu by remember{mutableStateOf(false)}
     var showAll by remember{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";else->it} }?.distinct()?:emptyList())
+        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
