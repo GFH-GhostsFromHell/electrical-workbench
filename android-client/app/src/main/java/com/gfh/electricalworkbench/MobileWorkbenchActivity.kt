@@ -925,6 +925,13 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
         chosenFile?.onReceiveValue(if(uri==null) null else arrayOf(uri))
         chosenFile=null
     }
+    var cameraPhoto by remember(path,session.username){mutableStateOf<Uri?>(null)}
+    val takeDrawingPhoto=rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val photo=cameraPhoto
+        cameraPhoto=null
+        chosenFile?.onReceiveValue(if(taken && photo!=null) arrayOf(photo) else null)
+        chosenFile=null
+    }
     val saveWorksheetFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val bytes=worksheetFile
         worksheetFile=null
@@ -1048,14 +1055,23 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                             settings.textZoom = 105
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-                            if (packaged || offlineBender) {
+                            if (packaged || offlineBender || conduitPlanner) {
                                 webChromeClient = object : android.webkit.WebChromeClient() {
                                     override fun onShowFileChooser(view: WebView?, callback: android.webkit.ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
                                         chosenFile?.onReceiveValue(null)
                                         chosenFile = callback
-                                        return runCatching { openWorksheetFile.launch(arrayOf("*/*")) }.onFailure { chosenFile = null; callback?.onReceiveValue(null) }.isSuccess
+                                        if (params?.isCaptureEnabled == true) {
+                                            // The phone's own camera app takes the picture, so this app needs no camera permission.
+                                            val photo = runCatching { newDrawingPhoto(context) }.getOrNull()
+                                            if (photo != null && runCatching { cameraPhoto = photo; takeDrawingPhoto.launch(photo) }.isSuccess) return true
+                                            cameraPhoto = null
+                                        }
+                                        val kinds = if (conduitPlanner) arrayOf("application/pdf", "image/png", "image/jpeg", "image/webp") else arrayOf("*/*")
+                                        return runCatching { openWorksheetFile.launch(kinds) }.onFailure { chosenFile = null; callback?.onReceiveValue(null) }.isSuccess
                                     }
                                 }
+                            }
+                            if (packaged || offlineBender) {
                                 val worksheet = this
                                 // The Google Play edition opens only the reference sites the worksheets link to.
                                 val mayOpen: (String) -> Boolean = if (BuildConfig.PLAY_DISTRIBUTION) ::isWorksheetReferenceSite else ::isWorksheetWebsite
@@ -1174,7 +1190,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                         } else {
                             if (!cookie.isNullOrEmpty()) CookieManager.getInstance().setCookie(MOBILE_PORTAL_URL, cookie)
                             CookieManager.getInstance().flush()
-                            webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?platform=android" else "")
+                            webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?$CONDUIT_PAGE_QUERY" else "")
                         }
                         onDispose { if(plannerView===webView)plannerView=null;webView.stopLoading(); webView.destroy() }
                     }

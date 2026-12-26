@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1300" width="1500" height="1300" font-family="Helvetica" font-size="15" fill="none" stroke="#111" stroke-width="2">
+<rect width="1500" height="1300" fill="#fff" stroke="none"/>
+<path d="M400 60V120M386 120h28v34h-28zM400 154V230"/><path d="M390 60l10-14 10 14z"/>
+<rect x="180" y="230" width="560" height="110" stroke-dasharray="none"/><path d="M200 280H720" stroke-width="6"/><path d="M400 230V280"/>
+<path d="M260 280V420M250 420l22-26M260 430V520"/><circle cx="260" cy="425" r="5"/>
+<path d="M480 280V400M466 400h28v34h-28zM480 434V480M445 480l9 11 9-11 9 11 9-11 9 11 9-11 9 11M445 512l9-11 9 11 9-11 9 11 9-11 9 11 9-11M480 512V600"/>
+<path d="M660 280V640"/>
+<path d="M1000 330V400M986 400h28v34h-28zM1000 434V600H760V640"/><circle cx="1000" cy="300" r="30"/>
+<rect x="630" y="640" width="160" height="60"/><path d="M710 700V800"/><path d="M560 800H1000" stroke-width="6"/>
+<path d="M600 800V860M586 860h28v34h-28zM600 894V980M800 800V860M786 860h28v34h-28zM800 894V980M960 800V860M946 860h28v34h-28zM960 894V1000"/>
+<rect x="540" y="980" width="120" height="70"/><rect x="740" y="980" width="120" height="70"/><circle cx="960" cy="1025" r="25"/>
+<path d="M200 520h120v64h-120zM420 600h120v64h-120z"/>
+<g fill="#111" stroke="none">
+<text x="430" y="60">INCOMING SERVICE</text><text x="430" y="80">347/600V, 3PH, 4W</text><text x="430" y="142">1200AF/1000AT</text>
+<text x="760" y="262">MAIN SWITCHBOARD MSB</text><text x="760" y="284">1200A, 600/347V, 50KAIC</text>
+<text x="285" y="420">400A FUSED DISC.</text><text x="285" y="440">350A CLASS J</text><text x="215" y="546">MCC-1</text><text x="215" y="568">600A</text>
+<text x="505" y="420">225A/3P</text><text x="535" y="490">T1 150KVA</text><text x="535" y="510">600V-120/208V</text><text x="432" y="626">PANEL A</text><text x="432" y="648">400A</text>
+<text x="1045" y="290">DIESEL GENERATOR</text><text x="1045" y="310">250KW 600V</text><text x="1030" y="422">300A/3P</text>
+<text x="640" y="666">ATS-1</text><text x="640" y="688">400A 4P</text><text x="1015" y="796">EMERGENCY PANEL EDP</text><text x="1015" y="816">400A 600V</text>
+<text x="628" y="882">100A/3P</text><text x="828" y="882">60A/3P</text><text x="988" y="882">50A/3P</text>
+<text x="552" y="1010">PANEL EL-1</text><text x="552" y="1032">100A</text><text x="752" y="1010">PANEL EL-2</text><text x="752" y="1032">100A</text>
+<text x="1000" y="1020">FIRE PUMP</text><text x="1000" y="1040">30 HP</text><text x="950" y="1032" font-size="20">M</text>
+<text x="1080" y="640" transform="rotate(0)">3#350 KCMIL RW90 CU</text>
+<text x="60" y="1200" font-size="20">SINGLE LINE DIAGRAM</text><text x="60" y="1230">DWG E-101 REV 2</text></g></svg>
