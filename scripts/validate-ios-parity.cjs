@@ -146,3 +146,4 @@ checkFile('portal/src/main/resources/static/bend-calcs.html',
   ['id="mbGap"','id="singleShoeGap"','function mbCompute()','function applySavedCalibration()','function mbFocusUpdate()']);
 console.log('Cross-platform bender safety contract passed: 10 ft stock, same-datum spacing and measured shoe profile sync.');
 console.log('iOS parity validation passed: 25 questions across five categories, native safety/field/account/ChatGPT/enterprise links, release manifest valid.');
+require('./validate-cross-platform-catalog.cjs').validate({iosOnly:true, requireStore:true});
