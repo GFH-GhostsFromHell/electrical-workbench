@@ -1,0 +1,12 @@
+<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline' 'unsafe-eval' blob:; img-src 'self' file: data: blob:; connect-src 'none'"><script>
+const at=s=>URL.createObjectURL(new Blob([s],{type:'text/javascript'})),lib=at('export const x=5');
+const run=(name,make)=>new Promise(r=>{let w;const t=setTimeout(()=>r(name+': timeout'),4000);try{w=make();w.onmessage=e=>{clearTimeout(t);r(name+': '+e.data)};w.onerror=e=>{clearTimeout(t);r(name+': error '+(e.message||''))}}catch(e){clearTimeout(t);r(name+': threw '+e.message)}});
+window.all=(async()=>[location.origin+' '+lib,
+await run('blob classic',()=>new Worker(at("postMessage('ok')"))),await run('blob module',()=>new Worker(at("postMessage('ok')"),{type:'module'})),
+await run('data classic',()=>new Worker("data:text/javascript,postMessage('ok')")),await run('data module',()=>new Worker("data:text/javascript,postMessage('ok')",{type:'module'})),
+await run('file classic',()=>new Worker('w.js')),await run('file module',()=>new Worker('w.js',{type:'module'})),
+await run('blob classic + import blob',()=>new Worker(at("import('"+lib+"').then(m=>postMessage('ok '+m.x),e=>postMessage('import failed '+e.message))"))),
+await run('blob classic + importScripts blob',()=>new Worker(at("try{importScripts('"+at('self.y=6')+"');postMessage('ok '+y)}catch(e){postMessage('failed '+e.message)}"))),
+await run('blob classic canvas',()=>new Worker(at("postMessage('ok '+typeof OffscreenCanvas)"))),
+await import(lib).then(m=>'page import blob ok '+m.x,e=>'page import failed '+e.message)])();
+</script>

@@ -1,0 +1,1 @@
+const pw=require(process.env.PLAYWRIGHT_MODULE);(async()=>{for(const n of ['webkit','chromium']){const b=await pw[n].launch(),p=await b.newPage();p.on('pageerror',e=>console.log(' E',e.message));await p.goto(require('url').pathToFileURL(__dirname+'/p.html').href);console.log(n,await p.evaluate(()=>window.all));await b.close()}})()
