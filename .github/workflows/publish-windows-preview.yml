@@ -16,25 +16,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 51995089518.
+          get() { # name, artifact id, SHA-256. The files come from tested build 51998451949.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.22-x64.msi 17930810516 ac9bbaf20db4d594e71745f7002f5297574a5ae99339ab4bcd71e41b010916ef
-          get ElectricalWorkbench-0.8.22-arm64.msi 17931030906 a0816fe62e92d60592a76accb118adf3bebc0647d53f2a258771ff11afa19234
+          get ElectricalWorkbench-0.8.23-x64.msi 17931947343 2d5c2414473c56a408bb8c43d7f06a85067d9e59c980c871b3d37a4e4085fa23
+          get ElectricalWorkbench-0.8.23-arm64.msi 17932346686 9afa9fd71ebffdb4fa2408f9868138501415eedcd10c76c0f6fe96d184fece25
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.22**
-          - New Splitters, Taps & Disconnects: one feeder to any mix of motors, welders, transformers and panels. It sizes the main, feeder, splitter, each tap and each disconnect, and checks what is already there.
-          - The motor, welder and transformer worksheets have a link that carries their numbers over to it.
-          - It has not been checked against the licensed Code. A tap run straight to a transformer with no disconnect is not checked.
+          **New in 0.8.23**
+          - Four tools are rebuilt so the answer or picture comes first and changes as you type. No calculation changed.
+          - Panel Schedule & Load Balancing: tap a space to add or change a circuit. It suggests one circuit to move to even out the legs.
+          - Existing Service & Panel Capacity: shows the room left in amps. Time the meter counts and times the pulses as you tap.
+          - Earth & Soil Resistivity and the Strut Rack Builder: results, graph and 3D picture follow your entries.
+          - The panel, meter and soil tools are still marked as a testing preview. Check their results independently.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -42,4 +44,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.22 ElectricalWorkbench-0.8.22-x64.msi ElectricalWorkbench-0.8.22-arm64.msi SHA256SUMS.txt --target 592d35382ea094ff2d5b9b6d33eca7516d3ac38d --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.22 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.23 ElectricalWorkbench-0.8.23-x64.msi ElectricalWorkbench-0.8.23-arm64.msi SHA256SUMS.txt --target 502b7375cfa236ed5c0a7edffd10a9ea641a7339 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.23 (preview)" --notes-file notes.md
