@@ -42,7 +42,9 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
 
       // Drawing takeoff takes a picture, and the two learning tools open.
       p = await open('field-suite.html#blueprint'); assert.ok(await p.isVisible('#drawingFile')); await p.close();
-      for (const [f, at] of [['field-suite.html#controls', '#view-controls'], ['field-suite.html#code', '#view-code'], ['transformer-loads.html', '#answer strong'], ['home-circuits.html', '#picture svg'], ['calculation-report.html', '#report h1']]) { p = await open(f); assert.ok(await p.isVisible(at), f); await p.close(); }
+      for (const [f, at] of [['field-suite.html#controls', '#view-controls'], ['field-suite.html#code', '#view-code'], ['transformer-loads.html', '#answer strong'], ['home-circuits.html', '#picture svg'], ['splitter-planner.html', '#picture svg'], ['calculation-report.html', '#report h1']]) { p = await open(f); assert.ok(await p.isVisible(at), f); await p.close(); }
+      // A worksheet hands its numbers to the splitter tool. The app itself turns that link into the packed page.
+      p = await open('calculators.html?section=s42&tab=0'); await p.locator('.splitter-link a').filter({ visible: true }).click({ noWaitAfter: true }); await p.waitForTimeout(500); await p.goto(page('splitter-planner.html')); assert.match(await p.locator('#message').innerText(), /Added Welder/); await p.close();
       assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
     } finally { await browser.close(); }
   }

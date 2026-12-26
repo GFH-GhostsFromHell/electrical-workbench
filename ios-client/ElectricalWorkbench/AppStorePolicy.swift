@@ -61,6 +61,7 @@ enum AppStorePolicy {
         "/unit-conversions.html",
         "/grounding-bonding.html",
         "/fuse-selector.html",
+        "/splitter-planner.html",
         "/home-circuits.html",
         "/lightning.html",
         "/news.html",

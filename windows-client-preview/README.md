@@ -2,8 +2,9 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 84 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 85 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.20 redesigns Wire connectors: wires and matching connectors side by side, drawn connectors, one-tap common splices and a guide to package limits, strip lengths and installation. It adds C3, C4, C6, WT51, WT52 and WT54 from package labels. It also adds EV charger and hot tub circuits.
 > - 0.8.19 finds a lightning site by city, town or address, in the tracker and on the Electrical safety page, and removes the old latitude and longitude map. The tracker adds town suggestions, recent sites, a full screen map, and the alarm switch on the map.
 > - 0.8.18 rebuilds Transformer from connected loads and Calculation report as pages shared with the website and phones. The transformer answer updates as you type, with a picture, and a saved design can be opened again. The report also reads saved project and account calculations. Saved designs and tool IDs are unchanged, and the old design desk page is now only the panel schedule.
 > - 0.8.17 adds Lightning tracker: a live map with satellite, radar and cloud views, the distance to the nearest lightning, an alarm while the page is open, 3 hours of playback and a stand-down timer. It needs the internet and shows missing or old data as unknown, never as clear.

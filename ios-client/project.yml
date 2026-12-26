@@ -176,6 +176,12 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.html
         buildPhase: resources
+      - path: GeneratedWorksheets/splitter-planner.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/splitter-planner.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/splitter-link.js
+        buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.html
         buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.js
