@@ -35,7 +35,7 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
     }
     const q = await open(); let made = 0;
     for (const [at, field, value, want, type] of cards) {
-      await q.goto(site + '/' + at); await panel(q).waitFor(); if (field) { await q.fill(field, value); await q.waitForTimeout(80); } assert.match(await panel(q).innerText(), want, at); const lead = await panel(q).locator('.tp-main').innerText();
+      await q.goto(site + '/' + at); await panel(q).waitFor(); if (field) { await q.fill(field, value); await q.waitForTimeout(80); } await panel(q).locator('.tp-main').waitFor(); assert.match(await panel(q).innerText(), want, at); const lead = await panel(q).locator('.tp-main').innerText();
       await panel(q).locator('.tp-go').click(); await q.waitForURL(/one-line/); await q.waitForFunction(() => window.__ewbOneLine); const dialog = q.locator('dialog[open]');
       if (await dialog.count()) await dialog.locator('button').filter({ hasText: (await dialog.locator('[data-bar]:not([data-bar=""])').count()) ? /splitter/i : /New drawing/ }).first().click();
       const got = await q.evaluate(() => { const o = window.__ewbOneLine, d = o.drawing, e = d.items.at(-1), w = d.wires.find(x => x.to === e.id), s = d.items.find(i => i.id === w.from), x = o.results.items[s.id]; return { type: e.type, frame: x.frame, fuse: x.useRating, stale: localStorage.getItem('ewb.oneLine.add.v1') }; });

@@ -72,7 +72,9 @@
       box.querySelector('.tp-go').addEventListener('click', e => { e.stopPropagation(); const r = gather(p); if (!r.taps.length) return; const send = { taps: r.taps.map(({ fails, discFactor, code, ...t }) => t), metal: r.metal || (p.ask?.includes('main') ? state.metal : 'copper'), ...(r.volts ? { volts: r.volts } : {}), ...(r.phases ? { phases: r.phases } : {}) }; try { localStorage.setItem(INBOX, JSON.stringify(send)); location.href = '/one-line.html'; } catch (x) { box.querySelector('.tp-out').insertAdjacentHTML('beforeend', '<p role="status">This device could not pass the load to the drawing.</p>'); } });
     }
     if (!live.length) return; const css = document.createElement('style'); css.textContent = STYLE; document.head.append(css); let timer; const all = () => { clearTimeout(timer); timer = setTimeout(() => live.forEach(([p, box]) => draw(p, box)), 30); };
-    for (const k of ['input', 'change', 'click']) document.addEventListener(k, all); all();
+    for (const k of ['input', 'change', 'click']) document.addEventListener(k, all); live.forEach(([p, box]) => draw(p, box));
+    // The connected-loads page works its size out by itself, so follow its answer rather than only the fields.
+    if ($('answer') && live.some(([p]) => p.at === 'three')) new MutationObserver(all).observe($('answer'), { childList: true, subtree: true, characterData: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();
 })();
