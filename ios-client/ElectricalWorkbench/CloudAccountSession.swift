@@ -321,12 +321,23 @@ struct CloudSignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 9) {
-                        Label {
-                            Text("Electrical Workbench").foregroundStyle(WorkbenchStyle.text)
-                        } icon: {
-                            Image(systemName: "bolt.fill").foregroundStyle(WorkbenchStyle.selection == "midnight" || WorkbenchStyle.selection == "contrast" ? WorkbenchStyle.mark : WorkbenchStyle.cyan)
+                        HStack(spacing: 10) {
+                            Image("WorkbenchBrand")
+                                .resizable().scaledToFit()
+                                .frame(width: 56, height: 56)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("ELECTRICAL").font(.headline.weight(.heavy)).foregroundStyle(.white)
+                                Text("WORKBENCH").font(.headline.weight(.heavy)).foregroundStyle(Color(red: 1, green: 170.0/255, blue: 0))
+                                Text("Built for the Canadian Electrical Code").font(.caption).foregroundStyle(.white)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                         }
-                        .font(.title2.weight(.semibold))
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(red: 6.0/255, green: 37.0/255, blue: 75.0/255), in: RoundedRectangle(cornerRadius: 12))
                         Text("Electrical calculations for the field and the office. The same account works on the web, phone and desktop apps.")
                             .font(.subheadline)
                             .foregroundStyle(WorkbenchStyle.muted)
