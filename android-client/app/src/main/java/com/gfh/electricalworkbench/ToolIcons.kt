@@ -65,6 +65,7 @@ private val drawingByTool = mapOf(
     "grounding" to "ground",
     "substation-grounding" to "ground",
     "transformer-from-loads" to "transformer",
+    "home-circuits" to "bolt",
     "calculation-report" to "quote",
     "relay" to "meter",
     "fault" to "meter",

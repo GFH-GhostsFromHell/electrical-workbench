@@ -246,3 +246,11 @@ The owner, a licensed electrician, supplied course answer keys and calculation s
 ### Transformer from connected loads (2026-12-25)
 
 `transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.
+
+### EV charger and hot tub circuits (2026-12-25)
+
+`home-circuits.html` adds no table. Service demand uses the existing `service/residential` path, burial cover the existing Table 53 screen, and wire the existing 75 °C planning values. New logic: the breaker (125% of the charging current, 50 A for a 50 A receptacle, or the tub's nameplate), a 3% voltage-drop budget shared over two runs, the utility-peak method, and placement checks.
+
+Checked against ESA Bulletin 8-3-16: its 140 m² house with a 32 A charger (26,055 W, 108.6 A) and its utility peak (9.99 kWh gives 52.04 A) are test cases. Placement comes from Bulletins 68-7-16 and 86-1-7. The hot tub ring in Rule 68-058 comes from published guidance and an Alberta interpretation that quotes the 2024 Code.
+
+**Unverified:** not compared with the licensed Code. Open points: whether Rule 8-104 treats a tub as continuous (the tool flags a load over 80%), when a ring is not needed, Rule 14-104 for 60 °C terminals, and Table 61 separation. The whole tub is counted at 100%, which is at or above the Rule 8-200 heater requirement.
