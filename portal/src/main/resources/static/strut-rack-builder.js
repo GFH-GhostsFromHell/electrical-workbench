@@ -29,7 +29,7 @@ function heading(box,d,i){
 }
 function addDevice(d){devices.push(d);openDevice=devices.length-1;renderDevices();update();var box=by('devices').lastElementChild;box.querySelector('input').focus({preventScroll:true});box.scrollIntoView({block:'nearest'});}
 function deviceEntry(d,i){
-  var article=document.createElement('details');article.className='device';article.open=i===openDevice;
+  var article=document.createElement('details');article.className='device';article.dataset.assist='';article.open=i===openDevice;
   var head=elt('summary');head.append(elt('div'));article.append(head);
   var fields=document.createElement('div');fields.className='device-fields';
   var choices=[

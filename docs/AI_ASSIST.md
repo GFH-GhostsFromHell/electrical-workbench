@@ -1,5 +1,7 @@
 # AI Assist in the calculators
 
+Inputs inside a closed `<details>` are skipped, unless it has `data-assist`. Then AI Assist can use them, and opens the fold when it fills one.
+
 One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-engine.js` (language, no page code) and `ai-assist-tools.js` (tool list made by `scripts/generate-tool-directory.cjs`).
 
 ## What it does
