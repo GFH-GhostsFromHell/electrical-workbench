@@ -94,4 +94,4 @@ One page, `/lightning.html`. Web: page cached offline, pictures need a connectio
 | Plan a Conduit Run | Bundled. The portal checks the account first and works out the route | Yes |
 | Power System Analysis | The portal's cut-down page, as on Google Play | Yes |
 
-WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
+These live on the iOS release branch. WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
