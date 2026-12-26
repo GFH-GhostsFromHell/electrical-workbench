@@ -96,5 +96,20 @@
     const town = tidy.some(f => !f.street && f.rank < 100); for (const f of tidy) if (!(town && f.street) && !list.some(o => o.first === f.first && o.province === f.province && km(o, f) < (f.street || o.street ? 0.6 : 20))) list.push(f);
     return list.slice(0, 6).map(({ name, lat, lon, rough }) => ({ name, lat: +lat.toFixed(4), lon: +lon.toFixed(4), rough }));
   }
-  return { lookup, places, RANGE, PIXELS, MIN, merc, unmerc, km, direction, stretch, box, validSite, times, stamp, spots, judge, trend, say, thunder };
+  /** Towns whose name starts with what has been typed so far, Ontario and larger places first. */
+  const HOMES = /city|town|village|communit|hamlet|locality|unincorporated|settlement|reserve/i;
+  function suggest(rows, typed) {
+    const want = words(typed).join(' '), list = []; if (want.length < 2) return [];
+    (Array.isArray(rows) ? rows : []).map((r, order) => {
+      const lat = Number(r && r.lat), lon = Number(r && r.lng); if (!r || typeof r.name !== 'string' || r.lat === null || r.lng === null || !validSite({ lat, lon }) || !HOMES.test(r.category || '') || NOT_A_TOWN.test(r.category || '') || /municipality/i.test(r.category || '')) return null;
+      const name = words(r.name).join(' '); if (!name.startsWith(want)) return null; const tag = Array.isArray(r.tag) ? String(r.tag[0] || '').split(';')[0].trim() : '', where = tag && !plain(r.name).includes(plain(tag)) ? ', ' + tag : '';
+      return { name: r.name + where + (r.province ? ', ' + r.province : ''), key: name + provinceOf(r.province), lat: +lat.toFixed(4), lon: +lon.toFixed(4), rough: '', order, rank: (provinceOf(r.province) === 'on' ? 0 : 10) + (name === want ? 0 : 4) + (/city/i.test(r.category) ? 0 : /town/i.test(r.category) ? 1 : 2) };
+    }).filter(Boolean).sort((a, b) => a.rank - b.rank || a.order - b.order).forEach(f => { if (list.length < 5 && !list.some(o => o.key === f.key && km(o, f) < 20)) list.push(f); });
+    return list.map(({ name, lat, lon, rough }) => ({ name, lat, lon, rough }));
+  }
+  /** The one word sent while typing: the longest, so typing a second word asks nothing new. Empty for addresses, postal codes and short text. */
+  const hint = typed => { if (/\d/.test(typed)) return ''; const w = plain(typed).split(/[^a-z]+/).sort((a, b) => b.length - a.length)[0] || ''; return w.length < 3 ? '' : w.slice(0, 40); };
+  /** Recent sites, newest first, without repeats. */
+  const remember = (list, s) => [{ lat: s.lat, lon: s.lon, name: s.name }, ...(Array.isArray(list) ? list : []).filter(o => o && typeof o.name === 'string' && o.name && validSite(o) && o.name !== s.name && km(o, s) > 0.2)].slice(0, 5);
+  return { suggest, hint, remember, lookup, places, RANGE, PIXELS, MIN, merc, unmerc, km, direction, stretch, box, validSite, times, stamp, spots, judge, trend, say, thunder };
 });

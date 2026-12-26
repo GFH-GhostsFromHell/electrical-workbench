@@ -75,3 +75,9 @@ test('nonsense never becomes a site, though the lookup answers it with real town
 test('only the words needed are sent to the lookup', () => {
   assert.equal(M.lookup('70 Collier St., Barrie, Ontario L4M 1G7, Canada'), '70 collier st., barrie, ON'); assert.equal(M.lookup('l4m 1g7'), 'L4M'); assert.equal(M.lookup('44.39,-79.69'), ''); assert.equal(M.lookup('B2B Road'), 'b2b road'); assert.ok(M.lookup('a'.repeat(300)).length <= 120);
 });
+test('suggestions are towns that start with the typed letters, and recent sites do not repeat', () => {
+  const t = (name, province, category, lat, lng, tag = '') => ({ key: 'geonames', name, province, category, lat, lng, tag: [tag] }), rows = [t('Kincardine', 'New Brunswick', 'Dispersed Rural Community', 46.7, -67.7), t('Kincardine', 'Ontario', 'Community', 44.18, -81.64, 'Bruce'), t('Kincardine', 'Ontario', 'Geographic Township', 44.2, -81.6), t('Kincardine Creek', 'Ontario', 'Creek', 44.2, -81.6), t('New Kincardine', 'Ontario', 'Community', 44, -81)];
+  assert.deepEqual(M.suggest(rows, 'Kinc').map(p => p.name), ['Kincardine, Bruce, Ontario', 'Kincardine, New Brunswick']); assert.deepEqual(M.suggest(null, 'kinc'), []); assert.deepEqual(M.suggest(rows, ''), []);
+  assert.equal(M.hint('Owen S'), 'owen'); assert.equal(M.hint('St. Cath'), 'cath'); assert.equal(M.hint('70 Collier'), ''); assert.equal(M.hint('L4M'), ''); assert.equal(M.hint('Montré'), 'montre'); assert.equal(M.hint('ba'), '');
+  let list = []; for (const [i, name] of ['a', 'b', 'c', 'd', 'e', 'f', 'b'].entries()) list = M.remember(list, { lat: 44 + i, lon: -80, name }); assert.deepEqual(list.map(s => s.name), ['b', 'f', 'e', 'd', 'c']); assert.equal(M.remember([null, { name: 'x' }, 5], { lat: 44, lon: -80, name: 'a' }).length, 1);
+});

@@ -63,12 +63,15 @@ public static class OnlinePolicy
     // Finds a town or address typed in the lightning tracker. The text is decoded, checked and encoded again, so it can only ever be the search words.
     public static string? PlaceUrl(string path)
     {
-        const string start = "/api/desktop/find-place?q=";
-        if (!path.StartsWith(start, StringComparison.Ordinal)) return null;
-        var raw = path[start.Length..];
+        const string start = "/api/desktop/find-place?q=", towns = "/api/desktop/find-town?q=";
+        bool typing = path.StartsWith(towns, StringComparison.Ordinal);
+        if (!typing && !path.StartsWith(start, StringComparison.Ordinal)) return null;
+        var raw = path[(typing ? towns : start).Length..];
         if (raw.Length > 1100 || !raw.All(c => char.IsAsciiLetterOrDigit(c) || "-_.~!'()*%".Contains(c))) return null;
         var text = Uri.UnescapeDataString(raw).Trim();
         if (text.Length is < 2 or > 120 || text.Any(c => char.IsControl(c) || c == '\uFFFD')) return null;
+        // While someone types, only one plain word is asked for, as the start of an official place name.
+        if (typing) return text.Length is >= 3 and <= 40 && text.All(char.IsAsciiLetterLower) ? "https://geolocator.api.geo.ca/?lang=en&keys=geonames&q=" + text + "*" : null;
         return "https://geolocator.api.geo.ca/?lang=en&keys=geonames,nominatim,locate,fsa&q=" + Uri.EscapeDataString(text);
     }
 

@@ -26,6 +26,8 @@ static class OnlineTests
         require(OnlinePolicy.SyncAllowed("Bryn", "bryn") && !OnlinePolicy.SyncAllowed("bryn", null) && !OnlinePolicy.SyncAllowed(null, "bryn") && !OnlinePolicy.SyncAllowed("other", "bryn") && !OnlinePolicy.SyncAllowed("", ""), "Records may only sync with the linked account");
         const string Find = "https://geolocator.api.geo.ca/?lang=en&keys=geonames,nominatim,locate,fsa&q=";
         require(OnlinePolicy.Classify("GET", L + "/api/desktop/find-place?q=70%20Collier%20Street%2C%20Barrie") == OnlinePolicy.Api.Place && OnlinePolicy.PlaceUrl("/api/desktop/find-place?q=70%20Collier%20Street%2C%20Barrie") == Find + "70%20Collier%20Street%2C%20Barrie", "Place lookup address");
+        require(OnlinePolicy.PlaceUrl("/api/desktop/find-town?q=kinc") == "https://geolocator.api.geo.ca/?lang=en&keys=geonames&q=kinc*", "Town suggestions address");
+        foreach (var u in new[] { "ki", "Kinc", "kinc*", "owen%20s", "a1b", "kinc&keys=x", "" }) require(OnlinePolicy.Classify("GET", L + "/api/desktop/find-town?q=" + u) == OnlinePolicy.Api.Refused, "Town request allowed: " + u);
         require(OnlinePolicy.PlaceUrl("/api/desktop/find-place?q=a%26keys%3Dx%23y") == Find + "a%26keys%3Dx%23y", "Place words stay words");
         foreach (var u in new[] { "", "?q=", "?q=a", "?q=Barrie&keys=x", "?q=Barrie#x", "?q=a%0Ab", "?q=" + new string('a', 121), "?x=Barrie", "/../x?q=Barrie", "?q=Barrie Ontario" }) require(OnlinePolicy.Classify("GET", L + "/api/desktop/find-place" + u) == OnlinePolicy.Api.Refused, "Place request allowed: " + u);
         const string D = "/api/desktop/";

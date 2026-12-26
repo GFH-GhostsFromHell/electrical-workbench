@@ -10,7 +10,7 @@
 | Clouds | Same service, `GOES-East_1km_DayVis-NightIR`, every 10 minutes. Shown as white where the picture is bright | Same |
 | Satellite ground view | Sentinel-2 cloudless 2016 by EOX, layer `s2cloudless_3857` | CC BY 4.0: commercial use allowed with the credit shown. **Only the 2016 layer.** Layers from 2018 on are non-commercial |
 | Map | Natural Resources Canada CBMT, web Mercator tiles | Open Government Licence - Canada |
-| Town and address search | Natural Resources Canada Geolocator API (`geolocator.api.geo.ca`), sources geonames, nominatim, locate and fsa | Page says free for typical public, government and research use; commercial use is not mentioned. Address data partly OpenStreetMap (ODbL, credit shown). One request per press of Find, none while typing |
+| Town and address search | Natural Resources Canada Geolocator API (`geolocator.api.geo.ca`), sources geonames, nominatim, locate and fsa | Page says free for typical public, government and research use; commercial use is not mentioned. Address data partly OpenStreetMap (ODbL, credit shown). One request per press of Find. While typing: official place names only, one word at a time, after a 350 ms pause, each word asked once |
 
 - These are squares about 2.5 km wide, not single strikes. The page never calls them strikes or counts them.
 - Blitzortung and LightningMaps, which many trackers use, forbid commercial use and use for protecting life. Do not add them. Single strikes within seconds need a paid service and the owner's approval.
@@ -36,7 +36,7 @@
 The licence covers the picture. EOX publishes no service promise or usage limit for its free tile server that could be found on 2026-12-25. If the app grows, ask EOX or host the 2016 tiles. When the satellite picture does not load, the map stays usable and the lightning is unaffected.
 
 ## Privacy
-The site stays on the device. Requests carry a 500 km square centred on it and map tile numbers, so the services can work out the approximate position. The town or address typed is sent to Natural Resources Canada when Find is pressed. No account detail is sent.
+The site stays on the device. Requests carry a 500 km square centred on it and map tile numbers, so the services can work out the approximate position. The town or address typed is sent to Natural Resources Canada when Find is pressed, and the longest word while a town name is typed (never a house number). Recent sites (up to five) stay on the device. No account detail is sent.
 
 ## Windows
 Pages cannot reach the internet, so the app fetches the pictures itself (`OnlinePolicy.WeatherUrl`): fixed names and checked whole numbers only, no cookie, and the answer must really be a picture. Place searches go through `OnlinePolicy.PlaceUrl` the same way and must return a list.
