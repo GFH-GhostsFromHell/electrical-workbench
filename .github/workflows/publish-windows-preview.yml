@@ -16,26 +16,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 52015652369.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52023771857.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.24-x64.msi 17938177227 7f13e8d4de53e34e2bb785f3851993c07ee8a1cfdd8badbe986ddba3bb43343c
-          get ElectricalWorkbench-0.8.24-arm64.msi 17937893500 46274ac0c1daf13b2d3b6eeb4e5b13c7e15038d8914df6c926a77e51d8293777
+          get ElectricalWorkbench-0.8.25-x64.msi 17941847373 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+          get ElectricalWorkbench-0.8.25-arm64.msi 17942285911 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.24**
-          - Box fill has new pictures: an open box with cables, wires by gauge, caps and a plain device block, or an empty place when there is no device. See it from the front, the side or in 3D.
-          - Tap anything in the box fill picture, then use - and + to change its count. The outline turns red when the volume is over. The calculation is unchanged.
-          - New Fire Alarm & Security Circuits page with twelve jobs, such as horn circuit voltage, battery size, wiring and meter readings. It replaces the single worksheet.
-          - The fire alarm content is unverified, and its starting values come from a US panel data sheet. Use your own panel and device manuals. A qualified fire alarm technician must install, test and verify the system.
+          **New in 0.8.25**
+          - Service demand is now one tool. Pick a house, apartment, school, hospital or other building, and it asks the matching questions and applies that rule.
+          - Apartments can have suites that are all the same or suites that differ. The separate Mixed-suite apartment demand and Service loads by occupancy tools are removed.
+          - Fixed: the demand factors for loads 2 to 6 were hidden and set to 0, so those loads were left out of the total. Check again any earlier Service demand result that had more than one load.
+          - The hotel rule, 8-208, is not built in. Enter hotel demand factors from your code book.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -43,4 +43,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.24 ElectricalWorkbench-0.8.24-x64.msi ElectricalWorkbench-0.8.24-arm64.msi SHA256SUMS.txt --target 03a1a7d89ff5eefa60b7bd79c62dc7c473303f3e --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.24 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.25 ElectricalWorkbench-0.8.25-x64.msi ElectricalWorkbench-0.8.25-arm64.msi SHA256SUMS.txt --target 933d8a4101559ec246d4d21a3cfc5a2fa50aa7fa --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.25 (preview)" --notes-file notes.md
