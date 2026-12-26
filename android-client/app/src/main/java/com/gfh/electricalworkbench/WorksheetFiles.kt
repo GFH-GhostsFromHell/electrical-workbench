@@ -58,7 +58,9 @@ internal val WORKSHEET_SITES = setOf(
     "www.greenlee.com",
     "www.manualslib.com",
     "www.nexans.ca",
-    "www.ontario.ca",, "weather.gc.ca")
+    "www.ontario.ca",
+    "weather.gc.ca",
+)
 
 internal fun isWorksheetReferenceSite(address: String): Boolean = isWorksheetWebsite(address) && java.net.URI(address).let {
     it.scheme.equals("https", ignoreCase = true) && it.port == -1 && it.host.lowercase() in WORKSHEET_SITES

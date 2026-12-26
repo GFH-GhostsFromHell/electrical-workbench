@@ -27,5 +27,8 @@ The site stays on the device. Requests carry a 500 km square centred on it and m
 ## Windows
 Pages cannot reach the internet, so the app fetches the pictures itself (`OnlinePolicy.WeatherUrl`): fixed names and checked whole numbers only, no cookie, and the answer must really be a picture.
 
+## Checked against the live service
+On 2026-12-25, from a browser on the owner's PC: the time lists parse, both layers answer in web Mercator with the styles used here, and a page may read the pictures (`Access-Control-Allow-Origin: *`). The newest lightning picture was about 13 minutes old.
+
 ## Not verified
-The live weather service could not be reached from the build environment. Requests follow its published capabilities, and tests use made-up storms. Check it once on a real device, ideally with a storm somewhere in Canada.
+There was no lightning in Canada that day, so real lightning has not been seen on the page. Tests use made-up storms. Compare it with the official map during the first real storm. Not tried on a phone.
