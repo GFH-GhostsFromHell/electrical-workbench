@@ -8,5 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr t
 WORKDIR /app
 COPY --from=build /workspace/target/remote-portal-*.jar /app/app.jar
 ENV SERVER_PORT=10000
+# The conduit planner page. The planner itself still checks for Tier 4. Set this to false on the host to switch it off.
+ENV EWB_INSTALLATION_REVIT_DRAFT_ENABLED=true
 EXPOSE 10000
 ENTRYPOINT ["sh","-c","exec java -Dserver.port=${SERVER_PORT:-10000} -jar /app/app.jar"]
