@@ -22,10 +22,10 @@ class EnterpriseFieldBetaGateTest {
   when(service.designRevisions(owner,"QA","")).thenReturn(java.util.List.of());
   var resource=new FieldOperationsResource(service);
   assertEquals(HttpStatus.OK,resource.designer(()->"owner").getStatusCode());
-  assertEquals(Map.of("designer",true,"fieldOperations",false),resource.designerAccess(()->"owner"));
+  assertEquals(Map.of("designer",true,"owner",true,"fieldOperations",false),resource.designerAccess(()->"owner"));
   assertTrue(resource.designRevisions(()->"owner","QA","").isEmpty());
   for(org.junit.jupiter.api.function.Executable closed:new org.junit.jupiter.api.function.Executable[]{()->resource.context(()->"owner"),()->resource.tasks(()->"owner"),()->resource.exchange(()->"owner","QA"),()->resource.page(()->"owner"),
-    ()->resource.designer(()->"worker"),()->resource.designerAccess(()->"worker"),()->resource.designRevisions(()->"worker","QA",""),()->resource.saveDesign(()->"worker",null),()->resource.csrf(()->"worker",null)})
+    ()->resource.designer(()->"worker"),()->resource.designerAccess(()->"worker"),()->resource.designRevisions(()->"worker","QA",""),()->resource.saveDesign(()->"worker",null),()->resource.deleteDesign(()->"worker",null),()->resource.csrf(()->"worker",null)})
    assertEquals(HttpStatus.FORBIDDEN,assertThrows(ResponseStatusException.class,closed).getStatusCode());
   ReflectionTestUtils.setField(resource,"betaOwners","owner");
   assertEquals(true,resource.designerAccess(()->"owner").get("fieldOperations"));
