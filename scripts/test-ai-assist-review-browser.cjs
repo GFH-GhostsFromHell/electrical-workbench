@@ -112,7 +112,7 @@ const server = http.createServer((q,r)=>{
     assert.equal(await more(remote).locator('button.main').count(),0);
     assert.equal(await remote.locator('#temperature').inputValue(),'35');
     slow=false;await button(remote,'Ask ChatGPT to explain').click();await button(remote,'Send to ChatGPT').click();
-    await more(remote).locator('button.main').waitFor();assert.equal(sent.length,2);
+    await more(remote).getByRole('button',{name:/^Fill in(?: and calculate)?$/}).waitFor();assert.equal(sent.length,2);
     assert.equal(await remote.locator('#temperature').inputValue(),'35');
     await more(remote).locator('button.main').click();await button(remote,'Undo').waitFor();
     assert.equal(await remote.locator('#temperature').inputValue(),'-10');
