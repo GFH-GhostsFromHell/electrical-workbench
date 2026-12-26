@@ -6,6 +6,7 @@
 {"id": "transformer-taps", "name": "Transformer Tap Selector", "description": "See the secondary voltage at every tap and which tap is closest.", "category": "utility", "keywords": "transformer tap changer voltage adjust primary secondary ratio oltc high low voltage", "path": "/transformer-taps.html", "steps": ["Enter the nameplate voltages and your reading.", "Compare the voltage at each tap.", "Follow the isolation steps and nameplate before moving a tap."]},
 {"id": "transformer-connections", "name": "Transformer Connections & Banking", "description": "Join bushings, bank three units or parallel two, and see voltages, polarity and faults.", "category": "utility", "keywords": "transformer polarity additive subtractive x1 x2 x3 x4 h1 h2 series parallel bank delta wye open delta phasor backfeed", "path": "/transformer-connections.html", "steps": ["Choose one unit, a three-phase bank or parallel units.", "Join terminals and read the voltages.", "Use it for training, not as a switching procedure."]},
 {"id": "service-voltage-feasibility", "name": "Service Voltage Feasibility", "description": "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance.", "category": "utility", "keywords": "utility service voltage feeder capacity medium voltage 4160 13800 27600 substation mva dedicated feeder load connection", "path": "/service-voltage.html", "steps": ["Enter the load, power factor and feeder data.", "Compare current, loading and voltage drop.", "Ask the utility to confirm voltage and capacity."]},
+{"id":"substation-grounding","name":"Substation Grounding & Bonding","description":"Ground grid touch and step voltage, fence and gate bonds, switch handle and mat, rods, and equipment connections.","category":"utility","keywords":"substation station ground grid mat gradient fence gate bonding switch handle gang operated touch step potential gpr ground potential rise ieee 80 electrode loop arrester structure section 36","path":"/grounding-bonding.html?task=grid","steps":["Choose the grid, rods, fence, switch handle or equipment.","Enter the site measurements and your code book limits.","Have the station engineer confirm the design and test it."]},
 {"id":"equipment-checks","name":"Equipment Pre-Use Checks","description":"Daily checklists for forklifts, skid steers, scissor lifts, boom lifts and telehandlers, saved with the date.","category":"safety","keywords":"forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log","path":"/equipment-checks.html","steps":["Choose the machine and enter its unit number.","Mark each item OK, Defect or N/A while looking at the machine.","Save the check. It keeps the date and time."]},
 {"id":"health-safety","name":"Health & Safety","description":"Draft working-at-heights inspections and hazard planning; unverified calculators disabled.","category":"safety","keywords":"harness lanyard srl scissor lift boom ladder fall protection inspection safety rescue","path":"/health-safety.html","steps":["Choose worksheet or equipment.","Verify the exact manual and site procedures.","Export the inspection or planning record."]},
   {"id":"worker-timesheets","name":"My Timesheets & Pay Review","description":"Review worked and apprenticeship hours, compare pay and download private or employer records. Cloud pilot disabled.","category":"projects","keywords":"timesheet payroll overtime pay wages apprentice hours photo OCR trade records employer evidence","path":"/worker-timesheets.html","steps":["Photograph or enter a weekly timesheet.","Review hours and compare expected base earnings with payroll.","Save privately or export a reviewed employer summary."]},
@@ -196,7 +197,7 @@
     "description": "Review grounding electrodes and equipment bonding conductors.",
     "category": "calculations",
     "keywords": "ground electrode bond jumper cec section 10",
-    "path": "/guided-calculators.html?tool=ground",
+    "path": "/grounding-bonding.html",
     "steps": [
       "Choose the grounding or bonding task.",
       "Confirm conductor sizes against the correct CEC table.",
@@ -320,7 +321,8 @@
       "Save it to the active project."
     ]
   },
-  {
+  {"id":"symbol-count","name":"Count Symbols on a Plan","description":"Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.","category":"projects","keywords":"symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list","path":"/plan-takeoff.html","steps":["Open a PDF, photo or screenshot of the plan.","Read the legend or show one symbol, then check the matches.","Set the scale, plan the runs and send the list to a quote."]},
+{
     "id": "takeoff",
     "name": "Drawing Takeoff",
     "description": "Scale blueprint runs and estimate material quantities.",
@@ -469,6 +471,7 @@
   'calc-box-fill':'octagon 1900 device box size sizing',
   'pull-box':'size sizing',
   'calc-motors':'full load amps current fuse breaker size sizing disconnect',
+  'calc-fuse-type':'fuses breakers selector selection recommended hrc overcurrent device ocpd kind which',
   'calc-drives':'soft starter softstarter',
   'calc-transformer':'fuse breaker size sizing',
   'calc-grounding':'ground rod bonding jumper earthing',
@@ -501,6 +504,7 @@
    "transformer-taps": "Voltage too high or low? See which tap brings it closest",
    "transformer-connections": "Which bushings to join, and what voltage you get",
    "service-voltage-feasibility": "Which supply voltage makes sense for this load and distance",
+   "substation-grounding": "Ground grid, fence, gate, switch handle and mat, drawn from your numbers",
    "equipment-checks": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
    "health-safety": "Working-at-heights checklists and hazard notes for the job",
    "worker-timesheets": "Your hours, apprenticeship hours and a check on your pay",
@@ -542,12 +546,13 @@
    "calc-busbar": "Size of busbar for the current",
    "calc-neutral": "How much current the neutral carries",
    "calc-soil-resistivity": "Turn ground test readings into soil resistivity",
-   "calc-grounding": "Size grounding and bonding wires",
+   "calc-grounding": "Size the ground wire, bonding jumper or ground rods, with a picture of each",
    "calc-conduit-fill": "Will these wires fit in this conduit?",
    "calc-box-fill": "Will these wires and devices fit in this box?",
    "calc-supports": "How far apart to strap conduit and cable",
    "calc-tap": "Wire and protection rules when you tap a feeder or splitter",
    "calc-motors": "Wire, breaker, fuse and overload for one motor",
+   "calc-fuse-type": "Which fuse class or breaker type to use, with a picture of each",
    "calc-multi-motor": "Feeder and breaker for several motors",
    "calc-transformer": "Wire and breakers on both sides of a transformer",
    "calc-capacitor": "Capacitors to bring up a low power factor",

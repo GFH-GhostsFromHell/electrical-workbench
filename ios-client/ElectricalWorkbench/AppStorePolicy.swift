@@ -59,6 +59,8 @@ enum AppStorePolicy {
         "/transformer-connections.html",
         "/service-voltage.html",
         "/unit-conversions.html",
+        "/grounding-bonding.html",
+        "/fuse-selector.html",
         "/health-safety.html",
         "/equipment-checks.html",
         "/troubleshooting-kb.html",
@@ -72,7 +74,7 @@ enum AppStorePolicy {
         allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
     }
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
-    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow)=[a-z0-9]+(&(section|tab|tool|focus|workflow)=[a-z0-9]+)*)?(#[a-z-]+)?$"
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
     static func worksheetFile(_ path: String) -> String? {
         guard path.range(of: route, options: .regularExpression) != nil else { return nil }
         let file = String(path.prefix { $0 != "?" && $0 != "#" })

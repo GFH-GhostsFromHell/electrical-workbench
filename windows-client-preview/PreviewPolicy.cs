@@ -31,12 +31,14 @@ public static class PreviewPolicy
         new Tool("conductor-weight", "Conductor Weight and Hoist Load", "Weight carried by a pole, crossarm or hoist from the two spans beside it", "conductor-weight.html", "Powerline and utility"),
         new Tool("sag-tension", "Sag and Line Tension", "Line tension, support pull, ruling span, clearance, and sag change with temperature, ice and wind", "sag-tension.html", "Powerline and utility"),
         new Tool("pole-guy-loading", "Pole Pull and Guy Tension", "Angle and dead-end pull on a pole, with guy tension, anchor load and down force", "pole-guy.html", "Powerline and utility"),
+        new Tool("substation-grounding", "Substation Grounding and Bonding", "Ground grid, fence and gates, switch handle and mat, and equipment connections", "grounding-bonding.html", "Powerline and utility", "?task=grid"),
         new Tool("transformer-taps", "Transformer Tap Selector", "See the secondary voltage at every tap and which tap is closest", "transformer-taps.html", "Powerline and utility"),
         new Tool("transformer-connections", "Transformer Connections and Banking", "Join bushings, bank three units or parallel two, and see voltages, polarity and faults", "transformer-connections.html", "Powerline and utility"),
         new Tool("service-voltage-feasibility", "Service Voltage Feasibility", "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance", "service-voltage.html", "Powerline and utility"),
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
         new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
-        new Tool("calc-grounding", "Grounding and bonding", "Section 10 path and entered conductor-area comparison", "guided-calculators.html", "Calculations", "?tool=ground"),
+        new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
+        new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
         new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
@@ -64,6 +66,7 @@ public static class PreviewPolicy
         new Tool("commission", "Testing and commissioning", "Measurements, sign-off and inspection details", "field-suite.html", "Engineering and testing", "", "#commission"),
         new Tool("nameplates", "Equipment nameplates", "Record equipment ratings with a photo", "field-suite.html", "Engineering and testing", "", "#capture"),
         new Tool("projects", "Projects and saved work", "Create projects and review saved records", "field-suite.html", "Projects and estimating", "", "#projects"),
+        new Tool("symbol-count", "Count symbols on a plan", "Count receptacles, lights and other symbols on a PDF or picture, then plan BX or conduit runs", "plan-takeoff.html", "Projects and estimating"),
         new Tool("takeoff", "Drawing takeoff", "Set a scale, measure runs and count material", "field-suite.html", "Projects and estimating", "", "#blueprint"),
         new Tool("quote", "Build a job quote", "Materials, labour, markup and tax", "field-suite.html", "Projects and estimating", "", "#quote"),
         new Tool("code-reference", "Electrical code reference", "CEC and OESC rule starting points", "field-suite.html", "Study, safety and career", "", "#code"),
@@ -113,6 +116,7 @@ public static class PreviewPolicy
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
+        "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
         "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js", "one-line-etap.js", "one-line-panels.js", "one-line-takeoff.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
@@ -127,7 +131,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"

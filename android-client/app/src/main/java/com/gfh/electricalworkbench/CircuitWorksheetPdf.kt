@@ -56,6 +56,7 @@ internal object CircuitWorksheetPdf {
         header("ENTERED CIRCUIT AND CONDUCTOR DETAILS")
         entry("Actual load current", input, "loadA", " A")
         entry("General sizing multiplier", input, "designMultiplier")
+        line("Wires run: "+if(input.optInt("freeAir",0)==1)"Single wires in free air, continuous load" else "Conduit or cable")
         entry("System voltage", input, "voltageV", " V")
         entry("Circuit phases", input, "phases")
         entry("One-way length", input, "oneWayLengthM", " m")

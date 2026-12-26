@@ -76,3 +76,5 @@ html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-presse
 .ewb-entry-error{display:block;margin-top:4px;font-size:14px;font-weight:600;line-height:1.35;color:#b3282b!important}
 [data-ewb-theme=midnight] .ewb-entry-error,[data-ewb-theme=contrast] .ewb-entry-error{color:#ff9c97!important}
 @media print{.ewb-entry-error{color:#000!important}}
+.ewb-result-next{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0}.ewb-result-next[hidden]{display:none}.ewb-result-next a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:var(--ewb-accent,#145a7f)}
+@media print{.ewb-result-next{display:none}}

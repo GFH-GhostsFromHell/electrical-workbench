@@ -65,6 +65,7 @@ enum CircuitProjectStore {
         let id=UUID().uuidString
         let inputs:[String:Any]=[
             "loadA":input.loadA,"designMultiplier":input.designMultiplier,
+            "freeAir":input.freeAir ? 1 : 0,
             "voltageV":input.voltageV,"phases":input.phases,
             "oneWayLengthM":input.oneWayLengthM,"circularMils":input.circularMils,
             "kOhmCircularMilPerFoot":input.kOhmCircularMilPerFoot,
@@ -76,7 +77,8 @@ enum CircuitProjectStore {
             "conductorDescription":conductor,"tableReference":table
         ]
         let numeric:[String:Any]=[
-            "designCurrentA":result.designCurrentA,
+            "designCurrentA":result.designCurrentA,"breakerMinimumA":result.breakerMinimumA,
+            "conductorLoading":result.conductorLoading,
             "adjustedAmpacityA":result.adjustedAmpacityA,
             "conductorMarginA":result.conductorMarginA,
             "voltageDropV":result.voltageDropV,

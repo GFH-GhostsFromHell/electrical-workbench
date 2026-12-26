@@ -65,6 +65,8 @@ jobs:
         run: node --test portal/src/test/js/cable-tray-planner.test.cjs
       - name: Test the calculation pictures shared by every app
         run: node --test portal/src/test/js/worksheet-visuals.test.cjs
+      - name: Test guided voltage drop and the offline calculation engine
+        run: node --test portal/src/test/js/guided-voltage-drop.test.cjs portal/src/test/js/offline-calculators.test.cjs portal/src/test/js/course-worksheets.test.cjs portal/src/test/js/course-worksheet-sizing.test.cjs
       - name: Validate static field tools and troubleshooting KB
         run: node scripts/validate-field-tools.cjs
       - name: Validate clear cross-platform tool names and quick links

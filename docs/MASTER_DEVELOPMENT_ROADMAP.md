@@ -24,6 +24,7 @@ Checked with `git merge-base --is-ancestor`, `git cherry` and `git merge-tree`, 
 | #97 #98 #99 #100 #101 #106 #107 #108 #111 #90 | Every commit is already in main | Close (owner) |
 | #114 Android AI Assist | Merges cleanly. Emulator test failed on an old page heading, after the AI Assist checks passed | Refreshed as #119. Emulator test passes. Review #119, close #114 |
 | #113 Safety, meter/panel, accounts, timesheets | One conflict, `existing-service-capacity.html` (equipment pictures were added on main) | Refreshed as #120 with Windows added. Review #120, close #113 |
+| Count symbols on a plan | In every app, tested on made-up plans | Try it on real plans with known counts ([details](PLAN_SYMBOL_COUNT.md)) |
 | #105 AI takeoff | Merges cleanly | Review. Not part of any app yet |
 | #74 Account dashboards | Merges cleanly. Also included in #113 | Close after #120 |
 | #77 Meter and panel balancing | Two conflicts. Also included in #113 | Close after #120 |

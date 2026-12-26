@@ -15,7 +15,7 @@ function describe(input,r){
  const list=$('contentsList');list.replaceChildren();const largest=input.rows.find(x=>x.n>0);
  const add=(count,name,ml,kind,colour,gauge)=>{if(!count)return;const b=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span'),v=document.createElement('b');b.type='button';i.className='c-'+colour;t.textContent=count+' × '+name;v.textContent=fmt(ml)+' mL';b.setAttribute('aria-pressed',String($('quickKind').value===kind&&(!gauge||$('quickGauge').value===gauge)));b.onclick=()=>chooseQuick(kind,gauge);b.append(i,t,v);list.append(b);};
  for(const x of input.rows){add(x.n,'#'+x.g+' conductor',x.n*x.ml,'wire','wire',x.g);add(x.pairs,'#'+x.g+' connector pair',x.pairs*x.ml,'pairs','pairs',x.g);}
- add(input.devices,'device strap',2*input.devices*largest.ml+r.deepMl,'devices','devices');add(input.studs,'fixture stud',input.studs*largest.ml,'studs','fixture');add(input.hickeys,'hickey',input.hickeys*largest.ml,'hickeys','fixture');
+ add(input.devices,'device strap',r.straps+r.deepMl,'devices','devices');add(input.studs,'fixture stud',input.studs*largest.ml,'studs','fixture');add(input.hickeys,'hickey',input.hickeys*largest.ml,'hickeys','fixture');
 }
 function quickField(){const kind=$('quickKind').value,g=$('quickGauge').value;return kind==='wire'?'n'+g:kind==='pairs'?'p'+g:kind;}
 function quickRefresh(){

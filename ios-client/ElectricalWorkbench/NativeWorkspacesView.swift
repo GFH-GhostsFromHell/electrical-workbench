@@ -250,7 +250,6 @@ struct NativeFieldToolsView: View {
     @State private var denominator = ""
     @State private var numerator = ""
     @State private var waste = "10"
-    @State private var grounding = "Equipment bonding conductor"
 
     private let checklist = [
         "Correct drawing and equipment labels reviewed",
@@ -320,21 +319,28 @@ struct NativeFieldToolsView: View {
                 .workspaceCard()
 
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("GROUNDING & BONDING WIZARD")
+                    Text("GROUNDING & BONDING")
                         .font(.caption.bold()).foregroundStyle(WorkbenchStyle.cyan)
-                    let choices = [
-                        "Service grounding conductor","Equipment bonding conductor",
-                        "Transformer secondary bonding jumper","Ground rod / plate",
-                        "Grounding electrode ring","High-voltage station grounding grid"
-                    ]
-                    Picker("Element", selection: $grounding) {
-                        ForEach(choices, id: \.self) { Text($0).tag($0) }
+                    NavigationLink {
+                        PortalScreen(title: "Grounding & Bonding", path: "/grounding-bonding.html")
+                    } label: {
+                        Label("Size a ground wire, jumper or rods", systemImage: "bolt.shield")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
-                    Text(grounding == "High-voltage station grounding grid"
-                         ? "Specialized engineered touch/step potential and station-grid design; verify Section 10 and HV criteria."
-                         : "Identify rating, OCPD, material, electrode or derived-system arrangement. Select the applicable CEC Section 10 sizing rule and table for this element.")
-                        .font(.subheadline)
-                        .foregroundStyle(WorkbenchStyle.muted)
+                    NavigationLink {
+                        PortalScreen(title: "Substation Grounding", path: "/grounding-bonding.html?task=grid")
+                    } label: {
+                        Label("Substation grid, fence, switch handle and mat", systemImage: "square.grid.3x3")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                }
+                .workspaceCard()
+
+                NavigationLink {
+                    PortalScreen(title: "Fuse & Breaker Type", path: "/fuse-selector.html")
+                } label: {
+                    Label("Choose a fuse or breaker type", systemImage: "bolt.shield")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .workspaceCard()
 

@@ -1,0 +1,39 @@
+name: Verify counting symbols on a plan
+on:
+  pull_request:
+    paths: &paths
+      - 'portal/src/main/resources/static/plan-takeoff*'
+      - 'portal/src/main/resources/static/pdf-reader*'
+      - 'portal/src/main/resources/static/field-suite.html'
+      - 'portal/src/main/resources/static/installation-route.js'
+      - 'portal/src/main/resources/static/workbench-themes.css'
+      - 'portal/src/test/js/plan-takeoff.test.cjs'
+      - 'scripts/plan-fixtures.cjs'
+      - 'scripts/test-plan-takeoff-browser.cjs'
+      - '.github/workflows/verify-plan-symbol-count.yml'
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test portal/src/test/js/plan-takeoff.test.cjs
+      - name: Browser check
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-plan-takeoff-browser.cjs "$RUNNER_TEMP/screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan-symbol-count-screens
+          path: ${{ runner.temp }}/screens

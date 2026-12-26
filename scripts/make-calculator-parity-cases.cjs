@@ -44,5 +44,13 @@ for (const [route, make] of Object.entries(shapes)) {
     if (typeof make()[key] === 'number') for (const value of [0, -1, 100000]) add(route, { ...make(), [key]: value });
   }
 }
+// Fixed cases from the calculation audit (docs/CALCULATION_ENGINE_AUDIT.md). Added last so the random cases above do not move.
+const tap = { sourceOcpd: 225, sourceConductorAmpacity: 230, tapAmpacity: 100, minimumRatio: 1 / 3, lengthM: 3, downstreamOcpd: 100, mechanicallyProtected: true };
+for (const change of [{}, { mechanicallyProtected: false }, { lengthM: null }, { lengthM: 7.5 }, { lengthM: 7.51 }, { lengthM: 50 }, { downstreamOcpd: null }, { downstreamOcpd: 110 }, { tapAmpacity: 70 }, { minimumRatio: .1 }, { sourceConductorAmpacity: null }, { sourceConductorAmpacity: 380 }, { sourceConductorAmpacity: -1 }, { tapAmpacity: 225, downstreamOcpd: 200, lengthM: 50, mechanicallyProtected: false }]) add('tap', { ...tap, ...change });
+for (const change of [{ protection: 'FUSE' }, { protection: 'BREAKER' }, { protection: 'FUSE', protectionFactor: 3 }]) add('transformer-hv-worksheet', { mva: 1, primaryKv: 27.6, secondaryKv: .6, ...change });
+for (const [kva, primaryVoltage, secondaryVoltage, phases] of [[60, 480, 208, 3], [52, 600, 480, 3], [75, 600, 208, 3], [30, 600, 240, 1], [175, 600, 208, 3]]) add('transformer-dry-worksheet', { kva, primaryVoltage, secondaryVoltage, phases });
+for (const [kvar, voltage] of [[25, 600], [115, 480], [900, 600]]) add('capacitor-worksheet', { kvar, voltage, phases: 3 });
+add('capacitor-bank', { kw: 100, existingPf: .8, targetPf: .95, voltage: 600, phases: 3 });
+add('multi-motor', { flcs: [77, 41, 22, 11] });
 fs.writeFileSync(path.join(__dirname, '../portal/src/test/resources/calculator-parity.json'), '[\n' + cases.map(c => JSON.stringify(c)).join(',\n') + '\n]\n');
 console.log(cases.length + ' cases for ' + Object.keys(shapes).length + ' calculators written. Now record the answers with OfflineCalculatorParityTest.');

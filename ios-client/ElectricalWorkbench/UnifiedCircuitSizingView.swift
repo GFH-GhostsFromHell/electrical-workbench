@@ -26,6 +26,7 @@ struct UnifiedCircuitSizingView: View {
     @State private var lengthM = "40"
     @State private var deviceA = "50"
     @State private var multiplier = 1.25
+    @State private var freeAir = false
     @State private var conductor = "4 AWG copper"
     @State private var metal = "Copper"
     @State private var wireNote = "Sizes fill in the app’s 75°C planning values. They are not a verified Code table."
@@ -94,6 +95,12 @@ struct UnifiedCircuitSizingView: View {
                             Text(value).tag(value)
                         }
                     }.pickerStyle(.segmented)
+                    Picker("How the wires run", selection: $freeAir) {
+                        Text("Conduit or cable").tag(false)
+                        Text("Single wires in free air, continuous load").tag(true)
+                    }.pickerStyle(.menu)
+                    Text("Pick free air only for single wires spaced apart that carry a continuous load. The size list holds conduit values, so in free air it can run large. Enter your Table 1 or 3 value for a closer size.")
+                        .font(.footnote).foregroundStyle(WorkbenchStyle.muted)
                     Button { suggestSize() } label: {
                         Text("Find the smallest size that fits").frame(maxWidth: .infinity, minHeight: 34)
                     }
@@ -397,7 +404,7 @@ struct UnifiedCircuitSizingView: View {
             circularMils: first.circularMils, kOhmCircularMilPerFoot: WireSizes.k(metal),
             terminalColumnAmpacityA: first.amps, terminalC: 75, insulationC: 90,
             ambientFactor: ambientFactor, groupingFactor: groupingFactor,
-            selectedOcpdA: breaker, maxVoltageDropPercent: target)
+            selectedOcpdA: breaker, maxVoltageDropPercent: target, freeAir: freeAir)
         if UnifiedCircuitMath.calculate(wanted) == nil {
             wireNote = "Check the load, voltage, run, breaker and correction factors first."
         } else if let size = WireSizes.smallest(wanted, metal: metal) {
@@ -465,11 +472,12 @@ struct UnifiedCircuitSizingView: View {
             limitLine = "\nApp small-wire breaker limit for " + WireSizes.label(size, metal) + " = " + fmt(top) + " A: "
                 + (breaker > top ? "EXCEEDED" : "WITHIN LIMIT")
         }
+        let sizing = input.freeAir ? "÷ " + fmt(result.conductorLoading) + " (single wires in free air)" : "× " + fmt(multiplier)
         output = """
         \(conductor) · \(table), \(terminal)°C terminations
 
         1 · CURRENT / AMPACITY
-        Design = \(fmt(load)) × \(fmt(multiplier)) = \(fmt(result.designCurrentA)) A
+        Design = \(fmt(load)) \(sizing) = \(fmt(result.designCurrentA)) A
         Adjusted ampacity = \(fmt(base)) × \(fmt(ambientFactor)) × \(fmt(groupingFactor)) = \(fmt(result.adjustedAmpacityA)) A
         Margin = \(fmt(result.conductorMarginA)) A
         Ampacity screen: \(result.ampacityArithmeticFits ? "WITHIN ENTERED LIMIT" : "FAIL")
@@ -482,7 +490,7 @@ struct UnifiedCircuitSizingView: View {
         Maximum one-way run at selected area = \(fmt(result.maximumOneWayLengthM)) m
 
         3 · GENERAL-CIRCUIT DEVICE SCREEN
-        Entered breaker/fuse = \(fmt(breaker)) A
+        Entered breaker/fuse = \(fmt(breaker)) A. Smallest for this load = \(fmt(result.breakerMinimumA)) A
         Conservative screen: \(result.protectionScreenFits ? "WITHIN INPUT BOUNDS" : "REVIEW DEVICE / LOAD / CONDUCTOR")\(limitLine)
 
         NOT CODE VERIFIED. No automatic conductor/OCPD approval. Confirm verified tables, terminal markings and actual wiring method. Voltage drop is a resistive K-factor estimate.
@@ -501,7 +509,7 @@ struct UnifiedCircuitSizingView: View {
             terminalColumnAmpacityA:base,terminalC:terminal,
             insulationC:insulation,ambientFactor:ambientFactor,
             groupingFactor:groupingFactor,selectedOcpdA:breaker,
-            maxVoltageDropPercent:target
+            maxVoltageDropPercent:target,freeAir:freeAir
         )
     }
 
@@ -562,6 +570,7 @@ struct UnifiedCircuitSizingView: View {
         lengthM=num("oneWayLengthM",lengthM)
         deviceA=num("selectedOcpdA",deviceA)
         multiplier=(data["designMultiplier"] as? NSNumber)?.doubleValue ?? multiplier
+        freeAir=(data["freeAir"] as? NSNumber)?.intValue == 1
         conductor=data["conductorDescription"] as? String ?? conductor
         metal=conductor.lowercased().contains("alum") ? "Aluminum" : "Copper"
         table=data["tableReference"] as? String ?? table

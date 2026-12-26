@@ -168,6 +168,18 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/service-voltage.html
         buildPhase: resources
+      - path: GeneratedWorksheets/grounding-bonding.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/grounding-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/grounding-bonding.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/fuse-selector.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/fuse-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/fuse-selector.js
+        buildPhase: resources
       - path: GeneratedWorksheets/unit-conversions.html
         buildPhase: resources
       - path: GeneratedWorksheets/unit-conversions.js

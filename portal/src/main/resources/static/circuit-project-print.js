@@ -44,6 +44,7 @@ function html(r,meta={}){
     <h2>Recorded circuit and conductor inputs</h2>
     <table>${field('Actual load',i.loadA,'A')}
       ${field('Selected design multiplier',i.designMultiplier)}
+      ${field('Wires run',Number(i.freeAir)===1?'Single wires in free air, continuous load':'Conduit or cable')}
       ${field('Supply voltage',i.voltageV,'V')}
       ${field('Phases',i.phases)}
       ${field('One-way length',i.oneWayLengthM,'m')}

@@ -10,10 +10,10 @@ import Foundation
         for bad in ["remote-javafx-portal.onrender.com","REMOTE-JAVAFX-PORTAL.ONRENDER.COM.","remote-javafx-portal.onrender.com.","evil.example.com/checkout","user@host.example","host.example?query=1","host.example:81",""] {
             precondition(AppStorePolicy.validBillingHost(bad) == nil)
         }
-        for path in ["/bend-calcs.html","/pull-box-calcs.html","/circuit-visual.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=xfmr","/advanced-calculations.html?tool=hvac&focus=heating","/power-design.html#continuous-load","/one-line.html","/equipment-checks.html","/troubleshooting-kb.html","/field-workflows.html","/unit-conversions.html","/conduit-fill.html?workflow=raceway"] {
+        for path in ["/bend-calcs.html","/pull-box-calcs.html","/circuit-visual.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=xfmr","/advanced-calculations.html?tool=hvac&focus=heating","/power-design.html#continuous-load","/one-line.html","/equipment-checks.html","/troubleshooting-kb.html","/field-workflows.html","/unit-conversions.html","/conduit-fill.html?workflow=raceway","/grounding-bonding.html","/grounding-bonding.html?task=grid","/fuse-selector.html","/fuse-selector.html#task=general&amps=62.5&system=120"] {
             precondition(AppStorePolicy.allowsWorksheet(path))
         }
-        for path in ["/portal.html","/account.html","/api/profile/checkout/TIER_2","https://example.com/bend-calcs.html","/bend-calcs.html?checkout=1","/../portal.html","//bend-calcs.html","/calculators.html?section=../x","/calculators.html?tab=0&checkout=1","/start.html?category=calculations","/field-suite.html?checkout=1"] {
+        for path in ["/portal.html","/account.html","/api/profile/checkout/TIER_2","https://example.com/bend-calcs.html","/bend-calcs.html?checkout=1","/../portal.html","//bend-calcs.html","/calculators.html?section=../x","/calculators.html?tab=0&checkout=1","/start.html?category=calculations","/field-suite.html?checkout=1","/fuse-selector.html#task=<b>","/fuse-selector.html#task=a/../portal.html"] {
             precondition(!AppStorePolicy.allowsWorksheet(path))
         }
         for path in ["/field-suite.html#quote","/field-suite.html#projects","/bend-calcs.html"] { precondition(AppStorePolicy.listsTool(path)) }
