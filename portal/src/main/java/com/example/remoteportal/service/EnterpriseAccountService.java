@@ -142,6 +142,12 @@ public class EnterpriseAccountService {
     return dashboard(ownerUsername);
   }
 
+  /** Whether anyone else can currently work in this company. */
+  public boolean hasActiveMembers(String ownerUsername) {
+    Integer count = db.queryForObject("select count(*) from enterprise_member em join client_account ca on lower(ca.username)=lower(em.member_username) where lower(em.owner_username)=lower(?) and ca.enabled=true", Integer.class, ownerUsername);
+    return count != null && count > 0;
+  }
+
   public boolean isManagedMember(String username) {
     Integer count = db.queryForObject("select count(*) from enterprise_member where lower(member_username)=lower(?)", Integer.class, username);
     return count != null && count > 0;

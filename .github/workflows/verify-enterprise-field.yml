@@ -5,6 +5,7 @@ on:
     paths:
       - 'portal/**'
       - 'scripts/qa-enterprise-field.cjs'
+      - 'scripts/test-field-operations-sign-in.cjs'
       - '.github/workflows/verify-enterprise-field.yml'
   workflow_dispatch:
 permissions:
@@ -52,3 +53,12 @@ jobs:
           set -e
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           node scripts/qa-enterprise-field.cjs
+      - name: Work a job through Field Operations with real sign-ins
+        run: |
+          set -e
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          mvn -B -q -f portal/pom.xml -DskipTests package
+          PGPASSWORD=ewb_ci_test_only createdb -h 127.0.0.1 -U ewb_ci ewb_field_live
+          node scripts/test-field-operations-sign-in.cjs portal/target/remote-portal-0.1.0.jar
+        env:
+          EWB_FIELD_LIVE_DATABASE_URL: postgresql://ewb_ci:ewb_ci_test_only@127.0.0.1:5432/ewb_field_live
