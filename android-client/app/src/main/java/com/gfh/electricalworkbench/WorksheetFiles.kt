@@ -61,6 +61,7 @@ internal val WORKSHEET_SITES = setOf(
     "www.ontario.ca",
     "weather.gc.ca",
     "s2maps.eu",
+    "www.openstreetmap.org",
     "creativecommons.org",
 )
 

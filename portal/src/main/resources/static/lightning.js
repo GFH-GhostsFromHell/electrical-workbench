@@ -14,11 +14,13 @@
   const url = windowsApp ? {
     times: k => '/api/desktop/weather-times/' + k,
     frame: (k, t, b) => `/api/desktop/weather/${k}/${M.stamp(t).replace(/\D/g, '').slice(0, 12)}/${b.x}/${b.y}/${b.half}`,
-    tile: (k, z, x, y) => `/api/desktop/base-map/${k}/${z}/${y}/${x}`
+    tile: (k, z, x, y) => `/api/desktop/base-map/${k}/${z}/${y}/${x}`,
+    place: q => '/api/desktop/find-place?q=' + encodeURIComponent(q)
   } : {
     times: k => `${WMS}&REQUEST=GetCapabilities&LAYER=${LAYER[k][0]}`,
     frame: (k, t, b) => `${WMS}&REQUEST=GetMap&LAYERS=${LAYER[k][0]}&STYLES=${LAYER[k][1]}&CRS=EPSG:3857&BBOX=${b.x - b.half},${b.y - b.half},${b.x + b.half},${b.y + b.half}&WIDTH=${M.PIXELS}&HEIGHT=${M.PIXELS}&FORMAT=image/png&TRANSPARENT=TRUE&TIME=${M.stamp(t)}`,
-    tile: (k, z, x, y) => k === 'satellite' ? `${SPACE}${z}/${y}/${x}.jpg` : `${BASE}${NAMES[k]}/MapServer/tile/${z}/${y}/${x}`
+    tile: (k, z, x, y) => k === 'satellite' ? `${SPACE}${z}/${y}/${x}.jpg` : `${BASE}${NAMES[k]}/MapServer/tile/${z}/${y}/${x}`,
+    place: q => 'https://geolocator.api.geo.ca/?lang=en&keys=geonames,nominatim,locate,fsa&q=' + encodeURIComponent(q)
   };
   async function get(address, as) {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
@@ -158,23 +160,35 @@
   }
   async function stayAwake() { try { if (alarmOn && navigator.wakeLock && document.visibilityState === 'visible') awake = await navigator.wakeLock.request('screen'); } catch (e) { /* the screen may turn off */ } }
   $('alarm').addEventListener('click', async () => {
-    if (!site) { say('Choose your site first.'); return; } alarmOn = !alarmOn; $('alarm').setAttribute('aria-pressed', alarmOn); $('alarm').textContent = alarmOn ? 'Alarm is on' : 'Turn alarm on';
+    if (!site) { tell('Choose your site first.'), $('town').focus(); return; } alarmOn = !alarmOn; $('alarm').setAttribute('aria-pressed', alarmOn); $('alarm').textContent = alarmOn ? 'Alarm is on' : 'Turn alarm on';
     if (!alarmOn) { if (awake) awake.release().catch(() => {}); awake = null; say('Alarm is off.'); return; }
     try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); await sound.resume(); } catch (e) { sound = null; } alarmed = 0; blind = false; stayAwake();
     say(sound ? 'Alarm is on. You should have heard one beep. Keep this page open and the sound up.' : 'This device cannot play the alarm. Watch the screen.'); beep(1); setTimeout(report, 900);
   });
 
   /* ---- site ---- */
-  function choose(lat, lon, name) { const s = { lat, lon, name }; if (!M.validSite(s)) { say('That is outside the area Environment Canada maps.'); return; } site = s; frames = []; shown = -1; follow = true; stop(); sky = { radar: { times: [], pics: new Map() }, clouds: { times: [], pics: new Map() } }; alarmed = 0; $('town').value = name; keep(); goHome(); report(); load(); }
-  $('towns').append(...Object.keys(TOWNS).sort().map(n => Object.assign(document.createElement('option'), { value: n })));
-  $('town').addEventListener('change', () => { const q = $('town').value.trim().toLowerCase(), name = q && (Object.keys(TOWNS).find(n => n.toLowerCase() === q) || Object.keys(TOWNS).find(n => n.toLowerCase().startsWith(q))); if (name) { say('Site set to the middle of ' + name + '. Move the map and press “Put site here” to be exact.'); choose(...TOWNS[name], name); } else if (q) say('That town is not listed. Move the map to your site and press “Put site here”.'); });
-  $('here').addEventListener('click', () => { const p = M.unmerc(view.x, view.y); say('Site moved.'); choose(+p.lat.toFixed(4), +p.lon.toFixed(4), ''); });
+  function choose(lat, lon, name) { const s = { lat, lon, name }; if (!M.validSite(s)) { tell('That is outside the area Environment Canada maps.'); return; } site = s; frames = []; shown = -1; follow = true; stop(); sky = { radar: { times: [], pics: new Map() }, clouds: { times: [], pics: new Map() } }; alarmed = 0; $('town').value = name; keep(); goHome(); report(); load(); }
+  // Find a town or address. Nothing is chosen until the person picks a match, because the lookup can answer with the wrong place.
+  let search = 0; const tell = t => { $('findMsg').textContent = t; }, ROUGH = { street: 'That house number was not found, so this is a point on the street.', town: 'That street was not found, so this is the middle of the town.', postal: 'A postal code covers a wide area, so this is only its middle.' };
+  function offer(list) {
+    $('places').replaceChildren(...list.map(f => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = f.name; b.addEventListener('click', () => { $('places').replaceChildren(); choose(f.lat, f.lon, f.name); tell('Site set to ' + f.name + '. ' + (ROUGH[f.rough] || '') + ' Check the marker on the map. If it is off, move the map and press “Put site here”.'); $('town').blur(); }); li.append(b); return li; }));
+  }
+  $('find').addEventListener('submit', async e => {
+    e.preventDefault(); const typed = $('town').value.trim(), mine = ++search; offer([]); if (typed.length < 2) { tell('Type a city, town or address.'); return; }
+    tell('Looking for ' + typed + '…'); $('findGo').disabled = true; let rows = null; const q = M.lookup(typed);
+    try { rows = q ? JSON.parse(await get(url.place(q), 'text')) : []; if (!Array.isArray(rows)) rows = null; } catch (x) { rows = null; } if (mine !== search) return; $('findGo').disabled = false;
+    if (!rows) rows = Object.entries(TOWNS).map(([name, p]) => ({ key: 'geonames', name, province: 'Ontario', category: 'City', lat: p[0], lng: p[1] })), tell('The address lookup did not answer.'); else tell('');
+    const list = M.places(rows, typed), down = $('findMsg').textContent; offer(list);
+    tell(down ? down + (list.length ? ' Pick a town from the built-in list, or try again.' : ' Try again, or move the map and press “Put site here”.') : !list.length ? 'No match for “' + typed + '”. Check the spelling, add the town or province, or move the map and press “Put site here”.' : (list[0].rough ? ROUGH[list[0].rough] + ' ' : '') + (list.length > 1 ? 'Pick the right one:' : 'Press it to set your site:'));
+  });
+  $('town').addEventListener('input', () => { search++; $('findGo').disabled = false; offer([]); tell(''); });
+  $('here').addEventListener('click', () => { const p = M.unmerc(view.x, view.y); offer([]); tell('Site moved to the middle of the map.'); choose(+p.lat.toFixed(4), +p.lon.toFixed(4), ''); });
   $('locate').hidden = windowsApp || packaged || !navigator.geolocation;
-  $('locate').addEventListener('click', () => { say('Finding your location…'); navigator.geolocation.getCurrentPosition(p => { say('Site set to your location.'); choose(+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4), ''); }, () => say('Location is not available. Type a town or move the map.'), { timeout: 15000, maximumAge: 60000 }); });
+  $('locate').addEventListener('click', () => { offer([]); tell('Finding your location…'); navigator.geolocation.getCurrentPosition(p => { tell('Site set to your location.'); choose(+p.coords.latitude.toFixed(4), +p.coords.longitude.toFixed(4), ''); }, () => tell('Location is not available. Type a town or address.'), { timeout: 15000, maximumAge: 60000 }); });
   $('radius').addEventListener('change', () => { radius = Number($('radius').value); alarmed = 0; if (site) keep(); report(); });
-  function dress() { for (const k of Object.keys(look)) $(k).setAttribute('aria-checked', look[k]); $('credit').innerHTML = 'Data Source: Environment and Climate Change Canada. Map: Natural Resources Canada, Open Government Licence.' + (look.satellite ? ' Satellite: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, brightened.' : ''); draw(); }
+  function dress() { for (const k of Object.keys(look)) $(k).setAttribute('aria-checked', look[k]); $('credit').innerHTML = 'Data Source: Environment and Climate Change Canada. Map and place lookup: Natural Resources Canada, Open Government Licence. Some addresses © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.' + (look.satellite ? ' Satellite: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, brightened.' : ''); draw(); }
   const change = (k, v) => { look[k] = v; try { ls.setItem(LOOK, JSON.stringify(look)); } catch (e) { /* works without it */ } dress(); if (v && k !== 'satellite') extras(); };
-  for (const k of Object.keys(look)) $(k).addEventListener('click', () => change(k, !look[k])); $('refresh').addEventListener('click', () => site ? load() : say('Choose your site first.'));
+  for (const k of Object.keys(look)) $(k).addEventListener('click', () => change(k, !look[k])); $('refresh').addEventListener('click', () => site ? load() : tell('Choose your site first.'), $('town').focus());
   $('share').addEventListener('click', async () => { const text = $('status').children[0].textContent + ' (' + (site.name || site.lat + ', ' + site.lon) + '). ' + $('status').children[1].textContent + (frames.length ? ' Data to ' + clock(frames[frames.length - 1].t) + ', Environment and Climate Change Canada.' : '') + ' Official map: https://weather.gc.ca/?layers=lightning'; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); say('Copied. Paste it in a message.'); } } catch (e) { if (e.name !== 'AbortError') { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); say(ok ? 'Copied. Paste it in a message.' : 'Could not share from this device.'); } } });
 
   /* ---- playback ---- */
