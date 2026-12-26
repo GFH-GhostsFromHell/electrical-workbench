@@ -142,3 +142,4 @@ const canonical=directoryContext.window;
 const expectedDirectory=canonical.EWBTaskCatalog.filter(t=>canonical.EWBCanonicalToolId(t.id)===t.id&&!['cec-sections','advanced-code'].includes(t.id));
 assert.equal(JSON.stringify(JSON.parse(read(root+'tool-directory.json'))),JSON.stringify(expectedDirectory),'Regenerate tool-directory.json after changing the catalog');
 for(const file of ['android-client/app/build.gradle.kts','ios-client/project.yml'])includes(read(file),'tool-directory.json','Bundle shared directory');
+require('./validate-cross-platform-catalog.cjs').validate();

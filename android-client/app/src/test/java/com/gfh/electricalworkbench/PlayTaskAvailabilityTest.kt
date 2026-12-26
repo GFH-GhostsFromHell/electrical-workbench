@@ -64,12 +64,23 @@ class PlayTaskAvailabilityTest {
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)
-        assertEquals("native:circuit",mobileAssistantTarget("calc-voltage","/circuit-sizing.html")?.destination)
-        assertEquals("native:transformer",mobileAssistantTarget("calc-transformer","/guided-calculators.html?tool=xfmr")?.destination)
+        for ((id, route) in listOf("calc-voltage" to "/circuit-sizing.html", "calc-transformer" to "/guided-calculators.html?tool=xfmr")) {
+            assertEquals(route, mobileAssistantTarget(id, route)?.destination)
+            assertTrue(isPlayTaskAvailable(route))
+            assertTrue(opensOffline(route, false))
+        }
         assertNull(mobileAssistantTarget("calc-box-fill","https://example.com/checkout"))
         assertNull(mobileAssistantTarget("calc-box-fill","/box-fill.html?redirect=1"))
         assertNull(mobileAssistantTarget("unknown","/box-fill.html"))
         assertNull(mobileAssistantTarget("calc-box-fill","/motor-starter-selector.html"))
+    }
+    @Test fun directWorksheetLinksKeepTheirExactDestination() {
+        for (route in listOf("/cable-tray-planner.html", "/guided-calculators.html?tool=xfmr", "/power-design.html#generator", "/advanced-calculations.html?tool=hvac&focus=heating")) {
+            assertEquals(route, directWorksheetRoute(route))
+        }
+        for (route in listOf("/portal.html", "/installation-route.html", "/account.html", "https://example.com/calculators.html", "//example.com/calculators.html", "/%63alculators.html")) {
+            assertNull(route, directWorksheetRoute(route))
+        }
     }
     @Test fun conduitPlannerCannotNavigateOrSendToUnreviewedDestinations(){
         val origin="https://portal.example"
