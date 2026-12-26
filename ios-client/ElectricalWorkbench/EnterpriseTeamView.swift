@@ -89,6 +89,13 @@ struct EnterpriseTeamView: View {
                         Text("Your company controls your assigned subscription seat.")
                             .font(.caption)
                             .foregroundStyle(WorkbenchStyle.muted)
+                        NavigationLink {
+                            PortalScreen(title: "Leave this team", path: "/portal.html#team")
+                        } label: {
+                            Label("Leave this team", systemImage: "rectangle.portrait.and.arrow.right")
+                        }
+                        .font(.subheadline)
+                        .disabled(account.isOffline)
                     }
                     .enterpriseCard()
                 }
