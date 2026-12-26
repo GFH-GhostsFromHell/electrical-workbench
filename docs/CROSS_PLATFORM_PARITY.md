@@ -99,3 +99,13 @@ One page, `/lightning.html`. Web: page cached offline, pictures need a connectio
 | Power System Analysis | The portal's cut-down page, as on Google Play | Yes |
 
 These live on the iOS release branch. WebKit does not load script modules from files, so `prepare-ios-worksheets.py` packs PDF.js as text and the page opens it from memory. `WorksheetPortalBridge.swift` is the only way a bundled page reaches the portal, for two fixed addresses. `scripts/test-ios-worksheets-browser.cjs` opens the packed pages from files in WebKit and Chromium. Not checked: a physical iPhone.
+
+## Catalog route parity gate (2026-12-25)
+
+`node scripts/validate-cross-platform-catalog.cjs` now audits the generated catalog against the Windows route map, the Android native aliases, Play allowlist and packaged-resource list, and iOS's native aliases and route selector. The standard tool-navigation check invokes it. On a branch containing the App Store policy, `--ios-only --require-store` also checks the iOS allowlist and Xcode resources. Deliberate native alternatives are enumerated, not treated as proof of equal results. New catalog entries that are absent, silently redirected, or not approved for a store edition fail this gate.
+
+At the main snapshot (73 canonical IDs): Android has 62 bundled destinations, 9 native adapters (including one online engineering adapter) and 2 special/online routes; Windows has 73 exact catalog paths; iOS main has 73 route mappings, not 73 installed offline tools. The separate iOS release branch includes the pending home-circuits tool (74 IDs). Its source policy/resource audit must pass on that branch before release.
+
+This change aligns the Android heating and motor opening tabs, the iOS motor opening tab and the Android rules-preview assistant's circuit and transformer destinations with the shared calculators. Native calculators remain accessible from the existing tool finder. In the Android direct-download edition, links from local worksheets to other packaged worksheets now remain within the app and preserve their query/fragment; the existing local/portal storage boundaries still apply. Assistant words stored on one origin are not implicitly transferred to another.
+
+Not covered by the route gate: formula equivalence for native adapters, live model availability, account entitlement and synchronization differences, network behavior, actual offline execution, visual accessibility on hardware and store versions. Retired JavaFX stays unchanged. No store publishing is implied.
