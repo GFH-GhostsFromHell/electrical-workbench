@@ -270,6 +270,21 @@ final class AccountRecordSync: ObservableObject {
         saveMirror(user,bucket,nextMirror)
     }
 
+    /// The kinds of record the bundled calculation report reads. Hours, credentials and quiz results stay out of it.
+    static let reportBuckets = ["designReports", "projects", "commissioning", "inspections", "nameplates", "materials", "unsafeConditions"]
+    /// This phone's own records as a script for that one page. Nothing leaves the device.
+    func reportScript(user: String) -> String {
+        guard !user.isEmpty else { return "" }
+        var all: [String: Any] = [:]
+        for bucket in Self.reportBuckets {
+            let rows = loadNative(bucket: bucket, user: user, key: storageKey(bucket, user: user))
+            if JSONSerialization.isValidJSONObject(rows) { all[bucket] = rows }
+        }
+        // JSONSerialization writes "/" as "\/", so a record cannot end the script.
+        guard let data = try? JSONSerialization.data(withJSONObject: all), let text = String(data: data, encoding: .utf8) else { return "" }
+        return "window.EWBDeviceRecords=" + text + ";"
+    }
+
     private func storageKey(_ bucket: String, user: String) -> String {
         if bucket == "troubleshootingCases" { return "ewb.ios.troubleshooting.cases.\(user)" }
         if bucket == "designReports" { return "ewb.ios.circuitWorksheets.\(user)" }

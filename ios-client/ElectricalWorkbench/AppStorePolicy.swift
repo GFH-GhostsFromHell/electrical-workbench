@@ -61,6 +61,8 @@ enum AppStorePolicy {
         "/unit-conversions.html",
         "/grounding-bonding.html",
         "/fuse-selector.html",
+        "/transformer-loads.html",
+        "/calculation-report.html",
         "/health-safety.html",
         "/equipment-checks.html",
         "/troubleshooting-kb.html",
@@ -69,7 +71,7 @@ enum AppStorePolicy {
         "/field-suite.html"
     ]
     /// The tasks on the shared project page that this edition lists. Its other tasks were not reviewed for the App Store.
-    static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects"]
+    static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code"]
     static func listsTool(_ path: String) -> Bool {
         allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
     }
@@ -101,7 +103,10 @@ enum AppStorePolicy {
         "www.greenlee.com",
         "www.manualslib.com",
         "www.nexans.ca",
-        "www.ontario.ca"
+        "www.ontario.ca",
+        "weather.gc.ca",
+        "s2maps.eu",
+        "creativecommons.org"
     ]
     static func referenceSite(_ address: String) -> URL? {
         guard let url = URL(string: address), let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),

@@ -176,6 +176,18 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.html
         buildPhase: resources
+      - path: GeneratedWorksheets/transformer-loads.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/transformer-loads.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calculation-report.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/calculation-report.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/saved-records.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/saved-records.css
+        buildPhase: resources
       - path: GeneratedWorksheets/fuse-math.js
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.js

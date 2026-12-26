@@ -76,13 +76,16 @@ struct NativeSafetyWorkspaceView: View {
                 }
                 .safetyCard()
 
-                NavigationLink {
-                    PortalScreen(title: "Lightning Tracker", path: "/lightning.html?timer=app")
-                } label: {
-                    Label("Lightning tracker", systemImage: "cloud.bolt.rain")
-                        .frame(maxWidth: .infinity, minHeight: 30)
+                // The App Store edition does not hold the live map. Its own timer and the official map link are below.
+                if AppStorePolicy.opensPage("/lightning.html?timer=app") {
+                    NavigationLink {
+                        PortalScreen(title: "Lightning Tracker", path: "/lightning.html?timer=app")
+                    } label: {
+                        Label("Lightning tracker", systemImage: "cloud.bolt.rain")
+                            .frame(maxWidth: .infinity, minHeight: 30)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
 
                 NavigationLink {
                     PortalScreen(title: "Equipment Checks", path: "/equipment-checks.html")

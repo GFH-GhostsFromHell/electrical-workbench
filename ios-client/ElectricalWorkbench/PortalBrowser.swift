@@ -234,6 +234,11 @@ struct PortalWebView: UIViewRepresentable {
         if AppStorePolicy.allowsWorksheet(path) {
             WorksheetFileSharing.connect(to: config.userContentController)
         }
+        // The report also lists records saved in the app's own screens. They are given to this bundled page only.
+        if AppStorePolicy.enabled, AppStorePolicy.worksheetFile(path) == "/calculation-report.html" {
+            config.userContentController.addUserScript(WKUserScript(
+                source: AccountRecordSync.shared.reportScript(user: account.username), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
 
         let browser = WKWebView(frame: .zero, configuration: config)
         browser.navigationDelegate = context.coordinator
