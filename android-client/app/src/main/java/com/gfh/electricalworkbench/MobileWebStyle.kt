@@ -39,7 +39,7 @@ internal fun applyMobileWebStyle(webView: WebView) {
                 font-size: 15px !important;
                 line-height: 1.35 !important;
                 white-space: normal !important;
-                overflow-wrap: anywhere !important;
+                overflow-wrap: break-word !important;
             }
             .actions, .advanced-actions, .quick-actions, .toolbar, header nav {
                 flex-wrap: wrap !important;
