@@ -240,7 +240,7 @@ function showMeasureStage(stage,focus=false){
  if(stage==='conduits')refreshSizeGroups();
  if(focus&&!$('measure').hidden){
   document.querySelector('[data-measure-stage="'+stage+'"]').focus({preventScroll:true});
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);$('panel').scrollTop=0;
  }
 }
 function sizeRows(){return Array.from($('sizes').children)}
@@ -258,13 +258,13 @@ function refreshSizeGroups(){
   const quantityValid=quantity.value!==''&&quantity.checkValidity();
   if(quantityValid)count+=Number(quantity.value);else quantitiesValid=false;
   const option=document.createElement('option');option.value=String(index);
-  option.textContent=(index+1)+' · '+(label||'Untitled group')+(quantityValid?' · '+quantity.value+' pipe'+(Number(quantity.value)===1?'':'s'):'');
+  option.textContent=(index+1)+' · '+(label||'New size')+(quantityValid?' · '+quantity.value+' conduit'+(Number(quantity.value)===1?'':'s'):'');
   picker.append(option);
   const remove=row.querySelector('.remove-size');remove.disabled=rows.length<=1;remove.hidden=rows.length<=1;
  });
  if(rows.length)picker.value=String(activeSizeIndex);
  $('addSize').disabled=rows.length>=24;
- $('sizeSummary').textContent=rows.length+' group'+(rows.length===1?'':'s')+' · '+(quantitiesValid?count+' of 24 pipes':'quantity incomplete');
+ $('sizeSummary').textContent=rows.length+' size'+(rows.length===1?'':'s')+' · '+(quantitiesValid?count+' of 24 conduits':'quantity incomplete');
 }
 function showSizeGroup(index){
  if(!Number.isInteger(index)||index<0||index>=sizeRows().length)return;
@@ -287,13 +287,14 @@ function syncDrawingStage(){
   button.disabled=!drawingStageAvailable(stage);
   button.setAttribute('aria-pressed',String(stage===drawingStage));
  });
+ syncStage();
 }
 function showDrawingStage(stage,focus=false){
  if(!drawingStageAvailable(stage))return;
  drawingStage=stage;syncDrawingStage();
  if(focus&&!$('plan').hidden){
   document.querySelector('[data-drawing-stage="'+stage+'"]').focus({preventScroll:true});
-  window.scrollTo(0,0);
+  window.scrollTo(0,0);$('panel').scrollTop=0;
  }
 }
 function drawingSummary(){
@@ -361,7 +362,7 @@ function resetPdfCrop(){
  if(localImage?.source==='pdf')resetCalibration();
  pdfCanvas=null;pdfPageData=null;pdfCropPoint='a';
  for(const id of pdfCropIds)$(id).value='';
- $('pdfDrawing').replaceChildren();$('pdfCropControls').hidden=true;$('pdfUse').disabled=true;
+ $('pdfDrawing').replaceChildren();$('pdfCropControls').hidden=true;$('pdfUse').disabled=true;syncStage();
 }
 function resetPdf(){
  pdfToken++;if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
@@ -418,7 +419,7 @@ async function renderLocalPdfPage(number,annotationMode=0){
   const render=page.render({canvas,viewport,annotationMode,background:'#ffffff'});pdfRender=render;
   await boundedPdfPromise(render.promise);if(token!==pdfToken)return;
   pdfRender=null;pdfCanvas=canvas;pdfPageData=canvas.toDataURL('image/png');
-  $('pdfCropControls').hidden=false;previewPdfCrop();
+  $('pdfCropControls').hidden=false;previewPdfCrop();syncStage();
   $('pdfStatus').textContent='Page '+number+' of '+pdfDoc.numPages+' · select a rectangular crop.';
  }catch(e){
   if(token!==pdfToken)return;
@@ -485,22 +486,41 @@ function tab(id){
  if(id==='route')render();
  if(id==='results')showResult();
  if(id==='plan')syncDrawingStage();
- if(previous!==id)window.scrollTo(0,0);
+ if(previous!==id){window.scrollTo(0,0);$('panel').scrollTop=0}
+ syncStage();
+}
+const currentTab=()=>document.querySelector('[data-tab][aria-pressed=true]')?.dataset.tab;
+/** The drawing area is shared by every step: it shows the floor plan being set up, the marked room, or the planned route. */
+function syncStage(){
+ const id=currentTab(),show=id==='plan'&&drawingStage==='crop'&&!$('pdfCropControls').hidden?'pdfDrawing':id==='plan'&&drawingStage==='scale'&&!$('calControls').hidden?'calDrawing':id==='results'&&selected()?'resultDrawing':'drawing';
+ const blank=show==='drawing'&&!grid();
+ for(const svg of ['drawing','resultDrawing','pdfDrawing','calDrawing'])$(svg).toggleAttribute('hidden',svg!==show||blank);
+ $('stageBlank').hidden=!blank;$('routeTools').hidden=$('routeUndo').hidden=id!=='route'||blank;if(id!=='route')$('pointer').hidden=true;
+ $('stage').classList.toggle('is-blank',blank);$('stage').classList.toggle('is-marking',id==='route'||show==='pdfDrawing'||show==='calDrawing');
+ showReady();
+}
+/** What is still missing before a route can be planned. Each line opens the step that fixes it. */
+function showReady(){
+ const list=$('ready');list.replaceChildren();const n=obstacles.length+walls.length;
+ for(const [done,text,go] of [[roomReady(),'Room and spacing',()=>{tab('measure');showMeasureStage('room',true)}],[Boolean(specInputs())&&!runProblem(),'Conduit sizes',()=>{tab('measure');showMeasureStage('conduits',true)}],[Boolean(start),'Start (A) marked',()=>setMode('start')],[Boolean(end),'End (B) marked',()=>setMode('end')],[!pending,pending?'Finish the '+(mode==='wall'?'wall':'keep-out')+': mark its other corner':n?n+(n===1?' wall or keep-out':' walls and keep-outs')+' marked':'Walls and keep-outs, if there are any',()=>setMode('obstacle')]]){
+  const item=document.createElement('li'),button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.done=String(done);
+  button.textContent=text;const state=document.createElement('span');state.textContent=done?'Done':'Needed';button.append(state);if(text.startsWith('Walls and keep-outs, if'))state.textContent='Optional';button.addEventListener('click',go);item.append(button);list.append(item);
+ }
 }
 function invalidate(){
  generation++;result=null;lastRequest=null;$('confirmed').checked=false;$('calculate').disabled=false;
- $('routeStatus').textContent='';$('resultStatus').textContent='Measurements or markers changed. Generate a new route.';
- $('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();
+ $('routeStatus').textContent='';$('resultStatus').textContent='Something changed. Plan the route again.';
+ $('result').hidden=true;$('routeComparison').hidden=true;$('routeComparison').open=false;$('comparisonRows').replaceChildren();syncStage();
 }
 function clearMarkers(){start=end=pending=null;obstacles=[];walls=[];vias=[];history=[];setMode('start');}
 function gridInfo(){
- const g=grid();$('gridInfo').textContent=g?g.columns+' × '+g.rows+' grid · '+read('width')+' × '+read('height')+' m':'Use exact multiples of the grid spacing (2–160 cells each way).';
+ const g=grid();$('gridInfo').textContent=g?g.columns+' × '+g.rows+' grid · '+read('width')+' × '+read('height')+' m':'Each side must divide evenly by the grid spacing, up to 160 squares.';
 }
 function setMode(next){mode=next;pending=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));render()}
 function mark(p){
  const g=grid();if(!g||!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0||p.x>g.columns||p.y>g.rows){$('markStatus').textContent='Point is outside the measured grid or not on a grid intersection.';return}
  if((mode==='obstacle'||mode==='wall')&&pending){
-  if((mode==='wall'&&pending.x!==p.x&&pending.y!==p.y)||(pending.x===p.x&&pending.y===p.y)){ $('markStatus').textContent='Choose a distinct opposite point. Walls must be horizontal or vertical.';return}
+  if((mode==='wall'&&pending.x!==p.x&&pending.y!==p.y)||(pending.x===p.x&&pending.y===p.y)){ $('markStatus').textContent='Choose a different second point. Walls must run straight across or straight down.';return}
   if(walls.length+obstacles.length>=50){$('markStatus').textContent='Maximum 50 walls and keep-outs combined.';return}
  }
  if(mode==='via'&&(vias.length>=4||[start,end,...vias].some(q=>q&&q.x===p.x&&q.y===p.y))){$('markStatus').textContent=vias.length>=4?'Maximum 4 pass-through points.':'Choose a point away from the other markers.';return}
@@ -582,15 +602,19 @@ function add(svg,tag,attrs,text){
 }
 function renderTo(svg,option){
  svg.replaceChildren();const g=grid();if(!g){svg.removeAttribute('viewBox');svg.style.removeProperty('aspect-ratio');return}
- const w=g.columns,h=g.rows,s=Math.max(w,h)/180;
- svg.setAttribute('viewBox','0 0 '+w+' '+h);
- svg.style.aspectRatio=w+' / '+h;
- add(svg,'rect',{x:0,y:0,width:w,height:h,fill:'#f4f8fb',stroke:'#415c70','stroke-width':s*.9});
+ const w=g.columns,h=g.rows,s=Math.max(w,h)/180*($('stage').clientWidth<560?1.7:1); // Larger marks on a phone.
+ // The margin holds the room's measurements.
+ const edge=s*7,fixed=n=>Number((n*g.stepM).toFixed(3))+' m';
+ svg.setAttribute('viewBox',[-edge,-edge,w+edge*2,h+edge*2].join(' '));
+ svg.style.aspectRatio=(w+edge*2)+' / '+(h+edge*2);
+ add(svg,'rect',{x:0,y:0,width:w,height:h,fill:'#ffffff',stroke:'#415c70','stroke-width':s*.9});
+ add(svg,'text',{x:w/2,y:-s*2.4,'text-anchor':'middle','font-size':s*3.6,class:'cr-dim','font-weight':'bold'},fixed(w));
+ add(svg,'text',{x:-s*2.4,y:h/2,'text-anchor':'middle','font-size':s*3.6,class:'cr-dim','font-weight':'bold',transform:'rotate(-90 '+(-s*2.4)+' '+h/2+')'},fixed(h));
  if(appliedCalibration&&localImage)add(svg,'image',{href:localImage.data,x:0,y:0,width:w,height:h,preserveAspectRatio:'none',opacity:.64});
  const interval=Math.max(1,Math.ceil(Math.max(w,h)/40));
  for(let x=0;x<=w;x+=interval)add(svg,'line',{x1:x,y1:0,x2:x,y2:h,stroke:'#cbd5e1','stroke-width':s*.16});
  for(let y=0;y<=h;y+=interval)add(svg,'line',{x1:0,y1:y,x2:w,y2:y,stroke:'#cbd5e1','stroke-width':s*.16});
- for(const o of obstacles)add(svg,'rect',{x:Math.min(o.x1,o.x2),y:Math.min(o.y1,o.y2),width:Math.max(s*.5,Math.abs(o.x1-o.x2)),height:Math.max(s*.5,Math.abs(o.y1-o.y2)),fill:'#fbbf24',stroke:'#92400e','stroke-width':s*.5});
+ for(const o of obstacles)add(svg,'rect',{x:Math.min(o.x1,o.x2),y:Math.min(o.y1,o.y2),width:Math.max(s*.5,Math.abs(o.x1-o.x2)),height:Math.max(s*.5,Math.abs(o.y1-o.y2)),fill:'#fbe3a4',stroke:'#a16207','stroke-width':s*.4});
  for(const wall of walls)add(svg,'line',{x1:wall.start.x,y1:wall.start.y,x2:wall.end.x,y2:wall.end.y,stroke:'#334155','stroke-width':s*.9});
  if(option)for(const p of option.pipes)add(svg,'polyline',{points:bentPath(p).map(pt=>(pt.x/g.stepM)+','+(pt.y/g.stepM)).join(' '),fill:'none',stroke:p.number%2?'#075985':'#be185d','stroke-width':Math.max(s*.26,Math.min(s*.55,p.outsideDiameterM/g.stepM))});
  vias.forEach((p,i)=>{
@@ -610,9 +634,10 @@ function renderTo(svg,option){
  }
 }
 function render(){
- renderTo($('drawing'),null);
+ renderTo($('drawing'),null);syncStage();
  if(!grid()){$('markStatus').textContent='Enter valid room dimensions first.';return}
- $('markStatus').textContent=(start?'Start set':'Set start')+' · '+(end?'End set':'Set end')+' · '+(obstacles.length+walls.length)+' restrictions'+(vias.length?' · '+vias.length+' pass-through':'')+'. '+(pending?'Mark opposite point.':'Tap to mark '+(mode==='via'?'a point the run must pass through, in order':mode)+'.');
+ const say={start:'Mark where the run starts.',end:'Mark where the run ends.',obstacle:'Mark two opposite corners of an area to stay out of.',wall:'Mark both ends of a wall. The run goes through its openings.',via:'Mark a point the run must pass through, in order.'};
+ $('markStatus').textContent=pending?(mode==='wall'?'Now mark the other end of the wall.':'Now mark the opposite corner.'):say[mode]+(vias.length?' '+vias.length+' pass-through set.':'');
 }
 function selected(){return result?.options?.[Number($('options').value)]}
 function renderComparison(){
@@ -638,14 +663,14 @@ function showResult(){
  $('length').textContent=t.totalCentrelineM.toFixed(2)+' m';$('sticks').textContent=t.straightStockPieces;
  $('couplings').textContent=t.straightCouplings;$('clamps').textContent=t.individualSupportClamps;
  $('sizeTakeoff').replaceChildren();
- for(const s of t.bySize){const p=document.createElement('p');p.textContent=s.input.label+': '+s.conduitCount+' pipes · '+s.totalCentrelineM.toFixed(2)+' m · '+s.straightStockPieces+' pieces · '+s.straightCouplings+' couplings · '+s.individualSupportClamps+' clamps';$('sizeTakeoff').append(p)}
+ for(const s of t.bySize){const p=document.createElement('p');p.textContent=s.input.label+': '+s.conduitCount+' conduits · '+s.totalCentrelineM.toFixed(2)+' m · '+s.straightStockPieces+' pieces · '+s.straightCouplings+' couplings · '+s.individualSupportClamps+' clamps';$('sizeTakeoff').append(p)}
  const run=describeRun(opt);
  $('runSummary').textContent=run?run.headline:'';$('runSummary').classList.toggle('warning',Boolean(run?.warn));
  $('pullSections').replaceChildren();
  for(const line of run?[run.bent,...run.sections]:[]){const item=document.createElement('li');item.textContent=line;$('pullSections').append(item)}
  $('notice').textContent=result.notice;
- $('resultStatus').textContent='Bank width: '+(result.bankWidthM*1000).toFixed(1)+' mm · '+opt.preference+' · '+opt.pipes.length+' pipes';
- renderTo($('resultDrawing'),opt);
+ $('resultStatus').textContent='Overall width: '+(result.bankWidthM*1000).toFixed(1)+' mm · '+opt.preference+' · '+opt.pipes.length+' conduits';
+ renderTo($('resultDrawing'),opt);syncStage();
 }
 async function calculate(){
  const payload=body();if(!payload){$('routeStatus').textContent=runProblem()||'Enter valid measured values, both endpoints, complete markers and confirm dimensions first.';return}
@@ -657,14 +682,14 @@ async function calculate(){
    let detail='';
    if(r.status===400)try{const m=(await r.json())?.message;if(typeof m==='string')detail=m.slice(0,200)}catch{}
    if(token!==generation)return;
-   $('resultStatus').textContent='No new route was created. Return to Mark route.';$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?detail||'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
+   $('resultStatus').textContent='No new route was made. Go back to the Route step.';$('routeStatus').textContent=r.status===403?'Active Tier 4 access required.':r.status===400?detail||'Invalid measured geometry, pipe bank or clearances. Review your inputs.':'Routing service unavailable. No new route was created.';return}
   const data=await r.json();if(token!==generation)return;
   if(!Array.isArray(data.options))throw new Error('unexpected result');
   result=data;lastRequest=payload;$('options').replaceChildren();
   data.options.forEach((o,i)=>{const op=document.createElement('option');op.value=i;op.textContent=o.preference;$('options').append(op)});
   $('resultStatus').textContent=data.options.length?'Route calculated.':'No feasible candidate on this measured layout. '+(data.rejectedCandidates||[]).join(' ');
   $('routeStatus').textContent='';tab('results');
- }catch{if(token===generation){$('routeStatus').textContent='Connection or service unavailable. No new route was created.';$('resultStatus').textContent='No new route was created. Return to Mark route.'}}
+ }catch{if(token===generation){$('routeStatus').textContent='Connection or service unavailable. No new route was created.';$('resultStatus').textContent='No new route was made. Go back to the Route step.'}}
  finally{if(token===generation)$('calculate').disabled=false}
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.tab)));
@@ -702,6 +727,7 @@ $('calDrawing').addEventListener('click',e=>{
  $(prefix+'x').value=p.x.toFixed(2);$(prefix+'y').value=p.y.toFixed(2);
  calPoint=calPoint==='a'?'b':'a';calibrationChanged();
 });
+$('blankSample').addEventListener('click',()=>init(true));$('blankPlan').addEventListener('click',()=>$('openDrawing').click());
 $('sample').addEventListener('click',()=>init(true));$('new').addEventListener('click',()=>init(false));
 document.querySelectorAll('[data-measure-stage]').forEach(button=>button.addEventListener('click',()=>showMeasureStage(button.dataset.measureStage,true)));
 $('sizePicker').addEventListener('change',()=>showSizeGroup(Number($('sizePicker').value)));
@@ -714,14 +740,27 @@ $('next').addEventListener('click',()=>{
  if(!roomReady()){showMeasureStage('room',true);$('gridInfo').textContent='Complete valid room, clearance and gap inputs first.';return}
  if(!specInputs()){
   const bad=sizeRows().findIndex(row=>!sizeRowValid(row));
-  if(bad>=0){showSizeGroup(bad);$('sizeStatus').textContent='Complete all required inputs for group '+(bad+1)+'.'}
-  else $('sizeStatus').textContent='Reduce the total quantity to a maximum of 24 pipes.';
+  if(bad>=0){showSizeGroup(bad);$('sizeStatus').textContent='Complete all required inputs for size '+(bad+1)+'.'}
+  else $('sizeStatus').textContent='Reduce the total quantity to a maximum of 24 conduits.';
   return;
  }
  if(runProblem()){$('sizeStatus').textContent=runProblem();if(runIds.some(id=>!$(id).checkValidity())||heightIds.some(id=>$(id).value!==''))$('runDetails').open=true;return}
  tab('route');document.querySelector('[data-tab="route"]').focus({preventScroll:true});
 });
-$('drawing').addEventListener('click',e=>{const m=$('drawing').getScreenCTM();if(m){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());mark({x:Math.round(p.x),y:Math.round(p.y)})}});
+$('drawing').addEventListener('click',e=>{const m=currentTab()==='route'&&$('drawing').getScreenCTM();if(m){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());mark({x:Math.round(p.x),y:Math.round(p.y)})}});
+// Shows where a mark will land before it is placed.
+$('drawing').addEventListener('pointermove',e=>{
+ const g=grid(),m=currentTab()==='route'&&e.pointerType!=='touch'&&$('drawing').getScreenCTM();$('drawing').querySelector('.ghost')?.remove();$('pointer').hidden=true;if(!g||!m)return;
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()),x=Math.round(p.x),y=Math.round(p.y);if(x<0||y<0||x>g.columns||y>g.rows)return;
+ const s=Math.max(g.columns,g.rows)/180*($('stage').clientWidth<560?1.7:1);add($('drawing'),'circle',{class:'ghost',cx:x,cy:y,r:s*1.6,fill:'none',stroke:'#075985','stroke-width':s*.6,'pointer-events':'none'});
+ $('pointer').textContent=Number((x*g.stepM).toFixed(3))+' m across, '+Number((y*g.stepM).toFixed(3))+' m down';$('pointer').hidden=false;
+});
+$('drawing').addEventListener('pointerleave',()=>{$('drawing').querySelector('.ghost')?.remove();$('pointer').hidden=true});
+if(!platformAndroid){
+ const stage=$('stage');stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('is-drop')});stage.addEventListener('dragleave',e=>{if(!stage.contains(e.relatedTarget))stage.classList.remove('is-drop')});
+ stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('is-drop');const file=e.dataTransfer.files[0];if(!file)return;tab('plan');if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))loadLocalPdf(file);else loadLocalImage(file)});
+}
+let stageWidth=0;new ResizeObserver(()=>{const w=$('stage').clientWidth;if((w<560)!==(stageWidth<560)){render();if(selected())renderTo($('resultDrawing'),selected())}stageWidth=w}).observe($('stage'));
 $('addPoint').addEventListener('click',()=>{const g=grid(),x=read('px')/g?.stepM,y=read('py')/g?.stepM;if(!Number.isFinite(x)||!Number.isFinite(y)||Math.abs(x-Math.round(x))>1e-7||Math.abs(y-Math.round(y))>1e-7){$('markStatus').textContent='Use exact multiples of the grid spacing.';return}mark({x:Math.round(x),y:Math.round(y)})});
 $('undo').addEventListener('click',()=>{invalidate();if(pending)pending=null;else{const old=history.pop();if(old?.key==='wall')walls.pop();else if(old?.key==='obstacle')obstacles.pop();else if(old?.key==='via')vias.pop();else if(old?.key==='start')start=old.previous;else if(old?.key==='end')end=old.previous}render()});
 $('reset').addEventListener('click',()=>{invalidate();clearMarkers();render()});
@@ -761,12 +800,12 @@ if(platformAndroid){
 }
 const revitSampleAvailable=document.body.dataset.revitSample==='enabled';
 if(revitSampleAvailable){
- $('sampleUnavailable').hidden=true;$('samplePdf').hidden=false;
+ $('samplePdf').hidden=false;
  $('samplePdf').addEventListener('toggle',()=>{if($('samplePdf').open&&!$('sampleImage').getAttribute('src'))$('sampleImage').src='/api/installation-route/sample-preview.png'});
  document.querySelector('.download').href='/api/installation-route/sample.pdf';
 }
 if(platformAndroid){
- document.querySelector('header nav a').hidden=true;
+ document.querySelector('.cr-back').hidden=true;$('blankPlan').hidden=true;
  $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
  $('export').hidden=true;$('exportConceptPdf').hidden=true;$('exportQuantitiesCsv').hidden=true;
  document.querySelector('.download').hidden=true;
