@@ -4,7 +4,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '../portal/src/main/resources/static');
-const fixture = `<!doctype html><html><head><title>Test calculator</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+const fixture = `<!doctype html><html><head><meta charset="utf-8"><title>Test calculator</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body><header><nav></nav></header><main><h1>Test calculator</h1><fieldset><legend>Inputs</legend>
 <label for="temperature">Ambient temperature (°C)</label><input id="temperature" type="number" min="-30" max="90" value="25">
 <label for="primary">Primary voltage (V)</label><input id="primary" type="number" min="1" value="600">
@@ -22,7 +22,7 @@ const server = http.createServer((q,r)=>{
   if(name==='/api/chatgpt/models' && sharing) return json({models:[{slug:'fake'}]});
   if(name==='/api/chatgpt/respond' && sharing) { let b='';q.on('data',x=>b+=x);q.on('end',()=>{sent.push(JSON.parse(b));setTimeout(()=>json({text:'Synthetic reply only.\nSET: Ambient temperature (°C) = -10 °C'}),slow?900:0);});return; }
   if(name.startsWith('/api/')){r.writeHead(404);return r.end();}
-  if(name==='/review-fixture.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(fixture);}
+  if(name==='/review-fixture.html'){r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return r.end(fixture);}
   const f=path.join(root,path.basename(name)); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}
   r.writeHead(200,{'Content-Type':types[path.extname(f)]||'text/plain'});fs.createReadStream(f).pipe(r);
 });

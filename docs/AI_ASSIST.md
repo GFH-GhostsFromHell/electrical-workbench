@@ -73,7 +73,7 @@ passed in Node 24.24.0 against fetched main files, including seven new
 regressions. JS syntax and workflow YAML checked. Local browser execution
 was attempted but the environment's Chromium launcher points to a missing
 binary; the focused real-calculator/synthetic browser suite is wired into the
-existing GitHub Actions workflow and not yet verified. No live OAuth, app
+existing GitHub Actions workflow. Initial CI 52024586108 passed all 14 unit checks and reached the signed-temperature synthetic fixture after the real circuit/transformer checks; the fixture lacked a UTF-8 declaration and misdecoded °C. Fixed the fixture encoding without changing the assertion; new CI pending. No live OAuth, app
 build, physical device, deployment or store publication is claimed.
 
 Next priorities: tested native/offline calculator coverage; explicitly reviewed
