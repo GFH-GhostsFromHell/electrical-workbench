@@ -90,3 +90,11 @@ test('reject a handoff that would exceed desktop importer row limit',()=>{
   const r=report();r.reviewedDeviceQuantityRows=Array.from({length:5001},(_,i)=>({...r.reviewedDeviceQuantityRows[0],quantity:1,sourceDeviceIds:[String(i)]}));
   assert.throws(()=>assemblyEstimateHandoff(r,assemblies(),catalogue()),/row limit/);
 });
+
+ test('procurement aggregates SKU across circuits before package rounding',()=>{
+ const r=report(); r.reviewedDeviceQuantityRows.push({...r.reviewedDeviceQuantityRows[0],page:2,sourceDeviceIds:['d','e','f']});
+ const out=assemblyEstimateHandoff(r,assemblies(),catalogue());
+ const box=out.procurement.items.find(x=>x.sku==='BOX');
+ assert.equal(box.quantity,8);assert.equal(box.packages,1);assert.equal(box.purchasedQuantity,10);assert.equal(box.surplusQuantity,2);assert.equal(box.purchaseCost,50);near(box.consumptionCost,40);assert.equal(out.procurement.orderReady,false);
+ });
+ test('missing material makes procurement incomplete',()=>{const c=catalogue();c.items.pop();const out=assemblyEstimateHandoff(report(),assemblies(),c);assert.equal(out.procurement.completeForReviewedScope,false);});

@@ -1,3 +1,4 @@
+import { procurementSummary } from './procurement-summary.mjs';
 import { expandReviewedAssemblies } from './reviewed-assemblies.mjs';
 
 // Draft #2's estimator accepts per-use-unit costs and hours, then owns all
@@ -107,5 +108,6 @@ export function assemblyEstimateHandoff(report, assemblies, catalogue) {
   }
   return {schemaVersion:1,reviewKey:expanded.reviewKey,sourceSha256:expanded.sourceSha256,
     revision:expanded.revision,catalogueRevision:catalogue.revision,currency:catalogue.currency,
-    rows,issues,warnings,exportReady,bidReady:false,csv};
+    rows,issues,warnings,exportReady,bidReady:false,csv,
+    procurement: {completeForReviewedScope: rows.length > 0 && !issues.some(i=>i.type==='missing-material'||i.type==='unmapped-category'), orderReady:false, items:procurementSummary(rows)}};
 }
