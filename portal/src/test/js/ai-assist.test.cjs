@@ -34,3 +34,68 @@ test('its tool list matches the catalogue, and each app carries it', () => {
   const w = {}; vm.runInNewContext(page('ai-assist-tools.js'), { window: w }); assert.deepEqual(JSON.parse(JSON.stringify(w.EWBAssistTools)), directory.map(({ id, name, description, category, keywords, path }) => ({ id, name, description, category, keywords, path })), 'Run node scripts/generate-tool-directory.cjs');
   for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js']) for (const a of ['ai-assist.js', 'ai-assist-engine.js', 'ai-assist-tools.js']) assert.ok(read(f).includes(a), f + ' ' + a);
 });
+
+test('signed ambient temperature and negative distances are not silently made positive', () => {
+  const f = [{ id: 't', label: 'Ambient temperature (°C)', kind: 'number', value: '25', min: -30, max: 90 },
+    { id: 'l', label: 'Length (m)', kind: 'number', value: '30', min: 0 }];
+  assert.deepEqual(say('set ambient to -10 °C', f), { t: -10 });
+  assert.deepEqual(say('ambient −15 °C', f), { t: -15 });
+  const r = E.understand('length -2 m', f);
+  assert.equal(r.changes[0].value, '-2');
+  assert.match(r.changes[0].note, /takes 0/);
+});
+test('contradictory voltages are not moved into another transformer input', () => {
+  for (const words of ['primary 600 V and primary 480 V', 'set primary voltage to 600 V; set primary voltage to 480 V']) {
+    const r = E.understand(words, F());
+    assert.equal(r.changes.length, 0, words);
+    assert.match(r.unused.join(' '), /Conflicting values for Primary voltage/, words);
+  }
+  assert.deepEqual(say('primary 600 V and primary 600 V', F()), { pv: 600 });
+  assert.deepEqual(say('primary 600 V and secondary 480 V', F()), { pv: 600, sv: 480 });
+});
+test('out-of-range external suggestions are rejected entirely', () => {
+  const f = F();
+  assert.deepEqual(E.suggested('SET: One-way length (m) = 901 m\nSET: Load current (A) = 40 A', f).map(c => c.field.id), ['load']);
+});
+test('context review distinguishes empty inputs, invalid input, and visible results without giving approval', () => {
+  const f = F();
+  f.push({id:'optional',label:'Optional allowance',kind:'number',value:''},
+    {id:'bad',label:'Measured distance (m)',kind:'number',value:'-3',min:0},
+    {id:'choice',label:'Winding type',kind:'choice',value:'',options:opts('Dry','Liquid')},
+    {id:'invalid',label:'Duty cycle (%)',kind:'number',value:'20',invalid:true});
+  const review = E.reviewContext({id:'calc-transformer',fields:f,results:['Displayed current 43.3 A']},directory);
+  assert.deepEqual(review.missing,['Transformer rating (kVA)','Primary voltage (V)','Secondary voltage V','Winding type']);
+  assert.deepEqual(review.invalid,['Measured distance (m)','Duty cycle (%)']);
+  assert.equal(review.resultCount,1); assert.match(review.checks.join(' '),/primary and secondary/);
+  assert.deepEqual(review.next.map(t => t.id),['transformer-from-loads','calc-voltage','calc-panel-load-balancing']);
+  assert.ok(review.next.every(t => directory.some(x => x.id === t.id && x.path === t.path)));
+  const unknown=E.reviewContext({id:'unknown',fields:[],results:[]},directory);
+  assert.equal(unknown.resultCount,0); assert.equal(unknown.next.length,0);
+  assert.match(unknown.checks[0],/actual job/);
+  assert.equal(E.reviewContext({id:'calc-voltage',fields:[],results:[]},[]).next.length,0);
+  for(const [id,check] of [['calc-welders',/duty cycle/],['calc-capacitor',/kVAR/],['calc-refrigeration',/MCA/],['calc-tap',/measured length/],['calc-firepump',/controller/]]) {
+    const profile=E.reviewContext({id,fields:[],results:[]},directory);
+    assert.match(profile.checks.join(' '),check,id);
+    assert.ok(profile.next.every(t=>directory.some(x=>x.id===t.id && x.path===t.path)));
+  }
+});
+test('snapshot binds approvals to calculator mode, units, limits, selected options, and reported results', () => {
+  const c = () => ({id:'calc-transformer',path:'/guided-calculators.html',route:'/guided-calculators.html?tool=xfmr',fields:F(),results:['43.3 A'],warnings:[]});
+  const base = E.snapshot(c());
+  assert.equal(base,E.snapshot(c()));
+  for (const mutate of [x=>x.route+='&other=true',x=>x.fields[0].value='50',x=>x.fields[0].unit='MVA',
+    x=>x.fields[0].max=100,x=>x.fields[0].invalid=true,x=>x.fields[3].options.pop(),x=>x.results.push('New warning'),x=>x.warnings.push('Review')]) {
+    const x=c();mutate(x);assert.notEqual(E.snapshot(x),base);
+  }
+});
+test('a measurement with the wrong dimension does not become a unitless count', () => {
+  const f=[{id:'n',label:'Number of motors',kind:'number',value:'3'}];
+  assert.deepEqual(say('set number of motors to 10 A',f),{unused:['10 A']});
+  assert.deepEqual(say('set number of motors to 10',f),{n:10});
+  assert.deepEqual(say('increase number of motors by 100%',f),{n:6});
+});
+test('two conflicting external SET lines cannot change one input', () => {
+  const f=F();
+  const r=E.suggested('SET: Primary voltage (V) = 600 V\nSET: Primary voltage (V) = 480 V\nSET: Load current (A) = 40 A',f);
+  assert.deepEqual(r.map(c=>c.field.id),['load']);
+});

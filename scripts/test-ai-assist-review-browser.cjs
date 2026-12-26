@@ -1,0 +1,122 @@
+'use strict';
+// Focused tests for contextual review, stale approvals, and exact sharing consent.
+// Real calculation pages plus a synthetic calculator; fake local model only.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const root = path.join(__dirname, '../portal/src/main/resources/static');
+const fixture = `<!doctype html><html><head><title>Test calculator</title><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body><header><nav></nav></header><main><h1>Test calculator</h1><fieldset><legend>Inputs</legend>
+<label for="temperature">Ambient temperature (°C)</label><input id="temperature" type="number" min="-30" max="90" value="25">
+<label for="primary">Primary voltage (V)</label><input id="primary" type="number" min="1" value="600">
+<label for="secondary">Secondary voltage (V)</label><input id="secondary" type="number" min="1" value="208">
+<label for="project">Project name</label><input id="project" value="PRIVATE-987">
+<label for="run">Required length (m)</label><input id="run" required type="number" min="0">
+<button type="button" onclick="document.getElementById('result').textContent='Temperature '+document.getElementById('temperature').value+' °C'">Calculate</button>
+<output id="result">Not calculated</output><output id="other-result">Customer: PRIVATE-123</output>
+</fieldset></main><script src="/ai-assist.js" defer></script></body></html>`;
+const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
+let sharing = false, sent = [], slow = false;
+const server = http.createServer((q,r)=>{
+  const name=q.url.split('?')[0], json=x=>{r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(x));};
+  if(name==='/api/chatgpt/status') return json({sharingEnabled:sharing});
+  if(name==='/api/chatgpt/models' && sharing) return json({models:[{slug:'fake'}]});
+  if(name==='/api/chatgpt/respond' && sharing) { let b='';q.on('data',x=>b+=x);q.on('end',()=>{sent.push(JSON.parse(b));setTimeout(()=>json({text:'Synthetic reply only.\nSET: Ambient temperature (°C) = -10 °C'}),slow?900:0);});return; }
+  if(name.startsWith('/api/')){r.writeHead(404);return r.end();}
+  if(name==='/review-fixture.html'){r.writeHead(200,{'Content-Type':'text/html'});return r.end(fixture);}
+  const f=path.join(root,path.basename(name)); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end();}
+  r.writeHead(200,{'Content-Type':types[path.extname(f)]||'text/plain'});fs.createReadStream(f).pipe(r);
+});
+(async()=>{
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+  const base='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),args:['--no-sandbox']});
+  const open=async(at,width=390,theme='daylight')=>{
+    const ctx=await browser.newContext({viewport:{width,height:800},serviceWorkers:'block'});
+    await ctx.addInitScript(t=>localStorage.setItem('ewb.theme.v1',t),theme);
+    const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(String(e)));
+    await p.goto(base+at);await p.locator('.ewb-assist-spot .opener').first().click();
+    await p.waitForFunction(()=>window.EWBAssist && document.querySelector('#ewb-assist').shadowRoot.querySelector('#where').textContent.length>0);
+    return p;
+  };
+  const ask=async(p,text)=>{await p.locator('#ewb-assist #ask').fill(text);await p.locator('#ewb-assist #go').click();await p.waitForTimeout(100);};
+  const more=p=>p.locator('#ewb-assist #more'), status=p=>p.locator('#ewb-assist #say');
+  const button=(p,name)=>more(p).getByRole('button',{name,exact:true});
+  const edit=async(p,id,value)=>p.locator(id).evaluate((e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));},value);
+  try{
+    // Current shared circuit calculator: no stale relative or absolute draft can overwrite a manual edit.
+    const p=await open('/circuit-sizing.html',1200);
+    const run=p.locator('#oneWayLengthM'), initial=await run.inputValue();
+    await ask(p,'35 A load at 600 V three-phase, 150 ft away');
+    assert.equal(await run.inputValue(),initial);
+    await edit(p,'#oneWayLengthM','33');
+    await more(p).locator('button.main').click();
+    assert.equal(await run.inputValue(),'33');
+    assert.match(await status(p).innerText(),/changed.*again/i);
+    await ask(p,'35 A load at 600 V three-phase, 150 ft away');
+    await more(p).locator('button.main').click();
+    await button(p,'Undo').waitFor();assert.equal(await run.inputValue(),'45.72');
+    await edit(p,'#oneWayLengthM','55');
+    await button(p,'Undo').click();
+    assert.equal(await run.inputValue(),'55');assert.match(await status(p).innerText(),/undo.*skipped/i);
+    assert.match(await more(p).innerText(),/one-way run length/);
+    assert.match(await more(p).innerText(),/Full-Path Voltage Drop/);
+    assert.deepEqual(p.errors,[]);await p.context().close();
+
+    // Real transformer route: the correct checklist and installed catalog links on small and large screens.
+    for(const [width,theme] of [[320,'daylight'],[390,'midnight'],[430,'workshop'],[1200,'contrast']]){
+      const t=await open('/guided-calculators.html?tool=xfmr',width,theme);
+      await t.locator('#ewb-assist #explain').click();
+      const review=await more(t).innerText();assert.match(review,/primary and secondary protective device types/);
+      assert.match(review,/Transformer From Connected Loads/);assert.match(review,/Panel Schedule & Load Balancing/);
+      assert.match(review,/not an independent recalculation/);
+      const box=await t.locator('#ewb-assist #panel').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1);
+      assert.deepEqual(t.errors,[]);
+      if(process.env.ASSIST_REVIEW_SCREENSHOT && width===390)await t.screenshot({path:process.env.ASSIST_REVIEW_SCREENSHOT});
+      await t.context().close();
+    }
+
+    sharing=false;
+    const local=await open('/review-fixture.html');
+    await ask(local,'ambient -10 °C');assert.match(await more(local).innerText(),/-10 °C/);assert.equal(await local.locator('#temperature').inputValue(),'25');
+    await more(local).locator('button.main').click();await button(local,'Undo').waitFor();
+    assert.equal(await local.locator('#temperature').inputValue(),'-10');
+    assert.match(await more(local).innerText(),/Required length \(m\)/);
+    assert.match(await more(local).innerText(),/Temperature -10 °C/);
+    await ask(local,'primary 600 V and primary 480 V');
+    assert.match(await status(local).innerText(),/Conflicting values/);
+    assert.equal(await more(local).locator('button.main').count(),0);
+    assert.equal(await local.locator('#secondary').inputValue(),'208');
+    await local.locator('#ewb-assist #explain').click();
+    await button(local,'Copy for ChatGPT').click();
+    assert.match(await more(local).locator('pre').innerText(),/Ambient temperature/);
+    assert.doesNotMatch(await more(local).locator('pre').innerText(),/PRIVATE-/);
+    assert.equal(sent.length,0);assert.deepEqual(local.errors,[]);await local.context().close();
+
+    sharing=true;
+    const remote=await open('/review-fixture.html');
+    await ask(remote,'Why is this temperature shown?');await remote.locator('#ewb-assist #explain').click();
+    await button(remote,'Ask ChatGPT to explain').click();
+    const preview=await more(remote).locator('pre').innerText();assert.match(preview,/Why is this temperature shown/);
+    assert.doesNotMatch(preview,/PRIVATE-/);assert.equal(sent.length,0);
+    // Manual change after preview must require new consent.
+    await edit(remote,'#temperature','30');await button(remote,'Send to ChatGPT').click();
+    assert.match(await status(remote).innerText(),/changed.*review/i);assert.equal(sent.length,0);
+    await button(remote,'Ask ChatGPT to explain').click();
+    const exact=await more(remote).locator('pre').innerText();slow=true;
+    await button(remote,'Send to ChatGPT').click();
+    await remote.waitForFunction(()=>document.querySelector('#ewb-assist').shadowRoot.querySelector('#say').innerText.includes('reading'));
+    for(let i=0;i<20&&!sent.length;i++)await new Promise(r=>setTimeout(r,50));
+    assert.equal(sent.length,1);assert.equal(sent[0].messages[0].text,exact);
+    await edit(remote,'#temperature','35');await remote.waitForTimeout(1050);
+    assert.match(await status(remote).innerText(),/earlier inputs.*no suggestions/i);
+    assert.equal(await more(remote).locator('button.main').count(),0);
+    assert.equal(await remote.locator('#temperature').inputValue(),'35');
+    slow=false;await button(remote,'Ask ChatGPT to explain').click();await button(remote,'Send to ChatGPT').click();
+    await more(remote).locator('button.main').waitFor();assert.equal(sent.length,2);
+    assert.equal(await remote.locator('#temperature').inputValue(),'35');
+    await more(remote).locator('button.main').click();await button(remote,'Undo').waitFor();
+    assert.equal(await remote.locator('#temperature').inputValue(),'-10');
+    assert.deepEqual(remote.errors,[]);await remote.context().close();
+    console.log('AI Assist contextual review, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
+  } finally {await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exit(1);});

@@ -8,19 +8,19 @@ One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-eng
 1. Reads the inputs, units, limits and results on the open page (`EWBAssistPage.context()`).
 2. Turns ordinary words into proposed inputs, with unit conversion: "75 kVA from 600 V, feeding 120/208 V", "make the feeder aluminum", "increase the load by 10%".
 3. Asks when a value fits more than one input. Lists what it could not place, what is already set and what is still blank.
-4. Changes nothing until the person presses **Fill in**. Then it fills the real inputs and presses the calculator's own button. **Undo** puts them back.
-5. Shows the calculator's own results and warnings. It never works out a result.
+4. Changes nothing until the person presses **Fill in**. The proposal is bound to the displayed calculator mode, inputs, bounds, choices and results. If the page changes, ask again rather than overwriting newer work. It fills the real inputs and requests the calculator’s own review when successful. **Undo** restores directly changed inputs only if the post-fill state still matches; dependent defaults may need review.
+5. **Review inputs & results** shows visible blanks, invalid entries, the calculator’s displayed results (extra result lines expandable; warnings remain visible), a short context-specific checklist and optional related tools. It never computes a result, confirms a Code rule, or treats prefilled defaults as verified.
 6. Offers a better or related tool and carries the words there. They stay on the device for up to five minutes.
 
-It works offline and sends nothing. It is a set of language rules, not a live model, and the panel says so.
+The input and review features work offline and send nothing. It is a set of language rules, not a live model, and the panel says so.
 
 The button is in the page's header, at a place marked `data-ai-assist`, or in a slim row at the top. It never floats over an input.
 
 ## Live model
-- **Website:** if the person's own ChatGPT account is connected with plan use, a button sends this page's inputs and results. The answer is shown as text; `SET:` lines are checked against the real inputs and still wait for a yes. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
-- **Everywhere else:** the button copies the same text so it can be pasted into any assistant.
+- **Website:** if the person’s own ChatGPT account is connected with plan use, the user first sees the exact proposed text. Nothing is sent until they separately press **Send to ChatGPT**. The answer is shown as text; nonconflicting, valid `SET:` lines still wait for explicit approval. Changes during preview or reply invalidate suggestions. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
+- **Everywhere else:** preview the exact text and choose **Copy text** to paste into an assistant. No model is invoked by that action.
 - `OpenAiElectricalAssistantProvider` stays unwired. A paid service needs the owner's budget approval.
-- Never sent: names, projects, notes, serial numbers, passwords or other text boxes.
+- Known private labels and result lines are excluded from the generated sharing text, and other free-text fields are not collected. This is a conservative filter, not a guarantee that arbitrary results or a manually typed question contain no private data. Read the preview and never share confidential job/customer details.
 
 ## Adding a calculator
 Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the three files in every app.
@@ -34,4 +34,50 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - Following a job through several calculators in one go. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
 
 ## Tests
-`portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand.
+`portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
+
+
+## 2026-12-26 — contextual field review and draft safety
+
+Review of main at `57cd72a5c91d78692fe4049b18ded166fcabccc9`:
+[#133](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/133)
+merged the shared calculator Assist; [#177](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/177)
+aligned Android circuit/transformer launches with the packaged worksheets.
+This change is on a separate feature branch, not drawing recognition PR #197
+or synthetic takeoff PR #105.
+
+- Review includes targeted prompts for circuit, transformer, motors, panels,
+  raceways, boxes, fire alarm, fire pumps, welders, capacitor banks, refrigeration, taps, industrial and field installation tools; generic
+  fallback for other calculators. Related tools come from the canonical
+  catalog, with no automatic input transfer. Native/hosted route restrictions
+  remain in place. No engineering calculations or licensed values changed.
+- Fix lost negative signs (including Unicode minus), conflicting explicitly
+  targeted values, inappropriate unit-to-unitless conversions, and duplicate
+  or out-of-range external suggestions. Plain words remain heuristic; still
+  review every proposed field. No autonomous calculator chaining.
+- Proposal/undo and share preview/response use page snapshots. Only explicit
+  approval makes changes. Sharing uses the exact preview; private-looking
+  labels and result lines are filtered, and manually entered questions may
+  still contain confidential information. No external model was called.
+
+| Platform | Current source status | This change / still needed |
+| --- | --- | --- |
+| Web | Shared script on calculator pages; connected model UI exists, website plan sharing not configured in the inspected docs | Shared review, guarded edits, exact preview; live OAuth remains unverified |
+| Android | Shared assets packaged in Play/direct-download; native AI Assist hub and preview tool finder also present | Shared worksheet enhancement on next tested build; standalone hub currently uses hosted preview, native calculator context remains incomplete |
+| Windows C# | Shared assets packaged in offline worksheets; separate online Ask ChatGPT route | Same worksheet enhancement on next tested build; installed app and offline route verification pending |
+| iOS | Native gated ChatGPT workspace; hosted calculators and separate App Store-bundled branch | Shared hosted-script enhancement; bundled release branch needs sync and device testing |
+| JavaFX | Retired | Unchanged |
+
+Evidence: all **14** local AI Assist unit/catalog/packaging-source checks
+passed in Node 24.24.0 against fetched main files, including seven new
+regressions. JS syntax and workflow YAML checked. Local browser execution
+was attempted but the environment's Chromium launcher points to a missing
+binary; the focused real-calculator/synthetic browser suite is wired into the
+existing GitHub Actions workflow and not yet verified. No live OAuth, app
+build, physical device, deployment or store publication is claimed.
+
+Next priorities: tested native/offline calculator coverage; explicitly reviewed
+cross-calculator handoffs with typed units, provenance and stale-result
+invalidation; verified CEC/OESC reference retrieval only from appropriately
+licensed sources; separately approved provider/consent/cost controls before
+live inference. Keep the drawing/OCR and Revit workstreams independent.
