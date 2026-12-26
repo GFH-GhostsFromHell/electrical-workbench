@@ -322,6 +322,7 @@
       "Save it to the active project."
     ]
   },
+  {"id":"splitter-planner","name":"Splitters, Taps & Disconnects","description":"One feeder to any mix of motors, welders, transformers and panels, with the tap wire and disconnect for each.","category":"installation","keywords":"splitter box trough feeder tap taps tap conductor one third 3 m 7.5 m 14-100 28-110 multiple disconnects fused switch gutter motor welder transformer panel group","path":"/splitter-planner.html","steps":["Add each motor, welder, transformer or panel.","Enter the distance from the splitter to its disconnect.","Read the feeder, splitter, tap wire and disconnect sizes, then clear anything marked Fix."]},
   {"id":"home-circuits","name":"EV Charger & Hot Tub Circuits","description":"Breaker, wire, voltage drop, room on the service and placement checks for a car charger or hot tub at a house.","category":"installation","keywords":"ev charger evse electric vehicle car charging level 2 tesla autel wall connector hot tub spa swim spa jacuzzi gfci disconnect bonding ring service capacity load management house residential","path":"/home-circuits.html","steps":["Choose EV charger or hot tub and enter its nameplate.","Enter each wire run, then check the room on the service.","Clear the items marked Fix and Check before you start."]},
   {"id":"transformer-from-loads","name":"Transformer From Connected Loads","description":"Add up lighting, motors, heat, receptacles and EV charging with demand and spare, then pick the next common transformer size.","category":"calculations","keywords":"transformer kva size connected load list demand factor continuous spare capacity add up loads secondary primary current","path":"/transformer-loads.html","steps":["Enter the voltages and spare capacity.","Add each load with its demand and continuous use.","Check the size, then confirm protection and the manufacturer rating."]},
   {"id":"calculation-report","name":"Calculation Report","description":"One printable report from your saved calculations, designs, test sheets and projects.","category":"projects","keywords":"report print pdf save saved calculations client site package test sheets inspections summary","path":"/calculation-report.html","steps":["Name the report and add the client and site.","Choose what to include.","Print it or save it as a PDF."]},
@@ -539,6 +540,7 @@
    "power": "Fault current, impedance and per-unit work for power systems",
    "fault": "Step-by-step help finding what is wrong with motors, drives and PLCs",
    "takeoff": "Measure runs on a drawing and list the material",
+   "splitter-planner": "Size a splitter, its feeder, and every tap and disconnect",
    "home-circuits": "Wire a car charger or hot tub at a house, start to finish",
    "transformer-from-loads": "Add up your loads and see which transformer size carries them",
    "calculation-report": "Turn your saved work into one report to print or send",
