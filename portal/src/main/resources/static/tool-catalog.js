@@ -322,6 +322,8 @@
       "Save it to the active project."
     ]
   },
+  {"id":"transformer-from-loads","name":"Transformer From Connected Loads","description":"Add up lighting, motors, heat, receptacles and EV charging with demand and spare, then pick the next common transformer size.","category":"calculations","keywords":"transformer kva size connected load list demand factor continuous spare capacity add up loads secondary primary current","path":"/transformer-loads.html","steps":["Enter the voltages and spare capacity.","Add each load with its demand and continuous use.","Check the size, then confirm protection and the manufacturer rating."]},
+  {"id":"calculation-report","name":"Calculation Report","description":"One printable report from your saved calculations, designs, test sheets and projects.","category":"projects","keywords":"report print pdf save saved calculations client site package test sheets inspections summary","path":"/calculation-report.html","steps":["Name the report and add the client and site.","Choose what to include.","Print it or save it as a PDF."]},
   {"id":"symbol-count","name":"Count Symbols on a Plan","description":"Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.","category":"projects","keywords":"symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list","path":"/plan-takeoff.html","steps":["Open a PDF, photo or screenshot of the plan.","Read the legend or show one symbol, then check the matches.","Set the scale, plan the runs and send the list to a quote."]},
 {
     "id": "takeoff",
@@ -536,6 +538,8 @@
    "power": "Fault current, impedance and per-unit work for power systems",
    "fault": "Step-by-step help finding what is wrong with motors, drives and PLCs",
    "takeoff": "Measure runs on a drawing and list the material",
+   "transformer-from-loads": "Add up your loads and see which transformer size carries them",
+   "calculation-report": "Turn your saved work into one report to print or send",
    "quote": "Add up material, labour, markup and tax for a price",
    "commission": "Record test readings and sign-off",
    "code-updates": "Ontario electrical code news and bulletins",

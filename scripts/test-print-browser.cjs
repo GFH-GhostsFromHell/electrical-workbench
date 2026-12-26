@@ -7,7 +7,7 @@ const root = path.resolve(process.env.STATIC_ROOT || path.join(__dirname, '../po
 const pages = {
   'strut-rack-builder': null, 'burial-depth': null, 'motor-starter-selector': 'calculate', 'receptacle-planner': 'Calculate layout', 'service-mast-planner': 'Calculate installation pl', 'overhead-layout': 'Calculate',
   'panel-load-balancing': 'example', 'existing-service-capacity': null, 'electrician-calculator': null, 'soil-resistivity': 'example', 'conduit-fill': null, 'box-fill': null, 'bend-calcs': null, 'bender-calibration': null,
-  'pull-box-calcs': null, 'cable-tray-planner': null, 'wire-connector-selector': null, 'termination-torque': null, 'transformer-connections': null, 'transformer-taps': null, 'grounding-bonding': null, 'fuse-selector': null, 'conductor-weight': null, 'sag-tension': null,
+  'pull-box-calcs': null, 'cable-tray-planner': null, 'wire-connector-selector': null, 'termination-torque': null, 'transformer-connections': null, 'transformer-taps': null, 'grounding-bonding': null, 'transformer-loads': null, 'calculation-report': null, 'fuse-selector': null, 'conductor-weight': null, 'sag-tension': null,
   'pole-guy': null, 'service-voltage': null, 'unit-conversions': null, 'field-suite': null, 'troubleshooting-kb': null, 'industrial-commissioning': null, 'health-safety': null, 'equipment-checks': 'Forklift', 'worker-timesheets': null, 'guided-calculators': null, 'power-design': null,
   'circuit-sizing': 'calculate', 'one-line': null,
 };
@@ -34,8 +34,8 @@ const record = () => {
     // A hint printed inside an empty field reads like an entry, but a field without a label needs it as its name.
     hints: [...document.querySelectorAll('input[placeholder],textarea[placeholder]')].filter(e => shown(e) && !e.value && (getComputedStyle(e, '::placeholder').color === 'rgba(0, 0, 0, 0)') !== !!e.labels.length).map(name) };
 };
-// The one-line drawing prints its own sheet. The troubleshooting guide's only fields are its search and filter.
-const ownSheet = ['one-line', 'troubleshooting-kb'];
+// The one-line drawing and the calculation report print their own sheet. The troubleshooting guide's only fields are its search and filter.
+const ownSheet = ['one-line', 'calculation-report', 'troubleshooting-kb'];
 /** What the browser's own Print must put on paper. These pages also have a report of their own, or a menu made of buttons. */
 const holds = { 'circuit-sizing': ['Actual load (A)', 'Ampacity at termination column', 'Arithmetic screens'], 'pull-box-calcs': ['Minimum inside', 'Left wall', 'Right wall'], 'one-line': ['My one-line', 'Nothing is drawn yet'],
   'power-design': ['No worksheet is open'], 'bend-calcs': ['No bend is open'], 'equipment-checks': ['Forklift check'] };
