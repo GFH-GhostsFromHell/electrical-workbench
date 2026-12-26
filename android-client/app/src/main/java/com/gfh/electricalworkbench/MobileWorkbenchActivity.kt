@@ -430,14 +430,7 @@ private fun MobileLoginScreen(
             Modifier.fillMaxWidth().align(Alignment.Center).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("Electrical Workbench", color = MobileText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Built around CEC 2024", color = MobileMuted, fontSize = 13.sp)
-                }
-            }
+            WorkbenchBrandHeader()
             Spacer(Modifier.height(22.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = EWColors.card),
@@ -531,7 +524,7 @@ private fun MobileShell(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan)
+                        WorkbenchBrandMark(Modifier.size(28.dp))
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

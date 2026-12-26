@@ -37,7 +37,7 @@
   const d=w.document,old=d.getElementById('ewb-top-row');if(old)return old;
   if(w.self!==w.top||d.querySelector('.shell,.wrap > .top,.ol-top')||d.documentElement.dataset.app||w.EWBPages||/ElectricalWorkbenchApp/.test(w.navigator?.userAgent||''))return null;
   const row=d.createElement('div'),home=d.createElement('a');row.id='ewb-top-row';row.className='ewb-bar no-print';home.className='ewb-bar-home';home.href='/start.html';
-  home.innerHTML='<svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench';
+  home.innerHTML='<img class="ewb-mark" src="/favicon.svg" alt="" width="32" height="32">Electrical Workbench';
   row.append(home);d.body.prepend(row);return row;
  }
  function mount(){

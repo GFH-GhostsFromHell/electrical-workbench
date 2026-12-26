@@ -8,5 +8,5 @@
         android:networkSecurityConfig="@xml/play_qa_network"
         tools:replace="android:label,android:allowBackup,android:usesCleartextTraffic"
         android:dataExtractionRules="@xml/play_data_extraction"
-        android:icon="@drawable/ew_play_icon" android:roundIcon="@drawable/ew_play_icon" />
+        android:icon="@mipmap/ewb_launcher" android:roundIcon="@mipmap/ewb_launcher" />
 </manifest>

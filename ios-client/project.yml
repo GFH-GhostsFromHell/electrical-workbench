@@ -43,6 +43,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench
         PRODUCT_NAME: ElectricalWorkbench
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_WorkbenchSandboxHost: $(WORKBENCH_SANDBOX_HOST)
         INFOPLIST_KEY_CFBundleDisplayName: Electrical Workbench
