@@ -75,6 +75,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(lastMutation.data.completionNotes,'Multi-task offline field note');
    await context.close();
    await page.goto(base+'/enterprise-system-designer.html');assert.doesNotMatch(await page.locator('#status').innerText(),/Regression check failed/);
+   assert.match(await page.locator('#status').innerText(),/14 components/);assert.equal(await page.locator('#fieldOperations').isVisible(),false,'Field Operations is offered without access');assert.ok((await page.locator('header').boundingBox()).height<150,'the header is oversized');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'the designer scrolls sideways');
    const duplicateSurvey={schema:'ewb.field-exchange.v1',records:['M1','m1','M2'].map((tag,i)=>({equipmentTag:tag,taskId:'fixture-'+i,type:'MOTOR',status:'FIELD_DATA_ACCEPTED_NOT_ENGINEERING_APPROVED',survey:{}}))};
    await page.locator('#surveyImport').setInputFiles({name:'survey.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(duplicateSurvey))});
    await page.waitForFunction(()=>document.querySelector('#surveyStatus').textContent.includes('Excluded duplicate tags: M1'));
