@@ -23,7 +23,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,20 +54,23 @@ class HomeButtonsTest {
                 }
             }
         }
+        val problems = mutableListOf<String>()
+        fun check(good: Boolean, words: String) { if (!good) problems += words }
         for (w in listOf(320, 360, 390, 412)) for (s in listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f)) {
             width = w; scale = s; compose.waitForIdle(); val at = "${w}dp at $s"
             for (label in labels) {
-                val text = layout(label); assertEquals("$label is cut off, $at", false, text.hasVisualOverflow)
-                Regex("\\S+").findAll(label).forEach { assertEquals("${it.value} is broken, $at", text.getLineForOffset(it.range.first), text.getLineForOffset(it.range.last)) }
+                val text = layout(label); check(!text.hasVisualOverflow, "$label is cut off, $at: ${text.size} lines ${text.lineCount}")
+                Regex("\\S+").findAll(label).forEach { check(text.getLineForOffset(it.range.first) == text.getLineForOffset(it.range.last), "${it.value} is broken, $at: ${text.size}") }
             }
             val bar = compose.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
             for (tab in tabs) {
-                assertEquals("$tab is cut off, $at", false, layout(tab).hasVisualOverflow)
+                val name = layout(tab); check(!name.hasVisualOverflow, "$tab is cut off, $at: ${name.size} needs ${name.multiParagraph.intrinsics.maxIntrinsicWidth}")
                 val box = compose.onNodeWithText(tab).fetchSemanticsNode().boundsInRoot
-                assertTrue("$tab leaves the screen, $at", box.left >= bar.left && box.right <= bar.right)
-                assertTrue("$tab is hard to tap, $at", box.width >= 48 * 2 && box.height >= 48 * 2)
+                check(box.left >= bar.left && box.right <= bar.right, "$tab leaves the screen, $at")
+                check(box.width >= 48 * 2 && box.height >= 48 * 2, "$tab is hard to tap, $at: ${box.width} x ${box.height}")
             }
         }
+        assertEquals("", problems.joinToString("\n"))
     }
 
     @Test fun ordinaryPhonesKeepTwoColumns() {

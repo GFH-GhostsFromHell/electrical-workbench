@@ -13,7 +13,7 @@ html:root body #eqTool :is(.tabs button,.machine,.actions button,#more){backgrou
 html:root body #eqTool .machine small{color:var(--ewb-muted,#455b70)!important}
 html:root body #eqTool :is(.tabs button[aria-selected=true],.machine[aria-pressed=true],#save),html:root body #eqTool .machine[aria-pressed=true] :is(b,small){background:var(--ewb-accent,#145a7f)!important;color:var(--ewb-accent-text,#fff)!important}
 html:root body #eqTool .tabs button[aria-selected=true]{text-decoration:underline;text-underline-offset:4px}
-.machines{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.machines{margin-bottom:10px}.machine{text-align:left;min-height:66px;overflow-wrap:anywhere}.machine b{display:block}
+.machines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(150px,8.5em)),1fr));gap:8px}.machines{margin-bottom:10px}.machine{text-align:left;min-height:66px;overflow-wrap:break-word;padding-inline:10px}.machine b{display:block}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}.fields label{font-weight:600;font-size:15px}
 .item{border:1px solid var(--ewb-border,#aabfd0);border-left-width:6px;border-radius:10px;background:var(--ewb-surface,#fff);margin:0 0 8px;padding:8px 10px 10px;min-width:0}
 .item legend{float:left;width:100%;padding:0;margin:0 0 8px}.item[data-result=ok]{border-left-color:var(--ewb-ok,#176534)}.item[data-result=defect]{border-color:var(--ewb-bad,#ab271c)}
