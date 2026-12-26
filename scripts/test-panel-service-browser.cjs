@@ -1,5 +1,5 @@
 'use strict';
-// Panel balancing and existing service capacity as a person uses them on a phone. Needs Playwright (PLAYWRIGHT_MODULE or CHROME_BIN if needed).
+// Panel balancing, service capacity, soil surveys and strut racks as a person uses them on a phone. Needs Playwright (PLAYWRIGHT_MODULE or CHROME_BIN if needed).
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.join(__dirname, '../portal/src/main/resources/static'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 (async () => {
@@ -26,8 +26,17 @@ const root = path.join(__dirname, '../portal/src/main/resources/static'), types 
       // Meter: three taps after Start are three intervals, timed to the last tap and not to Stop.
       await p.click('#showMeter'); assert.match(await p.innerText('#mdAnswer'), /3\.09 kW\s*from the example numbers/); await p.click('#mdStart'); assert.match(await p.innerText('#mdAnswer'), /Timing/); for (let i = 0; i < 3; i++) { await p.waitForTimeout(120); await p.click('#mdStart'); } await p.waitForTimeout(900); await p.click('#mdStop');
       assert.equal(await p.inputValue('#mdCount'), '3'); const seconds = Number(await p.inputValue('#mdTime')); assert.ok(seconds >= .36 && seconds < await p.evaluate(() => performance.now() / 1000) - .9, String(seconds)); assert.doesNotMatch(await p.innerText('#mdAnswer'), /example/); await fits('The meter');
-      await p.reload(); assert.equal(await p.locator('#meterDemand').isVisible(), true, 'the meter link keeps working'); await c.close();
+      await p.reload(); assert.equal(await p.locator('#meterDemand').isVisible(), true, 'the meter link keeps working');
+      // Soil: the answer follows the readings, unreadable text is never taken for a blank reading, and typed readings are not lost without asking.
+      await p.goto(base + 'soil-resistivity.html'); said.length = 0; const cell = n => p.locator('#rows input').nth(n); await cell(1).fill('6.14'); assert.match(await p.innerText('#surveyAnswer'), /E–W readings/); assert.equal(await p.isDisabled('#export'), true); await cell(2).fill('7.45'); assert.match(await p.innerText('#surveyAnswer'), /38\.58 to 46\.81 Ω·m/); assert.equal(await p.isDisabled('#export'), false);
+      await cell(4).fill(''); await cell(4).pressSequentially('1e'); assert.match(await p.innerText('#surveyAnswer'), /North–South resistance.*one number only/); assert.equal(await p.locator('#results tr').count(), 0); assert.equal(await p.isDisabled('#export'), true); await cell(4).fill('3.67'); assert.equal(await p.locator('#results tr').count(), 2);
+      yes = false; await p.click('#example'); assert.equal(said.length, 1); assert.equal(await cell(1).inputValue(), '6.14'); yes = true; await p.click('#add'); assert.equal(await cell(15).inputValue(), '32', 'the next spacing doubles'); await fits('The soil survey');
+      await p.click('#showSingle'); assert.match(await p.innerText('#single'), /Enter both values/); await p.fill('#a', '1'); await p.fill('#b', '6.14'); assert.match(await p.innerText('#single'), /38\.58 Ω·m/); await p.fill('#depth', '0.2'); assert.match(await p.innerText('#single'), /exceeds S\/20/); await p.selectOption('#mode', 'vi'); assert.match(await p.innerText('#single'), /162\.87 Ω/); await fits('One soil reading');
+      // Strut rack: a new enclosure opens by itself, one is open at a time, and its line and the picture's sizes follow.
+      await p.goto(base + 'strut-rack-builder.html'); assert.equal(await p.locator('.device[open]').count(), 0); assert.match(await p.innerText('#metrics'), /1175 mm/); assert.equal(await p.locator('#customStock').isVisible(), false); await p.selectOption('#stock', 'custom'); assert.equal(await p.locator('#customStock').isVisible(), true);
+      await p.click('#addDisconnect'); assert.equal(await p.locator('.device[open]').count(), 1); assert.equal(await p.evaluate(() => document.activeElement.dataset.field), 'name'); await p.locator('.device[open] [data-field=width]').fill('400'); assert.match(await p.innerText('.device[open] summary'), /3\. Disconnect 3\s*400 × 450 × 180 mm/); assert.match(await p.innerText('#metrics'), /1650 mm/);
+      await p.locator('.device summary').first().click(); await p.waitForTimeout(50); assert.equal(await p.locator('.device[open]').count(), 1); await p.locator('.device[open] [data-remove]').click(); assert.equal(await p.locator('.device').count(), 2); await fits('The strut rack'); await c.close();
     }
-    assert.deepEqual(errors, []); console.log('Panel and service pages passed on 3 screen widths.');
+    assert.deepEqual(errors, []); console.log('Panel, service, soil and strut pages passed on 3 screen widths.');
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -164,7 +164,6 @@ html[data-app=troubleshooting-kb] .layout{grid-template-columns:360px minmax(0,1
     'circuit-sizing': ['main', '', ['#circuitAssistantOffer', '#circuitAssistantReview', ':scope>div.card:nth-of-type(1)', ':scope>div.card:nth-of-type(2)', ':scope>details:nth-of-type(1)', '#calculate'], ['.card:has(#result)', '.field-visual', '.field-project', ':scope>div.card:last-of-type']],
     'pull-box-calcs': ['main', '', [':scope>.grid', '.field-checks', '#fieldFab'], [':scope>.field-visual', '.foot']],
     'conduit-fill': ['main', 'wide-right', ['#setup', '#contextAssistantFill', '#conductors'], ['#results']],
-    'soil-resistivity': ['main', '', [':scope>section:nth-of-type(1)', ':scope>section:nth-of-type(2)'], [':scope>section:nth-of-type(3)']],
     'receptacle-planner': ['body', 'wide-left', [':scope>section:nth-of-type(1)'], [':scope>section:nth-of-type(2)', ':scope>section:nth-of-type(3)']],
     'industrial-commissioning': ['main', '', [':scope>.panel:nth-of-type(1)', ':scope>.panel:nth-of-type(2)'], [':scope>.panel:nth-of-type(3)']]
   };
