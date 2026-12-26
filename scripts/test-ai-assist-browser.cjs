@@ -23,6 +23,9 @@ const server = http.createServer((q, r) => { const name = q.url.split('?')[0], f
     // Pages that start on a menu of tools have no inputs until one is chosen.
     for (const at of few) assert.match(at, /advanced-calculations|wire-connector|bend-calcs|power-design/, at + ' shows AI Assist no inputs');
 
+    // A folded setting can still be set, and its fold opens so the person sees the change.
+    { const f = await open('/panel-load-balancing.html'); assert.equal(await f.locator('#settings').evaluate(e => e.open), false); await ask(f, 'main breaker 125 A'); await f.locator('#ewb-assist #more button.main').click(); await f.waitForTimeout(400); assert.equal(await f.locator('#main').inputValue(), '125'); assert.equal(await f.locator('#settings').evaluate(e => e.open), true); assert.match(await f.locator('#mainLabel').innerText(), /125 A main breaker/); assert.equal(await f.evaluate(() => EWBAssistPage.context().fields.some(x => /Tandem load B/i.test(x.group || ''))), false); await f.context().close(); }
+
     const p = await open('/circuit-sizing.html'), run = p.locator('#oneWayLengthM'), before = await run.inputValue(); await ask(p, '35 A load at 600 V three-phase, 150 ft away'); assert.equal(await run.inputValue(), before, 'nothing changes before the person agrees');
     await p.locator('#ewb-assist #more button.main').click(); await p.waitForTimeout(600); assert.equal(await run.inputValue(), '45.72'); const by = await p.locator('#result').innerText(); assert.match(await p.locator('#ewb-assist #more').innerText(), /reported/);
     const q = await open('/circuit-sizing.html'); await q.getByLabel('Actual load (A)').fill('35'); await q.locator('#oneWayLengthM').fill('45.72'); await q.getByRole('button', { name: /Review this circuit/ }).click(); await q.waitForTimeout(400); assert.equal(by.replace(/\d{4}-\d\d-\d\dT\S+/g, ''), (await q.locator('#result').innerText()).replace(/\d{4}-\d\d-\d\dT\S+/g, ''), 'same answer as typing it');

@@ -1085,7 +1085,7 @@ const server = http.createServer((req, res) => {
     assert.ok(rackRecord.rawResult.includes('NOMINAL CUT LIST'));
     await page.locator('#rackPrepareRecord').click();
     await page.locator('#rackRecordHost select').selectOption(projectFixture.id);
-    await page.locator('#gap').fill('100');
+    await page.locator('details:has(#gap) > summary').click();await page.locator('#gap').fill('100');
     await page.locator('#rackRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
     assert.equal(archived.length,16);
     assert.ok((await page.locator('#rackRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));

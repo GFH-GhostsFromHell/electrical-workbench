@@ -139,7 +139,7 @@ public partial class MainWindow : Window
         var results=new List<object>();
         foreach(var tool in PreviewPolicy.Tools.Where(t=>t.Page!="calculators.html")){await OpenToolAsync(tool);string title=await WaitPageAsync(tool);results.Add(new{tool.Id,tool.Route,title});}
         var soil=PreviewPolicy.Tools.Single(t=>t.Id=="calc-soil-resistivity");await OpenToolAsync(soil);await WaitPageAsync(soil);
-        var soilResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('a').value='2';document.getElementById('b').value='5';document.getElementById('depth').value='';document.getElementById('calc').click();document.getElementById('single').textContent");
+        var soilResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("document.getElementById('a').value='2';document.getElementById('depth').value='';document.getElementById('b').value='5';document.getElementById('b').dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('single').textContent");
         if(!(JsonSerializer.Deserialize<string>(soilResult)??"").Contains("62.83"))throw new Exception("Soil worksheet arithmetic did not match fixture: "+soilResult);
         var rack=PreviewPolicy.Tools.Single(t=>t.Id=="strut-rack");await OpenToolAsync(rack);await WaitPageAsync(rack);
         var rackResult=await Worksheet.CoreWebView2.ExecuteScriptAsync("JSON.stringify({status:document.getElementById('status').textContent,cuts:document.querySelectorAll('#cutBody tr').length,hardware:document.querySelectorAll('#hardwareBody tr').length,canvas:document.getElementById('rackCanvas').width>0,summary:document.getElementById('cutSummary').textContent})");

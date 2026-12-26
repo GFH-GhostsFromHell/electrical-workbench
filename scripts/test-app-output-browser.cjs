@@ -12,7 +12,7 @@ const jobs = [
   ['strut-rack-builder', null, 'downloadCsv', /\.csv$/, /[a-z]/i, 'print'],
   ['strut-rack-builder', null, 'downloadJson', /\.json$/, /^\{/, null],
   ['burial-depth', null, 'csv', /^burial-depth-planning\.csv$/, /,/, 'print'],
-  ['soil-resistivity', async p => { await press('example')(p); await press('survey')(p); }, 'export', /^soil-resistivity-survey\.csv$/, /,/, null],
+  ['soil-resistivity', press('example'), 'export', /^soil-resistivity-survey\.csv$/, /,/, null],
   ['panel-load-balancing', press('example'), 'export', /^panel-schedule\.txt$/, /./, null],
   ['motor-starter-selector', press('calculate'), 'export', /^motor-starter-drive-selection\.json$/, /^\{/, 'print'],
   ['receptacle-planner', press('Calculate layout'), 'room-export', /^receptacle-plan\.json$/, /^\{/, 'room-print'],
