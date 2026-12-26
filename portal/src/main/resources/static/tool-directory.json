@@ -338,19 +338,6 @@
     ]
   },
   {
-    "id": "mixed-suite-demand",
-    "name": "Ontario Mixed-Suite Apartment Demand",
-    "description": "Service load for an apartment building with different suites",
-    "category": "installation",
-    "keywords": "apartment service demand suite diversity 8-202 apply calculated demands.",
-    "path": "/power-design.html#apartments",
-    "steps": [
-      "Enter the calculated demand for each suite.",
-      "Enter the HVAC, EVSE and common loads separately.",
-      "Review diversified demand."
-    ]
-  },
-  {
     "id": "bonding-lookup-basis",
     "name": "Bonding Conductor Lookup Basis",
     "description": "Which current to use when you look up the bonding wire",
@@ -997,16 +984,10 @@
     "name": "Service demand / occupancy",
     "description": "Service size for a house, apartment, school, hotel or shop",
     "category": "calculations",
-    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator load house home schools hotels hospitals dwellings calculation size residential and demand.",
+    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator load mixed suites diversity 8-200 8-202 8-204 8-206 8-210 house home schools hotels hospitals dwellings calculation size residential and demand.",
     "path": "/guided-calculators.html?tool=service",
     "primaryLabel": "Guided service demand",
-    "alternatives": [
-      {
-        "label": "Occupancy-specific demand (Section 8)",
-        "url": "/calculators.html?section=s8&tab=0",
-        "purpose": "Use when the occupancy has dedicated demand factors or additional load rules."
-      }
-    ],
+    "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
       "Confirm applicable CEC/OESC tables and manufacturer data.",

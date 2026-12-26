@@ -130,6 +130,7 @@ async function inspect(page){
    {tool:'service',id:'o_service',metrics:3,visual:'.ewb-result-compare'}
   ]){
    await page.goto(origin+'/guided-calculators.html?tool='+scenario.tool,{waitUntil:'load'});
+   if(scenario.tool==='service')await page.locator('#s_occ').selectOption('My own demand factors');
    await page.locator('#'+scenario.tool+' button').filter({hasText:'Calculate & explain'}).click();
    const source=page.locator('#'+scenario.id),view=page.locator('.ewb-result-panel:has(+ #'+scenario.id+')');
    await view.waitFor({state:'visible'});
