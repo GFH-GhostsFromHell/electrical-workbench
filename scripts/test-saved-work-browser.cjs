@@ -96,8 +96,8 @@ const KEY = 'ew.fieldSuite.projects.v1';
     await s.locator('#view-quote').waitFor({ timeout: 3000 }); assert.match(await s.locator('#view-quote').innerText(), /Not saved yet/); assert.equal(await s.locator('#quoteTotals').innerText(), price); await s.click('#saveQuote');
     await s.goto('about:blank'); await s.goto(host + '/field-suite.html#projects'); await s.locator('#historyList [data-open]').click(); assert.equal(await s.locator('#quoteTotals').innerText(), price);
     await s.click('header a[href="#projects"]'); await s.locator('#view-projects').waitFor({ timeout: 3000 });
-    // The iPhone app does not ask for the camera, so nothing there may offer it.
-    for (const view of ['blueprint', 'capture']) { await s.goto('about:blank'); await s.goto(host + '/field-suite.html#' + view); assert.equal(await s.locator('input[type=file]:visible').count(), 0, view); }
+    // The iPhone app asks before it uses the camera (NSCameraUsageDescription), so drawings and nameplates take pictures there too.
+    for (const view of ['blueprint', 'capture']) { await s.goto('about:blank'); await s.goto(host + '/field-suite.html#' + view); assert.equal(await s.locator('input[type=file]:visible').count() > 0, true, view); }
     assert.deepEqual(calls.filter(x => x.includes('/api/') || !x.startsWith('u-0a1b')), []); await store.close();
     assert.equal(await p.evaluate(() => window.bad), undefined); assert.deepEqual(errors, []);
     console.log('Saved work passed: quotes, takeoffs, commissioning records, nameplates and sketches open again as they were saved.');
