@@ -62,6 +62,14 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
 
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
 
+// The Android system the layout tests run on. Gradle downloads and caches it like any other dependency;
+// left to itself, Robolectric fetches it again on every build and fails when the server is busy.
+val androidTestSystem: Configuration by configurations.creating { isTransitive = false }
+val androidTestRuntime = tasks.register<Sync>("androidTestRuntime") {
+    from(androidTestSystem)
+    into(layout.buildDirectory.dir("android-test-runtime"))
+}
+
 android {
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/offlineBenderAssets").get().asFile)
     namespace = "com.gfh.electricalworkbench"
@@ -146,7 +154,12 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+            all {
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+                it.dependsOn(androidTestRuntime)
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-test-runtime").get().asFile.path)
+            }
         }
     }
 
@@ -176,6 +189,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real Android text layout in unit tests, for labels that must not break or run off the screen.
     testImplementation("org.robolectric:robolectric:4.16")
+    androidTestSystem("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     testImplementation("androidx.compose.ui:ui-test-junit4:1.10.4")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.4")
 }

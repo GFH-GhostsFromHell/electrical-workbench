@@ -1030,6 +1030,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                 else -> key(cookie, path) {
                     val webView = remember {
                         WebView(context).apply {
+                            fillsScreen()
                             // Match the portal's navy surfaces so Android never flashes
                             // a white WebView background while pages load or scroll.
                             setBackgroundColor(EWColors.background.toArgb())
