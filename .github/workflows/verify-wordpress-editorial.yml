@@ -54,7 +54,10 @@ jobs:
           wp() { php "$fixture/wp-cli.phar" --path="$fixture/site" "$@"; }
           php -r 'if (!extension_loaded("mysqli")) { exit(1); }'
           mkdir "$fixture/site"
-          wp core download --locale=en_US
+          # Native tar preserves the full paths in newer WordPress release archives.
+          curl --fail --silent --show-error --location --retry 3 \
+            https://wordpress.org/latest.tar.gz --output "$fixture/wordpress.tar.gz"
+          tar -xzf "$fixture/wordpress.tar.gz" --strip-components=1 -C "$fixture/site"
           wp core verify-checksums
           wp core version
           wp config create --dbname=ewb_fixture --dbuser=ewb_fixture --dbpass=fixture_only_password --dbhost="127.0.0.1:$DB_PORT"

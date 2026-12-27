@@ -27,6 +27,7 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 
 - [Windows 0.8.32 draft candidate #216](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/216): [CI run 52075103455](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075103455) passed all five jobs. An actual installed-client update, authenticated checkout, AI Assist and store publication still require authorized test/release steps. No tag or updater feed changed.
 - [Savoy editorial draft #217](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/217): [initial editorial CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075105580) passed PHP lint, policy and package checks.
+- Read-only browser smoke check: both the custom domain and old Render origin load the sign-in screen and report Cloud connected / API 0.5.0. The current `/blog` URL redirects to the portal homepage, so dedicated routing has not been enabled. No signed-in production session was used.
 - Added an editable homepage pattern, public library finder and private latest-review metadata. The next CI run includes an isolated real WordPress core database integration test using synthetic documents only; review that run before counting runtime tests as passed. No licensed assets are sent to CI.
 
 ## Milestone checklist
