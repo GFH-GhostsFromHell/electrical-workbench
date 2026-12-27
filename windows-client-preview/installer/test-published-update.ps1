@@ -45,9 +45,12 @@ $newMsi = Fetch $new.Release $new.Version; $oldMsi = Fetch $old.Release $old.Ver
 # The website's button must lead to that same newest installer.
 $query = if ($Arch -eq 'arm64') { '?arch=arm64' } else { '' }
 $target = (& curl.exe -sS -o NUL -w '%{redirect_url}' --retry 5 --retry-all-errors --max-time 90 "$Site/api/public/releases/windows/download$query")
-$wanted = "https://github.com/$repo/releases/download/windows-v$($new.Version)/ElectricalWorkbench-$($new.Version)-$Arch.msi"
-if ($target -ne $wanted) { throw "The website's $Arch button leads to '$target', not $wanted" }
-Say "The website's $Arch button leads to $target"
+function Link($version) { "https://github.com/$repo/releases/download/windows-v$version/ElectricalWorkbench-$version-$Arch.msi" }
+# The website remembers the newest release for 30 minutes, so just after publishing it may still give the previous one.
+$age = [DateTime]::UtcNow - ([DateTimeOffset]$new.Release.published_at).UtcDateTime
+if ($target -eq (Link $new.Version)) { Say "The website's $Arch button leads to $target" }
+elseif ($target -eq (Link $old.Version) -and $age.TotalMinutes -lt 40) { Say "The website's $Arch button still leads to $($old.Version). $($new.Version) was published $([int]$age.TotalMinutes) minutes ago." }
+else { throw "The website's $Arch button leads to '$target', not $(Link $new.Version)" }
 
 Msi '/i' $oldMsi; if ((Installed) -ne $old.Version) { throw "Installed $(Installed), expected $($old.Version)" }
 $running = $null; $ready = $false; $text = ''
