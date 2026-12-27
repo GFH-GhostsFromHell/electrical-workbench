@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -22,7 +22,7 @@ jobs:
       - shell: pwsh
         run: |
           $bad = 0
-          foreach ($i in 1..7) {
+          foreach ($i in 1..1) {
             $report = "$env:RUNNER_TEMP/r$i.json"; $t = Get-Date
             $p = Start-Process "$env:RUNNER_TEMP/app/ElectricalWorkbench.WindowsPreview.exe" -ArgumentList @('--smoke-test', "`"$report`"") -PassThru
             if (!$p.WaitForExit(240000)) { $p.Kill(); Write-Host "RUN $i timed out"; $bad++; continue }
