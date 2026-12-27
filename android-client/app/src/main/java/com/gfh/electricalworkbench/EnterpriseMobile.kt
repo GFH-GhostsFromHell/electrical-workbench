@@ -200,6 +200,11 @@ internal fun invitationEffect(offered: String, current: String): String =
 internal fun leavingEffect(assigned: String, after: String): String =
     "If you leave, your plan ${if (after == assigned) "stays at" else "goes back to"} ${tierName(after)} and you lose access to this team's jobs. Work you handed in stays with the team."
 
+/** A lost reply does not mean a lost request: once it was sent, the change may have been made. */
+internal fun teamActionFailure(sent: Boolean): String =
+    if (sent) "No reply arrived, so the change may have gone through. Check your team below before you try again."
+    else "No connection. Nothing was changed. Try again when you are online."
+
 /** The reason the server gives, such as an invitation that was withdrawn. */
 internal fun enterpriseReason(body: String): String? = runCatching { JSONObject(body).optString("message") }.getOrNull()?.takeIf { it.isNotBlank() && it.length <= 300 }
 
@@ -242,15 +247,16 @@ private object MobileEnterpriseApi {
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("X-EWB-Invitation-Action", "1")
         }
+        var sent = false
         try {
-            connection.outputStream.use { it.write((body ?: JSONObject()).toString().toByteArray(StandardCharsets.UTF_8)) }
+            connection.outputStream.also { sent = true }.use { it.write((body ?: JSONObject()).toString().toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val reply = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             check(code in 200..299) { enterpriseReason(reply) ?: "The request was not accepted (HTTP $code)." }
             return reply
         } catch (ex: java.io.IOException) {
-            throw IllegalStateException("No connection. Nothing was changed. Try again when you are online.")
+            throw IllegalStateException(teamActionFailure(sent))
         } finally {
             connection.disconnect()
         }

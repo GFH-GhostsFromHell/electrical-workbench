@@ -244,6 +244,19 @@ struct EnterpriseTeamView: View {
         return "If you leave, your plan " + (after == membership.assignedTier ? "stays at " : "goes back to ") + tierName(after)
             + " and you lose access to this team's jobs. Work you handed in stays with the team."
     }
+    /// A lost reply does not mean a lost request: once it was sent, the change may have been made.
+    private static func failure(_ error: Error) -> String {
+        if case CloudError.serviceUnavailable = error {
+            return "The portal did not answer. Check your team below before you try again."
+        }
+        guard let network = error as? URLError else {
+            return "The request was not accepted. The invitation may have expired or been withdrawn. " + error.localizedDescription
+        }
+        let neverSent: Set<URLError.Code> = [.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .secureConnectionFailed]
+        return neverSent.contains(network.code)
+            ? "No connection. Nothing was changed. Try again when you are online."
+            : "No reply arrived, so the change may have gone through. Check your team below before you try again."
+    }
     private func send(_ path: String, _ body: Data?, _ done: String) async {
         guard !busy else { return }
         busy = true
@@ -254,7 +267,7 @@ struct EnterpriseTeamView: View {
             // The plan may have changed, so the tools this account may open are read again.
             await account.refresh()
         } catch {
-            note = "Nothing was changed. The invitation may have expired or been withdrawn. " + error.localizedDescription
+            note = Self.failure(error)
         }
         busy = false
         await load()

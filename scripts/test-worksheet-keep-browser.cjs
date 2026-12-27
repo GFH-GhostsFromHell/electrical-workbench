@@ -61,6 +61,22 @@ const answer = p => p.evaluate(plan => (plan.result || []).flatMap(q => [...docu
       if (shots) await p.screenshot({ path: `${shots}/${page}.png`, fullPage: true });
       await p.context().close(); console.log('ok ' + page);
     }
+    // A wrong or missing entry is a problem to fix, never a result to keep, whatever its message says.
+    for (const page of Object.keys(PAGES)) {
+      const p = await open('web', { viewport: { width: 1100, height: 900 } }), w = WORK[page] || {}; await p.goto(HOSTS.web + '/' + page + '.html'); await p.locator('#ewbKeep > summary').click(); if (w.start) await w.start(p); await p.waitForTimeout(60);
+      await p.click('[data-keep=save]'); assert.match(await p.innerText('.keep-say'), /^Saved\./, page + ' on a computer screen: ' + await p.innerText('.keep-say'));
+      const kept = await p.evaluate(async calc => {
+        const rows = () => JSON.parse(localStorage.getItem('ewb.records.v1.designReports.worker-a') || localStorage.getItem('ewb.records.v1.designReports') || '[]'), rest = ms => new Promise(r => setTimeout(r, ms)), wrong = [], root = document.querySelector('#utility-tool') || document.querySelector('main') || document.body;
+        const put = (n, v) => { n.value = v; for (const t of ['input', 'change']) n.dispatchEvent(new Event(t, { bubbles: true })); };
+        for (const n of [...root.querySelectorAll('input[type=text],input[type=number],input:not([type])')].filter(n => n.checkVisibility() && !n.closest('#ewbKeep,#ewb-assist')).slice(0, 24)) for (const v of ['-5', '', '999999']) {
+          const was = n.value, had = rows().length; put(n, v); if (calc) document.querySelector(calc)?.click(); await rest(15); document.querySelector('[data-keep=save]').click();
+          const now = rows(); if (now.length > had) { const first = now.at(-1).result.split('\n')[0]; if (/^(?:check|enter|correct|include|use) |\b(?:must|invalid|cannot)\b/i.test(first)) wrong.push((n.id || n.name) + '=' + v + ': ' + first); } put(n, was); await rest(5);
+        } return wrong;
+      }, w.calc || null); assert.deepEqual(kept, [], page + ': saved a problem as a result'); await p.context().close();
+    }
+    {
+      const p = await open('web'); await p.goto(HOSTS.web + '/box-fill.html'); await p.click('#ewbKeep > summary'); await fill(p, { '#a14': '' }); await p.click('[data-keep=print]'); assert.equal(await p.evaluate(() => window.printed || 0), 0, 'printed a problem as a result'); assert.match(await p.innerText('.keep-say'), /no result to print/); await p.context().close();
+    }
     // Account sync, the calculation report and delete.
     let p = await open('web'); await p.goto(HOSTS.web + '/box-fill.html'); await p.click('#ewbKeep > summary'); await p.getByText(/Saved on this device\. Synced/).waitFor(); await p.click('[data-keep=save]'); await p.waitForFunction(() => /1 record/.test(document.querySelector('.keep-hint').textContent)); assert.equal(p.cloud.size, 1);
     await p.goto(HOSTS.web + '/calculation-report.html'); await p.getByText('Circuit designs (1)').waitFor(); assert.match(await p.innerText('#report'), /Box fill[\s\S]*mL/);
