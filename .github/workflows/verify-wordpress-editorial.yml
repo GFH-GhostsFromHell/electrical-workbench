@@ -88,3 +88,10 @@ jobs:
       - uses: actions/checkout@v5
       - name: Test local-only WordPress routing and login in disposable containers
         run: bash wordpress/tests/staging-http-test.sh
+  render-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and verify protected Render image
+        run: bash wordpress/tests/render-staging-test.sh

@@ -1,0 +1,9 @@
+# Render WordPress staging
+
+The Blueprint targets the editorial branch and provisions two separate Ohio services. WordPress has 5 GB of persistent disk space. MariaDB has 2 GB and accepts connections over Render's private network. The services use the 512 MB compute tier. Keep Blueprint auto-sync and Git auto-deploy disabled during initial setup.
+
+On the WordPress service, Render generates the HTTP Basic password for the user `blog-maintainer`. Retrieve it privately from the service's Environment panel. All WordPress routes, including the initial installer, require this credential. The health endpoint reports database readiness. Complete the WordPress installer with a separate owner admin account, then follow the private package setup in [the editorial README](../README.md). Recheck TLS, anonymous route protection, signed-in previews, the library and document permissions using synthetic material.
+
+Keep the purchased Savoy and Embed Any Document Plus archives outside Git and CI. The Docker image includes the original child theme and companion plugin for fresh disks. Update them via original-only ZIPs on an installed site. Set up database-native exports, a WordPress-file backup and a restore test before opening the site.
+
+The future production route is a narrow redirect from the Workbench app's `/blog` to a dedicated blog origin. This isolates WordPress scripts from application sessions. Verify the blog hostname, certificate, canonical URLs and app sign-in before connecting that route. This Blueprint has no custom domains and keeps the staging gate active.

@@ -39,6 +39,10 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 
 - Separate iOS panel-designer QA [PR #218](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/218) passed [WebKit/Chromium and unsigned Simulator CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079035414). This branch did not modify the iOS implementation or submit an app to Apple.
 
+## Render hosting preparation
+
+Added [the separate Render Blueprint](../wordpress/render/render.yaml) for a password-protected WordPress service and a private MariaDB service, using 5 GB and 2 GB disks respectively. Both services use a single 512 MB instance in Ohio. The Blueprint targets the editorial branch, leaves the existing app Blueprint alone, and keeps custom domains out of the first sync. The first runtime check verifies anonymous installer protection and database readiness without using licensed packages.
+
 ## Milestone checklist
 
 - [x] Audit current repository, production domain sources and recent CI; identify stale published Windows installer.
