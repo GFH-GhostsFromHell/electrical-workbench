@@ -95,6 +95,14 @@ One page, `/fuse-selector.html`, in every app: web (cached offline), Android bot
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
+## Splitter supply first (2026-12-27)
+
+- Every load page shows the splitter supply conductors before the tap. With no supply fuse or breaker entered, they are worked out for that load alone, and the page says so. The 200 A starting value is gone; a remembered one is not carried over.
+- **Add to the one-line drawing** puts the load on a splitter and works out the supply again for everything on it. The splitter panel lists supply conductors, main and loads before the taps, the drawing labels the supply wire, and the wire list includes it. A supply size the user entered is not changed.
+- "Taps & Disconnects" is now "Splitter & Disconnects". The ID is still `calc-tap`, and searching "taps" still finds it.
+
+Same bundled pages on web, Android (both editions), Windows (0.8.31) and iPhone. Not checked: physical devices.
+
 ## One place for each tap (2026-12-26)
 
 The motor page (`calculators.html?section=s28`) goes from seven tabs to five: AC Motor, DC Motor, Several Motors, Compressor, Several Compressors.

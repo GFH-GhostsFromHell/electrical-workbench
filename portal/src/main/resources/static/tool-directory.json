@@ -825,12 +825,12 @@
   },
   {
     "id": "calc-tap",
-    "name": "Taps & Disconnects",
-    "description": "Tap wire and disconnect for a panel, receptacle or other load",
+    "name": "Splitter & Disconnects",
+    "description": "Splitter supply, tap wire and disconnect for a panel, receptacle or other load",
     "category": "calculations",
-    "keywords": "splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator disconnect size fused switch the after splitter.",
+    "keywords": "taps and disconnects splitters rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator disconnect size fused switch the after feeder.",
     "path": "/calculators.html?section=s14&tab=0",
-    "primaryLabel": "Section 14 tap / splitter",
+    "primaryLabel": "Splitter and disconnect",
     "alternatives": [
       {
         "label": "Motor tap",

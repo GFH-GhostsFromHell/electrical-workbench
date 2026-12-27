@@ -566,7 +566,7 @@
    "calc-conduit-fill": "Will these wires fit in this conduit?",
    "calc-box-fill": "Will these wires and devices fit in this box?",
    "calc-supports": "How far apart to strap conduit and cable",
-   "calc-tap": "Tap wire and disconnect for a panel, receptacle or other load",
+   "calc-tap": "Splitter supply, tap wire and disconnect for a panel, receptacle or other load",
    "calc-motors": "Wire, fuse or breaker, overload, tap and disconnect for one motor",
    "calc-fuse-type": "Which fuse class or breaker type to use, with a picture of each",
    "calc-multi-motor": "Several motors on one splitter, with a tap length for each",
