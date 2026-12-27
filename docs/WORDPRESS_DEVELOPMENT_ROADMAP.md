@@ -41,7 +41,11 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 
 ## Render hosting preparation
 
-Added [the separate Render Blueprint](../wordpress/render/render.yaml) for a password-protected WordPress service and a private MariaDB service, using 5 GB and 2 GB disks respectively. Both services use a single 512 MB instance in Ohio. The Blueprint targets the editorial branch, leaves the existing app Blueprint alone, and keeps custom domains out of the first sync. The first runtime check verifies anonymous installer protection and database readiness without using licensed packages.
+Added [the separate Render Blueprint](../wordpress/render/render.yaml) for a password-protected WordPress service and a private MariaDB service, using 5 GB and 2 GB disks respectively. Both services use a single 512 MB instance in Ohio. The Blueprint targets the editorial branch, leaves the existing app Blueprint alone, and keeps custom domains out of the first sync. [All four CI jobs passed](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52107462803), including an authenticated installer request and a database shutdown check. The first attempt used an unreliable installer-screen assertion. The second checked the actual site-title form.
+
+On December 27, 2026, the approved [Render sync](https://dashboard.render.com/blueprint/exs-dcog3q5ckfvc738jpmcg/sync/exe-dcog4livcj2c738d70n0) created both services at the estimated US$15.75 per month before taxes and usage. Render recorded HTTP 200 for the database-backed health endpoint and HTTP 401 for the anonymous root request. The staging origin is https://ewb-editorial-mptg.onrender.com. The owner WordPress setup and licensed uploads require a signed-in Render dashboard session for secure access to the staging credential. Keep the gate on until those packages are tested privately.
+
+The audited Android, iOS and Windows source configurations still point to the custom domain and recognize the former Render origin where applicable. [Isolated Android authentication QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728388) and [Windows sign-in, sync and updater CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728411) passed on the separate mobile sign-in branch. Production AI Assist, billing and device testing remain open.
 
 ## Milestone checklist
 
@@ -58,7 +62,8 @@ Added [the separate Render Blueprint](../wordpress/render/render.yaml) for a pas
 - [ ] Test Savoy and EAD Plus with selected WordPress, PHP, WooCommerce versions; verify exact provider licensing and updates.
 - [x] Implement an isolated loopback-only staging stack with independent database and documented package/backup process.
 - [x] Verify disposable HTTP CI routing and synthetic local fixture authentication.
-- [ ] Complete actual licensed private staging/restore and production routing risk review before any public activation. See below.
+- [x] Provision and verify the password-protected Render WordPress host and private MariaDB network connection.
+- [ ] Complete the owner setup, licensed private staging, backup restoration and routing review before public activation. See below.
 - [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
 - [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
 - [ ] Implement selected-file Google Picker/API metadata and import into unpublished drafts (least privilege); support safe fixed snapshots, broken embed detection and revision tracking without changing Drive permissions.
