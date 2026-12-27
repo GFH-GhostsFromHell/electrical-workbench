@@ -16,30 +16,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 52029238211.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52039011482.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.26-x64.msi 17943602585 4f0703ec33213f89ac9a18698abce1c5257ac6b16a73f65c2bb2f4c4dd0b57de
-          get ElectricalWorkbench-0.8.26-arm64.msi 17943249422 b02ab436441a65f04a994485c4874a3fd9a1342378f6ea3c60ecf0656b3379b9
+          get ElectricalWorkbench-0.8.27-x64.msi 17947688135 801bda18e567e7535942082fc0b3a88a85ed3e8121f9e56375da303d067d4560
+          get ElectricalWorkbench-0.8.27-arm64.msi 17947174553 bf82c0360e3d149d0e240048fad2d337fe8d7b3c5b503c05e82cbd3c754c88ea
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.26**
-          - Each load sizes its own tap and disconnect. Motor, welder, heating, transformer and starter pages show the switch and fuse size, the tap wire and its rule, and the wire after the disconnect.
-          - New Lighting circuits tool: how many circuits your lights need, and the disconnect that feeds them.
-          - One-line drawing has a Splitter. Add motors, welders, heaters, lighting, transformers and panels to it, and it sizes the main, feeder, splitter and every tap and disconnect. Load pages can add their load to a drawing.
-          - The separate Splitters and Guided motor tap entries are folded into One-line drawing and Taps and disconnects. Splitters you saved still open.
-          - Fixed: a #10 feeder could be offered behind a 35 A main when no motor or welder was on it. Check again any earlier splitter result with a small feeder.
-          - One-line and Panel schedule can be read from a photo or PDF on this PC. Nothing is uploaded. Check every value beside the picture: labels can be missed, and a few wrong values may not be marked.
-          - Count symbols can count inside highlighted rooms, and Plan a conduit run starts from the drawing.
-          - A drawing that uses a Splitter does not open in versions before 0.8.26.
+          **New in 0.8.27**
+          - One-line drawing: tap the + on one item, then the + on another, to connect them.
+          - Duplicate an item or its whole circuit. The copy is fed from the same place, with the same values and wire. Change the wire length if the new run is different.
+          - Copy and paste, also between drawings. Select a bar first and the copy is fed from it.
+          - Select several items to move, copy or delete them together. Ctrl+C, X, V, D and A work.
+          - Conduit planner: a room can be chosen on a full-size phone photo.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -47,4 +44,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.26 ElectricalWorkbench-0.8.26-x64.msi ElectricalWorkbench-0.8.26-arm64.msi SHA256SUMS.txt --target 9f2966931b9761694a0c36c1663a4aae92a675cf --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.26 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.27 ElectricalWorkbench-0.8.27-x64.msi ElectricalWorkbench-0.8.27-arm64.msi SHA256SUMS.txt --target 6aa2512b2f7ee53d193912600c3319a7768051b6 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.27 (preview)" --notes-file notes.md
