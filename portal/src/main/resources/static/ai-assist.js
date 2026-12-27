@@ -72,20 +72,27 @@ const wait = ms => new Promise(r => w.setTimeout(r, ms));
 
 // ---- the panel ----------------------------------------------------------------------------------------------------------------
 const THEMES = { daylight: ['#ffffff', '#10273a', '#4a6072', '#c3d3df', '#eef5fa', '#14557b', '#ffffff', '#8a2b00'], midnight: ['#15283b', '#f4f8ff', '#c3d5e4', '#56738b', '#1d3850', '#86c8e4', '#06202c', '#ffcf8a'], workshop: ['#fffaf2', '#392b20', '#64503e', '#cdb99c', '#f6ead9', '#74411e', '#ffffff', '#8a2b00'], contrast: ['#050505', '#ffffff', '#ffffff', '#ffe15c', '#111111', '#ffe15c', '#000000', '#ffe15c'] };
-const CSS = `:host{all:initial;position:fixed;z-index:9000;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--t)}*{box-sizing:border-box}[hidden]{display:none!important}
+const CSS = `:host{all:initial;display:block;grid-column:1/-1;align-self:stretch;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:14px 0;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--t)}*{box-sizing:border-box}[hidden]{display:none!important}
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
-#panel{position:fixed;right:12px;bottom:12px;top:12px;width:400px;display:flex;flex-direction:column;background:var(--b);border:1px solid var(--l);border-radius:16px;box-shadow:0 8px 40px #0006;overflow:hidden}
-header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;overflow:auto;flex:1;overscroll-behavior:contain}
+#shell{background:var(--b);border:1px solid var(--l);border-radius:12px;overflow:hidden}#expand{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:0;background:var(--s);padding:12px 16px}#expand small{font-weight:400;color:var(--m);flex:1}#expand span:last-child{font-size:20px;color:var(--a)}#panel{position:static;width:100%;display:flex;flex-direction:column;background:var(--b);border-top:1px solid var(--l)}
+header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;min-width:0}#actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}#actions button{text-align:left;overflow-wrap:anywhere}#actions button:first-child{background:var(--a);color:var(--o);border-color:var(--a)}
 .handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
 button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
-@media(max-width:640px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;max-height:78dvh;border-radius:16px 16px 0 0;border-width:1px 0 0}}@media print{:host{display:none!important}}`;
+@media(max-width:480px){#expand{flex-wrap:wrap;gap:4px 8px;padding:10px 12px}#expand small{min-width:100px;font-size:12px}#body{padding:12px}#actions button{padding:8px;font-size:14px}header{padding-left:12px}}@media print{:host{display:none!important}}`;
 const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
 function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
 function mount() {
   host = make('div', { id: 'ewb-assist', className: 'no-print' }); ui = host.attachShadow({ mode: 'open' });
-  ui.innerHTML = `<style>${CSS}</style><section id="panel" role="dialog" aria-label="AI Assist" hidden><header><h2>AI Assist<small id="where"></small></h2><button id="shut" type="button">Close</button></header><div id="body"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button><button id="explain" type="button">Review inputs &amp; results</button></div><p class="dim">Works on this device. It proposes inputs and reviews what the calculator shows; no live AI unless you choose to send.</p><div id="say" role="status"></div><div id="more"></div></div></section>`;
-  d.body.append(host); place(); paint(); w.addEventListener('ewb-theme-change', paint);
-  openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; }); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(report()); } } catch(e) { say(e.message,true); } };
+  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button></div><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p><div id="say" role="status"></div><div id="more"></div></div></section></div>`;
+  const main=d.querySelector('main'), layout=main&&w.getComputedStyle(main);
+  if(main&&!(layout.display.includes('flex')&&layout.flexDirection.startsWith('row')))main.append(host);
+  else if(main)main.after(host);else d.body.append(host);
+  place(); paint(); w.addEventListener('ewb-theme-change', paint);
+  openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; });
+  $('expand').onclick=()=>{lastFocus=$('expand');show($('panel').hidden);};
+  $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value);
+  const action = fn => async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(fn()); } } catch(e) { say(e.message,true); } };
+  $('explain').onclick=action(report); $('next').onclick=action(nextReport); $('code').onclick=action(codeReport); $('drawing').onclick=action(drawingReport);
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
   if (!receiveTransformerHandoff() && !receiveCircuitHandoff() && !receiveServicePanelHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
@@ -103,8 +110,14 @@ function row() {
 const load = src => new Promise((ok, no) => d.head.append(make('script', { src, onload: ok, onerror: () => no(Error('AI Assist could not load. Reload the page and try again.')) })));
 async function ready() { if (!readyPromise) readyPromise = (async()=>{ if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); engine = w.EWBAssist; })().catch(e=>{readyPromise=null;throw e;}); await readyPromise; }
 async function show(on) {
-  $('panel').hidden = !on; for (const b of openers) { b.setAttribute('aria-expanded', String(on)); } if (!on) { ++interaction; (lastFocus || openers.find(b => seen(b)))?.focus(); return; } paint(); $('ask').focus();
-  try { await ready(); $('where').textContent = context().name; if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
+  const wasHidden=$('panel').hidden;
+  $('panel').hidden = !on; $('expand').setAttribute('aria-expanded',String(on)); $('indicator').textContent=on?'−':'+';
+  for (const b of openers) b.setAttribute('aria-expanded', String(on));
+  if (!on) { ++interaction; (lastFocus || $('expand'))?.focus(); return; }
+  paint(); if(wasHidden){host.scrollIntoView({block:'nearest'});$('next').focus({preventScroll:true});}
+  try { await ready(); const c=context(), extras=engine.workflowExtras(c,w.EWBAssistTools||[]);
+    $('where').textContent = c.name; $('drawing').hidden=!extras.drawing||!available(extras.drawing.path);
+    if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
 }
 const say = (s = '', bad) => { $('say').replaceChildren(...(s ? [make('p', { className: bad ? 'bad' : '' }, s)] : [])); }, more = (...x) => $('more').replaceChildren(...x.flat().filter(Boolean));
 const nameOf = f => f.label + (f.group ? ' · ' + f.group : ''), now = f => f.kind === 'choice' ? f.options.find(o => o.value === f.value)?.text || 'not chosen' : f.kind === 'check' ? (f.value ? 'On' : 'Off') : f.value === '' ? 'blank' : f.value;
@@ -424,6 +437,36 @@ function offerServicePanelHandoff(draft) {
    }},'Use calculated demand'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
 }
 
+/** Keep guided transfer actions distinct from links that only navigate. */
+function relatedTools(c,r) {
+  const next=r.next.filter(t=>available(t.path));
+  return next.length?make('div',{className:'tools'},make('h3',{},'Other next calculations'),
+    ...next.map(t=>make('button',{type:'button',onclick:()=>go(t.path)},t.name,make('small',{},t.why))),
+    make('p',{className:'dim'},'These open a separate calculator. No values are carried by these links.')):null;
+}
+function nextReport() {
+  const c=context(),r=engine.reviewContext(c,w.EWBAssistTools||[]),handoff=sourceHandoff(c),linked=relatedTools(c,r);
+  return [make('h3',{},'Recommended next calculation'),handoff,linked,
+    !handoff&&!linked?make('p',{},'No reviewed calculation chain is defined for this tool. Choose a related tool or review the current result.'):null,
+    !handoff&&!linked?tools(''):null];
+}
+function codeReport() {
+  const c=context(),x=engine.workflowExtras(c,w.EWBAssistTools||[]);
+  return [make('h3',{},'CEC 2024 · verify your result'),
+    make('p',{className:'dim'},'Lookup starting points only. Check the actual CSA C22.1:24 text, local amendments, exceptions, tables and equipment markings. A listed rule is not a finding of compliance.'),
+    x.refs.length?make('ul',{className:'out'},...x.refs.map(t=>make('li',{},t))):make('p',{},'No specific rule mapping is established for this tool yet. Use the Code index or reference navigator.'),
+    make('p',{className:'dim'},'Rule and section pointers come from the Workbench catalogue and calculator verification register; some calculation families remain unverified.'),
+    x.reference&&available(x.reference)?make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.reference)},'Open electrical Code reference')):null];
+}
+function drawingReport() {
+  const c=context(),x=engine.workflowExtras(c,w.EWBAssistTools||[]);
+  if(!x.drawing||!available(x.drawing.path))return [make('p',{},'No specific drawing recommendation is available for this tool.')];
+  return [make('h3',{},'Suggested single-line drawing entries'),make('p',{className:'dim'},'Verify these values against the actual job before adding them to your drawing.'),
+    make('ul',{className:'out'},...x.drawing.items.map(t=>make('li',{},t))),
+    make('p',{className:'dim'},'Opening the drawing does not insert equipment, copy values or change a saved project.'),
+    make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.drawing.path)},'Open one-line drawing'))];
+}
+
 /** Review what the calculator has, not what the Code requires. Never declares a pass. */
 function report() {
   const c = context(), r = engine.reviewContext(c, w.EWBAssistTools || []);
@@ -438,10 +481,7 @@ function report() {
     r.missing.length ? make('p', { className: 'dim' }, 'Blank or unselected inputs to review: ' + r.missing.join(', ') + '.') : null,
     !c.fields.length ? make('p', { className: 'dim' }, 'No editable calculator inputs found. Choose the task first, then review again.') : !r.invalid.length && !r.missing.length ? make('p', { className: 'dim' }, 'No obvious blank or invalid visible inputs. Defaults and hidden settings may still need review.') : null
   ];
-  const next = r.next.filter(t => available(t.path));
-  const linked = next.length ? make('div', { className: 'tools' }, make('h3', {}, 'Optional next tools'),
-    ...next.map(t => make('button', { type: 'button', onclick: () => go(t.path) }, t.name, make('small', {}, t.why))),
-    make('p', { className: 'dim' }, 'Opens a separate calculator. No inputs or results are transferred automatically.')) : null;
+  const linked = relatedTools(c,r);
   const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
   return [sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, make('h3', {}, 'What this calculator reported'), out,
     make('p', { className: 'dim' }, 'These are the page’s displayed results, not an independent recalculation or verified Code review. Calculate again after changing inputs.'),

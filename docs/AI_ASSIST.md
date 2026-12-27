@@ -14,7 +14,7 @@ One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-eng
 
 The input and review features work offline and send nothing. It is a set of language rules, not a live model, and the panel says so.
 
-The button is in the page's header, at a place marked `data-ai-assist`, or in a slim row at the top. It never floats over an input.
+The embedded AI Assist card starts collapsed in the calculator's content, with a header shortcut (or a marked `data-ai-assist` entry or slim top row). It expands in normal page flow, never over an input. The four actions are Next calculation, Review inputs & results, CEC 2024 references, and Single-line drawing where relevant. Opening the card does not open the mobile keyboard or change inputs.
 
 ## Live model
 - **Website:** if the person’s own ChatGPT account is connected with plan use, the user first sees the exact proposed text. Nothing is sent until they separately press **Send to ChatGPT**. The answer is shown as text; nonconflicting, valid `SET:` lines still wait for explicit approval. Changes during preview or reply invalidate suggestions. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
@@ -29,7 +29,7 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
-- Jurisdiction, Code edition and references are only what the page itself shows.
+- CEC 2024 references are lookup pointers from the existing catalogue and verification register, not licensed Code text, jurisdictional determinations or a completed compliance audit.
 - The JavaFX app: it is being retired. It carries the files, because it refuses to open a page with a missing one, but the helper stays off.
 - Most multi-calculator jobs still require independent tools. The connected-loads → transformer-protection handoff below is the first typed, reviewed step. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
 
@@ -272,3 +272,44 @@ require device verification. No formulas, Code data, entitlements, billing,
 provider settings or production releases changed. Next: investigate a
 typed service-specific feeder/protection path and extend to motor/feeder
 and other compatible panel systems only after applicability is explicit.
+
+
+### Follow-on: compact in-calculator workflow card
+
+The previous service-demand draft's browser check failed while waiting for
+the 24 kVA projection: the source fingerprint included dynamically added
+result/project controls. Narrow the source snapshot and invalidation
+listener to actual service occupancy, phase, voltage and demand-component
+inputs, while still comparing the original result text. The regression now
+reports the actual observed draft and result if the assertion fails and
+checks that switching result presentation does not invalidate the draft.
+
+The shared AI Assist now starts collapsed in normal calculator flow. The
+header shortcut remains and opens the same card without forcing the
+keyboard. Direct actions:
+- **Next calculation:** prioritizes the existing eligible, guarded
+  connected loads → transformer protection, transformer winding → circuit
+  and residential demand → panel comparison transfers. Other catalog links
+  are visibly navigation-only and do not transfer values.
+- **Review inputs & results:** preserves the previous result and input
+  review, explicit sharing and stale-draft safeguards.
+- **CEC 2024 references:** per-tool lookup pointers from the existing
+  catalogue and CEC2024_CALCULATOR_VERIFICATION_REGISTER.md, with occupancy-
+  specific service rules when recognized. Exact rules are not presented as
+  verified compliance; section-level pointers are used where exact rule
+  mapping is not established. Ontario users must also consult the current
+  OESC amendments and applicable bulletins. No Code text is reproduced.
+- **Single-line drawing:** for applicable electrical equipment/circuit
+  families, lists specific verified data to document and opens the existing
+  one-line tool. No project mutation, insertion, or implicit transfer.
+
+Local Node 21/21 passed, including new occupancy-specific reference
+mapping, unavailable catalogue destinations and drawing eligibility tests.
+Shared and browser-test JavaScript syntax passed. New focused browser tests
+check collapsed state, in-flow layout, distinct actions, no implicit
+transfer, actual result-mode change, and the existing guarded handoffs.
+Local Chromium is unavailable; actual browser and native-device tests
+remain pending. No calculation formulas or licensed data changed. No
+production merge, publication, releases or paid changes. Additional
+typed motor/feeder, three-phase service/panel and reviewed drawing insertion
+are remaining work.

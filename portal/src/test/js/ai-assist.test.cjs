@@ -212,3 +212,26 @@ test('service panel handoff projects a current residential 240 V result only; ne
   assert.equal(directory.find(t=>t.id===cfg.sourceId).path,cfg.sourceRoute);
   assert.equal(directory.find(t=>t.id===cfg.targetId).path,cfg.targetRoute);
 });
+
+test('workflow references follow the calculator and actual service occupancy; drawing is optional and catalogue-bound', () => {
+  const service = {id:'calc-service',fields:[{label:'Building',kind:'choice',value:'o0',options:opts('Residential','Apartment / multi-suite','School','Hospital','Hotel / motel','Industrial / other','My own demand factors')}],results:[]};
+  const refs = () => E.workflowExtras(service,directory).refs;
+  assert.match(refs()[0],/8-200/);
+  service.fields[0].value='o2';
+  assert.match(refs()[0],/8-204/);
+  assert.ok(!refs().some(r=>r.includes('8-200')));
+  service.fields[0].value='o6';
+  assert.ok(!refs().some(r=>/8-20[02468]|8-210/.test(r)));
+  const circuit=E.workflowExtras({id:'calc-voltage',fields:[]},directory);
+  assert.ok(circuit.refs.some(r=>r.includes('8-102')));
+  assert.ok(circuit.refs.some(r=>r.includes('4-006')));
+  assert.equal(circuit.drawing.path,'/one-line.html');
+  assert.equal(circuit.reference,'/field-suite.html#code');
+  const transformer=E.workflowExtras({id:'calc-transformer',fields:[]},directory);
+  assert.ok(transformer.refs.some(r=>r.includes('Section 26')));
+  assert.ok(transformer.drawing.items.some(r=>r.includes('kVA')));
+  assert.equal(E.workflowExtras({id:'conduit-marks',fields:[]},directory).drawing,null);
+  assert.equal(E.workflowExtras({id:'calc-voltage',fields:[]},[]).drawing,null);
+  assert.equal(E.workflowExtras({id:'calc-voltage',fields:[]},[{id:'one-line',path:'/wrong.html'}]).drawing,null);
+  assert.deepEqual(E.workflowExtras({id:'unknown',fields:[]},[]),{refs:[],drawing:null,reference:null});
+});

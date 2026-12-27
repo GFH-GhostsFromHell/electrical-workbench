@@ -34,7 +34,11 @@ const server = http.createServer((q,r)=>{
     const ctx=await browser.newContext({viewport:{width,height:800},serviceWorkers:'block'});
     await ctx.addInitScript(t=>localStorage.setItem('ewb.theme.v1',t),theme);
     const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(String(e)));
-    await p.goto(base+at);await p.locator('.ewb-assist-spot .opener').first().click();
+    await p.goto(base+at);
+    await p.locator('#ewb-assist #expand').waitFor();
+    assert.equal(await p.locator('#ewb-assist #panel').first().isVisible(),false,'starts collapsed');
+    assert.equal(await p.locator('#ewb-assist #expand').getAttribute('aria-expanded'),'false');
+    await p.locator('.ewb-assist-spot .opener').first().click();
     await p.waitForFunction(()=>window.EWBAssist && document.querySelector('#ewb-assist').shadowRoot.querySelector('#where').textContent.length>0);
     return p;
   };
@@ -46,6 +50,24 @@ const server = http.createServer((q,r)=>{
     // Current shared circuit calculator: no stale relative or absolute draft can overwrite a manual edit.
     const p=await open('/circuit-sizing.html',1200);
     const run=p.locator('#oneWayLengthM'), initial=await run.inputValue();
+    assert.equal(await p.locator('#ewb-assist').evaluate(e=>!!e.closest('main')),true);
+    assert.notEqual(await p.locator('#ewb-assist #panel').evaluate(e=>getComputedStyle(e).position),'fixed');
+    assert.equal(await p.locator('#ewb-assist #expand').getAttribute('aria-expanded'),'true');
+    await p.locator('#ewb-assist #code').click();
+    assert.match(await more(p).innerText(),/Rule 8-102/);
+    assert.match(await more(p).innerText(),/not a finding of compliance/);
+    await p.locator('#ewb-assist #drawing').click();
+    assert.match(await more(p).innerText(),/Source and load identification/);
+    assert.match(await more(p).innerText(),/does not insert equipment/);
+    await button(p,'Open one-line drawing').waitFor();
+    await p.locator('#ewb-assist #next').click();
+    assert.match(await more(p).innerText(),/Full-Path Voltage Drop/);
+    assert.equal(await run.inputValue(),initial);
+    assert.deepEqual(await p.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('ewb.assist.'))),[]);
+    await p.locator('#ewb-assist #shut').click();
+    await p.locator('#ewb-assist #expand').click();
+    assert.equal(await p.locator('#ewb-assist #panel').isVisible(),true);
+
     await ask(p,'35 A load at 600 V three-phase, 150 ft away');
     assert.equal(await run.inputValue(),initial);
     await edit(p,'#oneWayLengthM','33');
@@ -245,7 +267,7 @@ const server = http.createServer((q,r)=>{
     const calculateService=async()=>service.locator('#service').getByRole('button',{name:'Calculate & explain',exact:true}).evaluate(b=>b.click());
     const reviewService=async()=>service.locator('#ewb-assist #explain').click();
     const preparePanel=async()=>{
-      await reviewService();await more(service).getByRole('button',{name:/^Review panel demand comparison/}).click();
+      await service.locator('#ewb-assist #next').click();await more(service).getByRole('button',{name:/^Review panel demand comparison/}).click();
       await button(service,'Open panel comparison').waitFor();
       assert.match(await more(service).innerText(),/24 kVA/);
       assert.match(await more(service).innerText(),/100 A at 240 V/);
@@ -268,7 +290,14 @@ const server = http.createServer((q,r)=>{
     await reviewService();
     assert.equal(await more(service).getByRole('button',{name:/^Review panel demand comparison/}).count(),0,'no calculation yet');
     await calculateService();
-    await service.waitForFunction(()=>window.EWBServiceDemandReviewDraft()?.demandVA===24000);
+    const projected=await service.evaluate(()=>({draft:window.EWBServiceDemandReviewDraft(),text:document.getElementById('o_service').textContent}));
+    assert.equal(projected.draft?.demandVA,24000,JSON.stringify(projected));
+    // UI-only result controls must not invalidate a current calculation.
+    await service.locator('#service .ewb-result-modes').getByRole('button',{name:'Raw text',exact:true}).click();
+    assert.equal(await service.evaluate(()=>window.EWBServiceDemandReviewDraft()?.demandVA),24000);
+    await service.locator('#ewb-assist #code').click();
+    assert.match(await more(service).innerText(),/Rule 8-200/);
+
     await preparePanel();
     await button(service,'Open panel comparison').click();
     assert.match(await status(service).innerText(),/Confirm the same dwelling/);

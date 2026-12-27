@@ -188,10 +188,11 @@ const LINES=[['livingAreaM2','Living area counted','m²'],['basicLoadW','Basic l
 // Project only the current successful residential calculation, never parse
 // rendered text or rerun the demand arithmetic in the assistant.
 let serviceTransfer=null,serviceRevision=0;
-const serviceTransferState=()=>JSON.stringify([...document.querySelectorAll('#service input,#service select')].
+const serviceTransferFields='#s_occ,#s_suites,#s_v,#s_ph,#serviceComponents input,#serviceComponents select';
+const serviceTransferState=()=>JSON.stringify([...document.querySelectorAll(serviceTransferFields)].
   map(e=>[e.id,e.value,e.checked,e.disabled,e.validity?.badInput]));
 for(const evt of ['input','change'])document.getElementById('service').addEventListener(evt,e=>{
-  if(e.target.matches('input,select'))serviceTransfer=null;
+  if(e.target.matches(serviceTransferFields))serviceTransfer=null;
 });
 window.EWBServiceDemandReviewDraft=()=>{
   if(!serviceTransfer||serviceTransfer.state!==serviceTransferState()||

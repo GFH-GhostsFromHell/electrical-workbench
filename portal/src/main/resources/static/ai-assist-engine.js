@@ -268,6 +268,74 @@ function reviewContext(c, tools = []) {
   return { missing, invalid, checks: [...guide.checks], next, resultCount: (c.results || []).length };
 }
 
+/** Lookup pointers only, not rule interpretations or an approval. Exact rule
+ * numbers come from the existing CEC verification register/catalogue; other
+ * families deliberately stay at section level until the audit is completed. */
+const REFERENCE_GROUPS = {
+  circuit: ['Section 4 — conductors','Section 8 — circuit loading','Section 14 — protection'],
+  transformer: ['Section 26 — transformer equipment and protection','Section 10 — grounding and bonding','Section 14 — protection','Section 36 — high-voltage installations, if applicable'],
+  motor: ['Section 28 — motors, overloads and motor feeder protection','Section 4 — conductors'],
+  panel: ['Section 8 — circuit loading and demand','Section 14 — protection','Section 26 — electrical equipment','Section 4 — conductors'],
+  raceway: ['Section 12 — wiring methods'],
+  box: ['Section 12 — wiring methods'],
+  fire: ['Section 32 — fire alarm systems, if applicable','Section 16 — Class 1 and Class 2 circuits, if applicable'],
+  welder: ['Section 42 — electric welders'], capacitor: ['Section 26 — capacitors'],
+  refrigeration: ['Section 28 — motors and refrigerant motor-compressors'],
+  tap: ['Section 14 — tap conductor protection'], firepump: ['Section 32 — fire pumps'],
+};
+const REFERENCE_TOOLS = {
+  'calc-voltage':['Rule 8-102 — voltage drop','Rule 8-104 — circuit loading','Rule 4-006 — termination temperature'],
+  'full-path-voltage-drop':['Rule 8-102 — voltage drop'],
+  'continuous-load-limit':['Rule 8-104 — circuit loading'],
+  'termination-temperature':['Rule 4-006 — termination temperature'],
+  'calc-busbar':['Rule 4-036 — bare busbars'],
+  'bare-busbar-review':['Rule 4-036 — bare busbars'],
+  'bonding-lookup-basis':['Rule 10-616 — bonding conductor sizing basis','Table 16 — bonding conductor lookup'],
+  'calc-grounding':['Section 10 — grounding and bonding'],
+  'substation-grounding':['Section 10 — grounding and bonding','Section 36 — high-voltage installations'],
+  'calc-multi-motor':['Rule 28-204 — motor feeder overcurrent protection (verify applicability)'],
+  'calc-tap':['Rule 14-100 — protection of conductors (verify applicable tap conditions)'],
+  'pull-box':['Rule 12-3036 — pull boxes (verify applicability)'],
+  'burial-depth':['Rule 12-012 — underground installations','Table 53 — minimum cover lookup','Section 36 — high voltage, if applicable'],
+  'ontario-service-capacity':['Rules 8-106 and 8-500 — demand and energy management, where applicable'],
+  'calc-existing-service-capacity':['Section 8 — demand and existing service capacity'],
+  'calc-class-circuits':['Section 16 — Class 1 and Class 2 circuits'],
+  'calc-firealarm':['Section 32 — fire alarm systems'],
+  'calc-patient-care':['Section 24 — patient care areas'],
+  'calc-heating':['Section 62 — electric heating'],
+  'calc-lighting':['Section 30 — lighting equipment'],
+  'receptacle-installation':['Section 26 — receptacles'],
+  'home-circuits':['Section 26 — electrical equipment','Section 86 — EV charging, if applicable','Section 68 — pools, tubs and spas, if applicable'],
+  'standby-generator':['Section 14 — protection','Section 26 — electrical equipment'],
+};
+const DRAWING_ITEMS = {
+  circuit:['Source and load identification','Verified system voltage, phase, load current and protective device','Actual conductor material, size, parallel sets and measured run'],
+  transformer:['Transformer kVA, primary and secondary voltage, phase and confirmed winding connection','Primary / secondary protection and actual impedance, if known','Source and downstream panel or load'],
+  motor:['Motor nameplate HP or kW, voltage, phase and rated current','Starter, drive, disconnect and independently verified protection','Feeder and driven load identification'],
+  panel:['Panel or service identifier, system voltage and phase','Calculated demand and independently verified main and bus ratings','Incoming feeder and downstream circuits, if known'],
+  welder:['Welder nameplate ratings, duty cycle and supply voltage','Verified branch protection and conductor size'],
+  capacitor:['Capacitor kvar, voltage and phase','Verified switching and overcurrent protection'],
+  refrigeration:['Compressor nameplate ratings, supply and controller','Verified protection, overload and conductors'],
+  tap:['Source feeder or splitter, tap length and conductor size','Verified tap protection and downstream equipment'],
+  firepump:['Fire pump and controller nameplate ratings, dedicated supply','Verified feeder and protection details'],
+};
+function workflowExtras(c, tools = []) {
+  const key = Object.keys(GROUPS).find(k => GROUPS[k].includes(c.id));
+  const refs = [...(REFERENCE_TOOLS[c.id] || []), ...(REFERENCE_GROUPS[key] || [])];
+  if (c.id === 'calc-service') {
+    const f = c.fields.find(f => f.label === 'Building' && f.kind === 'choice');
+    const occupancy = f?.options?.find(o => String(o.value) === String(f.value))?.text;
+    const rule = {'Residential':'8-200','Apartment / multi-suite':'8-202','School':'8-204','Hospital':'8-206','Hotel / motel':'8-208','Industrial / other':'8-210'}[occupancy];
+    if (rule) refs.unshift('Rule '+rule+' — '+occupancy+' demand (verify occupancy and all conditions)');
+  }
+  const diagram = tools.find(t => t.id === 'one-line' && t.path === '/one-line.html');
+  // A thermal or voltage-drop worksheet can help document a circuit; a
+  // standalone field measurement or mechanical planning tool is not a device.
+  const drawing = diagram && DRAWING_ITEMS[key] ? {path:diagram.path,items:[...DRAWING_ITEMS[key]]} : null;
+  const reference = tools.find(t => t.id === 'code-reference' && t.path === '/field-suite.html#code');
+  return {refs:[...new Set(refs)],drawing,reference:reference?.path || null};
+}
+
 /** What an outside assistant is told. Only numbers, choices and what the page itself reported. */
 function describe(context, question) {
   const line = f => `- ${f.group ? f.group + ', ' : ''}${f.label}: ${f.kind === 'choice' ? f.options.find(o => String(o.value) === String(f.value))?.text ?? 'not chosen' : f.kind === 'check' ? (f.value ? 'on' : 'off') : f.value === '' ? 'blank' : f.value}`;
@@ -398,7 +466,7 @@ function validServicePanelHandoff(d,route,now=Date.now()) {
   return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
     ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
 }
-const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext,
+const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
   CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,
   SERVICE_PANEL_HANDOFF, projectServicePanelResult, makeServicePanelHandoff, validServicePanelHandoff };
