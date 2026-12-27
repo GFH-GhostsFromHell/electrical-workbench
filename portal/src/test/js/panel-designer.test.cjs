@@ -228,7 +228,7 @@ test('a full panel refuses a feeder and is left as it was', () => {
 test('main breaker, main lugs and the breaker ahead are checked against each other', () => {
   const say = (sub, more) => { const q = fed(208, 3, {}, sub); more?.(q); return E.calculate(q.d).issues.filter(z => z.id === q.panel.id || z.id === q.a.id).map(z => z.level + ' ' + z.text).join('\n'); };
   assert.match(say({ breaker: 125, rating: 100, mainType: 'lugs' }), /bad .*100 A bus but .* is 125 A\. Main lugs only/); assert.match(say({ breaker: 125, rating: 100 }), /warn .*main breaker of 100 A or less/); assert.doesNotMatch(say({ breaker: 125, rating: 100, mainType: 'breaker', mainA: 100 }), /A bus but/); assert.doesNotMatch(say({ breaker: 100, rating: 100, mainType: 'lugs' }), /A bus but/);
-  assert.match(say({}, q => { q.a.mainType = 'breaker'; q.a.mainA = 100; q.m.rating = 300; q.panel.amps = 120; }), /bad A carries 120 A with the panels below it, over its 100 A main/);
+  assert.match(say({}, q => { q.a.mainType = 'breaker'; q.a.mainA = 100; q.m.rating = 300; q.panel.amps = 120; }), /bad A carries 120 A with the equipment it feeds, over its 100 A main/);
   // Through a transformer the primary breaker is compared by the voltage ratio: 40 A at 600 V is 115 A at 208 V.
   const lone = (primary, bus) => { const d = E.build('T', [['U', null, 'utility', { volts: 600 }], ['CB', 'U', 'breaker', { rating: primary }], ['T', 'CB', 'transformer', { volts: 208, kva: 30 }], ['P', 'T', 'panel', { rating: bus, mainType: 'lugs' }]]); return E.calculate(d).issues.some(q => /A bus but CB/.test(q.text)); }; assert.ok(lone(40, 100)); assert.ok(!lone(40, 125));
   const bare = E.build('B', [['U', null, 'utility', { volts: 208 }], ['P', 'U', 'panel', { rating: 100, mainType: 'lugs' }]]); assert.ok(E.calculate(bare).issues.some(q => /nothing ahead of it/.test(q.text)));
@@ -277,4 +277,39 @@ test('schedules for every system, the longest panel and odd names still make a s
     const pdf = Buffer.from(C.pdf(s)).toString('latin1'), table = pdf.slice(pdf.indexOf('\nxref\n') + 1), start = Number(/startxref\n(\d+)/.exec(pdf)[1]); assert.equal(pdf.slice(start, start + 4), 'xref'); [...table.matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, n) => assert.ok(pdf.slice(Number(m[1])).startsWith(n + 1 + ' 0 obj'), 'object ' + (n + 1))); for (const m of pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)) assert.equal(pdf.slice(m.index + m[0].length + Number(m[1]), m.index + m[0].length + Number(m[1]) + 10), '\nendstream'); assert.ok(pdf.includes('Panel schedule: LP \\(1\\) \\\\ \\223A\\224 \\351 ?')); assert.ok((pdf.match(/\/Type \/Page /g) || []).length <= 4);
   }
   const bare = E.blank('B'), i = E.item(bare, 'panel', 0, 0, {}), s = C.build(bare, S.apply(bare), i); assert.equal(s.live, false); assert.ok(C.pdf(s).length > 800); assert.match(C.sheet(s), /No circuits yet/);
+});
+
+
+// ---- load a panel passes on to the equipment it feeds ----
+// Hand check: 60 A + 130 A, three-phase, same power factor = 190 A in the main of the first panel.
+const passOn = ({ v = 208, p = 3, poles = 3, own = 60, down = 130, rating = 225, mainA = 100, direct = false, share = {} } = {}) => {
+  const d = E.blank('Fed'), src = E.item(d, 'utility', 0, 0, { volts: v, phase: p }), a = E.item(d, 'panel', 0, 100, { spaces: 24, rating, mainType: mainA ? 'breaker' : 'lugs', mainA, tag: 'MDP', ...share }), b = E.item(d, 'panel', 0, 300, { spaces: 24, rating: 225, tag: 'SUB' });
+  E.wire(d, src.id, a.id); if (direct) E.wire(d, a.id, b.id); else { const cb = E.item(d, 'breaker', 0, 200, { rating: 200 }); E.wire(d, a.id, cb.id); E.wire(d, cb.id, b.id); }
+  if (own) P.add(a, 'other', v, p, E.wireOhms, { poles, qty: 1, each: own, unit: 'A', cont: false }); if (down) P.add(b, 'other', v, p, E.wireOhms, { poles, qty: 1, each: down, unit: 'A', cont: false });
+  E.syncPanelFeeders(d); const r = E.calculate(d); return { a, r, x: r.items[a.id], said: r.issues.filter(q => q.id === a.id) };
+};
+const overMain = q => q.said.filter(z => z.level === 'bad' && /over (its|the) .* main breaker/.test(z.text));
+
+test('a main breaker overloaded by a downstream panel is reported, through a breaker or straight from the lugs', () => {
+  for (const direct of [false, true]) { const q = passOn({ direct }); near(q.x.amps, 190); near(q.x.panel.topLine, 60); assert.equal(q.x.through, true); assert.equal(overMain(q).length, 1); assert.match(overMain(q)[0].text, /MDP carries 190 A with the equipment it feeds, over its 100 A main breaker\./); }
+  const one = passOn({ v: 240, p: 1, poles: 2 }); near(one.x.amps, 190); assert.equal(overMain(one).length, 1);
+  const lump = passOn({ own: 0, down: 0, share: { amps: 190 }, direct: true }); near(lump.x.amps, 190); assert.equal(overMain(lump).length, 1);
+});
+
+test('the main breaker check stays quiet within the rating and never reports the same overload twice', () => {
+  assert.equal(overMain(passOn({ mainA: 190 })).length, 0); assert.equal(overMain(passOn({ mainA: 189 })).length, 1); assert.equal(overMain(passOn({ mainA: null })).length, 0);
+  const both = passOn({ own: 120, down: 20 }); assert.equal(overMain(both).length, 1); assert.doesNotMatch(overMain(both)[0].text, /equipment it feeds/);
+  const alone = passOn({ own: 60, down: 0 }); assert.equal(alone.x.through, false); assert.equal(overMain(alone).length, 0);
+});
+
+test('continuous load passed on to another panel counts toward 80% of the main breaker', () => {
+  const near80 = q => q.said.filter(z => /over 80%/.test(z.text));
+  assert.equal(near80(passOn({ mainA: 225 })).length, 1); // 190 / 0.8 = 237.5 A
+  assert.equal(near80(passOn({ mainA: 250, rating: 250 })).length, 0);
+  assert.equal(near80(passOn({ own: 170, down: 10, mainA: 200, rating: 200 })).length, 1); // the panel's own warning is enough
+});
+
+test('the neutral check counts the panels below, and says so when it cannot', () => {
+  const lit = (amps, neutralA, typed) => { const d = E.blank('N'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, neutralA, tag: 'MDP' }); E.wire(d, u.id, a.id); const g = E.addFeeder(d, a, { to: 'panel', rating: 225 }); for (const p of [a, g.panel]) if (p === a || !typed) P.add(p, 'other', 208, 3, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: amps, unit: 'A', pf: 1 }); if (typed) g.panel.amps = 40; E.syncPanelFeeders(d); return E.calculate(d).issues.filter(q => q.id === a.id && /neutral/.test(q.text)).map(q => q.text).join(); };
+  assert.match(lit(60, 100), /up to 120 A on its neutral/); assert.equal(lit(60, 125), ''); assert.match(lit(60, 100, true), /neutral current is not known/);
 });
