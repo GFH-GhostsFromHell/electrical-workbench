@@ -58,19 +58,17 @@ struct IndustrialFieldView: View {
 
                 VStack(alignment:.leading,spacing:10){
                     Text("3 · Calculation result").font(.headline)
-                    Text(status).font(.footnote).foregroundStyle(.orange)
+                    Text(outdated ? "Not calculated for the entries shown." : status).font(.footnote).foregroundStyle(.orange)
                     if let picture,picture.fields==pictureFields {
                         CalculationPicture(picture:picture)
-                    } else if picture != nil {
-                        Text("Inputs changed. Calculate again to update this result.")
-                            .font(.footnote.bold()).foregroundStyle(.orange)
                     }
-                    Text(output).font(.subheadline.monospacedDigit())
+                    // An answer from before an edit never sits beside the new entries, and cannot be shared as theirs.
+                    Text(outdated ? "Entries changed. Calculate again." : output).font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal:false,vertical:true)
                         .textSelection(.enabled)
                     ShareLink(item:"Electrical Workbench · Industrial Field Review\n"+output){
                         Label("Share arithmetic worksheet",systemImage:"square.and.arrow.up")
-                    }.font(.subheadline)
+                    }.font(.subheadline).disabled(outdated)
                 }
                 .industrialCard()
 
@@ -87,6 +85,8 @@ struct IndustrialFieldView: View {
         .onAppear(perform:reset)
         .onChange(of:selected){ _,_ in reset() }
     }
+
+    private var outdated:Bool { picture.map { $0.fields != pictureFields } ?? false }
 
     private var pictureFields:[String:String] {
         entries.mapValues(NumberEntry.plain).merging(["mode":selected.rawValue]){ _,mode in mode }

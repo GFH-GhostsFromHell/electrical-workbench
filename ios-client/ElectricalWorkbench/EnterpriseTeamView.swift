@@ -15,12 +15,26 @@ private struct EnterpriseMembership: Decodable {
     let ownerUsername: String?
     let assignedTier: String?
     let roleLabel: String?
+    let planAfterLeaving: String?
 }
 
 private struct TeamInvitation: Decodable, Identifiable {
     let id: String
     let businessName: String
     let ownerUsername: String
+    let assignedTier: String?
+    let roleLabel: String?
+}
+
+/// What the person is asked before their plan changes. Nothing is sent until they agree.
+private struct TeamQuestion: Identifiable {
+    let id = UUID()
+    let title: String
+    let text: String
+    let agree: String
+    let path: String
+    var body: Data? = nil
+    let done: String
 }
 
 /// Which business pages the server will open for this person.
@@ -37,6 +51,8 @@ struct EnterpriseTeamView: View {
     @State private var access: BusinessAccess?
     @State private var busy = false
     @State private var error = ""
+    @State private var question: TeamQuestion?
+    @State private var note = ""
 
     var body: some View {
         ScrollView {
@@ -54,6 +70,7 @@ struct EnterpriseTeamView: View {
                             .font(.subheadline)
                             .foregroundStyle(.orange)
                     }
+                    if !note.isEmpty { Text(note).font(.subheadline) }
                     Button("Refresh membership") {
                         Task { await load() }
                     }
@@ -68,19 +85,26 @@ struct EnterpriseTeamView: View {
                             .font(.caption.bold())
                             .foregroundStyle(WorkbenchStyle.cyan)
                         ForEach(invitations) { invitation in
-                            Text("\(invitation.businessName) (account \(invitation.ownerUsername)) invited you to join its team.")
-                        }
-                        Text("Nothing changes unless you accept. Open your online Home page to see what would change, then accept or decline.")
-                            .font(.caption)
-                            .foregroundStyle(WorkbenchStyle.muted)
-                        if AppStorePolicy.opensPage("/portal.html") {
-                            NavigationLink {
-                                PortalScreen(title: "Team invitation", path: "/portal.html")
-                            } label: {
-                                Label("See invitation", systemImage: "envelope.open")
+                            Text(invitation.businessName).font(.headline)
+                            Text("From the account \(invitation.ownerUsername)" + ((invitation.roleLabel ?? "").isEmpty ? "" : " · Role: \(invitation.roleLabel ?? "")"))
+                                .font(.subheadline)
+                                .foregroundStyle(WorkbenchStyle.muted)
+                            Text(invitationEffect(invitation))
+                                .font(.caption)
+                                .foregroundStyle(WorkbenchStyle.muted)
+                            Button("Accept") {
+                                question = TeamQuestion(title: "Join \(invitation.businessName)?", text: invitationEffect(invitation), agree: "Join team",
+                                    path: "/api/enterprise/invitations/\(invitation.id)/accept", done: "You joined \(invitation.businessName).")
                             }
-                            .disabled(account.isOffline)
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityLabel("Accept invitation from \(invitation.businessName)")
+                            Button("Decline") {
+                                Task { await send("/api/enterprise/invitations/\(invitation.id)/decline", nil, "Invitation declined.") }
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityLabel("Decline invitation from \(invitation.businessName)")
                         }
+                        .disabled(busy || account.isOffline)
                     }
                     .enterpriseCard()
                 }
@@ -98,14 +122,19 @@ struct EnterpriseTeamView: View {
                         Text("Your company controls your assigned subscription seat.")
                             .font(.caption)
                             .foregroundStyle(WorkbenchStyle.muted)
-                        if AppStorePolicy.opensPage("/portal.html#team") {
-                            NavigationLink {
-                                PortalScreen(title: "Leave this team", path: "/portal.html#team")
+                        Text(leavingEffect(membership))
+                            .font(.caption)
+                            .foregroundStyle(WorkbenchStyle.muted)
+                        if let owner = membership.ownerUsername, !owner.isEmpty {
+                            Button {
+                                question = TeamQuestion(title: "Leave \(membership.businessName ?? owner)?", text: leavingEffect(membership) + " Only the owner can invite you back.",
+                                    agree: "Leave team", path: "/api/enterprise/membership/leave", body: try? JSONEncoder().encode(["ownerUsername": owner]),
+                                    done: "You left \(membership.businessName ?? owner).")
                             } label: {
                                 Label("Leave this team", systemImage: "rectangle.portrait.and.arrow.right")
                             }
                             .font(.subheadline)
-                            .disabled(account.isOffline)
+                            .disabled(busy || account.isOffline)
                         }
                     }
                     .enterpriseCard()
@@ -192,6 +221,43 @@ struct EnterpriseTeamView: View {
         .navigationTitle("Business Team")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .alert(question?.title ?? "", isPresented: Binding(get: { question != nil }, set: { if !$0 { question = nil } }), presenting: question) { asked in
+            Button(asked.agree) { Task { await send(asked.path, asked.body, asked.done) } }
+            Button("Cancel", role: .cancel) { }
+        } message: { asked in
+            Text(asked.text)
+        }
+    }
+
+    private func tierName(_ tier: String?) -> String {
+        tier == "TIER_4" ? "Business / Enterprise" : (tier ?? "TIER_1").replacingOccurrences(of: "_", with: " ")
+    }
+    /// The same facts the website gives before someone accepts.
+    private func invitationEffect(_ invitation: TeamInvitation) -> String {
+        let offered = invitation.assignedTier ?? "TIER_1", current = account.identity?.tier ?? ""
+        return "If you accept, this business sets your plan. You would have " + tierName(offered)
+            + (current.isEmpty || current == offered ? "" : " instead of " + tierName(current))
+            + ", and the owner would see your name and email. Only accept if you know them."
+    }
+    private func leavingEffect(_ membership: EnterpriseMembership) -> String {
+        let after = membership.planAfterLeaving ?? "TIER_1"
+        return "If you leave, your plan " + (after == membership.assignedTier ? "stays at " : "goes back to ") + tierName(after)
+            + " and you lose access to this team's jobs. Work you handed in stays with the team."
+    }
+    private func send(_ path: String, _ body: Data?, _ done: String) async {
+        guard !busy else { return }
+        busy = true
+        note = ""
+        do {
+            try await account.teamAction(path, json: body)
+            note = done
+            // The plan may have changed, so the tools this account may open are read again.
+            await account.refresh()
+        } catch {
+            note = "Nothing was changed. The invitation may have expired or been withdrawn. " + error.localizedDescription
+        }
+        busy = false
+        await load()
     }
 
     private func enterpriseStat(_ title: String, _ number: Int?) -> some View {

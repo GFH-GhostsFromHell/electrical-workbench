@@ -1,6 +1,6 @@
 # Panel and branch circuit designer
 
-Status on 2026-12-27, branch `feature/panel-branch-circuit-designer`. Not merged or released.
+Status on 2026-12-27: the designer is on main (#215). Linked feeders, the wiring board and the standalone tool are in #219, not merged or released.
 
 Open it from a panel on the one-line drawing (**Open the panel designer**, or double-tap the panel), from **New > Design a panel**, or at `/one-line.html?panel=new`.
 
@@ -55,6 +55,8 @@ One panel item in the drawing holds everything. There is no second copy.
 - `scripts/test-panel-designer-browser.cjs`: item 18, a whole design at four sizes and themes. Runs in the usability workflow.
 
 ## Known limits
+- A panel's main, bus and 80% checks count the equipment it feeds. Its neutral check does not, and says so.
+- Devices on the wiring board that are not connected to a breaker are not counted as load.
 - Loads keep their rated current at any voltage. Harmonics are third order only, in step with their own phase.
 - Two or more circuits in one raceway are not corrected for grouping. The count is shown; the factor is entered.
 - A panel holds 84 circuits and 400 devices.

@@ -120,6 +120,8 @@ For UI work, run real browser/device checks at small widths (320, 360, 390, 430 
 
 Do not weaken assertions, disable checks or fabricate test evidence to get a green build. Update stale expectations only when the intended behavior changes, and preserve coverage of the actual requirement. Add regression tests for every fixed defect. Separate pre-existing failures from new regressions.
 
+In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
+
 ## 8. Git, deployment and store release controls
 
 Main is a live integration branch: it can trigger Render deployment and Google Play internal publishing. Treat a merge as a possible deployment.

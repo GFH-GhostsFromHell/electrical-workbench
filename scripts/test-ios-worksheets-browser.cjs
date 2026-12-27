@@ -64,6 +64,11 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       for (const [f, at] of [['receptacle-selector.html', '#utility-tool svg'], ['power-quality.html', '#utility-tool']]) { p = await open(f); await p.locator(at).first().waitFor(); assert.ok((await p.innerText('body')).length > 200, f); await p.close(); }
       // A load page hands its load to the one-line drawing. The app itself turns that link into the packed page.
       p = await open('calculators.html?section=s42&tab=0'); await p.locator('.tap-panel .tp-go').filter({ visible: true }).first().click({ noWaitAfter: true }); await p.waitForTimeout(500); await p.goto(page('one-line.html')); assert.deepEqual(await p.evaluate(() => __ewbOneLine.drawing.items.filter(i => i.type === 'splitter' || /welder/i.test(i.tag + i.kind)).length > 1), true); await p.close();
+      // Save, leave and come back. The phone has no account project, so the calculation is kept here and listed in the report.
+      p = await open('box-fill.html'); await p.click('#ewbKeep > summary'); await p.click('[data-keep=save]'); assert.match(await p.innerText('.keep-say'), /^Saved/); await p.reload(); assert.match(await p.innerText('#ewbKeep > summary'), /1 saved/); await p.close();
+      p = await open('calculators.html?section=s28&tab=0'); const keep = p.getByRole('button', { name: 'Save this calculation' }).first(); if (!await keep.isVisible().catch(() => false)) await p.locator('.section.active button:visible', { hasText: /Calculate/ }).first().click(); await keep.click(); await p.getByRole('button', { name: 'Save on this device' }).click(); await p.getByText('Saved on this device. It can go').waitFor(); await p.close();
+      p = await open('calculation-report.html'); await p.getByText('Saved calculations (1)').waitFor(); await p.getByText('Circuit designs (1)').waitFor(); await p.close();
+      p = await open('equipment-checks.html#harness'); assert.equal(await p.innerText('#formTitle'), 'Full-body harness check'); await p.close();
       // Panel designer must work from packaged file URLs, not just from the live portal.
       const requestsBeforePanel = asked.length;
       p = await open('one-line.html?panel=new');

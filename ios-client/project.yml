@@ -236,6 +236,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/worksheet-keep.js
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/site-move.js
+        buildPhase: resources
       - path: GeneratedWorksheets/saved-records.css
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-math.js

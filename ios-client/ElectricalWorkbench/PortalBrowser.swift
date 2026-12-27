@@ -35,6 +35,9 @@ enum PortalEndpoint {
         return production
     }()
 
+    /// The same service under its former address. Only work saved on the device under it is read. A sandbox has none.
+    static let former: URL? = root == production ? URL(string: "https://remote-javafx-portal.onrender.com") : nil
+
     static func ownsCookieDomain(_ domain: String) -> Bool {
         domain.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased() == root.host
     }
@@ -297,9 +300,10 @@ struct PortalWebView: UIViewRepresentable {
             model.loading = false
             model.errorMessage = "Bundled worksheet is missing. Update the application."
         } else {
-            browser.load(URLRequest(url: PortalEndpoint.url(for: path),
-                                cachePolicy: .useProtocolCachePolicy,
-                                timeoutInterval: 30))
+            let request = URLRequest(url: PortalEndpoint.url(for: path),
+                                     cachePolicy: .useProtocolCachePolicy,
+                                     timeoutInterval: 30)
+            SiteMove.run { [weak browser] in _ = browser?.load(request) }
         }
         return browser
     }

@@ -2,10 +2,13 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa]
+    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa, feature/parity-audit-ios-20261227]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
+      - 'portal/src/main/resources/static/equipment-checks.js'
+      - 'portal/src/main/resources/static/worksheet-keep.js'
+      - 'portal/src/main/resources/static/saved-records.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'
@@ -13,8 +16,9 @@ on:
       - 'portal/src/main/resources/static/burial-depth.html'
       - 'portal/src/main/resources/static/burial-depth.js'
       - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/electrician-calculator.html'
       - 'portal/src/main/resources/static/equipment-visual.js'
       - 'portal/src/main/resources/static/existing-service-capacity.html'
@@ -55,6 +59,9 @@ on:
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
+      - 'portal/src/main/resources/static/equipment-checks.js'
+      - 'portal/src/main/resources/static/worksheet-keep.js'
+      - 'portal/src/main/resources/static/saved-records.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'
@@ -62,8 +69,9 @@ on:
       - 'portal/src/main/resources/static/burial-depth.html'
       - 'portal/src/main/resources/static/burial-depth.js'
       - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/electrician-calculator.html'
       - 'portal/src/main/resources/static/equipment-visual.js'
       - 'portal/src/main/resources/static/existing-service-capacity.html'

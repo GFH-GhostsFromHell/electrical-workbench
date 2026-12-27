@@ -334,6 +334,14 @@ function calculate(d) {
         const mix = tapGroup(n), main = device(n.parent) ? R(n.parent.item.id).useRating : null, size = Math.max(main || 0, mix?.supply || r.amps); if (size) r.suggested = splitter.next(size, splitter.SPLITTERS); r.mix = mix;
         if (pos(i.rating) && main > pos(i.rating)) issue('bad', i.id, tag(i) + ' is rated ' + f(pos(i.rating)) + ' A, less than the ' + f(main) + ' A of ' + tag(n.parent.item) + ' ahead of it.');
       }
+      if (i.type === 'panel') {
+        // The panel's own checks see only its own circuits. Its main and bus also carry whatever is fed from it.
+        const own = r.panel ? r.panel.topLine : 0, main = i.mainType === 'breaker' && pos(i.mainA) || null, bus = pos(i.rating); r.through = !!r.panel && n.kids.length > 0 && r.amps > own + .05;
+        const all = r.through ? ' with the equipment it feeds' : '', told = main && own > main + .05;
+        if (main && !told && (!r.panel || r.through) && r.amps > main + .05) issue('bad', i.id, tag(i) + ' carries ' + f(r.amps) + ' A' + all + ', over its ' + f(main) + ' A main breaker.');
+        const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, need = cont / .8 + r.amps - cont, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus;
+        if (r.through && !said && cont && need > least + .05 && r.amps <= least + .05) issue('warn', i.id, tag(i) + ' carries ' + f(r.amps) + ' A' + all + ', ' + f(cont) + ' A of it continuous. That is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
+      }
       if (TYPES[i.type].bar && pos(i.rating) && r.amps > pos(i.rating) + .05) issue('bad', i.id, tag(i) + ' is rated ' + f(pos(i.rating)) + ' A but carries ' + f(r.amps) + ' A.');
     }
     if (i.type === 'line') { const q = lineOhms(i), pf = r.pf === null ? 1 : Math.abs(r.pf), z = C(q.r, q.x); r.outZ = add(r.z, r.p === 1 ? mul(z, 2) : z); r.lineDrop = (r.p === 1 ? 1 : SQRT3) * r.amps * (z.re * pf + z.im * Math.sqrt(Math.max(0, 1 - pf * pf))) * (r.p === 1 ? 2 : 1) / r.v * 100; r.outDrop = r.drop + r.lineDrop; r.outKnown = r.faultKnown; r.outFaultKA = r.v / ((r.p === 3 ? SQRT3 : 1) * abs(r.outZ)) / 1000; if (!q.r && !q.x) issue('warn', i.id, tag(i) + ' needs its resistance and reactance.'); }

@@ -181,11 +181,9 @@ struct OfflinePowerCalculatorsView: View {
                             .font(.caption.bold()).foregroundStyle(WorkbenchStyle.cyan)
                         if let picture, picture.fields == values.mapValues(NumberEntry.plain) {
                             CalculationPicture(picture: picture)
-                        } else if picture != nil {
-                            Text("Inputs changed. Calculate again to update this result.")
-                                .font(.footnote.bold()).foregroundStyle(.orange)
                         }
-                        Text(output)
+                        // An answer from before an edit never sits beside the new entries, and cannot be shared as theirs.
+                        Text(outdated ? "Entries changed. Calculate again." : output)
                             .font(.subheadline.monospacedDigit())
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
@@ -193,6 +191,7 @@ struct OfflinePowerCalculatorsView: View {
                             Label("Share result", systemImage: "square.and.arrow.up")
                         }
                         .font(.subheadline)
+                        .disabled(outdated)
                     }
                     .powerCard()
                 }
@@ -225,6 +224,8 @@ struct OfflinePowerCalculatorsView: View {
         .navigationTitle("Electrical calculators")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    private var outdated: Bool { picture.map { $0.fields != values.mapValues(NumberEntry.plain) } ?? false }
 
     private func n(_ key: String, positive: Bool = true) throws -> Double {
         guard let text = values[key], let value = NumberEntry.parse(text), value.isFinite,
