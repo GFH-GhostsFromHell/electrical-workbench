@@ -11,6 +11,8 @@ namespace Workbench.WindowsPreview;
 internal static class SiteMove
 {
     private const string Page = "/site-move";
+    /// Why the last copy did not complete. Read by the self-test.
+    internal static string LastProblem { get; private set; } = "none";
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(6);
     private static readonly string Script = new StreamReader(typeof(SiteMove).Assembly.GetManifestResourceStream("site-move.js")!).ReadToEnd();
 
@@ -40,11 +42,11 @@ internal static class SiteMove
                 finally { web.NavigationCompleted -= Arrived; }
             }
             var items = await AskAsync(OnlinePolicy.FormerOrigin, before + "EWBSiteMove.collect(localStorage)");
-            if (!items.StartsWith('{')) return;
-            if (items != "{}" && await AskAsync(OnlinePolicy.Origin, "EWBSiteMove.merge(localStorage," + items + ").failed") != "0") return;
+            if (!items.StartsWith('{')) { LastProblem = "the former address could not be read: " + items; return; }
+            if (items != "{}" && await AskAsync(OnlinePolicy.Origin, "EWBSiteMove.merge(localStorage," + items + ").failed") != "0") { LastProblem = "the new address did not take everything"; return; }
             await File.WriteAllTextAsync(done, DateTime.UtcNow.ToString("O"));
         }
-        catch (Exception ex) { ErrorLog.Write(ex); }
+        catch (Exception ex) { LastProblem = ex.GetType().Name + ": " + ex.Message; ErrorLog.Write(ex); }
         finally { try { controller?.Close(); } catch (Exception ex) { ErrorLog.Write(ex); } }
     }
 }
