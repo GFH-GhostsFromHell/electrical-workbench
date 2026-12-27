@@ -102,6 +102,31 @@ jobs:
             -derivedDataPath .build \
             CODE_SIGNING_ALLOWED=NO \
             build | tee .build-log.txt
+      - name: Picture the running app on an iPhone and an iPad
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ios-screens"
+          for kind in iPhone iPad; do
+            device="$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in l if d['name'].startswith('$kind')))")"
+            xcrun simctl boot "$device" || true
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app
+            xcrun simctl launch "$device" ca.gfh.electricalworkbench
+            sleep 12; xcrun simctl io "$device" screenshot "$RUNNER_TEMP/ios-screens/$kind-sign-in.png"
+            for page in pull-box-calcs conduit-fill bend-calcs; do
+              xcrun simctl terminate "$device" ca.gfh.electricalworkbench || true
+              xcrun simctl launch "$device" ca.gfh.electricalworkbench -ewbPictureOf "/$page.html"
+              sleep 8; xcrun simctl io "$device" screenshot "$RUNNER_TEMP/ios-screens/$kind-$page.png"
+            done
+            xcrun simctl shutdown "$device" || true
+          done
+      - name: Upload pictures of the running app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ElectricalWorkbench-iOS-screens
+          path: ${{ runner.temp }}/ios-screens/*.png
+          retention-days: 14
+          if-no-files-found: error
       - name: Zip Simulator app
         run: |
           ditto -c -k --keepParent \
