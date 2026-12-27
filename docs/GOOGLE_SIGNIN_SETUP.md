@@ -12,6 +12,7 @@ Native Android and Windows desktop clients currently retain their existing passw
 2. In **Clients**, create an **OAuth client ID** of type **Web application**.
 3. Add this exact **Authorized redirect URI**:
    \`https://remote-javafx-portal.onrender.com/login/oauth2/code/google\`
+   Also add `https://electricalworkbench.ca/login/oauth2/code/google`. Keep both. See [the domain guide](CUSTOM_DOMAIN.md).
 4. If configuring an Authorized JavaScript origin, use:
    \`https://remote-javafx-portal.onrender.com\`
    (This is a server-side flow, so JS origin is not required for sign-in.)

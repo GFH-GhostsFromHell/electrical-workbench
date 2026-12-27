@@ -26,6 +26,8 @@ class PlayUnifiedEntitlementTest {
     @Test void sandboxConfigurationFailsClosed(){
         assertTrue(PlayBillingSandboxService.sandboxAllowed("https://sandbox.example.com","srv-sandbox","electrical_workbench_sandbox"));
         assertFalse(PlayBillingSandboxService.sandboxAllowed("https://remote-javafx-portal.onrender.com","srv-sandbox","electrical_workbench_sandbox"));
+        for(String host:new String[]{"electricalworkbench.ca","www.electricalworkbench.ca","ElectricalWorkbench.ca"})
+            assertFalse(PlayBillingSandboxService.sandboxAllowed("https://"+host,"srv-sandbox","electrical_workbench_sandbox"));
         assertFalse(PlayBillingSandboxService.sandboxAllowed("https://sandbox.example.com","srv-dbj3eoc9v7es73916h1g","electrical_workbench_sandbox"));
         assertFalse(PlayBillingSandboxService.sandboxAllowed("https://sandbox.example.com","srv-sandbox","public"));
         assertFalse(PlayBillingSandboxService.sandboxAllowed("http://sandbox.example.com","srv-sandbox","electrical_workbench_sandbox"));

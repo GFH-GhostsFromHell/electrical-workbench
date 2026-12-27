@@ -30,7 +30,6 @@ public class TierCheckoutService {
   private final boolean automaticTax;
   private final String portalConfiguration;
   private static final String PRODUCTION_SERVICE = "srv-dbj3eoc9v7es73916h1g";
-  private static final String PRODUCTION_ORIGIN = "https://remote-javafx-portal.onrender.com";
   private static final String SANDBOX_SCHEMA = "electrical_workbench_sandbox";
   private final boolean live;
   private final String applicationTag;
@@ -54,7 +53,7 @@ public class TierCheckoutService {
     String key = clean(secretKey);
     this.baseUrl = clean(baseUrl).replaceAll("/+$", "");
     boolean productionService = PRODUCTION_SERVICE.equals(renderServiceId);
-    boolean productionOrigin = PRODUCTION_ORIGIN.equals(this.baseUrl);
+    boolean productionOrigin = ProductionOrigins.isOrigin(this.baseUrl);
     boolean liveRequested = liveEnabled && !sandboxEnabled && productionService && productionOrigin
         && (key.startsWith("sk_live_") || key.startsWith("rk_live_"));
     boolean sandboxRequested = sandboxEnabled && !liveEnabled && !productionService && !productionOrigin
