@@ -1,0 +1,39 @@
+name: Verify published Windows release
+# The files people actually download, and the published app updating itself. Reads only: it never publishes or changes a release.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+  pull_request:
+    paths:
+      - 'windows-client-preview/installer/test-published-update.ps1'
+      - '.github/workflows/verify-windows-release.yml'
+permissions:
+  contents: read
+jobs:
+  published-update:
+    name: published-update (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the published files and let the previous version update itself
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./windows-client-preview/installer/test-published-update.ps1 -Arch ${{ matrix.arch }} -EvidenceDir "$env:RUNNER_TEMP/ewb-published"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-published-update-${{ matrix.arch }}
+          path: ${{ runner.temp }}/ewb-published/
+          if-no-files-found: ignore
+          retention-days: 30
