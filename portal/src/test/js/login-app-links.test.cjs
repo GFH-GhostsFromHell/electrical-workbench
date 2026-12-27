@@ -4,9 +4,15 @@ const repo = path.resolve(__dirname, '../../../..'), staticDir = path.join(repo,
 const packageId = fs.readFileSync(path.join(repo, 'scripts/publish-play-internal.py'), 'utf8').match(/^PACKAGE = "([^"]+)"/m)[1];
 test('public app links use the actual Play publishing package and preserve Windows installer routes', () => {
   const play = 'https://play.google.com/store/apps/details?id=' + packageId;
+  // Google Play answers "not found" to everyone except signed-in testers, so the only
+  // store link sits beside the note that says so. The sign-in page leads there.
+  assert.equal(read('downloads.html').split(play + '"').length, 2);
+  assert.match(read('downloads.html'), /id="androidNote"[^>]*>[^<]*internal testing[^<]*not found/);
+  assert.ok(!read('index.html').includes('play.google.com'));
+  assert.match(read('index.html'), /href="\/downloads\.html#android"/);
+  assert.match(read('downloads.html'), /<a id="android" /);
   for (const f of ['index.html', 'downloads.html']) {
     const h = read(f);
-    assert.equal(h.split(play + '"').length, 2, f);
     assert.match(h, /<div id="iphoneApp" class="soon">/);
     assert.ok(!/href="https:\/\/apps\.apple\.com/.test(h), f);
     assert.match(h, /data-app-downloads hidden/);
