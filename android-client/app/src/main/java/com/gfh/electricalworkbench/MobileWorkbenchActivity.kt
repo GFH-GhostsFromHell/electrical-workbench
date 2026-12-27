@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +43,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.ElectricBolt
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Logout
@@ -62,9 +62,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -421,63 +421,82 @@ private fun MobileLoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val context = LocalContext.current
-    Box(
-        Modifier.fillMaxSize()
-            .background(MobileNavy)
-            .statusBarsPadding().navigationBarsPadding().imePadding().padding(18.dp)
-    ) {
-        Column(
-            Modifier.fillMaxWidth().align(Alignment.Center).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+    val scroll = rememberScrollState()
+    fun openAccount(tab: String) {
+        context.startActivity(Intent(context, AccountAccessActivity::class.java).putExtra("tab", tab))
+    }
+
+    WorkbenchSignInTheme {
+        val colors = MaterialTheme.colorScheme
+        Box(
+            Modifier.fillMaxSize().background(colors.background)
+                .statusBarsPadding().navigationBarsPadding().imePadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            WorkbenchBrandHeader()
-            Spacer(Modifier.height(22.dp))
-            Card(
-                colors = CardDefaults.cardColors(containerColor = EWColors.card),
-                border = BorderStroke(1.dp, EWColors.hairline),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                // This is a single screen at normal portrait sizes. Scroll only when
+                // content really exceeds the viewport (keyboard, large text, landscape or errors).
+                modifier = Modifier.align(Alignment.Center).widthIn(max = 400.dp).fillMaxWidth()
+                    .verticalScroll(scroll, enabled = scroll.maxValue > 0),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Sign in", color = MobileText, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    Text("Sign in online once. This device remembers your sign-in securely for offline use. Sign out on shared devices.", color = MobileMuted, fontSize = 12.sp)
-                    OutlinedTextField(value = username, onValueChange = { username = it }, label = { Text("Username") }, enabled = !loggingIn, singleLine = true, colors = mobileLoginColors(), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(), enabled = !loggingIn, singleLine = true, colors = mobileLoginColors(), modifier = Modifier.fillMaxWidth())
-                    if (!error.isNullOrBlank()) Text(error, color = EWColors.danger, fontSize = 15.sp)
-                    Button(
-                        onClick = { onLogin(username.trim(), password) },
-                        enabled = !loggingIn && username.isNotBlank() && password.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MobileCyan, contentColor = EWColors.onPrimary),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                    ) {
-                        if (loggingIn) {
-                            CircularProgressIndicator(modifier = Modifier.size(19.dp), strokeWidth = 2.dp, color = EWColors.onPrimary)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Connecting…")
-                        } else Text("Sign in to Electrical Workbench", fontWeight = FontWeight.SemiBold)
+                WorkbenchBrandHeader()
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
+                    border = BorderStroke(1.dp, colors.outline.copy(alpha = .55f)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Sign in", color = colors.onSurface, fontSize = 24.sp,
+                            lineHeight = 29.sp, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(value = username, onValueChange = { username = it },
+                            label = { Text("Username") }, enabled = !loggingIn, singleLine = true,
+                            shape = RoundedCornerShape(10.dp), colors = mobileLoginColors(),
+                            modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = password, onValueChange = { password = it },
+                            label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(),
+                            enabled = !loggingIn, singleLine = true, shape = RoundedCornerShape(10.dp),
+                            colors = mobileLoginColors(), modifier = Modifier.fillMaxWidth())
+                        if (!error.isNullOrBlank()) Text(error, color = colors.error, fontSize = 13.sp, lineHeight = 18.sp)
+                        Button(
+                            onClick = { onLogin(username.trim(), password) },
+                            enabled = !loggingIn && username.isNotBlank() && password.isNotBlank(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.primary, contentColor = colors.onPrimary,
+                                disabledContainerColor = colors.surfaceVariant,
+                                disabledContentColor = colors.onSurfaceVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            if (loggingIn) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp,
+                                    color = colors.onSurfaceVariant)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Connecting…")
+                            } else Text("Sign in to Workbench", fontWeight = FontWeight.SemiBold)
+                        }
+                        // Keep all four recovery routes directly available, but remove
+                        // the oversized secondary pills and unnecessary heading.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LoginAccountLink("Create account", Modifier.weight(1f)) { openAccount("signup") }
+                            LoginAccountLink("Verify email", Modifier.weight(1f)) { openAccount("verify") }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LoginAccountLink("Reset password", Modifier.weight(1f)) { openAccount("forgot-password") }
+                            LoginAccountLink("Find username", Modifier.weight(1f)) { openAccount("forgot-username") }
+                        }
+                        Text("Sign in once online for offline access. Sign out on shared devices.",
+                            color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
                     }
-                    Text("Account help",color=MobileMuted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick={
-                            context.startActivity(Intent(context,AccountAccessActivity::class.java).putExtra("tab","signup"))
-                        },modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Create account")}
-                        OutlinedButton(onClick={
-                            context.startActivity(Intent(context,AccountAccessActivity::class.java).putExtra("tab","verify"))
-                        },modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Verify email")}
-                    }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick={
-                            context.startActivity(Intent(context,AccountAccessActivity::class.java).putExtra("tab","forgot-password"))
-                        },modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Reset password")}
-                        OutlinedButton(onClick={
-                            context.startActivity(Intent(context,AccountAccessActivity::class.java).putExtra("tab","forgot-username"))
-                        },modifier=Modifier.weight(1f).heightIn(min=48.dp)){Text("Find username")}
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CloudDone, null, tint = if (cloudOk == true) MobileGood else MobileMuted)
-                        Spacer(Modifier.width(8.dp))
-                        Text(cloudStatus, color = if (cloudOk == true) MobileGood else MobileMuted, fontSize = 12.sp)
-                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val statusColor = if (cloudOk == true) Color(0xFF9DEABB) else colors.onSurfaceVariant
+                    Icon(Icons.Default.CloudDone, null, tint = statusColor, modifier = Modifier.size(18.dp))
+                    Text(cloudStatus, color = statusColor, fontSize = 12.sp, lineHeight = 16.sp)
                 }
             }
         }
@@ -485,17 +504,28 @@ private fun MobileLoginScreen(
 }
 
 @Composable
-private fun mobileLoginColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = MobileText,
-    unfocusedTextColor = MobileText,
-    cursorColor = MobileCyan,
-    focusedBorderColor = MobileCyan,
-    unfocusedBorderColor = EWColors.outline,
-    focusedLabelColor = MobileCyan,
-    unfocusedLabelColor = EWColors.muted,
-    focusedContainerColor = EWColors.raised,
-    unfocusedContainerColor = EWColors.raised
-)
+private fun LoginAccountLink(label: String, modifier: Modifier, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
+        Text(label, fontSize = 13.sp, lineHeight = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun mobileLoginColors(): androidx.compose.material3.TextFieldColors {
+    val colors = MaterialTheme.colorScheme
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.onSurface,
+        unfocusedTextColor = colors.onSurface,
+        cursorColor = colors.primary,
+        focusedBorderColor = colors.primary,
+        unfocusedBorderColor = colors.outline,
+        focusedLabelColor = colors.primary,
+        unfocusedLabelColor = colors.onSurfaceVariant,
+        focusedContainerColor = colors.surfaceVariant,
+        unfocusedContainerColor = colors.surfaceVariant
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
