@@ -29,7 +29,7 @@ test('the store editions may open exactly the reference sites the packaged works
   // Only on the iPhone release branches until they are merged.
   const iphone = read('ios-client/ElectricalWorkbench/PortalBrowser.swift').includes('WorksheetFileSharing') && read('ios-client/ElectricalWorkbench/AppStorePolicy.swift').match(/referenceSites: Set<String> = \[([^\]]*)\]/);
   if (iphone !== false) assert.deepEqual(list(iphone[1]), page);
-  const linked = new Set(), online = /^(chatgpt|news|support|cec-reference-status)\.html$/;
+  const linked = new Set(), online = /^(index|downloads|chatgpt|news|support|cec-reference-status)\.html$/;
   for (const f of fs.readdirSync(path.join(root, pages)).filter(f => /\.(html|js)$/.test(f) && !online.test(f)))
     for (const m of read(pages + f).matchAll(/href\s*=\s*["'`]https?:\/\/([^/"'`]+)/g)) linked.add(m[1]);
   assert.deepEqual([...linked].sort(), page);

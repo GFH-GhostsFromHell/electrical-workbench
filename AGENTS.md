@@ -65,7 +65,7 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 Inspect the actual tree and build configuration before changing anything; these are orientation pointers, not a complete inventory.
 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
-- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists.
+- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Update canonical catalog sources and regenerate the shared tool directory when needed (node scripts/generate-tool-directory.cjs). Verify legacy links, aliases, favourite IDs and offline routing.
 - Android Play tools must be present in the allowed local route list, included in the asset build and pass bundle dependency checks; do not assume a web link becomes an Android tool automatically.
