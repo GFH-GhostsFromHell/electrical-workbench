@@ -21,7 +21,7 @@ Require(PreviewPolicy.IsLauncherRequest(PreviewPolicy.Origin+"/start.html?catego
 Require(PreviewPolicy.AllTools.Select(t=>t.Id).Distinct().Count()==PreviewPolicy.AllTools.Count,"Duplicate ID across local and online tools");
 Require(PreviewPolicy.OnlineTools.All(t=>!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+t.Route)&&OnlinePolicy.OnlinePathFor(PreviewPolicy.Origin+"/"+t.Route)=="/"+t.Route),"Online tool treated as local");
 Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#quote")!.Id=="quote"&&PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#anything")!.Page=="field-suite.html","Fragment route");
-Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/fuse-selector.html#task=motor&amps=60&sized=td")?.Id=="calc-fuse-type","Worksheet size handed to fuse type");
+Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/fuse-selector.html#task=motor&amps=60&sized=td")?.Id=="calc-fuse-type","Worksheet size handed to fuse type"); Require(PreviewPolicy.CanonicalId("calc-fuse-type")=="calc-motors"&&PreviewPolicy.Search("fuse class").Any(t=>t.Id=="calc-motors"),"Fuse type folded into the sizing tools");
 Require(PreviewPolicy.Search("service mast").First().Id=="service-mast","Mast launcher search");
 Require(PreviewPolicy.Search("overhead line").First().Id=="overhead-line-layout","Overhead launcher search");
 foreach(var (typed,id) in new[]{("wire size","calc-voltage"),("pipe bending","conduit-marks"),("ground rod","calc-grounding"),("octagon box","calc-box-fill"),("megger","commission")})Require(PreviewPolicy.Search(typed).Any(t=>t.Id==id),"Everyday search words: "+typed);

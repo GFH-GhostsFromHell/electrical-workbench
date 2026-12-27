@@ -41,6 +41,7 @@
   function heater() { const w = Number(val('h_w')), v = Number(val('h_v')), p = Number(val('h_ph')), cf = Number(val('h_cf')); return ok(w) && ok(v) ? { volts: v, phases: p, note: cf === 1 || cf === 1.25 ? '' : 'The tap and disconnect use 125% for a continuous load.', taps: [{ type: 'load', kind: 'heat', name: 'Heater', amps: round(w / (p === 3 ? Math.sqrt(3) * v : v)), continuous: cf !== 1 }] } : none(); }
   function lights() { const r = window.lightingLoad(); return { volts: r.volts, phases: r.phases, taps: [{ type: 'load', kind: 'light', name: 'Lighting', amps: round(r.amps), pf: val('l_pf'), continuous: true }] }; }
   function welder() { const t = val('w_type'), mg = /^Motor/.test(t), cycle = val('w_duty').replace('%', ''); if (mg) return none('A motor-generator welder is protected like a motor. Use the motor page for its tap and disconnect.'); if (/hour/.test(cycle)) return none('Pick a duty cycle in percent to see the tap and disconnect.'); const amps = Number(val('w_kva')) * 1000 / Number(val('w_v')); return ok(amps) && Number.isFinite(amps) ? { volts: Number(val('w_v')), taps: [{ type: 'welder', name: 'Welder', amps: round(amps), kind: /^Resistance/.test(t) ? 'resistance' : 'arc', dutyCycle: cycle }] } : none(); }
+  // device: this page's own answer does not name a fuse or breaker, so the one sized here is drawn under the panel.
   // at: a field on the page. host: where the panel goes. ask: what the page does not already hold. many: a group, so it only goes to the drawing.
   const FEED = ['main', 'metres', 'run'], PAGES = [
     { at: 'ac_flc', host: '.pane', ask: FEED, read: acMotor },
@@ -49,14 +50,14 @@
     { at: 'rn_rla', host: '.pane', ask: [...FEED, 'protect'], read: oneCompressor },
     { at: 'rg_other', host: '.pane', many: 'compressors', read: compressorGroup },
     { at: 'w_kva', host: '.pane', ask: [...FEED, 'disc'], read: welder },
-    { at: 'wg_i0', host: '.pane', many: 'welders', read: () => { const at = rows('wg_i', '', 4, 0).map(r => r.k.slice(4)).filter(k => ok(val('wg_i' + k))), list = at.map(k => ({ type: 'welder', name: 'Welder ' + (Number(k) + 1), amps: val('wg_i' + k), kind: 'arc', dutyCycle: String(DUTY[Number(val('wg_d' + k))]), metres: val(`wg${k}_len`), run: way(val(`wg${k}_run`)) })); return list.some(t => t.dutyCycle === 'undefined') ? none('Use duty factors from Table 42A to size these.') : { taps: list }; } },
-    { at: 'tap_src', host: '.pane', top: true, title: 'Size the splitter supply, tap and disconnect', ask: ['name', 'amps', 'continuous', ...FEED, 'disc'], read: () => ({ example: !typedLoad, taps: [{ type: 'load' }] }) },
-    { at: 'm_flc', host: 'section', ask: ['protect'], read: () => ok(val('m_flc')) ? { feedAmpacity: val('m_feed'), metal: /^Al/.test(val('m_mat')) ? 'aluminum' : 'copper', taps: [motorTap({ amps: val('m_flc'), metres: length(val('m_len'), val('m_custom')), run: kept('m_metal', 'm_mech') })] } : none() },
+    { at: 'wg_i0', device: true, host: '.pane', many: 'welders', read: () => { const at = rows('wg_i', '', 4, 0).map(r => r.k.slice(4)).filter(k => ok(val('wg_i' + k))), list = at.map(k => ({ type: 'welder', name: 'Welder ' + (Number(k) + 1), amps: val('wg_i' + k), kind: 'arc', dutyCycle: String(DUTY[Number(val('wg_d' + k))]), metres: val(`wg${k}_len`), run: way(val(`wg${k}_run`)) })); return list.some(t => t.dutyCycle === 'undefined') ? none('Use duty factors from Table 42A to size these.') : { taps: list }; } },
+    { at: 'tap_src', device: true, host: '.pane', top: true, title: 'Size the splitter supply, tap and disconnect', ask: ['name', 'amps', 'continuous', ...FEED, 'disc'], read: () => ({ example: !typedLoad, taps: [{ type: 'load' }] }) },
+    { at: 'm_flc', device: true, host: 'section', ask: ['protect'], read: () => ok(val('m_flc')) ? { feedAmpacity: val('m_feed'), metal: /^Al/.test(val('m_mat')) ? 'aluminum' : 'copper', taps: [motorTap({ amps: val('m_flc'), metres: length(val('m_len'), val('m_custom')), run: kept('m_metal', 'm_mech') })] } : none() },
     { at: 'x_kva', host: 'section', not: 'x_unit', ask: [...FEED, 'disc'], read: () => !/^Single/.test(val('x_bank')) ? none('Enter the bank as one transformer of its total kVA to see its tap and disconnect.') : ok(val('x_kva')) ? { volts: Number(val('x_pv')), phases: Number(val('x_ph').charAt(0)), taps: [{ type: 'transformer', name: 'Transformer', kva: val('x_kva'), secondary: val('x_sv'), phases: val('x_ph').charAt(0) }] } : none() },
-    { at: 'fla', host: 'form', ask: [...FEED, 'protect'], read: () => !ok(val('fla')) ? none() : val('supply') === 'dc' ? { dc: true, note: ONLY_DC, taps: [motorTap({ amps: val('fla'), ocf: 1.5 })] } : { volts: Number(val('volts')), taps: [motorTap({ amps: val('fla') })] } },
-    { at: 'three', host: '.card', ask: [...FEED, 'disc'], read: () => { const kva = /^([\d.]+) kVA/.exec($('answer')?.innerText || ''); return kva ? { volts: Number(val('pv')), phases: Number(val('three')) || 3, taps: [{ type: 'transformer', name: 'Transformer', kva: kva[1], secondary: val('sv'), phases: val('three') }] } : none(); } },
-    { at: 'h_w', host: '.card', ask: [...FEED, 'disc'], read: heater },
-    { at: 'l_n', host: '.card', ask: [...FEED, 'disc'], read: lights }
+    { at: 'fla', device: true, host: 'form', ask: [...FEED, 'protect'], read: () => !ok(val('fla')) ? none() : val('supply') === 'dc' ? { dc: true, note: ONLY_DC, taps: [motorTap({ amps: val('fla'), ocf: 1.5 })] } : { volts: Number(val('volts')), taps: [motorTap({ amps: val('fla') })] } },
+    { at: 'three', device: true, host: '.card', ask: [...FEED, 'disc'], read: () => { const kva = /^([\d.]+) kVA/.exec($('answer')?.innerText || ''); return kva ? { volts: Number(val('pv')), phases: Number(val('three')) || 3, taps: [{ type: 'transformer', name: 'Transformer', kva: kva[1], secondary: val('sv'), phases: val('three') }] } : none(); } },
+    { at: 'h_w', device: true, host: '.card', ask: [...FEED, 'disc'], read: heater },
+    { at: 'l_n', device: true, host: '.card', ask: [...FEED, 'disc'], read: lights }
   ];
   const state = { main: '', metres: '2', run: 'metal', feeder: '', feedAmps: '', metal: 'copper', disc: 'fused', protect: 'fuse', name: 'Load', amps: '40', continuous: false };
   try { const old = JSON.parse(localStorage.getItem(KEEP) || 'null') || { ...JSON.parse(localStorage.getItem('ewb.tapPanel.v1') || 'null'), main: '' }; for (const k of ['main', 'metres', 'run', 'feeder', 'feedAmps', 'metal', 'disc', 'protect']) if (typeof old?.[k] === 'string') state[k] = old[k]; } catch (e) { /* the usual values are used */ }
@@ -71,7 +72,7 @@
 
   /** The page's load with this panel's answers added, or the reason there is nothing to show. */
   function gather(p) {
-    let r; try { r = p.read(); } catch (e) { r = none(e.message); } if (!r.taps.length) return r;
+    let r; try { r = window.quietly ? window.quietly(p.read) : p.read(); } catch (e) { r = none(e.message); } if (!r.taps.length) return r;
     const add = {}; for (const k of p.ask || []) if (!['main', 'feeder', 'feedAmps', 'metal'].includes(k)) add[k] = state[k]; if (p.ask?.includes('amps') && !ok(state.amps)) return none('Enter the load in amps to size its disconnect.');
     return { ...r, taps: r.taps.map(t => ({ ...t, ...add })) };
   }
@@ -80,9 +81,16 @@
     return `<svg viewBox="0 0 360 100" role="img" aria-label="${esc(`${f(r.main)} amp supply, ${f(r.tap.metres)} metre ${r.tap.wire.size} tap, ${P.disc(r)}, ${r.wire.size} to the ${r.name}.`)}"><path d="M22 8V84" class="w" stroke-width="6"/><text x="32" y="17" class="s">Supply ${r.feeder.size ? esc(r.feeder.size) : f(r.feeder.ampacity) + ' A'}</text><path d="M22 ${y}H128M186 ${y}H${x === 'load' || x === 'welder' ? 302 : 300}" class="w"/><rect x="128" y="${y - 19}" width="58" height="38" rx="4" class="b"/><text x="157" y="${y + 5}" text-anchor="middle" class="n">${r.device} A</text><text x="75" y="${y - 9}" text-anchor="middle" class="n">${size(r.tap.wire)}</text><text x="75" y="${y + 20}" text-anchor="middle" class="s">${f(r.tap.metres)} m tap</text><text x="243" y="${y - 9}" text-anchor="middle" class="n">${size(r.wire)}</text>${icon}<text x="12" y="98" class="s">Splitter</text><text x="157" y="88" text-anchor="middle" class="s">Disconnect</text><text x="318" y="88" text-anchor="middle" class="s">${esc(name)}</text></svg>`;
   }
   const words = { bad: 'Fix', warn: 'Check' };
+  /** The fuse or breaker sized here, for the shared picture panel. a: one sized tap. t: what was entered for it. */
+  function devices(r, a, t) {
+    if (r.dc) return { devices: [], note: 'The fuse and breaker pictures are for AC. A DC circuit needs a device with a DC voltage mark.' };
+    const motor = a.type === 'motor', list = [{ title: a.type === 'transformer' ? 'Primary' : a.name || 'Load', job: motor ? 'motor' : a.type === 'transformer' ? 'transformer' : t.kind === 'heat' ? 'heat' : 'general', amps: a.device, volts: r.volts, phases: r.phases || (a.type === 'welder' ? 1 : 3), ...(motor ? { sized: t.protect === 'breaker' ? 'inverse' : t.protect === 'fast' ? 'fast' : 'td' } : { only: a.breaker ? 'breaker' : 'fuse' }) }];
+    if (a.secondaryMax) list.push({ title: 'Secondary', job: 'transformer', amps: a.secondaryMax, volts: num(t.secondary), phases: Number(t.phases) || 3 }); return { devices: list.filter(d => !(d.volts > 600)), note: list.some(d => d.volts > 600) ? 'These pictures cover devices up to 600 V.' : '' };
+  }
   /** Several loads on one splitter: the splitter, its main and feeder, then the tap and disconnect for each load. */
-  function group(p, r, out) {
+  function group(p, r, out, box) {
     let a; try { a = P.calculate({ volts: r.volts || 600, phases: r.phases || 3, metal: r.metal || 'copper', factor: 100, layout: 'splitter', main: null, feeder: '', other: r.other || 0, taps: r.taps.map(t => ({ disc: 'fused', ...t, amps: num(t.amps), duty: num(t.duty), metres: num(t.metres) })) }); } catch (e) { out.innerHTML = `<p role="status">${esc(e.message)}</p>`; return; }
+    box.viewer?.show({ devices: a.taps.flatMap((t, i) => devices(r, t, r.taps[i]).devices), note: '' });
     const alerts = a.checks.filter(c => c.level !== 'do'), size = w => esc(w.size);
     out.innerHTML = `<p class="tp-sub">Supply conductors: ${size(a.feeder)} ${a.metal}, for ${f(a.supply)} A</p><div class="tp-main">${f(a.rating)} A splitter, ${a.main} A main</div><ul>${alerts.map(c => `<li class="${c.level}"><b>${words[c.level]}:</b> ${esc(c.text)}</li>`).join('')}${a.taps.map(t => `<li><b>${esc(t.name)}:</b> ${esc(P.disc(t))}<small>${f(t.tap.metres)} m tap in ${size(t.tap.wire)}, then ${size(t.wire)} to the ${p.many.slice(0, -1)}. ${esc(t.tap.rule)}: ${esc(t.tap.why)}.</small>${t.notes.map(([l, s]) => `<small><b>${words[l]}:</b> ${esc(s)}</small>`).join('')}</li>`).join('')}${r.note ? `<li>${esc(r.note)}</li>` : ''}</ul>`;
   }
@@ -97,15 +105,17 @@
   }
   const supplied = a => a.supply ? `${esc(a.feeder.size)} ${a.metal}, for ${f(a.supply)} A. ${a.main} A main${a.alone ? ', this load alone' : ''}` : a.feeder.size ? `${esc(a.feeder.size)} ${a.metal}, ${f(a.feeder.ampacity)} A, on the ${f(a.main)} A you entered` : `${f(a.feeder.ampacity)} A, as entered`;
   function draw(p, box) {
+    box.viewer?.clear();
     const out = box.querySelector('.tp-out'), go = box.querySelector('.tp-go'), r = gather(p); go.disabled = !r.taps.length; go.hidden = !!r.dc; const more = box.querySelector('.tp-more'); if (more) more.hidden = !!r.dc; box.sent = r;
     if (!r.taps.length) { out.innerHTML = `<p>${esc(r.why || 'Fill in the ' + (p.many || 'load above') + ' first.')}</p>`; return; }
-    if (p.many) { group(p, r, out); return; }
+    if (p.many) { group(p, r, out, box); return; }
     const t = r.taps[0], typed = r.feedAmpacity === undefined && state.feeder === 'amps', hold = box.querySelector('[data-tap=feedAmps]')?.closest('label'); if (hold) hold.hidden = !typed; let a;
     try { a = solve(r, t); } catch (e) { out.innerHTML = `<p role="status">${esc(e.message)}</p>`; return; }
+    box.viewer?.show(devices(r, a, t));
     out.innerHTML = `${r.example ? '<p>Example load. Type your own.</p>' : ''}<p class="tp-sub">Supply conductors: ${supplied(a)}</p><div class="tp-main">${esc(P.disc(a))}</div>${picture(a)}<ul><li><b>Tap wire:</b> ${esc(a.tap.wire.size)} ${a.metal}, for ${f(a.tap.amps)} A. ${esc(a.tap.rule)}: ${esc(a.tap.why)}.</li><li><b>Wire after the disconnect:</b> ${esc(a.wire.size)} ${a.metal}.</li>${a.why ? `<li><b>Fuse or breaker:</b> ${esc(a.why)}.</li>` : ''}${a.secondaryMax ? `<li><b>Secondary:</b> ${f(a.secondaryNeed)} A wire or more, protection up to ${a.secondaryMax} A.</li>` : ''}${a.notes.map(([l, s]) => `<li class="${l}"><b>${words[l]}:</b> ${esc(s)}</li>`).join('')}${r.note ? `<li>${esc(r.note)}</li>` : ''}</ul>`;
   }
   /** Next to the picture once that is on the page, so the tap is beside the load it belongs to. */
-  const beside = (box, host, tries = 20) => { const col = host.querySelector('.workspace>.ewb-visual-col'); if (col) col.insertBefore(box, col.querySelector(':scope>.result')); else if (tries && host.querySelector('.workspace')) setTimeout(() => beside(box, host, tries - 1), 25); };
+  const beside = (box, host, tries = 20) => { const col = host.querySelector('.workspace>.ewb-visual-col'); if (col) { col.insertBefore(box, col.querySelector(':scope>.result')); if (box.kit) box.after(box.kit); } else if (tries && host.querySelector('.workspace')) setTimeout(() => beside(box, host, tries - 1), 25); };
   window.EWBGroupTaps = (p, end) => rows(p, end).map(r => r.metres); // the picture shows each tap length
   function place() {
     if (!P || !window.EWBOfflineCalculators) return; const live = [];
@@ -116,6 +126,7 @@
       const inputs = () => `${first.length ? `<div class="tp-fields">${first.map(k => field(p.at, k)).join('')}</div>` : ''}${more.length ? `<details><summary>Disconnect type and supply wire</summary><div class="tp-fields">${more.map(k => field(p.at, k)).join('')}</div></details>` : ''}`;
       box.innerHTML = `<h3>${p.title || (p.many ? 'Splitter and disconnects' : 'Splitter and disconnect')}</h3><div class="tp-out" aria-live="polite"></div><div class="tp-in">${p.many ? '' : inputs()}</div><button type="button" class="tp-go">${draws}</button>${p.many ? '' : '<p class="tp-more">More loads on this splitter? Add each one to the drawing. It works out the supply conductors again for all of them.</p>'}`;
       if (p.top) { box.classList.add('tp-top'); host.prepend(box); } else { host.append(box); beside(box, host); } live.push([p, box]);
+      if (p.device && window.EWBDeviceViewer) { box.kit = document.createElement('section'); box.after(box.kit); box.viewer = window.EWBDeviceViewer.mount(box.kit); if (p.top) box.kit.style.margin = '0 0 14px'; }
       const change = e => { const k = e.target.dataset?.tap; if (!k) return; e.stopPropagation(); if (k === 'amps') typedLoad = true; state[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value.trim(); if (k === 'metal') { state.feeder = ''; const s = box.querySelector('[data-tap=feeder]'); if (s) s.innerHTML = SIZES().map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); } try { localStorage.setItem(KEEP, JSON.stringify({ ...state, name: undefined, amps: undefined, continuous: undefined })); } catch (x) { /* the answer still shows */ } draw(p, box); };
       box.addEventListener('input', change); box.addEventListener('change', change); box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.tap) e.preventDefault(); });
       box.querySelector('.tp-go').addEventListener('click', e => { e.stopPropagation(); const r = gather(p); if (!r.taps.length) return; const send = { taps: [...r.taps.map(({ fails, discFactor, code, why, ...t }) => t), ...(r.other > 0 ? [{ type: 'load', name: 'Other load', amps: String(r.other), metres: '2', run: 'metal' }] : [])], metal: r.metal || (p.ask?.includes('main') ? state.metal : 'copper'), ...(r.volts ? { volts: r.volts } : {}), ...(r.phases ? { phases: r.phases } : {}) }; try { localStorage.setItem(INBOX, JSON.stringify(send)); location.href = '/one-line.html'; } catch (x) { box.querySelector('.tp-out').insertAdjacentHTML('beforeend', '<p role="status">This device could not pass the load to the drawing.</p>'); } });

@@ -1,6 +1,8 @@
 # Fuse and breaker type
 
-`/fuse-selector.html` picks the kind of device after another worksheet has worked out the size. It never changes the size. Engine: `fuse-math.js`. Pictures: `fuse-selector.js`. Page: `utility-tools.js`.
+Every tool that sizes a fuse or breaker shows its type beside the answer: the class or breaker type, a picture, the ratings to look for and what to check. It never changes the size. Engine: `fuse-math.js`. Panel, pictures and how each result is read: `device-viewer.js`.
+
+It is no longer a tool of its own (owner decision, 2026-12-26). `/fuse-selector.html` still opens from saved links, but no list shows it. The saved shortcuts `calc-fuse-type` and `fuse-type` open motor protection.
 
 **Status: unverified planning help.** No licensed 2024 Code book was used. Check every rule below against one before removing any warning.
 
@@ -27,7 +29,22 @@ Example fuses are catalogue series names seen in those sources, not a stock chec
 - The list of common breaker interrupting ratings.
 - Class H, K5 and plug fuses are recommended only when the holder leaves nothing better.
 
-## Handing over a size
-Worksheets link to `#task=motor&amps=60&sized=td`. The values show but do not replace remembered inputs. Links exist on the AC motor and transformer worksheets (`calculators.html`) and on circuit sizing. Voltage is carried only for 120 V and 480 V, because 208, 240 and 600 V do not say whether there is a neutral. DC motors have no link: the page is for AC.
+- Time-delay fuses only for compressors (`cooling`) and motor feeders (`feeder`), because both draw a starting surge.
+- The panel starts on a breaker at 240 V or less and on a fuse above that. Where the tool already chose one, only that one is shown.
 
-Not linked yet: guided calculators, refrigeration (the nameplate decides), motor groups, welders, capacitors, the one-line drawing, and the native Android and iPhone sizing screens.
+## Where it shows
+| Tool | Size used |
+| --- | --- |
+| Motor, motor group (the feeder and each motor), transformer (all worksheets), capacitor, welder, compressor, compressor group (the supply and each one), service | The size in the live answer (`calculators.html`) |
+| Guided transformer and cooling; advanced motor feeder, transformer and nameplate check | The size in the result. A typed-in size is drawn only when the worksheet passes it |
+| Guided motor tap, Section 14 tap, welder group, heater, lighting, starter selector, transformer from loads | The size in the Tap and disconnect panel |
+| Circuit sizing, on the web and in the Android and iPhone screens | The entered breaker, once it fits the load and the wire |
+| EV charger and hot tub | The sized two-pole breaker |
+| One-line drawing | The selected fuse or breaker, and each panel circuit's breaker, with the drawing's supply and fault current |
+
+Left out on purpose: DC motors and anything over 600 V (the data does not cover them), fire pumps (special rules), sizes that are not standard ratings, and tools that only take a breaker size without sizing it (panel balancing, existing service, grounding, guided ampacity). The native Android and iPhone power calculators give an unrounded upper limit, not a device size, so they have no picture.
+
+## Assumptions the panel states
+- No voltage in the tool: a 600 V device is shown.
+- 240 V three-phase, or 481 to 600 V: shown for a supply with no neutral, so no slash-rated breaker is offered until the supply is chosen.
+- No fault current: the interrupting rating is marked as not checked. Transformer worksheets fill in their own estimate at the transformer; the one-line uses its fault study.

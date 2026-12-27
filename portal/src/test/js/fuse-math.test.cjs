@@ -48,8 +48,8 @@ test('breakers get the next marked rating, the right voltage mark and poles', ()
   assert.throws(() => F.breaker(ask({ system: '600', poles: '1' }))); assert.throws(() => F.breaker(ask({ system: '120/240', poles: '3' }))); assert.throws(() => F.breaker(ask({ system: '120', poles: '2' })));
   assert.equal(F.breaker(ask({ job: 'motor', sized: 'inst' })).type, 'inst'); assert.equal(F.breaker(ask({ job: 'general', sized: 'inst' })).type, 'inverse');
 });
-test('every app carries the page', () => {
+test('every app carries the page and the panel', () => {
   const read = f => fs.readFileSync(path.join(root, f), 'utf8'), A = 'android-client/app/src/main/java/com/gfh/electricalworkbench/';
-  for (const f of ['fuse-selector.html', 'fuse-selector.js', 'fuse-math.js']) { assert.ok(read('android-client/app/build.gradle.kts').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/PreviewPolicy.cs').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('/' + f + ';'), f); assert.ok(fs.readFileSync(path.join(S, 'field-tools-sw.js'), 'utf8').includes(`'/${f}'`), f); }
-  assert.ok(read(A + 'MobileWorkbenchActivity.kt').includes('"/fuse-selector.html"')); assert.ok(read('ios-client/ElectricalWorkbench/NativeWorkspacesView.swift').includes('"/fuse-selector.html"'));
+  for (const f of ['fuse-selector.html', 'fuse-selector.js', 'fuse-math.js', 'device-viewer.js']) { assert.ok(read('android-client/app/build.gradle.kts').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/PreviewPolicy.cs').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('/' + f + ';'), f); assert.ok(fs.readFileSync(path.join(S, 'field-tools-sw.js'), 'utf8').includes(`'/${f}'`), f); }
+  assert.ok(read(A + 'MobileWorkbenchActivity.kt').includes('"/fuse-selector.html"')); for (const f of ['fuse-math.js', 'device-viewer.js']) assert.ok(read('ios-client/project.yml').includes('static/' + f + '\n'), f);
 });

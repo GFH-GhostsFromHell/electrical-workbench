@@ -40,7 +40,7 @@ struct WorkbenchTools: View {
         .init(id: "guided", name: "Guided CEC Worksheets", description: "Guided inputs and worked electrical solutions", category: "Calculations", terms: "cec conductor transformer motor grounding", icon: "list.number", path: "/guided-calculators.html"),
         .init(id: "service-demand", name: "Service Load Calculations", description: "Hospital, apartment, dwelling and school", category: "Calculations", terms: "demand feeder residential hotel", icon: "building.2", path: "/guided-calculators.html?tool=service"),
         .init(id: "transformer", name: "Transformer Sizing", description: "Current, ratio and protection worksheets", category: "Calculations", terms: "primary secondary kva", icon: "bolt", path: "/guided-calculators.html?tool=xfmr"),
-        .init(id: "motor", name: "Motor Protection & Starter Sizing", description: "Motor fuses, breakers and overloads", category: "Calculations", terms: "flc ocpd starter", icon: "gearshape", path: "/calculators.html?section=s28&tab=0"),
+        .init(id: "motor", name: "Motor Protection & Starter Sizing", description: "Motor fuses, breakers and overloads", category: "Calculations", terms: "flc ocpd starter fuse class hrc breaker type", icon: "gearshape", path: "/calculators.html?section=s28&tab=0"),
         .init(id: "motor-drive-select", name: "Motor Starter & Drive Selector", description: "DOL, wye–delta, soft starters, VFDs and AC/DC controls", category: "Calculations", terms: "motor starter vfd soft start capacitor dc ac", icon: "gearshape.2", path: "/motor-starter-selector.html"),
         .init(id: "advanced-code", name: "Previous Advanced CEC Shortcut", description: "Opens the unified calculator finder", category: "Calculations", terms: "legacy advanced cec", icon: "function", path: "/start.html?category=calculations"),
         .init(id: "cec-sections", name: "CEC Calculators · Find a Tool", description: "Search CEC calculations by task, then open the best worksheet", category: "Calculations", terms: "cec advanced regular guided conductor busbar welder motor transformer capacitor hospital hotel service conduit fill", icon: "magnifyingglass", path: "/start.html?category=calculations"),
@@ -239,7 +239,7 @@ struct WorkbenchTools: View {
     }
 
     private func loadPreferences() {
-        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop","splitter-planner":"one-line"]
+        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop","splitter-planner":"one-line","fuse-type":"motor","calc-fuse-type":"motor"]
         favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
         recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }

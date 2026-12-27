@@ -87,9 +87,19 @@ Google Play and the App Store edition also list the Motor Control Simulator and 
 - Web to iOS and Android: tools are listed from the generated `tool-directory.json`, enforced by `scripts/validate-tool-navigation.cjs`. Many open as hosted pages.
 - Android Play blocks tools that are not bundled. Compare `PLAY_LOCAL_WEB_PATHS` with the directory before claiming Android coverage.
 
-## Fuse and breaker type (2026-12-25)
+## Fuse and breaker type inside each sizing tool (2026-12-26)
 
-One page, `/fuse-selector.html`, in every app: web (cached offline), Android both editions (bundled), Windows (bundled, `calc-fuse-type`), iPhone (hosted page, needs a connection). JavaFX unchanged.
+The separate tool is no longer listed. `device-viewer.js` draws the fuse or breaker beside the size in every tool that works one out (list: `FUSE_BREAKER_TYPE.md`).
+
+| App | What changes |
+| --- | --- |
+| Web | The panel on eight pages, cached offline with them. `calc-fuse-type` is an alias of `calc-motors`. |
+| Android, both editions | The same bundled pages, and the panel in the native circuit sizing screen. A saved `fuse-type` favourite opens motor protection. |
+| iPhone | The hosted pages, and the panel in the native circuit sizing screen from bundled files. The separate link is gone. |
+| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `calc-fuse-type` working from links. |
+| JavaFX | Retired. No change. |
+
+Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch needs `fuse-math.js` and `device-viewer.js` added to its packed pages when it next takes these files.
 
 ## EV charger and hot tub circuits (2026-12-25)
 
