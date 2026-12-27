@@ -5,6 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), htt
 const root = path.resolve(__dirname, '../portal/src/main/resources/static'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const script = fs.readFileSync(path.join(root, 'app-output.js'), 'utf8');
 // The iPhone package adds this policy to every page, so nothing here may depend on fetch().
+// No app packs the website's offline worker, so it is kept out here too: the policy below would stop it reading pages.
 const policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; frame-src 'none'";
 const press = text => p => p.evaluate(t => [...document.querySelectorAll('button')].find(b => b.id === t || b.textContent.trim().startsWith(t)).click(), text);
 const jobs = [
@@ -33,7 +34,7 @@ const apps = {
   let checked = 0;
   try {
     for (const [app, bridge] of Object.entries(apps)) {
-      const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await c.addInitScript(bridge);
+      const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }); await c.addInitScript(bridge);
       // iPhone adds the file before the page's own code, the others after the page has loaded.
       if (app === 'iphone') await c.addInitScript(script);
       for (const [name, first, save, file, words, print] of jobs) {
@@ -53,7 +54,7 @@ const apps = {
     // A link to another website: opened by the device, or the address is shown when the app may not open it. The worksheet stays.
     const outside = "a[href^='http']", pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && /href=["']https:/.test(fs.readFileSync(path.join(root, f), 'utf8')) && !/^(chatgpt|news|support|cec-reference-status)/.test(f)); let links = 0;
     for (const [app, bridge] of Object.entries({ iphone: apps.iphone, refused: () => { window.EWBFiles = { open: () => false }; }, desktop: () => { window.EWBFiles = { open: at => { (window.sent = window.sent || []).push(at); return true; } }; } })) {
-      const c = await browser.newContext({ viewport: { width: 320, height: 640 } }); await c.addInitScript(bridge); if (app === 'iphone') await c.addInitScript(script);
+      const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 320, height: 640 } }); await c.addInitScript(bridge); if (app === 'iphone') await c.addInitScript(script);
       for (const name of pages) {
         const p = await c.newPage(), where = `${app} ${name}`; let left = 0; c.on('page', () => left++); await p.goto(base + name); if (app !== 'iphone') await p.evaluate(script);
         const hrefs = await p.$$eval(outside, a => a.map(x => x.href)); assert.ok(hrefs.length, where);
@@ -79,7 +80,7 @@ const apps = {
     }
     // The troubleshooting guide copies its text in a browser and in a packaged page, which has no navigator.clipboard on iPhone.
     for (const packaged of [false, true]) {
-      const c = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); await p.goto(base + 'troubleshooting-kb.html');
+      const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); await p.goto(base + 'troubleshooting-kb.html');
       if (packaged) await p.evaluate(() => { window.realClipboard = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', { value: undefined }); });
       for (const [button, said, words] of [['copySteps', /^Procedure copied/, /^Three-phase motor fails to start\nSymptom: [^]+\n1\. Safety/], ['prepareAi', /AI prompt copied/, /DIAGNOSTIC STEPS: 1\. [^\n]+\n2\. /]]) {
         await press(button)(p); await p.waitForFunction(() => document.getElementById('caseStatus').textContent); assert.match(await p.innerText('#caseStatus'), said, `${button} packaged: ${packaged}`);
@@ -96,7 +97,7 @@ const apps = {
     editions.iphone = iphone || editions.play;
     const home = ['/start.html', '/calculator-center.html', '/portal.html']; let kept = 0, hidden = 0;
     for (const [app, held] of Object.entries(editions)) {
-      assert.ok(held.length > 30, app); const c = await browser.newContext({ viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
+      assert.ok(held.length > 30, app); const c = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }), setup = `window.EWBPages=${JSON.stringify(held)};${script}`; if (app === 'iphone') await c.addInitScript(setup);
       for (const name of held) {
         const p = await c.newPage(), where = app + ' ' + name; await p.goto(base.slice(0, -1) + name + (name === '/field-suite.html' ? '#quote' : ''));
         if (name === '/field-workflows.html') {

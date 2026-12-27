@@ -72,3 +72,5 @@ body.ol #ewb-theme-host.ewb-theme-floating{display:none}body.ol.show-theme #ewb-
 .ol-addhead{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:0 0 6px}.ol-addhead h3{margin:0}.ol-addhead label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;margin:0}
 /* The narrowest phones: five tabs and a count still fit without widening the page. */
 @media(max-width:360px){.ol .ol-tabs button{padding:8px 3px;font-size:13px}.ol .ol-tabs .ol-fold{flex-basis:34px}}
+/* Fingers need a bigger target than a mouse pointer. */
+@media(pointer:coarse){.ol button,.ol select,.ol input,.ol .ol-modes button,.ol summary{min-height:44px}.ol .ol-table td button,.ol-table input,.ol-link select{min-height:44px!important}}
