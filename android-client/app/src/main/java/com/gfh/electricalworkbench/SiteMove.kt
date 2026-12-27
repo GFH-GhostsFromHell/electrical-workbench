@@ -22,28 +22,41 @@ internal fun isPortalUrl(url: String?): Boolean = isOnOrigin(BuildConfig.PORTAL_
 internal object SiteMove {
     private const val PREFS = "ewb.site.move"
     private const val DONE = "done.v1"
-    private const val WAIT_MS = 6_000L
+    /** The longest wait for each try. A slow phone gets a second, longer one with a fresh page before any page opens. */
+    internal val WAITS_MS = listOf(6_000L, 15_000L)
 
     fun needed(context: Context): Boolean = !BuildConfig.PLAY_DISTRIBUTION && BuildConfig.FORMER_PORTAL_ORIGIN.isNotEmpty() &&
         !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(DONE, false)
 
-    /** Runs on the main thread. [finished] is always called once. A copy that did not complete is tried again next time. */
-    @SuppressLint("SetJavaScriptEnabled")
+    /** Runs on the main thread. [finished] is always called once. A copy that did not complete is tried once more, then again next time. */
     fun run(context: Context, finished: () -> Unit) {
         val app = context.applicationContext
+        inTurn(WAITS_MS, { wait, answer -> copy(app, wait, answer) }) { copied ->
+            if (copied) app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(DONE, true).apply()
+            finished()
+        }
+    }
+
+    /** Tries each wait in order until one works. [done] is called once, with whether any did. */
+    internal fun inTurn(waits: List<Long>, attempt: (Long, (Boolean) -> Unit) -> Unit, done: (Boolean) -> Unit) {
+        if (waits.isEmpty()) { done(false); return }
+        attempt(waits.first()) { worked -> if (worked) done(true) else inTurn(waits.drop(1), attempt, done) }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun copy(app: Context, waitMs: Long, finished: (Boolean) -> Unit) {
         val script = runCatching { app.assets.open("site-move.js").bufferedReader().use { it.readText() } }.getOrNull()
         val view = if (script == null) null else runCatching { WebView(app) }.getOrNull()
-        if (script == null || view == null) { finished(); return }
+        if (script == null || view == null) { finished(false); return }
         val main = Handler(Looper.getMainLooper())
         var over = false
         fun end(copied: Boolean) {
             if (over) return
             over = true
             main.removeCallbacksAndMessages(null)
-            if (copied) app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(DONE, true).apply()
             view.stopLoading()
             view.destroy()
-            finished()
+            finished(copied)
         }
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
@@ -61,7 +74,7 @@ internal object SiteMove {
             }
             view.loadDataWithBaseURL("$origin/site-move", "<!doctype html><title>Electrical Workbench</title>", "text/html", "UTF-8", null)
         }
-        main.postDelayed({ end(false) }, WAIT_MS)
+        main.postDelayed({ end(false) }, waitMs)
         at(BuildConfig.FORMER_PORTAL_ORIGIN, "EWBSiteMove.collect(localStorage)") { items ->
             when {
                 !items.startsWith("{") -> end(false)

@@ -78,7 +78,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
-- **AI Assist (guided answers, no outside AI service):** Connected calculations are in #225 and #227, not merged here.
+- **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.
 - **Working at heights:** Calculators are switched off in every app until a qualified safety person reviews them. Guidance, inspection notes and rescue plans work.
 - **Harness, lanyard and lifeline inspection:** New lists. A qualified safety person has not reviewed them. The maker's instructions come first.
