@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   chromium-workflow-qa:
     runs-on: ubuntu-latest
