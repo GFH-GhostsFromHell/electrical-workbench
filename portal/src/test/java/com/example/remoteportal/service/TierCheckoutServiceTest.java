@@ -46,6 +46,12 @@ class TierCheckoutServiceTest {
     assertFalse(liveService("sk_live_fixture", false, "other-service").configured("TIER_2"));
     TierCheckoutService live = liveService("sk_live_fixture", false, "srv-dbj3eoc9v7es73916h1g");
     assertTrue(live.configured("TIER_2"));
+    // Billing stays on at both production addresses while the domain changes over, and nowhere else.
+    String service = "srv-dbj3eoc9v7es73916h1g";
+    assertTrue(liveService("sk_live_fixture", false, service, "https://electricalworkbench.ca").configured("TIER_2"));
+    assertTrue(liveService("sk_live_fixture", false, service, "https://electricalworkbench.ca/").configured("TIER_2"));
+    for (String origin : new String[] {"http://electricalworkbench.ca", "https://electricalworkbench.ca.example.com", "https://sandbox.example.invalid"})
+      assertFalse(liveService("sk_live_fixture", false, service, origin).configured("TIER_2"));
     String testEvent = event(false);
     assertThrows(IllegalArgumentException.class, () -> live.handleWebhook(testEvent, sign(testEvent)));
     String liveEvent = event(true);
@@ -170,8 +176,12 @@ class TierCheckoutServiceTest {
   }
 
   private TierCheckoutService liveService(String key, boolean sandboxEnabled, String serviceId) {
+    return liveService(key, sandboxEnabled, serviceId, "https://remote-javafx-portal.onrender.com");
+  }
+
+  private TierCheckoutService liveService(String key, boolean sandboxEnabled, String serviceId, String origin) {
     return new TierCheckoutService(db, mock(ClientAccountStore.class), key, SIGNING_SECRET,
-        "price_tier2", "price_tier3", "https://remote-javafx-portal.onrender.com", false,
+        "price_tier2", "price_tier3", origin, false,
         sandboxEnabled, true, serviceId, "bpc_fixture");
   }
 

@@ -19,7 +19,7 @@ The audit found a single-line designer with its own engine, so the panel designe
 | Assist | `ai-assist-engine.js` | Extended |
 | Floor plans, Revit | `installation-route*`, `plan-takeoff*`, `integrations/` | Not connected yet |
 
-Open pull request #210 also changes `one-line.js` and the offline cache name. Expect a small conflict in the cache name.
+Open pull request #210 also changes `one-line.js`, the tool list for Assist and the offline cache name. Expect small conflicts in the last two.
 
 ## Data
 One panel item in the drawing holds everything. There is no second copy.

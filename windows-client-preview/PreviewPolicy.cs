@@ -91,7 +91,7 @@ public static class PreviewPolicy
         new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
         new Tool("calc-motors", "Motor protection and overload", "Wire, fuse or breaker, overload, tap and disconnect", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
         new Tool("calc-multi-motor", "Multiple motor feeder", "Several motors on one splitter, with a tap length for each", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
-        new Tool("calc-tap", "Taps and disconnects", "Tap wire and disconnect for a panel, receptacle or other load", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
+        new Tool("calc-tap", "Splitter and disconnects", "Splitter supply, tap wire and disconnect for a panel, receptacle or other load", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
         new Tool("calc-welders", "Welder duty cycle and feeder", "Wire, protection, tap and disconnect, single or grouped", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
         new Tool("calc-capacitor", "Capacitors and power factor", "Correction size, conductors and protection", "calculators.html", "CEC calculators", "?section=s26&tab=5"),
         new Tool("calc-busbar", "Busbar sizing and straps", "Current density and parallel bars", "calculators.html", "CEC calculators", "?section=s4&tab=1"),

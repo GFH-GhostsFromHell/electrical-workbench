@@ -291,6 +291,10 @@ No new Code value or table. DC motors use the 150% device limit the DC worksheet
 
 **Unverified:** applying Rule 28-110(2) to refrigerant motor-compressors and DC motors, and the 115% disconnect minimum for a unit with a marked MCA, were not checked against the licensed Code.
 
+### Splitter supply shown first (2026-12-27)
+
+No new Code value or rule. A single load uses the same `calculate()` a group uses. Because one-third taps and non-motor taps of 3 m or less can grow with the supply, a tap sized for one load alone carries a Check until the supply is entered. **Unverified**, as for the entries above.
+
 ## Pick a Receptacle (2026-12-26)
 
 Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.
