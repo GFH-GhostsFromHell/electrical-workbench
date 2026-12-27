@@ -16,26 +16,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 52023771857.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52029238211.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.25-x64.msi 17941847373 afe967916de33a5d3109ebd73d0a93e2a855ff2f1d4248fe6a22baac8c97cf81
-          get ElectricalWorkbench-0.8.25-arm64.msi 17942285911 b263bcffeb844b4e380020179c02782444f5db8a024772d6f184d137415850e6
+          get ElectricalWorkbench-0.8.26-x64.msi 17943602585 4f0703ec33213f89ac9a18698abce1c5257ac6b16a73f65c2bb2f4c4dd0b57de
+          get ElectricalWorkbench-0.8.26-arm64.msi 17943249422 b02ab436441a65f04a994485c4874a3fd9a1342378f6ea3c60ecf0656b3379b9
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.25**
-          - Service demand is now one tool. Pick a house, apartment, school, hospital or other building, and it asks the matching questions and applies that rule.
-          - Apartments can have suites that are all the same or suites that differ. The separate Mixed-suite apartment demand and Service loads by occupancy tools are removed.
-          - Fixed: the demand factors for loads 2 to 6 were hidden and set to 0, so those loads were left out of the total. Check again any earlier Service demand result that had more than one load.
-          - The hotel rule, 8-208, is not built in. Enter hotel demand factors from your code book.
+          **New in 0.8.26**
+          - Each load sizes its own tap and disconnect. Motor, welder, heating, transformer and starter pages show the switch and fuse size, the tap wire and its rule, and the wire after the disconnect.
+          - New Lighting circuits tool: how many circuits your lights need, and the disconnect that feeds them.
+          - One-line drawing has a Splitter. Add motors, welders, heaters, lighting, transformers and panels to it, and it sizes the main, feeder, splitter and every tap and disconnect. Load pages can add their load to a drawing.
+          - The separate Splitters and Guided motor tap entries are folded into One-line drawing and Taps and disconnects. Splitters you saved still open.
+          - Fixed: a #10 feeder could be offered behind a 35 A main when no motor or welder was on it. Check again any earlier splitter result with a small feeder.
+          - One-line and Panel schedule can be read from a photo or PDF on this PC. Nothing is uploaded. Check every value beside the picture: labels can be missed, and a few wrong values may not be marked.
+          - Count symbols can count inside highlighted rooms, and Plan a conduit run starts from the drawing.
+          - A drawing that uses a Splitter does not open in versions before 0.8.26.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -43,4 +47,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.25 ElectricalWorkbench-0.8.25-x64.msi ElectricalWorkbench-0.8.25-arm64.msi SHA256SUMS.txt --target 933d8a4101559ec246d4d21a3cfc5a2fa50aa7fa --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.25 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.26 ElectricalWorkbench-0.8.26-x64.msi ElectricalWorkbench-0.8.26-arm64.msi SHA256SUMS.txt --target 9f2966931b9761694a0c36c1663a4aae92a675cf --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.26 (preview)" --notes-file notes.md
