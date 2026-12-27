@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client 
     && chmod 0755 /usr/local/bin/ewb-entrypoint /usr/local/bin/ewb-backup /usr/local/bin/ewb-restore \
     && a2enmod headers auth_form request session session_cookie session_crypto \
     && a2enconf ewb-staging \
+    && echo build-check-only > /run/ewb-gate.key \
     && apache2ctl configtest \
-    && apache2ctl -DEWB_PUBLIC -t
+    && apache2ctl -DEWB_PUBLIC -t \
+    && rm /run/ewb-gate.key
 ENTRYPOINT ["/usr/local/bin/ewb-entrypoint"]
 CMD ["apache2-foreground"]
