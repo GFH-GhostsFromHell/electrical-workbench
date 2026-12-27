@@ -208,6 +208,19 @@
     ]
   },
   {
+    "id": "receptacle-selector",
+    "name": "Pick a Receptacle",
+    "description": "Which receptacle fits the job, with a picture of every slot shape, plug and special type",
+    "category": "installation",
+    "keywords": "receptacle outlet plug socket nema csa configuration chart table diagram 1 diagram 2 5-15r 5-20r 5-20ra 6-20r 6-50r 14-30r 14-50r l5-30r l6-30r l14-30r l21-30r tt-30 twist lock locking hospital grade isolated ground ig orange tamper resistant tr weather resistant wr gfci afci red emergency surge usb dryer range welder generator rv shore power 347 receptacles receptical recepticals recepticle outlets plugs types which configurations speciality specialty twistlock find right supply see its slots wiring add another type.",
+    "path": "/receptacle-selector.html",
+    "steps": [
+      "Pick the job, or the supply and load, or look at the chart.",
+      "Tick where it goes. Special types the place calls for are added.",
+      "Check the slots, wiring and notes, then copy it for the order."
+    ]
+  },
+  {
     "id": "receptacle-installation",
     "name": "Receptacle Installation Planner",
     "description": "Where plugs go in rooms, hallways and kitchens",
