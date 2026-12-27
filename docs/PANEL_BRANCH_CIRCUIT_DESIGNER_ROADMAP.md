@@ -63,7 +63,7 @@ One panel item in the drawing holds everything. There is no second copy.
 
 ## Next
 1. Owner: check the rules in `one-line-rules.js` against the licensed Code book and change their status.
-2. Add the five new files to the iPhone release branch.
+2. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
 3. Floor plan: assign counted symbols from the plan tool to circuits, by circuit id, then bring measured lengths back to `lenM`.
 4. ETAP: export one panel from ETAP 19, read its layout, and test an import before writing any.
 5. Switch legs and travellers in the wire count.
