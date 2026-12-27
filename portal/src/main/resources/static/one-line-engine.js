@@ -32,7 +32,7 @@ const TYPES = {
   switchgear: { name: 'Switchgear', prefix: 'SWGR', bar: true, box: true, props: { rating: null, kaic: null } },
   mcc: { name: 'Motor control centre (MCC)', prefix: 'MCC', bar: true, box: true, props: { rating: 600, kaic: null } },
   splitter: { name: 'Splitter', prefix: 'SPL', bar: true, props: { rating: null } },
-  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null, maker: '', model: '', hz: 60, wires: '', mainType: '', mainA: null, kaic: null, sccr: null, neutralA: null, enclosure: '', feedThru: false, maxCircuits: null, tandem: '', accepts: '', busOrder: '', place: '', view: '' } },
+  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null, maker: '', model: '', hz: 60, wires: '', mainType: '', mainA: null, kaic: null, sccr: null, neutralA: null, enclosure: '', feedThru: false, maxCircuits: null, tandem: '', accepts: '', busOrder: '', place: '', view: '', serial: '', feedPoles: '' } },
   breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   recloser: { name: 'Recloser', prefix: 'RC', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
   fuse: { name: 'Fused switch', prefix: 'FU', device: true, props: { rating: null, kaic: null, open: false } },
@@ -117,21 +117,33 @@ function conductor(amps, material, sets, guard, factor) {
   return row ? { size: row[0], sets: n, ampacity: row[1] * k * n } : null;
 }
 
-/** Reconcile each panel -> breaker -> subpanel with one physical breaker in its source panel.
- * The linked schedule row reserves spaces only. The downstream graph owns load and protection.
- * Never manufacture a second breaker or duplicate the downstream load. */
+/** Ways a panel can be fed from a supply, as breaker poles. A panel on fewer poles than its supply needs a real 120 V leg, so only 120/240 V and 120/208 V allow it. */
+function poleChoices(v, p) { const L = panels.layout(v, p); return L.np === 3 && Math.abs(v - 208) < 5 ? [3, 2, 1] : L.np === 2 && L.ln >= 110 && L.ln <= 140 ? [2, 1] : [L.np]; }
+/** Voltage and phases left after a panel is fed with fewer poles. `k` turns the supply impedance into the loop those poles see. */
+function fedBy(v, p, poles) {
+  const L = panels.layout(v, p), n = Number(poles); if (!n || n >= L.np || !poleChoices(v, p).includes(n)) return { v, p, k: 1, poles: L.np, less: false };
+  // Two legs of a wye: line to line through both. One leg of a wye: one phase. One leg of a 120/240 V winding can see about 1.5 times the line-to-line fault at the transformer, hence 1/3.
+  return n === 2 ? { v, p: 1, k: 2, poles: 2, less: true } : { v: L.ln, p: 1, k: p === 3 ? 1 : 1 / 3, poles: 1, less: true };
+}
+/** Follows devices from a breaker to the equipment they feed. Null when it splits or ends. */
+function feederEnd(t, b, from) { let at = b, was = from; for (let n = 0; n < LIMIT; n++) { const next = t.near.get(at.id).filter(([, o]) => o !== was); if (next.length !== 1) return null; was = at.id; at = t.by.get(next[0][1]); if (!TYPES[at.type].device) return at; } return null; }
+/** Voltage and phases at any item, from its supply down, with panels on fewer poles counted. */
+function supplyAt(t, id) {
+  const chain = []; for (let n = t.node.get(id); n; n = n.parent) chain.unshift(n); if (!chain.length || !TYPES[chain[0].item.type].source) return { v: 208, p: 3, known: false }; let v = 208, p = 3;
+  for (const n of chain) { const i = n.item; if (TYPES[i.type].source) { v = pos(i.volts) || 600; p = Number(i.phase) === 1 ? 1 : 3; } else if (n.parent?.item.type === 'transformer') { const x = n.parent.item; v = pos(x.volts) || v; p = Number(x.phase) === 1 || p === 1 ? 1 : 3; } if (i.type === 'panel') ({ v, p } = fedBy(v, p, i.feedPoles)); }
+  return { v, p, known: true };
+}
+/**
+ * Every breaker fed straight from a panel is one physical breaker in that panel, whatever it feeds: a panel, a transformer, a motor or a load.
+ * It gets one schedule row that holds its spaces. The breaker on the drawing keeps its rating and what is below it keeps the load, so nothing is counted twice.
+ */
 function syncPanelFeeders(d) {
-  const by = new Map(d.items.map(i => [i.id, i])), t = trace({ ...d, items: d.items.map(i => ({ ...i, open: false })) }), feeds = new Map();
+  const by = new Map(d.items.map(i => [i.id, i])), t = trace({ ...d, items: d.items.map(i => ({ ...i, open: false })) }), feeds = new Map(); t.by = by;
   for (const b of d.items.filter(i => i.type === 'breaker')) {
-    const n = t.node.get(b.id), near = t.near.get(b.id);
-    if (near?.length !== 2) continue;
+    const n = t.node.get(b.id); if (t.near.get(b.id)?.length !== 2) continue;
     // Supply tracing takes priority over drawing direction, including open devices.
-    const incoming = d.wires.filter(w => w.to === b.id), outgoing = d.wires.filter(w => w.from === b.id);
-    const source = n?.parent?.item.id || (incoming.length === 1 ? incoming[0].from : null);
-    const target = n?.kids?.length === 1 ? n.kids[0].item.id : outgoing.length === 1 ? outgoing[0].to : null;
-    const a = by.get(source), z = by.get(target);
-    if (a?.type !== 'panel' || z?.type !== 'panel' || a === z) continue;
-    feeds.set(b.id, { a, z, b });
+    const incoming = d.wires.filter(w => w.to === b.id), source = n?.parent?.item.id || (incoming.length === 1 ? incoming[0].from : null), a = by.get(source); if (a?.type !== 'panel') continue;
+    const z = feederEnd(t, b, a.id); if (z && z !== a && !TYPES[z.type].source) feeds.set(b.id, { a, z, b });
   }
   for (const a of d.items.filter(i => i.type === 'panel')) {
     const seen = new Set();
@@ -140,8 +152,7 @@ function syncPanelFeeders(d) {
     }
   }
   for (const { a, z, b } of feeds.values()) {
-    let n = t.node.get(a.id); while (n && !TYPES[n.item.type].source && n.item.type !== 'transformer') n = n.parent;
-    const v = pos(n?.item.volts) || 208, p = Number(n?.item.phase) === 1 ? 1 : 3, poles = panels.layout(v,p).np;
+    const { v, p } = supplyAt(t, a.id), np = panels.layout(v, p).np, poles = z.type === 'panel' ? fedBy(v, p, z.feedPoles).poles : np === 3 && ['transformer', 'load'].includes(z.type) && Number(z.phase) === 1 ? 2 : np;
     let c = a.circuits?.find(q => q.feeder === b.id);
     const props = { feeder: b.id, name: ('Feed ' + tag(z)).slice(0, 60), kind: 'other', poles, qty: 0, each: 0, unit: 'A', cont: false, demand: 100, breaker: pos(b.rating), kaic: pos(b.kaic) };
     if (!c) c = panels.add(a, 'other', v, p, wireOhms, props);
@@ -151,17 +162,40 @@ function syncPanelFeeders(d) {
   }
   return d;
 }
+/**
+ * Adds a feeder breaker to a panel with a new panel, or a transformer and its panel, below it.
+ * o: { to: 'panel' | 'transformer', poles, slot, rating, breaker, spaces, name, mainType, mainA, volts, phase, x, y }. Throws, and changes nothing, when the breaker has no room.
+ */
+function addFeeder(d, a, o = {}) {
+  const was = JSON.stringify([d.items, d.wires]), x = num(o.x) ?? a.x, y = num(o.y) ?? a.y + 104, back = why => { const [items, wires] = JSON.parse(was); d.items.splice(0, d.items.length, ...items); d.wires.splice(0, d.wires.length, ...wires); throw Error(why); };
+  if (d.items.length + (o.to === 'transformer' ? 4 : 2) > LIMIT) throw Error('A drawing holds ' + LIMIT + ' items at most.');
+  const b = item(d, 'breaker', x, y, { rating: pos(o.breaker) }); wire(d, a.id, b.id, { tag: '' }); let last = b, tx = null;
+  if (o.to === 'transformer') { tx = item(d, 'transformer', x, y + 104, { volts: pos(o.volts) || 208, phase: Number(o.phase) === 1 ? 1 : 3, conn: 'D-YG', z: 4, spare: 25 }); wire(d, b.id, tx.id, { tag: '' }); last = item(d, 'breaker', x, y + 208); wire(d, tx.id, last.id, { tag: '' }); }
+  const z = item(d, 'panel', x, last.y + 104, { rating: pos(o.rating) || 100, spaces: pos(o.spaces) || 24, feedPoles: tx ? '' : String(o.poles || ''), mainType: o.mainType || '', mainA: o.mainType === 'breaker' ? pos(o.mainA) || pos(o.rating) || 100 : null }); if (o.name) z.tag = String(o.name).slice(0, 60); wire(d, last.id, z.id, { tag: '' });
+  syncPanelFeeders(d); const c = a.circuits?.find(q => q.feeder === b.id), tr = trace(d), { v, p } = supplyAt(tr, a.id);
+  if (!c?.slot || (pos(a.spaces) && panels.slotsOf(c.slot, c.poles).some(s => s > a.spaces))) back('There is no room. A ' + (c?.poles || 1) + '-pole breaker needs ' + (c?.poles > 1 ? c.poles + ' free spaces one above the other.' : 'a free space.'));
+  if (o.slot && c.slot !== o.slot) { const why = panels.move(a, c, o.slot, v, p); if (why) back(why); }
+  return { breaker: b, panel: z, transformer: tx, circuit: c };
+}
 
 function calculate(d) {
   const t = trace(d), issues = t.issues, out = { items: {}, wires: {}, issues, looped: t.looped }, R = id => out.items[id];
   const issue = (level, id, text) => issues.push({ level, id, text });
   const pairLoad = { AB: 0, BC: 0, CA: 0 };
+  const last = n => { while (TYPES[n.item.type].device && n.item.type !== 'vfd' && n.kids.length === 1) n = n.kids[0]; return n.item; };
+  /** Phase that a feeder breaker lands on in the panel it sits in. */
+  const landing = n => { let q = n, c = null; while (q.parent && !c) { if (q.parent.item.type === 'panel') { c = q.parent.item.circuits?.find(z => z.feeder === q.item.id); break; } if (!TYPES[q.parent.item.type].device) break; q = q.parent; } const u = q.parent && R(q.parent.item.id); return c?.slot && u ? panels.slotsOf(c.slot, c.poles).map(s => panels.phaseAt(s, panels.wired(q.parent.item, u.v, u.p))) : null; };
   // Down: voltage and phases.
   for (const n of t.order) {
     const i = n.item, up = n.parent && R(n.parent.item.id), r = R(i.id) || (out.items[i.id] = {});
     r.live = true;
     if (TYPES[i.type].source) { r.v = pos(i.volts); r.p = Number(i.phase) === 1 ? 1 : 3; r.pair = 'AB'; if (!r.v) { issue('bad', i.id, tag(i) + ' needs a voltage.'); r.v = 600; } continue; }
-    r.v = up.outV ?? up.v; r.p = up.outP ?? up.p; r.pair = up.outPair ?? up.pair;
+    r.v = up.outV ?? up.v; r.p = up.outP ?? up.p; r.pair = up.outPair ?? up.pair; r.legs = up.outV ? null : up.legs || null;
+    const end = i.type === 'panel' ? i : TYPES[i.type].device ? last(n) : null, less = end?.type === 'panel' && end.feedPoles ? fedBy(r.v, r.p, end.feedPoles) : null;
+    if (less?.less) {
+      const at = landing(n) || (less.poles === 2 ? [0, 1] : [0]); Object.assign(r, { fed: less.poles, zk: less.k, from: { v: r.v, p: r.p } });
+      if (r.p === 3) { r.legs = at.map(k => SINGLE[k]); r.pair = less.poles === 1 ? r.legs[0] : PAIRS.find(k => k.includes(r.legs[0]) && k.includes(r.legs[1])) || 'AB'; } r.v = less.v; r.p = less.p;
+    } else if (up.fed) { r.fed = up.fed; r.from = up.from; } if (up.outV) r.fed = r.from = undefined;
     if (i.type === 'transformer') {
       r.vp = r.v; r.pp = r.p; r.outV = pos(i.volts); r.outP = Number(i.phase) === 1 ? 1 : 3;
       if (!r.outV) { issue('bad', i.id, tag(i) + ' needs a secondary voltage.'); r.outV = r.v; }
@@ -176,7 +210,7 @@ function calculate(d) {
     const i = n.item, r = R(i.id), s = zero(); let own = null;
     r.motors = []; r.other = 0; r.lean = 0; r.cont = 0; r.feedsTransformer = false;
     for (const k of n.kids) {
-      const c = R(k.item.id), from = c.up || c.s; s.s3 = add(s.s3, from.s3); r.cont += c.cont; if (k.item.type !== 'transformer' && r.p === 1) r.lean += c.lean; for (const p of KEYS) s[p] = add(s[p], from[p]);
+      const c = R(k.item.id), from = c.up || c.s; s.s3 = add(s.s3, from.s3); r.cont += c.cont; if (k.item.type !== 'transformer' && r.p === 1) r.lean += c.lean + (c.zk && c.v < r.v * .75 ? abs(total(c.s)) * (1 / c.v - 1 / r.v) : 0) /* one leg of two */; for (const p of KEYS) s[p] = add(s[p], from[p]);
       r.motors.push(...(k.item.type === 'transformer' ? [] : c.motors)); r.other += k.item.type === 'transformer' ? 1 : c.other;
     }
     const take = (a, pf, lead) => {
@@ -189,7 +223,7 @@ function calculate(d) {
     } else if (i.type === 'panel' && i.circuits?.length) {
       const w = r.panel = panels.work(i, r.v, r.p, wireOhms), q = Math.sqrt(Math.max(0, 1 - (w.pf || 1) ** 2)), part = va => C(va * (w.pf || 1), va * q);
       if (r.p === 3) { s.s3 = add(s.s3, part(w.s3)); PAIRS.forEach((k, n) => { s[k] = add(s[k], part(w.pairs[n])); }); SINGLE.forEach((k, n) => { s[k] = add(s[k], part(w.single[n])); }); }
-      else { s[r.pair] = add(s[r.pair], part(w.va)); if (w.np === 2) r.lean += Math.max(0, w.top - w.va / r.v); } // the heavier leg sets the wire
+      else { if (r.legs && w.np === 2) { r.legs.forEach((k, n) => { s[k] = add(s[k], part(w.single[n])); }); s[r.pair] = add(s[r.pair], part(w.pairs[0])); } else s[r.pair] = add(s[r.pair], part(w.va)); if (w.np === 2) r.lean += Math.max(0, w.top - w.va / r.v); } // the heavier leg sets the wire
       own = w.top; r.other += 1; if (w.continuous) r.cont += w.va;
       if (i.circuits.every(c => c.feeder) && pos(i.amps)) take(pos(i.amps), pf);
       for (const t of w.notes) issue('warn', i.id, tag(i) + ': ' + t); for (const row of w.rows) for (const t of row.notes) issue('warn', i.id, tag(i) + ', ' + row.c.name + ': ' + t); for (const q of w.checks) if (q.level !== 'info' && !/^The busiest phase carries .* A bus\.$/.test(q.text)) issue(q.level, i.id, tag(i) + (q.name ? ', ' + q.name : '') + ': ' + q.text);
@@ -292,7 +326,7 @@ function calculate(d) {
       else if (pos(i.faultKA)) { r.z = split(r.v / ((r.p === 3 ? SQRT3 : 1) * pos(i.faultKA) * 1000), pos(i.xr) || 10); r.faultKnown = true; }
       if (!r.faultKnown) issue('info', i.id, tag(i) + ' has no fault level, so it is treated as unlimited. Faults past a transformer are then the highest they could be.');
     } else {
-      let z = up.outZ ?? up.z, drop = up.outDrop ?? up.drop, known = up.outKnown ?? up.faultKnown; const w = n.wire, wr = out.wires[w.id] = { live: true, amps: r.amps, phases: r.phases, v: up.outV ?? up.v, p: up.outP ?? up.p, down: i.id };
+      let z = up.outZ ?? up.z, drop = up.outDrop ?? up.drop, known = up.outKnown ?? up.faultKnown; const w = n.wire, wr = out.wires[w.id] = { live: true, amps: r.amps, phases: r.phases, v: r.zk ? r.v : up.outV ?? up.v, p: r.zk ? r.p : up.outP ?? up.p, down: i.id }; if (r.zk) z = mul(z, r.zk);
       const one = r.p === 1 && wr.p === 3; // a single-phase load tapped from a three-phase point
       let b = basis(n); const ahead = n.parent.item, feeds = below(n).item;
       // A feeder wire also matches the breaker or fuse ahead of it. Motor and transformer circuits follow their own rules.
@@ -362,11 +396,47 @@ function calculate(d) {
     if (i.type === 'motor' && r.motors.length && abs(r.z) > 0) r.startDip = 100 * (1 - 1 / (1 + (pos(i.start) || 6) * r.motors[0].a * abs(r.z) * (r.p === 3 ? SQRT3 : 1) / r.v));
     r.voltsNow = r.v * (1 - (r.drop || 0) / 100);
   }
+  feederTotals(d, t, out); feederChecks(d, t, out, issue);
   for (const i of d.items) if (!R(i.id)) { out.items[i.id] = { live: false }; if (!openAbove(t, i)) issue('warn', i.id, tag(i) + ' is not connected to a supply.'); }
   for (const w of d.wires) if (!out.wires[w.id]) out.wires[w.id] = { live: false };
   if (!d.items.some(i => TYPES[i.type].source) && d.items.length) issue('bad', null, 'Add a utility supply or generator to work out values.');
   out.rank = ['bad', 'warn', 'info']; issues.sort((a, b) => out.rank.indexOf(a.level) - out.rank.indexOf(b.level));
   return out;
+}
+/** What each feeder in a panel carries, by leg, and the panel's total with everything below it. Leg totals are added as amps, so they are never low. */
+function feederTotals(d, t, out) {
+  for (const n of [...t.order].reverse()) {
+    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const w = r.panel || panels.work({ ...i, circuits: [] }, r.v, r.p, wireOhms), legs = [...w.line], feeds = {}; let neutral = w.neutral.amps;
+    if (!r.panel && pos(i.amps)) legs.forEach((_, k) => { legs[k] = pos(i.amps); });
+    for (const k of n.kids) {
+      const x = out.items[k.item.id], c = i.circuits?.find(q => q.feeder === k.item.id); let e = k; while (TYPES[e.item.type].device && e.kids.length === 1) e = e.kids[0]; const low = out.items[e.item.id], sub = e.item.type === 'panel' ? low.total : null;
+      const on = c?.slot ? panels.slotsOf(c.slot, c.poles).map(s => panels.phaseAt(s, w)) : legs.map((_, q) => q), each = on.map((_, q) => sub?.legs[q] ?? (x.p === 3 ? x.phases[q] : x.amps) ?? 0); on.forEach((leg, q) => { legs[leg] += each[q]; }); if (sub) neutral += sub.neutral;
+      let home = e; while (home.item.type !== 'panel' && home.kids.length === 1) home = home.kids[0]; // the panel to open: this one, or the one past a transformer
+      if (c) feeds[c.feeder] = { panel: home.item.type === 'panel' ? home.item.id : null, end: e.item.id, name: tag(e.item), type: e.item.type, legs: each, wire: k.kids[0]?.wire.id || null, neutral: sub ? sub.neutral : 0 };
+    }
+    r.feeds = feeds; r.total = { legs, top: Math.max(0, ...legs), neutral, linked: Object.keys(feeds).length > 0 }; if (r.panel) linkFeeders({ items: out.items, wires: out.wires }, i, r.panel);
+  }
+}
+/** Puts the live numbers of each feeder breaker on its schedule row: what it feeds, its load, the rating in use and its wire. */
+function linkFeeders(r, i, w) {
+  const x = r.items[i.id]; for (const q of w.rows) if (q.c.feeder) { const g = x?.feeds?.[q.c.feeder], b = r.items[q.c.feeder] || {}, y = g?.wire && r.wires[g.wire] || {}; if (!g) continue; q.feed = { ...g, amps: Math.max(0, ...g.legs), va: (b.kva || 0) * 1000, estimated: !pos(q.c.breaker), wire: g.wire, size: y.size || null, sets: y.sets || 1, sized: y.sized === true, drop: y.drop ?? null }; q.breaker = pos(q.c.breaker) || b.useRating || null; }
+  w.total = x?.total || null; return w;
+}
+/** What protects a panel, seen from its supply side. */
+function guardOf(n) { for (let q = n.parent, down = n; q; down = q, q = q.parent) { if (['breaker', 'fuse', 'recloser'].includes(q.item.type)) return { n: q, tx: null }; if (q.item.type === 'transformer') { let up = q.parent; while (up && !['breaker', 'fuse', 'recloser', 'transformer'].includes(up.item.type) && !TYPES[up.item.type].source) up = up.parent; return { n: up && TYPES[up.item.type].device ? up : null, tx: q }; } if (TYPES[q.item.type].source) return { n: null, tx: null }; } return { n: null, tx: null }; }
+function feederChecks(d, t, out, issue) {
+  for (const n of t.order) {
+    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const bus = pos(i.rating), main = i.mainType === 'breaker' ? pos(i.mainA) : null, g = guardOf(n), rate = g.n && (pos(g.n.item.rating) || (g.tx ? out.items[g.n.item.id].useRating : null)), name = tag(i);
+    if (n.parent?.item.type === 'panel' && !i.feedThru && !n.parent.item.feedThru) issue('warn', i.id, name + ' is joined to ' + tag(n.parent.item) + ' with no breaker between them. Add a feeder breaker, or mark ' + tag(n.parent.item) + ' as having feed-through lugs.');
+    if (i.mainType === 'lugs' && !g.n) issue('bad', i.id, name + ' has main lugs only and nothing ahead of it to protect it. Add a breaker or fuse ahead, or a main breaker.');
+    if (bus && rate && !main) {
+      const seen = g.tx ? rate * out.items[g.tx.item.id].vp / out.items[g.tx.item.id].outV : rate;
+      if (seen > bus + .5) issue(i.mainType === 'lugs' ? 'bad' : 'warn', i.id, name + ' has a ' + f(bus) + ' A bus but ' + tag(g.n.item) + ' ahead of it is ' + f(rate) + ' A' + (g.tx ? ', which is ' + f(seen) + ' A on this side of ' + tag(g.tx.item) : '') + '. ' + (i.mainType === 'lugs' ? 'Main lugs only: use a smaller breaker, a larger panel or a main breaker.' : 'That only works with a main breaker of ' + f(bus) + ' A or less in the panel.'));
+    }
+    if (main && r.total?.linked && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A with the panels below it, over its ' + f(main) + ' A main breaker.');
+    if (i.feedPoles && !r.fed && Number(i.feedPoles) !== panels.layout(r.v, r.p).np) issue('warn', i.id, name + ' is set to a ' + i.feedPoles + '-pole feeder, but its ' + f(r.v) + ' V supply has no 120 V leg for that. It is worked out with every pole.');
+    for (const c of i.circuits || []) if (c.feeder && !c.slot) issue('bad', i.id, name + ' has no room for the ' + c.poles + '-pole breaker of ' + c.name.replace(/^Feed /, '') + '. Free ' + (c.poles > 1 ? c.poles + ' spaces one above the other.' : 'a space.'));
+  }
 }
 /** Dead because a device is open is a choice; dead because nothing is joined is a mistake. */
 function openAbove(t, item) {
@@ -549,6 +619,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); if (i.circuits?.length && i.circuits.every(c => c.feeder) && pos(i.amps)) return { va: (p === 3 ? SQRT3 : 1) * v * pos(i.amps), pf: pos(i.pf) || .95 }; return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { syncPanelFeeders, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

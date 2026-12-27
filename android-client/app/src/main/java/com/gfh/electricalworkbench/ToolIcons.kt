@@ -72,6 +72,7 @@ private val drawingByTool = mapOf(
     "fault" to "meter",
     "nameplates" to "meter",
     "one-line" to "line",
+    "panel-designer" to "panel",
     "power" to "power",
     "fault-current" to "power",
     "takeoff" to "drawing", "symbol-count" to "drawing",
