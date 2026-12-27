@@ -83,10 +83,11 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       });
       const savedPanel = await panelState();
       assert.equal(savedPanel.circuits.length, 3, 'Three shared-neutral breakers must be added');
-      await p.locator('#pdRoot .pd-back').click();
-      await p.locator('#pdRoot').waitFor({ state: 'hidden' });
-      if (await p.locator('#olSide.is-folded').count()) await p.locator('#olFold').click();
-      await p.locator('#olPane [data-do=designer]').click();
+      // Opened from the tool list, Back returns there. The app turns that address into its own list. Opened again, the saved panel is offered first.
+      const [left] = await Promise.all([p.waitForRequest(r => r.isNavigationRequest()), p.locator('#pdRoot .pd-back').click({ noWaitAfter: true })]);
+      assert.match(left.url(), /\/start\.html/, 'Back must return to the tool list');
+      await p.waitForTimeout(300); await p.goto(page('one-line.html?panel=new'));
+      await p.locator('.ol-panels button').first().click();
       await p.locator('#pdRoot').waitFor({ state: 'visible' });
       assert.deepEqual(await panelState(), savedPanel, 'Reopening the panel must retain its circuit identities');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Panel designer exceeds phone viewport');
