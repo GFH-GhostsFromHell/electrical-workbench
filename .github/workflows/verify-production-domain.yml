@@ -1,0 +1,76 @@
+name: Verify production addresses
+# Both production addresses against the packaged server, with disposable accounts. Never the live site.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'portal/src/main/java/**'
+      - 'portal/src/main/resources/application*.yml'
+      - 'portal/src/main/resources/static/site-move.js'
+      - 'portal/src/main/resources/static/move-work.html'
+      - 'portal/src/main/resources/static/start.html'
+      - 'portal/src/test/js/site-move.test.cjs'
+      - 'android-client/app/build.gradle.kts'
+      - 'ios-client/ElectricalWorkbench/PortalBrowser.swift'
+      - 'windows-client-preview/OnlinePolicy.cs'
+      - 'scripts/test-domain-accounts.cjs'
+      - 'scripts/test-site-move-browser.cjs'
+      - '.github/workflows/verify-production-domain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ewb_domain_ci
+          POSTGRES_USER: ewb_ci
+          POSTGRES_PASSWORD: ewb_ci_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ewb_ci -d ewb_domain_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check that every app names the same addresses
+        run: node --test portal/src/test/js/site-move.test.cjs
+      - run: mvn -q -B -f portal/pom.xml -DskipTests package
+      - name: Accounts, sign-in, sync, billing setup and deletion at both addresses
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/ewb_domain_ci
+          SPRING_DATASOURCE_USERNAME: ewb_ci
+          SPRING_DATASOURCE_PASSWORD: ewb_ci_test_only
+          SPRING_DATASOURCE_DRIVER: org.postgresql.Driver
+        run: node scripts/test-domain-accounts.cjs portal/target/remote-portal-0.1.0.jar
+  saved-work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/browser" playwright@1 && "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - run: mkdir -p "$RUNNER_TEMP/screens" && PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-site-move-browser.cjs "$RUNNER_TEMP/screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saved-work-screens
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: ignore
+          retention-days: 7
