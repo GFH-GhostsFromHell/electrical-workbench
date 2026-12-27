@@ -18,6 +18,18 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
+## Find a Part (2026-12-27)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v68) |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
+| Windows C# | Bundled, 88 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
+
 ## Pick a Receptacle (2026-12-26)
 
 | Platform | Delivery |
