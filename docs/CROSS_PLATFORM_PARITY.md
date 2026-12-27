@@ -4,6 +4,18 @@
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
 
+## Pick a Receptacle (2026-12-26)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/receptacle-selector.html`, also cached for offline use |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen |
+| Windows | Bundled, 85 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Rules are listed in `docs/RECEPTACLE_SELECTOR.md`.
+
 ## Powerline and utility tools (2026-12-24)
 
 | Platform | Delivery | Evidence | Not done |

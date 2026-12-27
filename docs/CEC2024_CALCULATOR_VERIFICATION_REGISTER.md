@@ -282,3 +282,7 @@ No new Code value or table. `splitter-planner.js` `one()` uses the same equipmen
 `lighting()` shares whole lights over circuits kept to 80% of the breaker (the Rule 8-104 practice the panel schedule already uses), then takes the busiest phase for the feeder. It does not decide the largest branch breaker allowed for a lampholder; the page sends the user to Section 30.
 
 **Unverified:** as for the splitter entry above, compared with published guidance and course worksheets, not the licensed Code.
+
+## Pick a Receptacle (2026-12-26)
+
+Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.

@@ -2,7 +2,7 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 84 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 85 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.8.26 reads one-lines and panel schedules from a photo or PDF on this PC, for checking before use, and counts symbols and plans BX or conduit inside highlighted rooms. Plan a conduit run (online) starts from the drawing. It also sizes each load's tap and disconnect on its own page and combines loads on the one-line.
 > - 0.8.25 makes Service demand one tool. Picking the building opens its questions and applies its rule, apartments can have suites that differ, and every demand factor is visible and starts at 1.00. The separate Mixed-suite apartment demand and Service loads by occupancy entries are removed.
