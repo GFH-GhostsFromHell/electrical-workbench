@@ -5,9 +5,10 @@ suffix="${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
 net="ewb-render-$suffix"
 db="ewb-render-db-$suffix"
 wp="ewb-render-wp-$suffix"
+open="ewb-render-open-$suffix"
 image="ewb-render-test:$suffix"
 cleanup() {
-  docker rm -fv "$wp" "$db" >/dev/null 2>&1 || true
+  docker rm -fv "$open" "$wp" "$db" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -48,6 +49,47 @@ curl -fsS --max-time 10 --user "blog-maintainer:$EWB_STAGE_PASSWORD" \
   { echo 'Authenticated WordPress installer did not show the site-title form.' >&2; exit 1; }
 docker exec "$wp" test -f /var/www/html/wp-content/themes/electrical-workbench-savoy/style.css
 docker exec "$wp" test -f /var/www/html/wp-content/plugins/ewb-technical-library/ewb-technical-library.php
+
+# Complete the installation, then prove that a backup can be restored.
+gate="blog-maintainer:$EWB_STAGE_PASSWORD"
+wp_eval() { docker exec -w /var/www/html "$wp" php -r "define('WP_INSTALLING', ${2:-false}); \$_SERVER['HTTP_HOST']='localhost'; require 'wp-load.php'; $1"; }
+wp_eval "require 'wp-admin/includes/upgrade.php'; wp_install('Fixture','fixture','f@example.invalid',true,'',bin2hex(random_bytes(20)));" true >/dev/null
+wp_eval "update_option('blogdescription','before backup');"
+docker exec "$wp" sh -c 'echo keep > /var/www/html/wp-content/uploads-marker.txt'
+backup="$(mktemp)"
+docker exec "$wp" ewb-backup > "$backup"
+wp_eval "update_option('blogdescription','after backup');"
+docker exec "$wp" rm /var/www/html/wp-content/uploads-marker.txt
+if head -c 2000 "$backup" | docker exec -i "$wp" ewb-restore --replace-this-site 2>/dev/null; then echo 'A cut-off backup was accepted' >&2; exit 1; fi
+[ "$(wp_eval "echo get_option('blogdescription');")" = 'after backup' ]
+docker exec -i "$wp" ewb-restore --replace-this-site < "$backup"
+[ "$(wp_eval "echo get_option('blogdescription');")" = 'before backup' ]
+docker exec "$wp" grep -q keep /var/www/html/wp-content/uploads-marker.txt
+kept="$(docker exec "$wp" sh -c 'cd /var/www/html && ls -d wp-content.before-restore-*')"
+expect_status 403 "files kept by a restore" --user "$gate" "$origin/$kept/wp-content/index.php"
+rm -f "$backup"
+
+# Public mode: readers get in, administration keeps the extra password.
+if docker run --rm --env EWB_STAGE_PASSWORD --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" --env WORDPRESS_DB_NAME=x \
+  --env WORDPRESS_DB_USER=x --env EWB_BLOG_PUBLIC=yes "$image" 2>/dev/null; then echo 'Public mode started without its address' >&2; exit 1; fi
+docker run -d --name "$open" --network "$net" --volumes-from "$wp" --publish 127.0.0.1::80 \
+  --env EWB_STAGE_PASSWORD --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" --env WORDPRESS_DB_NAME=ewb_editorial \
+  --env WORDPRESS_DB_USER=ewb_editorial --env EWB_BLOG_PUBLIC=yes --env EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca "$image"
+public="http://$(docker port "$open" 80/tcp)"
+as_blog=(--header 'Host: blog.electricalworkbench.ca' --header 'X-Forwarded-Proto: https')
+for attempt in $(seq 1 30); do
+  if [ "$(status "$public/healthz" 2>/dev/null || true)" = 200 ]; then break; fi
+  sleep 2
+done
+expect_status 200 "public homepage" "${as_blog[@]}" "$public/"
+expect_status 401 "public sign-in page" "${as_blog[@]}" "$public/wp-login.php"
+expect_status 401 "public sign-in page, doubled slash" "${as_blog[@]}" "$public//wp-login.php"
+expect_status 401 "public administration" "${as_blog[@]}" "$public/wp-admin/"
+expect_status 200 "sign-in page with the extra password" "${as_blog[@]}" --user "$gate" "$public/wp-login.php"
+expect_status 403 "xmlrpc" "${as_blog[@]}" "$public/xmlrpc.php"
+expect_status 403 "files kept by a restore, public" "${as_blog[@]}" "$public/$kept/wp-content/index.php"
+if curl -sSI "${as_blog[@]}" "$public/" | grep -i '^x-robots-tag'; then echo 'The public site is hidden from search engines' >&2; exit 1; fi
+
 docker stop "$db" >/dev/null
 expect_status 503 "readiness after database stop" "$origin/healthz"
-echo 'Render staging image passed authentication, installer, original packages and database readiness checks.'
+echo 'Render staging image passed authentication, installer, original packages, backup and restore, public mode and database readiness checks.'

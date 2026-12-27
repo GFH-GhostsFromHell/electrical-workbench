@@ -1,0 +1,24 @@
+#!/bin/sh
+# Read a backup from standard input and replace the blog's database and wp-content.
+# The files in use before the restore are kept beside wp-content until you delete them.
+set -eu
+root="${EWB_WP_ROOT:-/var/www/html}"
+[ "${1:-}" = --replace-this-site ] || { echo 'Usage: ewb-restore --replace-this-site < backup.tar.gz' >&2; exit 1; }
+[ -t 0 ] && { echo 'Send the backup file to standard input.' >&2; exit 1; }
+umask 022
+# The work folder is on the WordPress disk so the final move cannot run out of space halfway.
+work="$(mktemp -d "$root/.ewb-restore.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+tar -xzf - -C "$work" SHA256SUMS version.txt database.sql wp-content.tar
+(cd "$work" && [ "$(wc -l < SHA256SUMS)" -eq 3 ] && sha256sum -c --quiet SHA256SUMS) || { echo 'The backup is damaged. Nothing was changed.' >&2; exit 1; }
+tail -n 1 "$work/database.sql" | grep -q 'Dump completed' || { echo 'The database export is incomplete. Nothing was changed.' >&2; exit 1; }
+tar -xf "$work/wp-content.tar" -C "$work" wp-content
+MYSQL_PWD="$WORDPRESS_DB_PASSWORD" mariadb --default-character-set=utf8mb4 --host="$WORDPRESS_DB_HOST" \
+    --user="$WORDPRESS_DB_USER" "$WORDPRESS_DB_NAME" < "$work/database.sql"
+kept="$root/wp-content.before-restore-$(date -u +%Y%m%d%H%M%S)"
+mkdir -m 0700 "$kept"
+mv "$root/wp-content" "$kept/wp-content"
+mv "$work/wp-content" "$root/wp-content"
+[ "$(id -u)" -ne 0 ] || chown -R www-data:www-data "$root/wp-content"
+echo "Restored. Earlier files are in $(basename "$kept")." >&2

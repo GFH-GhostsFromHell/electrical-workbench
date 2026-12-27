@@ -10,7 +10,23 @@ function ewb_check( $condition, $message ) {
         throw new RuntimeException( $message );
     }
 }
+// Record a review of the saved draft exactly as the editor form does.
+function ewb_review_fixture( $id, $changes = array() ) {
+    $_POST = array_replace( array(
+        'ewb_article_nonce' => wp_create_nonce( 'ewb_article_review_' . $id ), 'ewb_edition' => 'Synthetic edition',
+        'ewb_revision_note' => 'First issue', 'ewb_confirm' => array_fill_keys( array_keys( ewb_review_statements() ), '1' ),
+    ), $changes );
+    wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
+    $_POST = array();
+}
 function ewb_fixture( $type, $title, $status = 'publish', $extra = array() ) {
+    if ( 'publish' === $status && in_array( $type, ewb_reviewed_types(), true ) ) {
+        $id = ewb_fixture( $type, $title, 'draft', $extra );
+        ewb_review_fixture( $id );
+        wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+        ewb_check( 'publish' === get_post_status( $id ), 'A reviewed entry must publish' );
+        return $id;
+    }
     $id = wp_insert_post( array_merge( array(
         'post_type' => $type, 'post_title' => $title, 'post_status' => $status,
         'post_content' => 'Synthetic test fixture', 'post_excerpt' => 'Synthetic public summary',
@@ -56,6 +72,98 @@ ewb_check( false === strpos( wp_json_encode( $import_events ), 'SyntheticImporte
 ewb_check( null === ewb_approved_preview( $imported ) && ! get_post_meta( $imported, '_ewb_drive_approval', true ), 'Import must discard request fields that could grant approval' );
 wp_update_post( array( 'ID' => $imported, 'post_status' => 'publish' ) );
 ewb_check( 'draft' === get_post_status( $imported ), 'An imported draft still needs a separate source review' );
+
+// Article review: nothing publishes without a complete review of the exact saved text.
+$gated = ewb_fixture( 'post', 'Gated article', 'draft', array( 'post_content' => "Rule 8-104 and Table 2 and Rule 14-100(b). It's a \\\\ test." ) );
+foreach ( array( 'publish', 'future' ) as $wanted ) {
+    wp_update_post( array( 'ID' => $gated, 'post_status' => $wanted, 'post_date' => '2099-01-01 00:00:00', 'post_date_gmt' => '2099-01-01 00:00:00', 'edit_date' => true ) );
+    ewb_check( 'draft' === get_post_status( $gated ), "Unreviewed article must not become $wanted" );
+}
+$direct = wp_insert_post( array( 'post_type' => 'post', 'post_title' => 'Direct', 'post_content' => 'x', 'post_status' => 'publish' ) );
+ewb_check( 'draft' === get_post_status( $direct ), 'A new article must not publish directly' );
+$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $gated );
+$request->set_param( 'status', 'publish' );
+rest_do_request( $request );
+ewb_check( 'draft' === get_post_status( $gated ), 'The block editor route must not bypass review' );
+$partial = array_fill_keys( array_keys( ewb_review_statements() ), '1' );
+unset( $partial['copyright'] );
+ewb_review_fixture( $gated, array( 'ewb_confirm' => $partial ) );
+ewb_check( null === ewb_latest_review( $gated ), 'All statements are required' );
+ewb_review_fixture( $gated, array( 'ewb_article_nonce' => 'invalid' ) );
+ewb_check( null === ewb_latest_review( $gated ), 'A forged form is refused' );
+ewb_review_fixture( $gated );
+ewb_check( null !== ewb_latest_review( $gated ), 'A complete review is recorded' );
+wp_update_post( wp_slash( array( 'ID' => $gated, 'post_content' => 'Changed after review', 'post_status' => 'publish' ) ) );
+ewb_check( 'draft' === get_post_status( $gated ), 'Text changed after review must not publish' );
+ewb_review_fixture( $gated );
+$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $gated );
+$request->set_param( 'status', 'publish' );
+$request->set_param( 'date', '2020-01-01T00:00:00' );
+rest_do_request( $request );
+ewb_check( 'publish' === get_post_status( $gated ), 'A reviewed article publishes from the block editor' );
+wp_update_post( array( 'ID' => $gated, 'post_content' => 'A later correction' ) );
+ewb_check( 'publish' === get_post_status( $gated ), 'Editing a live article must not take it offline' );
+ewb_check( ! hash_equals( ewb_latest_review( $gated )['fingerprint'], ewb_post_fingerprint( get_post( $gated ) ) ), 'A live edit is recognised as unreviewed' );
+wp_delete_post( $gated, true );
+$quoted = ewb_fixture( 'post', "Owner's \\\\ quoted", 'publish', array( 'post_content' => "It's \\\\ \"quoted\"" ) );
+wp_delete_post( $quoted, true );
+ewb_check( array( 'Rule 8-104', 'Table 2', 'Rule 14-100(b)' ) === ewb_find_code_references( '<p>Rule 8-104, <b>Table 2</b> and Rule 14-100(b). The table is round.</p>' ), 'Code references are listed for the reviewer' );
+ewb_check( 3 === ewb_longest_table( '<table><tr><td>1</td></tr></table><table><tr></tr><tr></tr><tr></tr></table>' ), 'The longest table is measured' );
+
+// Word import: original synthetic document, with hostile and unsupported parts.
+function ewb_docx_fixture( $body, $doctype = '' ) {
+    $path = tempnam( sys_get_temp_dir(), 'ewb' );
+    $zip = new ZipArchive();
+    $zip->open( $path, ZipArchive::OVERWRITE );
+    $w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    $zip->addFromString( 'word/document.xml', '<?xml version="1.0"?>' . $doctype . "<w:document $w><w:body>$body</w:body></w:document>" );
+    $zip->addFromString( 'word/numbering.xml', "<?xml version=\"1.0\"?><w:numbering $w><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"decimal\"/></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>" );
+    $zip->close();
+    return $path;
+}
+$body = '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Imported title</w:t></w:r></w:p>' .
+    '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Method</w:t></w:r></w:p>' .
+    '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>I</w:t></w:r><w:r><w:rPr><w:vertAlign w:val="subscript"/></w:rPr><w:t>L</w:t></w:r><w:r><w:t> &lt;script&gt;alert(1)&lt;/script&gt; O\'Brien \\ end</w:t></w:r><w:del><w:r><w:t>deleted</w:t></w:r></w:del><w:r><w:drawing/></w:r></w:p>' .
+    '<w:p><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>Isolate</w:t></w:r></w:p>' .
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Volts</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>600</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+$file = ewb_docx_fixture( $body );
+$fields = array( 'ewb_docx_nonce' => wp_create_nonce( 'ewb_import_docx' ), 'confirm_rights' => '1', 'revision' => 'Rev A' );
+ewb_check( is_wp_error( ewb_import_docx( $file, array_diff_key( $fields, array( 'confirm_rights' => 1 ) ) ) ), 'Import needs the rights confirmation' );
+$doc_id = ewb_import_docx( $file, $fields );
+ewb_check( ! is_wp_error( $doc_id ) && 'draft' === get_post_status( $doc_id ), 'Import creates a draft' );
+$post = get_post( $doc_id );
+ewb_check( 'Imported title' === $post->post_title, 'Import uses the document title' );
+foreach ( array( '<h2 class="wp-block-heading">Method</h2>', '<strong>I</strong><sub>L</sub>', '&lt;script&gt;', "O'Brien \\ end", '<ol class="wp-block-list">', '<td>600</td>' ) as $expected ) {
+    ewb_check( false !== strpos( html_entity_decode( $post->post_content, ENT_QUOTES ), html_entity_decode( $expected, ENT_QUOTES ) ), 'Imported content is missing: ' . $expected );
+}
+ewb_check( false === strpos( $post->post_content, '<script' ) && false === strpos( $post->post_content, 'deleted' ), 'Import keeps out scripts and deleted text' );
+$blocks = array_values( array_filter( array_column( parse_blocks( $post->post_content ), 'blockName' ) ) );
+ewb_check( array( 'core/heading', 'core/paragraph', 'core/list', 'core/table' ) === $blocks, 'Import produces editor blocks' );
+ewb_check( 1 === get_post_meta( $doc_id, '_ewb_import_revision', true )['images'], 'Left-out pictures are counted' );
+$same = ewb_import_docx( $file, $fields + array( 'target' => $doc_id ) );
+ewb_check( is_wp_error( $same ) && 'ewb_import_same' === $same->get_error_code(), 'An identical file is recognised' );
+$file_b = ewb_docx_fixture( str_replace( '600', '208', $body ) );
+ewb_check( $doc_id === ewb_import_docx( $file_b, array_replace( $fields, array( 'target' => $doc_id, 'revision' => 'Rev B' ) ) ), 'A new revision updates the same draft' );
+ewb_check( array( 'Rev A', 'Rev B' ) === array_column( get_post_meta( $doc_id, '_ewb_import_revision', false ), 'label' ), 'Both document revisions are recorded' );
+ewb_check( count( wp_get_post_revisions( $doc_id ) ) >= 1, 'Earlier text stays in WordPress revisions' );
+ewb_review_fixture( $doc_id );
+wp_update_post( array( 'ID' => $doc_id, 'post_status' => 'publish' ) );
+ewb_check( 'publish' === get_post_status( $doc_id ), 'Reviewed import publishes' );
+$locked = ewb_import_docx( $file, $fields + array( 'target' => $doc_id ) );
+ewb_check( is_wp_error( $locked ) && 'ewb_import_published' === $locked->get_error_code(), 'Import cannot overwrite a published article' );
+$xxe = ewb_docx_fixture( '<w:p><w:r><w:t>&x;</w:t></w:r></w:p>', '<!DOCTYPE d [<!ENTITY x SYSTEM "file:///etc/hostname">]>' );
+ewb_check( is_wp_error( ewb_read_docx( $xxe ) ) && is_wp_error( ewb_read_docx( __FILE__ ) ), 'Unsafe and unrelated files are refused' );
+wp_delete_post( $doc_id, true );
+foreach ( array( $file, $file_b, $xxe ) as $temporary ) { unlink( $temporary ); }
+
+$styled = ewb_docx_fixture( str_repeat( '<w:p><w:pPr><w:pStyle w:val="ListNumber"/></w:pPr><w:r><w:t>Step</w:t></w:r></w:p>', 2 ) );
+ewb_check( 1 === substr_count( ewb_read_docx( $styled )['content'], '<ol' ), 'Style-numbered steps become one numbered list' );
+unlink( $styled );
+
+// Setup can run twice without duplicates.
+ewb_check( ! is_wp_error( ewb_run_blog_setup() ) && ! is_wp_error( ewb_run_blog_setup() ), 'Setup must run' );
+ewb_check( 4 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Four article formats' );
+ewb_check( 5 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
 
 $topic = wp_insert_term( 'Conduit test topic', 'ewb_topic' );
 ewb_check( ! is_wp_error( $topic ), 'Topic could not be created' );
@@ -125,6 +233,11 @@ $_GET = array( 'ewb_kind' => 'ewb_document', 'ewb_q' => 'Conduit', 'ewb_filter_t
 $html = do_shortcode( '[ewb_library]' );
 ewb_check( false !== strpos( $html, 'Conduit approved document fixture' ) && false !== strpos( $html, 'ewb-library-list' ), 'Document/topic search and list view' );
 ewb_check( false === strpos( $html, 'Conduit sample article' ), 'Content-type filter must exclude article' );
+$worked = get_term_by( 'slug', 'worked-example', 'ewb_format' );
+wp_set_object_terms( $article, array( $worked->term_id ), 'ewb_format' );
+$_GET = array( 'ewb_filter_format' => (string) $worked->term_id, 'ewb_filter_topic' => (string) $topic['term_id'] );
+$html = do_shortcode( '[ewb_library]' );
+ewb_check( false !== strpos( $html, 'Conduit sample article' ) && false === strpos( $html, 'Conduit approved document fixture' ), 'Format and topic filters combine' );
 $_GET = array( 'ewb_q' => array( 'unexpected' ), 'ewb_kind' => 'attachment', 'ewb_view' => 'invalid' );
 $html = do_shortcode( '[ewb_library]' );
 ewb_check( false !== strpos( $html, 'ewb-library-grid' ), 'Malformed values should fall back safely' );
@@ -135,6 +248,7 @@ ewb_check( 200 === $public_rest->get_status(), 'Published document should be rea
 $public_json = wp_json_encode( $public_rest->get_data() );
 ewb_check( false === strpos( $public_json, 'SyntheticFixture123456' ), 'REST must not expose private source identifier' );
 ewb_check( false === strpos( $public_json, '_ewb_source_event' ) && false === strpos( $public_json, hash( 'sha256', $source ) ), 'REST must not expose editorial history' );
+ewb_check( 404 === rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/users' ) )->get_status(), 'Editor accounts must not be listed publicly' );
 $draft_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document/' . $draft ) );
 ewb_check( $draft_rest->get_status() >= 400, 'Draft REST request must not be public' );
 

@@ -15,6 +15,7 @@ function ewb_render_library() {
     $kind = ewb_library_input( 'ewb_kind' );
     $kind = isset( $types[ $kind ] ) ? $kind : '';
     $topic = absint( ewb_library_input( 'ewb_filter_topic' ) );
+    $format = absint( ewb_library_input( 'ewb_filter_format' ) );
     $view = 'list' === ewb_library_input( 'ewb_view' ) ? 'list' : 'grid';
     $page = max( 1, min( 10000, absint( ewb_library_input( 'ewb_page' ) ) ) );
     $page_id = get_queried_object_id() ?: get_the_ID();
@@ -28,12 +29,16 @@ function ewb_render_library() {
         'paged' => $page, 'orderby' => array( 'date' => 'DESC', 'ID' => 'DESC' ),
         's' => $search,
     );
-    if ( $topic ) {
-        $query_args['tax_query'] = array( array( 'taxonomy' => 'ewb_topic', 'field' => 'term_id', 'terms' => array( $topic ) ) );
+    // Two entries in tax_query are combined with AND.
+    foreach ( array( 'ewb_topic' => $topic, 'ewb_format' => $format ) as $taxonomy => $term_id ) {
+        if ( $term_id ) {
+            $query_args['tax_query'][] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => array( $term_id ) );
+        }
     }
     $items = new WP_Query( $query_args );
     $topics = get_terms( array( 'taxonomy' => 'ewb_topic', 'hide_empty' => true ) );
-    $params = array_filter( array( 'ewb_q' => $search, 'ewb_kind' => $kind, 'ewb_filter_topic' => $topic, 'ewb_view' => $view ) );
+    $formats = get_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => true ) );
+    $params = array_filter( array( 'ewb_q' => $search, 'ewb_kind' => $kind, 'ewb_filter_topic' => $topic, 'ewb_filter_format' => $format, 'ewb_view' => $view ) );
     $base = add_query_arg( $params, $url );
     $id = wp_unique_id( 'ewb-library-' );
     ob_start();
@@ -45,6 +50,8 @@ function ewb_render_library() {
           <input type="hidden" name="<?php echo 'page' === get_post_type( $page_id ) ? 'page_id' : 'p'; ?>" value="<?php echo esc_attr( $page_id ); ?>">
         <?php endif; ?>
         <label>Search<input type="search" name="ewb_q" value="<?php echo esc_attr( $search ); ?>" maxlength="160"></label>
+        <button type="submit">Search</button>
+        <details class="ewb-library-more"<?php echo ( $kind || $topic || $format || 'list' === $view ) ? ' open' : ''; ?>><summary>Filter by type, topic or format</summary><div>
         <label>Content type<select name="ewb_kind"><option value="">All content</option>
           <?php foreach ( $types as $key => $label ) : ?>
             <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $kind, $key ); ?>><?php echo esc_html( $label ); ?></option>
@@ -55,8 +62,14 @@ function ewb_render_library() {
             <option value="<?php echo esc_attr( $term->term_id ); ?>" <?php selected( $topic, $term->term_id ); ?>><?php echo esc_html( $term->name ); ?></option>
           <?php endforeach; endif; ?>
         </select></label>
+        <label>Article format<select name="ewb_filter_format"><option value="0">All formats</option>
+          <?php if ( ! is_wp_error( $formats ) ) : foreach ( $formats as $term ) : ?>
+            <option value="<?php echo esc_attr( $term->term_id ); ?>" <?php selected( $format, $term->term_id ); ?>><?php echo esc_html( $term->name ); ?></option>
+          <?php endforeach; endif; ?>
+        </select></label>
         <label>View<select name="ewb_view"><option value="grid" <?php selected( $view, 'grid' ); ?>>Grid</option><option value="list" <?php selected( $view, 'list' ); ?>>List</option></select></label>
         <button type="submit">Apply filters</button>
+        </div></details>
         <a href="<?php echo esc_url( $url ); ?>">Clear filters</a>
       </form>
       <ul class="ewb-library-results ewb-library-<?php echo esc_attr( $view ); ?>">
@@ -73,7 +86,10 @@ function ewb_render_library() {
           $excerpt = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $item->post_excerpt ) ), 30 );
           ?>
           <li><article class="ewb-library-card">
-            <span class="ewb-library-kind"><?php echo esc_html( $types[ $item->post_type ] ); ?></span>
+            <span class="ewb-library-kind"><?php
+              $labels = get_the_terms( $item, 'ewb_format' );
+              echo esc_html( is_array( $labels ) && $labels ? $labels[0]->name : $types[ $item->post_type ] );
+            ?></span>
             <h3><a href="<?php echo esc_url( get_permalink( $item ) ); ?>"><?php echo esc_html( get_the_title( $item ) ); ?></a></h3>
             <?php if ( $excerpt ) : ?><p><?php echo esc_html( $excerpt ); ?></p><?php endif; ?>
             <time datetime="<?php echo esc_attr( get_the_modified_date( DATE_W3C, $item ) ); ?>">Updated <?php echo esc_html( get_the_modified_date( '', $item ) ); ?></time>

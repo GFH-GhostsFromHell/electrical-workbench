@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.4.0
+ * Version: 0.5.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -14,6 +14,10 @@ require_once __DIR__ . '/includes/drive-source.php';
 require_once __DIR__ . '/includes/source-history.php';
 require_once __DIR__ . '/includes/library-view.php';
 require_once __DIR__ . '/includes/drive-draft-import.php';
+require_once __DIR__ . '/includes/article-format.php';
+require_once __DIR__ . '/includes/article-review.php';
+require_once __DIR__ . '/includes/docx-import.php';
+require_once __DIR__ . '/includes/blog-setup.php';
 
 function ewb_register_content_types() {
     foreach ( array( 'ewb_field_story' => array( 'Field Work', 'Field Work Story', 'field-work' ), 'ewb_document' => array( 'Technical Documents', 'Technical Document', 'technical-documents' ) ) as $type => $names ) {
@@ -35,13 +39,27 @@ function ewb_register_content_types() {
 add_action( 'init', 'ewb_register_content_types' );
 register_activation_hook( __FILE__, function () {
     ewb_register_content_types();
+    ewb_register_article_format();
     flush_rewrite_rules();
 } );
 register_deactivation_hook( __FILE__, function () {
     unregister_post_type( 'ewb_field_story' );
     unregister_post_type( 'ewb_document' );
     unregister_taxonomy( 'ewb_topic' );
+    unregister_taxonomy( 'ewb_format' );
     flush_rewrite_rules();
+} );
+
+// Signed-out visitors get no list of editor accounts.
+add_filter( 'rest_endpoints', function ( $endpoints ) {
+    if ( ! is_user_logged_in() ) {
+        foreach ( array_keys( $endpoints ) as $route ) {
+            if ( 0 === strpos( $route, '/wp/v2/users' ) ) {
+                unset( $endpoints[ $route ] );
+            }
+        }
+    }
+    return $endpoints;
 } );
 
 // Private metadata: deliberately not exposed to REST or ordinary custom fields.

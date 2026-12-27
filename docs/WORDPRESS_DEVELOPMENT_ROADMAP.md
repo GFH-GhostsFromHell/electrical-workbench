@@ -1,5 +1,7 @@
 # Electrical Workbench editorial site — development roadmap
 
+Hosting, publishing, backup and update instructions are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Where this history differs, that file is current.
+
 Target: https://electricalworkbench.ca/blog (not yet live; do not change DNS or production without owner approval).
 Authoritative app repository: this repository. Keep WordPress sources under `wordpress/` and release commercial dependencies privately.
 
@@ -43,7 +45,9 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 
 Added [the separate Render Blueprint](../wordpress/render/render.yaml) for a password-protected WordPress service and a private MariaDB service, using 5 GB and 2 GB disks respectively. Both services use a single 512 MB instance in Ohio. The Blueprint targets the editorial branch, leaves the existing app Blueprint alone, and keeps custom domains out of the first sync. [All four CI jobs passed](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52107462803), including an authenticated installer request and a database shutdown check. The first attempt used an unreliable installer-screen assertion. The second checked the actual site-title form.
 
-On December 27, 2026, the approved [Render sync](https://dashboard.render.com/blueprint/exs-dcog3q5ckfvc738jpmcg/sync/exe-dcog4livcj2c738d70n0) created both services at the estimated US$15.75 per month before taxes and usage. Render recorded HTTP 200 for the database-backed health endpoint and HTTP 401 for the anonymous root request. The staging origin is https://ewb-editorial-mptg.onrender.com. The owner WordPress setup and licensed uploads require a signed-in Render dashboard session for secure access to the staging credential. Keep the gate on until those packages are tested privately.
+**Approval disputed:** the owner stated later on December 27, 2026 that this monthly cost had not been approved.
+
+On December 27, 2026, the [Render sync](https://dashboard.render.com/blueprint/exs-dcog3q5ckfvc738jpmcg/sync/exe-dcog4livcj2c738d70n0) created both services at the estimated US$15.75 per month before taxes and usage. Render recorded HTTP 200 for the database-backed health endpoint and HTTP 401 for the anonymous root request. The staging origin is https://ewb-editorial-mptg.onrender.com. The owner WordPress setup and licensed uploads require a signed-in Render dashboard session for secure access to the staging credential. Keep the gate on until those packages are tested privately.
 
 The audited Android, iOS and Windows source configurations still point to the custom domain and recognize the former Render origin where applicable. [Isolated Android authentication QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728388) and [Windows sign-in, sync and updater CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728411) passed on the separate mobile sign-in branch. Production AI Assist, billing and device testing remain open.
 

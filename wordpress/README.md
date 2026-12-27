@@ -34,6 +34,10 @@ Create a page in Gutenberg and insert the **Technical blog homepage** pattern. S
 
 Insert **Related CEC calculator links** in an article to add editable links to the existing portal calculator categories; remove unrelated items. The portal remains responsible for sign-in and entitlement. CI checks the linked sections against the canonical portal source.
 
+## Article formats, review and Word import
+
+Version 0.5.0 of the plugin adds four article formats, starting electrical topics, a required technical review before an article or field story can publish, `.docx` import with revision records, and Tools, Workbench blog setup. Instructions are in [BLOG_OPERATIONS.md](../docs/BLOG_OPERATIONS.md).
+
 ## Local checks
 
 ```sh

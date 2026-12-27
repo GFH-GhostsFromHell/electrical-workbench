@@ -38,7 +38,8 @@ wp plugin install /tmp/ewb-technical-library.zip --activate
 page="$(wp post create --post_type=page --post_title='Technical Library' --post_name=technical-library --post_content='[ewb_library]' --post_status=publish --porcelain)"
 wp option update show_on_front page
 wp option update page_on_front "$page"
-wp post create --post_type=post --post_title='Synthetic public conduit fixture' --post_content='Synthetic content' --post_status=publish --porcelain
+wp post create --post_type=post --post_title='Synthetic public conduit fixture' --post_content='Synthetic content' --post_status=draft --porcelain > /dev/null
+wp eval '$p = get_page_by_path("synthetic-public-conduit-fixture", OBJECT, "post") ?: get_posts(array("post_status"=>"draft","title"=>"Synthetic public conduit fixture"))[0]; update_post_meta($p->ID, "_ewb_article_review", array("at"=>gmdate("Y-m-d H:i"),"actor"=>1,"note"=>"","fingerprint"=>ewb_post_fingerprint($p))); wp_update_post(array("ID"=>$p->ID,"post_status"=>"publish")); if ("publish" !== get_post_status($p->ID)) { exit(1); }'
 wp post create --post_type=ewb_document --post_title='Private unreviewed fixture' --post_status=draft --porcelain
 
 base=http://127.0.0.1:8088

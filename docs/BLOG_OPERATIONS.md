@@ -1,0 +1,110 @@
+# Technical blog: hosting, publishing, backup and updates
+
+Status on 2026-12-27: **not live**. `https://electricalworkbench.ca/blog` returns the app's sign-in page. A password-protected staging service answers at `https://ewb-editorial-mptg.onrender.com`.
+
+## Hosting
+
+| Part | Choice | Reason |
+| --- | --- | --- |
+| Blog | WordPress container and private MariaDB on Render, separate from the app | The app's service and database are never shared with WordPress |
+| Address | `https://blog.electricalworkbench.ca` | Scripts from a WordPress theme or plugin cannot use a visitor's signed-in app session, because the address is a different origin |
+| `/blog` | The app redirects `/blog` and everything under it to the blog address | DNS cannot route one path of a domain |
+
+A proxy that keeps `/blog` in the address bar would put WordPress on the same origin as app accounts, billing and saved work. A fault in any theme or plugin could then act as the signed-in user. Do not choose that without a separate security review.
+
+### Cost, checked 2026-12-27 on render.com/pricing
+
+| Item | US$ per month |
+| --- | --- |
+| WordPress, 512 MB | 7.00 |
+| MariaDB, 512 MB | 7.00 |
+| Disks, 7 GB at 0.25 | 1.75 |
+| **Total before tax and usage** | **15.75** |
+
+The Hobby workspace includes 5 GB of traffic, then 0.15 per GB, and two custom domains, then 0.25 per domain. The blog address may be a third domain.
+
+**Approval conflict.** An earlier entry in the roadmap calls the staging sync "approved". The owner states that the US$15.75 proposal was not approved. The services answered on 2026-12-27, so assume they are being billed until the owner checks Render and decides to keep, suspend or delete them.
+
+## Open the blog
+
+Each step needs the owner. Stop if one fails.
+
+1. Confirm the monthly cost.
+2. Deploy the reviewed commit to the staging service. On a disk that already has WordPress, also install the two original ZIPs from CI, because the image copies them only to an empty disk.
+3. Finish the WordPress installer with a unique administrator account. Never reuse an app password.
+4. Install the parent `savoy.zip` from inside the purchased download, then activate the child theme. Install Embed Any Document Plus if document previews are wanted. Activate Electrical Workbench Technical Library.
+5. Open Tools, Workbench blog setup, and run it. Check the menu and header with Savoy on a phone and a computer.
+6. Take a backup and restore it (below).
+7. Render, `ewb-editorial`, Custom Domains: add `blog.electricalworkbench.ca`. Add the record that Render shows at GoDaddy. Wait for the certificate.
+8. Set `EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca`. Check the site while it still asks for the staging password.
+9. Set `EWB_BLOG_PUBLIC=yes`. Readers no longer need a password. Sign-in and administration still ask for the extra one.
+10. In WordPress, Settings, Reading: allow search engines.
+11. On the app service set `EWB_BLOG_URL=https://blog.electricalworkbench.ca`.
+12. Open `https://electricalworkbench.ca/blog` signed out, on a phone and a computer. Only then describe the blog as live.
+
+To close the blog again, remove `EWB_BLOG_URL` from the app, then set `EWB_BLOG_PUBLIC=no`.
+
+## Publish an article
+
+1. Start from one of the four **Format** patterns, or use Posts, Import a document, with a `.docx` downloaded from Google Docs.
+2. Set the article format, electrical topic and excerpt. Save the draft and reload.
+3. Open Meta Boxes, complete **Technical review before publishing**, and save the draft again.
+4. Publish.
+
+A draft cannot be published or scheduled unless an administrator's review matches its exact text. An edit to a live article stays online, and readers see "Edited since that review" until it is reviewed again. The review records what a person confirmed. It does not prove that a calculation or code reference is right.
+
+**CSA copyright.** Give the document, edition and rule number, and describe the requirement in your own words. Do not paste code text or a complete table without written permission. The review form lists the references it finds and warns about long tables. It cannot recognise copied text.
+
+**Google Drive.** Two routes exist, and neither gives the site access to a Google account:
+
+| Route | Use for | Revision record |
+| --- | --- | --- |
+| Import a document (`.docx`) | Text that becomes an article | File fingerprint, revision label, date, editor, and earlier text in WordPress revisions |
+| Import a Google link | A document shown in a viewer | Link and approval history. Google can change the file without the link changing |
+
+Automatic import from Drive needs a Google Cloud project and an approved consent screen. It is not built.
+
+## Back up
+
+Run weekly, before every update, and after publishing something important. Set up [Render SSH](https://render.com/docs/ssh) first, and use the SSH address that Render shows for `ewb-editorial`.
+
+```sh
+ssh SERVICE_SSH_ADDRESS ewb-backup > ewb-blog-2026-12-27.tar.gz
+```
+
+Keep at least the last four weekly copies and three monthly copies, away from Render. The file contains accounts, drafts and the licensed theme. Never put it in this repository, a public link or CI.
+
+Render also takes daily disk snapshots and keeps them for seven days. Render warns against using a disk snapshot to recover a database, so the snapshot does not replace this backup.
+
+## Restore
+
+```sh
+ssh SERVICE_SSH_ADDRESS "ewb-restore --replace-this-site" < ewb-blog-2026-12-27.tar.gz
+```
+
+A damaged or cut-off file is refused before anything changes. The replaced files stay in `wp-content.before-restore-…` until you delete them. The replaced database is not kept, so take a fresh backup first. Use the same WordPress version that `version.txt` in the backup names. Test a restore every three months on a separate instance.
+
+## Update
+
+Monthly, and at once for a security release:
+
+1. Back up and confirm the file is not empty.
+2. Update plugins, then WordPress, in the WordPress dashboard. WordPress core lives on the disk, so rebuilding the image does not update it.
+3. Update Savoy from a new ThemeForest download. Changes belong in the child theme, so the parent can be replaced.
+4. Update the child theme and Technical Library from the CI artifact of a reviewed commit.
+5. Redeploy the Render image to get PHP and Apache fixes. The site is offline briefly.
+6. Check the homepage, one article, a search, a filter, one document and sign-in, on a phone and a computer.
+7. If something fails, restore.
+
+MariaDB stays on 11.4. A major database version needs its own tested plan.
+
+## Tested and not tested
+
+| Tested | How |
+| --- | --- |
+| Review rule, `.docx` import, setup, filters, draft privacy | WordPress 7.2 integration test |
+| Import, refused publish, review and publish in the block editor | Chromium |
+| 320, 360, 390, 430, 768 and 1280 px layouts | Chromium, with a stock theme **standing in for Savoy** |
+| Backup, damaged backup, restore | Local WordPress and MariaDB. CI repeats it in the Render image |
+
+Not tested: Savoy itself, Embed Any Document Plus, the Render deployment of this version, the `blog` address and its certificate, and real devices.

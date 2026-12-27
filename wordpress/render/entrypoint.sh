@@ -24,16 +24,30 @@ chmod 0640 /run/ewb-staging.htpasswd
 unset EWB_STAGE_PASSWORD
 umask 022
 
+# The site is private unless the owner sets EWB_BLOG_PUBLIC to exactly "yes".
+case "${EWB_BLOG_PUBLIC:-no}" in
+    yes)
+        if [ "${EWB_PUBLIC_ORIGIN:-}" != 'https://blog.electricalworkbench.ca' ]; then
+            echo 'Set EWB_PUBLIC_ORIGIN before opening the blog' >&2
+            exit 1
+        fi
+        [ "${1:-}" = apache2-foreground ] && set -- "$@" -DEWB_PUBLIC
+        ;;
+    no|'') ;;
+    *) echo 'EWB_BLOG_PUBLIC must be yes or no' >&2; exit 1 ;;
+esac
+
 # The official image handles the reverse proxy's HTTPS indication. Force a
 # canonical, operator-controlled origin so incoming Host cannot set site URLs.
 WORDPRESS_CONFIG_EXTRA='
-$ewb_origin = getenv("RENDER_EXTERNAL_URL");
-if (is_string($ewb_origin) && preg_match("~^https://[a-z0-9-]+[.]onrender[.]com$~D", $ewb_origin)) {
+$ewb_origin = getenv("EWB_PUBLIC_ORIGIN") ?: getenv("RENDER_EXTERNAL_URL");
+if (is_string($ewb_origin) && preg_match("~^https://(?:[a-z0-9-]+[.]onrender[.]com|blog[.]electricalworkbench[.]ca)$~D", $ewb_origin)) {
     define("WP_HOME", $ewb_origin);
     define("WP_SITEURL", $ewb_origin);
 }
-define("WP_ENVIRONMENT_TYPE", "staging");
+define("WP_ENVIRONMENT_TYPE", getenv("EWB_BLOG_PUBLIC") === "yes" ? "production" : "staging");
 define("DISALLOW_FILE_EDIT", true);
+define("WP_POST_REVISIONS", 50);
 '
 export WORDPRESS_CONFIG_EXTRA
 exec /usr/local/bin/docker-entrypoint.sh "$@"

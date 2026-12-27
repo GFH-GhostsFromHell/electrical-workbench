@@ -1,0 +1,19 @@
+#!/bin/sh
+# Write one complete blog backup to standard output. Nothing is left on the server.
+# The archive holds the database, uploads, plugins and the licensed theme: keep it private.
+set -eu
+root="${EWB_WP_ROOT:-/var/www/html}"
+[ -t 1 ] && { echo 'Redirect the output to a file.' >&2; exit 1; }
+[ -d "$root/wp-content" ] || { echo 'WordPress files were not found.' >&2; exit 1; }
+umask 077
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+MYSQL_PWD="$WORDPRESS_DB_PASSWORD" mariadb-dump --single-transaction --quick --skip-lock-tables \
+    --default-character-set=utf8mb4 --host="$WORDPRESS_DB_HOST" --user="$WORDPRESS_DB_USER" \
+    "$WORDPRESS_DB_NAME" > "$work/database.sql"
+tail -n 1 "$work/database.sql" | grep -q 'Dump completed' || { echo 'The database export is incomplete.' >&2; exit 1; }
+tar -C "$root" --exclude=wp-content/cache --exclude=wp-content/upgrade -cf "$work/wp-content.tar" wp-content
+grep "wp_version =" "$root/wp-includes/version.php" > "$work/version.txt"
+(cd "$work" && sha256sum database.sql wp-content.tar version.txt > SHA256SUMS)
+tar -C "$work" -czf - SHA256SUMS version.txt database.sql wp-content.tar

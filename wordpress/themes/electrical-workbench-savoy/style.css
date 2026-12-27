@@ -2,37 +2,41 @@
 Theme Name: Electrical Workbench — Savoy Child
 Description: Technical articles, practical electrical field work, and educational documents.
 Template: savoy
-Version: 0.2.0
+Version: 0.3.0
 Text Domain: ewb-savoy
 */
 :root {
-  --ewb-navy: #142b46;
-  --ewb-navy-dark: #0c1c30;
-  --ewb-orange: #a95113;
-  --ewb-line: #d8e1eb;
+  /* Same values as the Daylight theme in the Workbench site. */
+  --ewb-navy: #132a3c;
+  --ewb-navy-dark: #14283e;
+  --ewb-accent: #145a7f;
+  --ewb-amber: #ffaa00;
+  --ewb-focus: #bd7600;
+  --ewb-soft: #f2f6fb;
+  --ewb-line: #d0dbe5;
 }
 .ewb-editorial {
   color: var(--ewb-navy-dark);
   overflow-wrap: anywhere;
 }
 .ewb-editorial h1, .ewb-editorial h2, .ewb-editorial h3 { color: var(--ewb-navy); }
-.ewb-editorial a:not(.wp-block-button__link) { color: var(--ewb-orange); text-decoration: underline; }
+.ewb-editorial a:not(.wp-block-button__link) { color: var(--ewb-accent); text-decoration: underline; }
 .ewb-editorial .wp-block-button__link {
-  background: var(--ewb-navy);
+  background: var(--ewb-accent);
   color: #fff;
   border-radius: 5px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
-.ewb-editorial :focus-visible { outline: 3px solid var(--ewb-orange); outline-offset: 3px; }
+.ewb-editorial :focus-visible { outline: 3px solid var(--ewb-focus); outline-offset: 3px; }
 .ewb-editorial .wp-block-table { overflow-x: auto; max-width: 100%; }
 .ewb-editorial .wp-block-image img { max-width: 100%; height: auto; }
 .ewb-editorial .wp-block-gallery { margin-block: 1.5rem; }
-.ewb-editorial .ewb-note { border-left: 4px solid var(--ewb-orange); background: #f3f6fa; padding: 1rem; }
+.ewb-editorial .ewb-note { border-left: 4px solid var(--ewb-amber); background: var(--ewb-soft); padding: 1rem; }
 .ewb-document-viewer { max-width: 100%; margin-block: 1.5rem; overflow: hidden; }
 .ewb-document-viewer iframe { max-width: 100%; width: 100%; border: 1px solid var(--ewb-line); }
-.ewb-document-viewer a { color: var(--ewb-orange); text-decoration: underline; display: inline-block; padding: .65rem 0; }
+.ewb-document-viewer a { color: var(--ewb-accent); text-decoration: underline; display: inline-block; padding: .65rem 0; }
 @media (max-width: 600px) {
   .ewb-editorial .wp-block-columns { gap: .8rem; }
   .ewb-editorial .wp-block-gallery { --wp--style--unstable-gallery-gap: .5rem; }
@@ -40,23 +44,55 @@ Text Domain: ewb-savoy
 }
 
 .ewb-library-filters {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  align-items: end; gap: 1rem; margin-block: 1.25rem 2rem; padding: 1rem;
-  background: #f3f6fa; border: 1px solid var(--ewb-line); border-radius: 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end; gap: .75rem 1rem; margin-block: 1.25rem 2rem; padding: 1rem;
+  background: #fff; border: 1px solid var(--ewb-line); border-radius: 6px;
 }
 .ewb-library-filters label { display: flex; flex-direction: column; gap: .4rem; font-weight: 600; }
 .ewb-library-filters input, .ewb-library-filters select {
   width: 100%; min-width: 0; min-height: 44px; padding: .5rem;
   border: 1px solid #78899c; background: #fff; color: var(--ewb-navy-dark);
 }
-.ewb-library-filters button { min-height: 44px; background: var(--ewb-navy); color: #fff; border: 0; border-radius: 4px; padding: .6rem 1rem; cursor: pointer; }
+.ewb-library-filters button { min-height: 44px; background: var(--ewb-accent); color: #fff; border: 0; border-radius: 4px; padding: .6rem 1rem; cursor: pointer; }
 .ewb-library-filters > a { align-self: center; }
 .ewb-library-results { display: grid; padding: 0; margin: 0; list-style: none; gap: 1rem; }
 .ewb-library-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .ewb-library-list { grid-template-columns: 1fr; }
 .ewb-library-results > li { margin: 0; min-width: 0; }
-.ewb-library-card { height: 100%; border: 1px solid var(--ewb-line); padding: 1.3rem; border-radius: 6px; }
+.ewb-library-card { height: 100%; background: #fff; border: 1px solid var(--ewb-line); padding: 1.3rem; border-radius: 6px; }
 .ewb-library-card h3 { margin: .5rem 0; font-size: 1.25rem; }
 .ewb-library-kind, .ewb-library-card time { color: #465a70; font-size: .85rem; }
 .ewb-library-kind { font-weight: 600; }
 .ewb-library-pagination { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1.5rem; }
+
+.ewb-library-filters > a, .ewb-library-pagination a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.ewb-bar { background: var(--ewb-navy); color: #fff; border-bottom: 3px solid var(--ewb-amber); font-size: 15px; line-height: 1.3; }
+.ewb-bar-inner { max-width: 1200px; margin: 0 auto; padding: 0 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 20px; }
+.ewb-bar a, .ewb-bar a:visited { color: #fff; text-decoration: none; display: inline-flex; align-items: center; min-height: 48px; }
+.ewb-bar a:hover { color: #fff; text-decoration: underline; }
+.ewb-bar-home { font-weight: 700; gap: 10px; }
+.ewb-bar-links { display: inline-flex; gap: 20px; }
+.ewb-bar a:focus-visible, .ewb-foot a:focus-visible { outline: 3px solid var(--ewb-amber); outline-offset: -3px; }
+.ewb-skip { position: absolute; left: -9999px; }
+.ewb-skip:focus { left: 8px; top: 8px; z-index: 100000; background: #fff; color: var(--ewb-navy); padding: 12px 16px; }
+.ewb-foot { background: var(--ewb-navy); color: #fff; padding: 20px 16px; font-size: 14px; line-height: 1.55; text-align: center; }
+.ewb-foot p { max-width: 70ch; margin: 0 auto 8px; color: #fff; }
+.ewb-foot a, .ewb-foot a:visited { color: #fff; text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; margin: 0 8px; }
+
+.ewb-article-record { border-top: 1px solid var(--ewb-line); margin-top: 2rem; padding-top: 1rem; font-size: .92rem; color: #4a5d70; }
+.ewb-article-record ul { list-style: none; margin: 0 0 .75rem; padding: 0; }
+.single .entry-content, .single .nm-post-content { overflow-wrap: break-word; }
+.wp-block-table { overflow-x: auto; max-width: 100%; }
+
+body { background-color: var(--ewb-soft); }
+.ewb-library-more { grid-column: 1 / -1; }
+.ewb-library-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ewb-accent); }
+.ewb-library-more summary::before { content: "+"; width: 1.2em; }
+.ewb-library-more[open] summary::before { content: "\2212"; }
+.ewb-library-more > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: end; gap: 1rem; }
+.ewb-library-filters input[type=search] { margin: 0; }
+/* Keep words and values whole. A wide table scrolls inside its own box. */
+.wp-block-table th, .wp-block-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
+.wp-block-table td { white-space: nowrap; }
+@media (min-width: 900px) { .wp-block-table td { white-space: normal; } }

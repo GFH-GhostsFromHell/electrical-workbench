@@ -57,3 +57,8 @@ services:
           envVarKey: MARIADB_PASSWORD
       - key: EWB_STAGE_PASSWORD
         generateValue: true
+      # Both stay unset while the site is private. See README.md, "Open the blog".
+      - key: EWB_PUBLIC_ORIGIN
+        sync: false
+      - key: EWB_BLOG_PUBLIC
+        sync: false
