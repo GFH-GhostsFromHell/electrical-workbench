@@ -114,7 +114,7 @@ public static class PreviewPolicy
         new Tool("field-workflows", "Guided field workflows", "Optional job checklists", "field-workflows.html", "Online workspace")
     });
     // Folded into another tool. The page still opens from a link, but the launcher, search and favourites show the tool that replaced it.
-    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["guided-motor-tap"] = "calc-motors" };
+    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["calc-fuse-type"] = "calc-motors", ["guided-motor-tap"] = "calc-motors" };
     public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Where(t => !Folded.ContainsKey(t.Id)).Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
@@ -137,7 +137,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
         "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",

@@ -19,6 +19,10 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/worksheet-visuals.js
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/fuse-math.js
+        buildPhase: resources
+      - path: ../portal/src/main/resources/static/device-viewer.js
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/pull-box-calcs.html
         buildPhase: resources
       - path: ../portal/src/main/resources/static/conduit-fill.html
