@@ -21,9 +21,9 @@ A proxy that keeps `/blog` in the address bar would put WordPress on the same or
 | Disks, 7 GB at 0.25 | 1.75 |
 | **Total before tax and usage** | **15.75** |
 
-The Hobby workspace includes 5 GB of traffic, then 0.15 per GB, and two custom domains, then 0.25 per domain. The blog address may be a third domain.
+Extra traffic is 0.15 per GB and an extra custom domain is 0.25, once the workspace plan's allowance is used. The Pro plan includes 25 GB and 15 domains, so the blog address should not add a charge there.
 
-**Approval conflict.** An earlier entry in the roadmap calls the staging sync "approved". The owner states that the US$15.75 proposal was not approved. The services answered on 2026-12-27, so assume they are being billed until the owner checks Render and decides to keep, suspend or delete them.
+**Approval conflict.** An earlier entry in the roadmap calls the staging sync "approved". The owner states that the US$15.75 proposal was not approved. Both services were active in the Render dashboard on 2026-12-27, so they are being billed until the owner checks Render and decides to keep, suspend or delete them.
 
 ## Open the blog
 
@@ -105,6 +105,7 @@ MariaDB stays on 11.4. A major database version needs its own tested plan.
 | Review rule, `.docx` import, setup, filters, draft privacy | WordPress 7.2 integration test |
 | Import, refused publish, review and publish in the block editor | Chromium |
 | 320, 360, 390, 430, 768 and 1280 px layouts | Chromium, with a stock theme **standing in for Savoy** |
+| Private and public access rules, 18 addresses in each mode | Local Apache with the image's configuration |
 | Backup, damaged backup, restore | Local WordPress and MariaDB. CI repeats it in the Render image |
 
 Not tested: Savoy itself, Embed Any Document Plus, the Render deployment of this version, the `blog` address and its certificate, and real devices.
