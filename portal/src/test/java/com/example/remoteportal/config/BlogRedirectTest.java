@@ -6,6 +6,7 @@ import jakarta.servlet.Filter;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.context.annotation.*;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,6 +15,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.net.URI;
+import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -33,9 +35,10 @@ class BlogRedirectTest {
   private static void with(String setting, Check check) throws Exception {
     try (var context = new AnnotationConfigWebApplicationContext()) {
       context.setServletContext(new MockServletContext());
-      context.register(App.class);
-      context.registerBean(BlogAddress.class, () -> new BlogAddress(setting));
-      context.register(BlogRedirectController.class, LoginPageController.class);
+      // The same name the Render environment uses.
+      context.getEnvironment().getPropertySources()
+          .addFirst(new MapPropertySource("blog", Map.of("EWB_BLOG_URL", setting)));
+      context.register(App.class, BlogAddress.class, BlogRedirectController.class, LoginPageController.class);
       context.refresh();
       check.run(MockMvcBuilders.webAppContextSetup(context)
           .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build());
