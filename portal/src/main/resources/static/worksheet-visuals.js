@@ -169,6 +169,8 @@
   };
 
   /* ---------- one drawing per worksheet ---------- */
+  // The tap length typed on each row of a motor or compressor group.
+  const lengths = (d, p, end) => { const all = page === 'calculators' && (d.motors || d.compressors) ? window.EWBGroupTaps?.(p, end) || [] : []; return i => Number(all[i]) >= 0 && all[i] !== '' && all[i] !== undefined ? fmt(Number(all[i]), 'm tap') : ''; };
   const K = {
     MOTOR: (d, b, out) => {
       const own = out?.closest('.workspace'), two = !!own?.querySelector('[id^=dc_]') || /single[- ]phase/i.test(own?.querySelector('[id$=_type]')?.selectedOptions?.[0]?.textContent || ''), n = two ? 2 : 3;
@@ -179,18 +181,18 @@
     };
     },
     MULTI_MOTOR_DETAILED: d => {
-      const m = d.motors || [{}, {}, {}, {}], w = 880 / Math.max(3, m.length), x = i => (880 - w * m.length) / 2 + w * (i + .5);
+      const m = d.motors || [{}, {}, {}, {}], tap = lengths(d, 'mm', '_flc'), w = 880 / Math.max(3, m.length), x = i => (880 - w * m.length) / 2 + w * (i + .5);
       return {
         svg: withSteps(svg(440, E.panel(86, 84) + breaker(176, 60) + wires(140, 60, 156, 60) + wires(196, 60, 470, 60) + R(420, 36, 420, 48, 'var(--v-mid)', 6, line) + T(630, 66, 'Splitter', 'v-name') + say(330, 20, 'Feeder conductors', fmt(d.splitterSupplyAmpacityA, 'A')) + say(196, 116, 'Feeder device', fmt(d.feederOcpdStandardMaximumA, 'A')) + wires(x(0), 170, x(m.length - 1), 170, 3) + wires(630, 84, 630, 164) +
-          m.map((q, i) => wires(x(i), 176, x(i), 300) + breaker(x(i), 222, .8) + (q.name ? '' : T(x(i) + 22, 218, fmt(q.branchOcpdStandardMaxA, 'A'), 'v-name', 'start')) + `<g transform="translate(${x(i)} 340) scale(.72)">${E.motor(0, 0)}</g>` + T(x(i), 400, q.name || 'Motor ' + (q.motor || i + 1), 'v-name') + T(x(i), 420, fmt(q.flcA, 'A'), 'v-num')).join('')), [node('panel', 'Supply'), { wire: ['Feeder device', fmt(d.feederOcpdStandardMaximumA, 'A')], device: 1 }, { wire: ['Feeder conductors', fmt(d.splitterSupplyAmpacityA, 'A')] }, { art: R(-70, -26, 140, 52, 'var(--v-mid)', 6, line), name: 'Splitter', h: 90 }, ...m.map((q, i) => node('motor', q.name || 'Motor ' + (q.motor || i + 1), fmt(q.flcA, 'A'), { note: q.name ? '' : 'Branch device ' + fmt(q.branchOcpdStandardMaxA, 'A'), branch: 1, scale: .6, h: 100 }))]),
+          m.map((q, i) => wires(x(i), 176, x(i), 300) + breaker(x(i), 222, .8) + (q.name ? '' : T(x(i) + 22, 218, fmt(q.branchOcpdStandardMaxA, 'A'), 'v-name', 'start') + T(x(i) + 22, 238, tap(i), 'v-cap', 'start')) + `<g transform="translate(${x(i)} 340) scale(.72)">${E.motor(0, 0)}</g>` + T(x(i), 400, q.name || 'Motor ' + (q.motor || i + 1), 'v-name') + T(x(i), 420, fmt(q.flcA, 'A'), 'v-num')).join('')), [node('panel', 'Supply'), { wire: ['Feeder device', fmt(d.feederOcpdStandardMaximumA, 'A')], device: 1 }, { wire: ['Feeder conductors', fmt(d.splitterSupplyAmpacityA, 'A')] }, { art: R(-70, -26, 140, 52, 'var(--v-mid)', 6, line), name: 'Splitter', h: 90 }, ...m.map((q, i) => node('motor', q.name || 'Motor ' + (q.motor || i + 1), fmt(q.flcA, 'A'), { note: q.name ? '' : fmt(q.branchOcpdStandardMaxA, 'A device') + (tap(i) && ', ' + tap(i)), branch: 1, scale: .6, h: 100 }))]),
         tiles: [['Feeder conductors at least', fmt(d.splitterSupplyAmpacityA, 'A')], ['Feeder device, at most', fmt(d.feederOcpdStandardMaximumA, 'A')], ['Motors', fmt(d.motorCount)], ...example(d.splitterSupplyConductor || d.feederConductor)]
       };
     },
     MULTI_REFRIGERATION: d => {
-      const m = d.compressors || [{}, {}], w = 880 / Math.max(3, m.length), x = i => (880 - w * m.length) / 2 + w * (i + .5);
+      const m = d.compressors || [{}, {}], tap = lengths(d, 'rg', '_rla'), w = 880 / Math.max(3, m.length), x = i => (880 - w * m.length) / 2 + w * (i + .5);
       return {
         svg: withSteps(svg(440, E.panel(86, 84) + breaker(190, 60) + wires(140, 60, 170, 60) + wires(210, 60, 440, 60) + say(330, 20, 'Supply conductors', fmt(d.minimumSupplyAmpacityA, 'A')) + say(196, 116, 'Supply device', fmt(d.selectedMaximumOcpdA, 'A')) + wires(440, 60, 440, 166) + wires(x(0), 170, x(m.length - 1), 170, 3) +
-          m.map((q, i) => wires(x(i), 176, x(i), 286) + breaker(x(i), 222, .8) + T(x(i) + 22, 218, fmt(q.branchOcpdStandardMaximumA, 'A'), 'v-name', 'start') + `<g transform="translate(${x(i)} 336) scale(.78)">${E.compressor(0, 0)}</g>` + T(x(i), 402, 'Compressor ' + (q.compressor || i + 1), 'v-name') + T(x(i), 422, fmt(q.rlaA, 'A RLA'), 'v-num')).join('')), [node('panel', 'Supply'), { wire: ['Supply device', fmt(d.selectedMaximumOcpdA, 'A')], device: 1 }, { wire: ['Supply conductors', fmt(d.minimumSupplyAmpacityA, 'A')] }, ...m.map((q, i) => node('compressor', 'Compressor ' + (q.compressor || i + 1), fmt(q.rlaA, 'A RLA'), { note: 'Branch device ' + fmt(q.branchOcpdStandardMaximumA, 'A'), branch: 1, scale: .7, h: 112 }))]),
+          m.map((q, i) => wires(x(i), 176, x(i), 286) + breaker(x(i), 222, .8) + T(x(i) + 22, 218, fmt(q.branchOcpdStandardMaximumA, 'A'), 'v-name', 'start') + T(x(i) + 22, 238, tap(i), 'v-cap', 'start') + `<g transform="translate(${x(i)} 336) scale(.78)">${E.compressor(0, 0)}</g>` + T(x(i), 402, 'Compressor ' + (q.compressor || i + 1), 'v-name') + T(x(i), 422, fmt(q.rlaA, 'A RLA'), 'v-num')).join('')), [node('panel', 'Supply'), { wire: ['Supply device', fmt(d.selectedMaximumOcpdA, 'A')], device: 1 }, { wire: ['Supply conductors', fmt(d.minimumSupplyAmpacityA, 'A')] }, ...m.map((q, i) => node('compressor', 'Compressor ' + (q.compressor || i + 1), fmt(q.rlaA, 'A RLA'), { note: fmt(q.branchOcpdStandardMaximumA, 'A device') + (tap(i) && ', ' + tap(i)), branch: 1, scale: .7, h: 112 }))]),
         tiles: [['Supply conductors at least', fmt(d.minimumSupplyAmpacityA, 'A')], ['Supply device, at most', fmt(d.selectedMaximumOcpdA, 'A')], ...(has(d.groupDisconnectMinimumCurrentA) ? [['Disconnect at least', fmt(d.groupDisconnectMinimumCurrentA, 'A')]] : []), ...example(d.minimumSupplyConductor)]
       };
     },
@@ -401,7 +403,7 @@
   // Which server calculation a CEC worksheet runs, so the drawing can appear before the first result.
   const byRoute = [['motor-splitter-tap', 'MOTOR_SPLITTER_TAP', /calcMotorSplitterTap/], ['multi-motor', 'MULTI_MOTOR_DETAILED', /calcMultiMotor/], ['refrigeration-group', 'MULTI_REFRIGERATION', /calcRefrigerationGroup/], ['refrigeration-worksheet', 'REFRIGERATION_WORKSHEET'], ['refrigeration', 'REFRIGERATION'], ['capacitor-bank', 'CAPACITOR_BANK'], ['capacitor-worksheet', 'CAPACITOR_WORKSHEET'], ['conductor-review', 'CONDUCTOR_REVIEW'], ['transformer-dry', 'DRY_TYPE_TRANSFORMER_WORKSHEET'], ['transformer-hv', 'HV_TRANSFORMER_WORKSHEET'], ['calculators/transformer', 'TRANSFORMER'], ['calculators/motor', 'MOTOR'], ['calculators/tap', 'TAPS'], ['welder-worksheet', 'WELDER_WORKSHEET'], ['service/residential', 'RESIDENTIAL'], ['service/apartment', 'APARTMENT'], ['service/school', 'SCHOOL'], ['service/hospital', 'HOSPITAL'], ['service/other', 'OTHER_OCCUPANCY']];
   const live = page === 'bender-calibration'; // answers as you type, so there is no Calculate step to wait for
-  const facts = new WeakMap(), views = new Map();
+  const facts = new WeakMap(), answers = new WeakMap(), views = new Map(); // answers: worked out as you type, before Calculate is pressed
   const field = key => document.getElementById(key) || document.querySelector(`[name="${CSS.escape(key)}"]`);
   const ctx = out => ({ t: (out.tagName === 'OUTPUT' && out.innerText || out.textContent).trim(), d: {}, n: k => { const e = field(k), v = e && String(e.value).trim(); return e && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined; }, v: k => field(k)?.value || '', s: k => { const e = field(k); return e ? (e.selectedOptions ? e.selectedOptions[0]?.textContent || '' : e.value) : ''; } });
 
@@ -422,13 +424,14 @@
   const usual = 'A picture of your numbers, not to scale and not a wiring diagram.';
   const blankResult = r => !!r.tiles?.length && r.tiles.every(t => !t || !has(t[1]) || /^[—\s]*$/.test(t[1]));
   function paint(view) {
-    const { out, host, kind } = view; let r;
+    const { out, host, kind } = view, now = !W[kind] && (view.stale || !facts.has(out)) ? answers.get(out) : null; let r;
     try {
       const saved = facts.get(out); const c = ctx(out); if (/^(Calculating|Calculation failed|Check inputs|Enter |Run the worksheet)/.test(c.t)) c.t = '';
       if (view.stale) c.t = ''; // never pair new inputs with an old answer
-      r = W[kind] ? W[kind](c) : K[kind](saved?.data || {}, saved?.body || {}, out);
+      r = W[kind] ? W[kind](c) : K[kind]((now || saved)?.data || {}, (now || saved)?.body || {}, out);
     } catch (e) { r = null; }
     if (!r) { host.hidden = true; return; }
+    if (now) { host.hidden = false; show(host, r, true, false, facts.has(out) ? 'This picture is up to date. Calculate again to update the full worksheet.' : usual); host.querySelector('.ewb-visual-tiles').hidden = true; return; }
     host.hidden = false; const done = blankResult(r) ? false : W[kind] ? !view.stale && !!ctx(out).t && !/^(Enter the question|Run the worksheet|Recalculate|No calculation|Calculating)/.test(ctx(out).t) : facts.has(out);
     show(host, r, done, view.stale, view.stale && (done || out.textContent.trim()) ? '<b>Inputs changed.</b> Calculate again to update.' : !done ? (live ? 'Enter your measurements to fill in this picture.' : 'Calculate to fill in this picture.') : usual);
     setTimeout(() => once(view), 0);
@@ -511,7 +514,7 @@
     if (api && typeof api.show === 'function') { const show = api.show; try { api = Object.assign(Object.create(Object.getPrototypeOf(api)), api, { show(node, data, body) { const r = show.apply(this, arguments); if (node && data && typeof data === 'object') { facts.set(node, { data, body: body || {} }); const v = views.get(node); if (v) { if (K[data.calculator]) v.kind = data.calculator; fresh(v); } } return r; } }); } catch (e) { } }
     shared = api;
   } });
-  window.EWBVisuals = Object.freeze({ render });
+  window.EWBVisuals = Object.freeze({ render, live(out, data, body) { if (data) answers.set(out, { data, body: body || {} }); else answers.delete(out); const v = views.get(out); if (v) paint(v); } });
   window.__ewbVisuals = { views, K, W, tall }; // read by the automated tests
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 0)); else start();
 })();

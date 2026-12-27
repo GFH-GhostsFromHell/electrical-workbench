@@ -74,7 +74,7 @@ private val nativeTasks = listOf(
     MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28&tab=0"),
     MobileTask("fuse-type", "Fuse & Breaker Type", "Which fuse class or breaker type to use, with pictures", "Calculations", "fuse class j rk1 rk5 cc t l hrc time delay breaker interrupting rating", "/fuse-selector.html", true),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
-    MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
+    MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/calculators.html?section=s28&tab=5"),
     MobileTask("grounding", "Grounding & Bonding", "Ground wire, bonding jumper, rods, and substation grounding", "Calculations", "cec section 10 ground wire jumper electrode rod plate substation fence mat", "/grounding-bonding.html", true),
     MobileTask("fire-pump", "Fire Pump Circuit", "Pump motor and controller worksheet", "Calculations", "jockey locked rotor", "/guided-calculators.html?tool=firepump"),
     MobileTask("advanced-code", "Previous Advanced CEC Shortcut", "Opens unified calculator finder (older favourites)", "Calculations", "legacy advanced cec calculator", "/start.html?category=calculations"),

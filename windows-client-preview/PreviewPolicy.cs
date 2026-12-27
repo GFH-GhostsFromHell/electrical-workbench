@@ -40,7 +40,7 @@ public static class PreviewPolicy
         new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
         new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
-        new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
+        new Tool("calc-refrigeration", "Refrigeration motors", "Wire, breaker, tap and disconnect for compressors", "calculators.html", "Calculations", "?section=s28&tab=5"),
         new Tool("calc-lighting", "Lighting circuits", "How many circuits your lights need, and the disconnect that feeds them", "advanced-calculations.html", "Calculations", "?tool=lighting&focus=lights"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
         new Tool("calc-firealarm", "Fire alarm and security circuits", "Horn circuits, batteries, faults, house smoke and CO alarms, and security panels", "fire-alarm.html", "Calculations"),
@@ -90,8 +90,8 @@ public static class PreviewPolicy
         new Tool("saved-records", "Saved records and JavaFX import", "View, export, back up, restore or import records", "job-records.html", "Projects and estimating", "", "#saved"),
         new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
         new Tool("calc-motors", "Motor protection and overload", "Wire, fuse or breaker, overload, tap and disconnect", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
-        new Tool("calc-multi-motor", "Multiple motor feeder", "Feeder and overcurrent for motor groups", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
-        new Tool("calc-tap", "Taps and disconnects", "Tap wire and disconnect for one load on a feeder or splitter", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
+        new Tool("calc-multi-motor", "Multiple motor feeder", "Several motors on one splitter, with a tap length for each", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
+        new Tool("calc-tap", "Taps and disconnects", "Tap wire and disconnect for a panel, receptacle or other load", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
         new Tool("calc-welders", "Welder duty cycle and feeder", "Wire, protection, tap and disconnect, single or grouped", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
         new Tool("calc-capacitor", "Capacitors and power factor", "Correction size, conductors and protection", "calculators.html", "CEC calculators", "?section=s26&tab=5"),
         new Tool("calc-busbar", "Busbar sizing and straps", "Current density and parallel bars", "calculators.html", "CEC calculators", "?section=s4&tab=1"),
@@ -114,7 +114,7 @@ public static class PreviewPolicy
         new Tool("field-workflows", "Guided field workflows", "Optional job checklists", "field-workflows.html", "Online workspace")
     });
     // Folded into another tool. The page still opens from a link, but the launcher, search and favourites show the tool that replaced it.
-    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["guided-motor-tap"] = "calc-tap" };
+    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["guided-motor-tap"] = "calc-motors" };
     public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Where(t => !Folded.ContainsKey(t.Id)).Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {

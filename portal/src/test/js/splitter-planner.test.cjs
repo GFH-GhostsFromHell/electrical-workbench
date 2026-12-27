@@ -97,3 +97,11 @@ test('splitters, welders and tap protection survive saving, and the spreadsheet'
 });
 test('older drawings keep their answers: a plain bus uses no tap rule', () => { const d = E.templates.shop.make(), r = E.calculate(d); assert.ok(Object.values(r.wires).every(w => !w.tap)); });
 test('every load page carries the panel, its engine and nothing twice', () => { for (const p of pages) { const h = fs.readFileSync(path.join(dir, p), 'utf8'); for (const s of ['offline-calculators.js', 'splitter-planner.js', 'splitter-link.js']) assert.equal(h.split('src="/' + s).length, 2, p + ' ' + s); } assert.match(fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'), /splitter-planner\.js[^]*one-line-engine\.js/); });
+
+test('a load that runs at the same time counts on the feeder and the main, but is not a tap', () => {
+  const S = require('../../main/resources/static/splitter-planner.js'), tap = { type: 'motor', amps: 28, duty: 1.25, protect: 'fuse', ocf: 80 / 28 * (1 + 1e-12), metres: 2, run: 'metal' };
+  const base = { volts: 600, phases: 3, metal: 'copper', factor: 100, layout: 'splitter', main: null, feeder: '', taps: [tap, { ...tap, amps: 18, ocf: 50 / 18 * (1 + 1e-12) }] };
+  const alone = S.calculate(base), more = S.calculate({ ...base, other: 20 });
+  assert.equal(alone.supply, 53); assert.equal(alone.ceiling, 90); assert.deepEqual(alone.taps.map(t => t.device), [80, 50]);
+  assert.equal(more.supply, 73); assert.equal(more.ceiling, 110); assert.equal(more.taps.length, 2);
+});

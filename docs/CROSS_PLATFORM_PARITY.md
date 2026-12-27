@@ -95,6 +95,24 @@ One page, `/fuse-selector.html`, in every app: web (cached offline), Android bot
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
+## One place for each tap (2026-12-26)
+
+The motor page (`calculators.html?section=s28`) goes from seven tabs to five: AC Motor, DC Motor, Several Motors, Compressor, Several Compressors.
+
+| Before | Now |
+| --- | --- |
+| Splitter / Motor Taps tab | Part of the AC and DC tabs. The feeder can be entered by its amps, and the Table 27 duty choice moved with it. |
+| Multiple Motors, no tap lengths | A tap length and wiring method for each motor. The splitter, main, feeder, and each tap and disconnect show beside it. |
+| DC, no tap | Has one. It is not sent to the one-line, which is AC only. |
+| Refrigeration Worksheet and Nameplate MCA/MOCP tabs | One Compressor tab with a tap. It shows the 50% and the 65% device. |
+| Multiple Refrigeration, no taps | A tap length for each compressor. |
+| Multiple welders, no taps | A tap length for each welder. |
+| Taps & Disconnects asked for the load and the tap in two boxes | Sizes a tap first. Checking one that is already there is a section below. |
+
+Pictures on these worksheets fill in as you type. Tab numbers 3 and 4 still work and open tabs 0 and 5. Kept but no longer linked: `/guided-calculators.html?tool=motor` and `?tool=refrig`, so their saved drafts can be opened. No tool ID changed. `calc-refrigeration` now opens the Compressor tab.
+
+Same bundled pages on Android (both editions), Windows (0.8.30) and iPhone. Not checked: physical devices.
+
 ## Taps and disconnects in the load tools, splitters on the one-line (2026-12-26)
 
 The splitter tool is no longer listed by itself. Each load page sizes its own tap and disconnect, and the one-line drawing puts loads together.
