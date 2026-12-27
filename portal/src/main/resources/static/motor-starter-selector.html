@@ -170,8 +170,19 @@ let latest=null,lastValues=null,assistantActive=false;
 const requiredDraftFields=['family','supply','volts','motorVolts','fla','goal','load','startsHour','startSeconds','installation','motorDuty','deratingPct'];
 function clearResult(){latest=null;lastValues=null;$('result').hidden=true;$('errors').hidden=true;$('saveStatus').textContent='';}
 function blankSelect(id){const e=$(id);if(!Array.from(e.options).some(o=>o.value===''))e.add(new Option('Choose…',''));e.value='';}
+// The shown comparison's own inputs, for AI Assist. Null once anything was edited.
+window.EWBMotorSelection=()=>latest?.valid&&!$('result').hidden&&JSON.stringify(collect())===JSON.stringify(lastValues)?{...lastValues}:null;
+const motorState=()=>JSON.stringify([[...form.elements].filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]),$('motorAssistantConfirmed').checked,$('result').hidden]);
+window.EWBMotorHandoff={
+ capture:motorState,
+ start(d){const ok=v=>Number.isFinite(Number(v))&&Number(v)>0;if(!ok(d.fla)||(d.hp!==undefined&&!ok(d.hp)))return false;return importMotor({family:'ac_induction_3',motorVolts:'',fla:Number(d.fla),hp:d.hp===undefined?null:Number(d.hp)});},
+ // Puts the earlier inputs back, never the earlier answer.
+ restore(before,after){if(motorState()!==after)return false;for(const [name,v] of JSON.parse(before)[0]){const e=form.elements.namedItem(name);if(typeof v==='boolean')e.checked=v;else e.value=v;}refresh();for(const [name,v] of JSON.parse(before)[0]){const e=form.elements.namedItem(name);if(typeof v!=='boolean')e.value=v;}$('motorAssistantConfirmed').checked=false;clearResult();return true;}
+};
 window.EWBApplyMotorAssistantDraft=d=>{
- if(!window.EWBAssistantDrafts?.valid('motor',d))return false;
+ return !!window.EWBAssistantDrafts?.valid('motor',d)&&importMotor(d);
+};
+function importMotor(d){
  // Explicit acceptance replaces the example; no machine or incoming supply values are guessed.
  HTMLFormElement.prototype.reset.call(form);$('family').value=d.family;
  for(const id of ['supply','leads','goal','load','installation','motorDuty'])blankSelect(id);
