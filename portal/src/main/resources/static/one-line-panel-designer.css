@@ -9,3 +9,5 @@
 @media(max-width:760px){.pd .ol-palette h2{align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);margin:0 2px;font-size:11px}.pd .ol-side:not(.is-folded){height:46%}.pd .ol-tools{top:52px}.pd .pd-zoom{display:none}.pd .ol-undo button:disabled{display:none}}
 @media(max-width:430px){.pd .ol-acts button{padding:6px 8px}}
 @media print{body.ol>.pd{display:none!important}}
+
+@media(max-width:560px){.pd .ol-acts [data-do=feeder]{display:none}.pd .ol-top{gap:4px}.pd .ol-tools span{font-size:12px}}

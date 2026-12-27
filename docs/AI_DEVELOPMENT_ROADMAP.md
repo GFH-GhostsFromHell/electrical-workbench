@@ -229,3 +229,9 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Validate fresh CI, mobile/tablet/theme access, saved legacy plans and installed WebView handoff. The scope preview is not proof that every page, room or symbol was inspected; no circuit association, route geometry or price inference was added, and the existing destination does not persist per-mark IDs into quote records. A source drawing hash/revision-aware import, reviewed panel schedule association and independently verified sizing/route/material work remain open. No CEC formulas, licensed standards, external provider, release or entitlement changes.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
+
+### 2026-12-27 — panel feeders and overload fix for the App Store app
+- Same shared files as [#219](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/219), on `feature/panel-feeders-ios` from `feature/panel-designer-ios`. Not merged, uploaded or submitted.
+- [x] A panel main breaker overloaded by equipment fed from the panel is now reported. The phone wiring board keeps breakers and devices in view.
+- [x] The App Store route list refused `/one-line.html?panel=new`, so the new Panel Designer entry would not have opened. `panel` is added to the reviewed parameters, with tests for what is still refused.
+- Open: physical iPhone, licensed Code comparison, TestFlight.

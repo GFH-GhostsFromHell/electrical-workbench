@@ -66,6 +66,7 @@ public static class PreviewPolicy
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
         new Tool("fault", "Equipment troubleshooting", "Diagnostic guides for motors, drives, PLCs and relays", "troubleshooting-kb.html", "Engineering and testing"),
         new Tool("motor-control", "Motor control simulator", "Starter logic, interlocks and timers", "field-suite.html", "Engineering and testing", "", "#controls"),
+        new Tool("panel-designer", "Panel Designer", "Lay out breakers and draw branch circuits; open the one-line for analysis", "one-line.html", "Engineering and testing", "?panel=new"),
         new Tool("one-line", "One-line drawing", "One-lines with switchgear and MCCs; load flow, faults, coordination and ETAP Excel files", "one-line.html", "Engineering and testing"),
         new Tool("commission", "Testing and commissioning", "Measurements, sign-off and inspection details", "field-suite.html", "Engineering and testing", "", "#commission"),
         new Tool("nameplates", "Equipment nameplates", "Record equipment ratings with a photo", "field-suite.html", "Engineering and testing", "", "#capture"),

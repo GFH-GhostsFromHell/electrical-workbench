@@ -85,7 +85,7 @@ function draws(p, X) {
  * X: { L, legs(id), net(id), ohms(length, size), size(id), metal(id), points?, only? }. Returns each point with its currents, conductors and voltage.
  */
 function solve(panel, X) {
-  const list = X.points || panel.points || [], by = new Map(list.map(p => [p.id, p])), kids = new Map(), out = new Map(); X.angle = angles(X.L);
+  const list = (X.points || panel.points || []).filter(p => !p.draft), by = new Map(list.map(p => [p.id, p])), kids = new Map(), out = new Map(); X.angle = angles(X.L);
   for (const p of list) { const k = by.has(p.from) ? p.from : null; kids.set(k, [...(kids.get(k) || []), p]); }
   const V0 = key => { const [kind, id, pole] = key.split(':'); return kind === 'n' ? C() : polar(X.L.ln, X.angle[X.legs(id)[pole]]); };
   const up = p => { // currents past this point, its own included
@@ -136,7 +136,7 @@ let made = 0;
 const newId = () => 'p' + Date.now().toString(36) + (made++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
 function addPoint(panel, type, props) {
   if (!Object.hasOwn(POINTS, type)) throw Error('Unknown equipment.'); panel.points = panel.points || []; if (panel.points.length >= MOST) throw Error('A panel holds ' + MOST + ' drawn devices at most.');
-  const t = POINTS[type], p = { id: newId(), type, name: '', from: null, on: [], lenM: null, qty: 1, each: t.each, unit: t.unit, pf: t.pf, cont: t.cont, third: null, size: '', ...props }; if (!p.on.length) throw Error('Pick a circuit first.'); panel.points.push(p); return p;
+  const t = POINTS[type], p = { id: newId(), type, name: '', from: null, on: [], lenM: null, qty: 1, each: t.each, unit: t.unit, pf: t.pf, cont: t.cont, third: null, size: '', ...props }; if (!p.on.length && !p.draft) throw Error('Pick a circuit first.'); panel.points.push(p); return p;
 }
 /** Puts a new point into the wire that ends at `at`. The first part keeps the length until it is changed. */
 function insertBefore(panel, type, at, props) { const p = addPoint(panel, type, { from: at.from, on: [...at.on], lenM: at.lenM, ...props }); at.from = p.id; at.lenM = null; return p; }
@@ -148,6 +148,25 @@ function removePoint(panel, id) {
 function under(panel, id) { const out = new Set([id]); for (let grew = true; grew;) { grew = false; for (const p of panel.points || []) if (out.has(p.from) && !out.has(p.id)) { out.add(p.id); grew = true; } } return out; }
 /** Wires a point from somewhere else. Refused when that would make a loop. */
 function rewire(panel, id, from) { const p = panel.points?.find(q => q.id === id); if (!p || (from && (under(panel, id).has(from) || !panel.points.some(q => q.id === from)))) return false; p.from = from || null; return true; }
+/** Connect a board device only to a valid branch breaker or a device on that branch. */
+function connectBoard(panel, id, source) {
+  const list = panel.points || [], dest = list.find(p => p.id === id), from = source.pt ? list.find(p => p.id === source.pt) : null;
+  if (!dest || (source.pt && !from) || (from && under(panel, dest.id).has(from.id))) throw Error('Choose a valid branch source; loops and linked feeders are not allowed.');
+  // An unassigned chain can be drawn first and then assigned to a breaker as a group.
+  if (from?.draft) {
+    if (!dest.draft) throw Error('An unconnected device cannot feed an assigned circuit.');
+    dest.from = from.id; dest.lenM = null; return dest;
+  }
+  const ids = from ? from.on : [source.ckt], circuits = panel.circuits || [];
+  if (!ids?.length || ids.some(id => !circuits.some(c => c.id === id && !c.feeder))) throw Error('Choose a valid branch source; loops and linked feeders are not allowed.');
+  if (!dest.draft && (dest.on.length !== ids.length || !dest.on.every(id => ids.includes(id)))) throw Error('Cannot join independent branch circuits. Choose a device on the same circuit.');
+  const descendants = under(panel,dest.id), assign = dest.draft ? list.filter(p => descendants.has(p.id)) : [dest];
+  if (assign.some(p => !p.draft && p !== dest)) throw Error('Cannot join independent branch circuits.');
+  if (ids.length > 1 && assign.some(p => !typeOf(p).pass && p.type !== 'split')) throw Error('Choose one branch breaker for this load. Use the individual circuit view for shared-neutral wiring.');
+  dest.from = from?.id || null; dest.lenM = null;
+  for (const p of assign) { p.on = [...ids]; delete p.draft; }
+  return dest;
+}
 /** Removes a circuit from the wiring. Boxes and devices that no other circuit uses go with it. */
 function dropCircuit(panel, id) { for (const p of [...(panel.points || [])]) if (p.on.includes(id)) { if (p.on.length > 1) p.on = p.on.filter(q => q !== id); else removePoint(panel, p.id); } }
 /** Copies the wiring of one circuit to another. */
@@ -157,15 +176,15 @@ function copyWiring(panel, from, to) {
 }
 /** Keeps only usable points from a saved file: known equipment, circuits that exist and no loops. */
 function clean(list, circuits) {
-  const ids = new Set((circuits || []).map(c => c.id)), seen = new Set(), out = [], n = v => pos(v), text = (v, k) => typeof v === 'string' ? v.slice(0, k) : '';
+  const ids = new Set((circuits || []).filter(c => !c.feeder).map(c => c.id)), seen = new Set(), out = [], n = v => pos(v), text = (v, k) => typeof v === 'string' ? v.slice(0, k) : '';
   for (const p of (Array.isArray(list) ? list : []).slice(0, MOST)) {
     if (!p || typeof p !== 'object' || !Object.hasOwn(POINTS, p.type) || typeof p.id !== 'string' || !p.id || p.id.includes(':') || seen.has(p.id)) continue;
-    const on = [...new Set(Array.isArray(p.on) ? p.on : [])].filter(q => ids.has(q)).slice(0, 3); if (!on.length) continue; const t = POINTS[p.type]; seen.add(p.id);
-    out.push({ id: p.id.slice(0, 60), type: p.type, name: text(p.name, 60), from: typeof p.from === 'string' ? p.from : null, on, lenM: n(p.lenM), qty: Number.isFinite(Number(p.qty)) && p.qty !== null && Number(p.qty) >= 0 ? Number(p.qty) : 1, each: n(p.each) || 0, unit: UNITS.includes(p.unit) ? p.unit : t.unit, pf: n(p.pf) ? Math.min(1, n(p.pf)) : t.pf, cont: p.cont === true, third: n(p.third) ? Math.min(300, n(p.third)) : null, size: text(p.size, 20) });
+    const on = [...new Set(Array.isArray(p.on) ? p.on : [])].filter(q => ids.has(q)).slice(0, 3); if (!on.length && p.draft !== true) continue; const t = POINTS[p.type]; seen.add(p.id);
+    out.push({ id: p.id.slice(0, 60), type: p.type, name: text(p.name, 60), from: typeof p.from === 'string' ? p.from : null, on, lenM: n(p.lenM), qty: Number.isFinite(Number(p.qty)) && p.qty !== null && Number(p.qty) >= 0 ? Number(p.qty) : 1, each: n(p.each) || 0, unit: UNITS.includes(p.unit) ? p.unit : t.unit, pf: n(p.pf) ? Math.min(1, n(p.pf)) : t.pf, cont: p.cont === true, third: n(p.third) ? Math.min(300, n(p.third)) : null, size: text(p.size, 20), ...(p.draft === true && !on.length ? { draft: true } : {}), ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: Math.max(-10000, Math.min(10000,p.x)), y: Math.max(-10000, Math.min(10000,p.y)) } : {}) });
   }
-  const by = new Map(out.map(p => [p.id, p])); for (const p of out) { if (!by.has(p.from)) p.from = null; const trail = new Set([p.id]); for (let q = by.get(p.from); q; q = by.get(q.from)) { if (trail.has(q.id)) { p.from = null; break; } trail.add(q.id); } }
+  const by = new Map(out.map(p => [p.id, p])); for (const p of out) { if (!by.has(p.from) || Boolean(by.get(p.from)?.draft) !== Boolean(p.draft)) p.from = null; const trail = new Set([p.id]); for (let q = by.get(p.from); q; q = by.get(q.from)) { if (trail.has(q.id)) { p.from = null; break; } trail.add(q.id); } }
   return out;
 }
-const api = { POINTS, UNITS, MOST, angles, neutral, openNeutral, lag, solve, load, worst, rms, ampsOf, typeOf, count, served, hasPoints, addPoint, insertBefore, removePoint, rewire, under, dropCircuit, copyWiring, clean, polar, abs, add };
+const api = { POINTS, UNITS, MOST, angles, neutral, openNeutral, lag, solve, load, worst, rms, ampsOf, typeOf, count, served, hasPoints, connectBoard, addPoint, insertBefore, removePoint, rewire, under, dropCircuit, copyWiring, clean, polar, abs, add };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBBranch = api;
 })(typeof globalThis === 'object' ? globalThis : this);
