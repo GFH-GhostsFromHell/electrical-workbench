@@ -69,6 +69,18 @@ kept="$(docker exec "$wp" sh -c 'cd /var/www/html && ls -d wp-content.before-res
 expect_status 403 "files kept by a restore" --user "$gate" "$origin/$kept/wp-content/index.php"
 rm -f "$backup"
 
+# A restart brings the original packages back to the deployed version and leaves the rest alone.
+docker exec "$wp" sh -c 'cd /var/www/html/wp-content && echo stale > plugins/ewb-technical-library/stale.php && echo keep > plugins/owner.txt'
+docker restart "$wp" >/dev/null
+origin="http://$(docker port "$wp" 80/tcp)"
+for attempt in $(seq 1 30); do
+  if [ "$(status "$origin/healthz" 2>/dev/null || true)" = 200 ]; then break; fi
+  sleep 2
+done
+docker exec "$wp" test ! -e /var/www/html/wp-content/plugins/ewb-technical-library/stale.php
+docker exec "$wp" test -f /var/www/html/wp-content/plugins/ewb-technical-library/ewb-technical-library.php
+docker exec "$wp" grep -q keep /var/www/html/wp-content/plugins/owner.txt
+
 # Public mode: readers get in, administration keeps the extra password.
 if docker run --rm --env EWB_STAGE_PASSWORD --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" --env WORDPRESS_DB_NAME=x \
   --env WORDPRESS_DB_USER=x --env EWB_BLOG_PUBLIC=yes "$image" 2>/dev/null; then echo 'Public mode started without its address' >&2; exit 1; fi

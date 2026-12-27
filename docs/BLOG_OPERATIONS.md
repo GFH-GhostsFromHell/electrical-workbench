@@ -23,14 +23,14 @@ A proxy that keeps `/blog` in the address bar would put WordPress on the same or
 
 Extra traffic is 0.15 per GB and an extra custom domain is 0.25, once the workspace plan's allowance is used. The Pro plan includes 25 GB and 15 domains, so the blog address should not add a charge there.
 
-**Approval conflict.** An earlier entry in the roadmap calls the staging sync "approved". The owner states that the US$15.75 proposal was not approved. Both services were active in the Render dashboard on 2026-12-27, so they are being billed until the owner checks Render and decides to keep, suspend or delete them.
+**Approval.** The staging services were created before the owner had approved this cost. On 2026-12-27 the owner confirmed keeping both services at US$15.75 per month before tax and usage. Any larger plan, disk or new service needs a new approval.
 
 ## Open the blog
 
 Each step needs the owner. Stop if one fails.
 
-1. Confirm the monthly cost.
-2. Deploy the reviewed commit to the staging service. On a disk that already has WordPress, also install the two original ZIPs from CI, because the image copies them only to an empty disk.
+1. Monthly cost: approved 2026-12-27.
+2. Deploy the reviewed commit to the staging service. Each start copies the child theme and Technical Library from the image to the disk, so they always match the deployed commit.
 3. Finish the WordPress installer with a unique administrator account. Never reuse an app password.
 4. Install the parent `savoy.zip` from inside the purchased download, then activate the child theme. Install Embed Any Document Plus if document previews are wanted. Activate Electrical Workbench Technical Library.
 5. Open Tools, Workbench blog setup, and run it once the child theme is active. It also applies the Workbench colours, logo and header through Savoy's own options, one time only. Later changes in Appearance, Customize are kept.
@@ -91,8 +91,8 @@ Monthly, and at once for a security release:
 1. Back up and confirm the file is not empty.
 2. Update plugins, then WordPress, in the WordPress dashboard. WordPress core lives on the disk, so rebuilding the image does not update it.
 3. Update Savoy from a new ThemeForest download. Changes belong in the child theme, so the parent can be replaced.
-4. Update the child theme and Technical Library from the CI artifact of a reviewed commit.
-5. Redeploy the Render image to get PHP and Apache fixes. The site is offline briefly.
+4. Do not edit or upload the child theme or Technical Library in WordPress. The next start replaces them with the deployed commit's copies.
+5. Redeploy a reviewed commit to update those two and to get PHP and Apache fixes. The site is offline briefly.
 6. Check the homepage, one article, a search, a filter, one document and sign-in, on a phone and a computer.
 7. If something fails, restore.
 

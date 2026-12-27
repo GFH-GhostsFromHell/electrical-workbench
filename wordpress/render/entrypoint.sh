@@ -50,4 +50,17 @@ define("DISALLOW_FILE_EDIT", true);
 define("WP_POST_REVISIONS", 50);
 '
 export WORDPRESS_CONFIG_EXTRA
+
+# WordPress lives on the persistent disk, and the official image fills only an empty one.
+# Keep the two original packages equal to the deployed commit. Nothing else is touched.
+for package in themes/electrical-workbench-savoy plugins/ewb-technical-library; do
+    source="/usr/src/wordpress/wp-content/$package"
+    target="/var/www/html/wp-content/$package"
+    if [ -d "$source" ] && [ -d "$(dirname "$target")" ]; then
+        rm -rf "$target.new"
+        cp -a "$source" "$target.new"
+        rm -rf "$target"
+        mv "$target.new" "$target"
+    fi
+done
 exec /usr/local/bin/docker-entrypoint.sh "$@"
