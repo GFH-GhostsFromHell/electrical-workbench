@@ -5,6 +5,8 @@ const E = window.EWBOneLine, X = window.EWBOneLineExchange, Q = window.EWBStudie
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KEY = 'ewb.oneLine.v1', svg = $('olCanvas'), pane = $('olPane'), dialog = $('olDialog');
 let d, r, sel = null, mode = 'load', tab = 'item', view = { x: 0, y: 0, k: 1 }, past = [], future = [], store = { current: null, drawings: {} }, drag = null, dropWire = null, target = null, toastTimer, study = 'equipment', late;
+/** Several items at once: `group` holds them, `picking` means taps add to it, `link` is the item whose + was tapped first. */
+const group = new Set(); let picking = false, link = null, mouse = null;
 const ui = { caps: null, capBuses: null, rev: -1, bus: null, names: (type, k) => FIELDS[type].find(q => q[0] === k)?.[1] };
 
 // ---- symbols, drawn around 0,0 ----
@@ -34,7 +36,7 @@ const CSS = `.ol-sym,.ol-draw{stroke:var(--ewb-text);stroke-width:2;fill:none;st
 .s-fill{fill:var(--ewb-surface)}.s-solid{fill:currentColor}.s-dot{fill:var(--ewb-surface)}.s-bar{stroke-width:8;stroke-linecap:butt}.s-letter{font-size:21px;font-weight:700}.s-open{display:none}.is-emergency .s-closed,.is-off .s-closed,.s-other{display:none}.is-emergency .s-other{display:inline}.encl{stroke:var(--ewb-muted);stroke-width:1.6;stroke-dasharray:9 6}.t-kind{font-size:11px;font-weight:700;letter-spacing:.06em}.is-open .s-open{display:inline;stroke:var(--ewb-bad)}.is-open .s-closed{display:none}
 .is-dead{stroke:var(--ewb-muted);opacity:.62}.is-dead.w{stroke-dasharray:7 6}.v-hi{stroke:var(--v-hi)}.v-mid{stroke:var(--v-mid)}.v-low{stroke:var(--v-low)}.w{stroke-width:2.6}.w-hit{stroke:transparent;stroke-width:26;cursor:pointer}.is-bad{stroke:var(--ewb-bad)}.is-warn{stroke:var(--ewb-warn)}
 .t-tag{font-size:14px;font-weight:700}.t-val{font-size:13px}.t-back{fill:var(--ewb-bg);opacity:.88;stroke:none}.t-sub{fill:var(--ewb-muted)!important}.t-bad{fill:var(--ewb-bad)!important;font-weight:700}.t-letter{font-size:13px;font-weight:700}.w-tag{fill:var(--ewb-surface);stroke-width:1.5}`;
-const uiCss = document.createElement('style'); uiCss.textContent = CSS + `.i{cursor:move}.is-sel>.sym{stroke:var(--ewb-accent);stroke-width:3}.w.is-sel{stroke:var(--ewb-accent);stroke-width:5}.sel-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.07}.is-target>.sel-box{stroke-width:3;stroke:var(--ewb-ok);fill:var(--ewb-ok);fill-opacity:.18}.w.is-target{stroke:var(--ewb-ok);stroke-width:7}.port{fill:var(--ewb-accent);stroke:var(--ewb-surface);stroke-width:2.5;cursor:crosshair}.port-plus{stroke:var(--ewb-accent-text);stroke-width:2.5;pointer-events:none}.rubber{stroke:var(--ewb-ok);stroke-width:3;stroke-dasharray:6 5}.i:focus{outline:none}.i:focus-visible>.sel-box{stroke-width:3;stroke:var(--ewb-focus)}`; document.head.append(uiCss);
+const uiCss = document.createElement('style'); uiCss.textContent = CSS + `.i{cursor:move}.is-sel>.sym{stroke:var(--ewb-accent);stroke-width:3}.w.is-sel{stroke:var(--ewb-accent);stroke-width:5}.sel-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.07}.is-target>.sel-box{stroke-width:3;stroke:var(--ewb-ok);fill:var(--ewb-ok);fill-opacity:.18}.w.is-target{stroke:var(--ewb-ok);stroke-width:7}.port{fill:var(--ewb-accent);stroke:var(--ewb-surface);stroke-width:2.5;cursor:crosshair}.port-plus{stroke:var(--ewb-accent-text);stroke-width:2.5;pointer-events:none}.rubber{stroke:var(--ewb-ok);stroke-width:3;stroke-dasharray:6 5}.is-idle .port{fill:var(--ewb-surface);stroke:var(--ewb-accent);stroke-width:2}.is-idle .port-plus{stroke:var(--ewb-accent)}.is-open .port{fill:var(--ewb-ok);stroke:var(--ewb-surface)}.is-open .port-plus{stroke:var(--ewb-surface);stroke-width:3}[data-port]{cursor:pointer}[data-port]:focus{outline:none}[data-port]:focus-visible .port{stroke:var(--ewb-focus);stroke-width:4}.pick-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.1}.i:focus{outline:none}.i:focus-visible>.sel-box{stroke-width:3;stroke:var(--ewb-focus)}`; document.head.append(uiCss);
 
 // ---- saving ----
 const memory = {};
@@ -43,10 +45,10 @@ function save(touch = true) { store.drawings[d.id] = { ...d, saved: touch ? Date
 const snap = () => JSON.stringify(d);
 let last = '';
 /** Every change goes through here: undo point, save, new estimate, redraw. */
-function changed(keepPane) { const now = snap(); if (now !== last) { past.push(last); if (past.length > 100) past.shift(); future = []; last = now; save(); } render(keepPane); }
+function changed(keepPane) { link = null; const now = snap(); if (now !== last) { past.push(last); if (past.length > 100) past.shift(); future = []; last = now; save(); } render(keepPane); }
 /** Undo and redo keep the view where it is. */
-function step(from, to) { if (!from.length) return; to.push(last); last = from.pop(); d = JSON.parse(last); if (!find(sel)) sel = null; save(); render(); }
-function use(drawing, fresh) { d = drawing; if (fresh) { past = []; future = []; } last = snap(); sel = null; ui.caps = null; ui.capBuses = null; ui.rev = -1; ui.bus = null; for (const s of Object.values(store.drawings)) if (s.id !== d.id && !s.items?.length && !s.revisions?.length) delete store.drawings[s.id]; save(false); render(); fit(); }
+function step(from, to) { if (!from.length) return; to.push(last); last = from.pop(); d = JSON.parse(last); link = null; if (!find(sel)) sel = null; save(); render(); }
+function use(drawing, fresh) { d = drawing; group.clear(); picking = false; link = null; if (fresh) { past = []; future = []; } last = snap(); sel = null; ui.caps = null; ui.capBuses = null; ui.rev = -1; ui.bus = null; for (const s of Object.values(store.drawings)) if (s.id !== d.id && !s.items?.length && !s.revisions?.length) delete store.drawings[s.id]; save(false); render(); fit(); }
 const find = id => d.items.find(i => i.id === id) || d.wires.find(w => w.id === id) || null, isWire = x => !!(x && x.from);
 function toast(text) { const t = $('olToast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800); }
 
@@ -90,7 +92,7 @@ function drawing(plain) {
     if (x.live && mode === 'load') t.push(f(x.amps) + ' A'); if (x.live && mode === 'size') { const s = sizeText(x); if (s) t.push(s + (x.sized ? ' *' : '')); } if (x.live && mode === 'volt' && x.drop) t.push('−' + f(x.drop) + '%'); if (x.live && mode === 'flow' && x.kw !== undefined) t.push(Math.abs(x.kw) >= 10000 ? f(Math.abs(x.kw) / 1000) + ' MW' : f(Math.abs(x.kw)) + ' kW'); if (pos(w.lenM) && mode !== 'fault') t.push(length(w.lenM));
     const lx = p.lx, s = t.join(' · '); out.push(`<g transform="translate(${lx} ${p.ly})"${plain ? '' : ` data-id="${w.id}"`}>` + (w.tag ? `<rect x="${-Math.max(10, w.tag.length * 4.5 + 5)}" y="-10" width="${Math.max(20, w.tag.length * 9 + 10)}" height="20" rx="10" class="w-tag"/><text y="4.5" text-anchor="middle" class="t-letter">${esc(w.tag)}</text>` : '') + (s ? `<rect x="${w.tag ? Math.max(13, w.tag.length * 4.5 + 8) : 6}" y="-10" width="${wide(s)}" height="20" rx="4" class="t-back"/><text x="${w.tag ? Math.max(16, w.tag.length * 4.5 + 11) : 10}" y="4.5" class="t-val">${esc(s)}</text>` : '') + '</g>'); }
   for (const i of d.items) {
-    const x = r.items[i.id], bar = T[i.type].bar, chosen = !plain && sel === i.id, [l, q] = bar ? span(i) : [i.x - 28, i.x + 28], h = Math.max(20, H[i.type] + 6), v = values(i), name = E.tag(i);
+    const x = r.items[i.id], bar = T[i.type].bar, chosen = !plain && (sel === i.id || group.has(i.id)), [l, q] = bar ? span(i) : [i.x - 28, i.x + 28], h = Math.max(20, H[i.type] + 6), v = values(i), name = E.tag(i);
     const sub = T[i.type].source ? volt(pos(i.volts)) + (Number(i.phase) === 1 ? '1Φ' : '3Φ') : bar && x.live ? volt(x.v) + (x.p === 1 ? '1Φ' : '3Φ') : '';
     const box = plain ? '' : `<rect x="${l - i.x - 4}" y="${-h}" width="${q - l + 8}" height="${2 * h}" rx="8" class="sel-box" ${chosen || target === i.id ? '' : 'style="stroke:transparent;fill-opacity:0"'}/>`;
     const sym = bar ? `<path d="M${l - i.x} 0H${q - i.x}" class="s-bar"/>` : S[i.type];
@@ -100,24 +102,34 @@ function drawing(plain) {
       : (() => { const rows = [[name, 't-tag'], ...(sub ? [[sub, 't-sub']] : []), ...v], top = -(rows.length - 1) * 8 + 4; return `<rect x="29" y="${top - 13}" width="${Math.max(...rows.map(z => wide(z[0])))}" height="${rows.length * 16 + 3}" rx="4" class="t-back"/>` + rows.map((z, k) => `<text x="31" y="${top + k * 16}" class="${k ? 't-val ' : ''}${z[1] || ''}">${esc(z[0])}</text>`).join(''); })();
     out.push(`<g transform="translate(${i.x} ${i.y})" class="i${x.live ? zone(x.outV || x.v) : ' is-dead'}${i.open ? ' is-open' : ''}${i.type === 'ats' && i.position !== 'normal' ? ' is-' + i.position : ''}${level(i.id)}${chosen ? ' is-sel' : ''}${!plain && target === i.id ? ' is-target' : ''}"${plain ? '' : ` data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(T[i.type].name + ' ' + name + ', ' + v.map(z => z[0]).join(', '))}"`}>${box}<g class="sym"${turn}>${sym}</g>${text}</g>`);
   }
-  const i = !plain && find(sel); if (i && !isWire(i) && !drag?.moved) { const p = portAt(i); if (!T[i.type].end) out.push(`<g data-port="${i.id}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="12" class="port"/><path d="M${p.x - 5} ${p.y}h10M${p.x} ${p.y - 5}v10" class="port-plus"/></g>`); }
+  if (!plain && (!drag?.moved || drag.link)) { const reach = Math.min(34, Math.max(22, 18 / view.k)); for (const { i, p, look } of ports()) out.push(`<g data-port="${i.id}" class="${look}" tabindex="0" role="button" aria-label="${esc((link && link !== i.id ? 'Connect to ' : 'Connect from ') + E.tag(i))}"><circle cx="${p.x}" cy="${p.y}" r="${reach}" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="${look === 'is-idle' ? 9 : 12}" class="port"/><path d="M${p.x - 5} ${p.y}h10M${p.x} ${p.y - 5}v10" class="port-plus"/></g>`); }
+  if (!plain && drag?.box) { const { at, to } = drag.box; out.push(`<rect x="${Math.min(at.x, to.x)}" y="${Math.min(at.y, to.y)}" width="${Math.abs(at.x - to.x)}" height="${Math.abs(at.y - to.y)}" class="pick-box"/>`); }
   if (!plain && drag?.link) out.push(`<path d="M${drag.link.x} ${drag.link.y}L${drag.at.x} ${drag.at.y}" class="rubber"/>`);
   return out.join('');
 }
-const portAt = i => T[i.type].bar ? { x: span(i)[0] - 20, y: i.y } : d.wires.some(w => w.from === i.id) ? { x: i.x - 40, y: i.y + 14 } : { x: i.x, y: i.y + H[i.type] + 20 };
+const portAt = i => T[i.type].bar ? { x: span(i)[0] - 20, y: i.y } : T[i.type].end && !d.wires.some(w => w.to === i.id || w.from === i.id) ? { x: i.x, y: i.y - H[i.type] - 20 } : T[i.type].end || d.wires.some(w => w.from === i.id) ? { x: i.x - 40, y: i.y + 14 } : { x: i.x, y: i.y + H[i.type] + 20 };
+/** The round + handles to show. Loose ends and bars always have one. Once a + is tapped, everything it can join has one. */
+function ports() {
+  const from = drag?.link ? drag.from : link, src = from && find(from), chosen = find(sel);
+  if (src) { const joined = new Set(d.wires.flatMap(w => w.from === from ? [w.to] : w.to === from ? [w.from] : [])); return d.items.filter(i => i === src || (!joined.has(i.id) && !(T[i.type].end && T[src.type].end))).map(i => ({ i, p: portAt(i), look: i === src ? 'is-from' : 'is-open' })); }
+  const fed = new Set(d.wires.map(w => w.to)), feeds = new Set(d.wires.map(w => w.from)), quiet = group.size || picking || view.k < .35;
+  const loose = i => T[i.type].bar || (T[i.type].end ? !fed.has(i.id) && !feeds.has(i.id) : !feeds.has(i.id) || (!T[i.type].source && !fed.has(i.id))) && !ties.has(i.id);
+  return d.items.filter(i => i === chosen || (!quiet && loose(i))).map(i => ({ i, p: portAt(i), look: i === chosen ? 'is-from' : 'is-idle' }));
+}
+const portNear = (p, skip) => ports().filter(q => q.i.id !== skip).map(q => [Math.hypot(q.p.x - p.x, q.p.y - p.y), q.i]).filter(q => q[0] < 24).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
 const length = m => (d.unit === 'm' ? f(m) + ' m' : f(m / E.FT) + ' ft');
 function paint() { svg.innerHTML = `<g class="ol-draw" transform="translate(${view.x} ${view.y}) scale(${view.k})">${drawing()}</g>`; }
 function bounds() { findTies(); if (!d.items.length) return { x: 0, y: 0, w: 400, h: 300 }; let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const i of d.items) { const [l, q] = T[i.type].bar ? span(i) : [i.x - 30, i.x + 30], text = Math.max(wide(E.tag(i)), T[i.type].bar ? wide([volt(r.items[i.id].v || 0) + '3Φ', ...values(i).map(z => z[0])].join(' · ')) : 95); a = Math.min(a, l - 10); c = Math.max(c, q + text + 8); b = Math.min(b, i.y - 40); e = Math.max(e, i.y + 48); if (T[i.type].box) { const z = cubicle(i); a = Math.min(a, z.l - 6); b = Math.min(b, z.a - 22); c = Math.max(c, z.r + 6); e = Math.max(e, z.b + 6); } } return { x: a, y: b, w: c - a, h: e - b }; }
-function fit() { const b = bounds(), w = svg.clientWidth, h = svg.clientHeight - 112; if (!w || h < 20) return; view.k = Math.max(.12, Math.min(1.25, (w - 16) / b.w, (h - 12) / b.h)); view.x = (w - b.w * view.k) / 2 - b.x * view.k; view.y = 60 + Math.max(0, (h - b.h * view.k) / 2) - b.y * view.k; paint(); }
+function fit() { const b = bounds(), w = svg.clientWidth, top = svg.clientHeight > 380 ? 108 : 60, h = svg.clientHeight - top - 52; if (!w || h < 20) return; view.k = Math.max(.12, Math.min(1.25, (w - 16) / b.w, (h - 12) / b.h)); view.x = (w - b.w * view.k) / 2 - b.x * view.k; view.y = top + Math.max(0, (h - b.h * view.k) / 2) - b.y * view.k; paint(); }
 function zoom(k, cx = svg.clientWidth / 2, cy = svg.clientHeight / 2) { const n = Math.max(.12, Math.min(3, view.k * k)); view.x = cx - (cx - view.x) * n / view.k; view.y = cy - (cy - view.y) * n / view.k; view.k = n; paint(); }
 const world = (x, y) => { const b = svg.getBoundingClientRect(); return { x: (x - b.left - view.x) / view.k, y: (y - b.top - view.y) / view.k }; };
 function reveal(i) { const b = { x: i.x * view.k + view.x, y: i.y * view.k + view.y }, w = svg.clientWidth, h = svg.clientHeight; if (b.x < 40 || b.x > w - 90) view.x += w / 2 - b.x; if (b.y < 90 || b.y > h - 60) view.y += h / 2 - b.y; }
 
 // ---- editing ----
 const free = (x, y, skip) => !d.items.some(i => i !== skip && Math.abs(i.y - y) < 56 && (T[i.type].bar ? x > span(i)[0] - 30 && x < span(i)[1] + 60 : Math.abs(i.x - x) < 118));
-function below(p) {
+function below(p, extra = 0) {
   // A tie breaker on the right marks the end of this bar: move it and everything past it along to make room.
-  findTies(); const t = [...ties].find(([, b]) => b[0] === p), cut = t && find(t[0]).x; if (cut) { const last = Math.max(p.x, ...d.wires.flatMap(w => w.from === p.id ? [w.to] : w.to === p.id ? [w.from] : []).map(find).filter(k => !ties.has(k.id) && k.y > p.y).map(k => k.x)); if (last + 150 > cut - 90) for (const i of d.items) if (i.x >= cut) i.x += 150; }
+  findTies(); const t = [...ties].find(([, b]) => b[0] === p), cut = t && find(t[0]).x; if (cut) { const last = Math.max(p.x, ...d.wires.flatMap(w => w.from === p.id ? [w.to] : w.to === p.id ? [w.from] : []).map(find).filter(k => !ties.has(k.id) && k.y > p.y).map(k => k.x)); if (last + 150 + extra > cut - 90) for (const i of d.items) if (i.x >= cut) i.x += 150 + extra; }
   const kids = d.wires.map(w => w.from === p.id ? w.to : w.to === p.id ? w.from : null).map(k => k && find(k)).filter(k => k && k.y > p.y); let x = kids.length ? Math.max(...kids.map(k => k.x)) + 150 : p.x; const y = p.y + 104; while (!free(x, y)) x += 150; return { x, y }; }
 /** Adds equipment under what is selected, with a breaker when it is tapped from a bus. */
 function addTo(type, parent) {
@@ -136,13 +148,65 @@ function dropNew(type, p) {
   const x = Math.round(p.x), y = Math.round(p.y), on = hit(p), w = !on && !T[type].source && !T[type].end && nearWire(p);
   if (on && !T[on.type].end) { addTo(type, on); return; }
   if (w) { sel = insert(type, w, x, y).id; changed(); toast('Added into the wire.'); return; }
-  const i = E.item(d, type, x, y); sel = i.id; changed(); if (d.items.length > 1) toast('Pull the round handle on another item onto ' + i.tag + ' to connect it.');
+  const i = E.item(d, type, x, y); sel = i.id; changed(); if (d.items.length > 1) toast('Tap the + on ' + i.tag + ', then the + on what it joins.');
 }
-function join(a, b) {
-  const x = find(a), y = find(b); if (!x || !y || a === b) return;
-  if (T[x.type].end && T[y.type].end) { toast('Two loads cannot be joined to each other.'); return; }
-  if (!E.wire(d, a, b)) { toast('These are already connected.'); return; } changed(); toast(E.tag(x) + ' connected to ' + E.tag(y) + '.');
+/** Joins two items whichever way they were tapped: the live or supply side feeds the other. */
+function join(a, b, after) {
+  let x = find(a), y = find(b); if (!x || !y || a === b) return false;
+  if (T[x.type].end && T[y.type].end) { toast('Two loads cannot be joined to each other.'); return false; }
+  const live = i => r.items[i.id]?.live; if (T[x.type].end || (T[y.type].source && !T[x.type].source) || (!T[x.type].source && !live(x) && live(y) && !T[y.type].end)) [x, y] = [y, x];
+  if (!E.wire(d, x.id, y.id)) { toast('These are already connected.'); return false; } after?.(); changed(); toast(E.tag(x) + ' connected to ' + E.tag(y) + '.'); return true;
 }
+/** A + was tapped. The first tap starts a connection, a + on another item finishes it, and the same + again adds something new. */
+function tapPort(id) {
+  if (!link) { link = sel = id; group.clear(); picking = false; render(); return; } if (id === link) { const i = find(id); link = null; render(); choose(i); return; }
+  const from = link, to = find(id); link = null; if (!join(from, id, () => { sel = T[to.type].end ? from : id; })) render();
+}
+
+// ---- several items: select, copy, paste, duplicate ----
+const CLIP = 'ewb.oneLine.clip.v1'; let kept = null, pasted = null;
+const picked = () => group.size ? [...group] : find(sel) && !isWire(find(sel)) ? [sel] : [], count = n => n === 1 ? '1 item' : n + ' items';
+function select(ids) { const list = [...new Set(ids)].filter(k => d.items.some(i => i.id === k)); group.clear(); sel = null; link = null; if (list.length === 1 && !picking) sel = list[0]; else for (const k of list) group.add(k); }
+function toggle(id) { const list = new Set(picked()); if (!list.delete(id)) list.add(id); select(list); }
+function clip() {
+  let raw = kept; try { raw = JSON.parse(localStorage.getItem(CLIP) || 'null') || kept; } catch (e) {} if (!raw) return null;
+  try { const c = E.clean({ schema: 'ewb.one-line.v1', items: raw.items, wires: raw.wires }), ids = new Set(c.items.map(i => i.id)); return c.items.length ? { items: c.items, wires: c.wires, roots: (Array.isArray(raw.roots) ? raw.roots : []).filter(k => ids.has(k)), feeds: (Array.isArray(raw.feeds) ? raw.feeds : []).filter(q => q && ids.has(q.item)) } : null; } catch (e) { return null; }
+}
+function copy(ids = picked()) { if (!ids.length) return false; kept = E.pick(d, ids); pasted = null; try { localStorage.setItem(CLIP, JSON.stringify(kept)); } catch (e) {} render(true); toast(count(ids.length) + ' copied. Paste onto a bar to feed it from there.'); return true; }
+const wideOf = c => { const xs = c.items.map(i => i.x); return { x: Math.min(...xs), w: Math.max(...xs) - Math.min(...xs), y: Math.min(...c.items.map(i => i.y)), h: Math.max(...c.items.map(i => i.y)) - Math.min(...c.items.map(i => i.y)) }; };
+/** Moves right until nothing in the copy lands on something already drawn. A bar is checked along its whole length. */
+function clearOf(c, dx, dy) {
+  const spots = c.items.flatMap(i => { if (!T[i.type].bar) return [[i.x, i.y]]; const xs = [i.x, ...c.wires.flatMap(w => w.from === i.id ? [w.to] : w.to === i.id ? [w.from] : []).map(k => c.items.find(q => q.id === k).x)], out = []; for (let x = Math.min(...xs) - 55; x <= Math.max(...xs) + 55; x += 55) out.push([x, i.y]); return out; });
+  findTies(); for (let n = 0; n < 700 && !spots.every(([x, y]) => free(x + dx, y + dy)); n++) dx += 150; return dx;
+}
+function putCopy(c, dx, dy, feed) { let made; try { made = E.put(d, c, dx, dy); } catch (e) { d = JSON.parse(last); render(); toast(e.message); return null; } feed(made); select([...made.values()].map(i => i.id)); const i = [...made.values()][0]; reveal(i); changed(); return made; }
+/** A second set beside the first, fed from the same place with the same wire. */
+function duplicate(ids = picked()) {
+  if (!ids.length) return; const c = E.pick(d, ids), box = wideOf(c), bar = c.feeds.map(q => find(q.from)).find(q => T[q.type].bar && q.y < box.y), dx = bar ? below(bar, box.w).x - box.x : box.w + 150;
+  if (putCopy(c, clearOf(c, dx, 0), 0, made => { for (const q of c.feeds) E.wire(d, q.from, made.get(q.item).id, E.copyWire(q.wire)); })) toast(count(ids.length) + ' duplicated.');
+}
+/** Pasted onto a chosen bar it is fed from that bar; otherwise it lands at the mouse or in view, not connected. */
+function paste(at) {
+  const c = clip(); if (!c) { toast('Nothing copied yet. Tap an item, then Copy.'); return; } const box = wideOf(c), x = find(sel), again = pasted && picked().join() === pasted.ids && find(pasted.bar);
+  const bar = c.roots.length && (x && !isWire(x) && T[x.type].bar && !c.items.some(i => i.id === x.id) ? x : again) || null; let dx, dy;
+  if (bar) { const p = below(bar, box.w); dx = p.x - box.x; dy = p.y - Math.min(...c.items.filter(i => c.roots.includes(i.id)).map(i => i.y)); }
+  else { const b = svg.getBoundingClientRect(), p = at || world(b.left + b.width / 2, b.top + b.height / 2); dx = Math.round((p.x - box.x - box.w / 2) / 5) * 5; dy = Math.round((p.y - box.y - box.h / 2) / 5) * 5; }
+  const made = putCopy(c, clearOf(c, dx, dy), dy, made => { if (bar) for (const k of c.roots) { const f = c.feeds.find(q => q.item === k)?.wire; E.wire(d, bar.id, made.get(k).id, f ? E.copyWire(f) : { tag: '' }); } });
+  if (made) { pasted = bar ? { ids: picked().join(), bar: bar.id } : null; if (!bar && svg.clientWidth) paint(); toast(count(made.size) + (bar ? ' pasted onto ' + E.tag(bar) + '.' : ' pasted. Tap a +, then another +, to connect.')); }
+}
+function removeAll(ids = picked()) { if (ids.length < 2) { if (ids.length) remove(ids[0]); return; } const gone = new Set(ids); d.items = d.items.filter(i => !gone.has(i.id)); d.wires = d.wires.filter(w => !gone.has(w.from) && !gone.has(w.to)); group.clear(); sel = null; changed(); toast(count(gone.size) + ' deleted. Undo brings them back.'); }
+/** On a phone the details make way for the drawing while working with several items. */
+const roomy = () => { const side = $('olSide'); if (innerWidth > 760 || side.classList.contains('is-folded')) return; side.classList.add('is-folded'); $('olFold').setAttribute('aria-expanded', 'false'); requestAnimationFrame(fit); };
+const clearPick = () => { group.clear(); picking = false; link = null; sel = null; render(); };
+const ACTS = { dup: () => duplicate(), copy: () => copy(), paste: () => paste(), circuit: () => { select(E.circuit(d, sel)); render(); toast(count(group.size) + ' selected.'); }, pick: () => { const had = picked(); picking = true; select(had); render(); toast('Tap items, or drag a box around them.'); }, all: () => { select(d.items.map(i => i.id)); render(); }, del: () => removeAll(), done: clearPick, cancel: () => { link = null; render(); }, more: () => { const i = find(link); link = null; render(); choose(i); } };
+/** The row of actions under the view buttons, for whatever is chosen now. */
+function tools() {
+  const b = (k, text, main) => `<button type="button" data-act="${k}"${main ? ' class="ol-main"' : ''}>${text}</button>`, one = picked().length === 1 && !picking, put = clip() ? b('paste', 'Paste') : '', n = group.size;
+  const html = link ? `<span>${esc(E.tag(find(link)))}: tap another +</span>` + (T[find(link).type].end ? '' : b('more', 'Add new')) + b('cancel', 'Cancel') : n || picking ? `<span>${n} selected</span>` + (n ? b('dup', 'Duplicate', 1) + b('copy', 'Copy') + b('del', 'Delete') : b('all', 'All')) + b('done', 'Done')
+    : one ? b('dup', 'Duplicate', 1) + b('copy', 'Copy') + put + (E.circuit(d, sel).length > 1 ? b('circuit', 'Whole circuit') : '') : put + b('pick', 'Select several');
+  const box = $('olTools'); if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; box.scrollLeft = 0; } box.hidden = !d.items.length; $('olPasteNew').hidden = !put;
+}
+const groupPane = () => { const list = d.items.filter(i => group.has(i.id)); return `<h2>${count(list.length)} selected</h2><p>Drag any of them to move them all.</p><ul class="ol-list">${list.slice(0, 60).map(i => `<li><button type="button" data-go="${i.id}">${esc(E.tag(i))} · ${esc(T[i.type].name.toLowerCase())}</button></li>`).join('')}</ul>${list.length > 60 ? `<p>and ${list.length - 60} more</p>` : ''}`; };
 function remove(id) {
   const x = find(id); if (!x) return;
   if (isWire(x)) d.wires = d.wires.filter(w => w !== x); else {
@@ -152,7 +216,6 @@ function remove(id) {
   }
   sel = null; changed(); toast('Deleted. Undo brings it back.');
 }
-function duplicate(i) { const { id, tag, x, y, ...props } = i, n = E.item(d, i.type, x, y); Object.assign(n, JSON.parse(JSON.stringify(props))); const up = d.wires.find(w => w.to === id); n.x += 150; while (!free(n.x, n.y, n)) n.x += 150; if (up) E.wire(d, up.from, n.id, { tag: '' }); sel = n.id; changed(); }
 
 // ---- pointer: one finger moves things, two fingers zoom ----
 const touches = new Map(); let pinch = null;
@@ -160,13 +223,15 @@ svg.addEventListener('pointerdown', e => {
   if (e.button > 0) return; svg.setPointerCapture(e.pointerId); touches.set(e.pointerId, e);
   if (touches.size === 2) { drag = null; target = dropWire = null; const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; return; }
   const port = e.target.closest('[data-port]'), on = e.target.closest('[data-id]'), at = world(e.clientX, e.clientY); drag = { x0: e.clientX, y0: e.clientY, at, moved: false };
-  if (port) { const i = find(port.dataset.port); drag.link = portAt(i); drag.from = i.id; } else if (on) { const x = find(on.dataset.id); drag.id = x.id; if (!isWire(x)) { drag.item = x; drag.dx = x.x - at.x; drag.dy = x.y - at.y; } else drag.pan = { ...view }; } else drag.pan = { ...view };
+  const add = picking || e.shiftKey || e.ctrlKey || e.metaKey; drag.add = add;
+  if (port) { const i = find(port.dataset.port); drag.link = portAt(i); drag.from = i.id; } else if (on) { const x = find(on.dataset.id); drag.id = x.id; if (!isWire(x)) { drag.item = x; drag.dx = x.x - at.x; drag.dy = x.y - at.y; if (group.has(x.id)) drag.set = d.items.filter(i => group.has(i.id)).map(i => ({ i, x: i.x, y: i.y })); } else drag.pan = { ...view }; } else if (add) drag.box = { at, to: at }; else drag.pan = { ...view };
 });
 svg.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
   if (pinch && touches.size === 2) { const [a, b] = [...touches.values()], box = svg.getBoundingClientRect(), n = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; view.x += n.x - pinch.x; view.y += n.y - pinch.y; zoom(n.d / (pinch.d || 1), n.x - box.left, n.y - box.top); pinch = n; return; }
   if (!drag) return; if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return; drag.moved = true; drag.at = world(e.clientX, e.clientY);
-  if (drag.link) target = hit(drag.at, drag.from)?.id || null;
+  if (drag.link) target = (portNear(drag.at, drag.from) || hit(drag.at, drag.from))?.id || null; else if (drag.box) drag.box.to = drag.at;
+  else if (drag.set) { const mx = Math.round((drag.at.x + drag.dx - drag.set.find(q => q.i === drag.item).x) / 5) * 5, my = Math.round((drag.at.y + drag.dy - drag.set.find(q => q.i === drag.item).y) / 5) * 5; for (const q of drag.set) { q.i.x = q.x + mx; q.i.y = q.y + my; } }
   else if (drag.item) { drag.item.x = Math.round((drag.at.x + drag.dx) / 5) * 5; drag.item.y = Math.round((drag.at.y + drag.dy) / 5) * 5; for (const o of d.items) if (o !== drag.item && Math.abs(o.x - drag.item.x) < 7) { drag.item.x = o.x; break; } }
   else { view.x = drag.pan.x + e.clientX - drag.x0; view.y = drag.pan.y + e.clientY - drag.y0; }
   paint();
@@ -176,21 +241,27 @@ function up(e) {
   if (e.type === 'pointercancel') { d = JSON.parse(last); render(); return; }
   if (!g.moved) { tapped = g; return; }
   if (g.link) { if (to) join(g.from, to); else { const p = g.at; choose(find(g.from), p); } paint(); return; }
-  if (g.item) { sel = g.item.id; changed(); } else paint();
+  if (g.box) { const { at, to } = g.box, a = Math.min(at.x, to.x), b = Math.max(at.x, to.x), t = Math.min(at.y, to.y), u = Math.max(at.y, to.y); select([...picked(), ...d.items.filter(i => i.x >= a && i.x <= b && i.y >= t && i.y <= u).map(i => i.id)]); render(); return; }
+  if (g.set) { changed(); return; } if (g.item) { if (!picking) sel = g.item.id; changed(); } else paint();
 }
 let tapped = null, before = { id: null, at: 0 };
 // A tap is finished on click, after the browser has decided what was tapped. The panel can then move safely.
-svg.addEventListener('click', () => { const g = tapped; tapped = null; if (!g) return; if (g.link) { choose(find(g.from)); return; } const twice = g.id && before.id === g.id && Date.now() - before.at < 450, i = g.item; before = twice ? { id: null, at: 0 } : { id: g.id, at: Date.now() };
-  sel = g.id || null; if (sel) { tab = 'item'; unfold(); }
+svg.addEventListener('click', () => { const g = tapped; tapped = null; if (!g) return; if (g.link) { tapPort(g.from); return; } if (link) { if (g.item) tapPort(g.id); else if (g.id) toast('Tap the + on an item, not a wire.'); else { link = null; render(); } return; } if (g.add && (g.item || !g.id)) { if (g.item) { toggle(g.id); render(); } return; } const twice = g.id && before.id === g.id && Date.now() - before.at < 450, i = g.item; before = twice ? { id: null, at: 0 } : { id: g.id, at: Date.now() };
+  group.clear(); sel = g.id || null; if (sel) { tab = 'item'; unfold(); }
   if (twice && i && 'open' in i) { i.open = !i.open; changed(); toast(E.tag(i) + (i.open ? ' is open (off).' : ' is closed (on).')); } else render(); });
+svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; }); svg.addEventListener('pointerleave', () => { mouse = null; });
+$('olTools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ACTS[b.dataset.act](); if (['dup', 'paste', 'circuit', 'pick'].includes(b.dataset.act)) roomy(); }); $('olPasteNew').onclick = () => paste();
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.getBoundingClientRect(); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * .0015), e.clientX - b.left, e.clientY - b.top); else { view.x -= e.deltaY; paint(); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if (dialog.open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const cmd = e.ctrlKey || e.metaKey, x = find(sel);
   if (cmd && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future); } else if (cmd && e.key.toLowerCase() === 'y') { e.preventDefault(); step(future, past); }
-  else if (cmd && e.key.toLowerCase() === 'd' && x && !isWire(x)) { e.preventDefault(); duplicate(x); } else if ((e.key === 'Delete' || e.key === 'Backspace') && x) { e.preventDefault(); remove(sel); }
+  else if (cmd && e.key.toLowerCase() === 'd' && picked().length) { e.preventDefault(); duplicate(); } else if (cmd && !e.shiftKey && /^[cx]$/i.test(e.key)) { const ids = picked(); if (!ids.length || String(getSelection())) return; e.preventDefault(); copy(ids); if (e.key.toLowerCase() === 'x') removeAll(ids); }
+  else if (cmd && !e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); paste(mouse && world(mouse.x, mouse.y)); } else if (cmd && e.key.toLowerCase() === 'a' && d.items.length) { e.preventDefault(); select(d.items.map(i => i.id)); render(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-port]')) { e.preventDefault(); const id = e.target.closest('[data-port]').dataset.port; tapPort(id); svg.querySelector(`[data-port="${id}"]`)?.focus(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && (x || group.size)) { e.preventDefault(); group.size ? removeAll() : remove(sel); } else if (e.key.startsWith('Arrow') && group.size) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; for (const i of d.items) if (group.has(i.id)) { i.x += e.key === 'ArrowLeft' ? -n : e.key === 'ArrowRight' ? n : 0; i.y += e.key === 'ArrowUp' ? -n : e.key === 'ArrowDown' ? n : 0; } changed(true); }
   else if (e.key.startsWith('Arrow') && x && !isWire(x) && svg.contains(e.target)) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; x.x += e.key === 'ArrowLeft' ? -n : e.key === 'ArrowRight' ? n : 0; x.y += e.key === 'ArrowUp' ? -n : e.key === 'ArrowDown' ? n : 0; changed(true); focusItem(); }
-  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.i')) { e.preventDefault(); sel = e.target.closest('.i').dataset.id; tab = 'item'; unfold(); render(); focusItem(); } else if (e.key === 'Escape') { sel = null; render(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.i')) { e.preventDefault(); sel = e.target.closest('.i').dataset.id; tab = 'item'; unfold(); render(); focusItem(); } else if (e.key === 'Escape') { if (link) { link = null; render(); } else clearPick(); }
 });
 const focusItem = () => svg.querySelector('.i[data-id="' + sel + '"]')?.focus();
 
@@ -358,7 +429,8 @@ function issuesPane() { return '<h2>Checks</h2>' + (r.issues.length ? '<ul class
 const CSS_ID = s => window.CSS.escape(s);
 const unfold = () => { $('olSide').classList.remove('is-folded'); $('olFold').setAttribute('aria-expanded', 'true'); };
 function render(keepPane) {
-  clearTimeout(late); if (d.items.length > 220) { r = E.calculate(d); late = setTimeout(() => { r = Q.apply(d); paint(); if (!/^olf-/.test(document.activeElement?.id || '')) render2(); }, 350); } else r = Q.apply(d);
+  clearTimeout(late); if (sel) group.clear(); for (const k of group) if (!d.items.some(i => i.id === k)) group.delete(k); if (link && !find(link)) link = null;
+  if (d.items.length > 220) { r = E.calculate(d); late = setTimeout(() => { r = Q.apply(d); paint(); if (!/^olf-/.test(document.activeElement?.id || '')) render2(); }, 350); } else r = Q.apply(d);
   paint(); render2(keepPane);
 }
 function render2(keepPane) {
@@ -366,10 +438,10 @@ function render2(keepPane) {
   const n = r.issues.filter(q => q.level !== 'info').length, c = $('olCount'); c.textContent = n || ''; c.classList.toggle('is-warn', !r.issues.some(q => q.level === 'bad'));
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode)); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   if ($('olPanel') && dialog.open && open && !hold) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olPanel').innerHTML = panelPage(); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
-  if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel + study;
-  pane.innerHTML = tab === 'links' ? linksPane() : tab === 'results' ? resultsPane() : tab === 'issues' ? issuesPane() : x ? (isWire(x) ? wirePane(x) : itemPane(x)) : '<h2>Details</h2><p>Tap any equipment or wire to see its values and change them.</p><p>Drag from the list, or tap to add under what is selected. Pull the round handle to connect. Double-tap a breaker to open or close it.</p>';
+  tools(); if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel + study + group.size;
+  pane.innerHTML = tab === 'links' ? linksPane() : tab === 'results' ? resultsPane() : tab === 'issues' ? issuesPane() : group.size ? groupPane() : x ? (isWire(x) ? wirePane(x) : itemPane(x)) : '<h2>Details</h2><p>Tap any equipment or wire to see its values and change them.</p><p>Drag from the list, or tap to add under what is selected. To connect, tap one + and then another +. Double-tap a breaker to open or close it.</p>';
   if ($('olBig') && dialog.open) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olBig').innerHTML = resultsPane(true); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
-  pane.dataset.for = tab + sel + study; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
+  pane.dataset.for = tab + sel + study + group.size; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
 }
 /** What was typed as a number. A comma only groups thousands: "12,5" is refused, not read as 125. */
 const typed = v => { const s = String(v).trim().replace(/^[\u2212–]/, '-'); return s === '' ? NaN : Number(/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, '') : s); };
@@ -405,7 +477,7 @@ pane.addEventListener('change', e => {
 pane.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || studyClick(b)) return; const x = find(sel);
   if (b.dataset.go) { sel = b.dataset.go; tab = 'item'; const i = find(sel); if (i) reveal(isWire(i) ? find(i.to) : i); render(); } else if (b.dataset.cut) remove(b.dataset.cut);
   else if ('kva' in b.dataset) { x.kva = b.dataset.kva ? Number(b.dataset.kva) : null; changed(); } else if (b.dataset.do === 'circuits') openPanel(x); else if (b.dataset.do?.startsWith('tx-')) askTransformer(b.dataset.do.slice(3), x);
-  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate(x); else if (b.dataset.do === 'suggest') { const s = Q.suggestRelay(d, x); if (!s) toast('Draw the line and transformer it protects first.'); else { for (const k of ['curve', 'pickup', 'dial', 'inst', 'instB']) x[k] = s[k]; changed(); toast('Starting settings filled in from rules of thumb. Check each one.'); } } else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
+  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate([x.id]); else if (b.dataset.do === 'suggest') { const s = Q.suggestRelay(d, x); if (!s) toast('Draw the line and transformer it protects first.'); else { for (const k of ['curve', 'pickup', 'dial', 'inst', 'instB']) x[k] = s[k]; changed(); toast('Starting settings filled in from rules of thumb. Check each one.'); } } else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
 
 // ---- files ----
 const safeName = () => (d.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() || 'one-line').slice(0, 80);
