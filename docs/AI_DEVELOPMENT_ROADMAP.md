@@ -6,6 +6,8 @@ installation guidance. No claim of competitor parity, automatic engineering
 approval, commercial data licensing, or production readiness. Do not duplicate
 competitor assets/interfaces or modify unrelated calculator arithmetic.
 
+**Related workstream, technical blog:** separate from AI takeoff. Status, hosting, publishing and backup are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). As of 2026-12-27 it runs on a private site only and is not live at `/blog`.
+
 ## Ownership and integration boundaries
 
 | Owner (workstream) | Responsibility / reuse | Evidence / dependency |
@@ -237,6 +239,7 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
 - Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
 
-## Related workstream: technical blog
-
-The WordPress blog is separate from AI takeoff. Its status, hosting, publishing and backup instructions are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). As of 2026-12-27 it runs on a private site only and is not live at `/blog`.
+### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
+- The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
+- [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
+- Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.

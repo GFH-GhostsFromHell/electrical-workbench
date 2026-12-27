@@ -273,6 +273,15 @@ function currentInputs(raw){
  if(raw.id==='o_xfmr')return {primaryVoltage:read('x_pv'),secondaryVoltage:read('x_sv'),kva:read('x_kva')};
  return {};
 }
+/* The last structured result of one worksheet, for AI Assist. Null once an input or the shown text no longer matches it. */
+function print(raw){
+ const scope=raw.closest('.workspace,.module,.card')||document.body;
+ return JSON.stringify([...scope.querySelectorAll('input,select')].filter(e=>e.id&&!e.closest('.ewb-result-panel,.ewb-project-save')).map(e=>[e.id,e.type==='checkbox'||e.type==='radio'?e.checked:e.value]));
+}
+function last(id){
+ const raw=document.getElementById(id),state=raw&&states.get(raw);
+ return state?.data&&raw.isConnected&&raw.textContent===state.lastText&&print(raw)===state.print?JSON.parse(JSON.stringify({data:state.data,input:state.input||null})):null;
+}
 function view(raw,data,input){
  if(!raw||!raw.isConnected)return;
  let state=states.get(raw);
@@ -284,6 +293,7 @@ function view(raw,data,input){
  const {host}=state;host.replaceChildren();raw.classList.remove('ewb-result-source-hidden');
  const original=raw.textContent;
  state.lastText=original;
+ state.data=data&&typeof data==='object'?data:null;state.input=input;state.print=state.data&&state.startPrint||print(raw);state.startPrint=original==='Calculating…'?print(raw):null;
  if(original==='Calculating…')state.startFields=root.EWBProjectCalculations?.capture(raw);
  // Errors and placeholder text stay visible in their original location.
  if(!original.trim()||/^(Calculation failed:|Check inputs:|Calculating…|Enter the question facts|Run the worksheet)/.test(original.trim())){
@@ -376,5 +386,5 @@ document.addEventListener('change',inputChanged);
   for(const raw of changed)if(states.get(raw)?.lastText!==raw.textContent)view(raw);
  });
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
- root.EWBResults=Object.freeze({show:view,readNumber,finite});
+ root.EWBResults=Object.freeze({show:view,last,readNumber,finite});
 })(typeof window==='undefined'?globalThis:window);

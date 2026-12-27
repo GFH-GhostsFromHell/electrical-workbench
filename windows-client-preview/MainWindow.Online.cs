@@ -35,7 +35,7 @@ public partial class MainWindow
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(_data, "online"));
         await Online.EnsureCoreWebView2Async(environment);
         // Drafts saved under the former address, before any online page can save over them.
-        await SiteMove.RunAsync(environment, new System.Windows.Interop.WindowInteropHelper(this).Handle, _data, _isSmoke ? "localStorage.setItem('ewb.smoke.v1','kept');" : "");
+        await SiteMove.RunAsync(environment, new System.Windows.Interop.WindowInteropHelper(this).Handle, _data, _isSmoke ? "localStorage.setItem('ewb.smoke.v1','kept');" : "", _isSmoke ? TimeSpan.Zero : null);
         var web = Online.CoreWebView2;
         web.Settings.AreHostObjectsAllowed = false; web.Settings.IsWebMessageEnabled = false; web.Settings.AreDevToolsEnabled = false;
         // Sign-in is remembered by SavedSignIn, not by the browser.
