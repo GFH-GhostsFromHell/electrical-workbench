@@ -442,20 +442,24 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  el('showMath').addEventListener('click',()=>{const shut=el('result').classList.toggle('math-shut');el('showMath').textContent=shut?'Show the math':'Hide the math';el('showMath').setAttribute('aria-expanded',String(!shut));});
  el('visualDetails').addEventListener('toggle',updateVisual);
  document.addEventListener('click',e=>{if(e.target.closest('[data-system-volts],#loadWorksheet'))invalidateAssistantCircuit()},true);
- window.EWBApplyCircuitAssistantDraft=d=>{
-   if(!window.EWBAssistantDrafts?.valid('circuit',d))return false;
+ const startCircuit=d=>{
    for(const id of [...fields,'tableReference']){const node=el(id);if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===''))node.add(new Option('Select verified value',''),0);node.value='';}
-   el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
+   for(const [id,v] of Object.entries(d))el(id).value=String(v);
    el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;sample=false;listSizes();el('wireValues').open=true;invalidateAssistantCircuit();showAnswer('Finish the inputs, tick the box, then calculate.');return true;
  };
+ window.EWBApplyCircuitAssistantDraft=d=>!!window.EWBAssistantDrafts?.valid('circuit',d)&&startCircuit({loadA:d.load,voltageV:d.voltage,phases:d.phases,oneWayLengthM:Number(d.lengthM.toFixed(6))});
  // Snapshot every electrical field, including hidden values and chosen metal.
  // Result and confirmation are intentionally never restored after import.
  const handoffFields=[...fields,'conductorDescription','tableReference','wireMetal','wirePick'];
  const captureCircuit=()=>({values:Object.fromEntries(handoffFields.map(id=>[id,el(id).value])),
    confirmed:el('circuitAssistantConfirmed').checked,reviewHidden:el('circuitAssistantReview').hidden,
    output:el('result').textContent,status:el('status').textContent,verdict:el('liveVerdict').textContent});
+ // The current review for AI Assist. The opening example is not anyone's circuit, so it is never handed on.
+ window.EWBCircuitReviewDraft=()=>{if(!latest||sample||fields.some(id=>num(id)!==latest.inputs[id]))return null;const i=latest.inputs,r=latest.results;return {loadA:i.loadA,voltageV:i.voltageV,phases:i.phases,lengthM:i.oneWayLengthM,designA:r.designCurrentA,wireAmpacityA:r.adjustedAmpacityA,tableAmpacityA:i.terminalColumnAmpacityA,circuitOcpdA:i.selectedOcpdA,dropPercent:r.voltageDropPercent,ohmPerKm:window.EWBFlow?.ohmPerKm(i.kOhmCircularMilPerFoot,i.circularMils)};};
  window.EWBCircuitHandoff={
    capture:captureCircuit,
+   // Some values from another calculator. Every other input is cleared, so no example number is mistaken for the job's.
+   start(d){const k=Object.keys(d);if(!k.length||!k.every(id=>fields.includes(id)&&Number.isFinite(Number(d[id]))&&Number(d[id])>0&&(el(id).tagName!=='SELECT'||[...el(id).options].some(o=>o.value===String(d[id])))))return false;return startCircuit(d);},
    apply(d){
      if(!window.EWBApplyCircuitAssistantDraft(d))return false;
      wireNote('Review the conductor metal and enter verified table values; no wire size has been carried over.');
