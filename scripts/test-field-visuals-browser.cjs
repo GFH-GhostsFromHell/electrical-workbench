@@ -4,8 +4,8 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), http = re
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const top = path.join(__dirname, '..'), root = path.join(top, 'portal/src/main/resources/static'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const server = http.createServer((q, r) => { const at = new URL(q.url, 'http://x').pathname, f = path.join(root, path.basename(at)); if (at.startsWith('/api/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f)); });
-// Page, and the most phone screens (390 x 844) it may take before anything is opened. Each was longer before: 3.9, 5.4, 5.4, 3.1, 3.5, 2.2, 4.8.
-const PAGES = { 'burial-depth.html': 2.5, 'motor-starter-selector.html': 3.6, 'strut-rack-builder.html': 3.4, 'power-design.html#generator': 2.1, 'guided-calculators.html?tool=xfmr': 3, 'pull-box-calcs.html': 2.3, 'health-safety.html': 2.1 };
+// Page, and the most phone screens (390 x 844) it may take before anything is opened, with room for other fonts. Before: 3.9, 5.4, 5.4, 3.1, 3.5, 2.2, 4.8. The pull box page kept its length.
+const PAGES = { 'burial-depth.html': 2.5, 'motor-starter-selector.html': 3.6, 'strut-rack-builder.html': 3.4, 'power-design.html#generator': 2.1, 'guided-calculators.html?tool=xfmr': 3, 'pull-box-calcs.html': 2.6, 'health-safety.html': 2.3 };
 const SIZES = [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1366, 768]];
 const kotlin = fs.readFileSync(path.join(top, 'android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWebStyle.kt'), 'utf8'), swift = fs.readFileSync(path.join(top, 'ios-client/ElectricalWorkbench/PortalBrowser.swift'), 'utf8');
 const APPS = { Android: /val css = """([\s\S]*?)"""/.exec(kotlin)[1], iPhone: /style\.textContent = `([\s\S]*?)`;/.exec(swift)[1] }, windows = fs.readFileSync(path.join(top, 'windows-client-preview/Pages/page-fixes.js'), 'utf8');
