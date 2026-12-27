@@ -16,27 +16,26 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 52039011482.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52044835635.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.27-x64.msi 17947688135 801bda18e567e7535942082fc0b3a88a85ed3e8121f9e56375da303d067d4560
-          get ElectricalWorkbench-0.8.27-arm64.msi 17947174553 bf82c0360e3d149d0e240048fad2d337fe8d7b3c5b503c05e82cbd3c754c88ea
+          get ElectricalWorkbench-0.8.28-x64.msi 17950635276 22f3facfb26d85179844cbc16044c73f4146193cb4ac6573ec9d83b34304536c
+          get ElectricalWorkbench-0.8.28-arm64.msi 17949984053 c01be48dbc6ef5665d6e95927ba7421766950442332567bcadec7653656ac6e0
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.27**
-          - One-line drawing: tap the + on one item, then the + on another, to connect them.
-          - Duplicate an item or its whole circuit. The copy is fed from the same place, with the same values and wire. Change the wire length if the new run is different.
-          - Copy and paste, also between drawings. Select a bar first and the copy is fed from it.
-          - Select several items to move, copy or delete them together. Ctrl+C, X, V, D and A work.
-          - Conduit planner: a room can be chosen on a full-size phone photo.
+          **New in 0.8.28**
+          - New Pick a receptacle tool. Find one by job, by supply and load, or from a chart of 68 slot shapes, straight blade and locking.
+          - Each one shows the device, the slots with lettered terminals, the matching plug, the breaker, and which wire goes on which screw.
+          - Add a special type: hospital grade, isolated ground, tamper resistant, weather resistant, GFCI, AFCI, red for essential power, surge, USB or controlled. Say where it goes, and it adds what that place needs and flags what is not allowed.
+          - Slot shapes were checked by eye against manufacturer charts, and rules come from published guidance. They are unverified. Check the device marking and your code book.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -44,4 +43,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.27 ElectricalWorkbench-0.8.27-x64.msi ElectricalWorkbench-0.8.27-arm64.msi SHA256SUMS.txt --target 6aa2512b2f7ee53d193912600c3319a7768051b6 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.27 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.28 ElectricalWorkbench-0.8.28-x64.msi ElectricalWorkbench-0.8.28-arm64.msi SHA256SUMS.txt --target b55a13b1a6e738ffa5a2f3dc30e554e386b8482c --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.28 (preview)" --notes-file notes.md
