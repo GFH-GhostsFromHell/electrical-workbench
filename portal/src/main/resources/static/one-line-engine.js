@@ -414,7 +414,7 @@ function feederTotals(d, t, out) {
       let home = e; while (home.item.type !== 'panel' && home.kids.length === 1) home = home.kids[0]; // the panel to open: this one, or the one past a transformer
       if (c) feeds[c.feeder] = { panel: home.item.type === 'panel' ? home.item.id : null, end: e.item.id, name: tag(e.item), type: e.item.type, legs: each, wire: k.kids[0]?.wire.id || null, neutral: sub ? sub.neutral : 0 };
     }
-    r.feeds = feeds; r.total = { legs, top: Math.max(0, ...legs), neutral, linked: Object.keys(feeds).length > 0 }; if (r.panel) linkFeeders({ items: out.items, wires: out.wires }, i, r.panel);
+    r.feeds = feeds; r.total = { legs, top: Math.max(0, ...legs), neutral, linked: n.kids.length > 0 }; if (r.panel) linkFeeders({ items: out.items, wires: out.wires }, i, r.panel);
   }
 }
 /** Puts the live numbers of each feeder breaker on its schedule row: what it feeds, its load, the rating in use and its wire. */
@@ -433,7 +433,12 @@ function feederChecks(d, t, out, issue) {
       const seen = g.tx ? rate * out.items[g.tx.item.id].vp / out.items[g.tx.item.id].outV : rate;
       if (seen > bus + .5) issue(i.mainType === 'lugs' ? 'bad' : 'warn', i.id, name + ' has a ' + f(bus) + ' A bus but ' + tag(g.n.item) + ' ahead of it is ' + f(rate) + ' A' + (g.tx ? ', which is ' + f(seen) + ' A on this side of ' + tag(g.tx.item) : '') + '. ' + (i.mainType === 'lugs' ? 'Main lugs only: use a smaller breaker, a larger panel or a main breaker.' : 'That only works with a main breaker of ' + f(bus) + ' A or less in the panel.'));
     }
-    if (main && r.total?.linked && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A with the panels below it, over its ' + f(main) + ' A main breaker.');
+    // The panel's own checks see only its own circuits. Its main and bus also carry whatever is fed from it, through a breaker or straight from the lugs.
+    const below = r.total?.linked, all = below ? ' with the panels below it' : '';
+    if (main && (below || !r.panel) && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', over its ' + f(main) + ' A main breaker.');
+    const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus;
+    if (below && cont && !said && r.amps <= least + .05 && cont / .8 + r.amps - cont > least + .05) issue('warn', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', ' + f(cont) + ' A of it continuous. That is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
+    if (below && pos(i.neutralA) && (r.panel?.neutral.amps || 0) <= i.neutralA + .05 && r.total.neutral > i.neutralA + .05) issue('warn', i.id, name + ' could carry up to ' + f(r.total.neutral) + ' A on its neutral with the panels below it, over its ' + f(pos(i.neutralA)) + ' A rating.');
     if (i.feedPoles && !r.fed && Number(i.feedPoles) !== panels.layout(r.v, r.p).np) issue('warn', i.id, name + ' is set to a ' + i.feedPoles + '-pole feeder, but its ' + f(r.v) + ' V supply has no 120 V leg for that. It is worked out with every pole.');
     for (const c of i.circuits || []) if (c.feeder && !c.slot) issue('bad', i.id, name + ' has no room for the ' + c.poles + '-pole breaker of ' + c.name.replace(/^Feed /, '') + '. Free ' + (c.poles > 1 ? c.poles + ' spaces one above the other.' : 'a space.'));
   }

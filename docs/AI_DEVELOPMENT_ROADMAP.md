@@ -229,3 +229,11 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Validate fresh CI, mobile/tablet/theme access, saved legacy plans and installed WebView handoff. The scope preview is not proof that every page, room or symbol was inspected; no circuit association, route geometry or price inference was added, and the existing destination does not persist per-mark IDs into quote records. A source drawing hash/revision-aware import, reviewed panel schedule association and independently verified sizing/route/material work remain open. No CEC formulas, licensed standards, external provider, release or entitlement changes.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
+
+### 2026-12-27 — Panel Designer follow-up to #229
+- #229 was merged and replaces #219. This branch carries only what #219 fixed and #229 did not; #219 can be closed.
+- [x] A main breaker overloaded by a subpanel wired straight from the lugs, or by one typed load, gave no warning. It does now. Before, only a subpanel behind a breaker was caught.
+- [x] Assist and the Load tab answered from the panel's own circuits. They now use the total with everything below.
+- [x] The 80% check counts continuous load from below. The neutral rating is compared with the highest neutral current the panels below can send back.
+- [x] Web: the Panel Designer link opens offline (cache v67).
+- Open: rules not checked against the licensed Code; neutral of single-phase loads fed directly by a feeder breaker is not included; the App Store branch needs these files; no physical device used.

@@ -278,3 +278,27 @@ test('schedules for every system, the longest panel and odd names still make a s
   }
   const bare = E.blank('B'), i = E.item(bare, 'panel', 0, 0, {}), s = C.build(bare, S.apply(bare), i); assert.equal(s.live, false); assert.ok(C.pdf(s).length > 800); assert.match(C.sheet(s), /No circuits yet/);
 });
+
+// ---- load a panel passes on to the equipment below it. Hand check: 60 A + 130 A at one power factor = 190 A in the main. ----
+const fedPanel = ({ v = 208, p = 3, own = 60, down = 130, rating = 225, mainA = 100, direct = false, poles = p === 3 ? 3 : 2, more = {} } = {}) => {
+  const d = E.blank('Fed'), src = E.item(d, 'utility', 0, 0, { volts: v, phase: p }), a = E.item(d, 'panel', 0, 100, { spaces: 24, rating, mainType: mainA ? 'breaker' : 'lugs', mainA, tag: 'MDP', ...more }), b = E.item(d, 'panel', 0, 300, { spaces: 24, rating: 225, tag: 'SUB' });
+  E.wire(d, src.id, a.id); if (direct) E.wire(d, a.id, b.id); else { const cb = E.item(d, 'breaker', 0, 200, { rating: 200 }); E.wire(d, a.id, cb.id); E.wire(d, cb.id, b.id); }
+  if (own) P.add(a, 'other', v, p, E.wireOhms, { poles, qty: 1, each: own, unit: 'A' }); if (down) P.add(b, 'other', v, p, E.wireOhms, { poles, qty: 1, each: down, unit: 'A' });
+  E.syncPanelFeeders(d); const r = E.calculate(d); return { x: r.items[a.id], said: r.issues.filter(q => q.id === a.id).map(q => q.level + ' ' + q.text) };
+};
+const overMain = q => q.said.filter(z => /^bad .*carries 190 A.*over its 100 A main breaker\.$/.test(z));
+
+test('a main breaker overloaded from below is reported through a breaker, straight from the lugs, single-phase and as one typed load', () => {
+  for (const o of [{}, { direct: true }, { v: 240, p: 1 }, { v: 240, p: 1, direct: true }]) { const q = fedPanel(o); near(q.x.amps, 190); assert.equal(overMain(q).length, 1, JSON.stringify(o)); }
+  const typed = fedPanel({ own: 0, down: 0, direct: true, more: { amps: 190 } }); near(typed.x.amps, 190); assert.equal(overMain(typed).length, 1);
+  for (const [mainA, n] of [[189, 1], [190, 0]]) assert.equal(fedPanel({ mainA }).said.filter(z => /^bad .*main breaker/.test(z)).length, n, mainA + ' A main');
+});
+
+test('continuous load from below counts toward 80% of the smaller of the main and the bus', () => {
+  const warned = o => fedPanel(o).said.filter(z => /over 80%/.test(z)).length; assert.equal(warned({ mainA: 225 }), 1); assert.equal(warned({ mainA: 250, rating: 250 }), 0, '190 A / 0.8 = 237.5 A'); assert.equal(warned({ mainA: 200, rating: 400 }), 1); assert.equal(warned({ own: 170, down: 10, mainA: 200, rating: 200 }), 1, 'said once');
+});
+
+test('the neutral rating is compared with what the panels below can send back', () => {
+  const warned = o => fedPanel(o).said.some(z => /could carry up to 70 A on its neutral/.test(z)), one = { own: 30, down: 40, poles: 1, mainA: 200 };
+  assert.ok(warned({ ...one, more: { neutralA: 60 } })); assert.ok(!warned({ ...one, more: { neutralA: 70 } })); assert.ok(!warned(one));
+});

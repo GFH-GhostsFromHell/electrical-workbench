@@ -45,5 +45,20 @@ const root = path.join(__dirname, '../portal/src/main/resources/static'), types 
     await p.goto(home + '?panel=new'); await shot('start'); await p.locator('.ol-panels button', { hasText: 'Suite 2' }).click(); assert.equal(await p.inputValue('#pdName'), 'Suite 2'); await get(() => document.querySelector('#pdRoot .pd-back').click()); await p.waitForURL(/start\.html/).catch(() => { throw Error(at + 'Back does not go to Tools'); });
     assert.deepEqual(errors, []); await c.close(); console.log('ok', width, theme);
   }
+  // A panel overloaded from below: Checks, Load and Assist all count the panels it feeds, by a breaker or straight from the lugs.
+  for (const [width, height, direct] of [[1280, 800, false], [390, 780, true]]) {
+    const c = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' }), p = await c.newPage(), errors = []; p.setDefaultTimeout(6000); p.on('pageerror', e => errors.push(e.message)); await p.goto(home);
+    const file = await p.evaluate(direct => { const E = window.EWBOneLine, P = E.panels, d = E.blank('Overload'), s = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 104, { rating: 225, mainType: 'breaker', mainA: 100, spaces: 24, tag: 'MDP' }), b = E.item(d, 'panel', 0, 312, { rating: 225, spaces: 24, tag: 'SUB' }); E.wire(d, s.id, a.id); if (direct) E.wire(d, a.id, b.id); else { const k = E.item(d, 'breaker', 0, 208, { rating: 200 }); E.wire(d, a.id, k.id); E.wire(d, k.id, b.id); } for (const [i, n] of [[a, 60], [b, 130]]) P.add(i, 'other', 208, 3, E.wireOhms, { poles: 3, qty: 1, each: n, unit: 'A' }); return JSON.stringify(d); }, direct);
+    await p.setInputFiles('#olOpen', { name: 'overload.json', mimeType: 'application/json', buffer: Buffer.from(file) }); await p.waitForFunction(() => window.__ewbOneLine.drawing.items.some(i => i.tag === 'MDP')); await p.evaluate(() => { const o = window.__ewbOneLine; document.querySelector('#olDialog').close(); o.designer.open(o.drawing.items.find(i => i.tag === 'MDP').id); });
+    if (await p.locator('#pdSide.is-folded').count()) await p.locator('#pdSide [data-do=fold]').click(); const pane = () => p.locator('#pdPane').innerText(), tab = k => p.locator(`#pdSide [data-tab2=${k}]`).click();
+    await tab('checks'); assert.match(await pane(), /190 A with the panels below it, over its 100 A main breaker/); if (shots) await p.screenshot({ path: path.join(shots, `pf-overload-${width}.png`) }); await tab('load'); assert.match(await pane(), /190%/);
+    await tab('ask'); await p.locator('#pd-ask').fill('Is this panel overloaded?'); await p.locator('#pdAsk button').click(); assert.match(await p.locator('.pd-reply').innerText(), /190 A at demand, with the panels below it[\s\S]*Overloaded: 190% of the 100 A main breaker/); assert.deepEqual(errors, []); await c.close(); console.log('ok overload', width);
+  }
+  {
+    // The tools list opens this page with a query. It must open offline after any earlier visit to the page.
+    const c = await browser.newContext({ viewport: { width: 390, height: 780 } }), p = await c.newPage(); await p.goto(home);
+    await p.evaluate(async () => { await navigator.serviceWorker.register('/field-tools-sw.js'); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true })); });
+    await c.setOffline(true); await p.goto(home + '?panel=new'); await p.waitForSelector('#olSys', { timeout: 6000 }); await p.locator('[data-make]').click(); assert.ok(await p.locator('#pdRoot').isVisible(), 'The panel designer opens offline'); await c.close(); console.log('ok offline');
+  }
   await browser.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
