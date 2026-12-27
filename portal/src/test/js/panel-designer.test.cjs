@@ -191,3 +191,36 @@ test('draw devices first, then attach the entire unassigned chain to a breaker',
   const saved=M.read(M.build(d,E.calculate(d))).items[0]; assert.deepEqual(saved.points.map(p=>p.from),pts.map(p=>p.from)); assert.ok(saved.points.every(p=>p.draft));
   B.connectBoard(i,pts[0].id,{ckt:c.id}); assert.ok(pts.every(p=>!p.draft && p.on[0]===c.id)); near(P.work(i,...wye).rows[0].amps,4);
 });
+
+// ---- load a panel passes on to the equipment it feeds ----
+// Hand check: 60 A + 130 A, three-phase, same power factor = 190 A in the main of the first panel.
+const fed = ({ v = 208, p = 3, poles = 3, own = 60, down = 130, rating = 225, mainA = 100, direct = false, share = {} } = {}) => {
+  const d = E.blank('Fed'), src = E.item(d, 'utility', 0, 0, { volts: v, phase: p }), a = E.item(d, 'panel', 0, 100, { spaces: 24, rating, mainType: mainA ? 'breaker' : 'lugs', mainA, tag: 'MDP', ...share }), b = E.item(d, 'panel', 0, 300, { spaces: 24, rating: 225, tag: 'SUB' });
+  E.wire(d, src.id, a.id); if (direct) E.wire(d, a.id, b.id); else { const cb = E.item(d, 'breaker', 0, 200, { rating: 200 }); E.wire(d, a.id, cb.id); E.wire(d, cb.id, b.id); }
+  if (own) P.add(a, 'other', v, p, E.wireOhms, { poles, qty: 1, each: own, unit: 'A', cont: false }); if (down) P.add(b, 'other', v, p, E.wireOhms, { poles, qty: 1, each: down, unit: 'A', cont: false });
+  E.syncPanelFeeders(d); const r = E.calculate(d); return { a, r, x: r.items[a.id], said: r.issues.filter(q => q.id === a.id) };
+};
+const overMain = q => q.said.filter(z => z.level === 'bad' && /main breaker/.test(z.text));
+
+test('a main breaker overloaded by a downstream panel is reported, through a breaker or straight from the lugs', () => {
+  for (const direct of [false, true]) { const q = fed({ direct }); near(q.x.amps, 190); near(q.x.panel.topLine, 60); assert.equal(q.x.through, true); assert.equal(overMain(q).length, 1); assert.match(overMain(q)[0].text, /MDP carries 190 A with the equipment it feeds, over its 100 A main breaker\./); }
+  const one = fed({ v: 240, p: 1, poles: 2 }); near(one.x.amps, 190); assert.equal(overMain(one).length, 1);
+  const lump = fed({ own: 0, down: 0, share: { amps: 190 }, direct: true }); near(lump.x.amps, 190); assert.equal(overMain(lump).length, 1);
+});
+
+test('the main breaker check stays quiet within the rating and never reports the same overload twice', () => {
+  assert.equal(overMain(fed({ mainA: 190 })).length, 0); assert.equal(overMain(fed({ mainA: 189 })).length, 1); assert.equal(overMain(fed({ mainA: null })).length, 0);
+  const both = fed({ own: 120, down: 20 }); assert.equal(overMain(both).length, 1); assert.doesNotMatch(overMain(both)[0].text, /equipment it feeds/);
+  const alone = fed({ own: 60, down: 0 }); assert.equal(alone.x.through, false); assert.equal(overMain(alone).length, 0);
+});
+
+test('continuous load passed on to another panel counts toward 80% of the main breaker', () => {
+  const near80 = q => q.said.filter(z => /over 80%/.test(z.text));
+  assert.equal(near80(fed({ mainA: 225 })).length, 1); // 190 / 0.8 = 237.5 A
+  assert.equal(near80(fed({ mainA: 250, rating: 250 })).length, 0);
+  assert.equal(near80(fed({ own: 170, down: 10, mainA: 200, rating: 200 })).length, 1); // the panel's own warning is enough
+});
+
+test('a neutral rating is not passed silently when downstream neutral current is unknown', () => {
+  assert.ok(fed({ share: { neutralA: 100 } }).said.some(q => /Add the neutral current of the panels it feeds/.test(q.text))); assert.ok(!fed().said.some(q => /neutral check covers/.test(q.text)));
+});

@@ -310,6 +310,7 @@ Added harmonics, high current and low voltage troubleshooting (`power-quality.ht
 | Shared neutral current | Vector sum at each phase angle and power factor; third harmonic summed at three times the angle | Hand-worked cases, and the three-phase formula over a grid of loads |
 | Voltage drop by length | Hot and neutral followed separately, only the load past each length. Wire resistance as in the one-line (K = 12.9 and 21.2) | Two-branch case worked by hand |
 | Open neutral voltages | Loads as fixed impedances | 12 A and 4 A on 120/240 V gives 60 V and 180 V |
+| Main breaker and bus with downstream equipment (#219) | Busiest-phase current of the one-line at the panel, compared with the entered main and bus. Continuous part ÷ 0.8 plus the rest for the 80% check | 60 A + 130 A = 190 A on a 100 A main, three-phase and 120/240 V; limits at 189, 190, 225 and 250 A. Arithmetic only: Rule 8-104 is still **unverified** against the licensed Code |
 | Rule 14-010(b), 14-302, 14-600, 4-004, 4-018, 4-022(3), 4-030(4) checks | Published quotations and summaries, listed per rule in `one-line-rules.js` | **Unverified** against the licensed Code and the Ontario amendments |
 
 **Open:** whether the 14-010(b) exception covers a mix of lights and receptacles on one shared neutral (the tool allows it); neutral demand under 4-018(2); how non-linear load is judged for 4-004 (the tool only says to count the neutral). Bond sizes are not given: Table 16 is not stored.
