@@ -41,7 +41,7 @@ Each step needs the owner. Stop if one fails.
 6. Take a backup and restore it (below).
 7. The address is listed under `domains` in `wordpress/render/render.yaml`, and GoDaddy has `CNAME blog` pointing to `ewb-editorial-mptg.onrender.com` (added 2026-12-27). Sync the Blueprint in Render and wait for the certificate.
 8. `EWB_PUBLIC_ORIGIN` is set in the Blueprint. WordPress uses the blog address, and menu links follow it. Check the site while it still asks for the staging password.
-9. Set `EWB_BLOG_PUBLIC=yes`. Readers no longer need a password. Sign-in and administration still ask for the maintenance password first, on its own page at `/ewb-gate/`. That session lasts eight hours. Changing `EWB_STAGE_PASSWORD` ends every session.
+9. `EWB_BLOG_PUBLIC` is `yes` in the Blueprint, at the owner's request on 2026-12-27. Readers no longer need a password. Sign-in and administration still ask for the maintenance password first, on its own page at `/ewb-gate/`. That session lasts eight hours. Changing `EWB_STAGE_PASSWORD` ends every session.
 10. In WordPress, Settings, Reading: allow search engines.
 11. On the app service set `EWB_BLOG_URL=https://blog.electricalworkbench.ca`.
 12. Open `https://electricalworkbench.ca/blog` signed out, on a phone and a computer. Only then describe the blog as live.

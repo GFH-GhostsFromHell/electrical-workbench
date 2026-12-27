@@ -96,7 +96,7 @@ function ewb_render_library() {
           </article></li>
       <?php endforeach; ?>
       </ul>
-      <?php if ( ! $shown ) : ?><p>No matching public entries on this page.</p><?php endif; ?>
+      <?php if ( ! $shown ) : ?><p><?php echo ( $search || $kind || $topic || $format || $page > 1 ) ? 'No matching articles. Try fewer filters or another word.' : 'The first articles are on their way. Please check back soon.'; ?></p><?php endif; ?>
       <?php if ( $page > 1 || $page < $items->max_num_pages ) : ?>
         <nav class="ewb-library-pagination" aria-label="Library pages">
           <?php if ( $page > 1 ) : ?><a href="<?php echo esc_url( add_query_arg( 'ewb_page', $page - 1, $base ) ); ?>">Previous page</a><?php endif; ?>

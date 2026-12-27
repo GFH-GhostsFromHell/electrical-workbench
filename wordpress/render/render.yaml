@@ -62,6 +62,7 @@ services:
       # The blog's own address. It does not open the site to readers.
       - key: EWB_PUBLIC_ORIGIN
         value: https://blog.electricalworkbench.ca
-      # Stays unset while the site is private. See docs/BLOG_OPERATIONS.md, "Open the blog".
+      # Readers need no password. Sign-in and administration still do. The owner asked to
+      # open the blog on 2026-12-27. Set this to "no" and sync to close it again.
       - key: EWB_BLOG_PUBLIC
-        sync: false
+        value: "yes"
