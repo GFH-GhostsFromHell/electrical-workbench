@@ -118,6 +118,8 @@ Choose checks based on actual changes and current build configuration. Typical r
 
 For UI work, run real browser/device checks at small widths (320, 360, 390, 430 CSS pixels), tablet/desktop sizes, portrait/landscape, keyboard/text scaling and Daylight/Midnight/Workshop/High Contrast themes. Use synthetic or staging accounts. Check readability, overflow, touch targets, direct tool navigation, back navigation, saved state, unit changes, errors and offline operation. Use actual screenshots to assess scrolling, not only source-code assertions.
 
+In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
+
 Do not weaken assertions, disable checks or fabricate test evidence to get a green build. Update stale expectations only when the intended behavior changes, and preserve coverage of the actual requirement. Add regression tests for every fixed defect. Separate pre-existing failures from new regressions.
 
 In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.

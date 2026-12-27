@@ -230,12 +230,9 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
 
-### 2026-12-27 — panel feeders: review, overload fix and phone board (PR #219)
-- Continues [#219](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/219) (linked subpanel feeders, standalone Panel Designer, wiring board). Not merged or released.
-- [x] **Defect, also on main:** a panel main breaker overloaded by equipment fed from that panel gave no warning. 60 A of own circuits plus a 130 A subpanel on a 100 A main passed, and Assist answered from 60 A. The one-line, Checks, Load and Assist now use the total. The 80% check for continuous load includes load passed on.
-- [x] Phone board: the breakers were pushed off a 390 px screen by the devices. Devices now land in two columns beside them, never on each other. Escape cancels a connection. The 320 px page no longer runs 13 px wide; the old test compared with a width that grows with the page.
-- [x] Web offline: `/one-line.html?panel=new` did not open offline unless that exact address had been opened online. The cache now ignores the query as a fallback (cache v66).
-- [x] Windows: the tool inventory expects 87 tools. It was the cause of both failed Windows builds.
-- Decision: load is counted once, from the one-line. A linked feeder only reserves spaces, so panel totals labelled "own circuits" leave it out.
-- Open: downstream neutral current is not added to a panel's neutral check (it now says so); the 80% check assumes equipment not marked for 100%; rules are not checked against the licensed Code; ETAP still gets one lumped load per panel; the App Store branch does not have these changes; no physical device was used.
-- Next: owner decision on merging #219 and #220, then bring the same files to `feature/panel-designer-ios`.
+### 2026-12-27: Panel Designer (#229, then the rest of #219)
+- [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
+- [x] From #219: the main breaker and 80% checks, Load and Assist count what a panel feeds. The Panel Designer link opens offline on the website (cache v67). Escape cancels a connection. The neutral check now counts the panels below.
+- Decision: load is counted once, from the one-line. A feeder row only holds spaces.
+- Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
+- The iPhone part is in #228.
