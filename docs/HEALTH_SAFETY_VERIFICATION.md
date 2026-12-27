@@ -34,3 +34,7 @@ Only generic draft inspection prompts, hazard notes and local exports are access
 ## Lightning tracker (2026-12-25)
 
 A view of public weather data, not a lightning detector or a warning system. Limits and sources: [LIGHTNING_TRACKER.md](LIGHTNING_TRACKER.md). A competent safety person should review the wording and the default 30 km alarm distance, which is this app's choice and not a published rule.
+
+## Fall clearance picture (2026-12-27)
+
+`health-safety.html` shows the parts that add up to fall clearance, measured from the back ring before a fall: free fall, slowing down, harness stretch, body below the ring, and safety margin, with where to find each one. It has no distances and does no arithmetic, and says so. The 13 calculators stay locked. A competent safety person should review the wording and the picture.

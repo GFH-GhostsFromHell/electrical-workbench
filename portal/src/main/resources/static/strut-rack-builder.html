@@ -26,7 +26,7 @@ label{display:block;font-weight:750;font-size:13px;color:#233e55;margin-bottom:5
 input,select{width:100%;min-height:44px;padding:9px 10px;font:inherit;font-size:16px;color:#152b3f;background:#fff;border:1px solid #92a9bc;border-radius:9px}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0796bc;outline-offset:2px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.form-field{min-width:0}
+.form-field{min-width:0}.form-field.wide,#floorOptions{grid-column:1/-1}.panel>.fold{margin:-8px 0}.panel>.fold[open]{margin-bottom:0}
 button{font:inherit;font-weight:750;border:1px solid #0e6685;background:#075985;color:#fff;border-radius:9px;padding:9px 13px;min-height:42px;cursor:pointer}
 button.secondary{border-color:#aac0cf;color:#21445e;background:#eef5fa}
 button.danger{border-color:#a83d4d;background:#fff4f3;color:#882237}
@@ -60,7 +60,7 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 .work-note{font-size:13px;color:#536a7c}
 #printHeading{display:none}
 @media(max-width:1030px){.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"see" "enter" "marks";grid-template-rows:none}.viewer{position:static}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){main{padding:14px 10px 40px}.panel{padding:13px}.tables{grid-template-columns:1fr}.device-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.device-fields .wide{grid-column:span 2}canvas{height:240px}.metrics{gap:6px}.metric{padding:7px 10px}}
+@media(max-width:680px){main{padding:14px 10px 40px}.panel{padding:13px;margin-bottom:10px}.tables{gap:0}.tables{grid-template-columns:1fr}.device-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.device-fields .wide{grid-column:span 2}canvas{height:240px}.metrics{gap:6px}.metric{padding:7px 10px}}
 @media print{header,.no-print,.actions,.view-tools,.lead{display:none!important}main{max-width:none;padding:0}.layout{display:block}.panel{box-shadow:none}.device{break-inside:avoid}#printHeading{display:block}.canvas-shell{background:white}canvas{height:300px}.tables{display:block}.tables>.panel{margin-top:10px}body{background:#fff;color:#000}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
@@ -83,17 +83,17 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <div class="enter">
 <section class="panel">
 <h2>Equipment</h2>
-<small>Use actual enclosure outside dimensions. Each row can have multiple identical units. Mounting fasteners are a quantity allowance, not a hole-pattern verification.</small>
+<small>Outside dimensions. Tap one to change it.</small>
 <div id="devices"></div>
 <div class="actions"><button id="addPanel" type="button">+ Panel</button><button class="secondary" id="addDisconnect" type="button">+ Disconnect</button><button class="secondary" id="addSplitter" type="button">+ Splitter above equipment</button></div>
 </section>
 <section class="panel">
 <h2>Frame</h2>
 <div class="grid2">
+<div class="form-field wide"><label for="mount">Mounting arrangement</label><select id="mount" data-tiles><option value="floor" data-short="On the floor">Floor-supported rack</option><option value="wall" data-short="On the wall">Wall-mounted rack</option></select></div>
+<div class="form-field" id="floorOptions" data-wide><label for="footing">Floor footing</label><select id="footing" data-tiles><option value="outrigger" data-short="Outriggers">Strut outriggers</option><option value="plate" data-short="Base plates">Four-hole post base plates</option><option value="frame" data-short="Braced base">Rectangular strut base with rear braces</option><option value="pad" data-short="Pads, braced">Support pads with rear braces</option></select></div>
 <div class="form-field"><label for="project">Rack / project name</label><input id="project" maxlength="80" value="Panel & disconnect rack"></div>
 <div class="form-field"><label for="unit">Measurement unit</label><select id="unit"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select></div>
-<div class="form-field"><label for="mount">Mounting arrangement</label><select id="mount"><option value="floor">Floor-supported rack</option><option value="wall">Wall-mounted rack</option></select></div>
-<div class="form-field" id="floorOptions"><label for="footing">Floor footing</label><select id="footing"><option value="outrigger">Strut outriggers</option><option value="plate">Four-hole post base plates</option><option value="frame">Rectangular strut base with rear braces</option><option value="pad">Support pads with rear braces</option></select></div>
 <div class="form-field" id="wallOptions" hidden><label for="wallSupport">Wall connection</label><select id="wallSupport"><option value="direct">Direct fixing brackets</option><option value="rod">Threaded-rod wall ties</option></select></div>
 <div class="form-field" id="rodOptions" hidden><label for="rodReach">Clear wall standoff (<span class="unit-label">mm</span>)</label><input id="rodReach" type="number" step="0.01" value="150"><small>Allow for fitting thickness and thread engagement when specifying rod length.</small></div>
 <div class="form-field"><label for="section">Nominal strut profile</label><select id="section"><option value="41x41">41 × 41 mm (deep channel)</option><option value="41x21">41 × 21 mm (shallow channel)</option></select></div>
@@ -118,27 +118,28 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 </div>
 <div class="marks">
 <section class="panel">
-<h2>Assembly marks</h2>
+<details class="fold" data-open-wide data-print-open><summary><h2>Assembly marks</h2></summary>
 <h3>Uprights and cross-rails</h3><p id="frameMarks" class="work-note"></p>
 <h3>Enclosure placement (left to right)</h3>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Equipment positions"><table><thead><tr><th>Equipment</th><th class="num">Left edge</th><th class="num">Bottom edge</th><th class="num">W × H × D</th></tr></thead><tbody id="placementBody"></tbody></table></div>
-<p class="work-note">Measure post marks from the left outside end of the rail. Rail elevations are to channel centreline above the floor/base datum. Check fitting allowances and manufacturer mounting-hole positions before cutting.</p>
-</section>
+<p class="work-note">Measure post marks from the left outside end of the rail. Rail elevations are to channel centreline above the floor/base datum. Check fitting allowances and manufacturer mounting-hole positions before cutting. Mounting fasteners are a quantity allowance, not a hole-pattern verification.</p>
+</details></section>
 </div>
 </div>
 <div class="tables">
-<section class="panel"><h2>Cut list</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Strut cut list"><table><thead><tr><th>Member</th><th class="num">Qty</th><th class="num">Cut length</th><th class="num">Total length</th></tr></thead><tbody id="cutBody"></tbody></table></div><p id="cutSummary" class="work-note"></p></section>
-<section class="panel"><h2>Hardware allowance</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Hardware / assembly allowance"><table><thead><tr><th>Component</th><th class="num">Qty</th><th>Status</th></tr></thead><tbody id="hardwareBody"></tbody></table></div><p class="work-note">Bolts, nuts, fittings and anchors depend on the selected manufacturer's channel system, load approvals, material and substrate. Counts are only preliminary shopping allowances.</p></section>
-<section class="panel"><h2>Stock cutting plan</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Stock cutting plan"><table><thead><tr><th>Bar</th><th>Cut sequence</th><th class="num">Remaining</th></tr></thead><tbody id="stockBody"></tbody></table></div><p id="stockSummary" class="work-note"></p></section>
 <section class="panel" id="warningPanel"><h2>Before installation</h2><ul id="warnings"></ul></section>
+<section class="panel"><details class="fold" data-open-wide data-print-open><summary><h2>Cut list</h2></summary><div class="tablewrap" tabindex="0" role="region" aria-label="Strut cut list"><table><thead><tr><th>Member</th><th class="num">Qty</th><th class="num">Cut length</th><th class="num">Total length</th></tr></thead><tbody id="cutBody"></tbody></table></div><p id="cutSummary" class="work-note"></p></details></section>
+<section class="panel"><details class="fold" data-open-wide data-print-open><summary><h2>Hardware allowance</h2></summary><div class="tablewrap" tabindex="0" role="region" aria-label="Hardware / assembly allowance"><table><thead><tr><th>Component</th><th class="num">Qty</th><th>Status</th></tr></thead><tbody id="hardwareBody"></tbody></table></div><p class="work-note">Bolts, nuts, fittings and anchors depend on the selected manufacturer's channel system, load approvals, material and substrate. Counts are only preliminary shopping allowances.</p></details></section>
+<section class="panel"><details class="fold" data-open-wide data-print-open><summary><h2>Stock cutting plan</h2></summary><div class="tablewrap" tabindex="0" role="region" aria-label="Stock cutting plan"><table><thead><tr><th>Bar</th><th>Cut sequence</th><th class="num">Remaining</th></tr></thead><tbody id="stockBody"></tbody></table></div><p id="stockSummary" class="work-note"></p></details></section>
 </div>
 <section class="panel no-print">
-<h2>Save or export</h2>
+<details class="fold"><summary><h2>Save or export</h2></summary>
 <p class="work-note">Save on this device, export an editable project JSON, download a CSV material list, or print a field worksheet. Device saving remains local. Use Save layout to account project to retain a separate historical record in your account.</p>
 <div class="actions no-print"><button id="save" type="button">Save on this device</button><button id="rackPrepareRecord" type="button">Save layout to account project</button><button id="downloadJson" class="secondary" type="button">Export project JSON</button><button id="importJson" class="secondary" type="button">Import JSON</button><button id="downloadCsv" class="secondary" type="button">Download cut list + BOM CSV</button><button id="print" class="secondary" type="button">Print worksheet</button></div><input id="jsonFile" type="file" accept=".json,application/json" hidden>
 <div id="rackRecordHost"></div><p class="work-note" id="saveStatus" aria-live="polite"></p>
-</section>
+</details></section>
 </main>
 <link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=4"></script><script src="/strut-rack-math.js"></script>
+<script src="/visual-choice.js"></script>
 <script src="/strut-rack-builder.js?v=3"></script>
 <script src="/ai-assist.js" defer></script></body></html>

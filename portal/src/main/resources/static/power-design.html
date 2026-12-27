@@ -1,32 +1,37 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="/worksheet-visuals.js?v=1"></script><title>Power Design · Electrical Workbench</title><script src="/workbench-theme.js" defer></script><link rel="stylesheet" href="/workbench-themes.css"><link rel="stylesheet" href="/power-design.css?v=2"><link rel="stylesheet" href="/calculation-results.css?v=6"><script defer src="/project-calculation-records.js?v=2"></script><script defer src="/power-design.js?v=3"></script>
+<script src="/worksheet-visuals.js?v=1"></script><title>Power Design · Electrical Workbench</title><script src="/workbench-theme.js" defer></script><link rel="stylesheet" href="/workbench-themes.css"><link rel="stylesheet" href="/power-design.css?v=3"><link rel="stylesheet" href="/calculation-results.css?v=6"><script defer src="/project-calculation-records.js?v=2"></script><script defer src="/power-design.js?v=4"></script><script defer src="/visual-choice.js"></script>
 <style>
 body{margin:2rem auto;padding:0 1rem;max-width:55rem;background:#101b29;color:#eef5fb;font:1rem/1.5 system-ui}
 a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;border-radius:.6rem}form{display:grid;gap:.65rem}label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}input,select,button{font:inherit}button{justify-self:start}output{display:block;margin-top:.75rem}.bar-depth[hidden]{display:none}
 </style></head><body>
 <header class="power-header"><a href="/start.html">← Find a tool</a><h1 id="power-title">Power Design</h1><p id="power-subtitle">Select a worksheet from the tool catalog.</p></header><nav id="power-index" hidden aria-label="Available power worksheets"></nav><p id="power-print" class="print-only"><strong>No worksheet is open.</strong> Choose one on screen, then print.</p><main id="power-workspace">
 <section id="generator"><h2>Standby Generator &amp; ATS</h2>
-<p>Single-phase preliminary worksheet for Generac or another manufacturer. Use generator ratings for the actual fuel and site conditions.</p>
+<p>Single-phase, any manufacturer. Use the generator rating for the actual fuel and site.</p>
 <form id="standby">
-<label>Running load (kW)<input name="kw" type="number" step="any" required></label>
-<label>Running apparent load (kVA)<input name="kva" type="number" step="any" required></label>
-<label>Total apparent load during startup (kVA)<input name="starting" type="number" step="any" required></label>
+<h3 class="power-full"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M3 18V8l7-5l7 5v10zM8 18v-6h4v6M21 6h4M21 11h4M21 16h4"/></svg>Your loads</h3>
+<label>Running (kW)<input name="kw" type="number" step="any" required></label>
+<label>Running (kVA)<input name="kva" type="number" step="any" required></label>
+<label>Worst start, all loads (kVA)<input name="starting" type="number" step="any" required></label>
 <label>System voltage (V)<input name="voltage" type="number" value="240" required></label>
-<label>Generator running rating (kW)<input name="ratedKw" type="number" step="any" required></label>
-<label>Generator running rating (kVA)<input name="ratedKva" type="number" step="any" required></label>
-<label>ATS rated current (A)<input name="ats" type="number" step="any" required></label>
-<label>Required normal-source current through ATS (A)<input name="normal" type="number" step="any" required></label>
+<h3 class="power-full"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M3 5h22v11H3zM6 16v2M22 16v2M7 8h5v4H7zM16 8v5M19 8v5M22 8v5"/></svg>Generator nameplate</h3>
+<label>Running rating (kW)<input name="ratedKw" type="number" step="any" required></label>
+<label>Running rating (kVA)<input name="ratedKva" type="number" step="any" required></label>
+<h3 class="power-full"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M3 4h7M3 16h7M18 10h7M10 5l8 5M10 4v0M10 16v0"/></svg>Transfer switch (ATS)</h3>
+<label>Rated current (A)<input name="ats" type="number" step="any" required></label>
+<label>Utility side needs (A)<input name="normal" type="number" step="any" required></label>
+<details class="fold power-full" data-print-open><summary><span>Motor starting and fault ratings<small>Left blank, these are reported as not verified.</small></span></summary><div class="power-pair">
 <label>Model startup capability for the same transient criteria (kVA)<input name="startRating" type="number" min="0" step="any"></label>
 <label>Available fault current at ATS (kA RMS symmetrical)<input name="fault" type="number" min="0" step="any"></label>
 <label>Applicable ATS withstand-and-closing rating (kA RMS symmetrical)<input name="wcr" type="number" min="0" step="any"></label>
 <label><input name="protectionMatched" type="checkbox"> Verified that the entered ATS rating applies to this voltage and upstream protective device combination</label>
+</div></details>
 <button>Check entered ratings</button>
 </form><output id="standby-out" aria-live="polite"></output>
-<ol><li>Choose whole-service or selected-load backup. Use the required normal-source rating for the chosen location.</li>
+<details class="fold" data-open-wide data-print-open><summary>Before you order: 4 checks</summary><ol><li>Choose whole-service or selected-load backup. Use the required normal-source rating for the chosen location.</li>
 <li>Check simultaneous running loads and the worst planned startup with other loads running. Verify the generator’s motor-start capability and any load management with the exact model documentation.</li>
 <li>Verify ATS voltage, service-equipment suitability where required, withstand and closing rating with the specified protective device, and generator controller compatibility.</li>
-<li>Check whether the ATS switches the neutral and verify the generator’s neutral-bond marking and the grounding design together.</li></ol>
+<li>Check whether the ATS switches the neutral and verify the generator’s neutral-bond marking and the grounding design together.</li></ol></details>
 <p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/10-10-9.pdf">ESA generator bonding guidance</a></p>
 </section>
 <section id="bar" aria-labelledby="bar-heading"><h2 id="bar-heading">Bare Busbar Review</h2>

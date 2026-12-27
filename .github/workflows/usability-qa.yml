@@ -11,6 +11,7 @@ on:
       - 'scripts/test-bender-phone-browser.cjs'
       - 'scripts/test-bender-gooseneck-browser.cjs'
       - 'scripts/test-answers-first-browser.cjs'
+      - 'scripts/test-field-visuals-browser.cjs'
       - 'scripts/test-service-demand-browser.cjs'
       - 'scripts/test-one-line-edit-browser.cjs'
       - 'scripts/test-panel-designer-browser.cjs'
@@ -52,6 +53,8 @@ jobs:
         run: NODE_PATH="$PWD/node_modules" node scripts/test-bender-gooseneck-browser.cjs
       - name: Test the answers beside the inputs
         run: NODE_PATH="$PWD/node_modules" node scripts/test-answers-first-browser.cjs
+      - name: Test the pictures to tap, closed sections and scrolling
+        run: NODE_PATH="$PWD/node_modules" node scripts/test-field-visuals-browser.cjs
       - name: Test one-line copy, paste and connecting
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-one-line-edit-browser.cjs
       - name: Test the panel and branch circuit designer

@@ -46,16 +46,18 @@ internal fun applyMobileWebStyle(webView: WebView) {
                 gap: 8px !important;
             }
             header nav { display: flex !important; align-items: center !important; }
-            .fields, .quick-fields, .inputs, .marklist, .cues, .ops,
-            .workspace, .grid, .refgrid, .welder-row {
-                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            }
             .field, .actions > *, .advanced-actions > *, .toolbar > * {
                 min-width: 0 !important;
             }
             canvas, svg, img { max-width: 100% !important; }
             .stepnav { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
             .hint { max-width: 80%; font-size: 12px !important; }
+        }
+        @media (min-width: 521px) and (max-width: 720px) {
+            .fields, .quick-fields, .inputs, .marklist, .cues, .ops,
+            .workspace, .grid, .refgrid, .welder-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
         }
         @media (min-width: 390px) and (max-width: 520px) {
             .actions > button, .advanced-actions > button, .quick-actions > button {
@@ -64,8 +66,9 @@ internal fun applyMobileWebStyle(webView: WebView) {
             }
         }
         @media (max-width: 520px) {
-            .fields, .quick-fields, .inputs, .marklist, .cues, .ops,
-            .workspace, .grid, .refgrid, .welder-row {
+            /* Short number fields stay in pairs, so a phone scrolls half as far. A page sets its own .grid. */
+            .fields, .quick-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: end; }
+            .inputs, .marklist, .cues, .ops, .workspace, .refgrid, .welder-row {
                 grid-template-columns: minmax(0, 1fr) !important;
             }
             .ops button, .quick-fields .field:first-child { grid-column: auto !important; }
@@ -77,6 +80,7 @@ internal fun applyMobileWebStyle(webView: WebView) {
             .mark strong, .cue strong, .quick-mark { overflow-wrap: anywhere !important; }
             .steptext { min-height: 0 !important; }
         }
+        @media (max-width: 300px) { .fields, .quick-fields { grid-template-columns: minmax(0, 1fr) !important; } }
     """.trimIndent()
     val script = "(function(){var id='ew-android-readable-layout';" +
         "var style=document.getElementById(id);" +

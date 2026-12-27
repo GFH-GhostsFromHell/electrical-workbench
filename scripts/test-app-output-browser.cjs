@@ -9,8 +9,8 @@ const policy = "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline
 const press = text => p => p.evaluate(t => [...document.querySelectorAll('button')].find(b => b.id === t || b.textContent.trim().startsWith(t)).click(), text);
 const jobs = [
   // page, what to do first, export button, file it makes, words in the file, print button
-  ['strut-rack-builder', null, 'downloadCsv', /\.csv$/, /[a-z]/i, 'print'],
-  ['strut-rack-builder', null, 'downloadJson', /\.json$/, /^\{/, null],
+  ['strut-rack-builder', p => p.click('summary:has-text("Save or export")'), 'downloadCsv', /\.csv$/, /[a-z]/i, 'print'],
+  ['strut-rack-builder', p => p.click('summary:has-text("Save or export")'), 'downloadJson', /\.json$/, /^\{/, null],
   ['burial-depth', null, 'csv', /^burial-depth-planning\.csv$/, /,/, 'print'],
   ['soil-resistivity', press('example'), 'export', /^soil-resistivity-survey\.csv$/, /,/, null],
   ['panel-load-balancing', press('example'), 'export', /^panel-schedule\.txt$/, /./, null],
@@ -20,8 +20,8 @@ const jobs = [
   ['field-suite.html#quote', null, 'exportQuote', /^electrical-quote\.csv$/, /TOTAL/, 'printQuote'],
   ['field-suite.html#projects', async p => { await p.fill('#projectName', 'Site B'); await press('createProject')(p); }, 'exportProjects', /^electrical-workbench-projects\.json$/, /Site B/, null],
   ['troubleshooting-kb', async p => { await p.fill('#caseAsset', 'Pump P-102'); await press('saveCase')(p); }, 'exportCases', /^electrical-workbench-troubleshooting-cases\.json$/, /Pump P-102/, 'printCase'],
-  ['health-safety', p => p.fill('#asset', 'Harness 12'), 'export', /^safety-inspection\.json$/, /Harness 12/, 'printInspection'],
-  ['health-safety', p => p.fill('#hazards', 'Open edge'), 'planExport', /^safety-planning\.json$/, /Open edge/, 'printPlan'],
+  ['health-safety', async p => { await p.click('#inspection summary'); await p.fill('#asset', 'Harness 12'); }, 'export', /^safety-inspection\.json$/, /Harness 12/, 'printInspection'],
+  ['health-safety', async p => { await p.click('#plan summary'); await p.fill('#hazards', 'Open edge'); }, 'planExport', /^safety-planning\.json$/, /Open edge/, 'printPlan'],
 ];
 const apps = {
   android: () => { window.got = []; window.EWBFiles = { save: (name, mime, data) => got.push({ name, mime, data }), print: title => got.push({ title }) }; },
@@ -117,7 +117,7 @@ const apps = {
     }
     assert.ok(hidden > 0);
     // The website keeps its normal downloads, and does not load this file.
-    const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.fill('#asset', 'Harness 12');
+    const p = await (await browser.newContext()).newPage(); await p.goto(base + 'health-safety.html'); await p.click('#records summary'); assert.ok(await p.locator('#offlineCopy').isVisible()); await p.click('#inspection summary'); await p.fill('#asset', 'Harness 12');
     const [file] = await Promise.all([p.waitForEvent('download'), p.click('#export')]); assert.equal(file.suggestedFilename(), 'safety-inspection.json');
     console.log(`App output passed: ${checked} export, print and copy buttons on ${new Set(jobs.map(j => j[0])).size} worksheets, ${links} reference links, ${kept} links between worksheets (${hidden} to pages outside the store editions hidden), plus the website's own download.`);
   } finally { await browser.close(); server.close(); }

@@ -5,7 +5,7 @@
 <style>
 :root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:#eaf4ff;background:#06111f;--line:#28445d;--cyan:#22d3ee;--muted:#a6bdd1}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#06111f,#0c2740 50%,#07111f)}
-header{padding:15px 22px;border-bottom:1px solid #31536b;background:#081827;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.back-tools{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none;color:var(--ewb-accent,#0b5f86)}header{padding:15px 22px;border-bottom:1px solid #31536b;background:#081827;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 header a{color:#b6eeff;text-decoration:none;font-weight:750;margin-left:14px}header b{font-size:18px}
 main{max-width:1150px;margin:0 auto;padding:20px 16px 46px}h1{font-size:clamp(26px,4vw,40px);margin:6px 0}p{line-height:1.55;color:var(--muted)}
 .card{background:#10253a;border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0}
@@ -95,8 +95,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 }
 @media print{#fieldQuickResult{display:none!important}body:not(.print-marking) main>.grid{break-inside:avoid}}
 </style></head><body>
-<header><b><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
-<main><h1>Size a pull box</h1>
+<main><a class="back-tools" href="/start.html?category=installation">← Tools</a><h1>Size a pull box</h1>
 <p class="field-brief">CEC 2024 Rule 12-3036 · Insulated conductors No. 4 AWG or larger. Enter every raceway.</p>
 <div id="fieldQuickResult" role="status" aria-live="polite"><small>Minimum inside dimensions · not a complete specification</small><div class="quick-dimensions"><span>Width <strong id="quickX">—</strong></span><span>Height <strong id="quickY">—</strong></span><span>Depth <strong id="quickZ">—</strong></span></div></div>
 <details class="card field-visual" open><summary>Box arrangement · 2D / 3D</summary><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p class="diagram-hint">Tap a wall to choose where to add an entry. Tap an existing entry to edit it. Schematic only; not a physical-fit check.</p>

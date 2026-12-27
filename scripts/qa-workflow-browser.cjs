@@ -242,12 +242,13 @@ const server = http.createServer((req, res) => {
     await goto('/motor-starter-selector.html');
     await visible('#selector');
     await page.locator('#fla').fill('40');
-    await page.locator('#leads').selectOption('6');
+    await page.locator('#moreNameplate > summary').click();await page.locator('#leads').selectOption('6');
     await page.locator('#deltaVolts').fill('600');
     await page.locator('#goal').selectOption('inrush');
     await page.locator('#calculate').click();
     await visible('#result');
     assert.ok((await page.locator('#recommendations').innerText()).includes('soft starter'),'Motor selector recommends soft start for reduced inrush');
+    if(!await page.locator('#methods').isVisible())await page.locator('summary',{hasText:'All starting and control methods'}).click();
     assert.ok((await page.locator('#methods').innerText()).includes('Wye–delta'),'Star-delta option is available for eligible six-lead motors');
     await page.locator('#family').selectOption('dc_pm');
     await page.locator('#volts').fill('180');
@@ -1074,6 +1075,7 @@ const server = http.createServer((req, res) => {
     assert.equal(archived.length,14);
     assert.ok((await page.locator('#burialRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
     await goto('/strut-rack-builder.html');
+    await page.locator('summary',{hasText:'Save or export'}).click();
     await page.locator('#rackPrepareRecord').click();
     const rackRecord=await saveFieldSnapshot('rackRecordHost');
     assert.equal(rackRecord.page,'/strut-rack-builder.html');
