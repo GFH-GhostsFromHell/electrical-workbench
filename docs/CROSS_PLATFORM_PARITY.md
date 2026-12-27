@@ -22,7 +22,7 @@ Linked feeders, the wiring board, the panel schedule, the Panel Designer entry a
 
 | Platform | Delivery |
 | --- | --- |
-| Web | `/hardware-lookup.html`, also cached for offline use (cache v68) |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v69) |
 | Android (both editions) | Bundled, opens offline |
 | iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
 | Windows C# | Bundled, 88 local routes |

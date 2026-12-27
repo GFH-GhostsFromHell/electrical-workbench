@@ -43,7 +43,9 @@ function fields() {
 }
 function results() {
   const all = [...d.querySelectorAll(RESULT)].filter(e => seen(e) && !e.closest('[role=dialog],dialog,form.search') && !e.querySelector('input,select,textarea') && !/^(script|style|button|input|label|a)$/i.test(e.tagName)), top = all.filter(e => !all.some(o => o !== e && o.contains(e))), out = [];
-  for (const e of top) for (const line of String(e.innerText || '').split('\n').map(s => s.replace(/\s+/g, ' ').trim())) if (line.length > 1 && !out.includes(line)) out.push(line.slice(0, 240)); return out.slice(0, 40);
+  // Words on buttons, such as a view switch, are not results.
+  const controls = new Set(top.flatMap(e => [...e.querySelectorAll('button')].map(text)));
+  for (const e of top) for (const line of String(e.innerText || '').split('\n').map(s => s.replace(/\s+/g, ' ').trim())) if (line.length > 1 && !controls.has(line) && !out.includes(line)) out.push(line.slice(0, 240)); return out.slice(0, 40);
 }
 const title = () => { const h = [...d.querySelectorAll('main h1,h1,main h2,h2')].find(e => seen(e) && text(e)); return (text(h) || d.title.split(/[·|–—]/)[0]).trim().slice(0, 90); };
 /** What this calculator is and holds right now. */
@@ -52,6 +54,7 @@ const engineTool = () => { const here = HERE + w.location.search, route = here +
 
 // ---- filling the page ---------------------------------------------------------------------------------------------------------
 function fill(c) {
+  if (c.field.direct) return put(c.field.el, c.value);
   const list = fields(), matches = list.filter(f => f.label === c.field.label && f.group === c.field.group && f.kind === c.field.kind);
   const f = list.find(f => f.el === c.field.el) || (matches.length === 1 ? matches[0] : null);
   if (!f) return false; const e = f.el;
@@ -76,14 +79,14 @@ const CSS = `:host{all:initial;display:block;grid-column:1/-1;align-self:stretch
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
 #shell{background:var(--b);border:1px solid var(--l);border-radius:12px;overflow:hidden}#expand{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:0;background:var(--s);padding:12px 16px}#expand small{font-weight:400;color:var(--m);flex:1}#expand span:last-child{font-size:20px;color:var(--a)}#panel{position:static;width:100%;display:flex;flex-direction:column;background:var(--b);border-top:1px solid var(--l)}
 header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;min-width:0}#actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}#actions button{text-align:left;overflow-wrap:anywhere}#actions button:first-child{background:var(--a);color:var(--o);border-color:var(--a)}
-.handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
-button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
+.handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}#askbox{border-top:1px solid var(--l);margin-top:14px;padding-top:12px}#say:empty+#more:empty+#askbox{border-top:0;margin-top:0;padding-top:0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
+button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.flow{border:1px solid var(--l);border-radius:10px;padding:0 12px;margin:0 0 10px}.flow ol{list-style:none;margin:0;padding:0}.flow li{margin:0 0 6px}.flow li button{width:100%;text-align:left;font-weight:500}.flow li span{display:block;padding:8px 0;font-weight:650}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
 @media(max-width:480px){#expand{flex-wrap:wrap;gap:4px 8px;padding:10px 12px}#expand small{min-width:100px;font-size:12px}#body{padding:12px}#actions button{padding:8px;font-size:14px}header{padding-left:12px}}@media print{:host{display:none!important}}`;
 const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
 function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
 function mount() {
   host = make('div', { id: 'ewb-assist', className: 'no-print' }); ui = host.attachShadow({ mode: 'open' });
-  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button></div><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p><div id="say" role="status"></div><div id="more"></div></div></section></div>`;
+  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button><button id="project" type="button" hidden>Save to a project</button></div><div id="say" role="status"></div><div id="more"></div><div id="askbox"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p></div></div></section></div>`;
   const main=d.querySelector('main'), layout=main&&w.getComputedStyle(main);
   if(main&&!(layout.display.includes('flex')&&layout.flexDirection.startsWith('row')))main.append(host);
   else if(main)main.after(host);else d.body.append(host);
@@ -92,10 +95,11 @@ function mount() {
   $('expand').onclick=()=>{lastFocus=$('expand');show($('panel').hidden);};
   $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value);
   const action = fn => async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(fn()); } } catch(e) { say(e.message,true); } };
-  $('explain').onclick=action(report); $('next').onclick=action(nextReport); $('code').onclick=action(codeReport); $('drawing').onclick=action(drawingReport);
+  $('explain').onclick=action(report); $('next').onclick=action(nextReport); $('code').onclick=action(codeReport); $('drawing').onclick=action(drawingReport); $('project').onclick=action(projectReport);
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
-  if (!receiveTransformerHandoff() && !receiveCircuitHandoff() && !receiveServicePanelHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+  w.addEventListener('hashchange', receiveFlow); // Two worksheets on one page: only the end of the address changes.
+  if (!receiveTransformerHandoff() && !receiveCircuitHandoff() && !receiveServicePanelHandoff() && !receiveFlow()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
 /** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
 function place() {
@@ -108,7 +112,7 @@ function row() {
   const theme = () => { const t = d.getElementById('ewb-theme-host'); if (t && t.parentElement !== bar) { t.classList.remove('ewb-theme-floating'); bar.append(t); } }; theme(); w.setTimeout(theme, 0); return bar;
 }
 const load = src => new Promise((ok, no) => d.head.append(make('script', { src, onload: ok, onerror: () => no(Error('AI Assist could not load. Reload the page and try again.')) })));
-async function ready() { if (!readyPromise) readyPromise = (async()=>{ if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); engine = w.EWBAssist; })().catch(e=>{readyPromise=null;throw e;}); await readyPromise; }
+async function ready() { if (!readyPromise) readyPromise = (async()=>{ if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); if (!w.EWBFlow) await load(BESIDE + 'ai-assist-workflows.js'); engine = w.EWBAssist; })().catch(e=>{readyPromise=null;throw e;}); await readyPromise; }
 async function show(on) {
   const wasHidden=$('panel').hidden;
   $('panel').hidden = !on; $('expand').setAttribute('aria-expanded',String(on)); $('indicator').textContent=on?'−':'+';
@@ -116,7 +120,7 @@ async function show(on) {
   if (!on) { ++interaction; (lastFocus || $('expand'))?.focus(); return; }
   paint(); if(wasHidden){host.scrollIntoView({block:'nearest'});$('next').focus({preventScroll:true});}
   try { await ready(); const c=context(), extras=engine.workflowExtras(c,w.EWBAssistTools||[]);
-    $('where').textContent = c.name; $('drawing').hidden=!extras.drawing||!available(extras.drawing.path);
+    $('where').textContent = c.name; $('drawing').hidden=!extras.drawing||!available(extras.drawing.path); $('project').hidden=!saver()&&!d.querySelector('.has-live,#o_xfmr,#projectSave');
     if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
 }
 const say = (s = '', bad) => { $('say').replaceChildren(...(s ? [make('p', { className: bad ? 'bad' : '' }, s)] : [])); }, more = (...x) => $('more').replaceChildren(...x.flat().filter(Boolean));
@@ -127,20 +131,21 @@ async function read(words) {
   if (busy) return; const token = ++interaction; asked = words.trim(); if (!asked) { say('Type what you know, such as volts, amps, distance or material.', true); $('ask').focus(); return; } try { await ready(); } catch (e) { say(e.message, true); return; }
   if (token !== interaction) return; const c = context(), list = c.fields, r = engine.understand(asked, list); offer(r.changes, r.questions, r.unused, list, r.same, engine.snapshot(c));
 }
-function offer(found, questions, unused, list, same = [], state = engine.snapshot(context())) {
+/** Shows proposed inputs. `flow` is set for values carried from another calculator: they are filled but nothing is calculated. */
+function offer(found, questions, unused, list, same = [], state = engine.snapshot(context()), flow = null) {
   const changes = [...found]; const rows = make('ul'), add = c => { const box = make('input', { type: 'checkbox', checked: !c.note, disabled: !!c.note }); c.box = box; rows.append(make('li', {}, make('label', { className: 'pick' }, box, make('span', {}, make('b', {}, c.shown), nameOf(c.field), make('span', { className: 'dim', style: 'display:block' }, 'Now: ' + now(c.field)), c.note ? make('span', { className: 'bad', style: 'display:block' }, c.note) : null)))); };
-  found.forEach(add); const asks = questions.map(q => { const box = make('div', {}, make('h3', {}, q.text), make('div', { className: 'row' }, ...q.options.map(c => make('button', { type: 'button', onclick: () => { if (!changes.some(x => x.field.id === c.field.id)) { changes.push(c); add(c); } else { say('This input already has a proposal. Review it or rephrase the request.', true); } box.remove(); finish(); } }, nameOf(c.field) + (c.field.kind === 'choice' ? ': ' + c.shown : ''))))); return box; });
-  const act = make('div', { className: 'row' }), finish = () => { act.replaceChildren(...(changes.length ? [make('button', { type: 'button', className: 'main', onclick: () => apply(changes, state) }, runner(changes[0].field.el) ? 'Fill in and calculate' : 'Fill in')] : [])); head.hidden = !changes.length; miss(); };
-  const head = make('h3', {}, 'Inputs to change'), left = make('p', { className: 'dim' }), miss = () => { const blank = list.filter(f => f.kind === 'number' && f.value === '' && !/optional|if known/i.test(f.label) && !changes.some(c => c.field === f)).map(f => f.label); left.textContent = blank.length && changes.length ? 'Still blank: ' + blank.slice(0, 6).join(', ') + '.' : ''; };
+  found.forEach(add); const asks = questions.map(q => { const box = make('div', {}, make('h3', {}, q.text), make('div', { className: 'row' }, ...q.options.map(c => make('button', { type: 'button', onclick: () => { if (!changes.some(x => x.field.id === c.field.id)) { changes.push(c); add(c); } else { say('This input already has a proposal. Review it or rephrase the request.', true); } box.remove(); finish(); } }, c.choice || nameOf(c.field) + (c.field.kind === 'choice' ? ': ' + c.shown : ''))))); return box; });
+  const act = make('div', { className: 'row' }), finish = () => { act.replaceChildren(...(changes.length ? [make('button', { type: 'button', className: 'main', onclick: () => apply(changes, state, flow) }, flow ? 'Use these values' : runner(changes[0].field.el) ? 'Fill in and calculate' : 'Fill in')] : [])); head.hidden = !changes.length; miss(); };
+  const head = make('h3', {}, flow ? 'From ' + flow.from : 'Inputs to change'), left = make('p', { className: 'dim' }), miss = () => { const blank = list.filter(f => f.kind === 'number' && f.value === '' && !/optional|if known/i.test(f.label) && !changes.some(c => c.field === f)).map(f => f.label); left.textContent = flow ? (flow.needs?.length ? 'You still enter: ' + flow.needs.join(', ') + '.' : '') : blank.length && changes.length ? 'Still blank: ' + blank.slice(0, 6).join(', ') + '.' : ''; };
   const kept = same.length ? make('p', { className: 'dim' }, 'Already set: ' + same.map(c => c.field.label + ' ' + c.shown).join(', ') + '.') : null;
   say(found.length || questions.length ? 'Check these before anything changes.' : same.length ? 'The calculator already has that.' : list.length < 2 ? 'Choose what to work out on this page first, then ask again.' : unused.length ? 'I could not safely match: ' + unused.join(', ') + '.' : 'I could not match that to an input here. Name the input, such as "voltage 600 V".');
-  more(head, rows, ...asks, kept, left, act, unused.length && (found.length || questions.length) ? make('p', { className: 'dim' }, 'Not used here: ' + unused.join(', ') + '.') : null, tools((!found.length && !questions.length && !same.length) || unused.length ? 'A better fit may be' : '')); finish();
+  more(head, rows, ...asks, kept, left, flow ? note(flow.note) : null, act, flow ? null : unused.length && (found.length || questions.length) ? make('p', { className: 'dim' }, 'Not used here: ' + unused.join(', ') + '.') : null, flow ? null : tools((!found.length && !questions.length && !same.length) || unused.length ? 'A better fit may be' : '')); finish();
 }
-async function apply(changes, state) {
+async function apply(changes, state, flow) {
   if (busy) return;
   const picked = changes.filter(c => c.box.checked && !c.note);
   if (!picked.length) { say('Tick at least one input.', true); return; }
-  if (state !== engine.snapshot(context())) { say('Calculator inputs or results changed. Find the inputs again before applying.', true); more(report()); return; }
+  if (state !== engine.snapshot(context()) || picked.some(c => c.field.direct && c.field.el.value !== c.field.value)) { say('Calculator inputs or results changed. Find the inputs again before applying.', true); more(report()); return; }
   busy = true; controls(true);
   const before = results().join('|'), first = picked[0].field.el, missed = [], applied = [];
   try {
@@ -150,19 +155,20 @@ async function apply(changes, state) {
       await wait(20);
     }
     say('Working…');
-    const button = applied.length && !missed.length ? runner(first.isConnected ? first : fields()[0]?.el) : null;
+    const button = !flow && applied.length && !missed.length ? runner(first.isConnected ? first : fields()[0]?.el) : null;
     if (button) button.click();
-    if (applied.length) for (let i = 0; i < 25; i++) { await wait(100); if (results().join('|') !== before) { await wait(120); break; } }
+    if (flow && applied.length) flow.done();
+    if (applied.length && !flow) for (let i = 0; i < 25; i++) { await wait(100); if (results().join('|') !== before) { await wait(120); break; } }
     const need = [...d.querySelectorAll('input:invalid,select:invalid')].filter(seen).map(label).filter(Boolean).slice(0, 5);
     say(missed.length ? 'Not changed: ' + missed.join(', ') + '. Review the inputs by hand before calculating.' : need.length ? 'Filled in. The calculator still needs: ' + need.join(', ') + '.' : button ? 'Filled in and requested the calculator’s own review.' : 'Filled in.', !!missed.length);
-    more(report(), applied.length ? undo(applied, engine.snapshot(context())) : null);
+    more(applied.length ? undo(applied, engine.snapshot(context()), flow) : null, flow ? note(flow.note) : report());
   } finally { busy = false; controls(false); }
 }
-function controls(disabled) { for (const id of ['ask','go','explain']) $(id).disabled = disabled; }
-function undo(picked, state) {
+function controls(disabled) { for (const id of ['ask','go','explain','next','code','drawing','project']) $(id).disabled = disabled; }
+function undo(picked, state, flow) {
   return make('div', { className: 'row' }, make('button', { type: 'button', onclick: async () => {
     if (busy) return;
-    if (state !== engine.snapshot(context())) { say('Calculator inputs or results changed after filling. Undo would overwrite newer work, so it was skipped.', true); more(report()); return; }
+    if (state !== engine.snapshot(context()) || picked.some(c => c.field.direct && c.field.el.value !== c.value)) { say('Calculator inputs or results changed after filling. Undo would overwrite newer work, so it was skipped.', true); more(report()); return; }
     busy = true; controls(true);
     try {
       const missed = [];
@@ -170,12 +176,102 @@ function undo(picked, state) {
         if (!fill({ field: c.field, value: c.field.value })) missed.push(c.field.label);
         await wait(20);
       }
-      const b = !missed.length && runner(picked[0].field.el.isConnected ? picked[0].field.el : fields()[0]?.el);
+      if (flow && !missed.length) flow.done(false);
+      const b = !flow && !missed.length && runner(picked[0].field.el.isConnected ? picked[0].field.el : fields()[0]?.el);
       if (b) b.click();
       say(missed.length ? 'Could not restore: ' + missed.join(', ') + '. Review the calculator.' : 'Restored the directly changed inputs. Check any dependent settings.', !!missed.length);
       more(report());
     } finally { busy = false; controls(false); }
   } }, 'Undo'));
+}
+
+// ---- connected calculations ---------------------------------------------------------------------------------------------------------
+/* The links, limits and wording are in ai-assist-workflows.js. This part reads the page, asks, and fills. The trail lives in this tab only. */
+const OUTPUT = { 'calc-transformer': 'o_xfmr', 'calc-motors': 'o_acm', 'calc-multi-motor': 'o_mm', 'calc-service': 'o_service' }, F = () => w.EWBFlow;
+const DRAFT = { 'transformer-from-loads': () => w.EWBTransformerLoadsReviewDraft?.(), 'calc-voltage': () => w.EWBCircuitReviewDraft?.(), 'calc-panel-load-balancing': () => w.EWBPanelSchedule?.summary(), 'calc-drives': () => w.EWBMotorSelection?.() };
+/** This calculator's current values, or null when there is no result or an input changed after it. */
+function values(id) { const out = OUTPUT[id], area = out && d.getElementById(out)?.closest('.workspace,.module'), last = out && area && seen(area) ? w.EWBResults?.last?.(out) : null; return F().read(id, { data: last?.data, input: last?.input, draft: DRAFT[id]?.(), value: id => d.getElementById(id)?.value }); }
+function trail() { try { return F().parse(w.sessionStorage.getItem(F().KEY)); } catch (e) { return null; } }
+function store(t) { try { if (!t) { w.sessionStorage.removeItem(F().KEY); return true; } const raw = JSON.stringify(t); w.sessionStorage.setItem(F().KEY, raw); return w.sessionStorage.getItem(F().KEY) === raw; } catch (e) { return false; } }
+/** Keeps this calculator's values for later steps. Called only after the person chose to continue. */
+function keepStep(side) { const id = context().id, now = values(id); if (!now) return; const k = F().keep(trail(), id, now); if (k.trail) { if (side) k.trail.side = side; store(k.trail); } }
+const toolFor = id => (w.EWBAssistTools || []).find(t => t.id === id), linkName = id => toolFor(id)?.name || F().STEPS[id];
+const rowsOf = (rows, cls = 'out') => make('ul', { className: cls }, ...rows.map(r => make('li', {}, ...(Array.isArray(r) ? [make('b', {}, r[1]), ' ' + r[0]] : [r])))), note = s => s ? make('p', { className: 'dim' }, s) : null, btns = (...b) => make('div', { className: 'row' }, ...b), press = (text, onclick, main) => make('button', { type: 'button', className: main ? 'main' : '', onclick }, text);
+/** Where the job is. A tick says a result was carried, not that it was approved. */
+function strip(c) {
+  const t = trail(), p = F().progress(t, c.id); if (!p) return null; const mark = { carried: '✓', here: '•', open: '○' }, word = { carried: 'carried', here: 'this page', open: 'open or skip' };
+  return make('details', { className: 'flow' }, make('summary', {}, `${p.name} job · step ${p.at} of ${p.steps.length}`), make('ol', {}, ...p.steps.map(s => { const x = toolFor(s.id), can = s.state !== 'here' && x && available(x.path); return make('li', {}, can ? press(`${mark[s.state]} ${s.name} (${word[s.state]})`, () => go(x.path)) : make('span', {}, `${mark[s.state]} ${s.name} (${s.state === 'here' ? word.here : 'not in this app'})`)); })),
+    note('Steps are optional. A tick means the result was carried, not checked or approved.'), t ? btns(press('Start a new job', () => { store(null); say('Carried values cleared.'); more(nextReport()); })) : null);
+}
+/** Buttons for the calculators that can take these values, and the reason when one cannot yet. */
+function nextSteps(c) {
+  const f = values(c.id), t = trail(), steps = F().next(c.id, f, t?.flow).filter(s => s.link.via !== 'winding' && toolFor(s.link.to) && available(toolFor(s.link.to).path)); if (!steps.length) return null;
+  const ready = steps.filter(s => !s.why), wait = steps.filter(s => s.why);
+  return make('div', { className: 'tools' }, ready.length ? make('h3', {}, 'Continue with these values') : null, ...ready.map(s => make('button', { type: 'button', onclick: () => previewLink(s.link) }, linkName(s.link.to), make('small', {}, brief(s.link, f)))),
+    ...(f ? wait.map(s => note(linkName(s.link.to) + ': ' + s.why)) : [note(c.id === 'calc-voltage' ? 'Enter your own circuit first. The opening example is not carried.' : 'Calculate first, then these values can go to ' + steps.map(s => linkName(s.link.to)).join(', ') + '.')]));
+}
+const brief = (l, f) => l.via === 'circuit' ? 'Add this circuit to the schedule' : 'Carries ' + F().lines(l, f).map(x => x.shown).slice(0, 3).join(', ');
+function carried(l, f, side) { if (l.via === 'circuit') { const r = F().circuitRow(f); return [['Load', r.a.value + ' VA'], ['Breaker', r.a.rating + ' A, ' + (r.type === 'double' ? 'two-pole 240 V' : 'one-pole 120 V')]]; } if (l.via === 'takeoff') return F().takeoffRows(f).map(r => ['', r.name]); return F().lines(l, f, side).map(x => [x.label, x.shown]); }
+function previewLink(l) {
+  if (busy) return; const c = context(), f = values(c.id); if (!f || F().blocked(l, f)) { say('There is no current result to carry. Calculate again first.', true); more(nextReport()); return; }
+  const token = ++interaction, k = F().keep(trail(), c.id, f); say('Nothing is sent or filled in yet.');
+  more(make('h3', {}, 'To ' + linkName(l.to)), rowsOf(carried(l, f)), k.changed.length ? make('p', { className: 'bad' }, 'You carried different values from here before. Look again at: ' + k.changed.map(linkName).join(', ') + '.') : null, l.needs?.length ? note('You still enter: ' + l.needs.join(', ') + '.') : null, note(l.note),
+    btns(press('Open and review', () => { if (busy || token !== interaction) return; const now = values(context().id); if (!now || !F().same(now, f)) { say('The result changed. Look at the new values first.', true); more(nextReport()); return; } const t = F().open(k.trail, l.from, l.to); if (!t || !store(t)) { say('This app cannot carry values between pages. Enter them by hand.', true); return; } go(toolFor(l.to).path); }, true), press('Back', () => { ++interaction; say(); more(nextReport()); })), note('Numbers only, kept in this tab for up to 2 hours. No names or project details.'));
+}
+/** Values from earlier steps that fit this page. Offered again until they are in. */
+function waiting(c) {
+  const t = trail(); if (!t) return null; const from = F().LINKS.filter(l => l.to === c.id && t.steps[l.from] && !F().blocked(l, t.steps[l.from].facts) && !(l.via && l.via !== 'winding' && t.steps[l.from].used.includes(c.id))).map(l => ({ l, rows: F().lines(l, t.steps[l.from].facts, t.side).filter(x => { const e = d.querySelector(x.el); return e && x.how !== 'line' && Number(e.value) !== Number(x.value); }) })).filter(x => x.rows.length || x.l.via && x.l.via !== 'winding'); if (!from.length) return null;
+  return make('div', { className: 'tools' }, make('h3', {}, 'From earlier steps'), ...from.map(({ l, rows }) => make('button', { type: 'button', onclick: () => offerLink(l) }, 'Use values from ' + linkName(l.from), make('small', {}, rows.map(x => x.shown).join(', ')))));
+}
+/** Opened from another calculator: shows what was carried. It fills nothing until the person agrees. */
+function receiveFlow() {
+  let raw; try { raw = w.sessionStorage.getItem('ewb.flow.trail.v1'); } catch (e) { return false; } if (!raw || !/"open":\{/.test(raw)) return false; const token = ++interaction;
+  ready().then(() => { const t = trail(), o = t?.open; if (!t) { store(null); return; } if (!o) return; t.open = null; const mine = o.to === context().id; store(t); if (!mine || o.until <= Date.now() || token !== interaction) return; show(true); offerLink(F().link(o.from, o.to)); }).catch(() => {}); return true;
+}
+/** Sets one exact input by its element. Used for carried values, whose place is fixed in the link list. */
+function put(e, value) { if (!e?.isConnected || e.disabled || e.readOnly) return false; for (let f = e.closest('details:not([open])'); f; f = f.parentElement.closest('details:not([open])')) f.open = true; const proto = { SELECT: w.HTMLSelectElement, TEXTAREA: w.HTMLTextAreaElement }[e.tagName] || w.HTMLInputElement; Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(e, value); e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); return e.value === value; }
+function offerLink(l) {
+  const c = context(), t = trail(), f = t?.steps[l.from]?.facts; if (!f || l.to !== c.id) { say('Those values are no longer kept. Start from the earlier calculator again.', true); more(nextReport()); return; }
+  const from = linkName(l.from), done = (on = true) => { const n = trail(); if (n) store(F().used(n, l.from, l.to, on)); };
+  if (l.via === 'circuit' || l.via === 'takeoff') return offerCircuits(l, f, from, done);
+  const own = { 'calc-voltage': w.EWBCircuitHandoff, 'calc-drives': w.EWBMotorHandoff }[c.id]; if (own?.start && l.via !== 'winding') return offerStart(l, f, from, done, own);
+  const changes = [], same = [], by = new Map(); for (const x of F().lines(l, f, t.side)) {
+    const e = d.querySelector(x.el); if (!e) continue; let value = x.value; if (x.how === 'pick') value = [...e.options].find(o => Number(o.value) === Number(x.value))?.value; if (value === undefined) continue; if (x.how === 'line') value = (e.value.trim() ? e.value.trimEnd() + '\n' : '') + x.value;
+    const field = { el: e, direct: true, id: x.el, label: label(e) || x.label, kind: e.tagName === 'SELECT' ? 'choice' : 'number', value: e.value, options: e.tagName === 'SELECT' ? [...e.options].map(o => ({ value: o.value, text: o.text })) : [] }, one = { field, value, shown: x.shown, from, why: x.label };
+    if (x.how !== 'line' && Number(e.value) === Number(value) && e.value !== '') same.push(one); else by.set(x.el, [...(by.get(x.el) || []), one]);
+  }
+  const questions = []; for (const all of by.values()) all.length > 1 ? questions.push({ text: 'Which device is this circuit’s?', options: all.map(o => ({ ...o, choice: o.why + ', ' + o.shown })) }) : changes.push(all[0]);
+  if (changes.length || same.length) for (const s of l.clear || []) { const e = d.querySelector(s); if (e && e.value !== '' && e.value === e.defaultValue) changes.push({ field: { el: e, direct: true, id: s, label: (e.closest('.card')?.querySelector('b')?.textContent || '') + ' ' + label(e), kind: 'number', value: e.value, options: [] }, value: '', shown: 'Clear the example', from }); }
+  offer(changes, questions, [], c.fields, same, engine.snapshot(c), { from, note: l.note, needs: l.needs, done });
+}
+/** Pages that open on an example: the carried values go in, everything else is cleared, and the page's own review box must be ticked. */
+function offerStart(l, f, from, done, own) {
+  const before = own.capture(), rows = F().lines(l, f).filter(x => d.querySelector(x.el)), token = ++interaction, data = Object.fromEntries(rows.map(x => [d.querySelector(x.el).id, x.value]));
+  say('Check these before anything changes.'); more(make('h3', {}, 'From ' + from), rowsOf(rows.map(x => [x.label + '. Now: ' + (d.querySelector(x.el).value || 'blank'), x.shown])), make('p', {}, 'Every other input on this page is cleared, so no old or example number stays in.'), note('Then enter: ' + l.needs.join(', ') + '.'), note(l.note),
+    btns(press('Use these and clear the rest', () => {
+      if (busy || token !== interaction) return; if (JSON.stringify(own.capture()) !== JSON.stringify(before)) { say('The page changed. Nothing was replaced. Look again.', true); more(nextReport()); return; } if (!own.start(data)) { say('The page did not take these values. Enter them by hand.', true); return; }
+      done(); const after = own.capture(); say('Filled in. Enter the rest, tick the review box, then calculate.'); more(btns(press('Go to the inputs', () => show(false), true), press('Undo', () => { if (!own.restore(before, after)) { say('You changed the page after this, so Undo was skipped.', true); return; } done(false); say('Your earlier inputs are back. Review and calculate again.'); more(nextReport()); })), note(l.note));
+    }, true), press('Not now', () => { ++interaction; say('Nothing was changed.'); more(nextReport()); })));
+}
+function offerCircuits(l, f, from, done) {
+  const P = w.EWBPanelSchedule, rows = l.via === 'circuit' ? [{ name: 'Circuit from ' + F().show('loadA', f.loadA) + ' load', ...F().circuitRow(f) }] : F().takeoffRows(f), before = JSON.stringify(P.capture()), token = ++interaction, n = rows.length + (rows.length === 1 ? ' circuit' : ' circuits');
+  say('Nothing has been added yet.'); more(make('h3', {}, 'Add ' + n + ' from ' + from), rowsOf(rows.map(r => r.name + (r.a.value === '' ? ', load blank' : ', ' + r.a.value + ' VA, ' + r.a.rating + ' A breaker'))), note('They go in the first free spaces. Circuits already in the schedule are not changed.'), note(l.note),
+    btns(press('Add ' + n, () => {
+      if (busy || token !== interaction) return; if (JSON.stringify(P.capture()) !== before) { say('The schedule changed. Look again before adding.', true); more(nextReport()); return; } const made = P.addCircuits(rows); if (!made) { say('There are not enough free spaces. Nothing was added.', true); return; }
+      done(); const after = JSON.stringify(P.capture()); say('Added. Set each name, load and breaker.'); more(btns(press('Undo', () => { if (JSON.stringify(P.capture()) !== after) { say('The schedule changed after this, so Undo was skipped.', true); return; } P.remove(made); done(false); say('Removed the added circuits.'); more(nextReport()); })), nextSteps(context()));
+    }, true), press('Not now', () => { ++interaction; say('Nothing was changed.'); more(nextReport()); })));
+}
+/** A tick the person makes after looking, before a result leaves the calculator for a drawing or project. */
+function checkedFirst(text, act) { const box = make('input', { type: 'checkbox' }); return [make('label', { className: 'pick' }, box, make('span', {}, 'I checked these values against the equipment and my Code book.')), btns(press(text, () => { if (!box.checked) { say('Tick the box after you have checked the values.', true); box.focus(); return; } act(); }, true))]; }
+function drawingOffer(c) {
+  const f = values(c.id), x = F().drawing(c.id, f); if (!x) return null;
+  return make('div', {}, make('h3', {}, 'Add this ' + x.type + ' to a drawing'), rowsOf(F().drawingRows(x)), ...checkedFirst('Open the drawing', () => { const now = values(context().id), y = F().drawing(c.id, now); if (!y || !F().same(now, f)) { say('The result changed. Look at the new values first.', true); more(drawingReport()); return; } try { const raw = JSON.stringify(y); w.sessionStorage.setItem(F().DRAW.key, raw); if (w.sessionStorage.getItem(F().DRAW.key) !== raw) throw Error(); } catch (e) { say('This app cannot carry values between pages. Add it by hand.', true); return; } go(F().DRAW.route); }), note('The drawing asks again. It adds one item with no wires.'));
+}
+/** The page's own save form, so there is one kind of project record. */
+const saver = () => [...d.querySelectorAll('.ewb-project-open,#saveWorksheet')].find(b => !b.disabled && b.isConnected && (seen(b) || b.id === 'saveWorksheet'));
+function projectReport() {
+  const b = saver(); if (!b) return [make('p', {}, 'Calculate first. The page’s save button then appears here.')];
+  return [make('h3', {}, 'Save to a project'), ...checkedFirst('Open the save form', () => { const s = saver(); if (!s) { say('The result changed. Calculate again before saving.', true); return; } show(false); if (s.id === 'saveWorksheet') { s.closest('details').open = true; const p = d.getElementById('projectName'); p.scrollIntoView({ block: 'center' }); p.focus({ preventScroll: true }); } else { if (s.nextElementSibling?.hidden !== false) s.click(); s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true }); } }), note('Saves the calculator’s exact inputs and result, marked as not Code verified.')];
 }
 
 /** Reviewed handoff: only the result projection from the real connected-loads
@@ -209,7 +305,7 @@ function previewTransformerHandoff() {
   if (!h || context().route!==cfg.sourceRoute) {say('No current transformer estimate to hand off. Review the connected loads first.',true);more(report());return;}
   const token=++interaction, source=JSON.stringify(h.data);
   say('Review the four proposed inputs before opening the protection worksheet.');
-  more(handoffSummary(h),make('p',{className:'dim'},'Only the four inputs above and numeric study provenance are stored temporarily in this tab. No load names or records are transferred. The destination will ask again before filling anything.'),
+  more(handoffSummary(h),make('p',{className:'dim'},'Only the four inputs above and numeric study provenance are stored in this tab, for up to 2 hours. No load names or records are transferred. The destination will ask again before filling anything.'),
     make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
       if (busy || token!==interaction) return;
       const latest=engine.makeTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
@@ -219,7 +315,7 @@ function previewTransformerHandoff() {
         const value=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,value);
         if(w.sessionStorage.getItem(cfg.key)!==value)throw Error('Session storage did not retain the draft');
       } catch(e) {say('This app cannot carry a draft between pages. Enter the four values manually in the protection worksheet.',true);return;}
-      go(cfg.targetRoute);
+      keepStep(); go(cfg.targetRoute);
     }},'Open transformer protection'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
 }
 /** Claim a draft once on the exact destination. Opening the destination
@@ -284,7 +380,7 @@ function circuitSummary(data) {
       make('li',{},'System: '+(data.phases===3?'3-phase balanced':'1-phase two-wire')),
       make('li',{},'Actual load entered: '+data.load+' A'),
       make('li',{},'Measured one-way run entered: '+data.lengthM+' m')),
-    make('p',{className:'dim'},'Planning inputs only. No transformer FLA, breaker, conductor, impedance, factor or approval is transferred.'));
+    make('p',{className:'dim'},'Planning inputs only. No transformer FLA, breaker, conductor, impedance, factor or approval is filled in. The worksheet’s calculated device and ampacity numbers stay in this tab for up to 2 hours, and are offered separately.'));
 }
 function previewCircuitHandoff(side) {
   if(busy)return;
@@ -317,7 +413,7 @@ function previewCircuitHandoff(side) {
             w.sessionStorage.removeItem(cfg.key);const raw=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,raw);
             if(w.sessionStorage.getItem(cfg.key)!==raw)throw Error('Draft not retained');
           }catch(e){say('This app cannot carry a draft between pages. Enter the four reviewed values manually.',true);return;}
-          go(cfg.targetRoute);
+          keepStep(side); go(cfg.targetRoute);
         }},'Open circuit sizing'),
         make('button',{type:'button',onclick:()=>previewCircuitHandoff(side)},'Edit inputs')));
     }},'Review circuit inputs'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
@@ -393,7 +489,7 @@ function previewServicePanelHandoff() {
      try{w.sessionStorage.removeItem(cfg.key);const raw=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,raw);
        if(w.sessionStorage.getItem(cfg.key)!==raw)throw Error('Draft not retained');
      }catch(e){say('This app cannot transfer the draft. Enter the calculated demand manually in the panel comparison.',true);return;}
-     go(cfg.targetRoute);
+     keepStep(); go(cfg.targetRoute);
    }},'Open panel comparison'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
 }
 function receiveServicePanelHandoff() {
@@ -438,24 +534,27 @@ function offerServicePanelHandoff(draft) {
 }
 
 /** Keep guided transfer actions distinct from links that only navigate. */
-function relatedTools(c,r) {
-  const next=r.next.filter(t=>available(t.path));
+/** `shown`: the page already lists the calculators that can take these values, so they are not repeated. */
+function relatedTools(c,r,shown=false) {
+  const f=shown?values(c.id):null,linked=new Set(f?F().next(c.id,f,trail()?.flow).filter(s=>!s.why&&s.link.via!=='winding').map(s=>s.link.to):[]);
+  const next=r.next.filter(t=>available(t.path)&&!linked.has(t.id));
   return next.length?make('div',{className:'tools'},make('h3',{},'Other next calculations'),
     ...next.map(t=>make('button',{type:'button',onclick:()=>go(t.path)},t.name,make('small',{},t.why))),
     make('p',{className:'dim'},'These open a separate calculator. No values are carried by these links.')):null;
 }
 function nextReport() {
-  const c=context(),r=engine.reviewContext(c,w.EWBAssistTools||[]),handoff=sourceHandoff(c),linked=relatedTools(c,r);
-  return [make('h3',{},'Recommended next calculation'),handoff,linked,
-    !handoff&&!linked?make('p',{},'No reviewed calculation chain is defined for this tool. Choose a related tool or review the current result.'):null,
-    !handoff&&!linked?tools(''):null];
+  const c=context(),r=engine.reviewContext(c,w.EWBAssistTools||[]),handoff=sourceHandoff(c),steps=nextSteps(c),linked=relatedTools(c,r,true);
+  return [strip(c),waiting(c),handoff,steps,linked,
+    !handoff&&!steps&&!linked?make('p',{},'No next calculation is set for this tool.'):null,
+    !handoff&&!steps&&!linked?tools(''):null];
 }
+/** Two lists, so a rule whose text was compared is never confused with a place to start looking. */
 function codeReport() {
-  const c=context(),x=engine.workflowExtras(c,w.EWBAssistTools||[]);
-  return [make('h3',{},'CEC 2024 · verify your result'),
-    make('p',{className:'dim'},'Lookup starting points only. Check the actual CSA C22.1:24 text, local amendments, exceptions, tables and equipment markings. A listed rule is not a finding of compliance.'),
-    x.refs.length?make('ul',{className:'out'},...x.refs.map(t=>make('li',{},t))):make('p',{},'No specific rule mapping is established for this tool yet. Use the Code index or reference navigator.'),
-    make('p',{className:'dim'},'Rule and section pointers come from the Workbench catalogue and calculator verification register; some calculation families remain unverified.'),
+  const c=context(),x=engine.workflowExtras(c,w.EWBAssistTools||[]),reviewed=x.refs.filter(t=>F().refStatus(t)==='reviewed'),places=x.refs.filter(t=>!reviewed.includes(t)),group=(name,rows)=>rows.length?[make('h3',{},name),make('ul',{className:'out'},...rows.map(t=>make('li',{},t)))]:[];
+  return [make('p',{className:'dim'},'CEC 2024 (CSA C22.1:24). A listed rule is not a finding of compliance. Check your Code book, provincial amendments and equipment markings.'),
+    ...group('Rule text read for this app',reviewed),reviewed.length?note('The worksheet covers part of each rule. Exceptions are yours to check.'):null,
+    ...group('Where to look, not checked by the app',places),
+    x.refs.length?null:make('p',{},'No rule is listed for this tool yet. Use the Code index.'),
     x.reference&&available(x.reference)?make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.reference)},'Open electrical Code reference')):null];
 }
 function previewDrawingTransformer() {
@@ -483,7 +582,7 @@ function drawingReport() {
   if(!x.drawing||!available(x.drawing.path))return [make('p',{},'No specific drawing recommendation is available for this tool.')];
   const cfg=engine.ONE_LINE_TRANSFORMER_HANDOFF;
   const eligible=c.route===cfg.sourceRoute&&engine.makeOneLineTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
-  return [make('h3',{},'Suggested single-line drawing entries'),make('p',{className:'dim'},'Verify these values against the actual job before adding them to your drawing.'),
+  return [eligible?null:drawingOffer(c),make('h3',{},'Suggested single-line drawing entries'),make('p',{className:'dim'},'Verify these values against the actual job before adding them to your drawing.'),
     make('ul',{className:'out'},...x.drawing.items.map(t=>make('li',{},t))),
     eligible?make('div',{className:'tools'},make('button',{type:'button',onclick:previewDrawingTransformer},'Review transformer for drawing',
       make('small',{},'Carry the current planning kVA, winding voltages and phase. Keep it unconnected until you review its equipment and supply.'))):null,
@@ -508,8 +607,9 @@ function report() {
   ];
   const linked = relatedTools(c,r);
   const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
-  return [sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, make('h3', {}, 'What this calculator reported'), out,
-    make('p', { className: 'dim' }, 'These are the page’s displayed results, not an independent recalculation or verified Code review. Calculate again after changing inputs.'),
+  const f = values(c.id), plain = F().explain(c.id, f), odd = F().check(c.id, f, trail());
+  return [plain.length ? make('h3', {}, 'In plain words') : null, plain.length ? bullet(plain) : null, odd.length ? make('h3', {}, 'Does not add up') : null, ...odd.map(t => make('p', { className: 'bad' }, t)), waiting(c), sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, ...(plain.length ? [make('details', {}, make('summary', {}, 'Everything the calculator reported (' + c.results.length + ')'), resultRows(c.results))] : [make('h3', {}, 'What this calculator reported'), out]),
+    make('p', { className: 'dim' }, 'Taken from this page: not an independent recalculation or verified Code review.'),
     make('h3', {}, 'What to check next'), bullet(r.checks), linked,
     make('div', { className: 'row' }, button),
     make('p', { className: 'dim' }, 'Preview the exact text before copying or sending. Remove confidential job details from your question first.'), linked ? null : tools('')];
@@ -551,7 +651,7 @@ async function send(button, draft) {
     }
     const answer = String((await call('/api/chatgpt/respond', { model, messages: [{ role: 'user', text: draft.message }] })).text || '');
     if (draft.token !== interaction) return;
-    const c = context(), body = make('pre', {}, answer.replace(/^\W*SET:.*$/gim, '').trim());
+    const c = context(), odd = F().unlisted(answer, engine.workflowExtras(c, w.EWBAssistTools || []).refs), body = make('div', {}, make('h3', {}, 'ChatGPT, unverified'), make('pre', {}, answer.replace(/^\W*SET:.*$/gim, '').trim()), odd.length ? make('p', { className: 'bad' }, 'Not in this app’s list for this tool, so it may be wrong: ' + odd.join(', ') + '. Look it up before using it.') : null);
     if (draft.state !== engine.snapshot(c) || draft.q !== question()) {
       say('The calculator changed while ChatGPT was answering. This reply is for the earlier inputs; no suggestions can be applied.', true);
       more(body, report()); return;
