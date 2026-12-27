@@ -64,6 +64,29 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       for (const [f, at] of [['receptacle-selector.html', '#utility-tool svg'], ['power-quality.html', '#utility-tool']]) { p = await open(f); await p.locator(at).first().waitFor(); assert.ok((await p.innerText('body')).length > 200, f); await p.close(); }
       // A load page hands its load to the one-line drawing. The app itself turns that link into the packed page.
       p = await open('calculators.html?section=s42&tab=0'); await p.locator('.tap-panel .tp-go').filter({ visible: true }).first().click({ noWaitAfter: true }); await p.waitForTimeout(500); await p.goto(page('one-line.html')); assert.deepEqual(await p.evaluate(() => __ewbOneLine.drawing.items.filter(i => i.type === 'splitter' || /welder/i.test(i.tag + i.kind)).length > 1), true); await p.close();
+      // Panel designer must work from packaged file URLs, not just from the live portal.
+      const requestsBeforePanel = asked.length;
+      p = await open('one-line.html?panel=new');
+      await p.selectOption('#olSys', '1');
+      await p.selectOption('#olSpaces', '24');
+      await p.locator('[data-make]').click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      await p.locator('#pdLib [data-lib="b:n3"]').click();
+      const panelState = () => p.evaluate(() => {
+        const i = window.__ewbOneLine.drawing.items.find(q => q.type === 'panel');
+        return { id: i.id, circuits: i.circuits.map(q => q.id) };
+      });
+      const savedPanel = await panelState();
+      assert.equal(savedPanel.circuits.length, 3, 'Three shared-neutral breakers must be added');
+      await p.locator('#pdRoot .pd-back').click();
+      await p.locator('#pdRoot').waitFor({ state: 'hidden' });
+      if (await p.locator('#olSide.is-folded').count()) await p.locator('#olFold').click();
+      await p.locator('#olPane [data-do=designer]').click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      assert.deepEqual(await panelState(), savedPanel, 'Reopening the panel must retain its circuit identities');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Panel designer exceeds phone viewport');
+      assert.equal(asked.length, requestsBeforePanel, 'Packed panel designer used the network');
+      await p.close();
       assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
     } finally { await browser.close(); }
   }

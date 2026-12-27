@@ -2,7 +2,7 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation]
+    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
@@ -47,6 +47,8 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main]
@@ -94,6 +96,8 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
 
