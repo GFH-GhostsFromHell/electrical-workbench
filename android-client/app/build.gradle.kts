@@ -9,6 +9,8 @@ val releaseVersionName = providers.gradleProperty("releaseVersionName").orElse("
 val releaseVersionCode = providers.gradleProperty("releaseVersionCode").orElse("1")
 val updateChannel = providers.gradleProperty("updateChannel").orElse("development")
 val productionPortalOrigin = "https://electricalworkbench.ca"
+// Same service, used by versions before 0.1.759. Only work saved on the device under it is read.
+val formerPortalOrigin = "https://remote-javafx-portal.onrender.com"
 // The same production service answers at each of these, so none of them can be a sandbox.
 val productionPortalHosts = setOf("electricalworkbench.ca", "www.electricalworkbench.ca", "remote-javafx-portal.onrender.com")
 val sandboxPortalOrigin = providers.gradleProperty("sandboxPortalOrigin").orNull?.trimEnd('/')
@@ -53,7 +55,7 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
             "electrical-assistant-transformer-apply.js",
             "app-output.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js",
-            "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-panel-designer.js", "one-line-panel-designer.css",
+            "site-move.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-panel-designer.js", "one-line-panel-designer.css",
             "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
             "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
             "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js"
@@ -84,6 +86,7 @@ android {
         versionCode = releaseVersionCode.get().toInt()
         versionName = releaseVersionName.get()
         buildConfigField("String", "PORTAL_ORIGIN", "\"$productionPortalOrigin\"")
+        buildConfigField("String", "FORMER_PORTAL_ORIGIN", "\"$formerPortalOrigin\"")
         buildConfigField("boolean", "PLAY_DISTRIBUTION", "false")
         buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "false")
         buildConfigField("String", "UPDATE_CHANNEL", "\"${updateChannel.get()}\"")
@@ -105,6 +108,7 @@ android {
             sandboxPortalOrigin?.let { origin ->
                 applicationIdSuffix = ".sandbox"
                 buildConfigField("String", "PORTAL_ORIGIN", "\"$origin\"")
+                buildConfigField("String", "FORMER_PORTAL_ORIGIN", "\"\"")
             }
         }
         getByName("release") {
@@ -122,6 +126,7 @@ android {
             manifestPlaceholders["playAppLabel"] = "Electrical Workbench"
             playBillingSandboxOrigin?.let { origin ->
                 buildConfigField("String", "PORTAL_ORIGIN", "\"$origin\"")
+                buildConfigField("String", "FORMER_PORTAL_ORIGIN", "\"\"")
                 buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "true")
                 manifestPlaceholders["playBillingSandbox"] = "true"
                 manifestPlaceholders["playAppLabel"] = "Electrical Workbench TEST"
@@ -137,6 +142,7 @@ android {
             applicationIdSuffix = ".playqa"
             matchingFallbacks += listOf("debug", "release")
             buildConfigField("String", "PORTAL_ORIGIN", "\"http://127.0.0.1:18080\"")
+            buildConfigField("String", "FORMER_PORTAL_ORIGIN", "\"\"")
             buildConfigField("String", "UPDATE_CHANNEL", "\"play-qa\"")
             buildConfigField("boolean", "PLAY_BILLING_SANDBOX", "false")
         }

@@ -914,6 +914,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
     var cookie by remember(path, session.username) { mutableStateOf<String?>(null) }
     var error by remember(path, session.username) { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    // Work saved under the former portal address is brought across before a page can save over it.
+    var moving by remember { mutableStateOf(SiteMove.needed(context)) }
+    LaunchedEffect(Unit) { if (moving) SiteMove.run(context) { moving = false } }
     val scope=rememberCoroutineScope()
     var samplePdf by remember(path,session.username){mutableStateOf<ByteArray?>(null)}
     var sampleLoading by remember(path,session.username){mutableStateOf(false)}
@@ -1053,7 +1056,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                     Text(error.orEmpty(), color = MobileMuted)
                     OutlinedButton(onClick = onClose) { Text("Return to app") }
                 }
-                cookie == null && engineeringPage == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                moving || cookie == null && engineeringPage == null && !offlineBender -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = MobileCyan)
                     Text("Opening secure workspace…", color = MobileMuted)
                 }
@@ -1172,7 +1175,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                         }
                                         return true
                                     }
-                                    return if (url.startsWith(MOBILE_PORTAL_URL)) false else {
+                                    return if (isPortalUrl(url)) false else {
                                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                                         true
                                     }
