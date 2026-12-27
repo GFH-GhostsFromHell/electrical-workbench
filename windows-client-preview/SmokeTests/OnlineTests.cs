@@ -64,6 +64,7 @@ static class OnlineTests
             var item = new SavedSignIn(P, "me@example.com", "not-a-real-password", "bryn", "{\"username\":\"bryn\"}");
             require(SavedSignIn.Load(file, Flip) is null && item.Save(file, Flip) && SavedSignIn.Load(file, Flip) == item, "Saved sign-in round trip");
             require(!Encoding.UTF8.GetString(File.ReadAllBytes(file)).Contains("not-a-real") && Directory.GetFiles(Path.GetDirectoryName(file)!).Length == 1, "Password readable on disk");
+            require((item with { Origin = OnlinePolicy.FormerOrigin }).Save(file, Flip) && SavedSignIn.Load(file, Flip) == item && item.Save(file, Flip), "Sign-in saved under the former address");
             require(SavedSignIn.Load(file, _ => throw new InvalidOperationException()) is null && SavedSignIn.Load(file, b => b) is null, "Another Windows user must not read it");
             foreach (var bad in new[] { item with { Origin = "https://evil.example" }, item with { Password = "" }, item with { Username = "other" }, item with { Profile = "[]" } }) { bad.Save(file, Flip); require(SavedSignIn.Load(file, Flip) is null, "Bad saved sign-in accepted"); }
             require(SavedSignIn.Forget(file) && !File.Exists(file) && SavedSignIn.Forget(file), "Forget");

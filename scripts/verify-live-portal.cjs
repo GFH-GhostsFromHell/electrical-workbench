@@ -5,7 +5,7 @@
  */
 'use strict';
 const assert=require('node:assert/strict');
-const DEFAULT_BASE='https://remote-javafx-portal.onrender.com';
+const DEFAULT_BASE='https://electricalworkbench.ca';
 function validateBuild(payload,expected) {
   if(!payload||payload.status!=='UP')throw Error('Build info does not report UP');
   if(!/^[a-f0-9]{40}$/.test(String(payload.commit)))
