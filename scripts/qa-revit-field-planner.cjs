@@ -346,6 +346,11 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   assert.ok(!await page.locator('#drawingTab').isVisible());
   assert.ok(!await page.locator('#openDrawing').isVisible());
+  // A full-size phone photo, 4032 x 3024: the room can be chosen and scaled.
+  await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html');
+  const big=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=4032;c.height=3024;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,4032,3024);x.strokeRect(400,400,3200,2200);return c.toDataURL('image/jpeg',.8).split(',')[1]}),'base64');
+  await page.locator('#openDrawing').click();await page.locator('#calPhoto').setInputFiles({name:'IMG_0001.jpg',mimeType:'image/jpeg',buffer:big});await page.locator('#pdfDrawing image').waitFor({state:'visible'});
+  assert.ok(await page.locator('#pdfUse').isEnabled(),'A room must be selectable on a full-size phone photo');await page.locator('#pdfUse').click();await page.locator('#calDistance').fill("8");assert.match(await page.locator("#calStatus").textContent(),/From the drawing: 8.000 × 6.00/);
   // Newer Android apps can open a drawing here. Saving still goes through the app's own button.
   await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android&drawing=1');
   assert.ok(await page.locator('#openDrawing').isVisible());assert.ok(await page.locator('#drawingTab').isVisible());assert.equal(await page.locator('#exportConceptPdf').isVisible(),false);

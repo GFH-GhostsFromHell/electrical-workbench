@@ -28,6 +28,11 @@ function pdfViewportScale(width,height){
  if(!Number.isFinite(scale)||scale<=0||Math.min(width,height)*scale<32)throw Error('PDF page is too narrow for a reliable preview.');
  return scale;
 }
+/** Size a photo is opened at. It has to stay inside the limits pdfCropBox checks, or no room could be chosen on it. */
+function pictureSize(width,height){
+ const k=Math.min(1,PDF_MAX_EDGE/Math.max(width,height),Math.sqrt(PDF_MAX_PIXELS/(width*height)));
+ return {w:Math.max(1,Math.floor(width*k)),h:Math.max(1,Math.floor(height*k))};
+}
 function pdfCropBox(width,height,a,b){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<32||height<32||width*height>PDF_MAX_PIXELS||width>PDF_MAX_EDGE||height>PDF_MAX_EDGE||
     !a||!b||![a,b].every(p=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=0&&p.y>=0&&p.x<=width&&p.y<=height))throw Error('Mark two crop corners inside the rendered page.');
@@ -226,7 +231,7 @@ function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=fals
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n';
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv,bentPath,describeRun};return}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,pictureSize,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv,bentPath,describeRun};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -356,8 +361,8 @@ async function loadLocalImage(file){
   const img=new Image();img.src=data;await img.decode();
   if(token!==pdfToken)return;
   // Large phone photos are made smaller, which keeps the drawing readable and the page quick.
-  const k=Math.min(1,Math.sqrt(7e6/(img.naturalWidth*img.naturalHeight)),5000/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(img.naturalWidth*k));canvas.height=Math.max(1,Math.round(img.naturalHeight*k));
+  const size=pictureSize(img.naturalWidth,img.naturalHeight),canvas=document.createElement('canvas');
+  canvas.width=size.w;canvas.height=size.h;
   if(Math.min(canvas.width,canvas.height)<32)throw Error('The picture is too small.');
   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);
   cropType=/jpe?g/i.test(file.type+file.name)?'image/jpeg':'image/png';pdfCanvas=canvas;pdfPageData=canvas.toDataURL(cropType,.9);
