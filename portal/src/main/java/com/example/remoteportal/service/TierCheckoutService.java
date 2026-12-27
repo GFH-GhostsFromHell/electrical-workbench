@@ -42,7 +42,7 @@ public class TierCheckoutService {
       @Value("${STRIPE_WEBHOOK_SECRET:}") String webhookSecret,
       @Value("${TIER_2_STRIPE_PRICE_ID:}") String tier2PriceId,
       @Value("${TIER_3_STRIPE_PRICE_ID:}") String tier3PriceId,
-      @Value("${APP_BASE_URL:https://remote-javafx-portal.onrender.com}") String baseUrl,
+      @Value("${APP_BASE_URL:" + ProductionOrigins.CANONICAL + "}") String baseUrl,
       @Value("${STRIPE_AUTOMATIC_TAX:false}") boolean automaticTax,
       @Value("${STRIPE_SANDBOX_ENABLED:false}") boolean sandboxEnabled,
       @Value("${STRIPE_LIVE_ENABLED:false}") boolean liveEnabled,

@@ -44,7 +44,7 @@ class AccountAccessActivity : ComponentActivity() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     if (BuildConfig.PLAY_DISTRIBUTION) return true
                     val url = request?.url?.toString() ?: return false
-                    return if (url.startsWith(ACCOUNT_PORTAL_BASE)) {
+                    return if (isPortalUrl(url)) {
                         false
                     } else {
                         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
