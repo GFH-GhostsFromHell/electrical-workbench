@@ -82,6 +82,15 @@
     "path": "/termination-torque.html",
     "steps": ["Find the value for the exact connection.", "Enter the torque and unit.", "Read the converted value."]
   },
+  {
+    "id": "cable-terminations",
+    "name": "Cable Terminations & Glands",
+    "description": "Stress cones and other high-voltage terminations, copper shield grounding, cable glands, ferrous and non-ferrous entry plates, and lugs.",
+    "category": "installation",
+    "keywords": "stress cone termination cable gland glanding teck connector acwu ac90 bx copper shield sheath armour ground braid drain semicon cold shrink heat shrink elbow medium high voltage 5kv 15kv 25kv ferrous non-ferrous aluminum steel plate eddy single conductor lug plating tin belleville crimp",
+    "path": "/cable-terminations.html",
+    "steps": ["Pick the job: termination, shield, gland, plate or lug.", "Replace the example sizes with the ones on the kit, cable or gland sheet.", "Read the drawing, the answer and the steps."]
+  },
   {"id": "standby-generator", "name": "Standby Generator & ATS", "description": "Standby Generator & ATS", "category": "installation", "keywords": "generator generac standby  transfer switch motor start", "path": "/power-design.html#generator", "steps": ["Enter simultaneous running and starting demand.", "Enter the exact generator and ATS ratings.", "Review current, startup and fault-rating results."]},
   {"id": "bare-busbar-review", "name": "Bare Busbar Review \u00b7 2D / 3D", "description": "Bare Busbar Review \u00b7 2D / 3D", "category": "installation", "keywords": "busbar sizing copper aluminum 4-036", "path": "/power-design.html#bar", "steps": ["Choose the material.", "Enter width and thickness.", "Review the section view and screening ceiling."]},
   {"id":"termination-temperature","name":"Termination Temperature Basis","description":"Determine the marked or default Rule 4-006 temperature basis.","category":"installation","keywords":"terminals conductors 4-006 60 75 90 ampacity","path":"/power-design.html#termination-review","steps":["Read the equipment markings.", "Enter the equipment rating and conductor marking.", "Review the termination temperature basis."]},
@@ -540,6 +549,7 @@
    "conduit-marks": "Where to put your pencil marks, and how to make each bend",
    "bender-calibrate": "Find the real deduct and gain of your own bender",
    "pull-box": "How big the pull box has to be for your conduits",
+   "cable-terminations": "Stress cones, copper shield grounding, glands, steel or aluminum entry plates, and lugs",
    "termination-torque": "Change a lug torque between N·m, inch-pounds and foot-pounds",
    "standby-generator": "Check a generator and transfer switch against the load",
    "bare-busbar-review": "See a bare busbar in 3D and check its size against the current",

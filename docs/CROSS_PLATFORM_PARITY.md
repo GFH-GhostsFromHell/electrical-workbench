@@ -18,6 +18,18 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
+## Cable Terminations & Glands (2026-12-27, draft)
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | `/cable-terminations.html`, cached for offline use | Production check after release |
+| Android (both editions) | Bundled in the next build | Physical device |
+| Windows C# | Bundled in the next build, 88 local routes | Installed-app check |
+| iPhone | Hosted page, from the shared tool list. Needs a connection | Bundling on the App Store branch, physical device |
+| JavaFX | Retired. No change | None planned |
+
+Every app runs the same `cable-termination-math.js`. Sources and limits: `docs/CABLE_TERMINATIONS_TOOL.md`.
+
 ## Pick a Receptacle (2026-12-26)
 
 | Platform | Delivery |

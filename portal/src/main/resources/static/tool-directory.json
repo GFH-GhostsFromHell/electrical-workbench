@@ -325,6 +325,19 @@
     ]
   },
   {
+    "id": "cable-terminations",
+    "name": "Cable Terminations & Glands",
+    "description": "Stress cones, copper shield grounding, glands, steel or aluminum entry plates, and lugs",
+    "category": "installation",
+    "keywords": "stress cone termination cable gland glanding teck connector acwu ac90 bx copper shield sheath armour ground braid drain semicon cold shrink heat shrink elbow medium high voltage 5kv 15kv 25kv ferrous non-ferrous aluminum steel plate eddy single conductor lug plating tin belleville crimp other high-voltage lugs.",
+    "path": "/cable-terminations.html",
+    "steps": [
+      "Pick the job: termination, shield, gland, plate or lug.",
+      "Replace the example sizes with the ones on the kit, cable or gland sheet.",
+      "Read the drawing, the answer and the steps."
+    ]
+  },
+  {
     "id": "standby-generator",
     "name": "Standby Generator & ATS",
     "description": "Check a generator and transfer switch against the load",

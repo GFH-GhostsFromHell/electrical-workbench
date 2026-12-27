@@ -15,6 +15,7 @@ test('words an electrician would type find the right tool', () => {
     'trench depth': 'burial-depth', 'marrette': 'wire-connector-selector', 'ev charger': 'calc-existing-service-capacity', 'megger': 'commission', 'ct ratio': 'relay', 'backup': 'projects',
     'ladder diagram': 'motor-control', 'fault current': 'calc-transformer', 'hoist': 'conductor-weight', 'line sag': 'sag-tension', 'guy wire': 'pole-guy-loading',
     'harmonics': 'power-quality', 'thd': 'power-quality', 'hot neutral': 'power-quality', 'high amps': 'power-quality', 'low voltage': 'power-quality', 'loose connection': 'power-quality', 'k factor': 'power-quality',
+    'stress cone': 'cable-terminations', 'cable gland': 'cable-terminations', 'non-ferrous plate': 'cable-terminations', 'copper shield': 'cable-terminations', 'teck connector': 'cable-terminations', 'cold shrink': 'cable-terminations',
     'convert units': 'unit-conversions', 'kcmil to mm2': 'unit-conversions', 'feet to metres': 'unit-conversions', 'hp to kw': 'unit-conversions', 'kva to amps': 'unit-conversions'
   };
   for (const [typed, id] of Object.entries(expected)) assert.ok(find(typed).includes(id), `"${typed}" should find ${id}, found: ${find(typed).join(', ') || 'nothing'}`);

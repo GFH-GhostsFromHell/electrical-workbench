@@ -241,3 +241,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+## 2026-12-27 — Cable Terminations & Glands (draft)
+
+New shared tool with twelve jobs: stress control, copper shield grounding, glands, entry plates and lugs. See [the tool notes](CABLE_TERMINATIONS_TOOL.md). Web, Android and Windows C# package it; iPhone opens the hosted page.
+
+- [ ] Compare Rules 4-008, 12-3022, 36-100 and 36-104 with a licensed 2024 copy, including Ontario amendments.
+- [ ] Review by a qualified high-voltage splicer or terminator.
+- [ ] Bundle on the iPhone App Store branch.
+- [ ] Possible next: gland and kit catalogues with the makers' permission, hazardous-location glands, acceptance tests.

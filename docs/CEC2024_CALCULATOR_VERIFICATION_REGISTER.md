@@ -34,6 +34,7 @@ Unverified means source or execution evidence is incomplete. Partial means the s
 | Low- and high-voltage burial depth | Partial · cover and entered Appendix D applicability boundaries |
 | Conduit bend marks and calibration | Unverified |
 | Strut rack cut lengths and materials | Arithmetic tested · structural design open |
+| Cable terminations, shield grounding, glands and plates | Arithmetic tested · Rule 4-008 limits from published guides, licensed check open |
 | Industrial commissioning calculations | Repository validator passed · full code review open |
 
 ## Ontario baseline findings (superseded implementation details below)

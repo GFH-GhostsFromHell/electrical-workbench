@@ -183,6 +183,12 @@ const GUIDANCE = {
       'Check physical fit and termination access separately from the volume calculation.'],
     next: [['wire-connector-selector','Review conductor and connector compatibility.'],['calc-conduit-fill','Review an associated raceway separately.']]
   },
+  termination: {
+    checks: ['Confirm the kit, gland or lug maker’s sheet matches the cable: voltage class, measured diameters, shield type and conductor metal.',
+      'Replace every example length and range with the figure on that sheet before cutting.',
+      'Confirm how the shield and armour are grounded, and the entry plate metal for single conductors, with the design and the inspector.'],
+    next: [['termination-torque','Convert the maker’s bolt torque.'],['calc-grounding','Review the bonding conductor separately.'],['wire-connector-selector','Review low-voltage splices.']]
+  },
   fire: {
     checks: ['Confirm the equipment listing, circuit class, device loads and actual circuit topology.',
       'Verify supply/battery capacity, cable resistance and length, and the manufacturer’s minimum operating voltage.',
@@ -239,6 +245,7 @@ const GROUPS = {
   panel: ['calc-panel-load-balancing','calc-service','calc-existing-service-capacity','ontario-service-capacity','mixed-suite-demand','splitter-planner'],
   raceway: ['calc-conduit-fill','pull-box','conduit-marks','calc-supports','conduit-bender','bender-calibrate','cable-tray-planner'],
   box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
+  termination: ['cable-terminations'],
   fire: ['calc-firealarm','calc-class-circuits'],
   welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
   industrial: ['calc-motors','calc-heating','standby-generator','home-circuits'],
