@@ -51,7 +51,7 @@ const apps = {
       await c.close();
     }
     // A link to another website: opened by the device, or the address is shown when the app may not open it. The worksheet stays.
-    const outside = "a[href^='http']", pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && /href=["']https:/.test(fs.readFileSync(path.join(root, f), 'utf8')) && !/^(chatgpt|news|support|cec-reference-status)/.test(f)); let links = 0;
+    const outside = "a[href^='http']", pages = fs.readdirSync(root).filter(f => f.endsWith('.html') && /href=["']https:/.test(fs.readFileSync(path.join(root, f), 'utf8')) && !/^(index|downloads|chatgpt|news|support|cec-reference-status)\.html$/.test(f)); let links = 0;
     for (const [app, bridge] of Object.entries({ iphone: apps.iphone, refused: () => { window.EWBFiles = { open: () => false }; }, desktop: () => { window.EWBFiles = { open: at => { (window.sent = window.sent || []).push(at); return true; } }; } })) {
       const c = await browser.newContext({ viewport: { width: 320, height: 640 } }); await c.addInitScript(bridge); if (app === 'iphone') await c.addInitScript(script);
       for (const name of pages) {
