@@ -132,8 +132,8 @@ Not covered by the route gate: formula equivalence for native adapters, live mod
 
 ## Fire alarm and security circuits (2026-12-26)
 
-One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
+One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
 
 ## Reading drawings from photos and PDFs (2026-12-26)
 
-One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
