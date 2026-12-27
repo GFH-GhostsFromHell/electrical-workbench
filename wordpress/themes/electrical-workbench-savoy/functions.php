@@ -82,6 +82,12 @@ add_action( 'wp_footer', function () {
     echo '</p></div>';
 }, 5 );
 
+// Savoy's editor script adds its own class to every heading and list. The editor then reports the
+// article formats and imported documents as damaged. This theme styles lists itself instead.
+add_action( 'enqueue_block_editor_assets', function () {
+    wp_dequeue_script( 'nm-block-editor' );
+}, 100 );
+
 add_action( 'after_setup_theme', function () {
     add_theme_support( 'editor-styles' );
     add_editor_style( 'style.css' );
