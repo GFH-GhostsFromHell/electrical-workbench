@@ -64,14 +64,14 @@ public class ChatGptWebService {
       ObjectMapper json,
       @Value("${OPENAI_CHATGPT_CLIENT_ID:}") String clientId,
       @Value("${OPENAI_CHATGPT_CLIENT_SECRET:}") String clientSecret,
-      @Value("${OPENAI_CHATGPT_REDIRECT_URI:https://remote-javafx-portal.onrender.com/api/chatgpt/callback}") String redirectUri,
+      @Value("${OPENAI_CHATGPT_REDIRECT_URI:${APP_BASE_URL:" + ProductionOrigins.CANONICAL + "}/api/chatgpt/callback}") String redirectUri,
       @Value("${OPENAI_CHATGPT_PLAN_SHARING_ENABLED:false}") boolean planSharingEnabled,
       @Value("${OPENAI_CHATGPT_TOKEN_KEY:}") String tokenKey) {
     this.db=db;
     this.json=json;
     this.clientId=trim(clientId);
     this.clientSecret=trim(clientSecret);
-    this.redirectUri=trim(redirectUri);
+    this.redirectUri=trim(redirectUri).replaceFirst("(?<!:)/+api/chatgpt/callback$","/api/chatgpt/callback");
     this.planSharingEnabled=planSharingEnabled;
     this.encryptionKey=tokenKey==null||tokenKey.isBlank()?null:sha256(tokenKey.trim().getBytes(StandardCharsets.UTF_8));
   }

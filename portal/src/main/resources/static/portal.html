@@ -137,7 +137,7 @@
     </main>
   </div>
 </div>
-<script src="/google-link.js"></script>
+<script src="/google-link.js"></script><script src="/site-move.js" defer></script>
 <script>
 let profile=null,avatarData=null,bootstrap=null;
 async function api(url,opt={}){const r=await fetch(url,opt);if(r.status===401){location.href='/';throw new Error('Not signed in')}if(!r.ok){let t=await r.text();throw new Error(t||('HTTP '+r.status))}const ct=r.headers.get('content-type')||'';return ct.includes('json')?r.json():r.text()}
