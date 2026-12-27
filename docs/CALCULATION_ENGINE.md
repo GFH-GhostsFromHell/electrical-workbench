@@ -6,7 +6,10 @@ Each calculator is also a module. People open calculators one at a time. The one
 | --- | --- |
 | `calc-engine.js` | The registry and the solver. No formula, page code, network or storage |
 | `calc-modules.js` | The modules, each calling an existing calculator, and the jobs |
-| `motor-circuit.html`, `.js` | The first job as a page: Complete Motor Circuit |
+| `complete-circuit.html`, `.js` | The jobs as one page: Complete Circuit. `#load`, `#motor` and `#transformer` open a job |
+
+## Jobs so far
+`load-circuit` (a load from a panel) and `motor-circuit` (a motor from a panel, or with a new feeder and transformer). Plan a job links to all three.
 
 ## Modules so far
 | Module | Calls |
@@ -19,8 +22,11 @@ Each calculator is also a module. People open calculators one at a time. The one
 | `transformer-protection` | `offline-calculators.js`, transformer |
 | `feeder-device` | Compares two limits already worked out |
 | `motor-fault` | `one-line-engine.js`, on a small drawing it builds |
+| `load-branch` | `splitter-planner.js`, equipment |
+| `raceway-fill` | `one-line-takeoff.js`, run |
+| `load-fault` | `one-line-engine.js`, on a small drawing it builds |
 
-All eight are marked unverified against the licensed Code. The other calculators are not modules yet.
+All eleven are marked unverified against the licensed Code. The other calculators are not modules yet.
 
 ## Rules
 - A blank required input is never zero. The step says what it needs and later steps wait.
@@ -34,14 +40,15 @@ All eight are marked unverified against the licensed Code. The other calculators
 1. Make sure the calculator can be called without its page.
 2. Call `define` in `calc-modules.js` with typed inputs, units, outputs, source, reference and status. Do not add a formula, factor or table.
 3. Add a test that compares it with the calculator over many values, and one case worked by hand.
-4. Add any new file to the web offline cache, Android and Windows lists. A test checks the motor page's files.
+4. Add any new file to the web offline cache, Android and Windows lists. A test checks the page's files.
 
 ## Decisions to review
-- No tier rule was added. The page is open like the other local calculators until the owner decides. A paid tier needs a server-side check.
+- Tier (2026-12-27): the owner left the choice to the assistant for now. The page is open to everyone and labelled "Preview: free for now". Tier 3 is the planned home once the Code values are checked. That move needs a server-side check and the owner's approval.
+- Conduit fill counts the bond as large as the other wires. Its real size is not chosen.
 - A wire is made larger for voltage drop. Parallel sets are never added only for that.
 - The transformer is sized from the feeder ampacity, which already has 125% of the largest motor.
 - The feeder wire also meets 125% of the transformer secondary current.
 - The run to the motor uses the circuit page's method (resistance only). Total drop uses the one-line's (power factor, reactance and the transformer), so the parts do not add up exactly to the total.
 
 ## Not covered
-Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit fill, coordination and arc flash. The one-line drawing, field workflows and AI Assist do not call the engine yet. Results are copied, not saved to a project.
+Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. The one-line drawing and AI Assist do not call the engine yet. Results are copied, not saved to a project.

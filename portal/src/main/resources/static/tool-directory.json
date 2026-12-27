@@ -481,15 +481,15 @@
     ]
   },
   {
-    "id": "motor-circuit",
-    "name": "Complete Motor Circuit",
-    "description": "Size everything for one motor, from the transformer to the disconnect",
+    "id": "complete-circuit",
+    "name": "Complete Circuit",
+    "description": "Size everything for one load or motor, from the panel to the end",
     "category": "installation",
-    "keywords": "whole complete motor circuit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
-    "path": "/motor-circuit.html",
+    "keywords": "whole complete load motor circuit conduit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
+    "path": "/complete-circuit.html",
     "steps": [
-      "Enter the motor, its voltage and the run.",
-      "Choose whether a panel or a new transformer feeds it.",
+      "Choose load, motor, or motor and transformer.",
+      "Enter the current, voltage and run.",
       "Clear anything marked Fix, then open How each number was found."
     ]
   },

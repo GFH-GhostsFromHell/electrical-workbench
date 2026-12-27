@@ -40,6 +40,29 @@ test('the fault step matches the same circuit drawn on the one-line', () => {
   E.wire(d, u.id, tx.id); E.wire(d, tx.id, bus.id, { lenM: 15, size: o.feeder.size, sets: 1 }); E.wire(d, bus.id, cb.id); E.wire(d, cb.id, m.id, { lenM: 60, size: o.branch.size, sets: 1 }); for (const fla of [12, 8]) E.wire(d, bus.id, add('motor', { fla }).id);
   const r = E.calculate(d); near(o.fault.panelKA, r.items[cb.id].faultKA); near(o.fault.motorKA, r.items[m.id].faultKA); near(o.fault.totalDropPct, r.items[m.id].drop); near(o.fault.startDipPct, r.items[m.id].startDip);
 });
+const LOAD = { loadA: 32, continuous: true, volts: 208, branchM: 35, panelKA: 14, raceway: 'Rigid metal conduit' }, loads = X.job('load-circuit'), load = v => { const r = X.solve(loads, { ...LOAD, ...v }); assert.equal(r.status, 'done', JSON.stringify([r.errors, r.missing])); return r; };
+test('a load circuit, worked by hand', () => {
+  const s = load({}).steps; assert.equal(s.load.outputs.needA, 40); assert.equal(s.load.outputs.deviceA, 40); assert.equal(s.load.outputs.size, '8 AWG'); // 32 × 1.25 = 40 A; 10 AWG carries 35 A
+  near(s.branch.outputs.dropV, Math.sqrt(3) * 12.9 * 32 * (35 / .3048) / 16510, 1e-4); near(s.branch.outputs.dropPct, 2.384, .01);
+  // Three hots and a bond counted the same size: 4 × 28.2 = 112.8 mm². 40% of 354 is 141.6, of 202 is 80.8.
+  assert.equal(s.conduit.outputs.trade, '21 (3/4 in)'); near(s.conduit.outputs.fillPct, 112.8 / 354 * 100, .01); near(s.fault.outputs.panelKA, 14, 1e-6); assert.ok(s.fault.outputs.loadKA < 14);
+  assert.equal(load({ continuous: false }).steps.load.outputs.deviceA, 35);
+});
+test('the load job agrees with the calculators and holds small wire to its breaker', () => {
+  const K = require(path.join(dir, 'one-line-takeoff.js'));
+  for (const loadA of [5, 12, 16, 20, 24, 30, 48, 80, 120, 200, 380, 600]) for (const phases of [1, 3]) for (const continuous of [true, false]) for (const metal of ['copper', 'aluminum']) for (const type of Object.keys(K.RACEWAY)) {
+    const s = load({ loadA, phases, continuous, metal, raceway: type, branchM: 3 }).steps, e = S.equipment({ type: 'load', amps: loadA, continuous, disc: 'breaker' }, 0, { volts: 208, phases, metal, factor: 1 }); assert.equal(s.load.outputs.size, e.wire.size); assert.equal(s.load.outputs.deviceA, e.device);
+    const one = s.branch.outputs.size.replace(/^\d+ × /, ''), r = K.run(Array(phases === 1 ? 3 : 4).fill(one), type); assert.equal(s.conduit.outputs.trade, r ? r.trade : null);
+    if (metal === 'copper' && one === '14 AWG') assert.ok(e.device <= 15); if (metal === 'copper' && one === '12 AWG') assert.ok(e.device <= 20); if (metal === 'copper' && one === '10 AWG') assert.ok(e.device <= 30);
+  }
+});
+test('steps that were not asked for are skipped and said so', () => {
+  const r = load({ panelKA: null, raceway: null }); assert.equal(r.steps.fault.status, 'skipped'); assert.equal(r.steps.conduit.status, 'skipped'); assert.ok(r.notes.some(n => /not entered, so the interrupting rating is not checked/.test(n.text)));
+  assert.equal(X.solve(loads, { ...LOAD, panelKA: -1 }).status, 'error'); assert.deepEqual(X.solve(loads, { ...LOAD, continuous: null }).missing.map(m => m.input), ['continuous']);
+  const big = load({ loadA: 370, continuous: false, branchM: 5 }); assert.ok(big.steps.conduit.outputs.runs === big.steps.load.outputs.sets);
+  const none = load({ loadA: 375, continuous: false, branchM: 5, volts: 600 }); if (none.steps.branch.outputs.size === '500 kcmil') assert.ok(none.notes.some(n => /No wire area is listed for 500 kcmil/.test(n.text)));
+  assert.ok(load({ ratedKA: 10 }).notes.some(n => n.level === 'bad' && /rated 10 kA/.test(n.text)));
+});
 test('nothing blank is taken as zero, and later steps wait', () => {
   const r = X.solve(job, { flcA: 52, volts: 208, supply: 'transformer' }); assert.equal(r.status, 'needs'); assert.equal(r.complete, false);
   assert.deepEqual(r.missing.map(m => m.input).sort(), ['branchM', 'feederM', 'primaryV', 'zPct']); assert.equal(r.steps.motor.status, 'done'); assert.equal(r.steps.feederDevice.status, 'waiting'); assert.deepEqual(r.steps.feederWire.waiting, ['protection']); assert.equal(r.steps.fault.outputs, null);
@@ -57,7 +80,7 @@ test('a change reruns only what depends on it', () => {
   const broken = X.solve(job, { ...FULL, flcA: null }, a); assert.equal(broken.steps.transformer.outputs, null); assert.equal(strip(X.solve(job, FULL, broken)), strip(a));
 });
 test('assumptions, sources and the unverified status always travel with the answer', () => {
-  const r = X.solve(job, FULL); assert.equal(r.codeComplianceVerified, false); assert.equal(r.unverified.length, 8); assert.ok(r.assumed.some(a => a.step === 'motor' && a.input === 'wireFactor' && a.value === 1.25)); assert.ok(r.assumed.every(a => a.why));
+  const r = X.solve(job, { ...FULL, raceway: 'Rigid PVC conduit' }); assert.equal(r.codeComplianceVerified, false); assert.equal(r.unverified.length, 9); assert.ok(r.assumed.some(a => a.step === 'motor' && a.input === 'wireFactor' && a.value === 1.25)); assert.ok(r.assumed.every(a => a.why));
   assert.ok(!X.solve(job, { ...FULL, overloadFactor: 1.25 }).assumed.some(a => a.input === 'overloadFactor'));
   for (const m of X.describe()) { assert.ok(m.source && m.reference && m.status && !m.run, m.id); const file = m.source.split(',')[0]; assert.ok(fs.existsSync(path.join(dir, file)), file); }
 });
@@ -74,9 +97,9 @@ test('a badly built job is refused before it runs', () => {
   assert.deepEqual(X.plan({ id: 'x', inputs: a, steps: [step('b', 'wire-size', { ampsA: 'a.ampacityA', ...wire }), step('a', 'wire-size', { ampsA: '@amps', ...wire })] }).order, ['a', 'b']);
 });
 test('the page loads every file the engine needs, in order, and gives the same answer there', () => {
-  const html = fs.readFileSync(path.join(dir, 'motor-circuit.html'), 'utf8'), files = [...html.matchAll(/<script defer src="\/([^"?]+)/g)].map(m => m[1]).filter(f => !/^(motor-circuit|saved-records|ai-assist)/.test(f)), g = { document: { getElementById: () => null }, location: { protocol: 'https:', hostname: 'x' }, navigator: { userAgent: '' } }; g.window = g; vm.createContext(g);
+  const html = fs.readFileSync(path.join(dir, 'complete-circuit.html'), 'utf8'), files = [...html.matchAll(/<script defer src="\/([^"?]+)/g)].map(m => m[1]).filter(f => !/^(complete-circuit|saved-records|ai-assist)/.test(f)), g = { document: { getElementById: () => null }, location: { protocol: 'https:', hostname: 'x' }, navigator: { userAgent: '' } }; g.window = g; vm.createContext(g);
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), g, { filename: f });
   assert.equal(JSON.stringify(g.EWBCalcEngine.solve(g.EWBCalcEngine.job('motor-circuit'), FULL).steps), JSON.stringify(X.solve(job, FULL).steps));
   const root = path.resolve(__dirname, '../../../..'), lists = ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js'].map(p => fs.readFileSync(path.join(root, p), 'utf8'));
-  for (const f of [...files, 'motor-circuit.js', 'motor-circuit.html', 'saved-records.js']) for (const list of lists) assert.ok(list.includes(f), f);
+  for (const f of [...files, 'complete-circuit.js', 'complete-circuit.html', 'saved-records.js']) for (const list of lists) assert.ok(list.includes(f), f);
 });

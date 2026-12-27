@@ -94,10 +94,10 @@ function solve(job, values, previous) {
     if (blank(v)) { entered[k] = null; continue; }
     try { entered[k] = read(v, d); } catch (e) { bad[k] = e.message; entered[k] = null; }
   }
-  const applies = s => !s.when || entered[s.when.input] === s.when.is;
+  const applies = ({ when: w }) => !w || (w.given ? entered[w.input] !== null || has(bad, w.input) : has(w, 'not') ? entered[w.input] !== w.not : entered[w.input] === w.is);
   for (const id of order) {
     const s = by.get(id), m = get(s.module), r = steps[id] = { id, name: s.name, module: m.id, moduleName: m.name, version: m.version, source: m.source, reference: m.reference, verified: m.verified, verification: m.status, inputs: {}, outputs: null, assumed: [], notes: [], missing: [], waiting: [] };
-    if (!applies(s)) { r.status = 'skipped'; continue; }
+    if (!applies(s)) { r.status = 'skipped'; if (s.otherwise) r.notes.push({ level: 'info', text: s.otherwise }); continue; }
     const input = {};
     for (const [k, d] of Object.entries(m.inputs)) {
       let v = null; const q = has(s.in, k) ? source(s.in[k]) : {};
@@ -128,7 +128,7 @@ function solve(job, values, previous) {
     } catch (e) { r.status = 'error'; r.error = e.message; ran.push(id); }
   }
   const list = order.map(id => steps[id]), live = list.filter(r => r.status !== 'skipped'), errors = [...new Set([...Object.values(bad), ...live.filter(r => r.error).map(r => r.error)])];
-  const notes = live.flatMap(r => r.notes.map(n => ({ ...n, step: r.id }))).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
+  const notes = list.flatMap(r => r.notes.map(n => ({ ...n, step: r.id }))).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   return { job: job.id, version: job.version, order, steps, entered, missing: [...missing.values()], errors, notes, assumed, ran, reused, complete: live.every(r => r.status === 'done'), status: errors.length ? 'error' : live.every(r => r.status === 'done') ? 'done' : 'needs', unverified: [...new Set(live.filter(r => !r.verified).map(r => r.module))], codeComplianceVerified: false };
 }
 

@@ -6,7 +6,7 @@
 (function (root) {
 'use strict';
 const node = typeof module === 'object' && module.exports, need = (file, name) => node ? require('./' + file) : root[name];
-const X = need('calc-engine.js', 'EWBCalcEngine'), calc = need('offline-calculators.js', 'EWBOfflineCalculators'), S = need('splitter-planner.js', 'EWBSplitter'), T = need('transformer-loads.js', 'EWBTransformerLoads'), E = need('one-line-engine.js', 'EWBOneLine'), circuit = (node ? require('./circuit-review-math.js') : root.CircuitReviewMath).circuitReview;
+const X = need('calc-engine.js', 'EWBCalcEngine'), calc = need('offline-calculators.js', 'EWBOfflineCalculators'), S = need('splitter-planner.js', 'EWBSplitter'), T = need('transformer-loads.js', 'EWBTransformerLoads'), E = need('one-line-engine.js', 'EWBOneLine'), K = need('one-line-takeoff.js', 'EWBTakeoff'), circuit = (node ? require('./circuit-review-math.js') : root.CircuitReviewMath).circuitReview;
 const f = S.fmt, OPEN = 'Arithmetic is tested. Code factors and tables are not checked against the licensed 2024 Code.';
 const num = (label, unit, more) => ({ type: 'number', label, unit, above: true, ...more }), pick = (label, values, more) => ({ type: 'choice', label, unit: '', values, ...more }), out = (label, unit, more) => ({ label, unit, ...more });
 const metal = { ...pick('Wire metal', ['copper', 'aluminum']) }, phases = pick('Phases', [1, 3]);
@@ -110,6 +110,53 @@ X.define({
   }
 });
 
+X.define({
+  id: 'load-branch', name: 'Fuse or breaker and wire for a load', version: '1', source: 'splitter-planner.js, equipment', reference: 'CEC 2024 Rules 8-104 and 14-104, as the splitter and one-line tools apply them', verified: false, status: OPEN,
+  inputs: { loadA: num('Load current', 'A', { max: 2000 }), continuous: { type: 'flag', label: 'Continuous load', unit: '' }, volts: num('Voltage', 'V', { max: 750 }), phases, metal, correction: num('Wire correction', '%', { min: 10, above: false, max: 100, assume: 100, why: 'No heat or grouping correction was entered.' }) },
+  outputs: { needA: out('Ampacity needed', 'A'), deviceA: out('Fuse or breaker', 'A'), ...wireOut },
+  run(i) { const e = S.equipment({ type: 'load', name: 'this load', amps: i.loadA, continuous: i.continuous, disc: 'breaker' }, 0, { volts: i.volts, phases: i.phases, metal: i.metal, factor: i.correction / 100 }); return { needA: e.need, deviceA: e.device, size: e.wire.size, sets: e.wire.sets, ampacityA: e.wire.ampacity }; }
+});
+
+X.define({
+  id: 'raceway-fill', name: 'Conduit size', version: '1', source: 'one-line-takeoff.js, run', reference: 'Conduit fill of 53, 31 or 40%, with the conduit fill tool’s areas', verified: false, status: 'Wire and conduit areas are not checked against the licensed tables or the maker’s sizes.',
+  inputs: { size: { type: 'text', label: 'Wire size', unit: 'size' }, sets: num('Wires per phase', 'count', { max: 8 }), phases, neutral: { type: 'flag', label: 'Extra neutral wire', unit: '' }, raceway: pick('Conduit', Object.keys(K.RACEWAY)) },
+  outputs: { trade: out('Conduit size', '', { optional: true }), fillPct: out('Conduit fill', '%', { optional: true }), wires: out('Wires in each conduit', 'count'), runs: out('Conduits', 'count') },
+  run(i) {
+    const wires = (i.phases === 1 ? 2 : 3) + (i.neutral ? 1 : 0) + 1, r = K.run(Array(wires).fill(part(i)), i.raceway), notes = [];
+    if (!r) notes.push(['warn', `No wire area is listed for ${part(i)}. Size the conduit in the conduit fill tool with your wire data.`]);
+    else if (!r.trade) notes.push(['warn', `These wires do not fit the largest ${i.raceway.toLowerCase()} listed.`]);
+    else notes.push(['info', 'Conduit fill counts the bonding wire as large as the others, which is on the safe side. Its real size still has to be chosen.']);
+    return { trade: r && r.trade, fillPct: r && r.percent, wires, runs: i.sets, notes };
+  }
+});
+
+X.define({
+  id: 'load-fault', name: 'Fault current', version: '1', source: 'one-line-engine.js, calculate', reference: 'The one-line drawing’s planning estimate: bolted fault', verified: false, status: 'A planning estimate. Not a fault or coordination study.',
+  inputs: { volts: num('Voltage', 'V', { max: 750 }), phases, panelKA: num('Fault current at the panel', 'kA', { max: 300 }), loadA: num('Load current', 'A', { max: 10000 }), branchM: num('One-way run', 'm'), branchSize: { type: 'text', label: 'Wire size', unit: 'size' }, branchSets: num('Wires per phase', 'count'), metal, deviceA: num('Fuse or breaker', 'A'), ratedKA: num('Interrupting rating', 'kA', { max: 300, optional: true }) },
+  outputs: { panelKA: out('Fault current at the fuse or breaker', 'kA'), loadKA: out('Fault current at the load', 'kA') },
+  run(i) {
+    const d = E.blank('Load circuit'), from = E.item(d, 'utility', 0, 0, { volts: i.volts, phase: i.phases, faultKA: i.panelKA }), device = E.item(d, 'breaker', 0, 0, { rating: i.deviceA, kaic: null }), end = E.item(d, 'load', 0, 0, { amps: i.loadA, phase: i.phases });
+    E.wire(d, from.id, device.id, { material: i.metal }); E.wire(d, device.id, end.id, { lenM: i.branchM, size: part({ size: i.branchSize }), sets: i.branchSets, material: i.metal }); const r = E.calculate(d), at = r.items[device.id].faultKA;
+    return { panelKA: at, loadKA: r.items[end.id].faultKA, notes: i.ratedKA === null ? [['info', `Choose a fuse or breaker rated for at least ${f(at)} kA.`]] : i.ratedKA < at ? [['bad', `The fuse or breaker is rated ${f(i.ratedKA)} kA, less than the ${f(at)} kA at the panel.`]] : [] };
+  }
+});
+
+const CONDUIT = { raceway: pick('Conduit', ['none', ...Object.keys(K.RACEWAY)], { start: 'none' }), neutral: { type: 'flag', label: 'Extra neutral wire', unit: '', start: false } }, IN_PIPE = { input: 'raceway', not: 'none' };
+/** An ordinary load from a panel. */
+X.defineJob({
+  id: 'load-circuit', name: 'Load circuit', version: '1',
+  inputs: {
+    loadA: num('Load current', 'A', { max: 2000 }), continuous: { type: 'flag', label: 'Continuous load', unit: '' }, volts: num('Voltage', 'V', { min: 100, above: false, max: 750 }), phases: { ...phases, start: 3 }, metal: { ...metal, start: 'copper' }, correction: num('Wire correction', '%', { min: 10, above: false, max: 100 }),
+    branchM: num('Run to the load', 'm', { max: 10000 }), branchLimit: num('Voltage drop limit to the load', '%', { max: 5, start: 3 }), panelKA: num('Fault current at the panel', 'kA', { max: 300 }), ratedKA: num('Fuse or breaker interrupting rating', 'kA', { max: 300 }), ...CONDUIT
+  },
+  steps: [
+    { id: 'load', name: 'Fuse or breaker and wire', module: 'load-branch', in: { loadA: '@loadA', continuous: '@continuous', volts: '@volts', phases: '@phases', metal: '@metal', correction: '@correction' } },
+    { id: 'branch', name: 'Voltage drop to the load', module: 'wire-voltage-drop', in: { loadA: '@loadA', volts: '@volts', phases: '@phases', lengthM: '@branchM', size: 'load.size', sets: 'load.sets', ampacityA: 'load.ampacityA', metal: '@metal', correction: '@correction', limitPct: '@branchLimit' } },
+    { id: 'conduit', name: 'Conduit to the load', module: 'raceway-fill', when: IN_PIPE, in: { size: 'branch.size', sets: 'branch.sets', phases: '@phases', neutral: '@neutral', raceway: '@raceway' } },
+    { id: 'fault', name: 'Fault current', module: 'load-fault', when: { input: 'panelKA', given: true }, otherwise: 'Fault current was not entered, so the interrupting rating is not checked.', in: { volts: '@volts', phases: '@phases', panelKA: '@panelKA', loadA: '@loadA', branchM: '@branchM', branchSize: 'branch.size', branchSets: 'branch.sets', metal: '@metal', deviceA: 'load.deviceA', ratedKA: '@ratedKA' } }
+  ]
+});
+
 /** A motor and everything ahead of it. The same modules answer on their own pages. */
 const TX = { input: 'supply', is: 'transformer' };
 X.defineJob({
@@ -117,13 +164,14 @@ X.defineJob({
   inputs: {
     flcA: num('Motor full-load current', 'A', { max: 1500 }), volts: num('Voltage', 'V', { min: 100, above: false, max: 750 }), phases: { ...phases, start: 3 }, device: pick('Fuse or breaker type', Object.keys(S.MOTOR), { start: 'fuse' }), failsToStart: { type: 'flag', label: 'Motor will not start on the usual size', unit: '', start: false },
     overloadFactor: num('Overload factor', 'x', { max: 1.25 }), metal: { ...metal, start: 'copper' }, correction: num('Wire correction', '%', { min: 10, above: false, max: 100 }), branchM: num('Run to the motor', 'm', { max: 10000 }), branchLimit: num('Voltage drop limit to the motor', '%', { max: 5, start: 3 }),
-    supply: pick('Fed from', ['panel', 'transformer'], { start: 'panel' }), panelKA: num('Fault current at the panel', 'kA', { max: 300 }), ratedKA: num('Fuse or breaker interrupting rating', 'kA', { max: 300 }),
+    supply: pick('Fed from', ['panel', 'transformer'], { start: 'panel' }), panelKA: num('Fault current at the panel', 'kA', { max: 300 }), ratedKA: num('Fuse or breaker interrupting rating', 'kA', { max: 300 }), ...CONDUIT,
     othersA: { type: 'list', label: 'Other motors on the feeder', unit: 'A', above: true, max: 1500, most: 23 }, feederM: num('Feeder run', 'm', { max: 10000 }), feederLimit: num('Voltage drop limit on the feeder', '%', { max: 5, start: 2 }), primaryV: num('Primary voltage', 'V', { min: 100, above: false, max: 50000 }), zPct: num('Transformer impedance', '%Z', { max: 20 }), sparePct: num('Spare capacity', '%', { above: false, max: 200 }), sourceKA: num('Fault current at the transformer primary', 'kA', { max: 300 })
   },
   steps: [
     { id: 'motor', name: 'Motor protection', module: 'motor-branch', in: { flcA: '@flcA', device: '@device', overloadFactor: '@overloadFactor', failsToStart: '@failsToStart' } },
     { id: 'wire', name: 'Wire to the motor, for the load', module: 'wire-size', in: { ampsA: 'motor.wireNeedA', metal: '@metal', correction: '@correction' } },
     { id: 'branch', name: 'Voltage drop to the motor', module: 'wire-voltage-drop', in: { loadA: '@flcA', volts: '@volts', phases: '@phases', lengthM: '@branchM', size: 'wire.size', sets: 'wire.sets', ampacityA: 'wire.ampacityA', metal: '@metal', correction: '@correction', limitPct: '@branchLimit' } },
+    { id: 'conduit', name: 'Conduit to the motor', module: 'raceway-fill', when: IN_PIPE, in: { size: 'branch.size', sets: 'branch.sets', phases: '@phases', neutral: '@neutral', raceway: '@raceway' } },
     { id: 'group', name: 'Feeder load', module: 'motor-feeder', when: TX, in: { flcA: '@flcA', othersA: '@othersA', factor: 'motor.factor' } },
     { id: 'transformer', name: 'Transformer size', module: 'transformer-size', when: TX, in: { loadA: 'group.needA', primaryV: '@primaryV', volts: '@volts', phases: '@phases', sparePct: '@sparePct' } },
     { id: 'protection', name: 'Transformer protection', module: 'transformer-protection', when: TX, in: { kva: 'transformer.kva', primaryV: '@primaryV', volts: '@volts', phases: '@phases' } },
