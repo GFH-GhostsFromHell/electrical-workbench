@@ -314,3 +314,18 @@ Added harmonics, high current and low voltage troubleshooting (`power-quality.ht
 | Rule 14-010(b), 14-302, 14-600, 4-004, 4-018, 4-022(3), 4-030(4) checks | Published quotations and summaries, listed per rule in `one-line-rules.js` | **Unverified** against the licensed Code and the Ontario amendments |
 
 **Open:** whether the 14-010(b) exception covers a mix of lights and receptacles on one shared neutral (the tool allows it); neutral demand under 4-018(2); how non-linear load is judged for 4-004 (the tool only says to count the neutral). Bond sizes are not given: Table 16 is not stored.
+
+### Feeders between panels and the panel schedule (2026-12-27)
+
+No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js`.
+
+| Path | Basis | Evidence |
+| --- | --- | --- |
+| Load below a feeder, by phase | Single-phase load placed on the phases its breaker lands on, then the existing vector sum | Two-leg and one-leg cases worked by hand |
+| Voltage drop on a two-pole or one-pole feeder | Out and back at the feeder's own voltage | Hand-worked at 208, 120 (wye) and 120 V (split); quick estimate and load flow agree |
+| Fault at a panel on fewer poles | Line to line = three-phase × √3 / 2. One phase of a wye = three-phase value. One leg of 120/240 V = 1.5 × line to line | Arithmetic tested. The last two are planning values on the high side, not a line-to-ground study |
+| Rule 14-606 check | Breaker ahead against bus rating; through a transformer, by the voltage ratio | **Unverified.** Compared with a Manitoba inspection notice and IAEI Magazine, not the licensed Code. The exception for panels that mostly feed motors or feeders is not applied |
+| Rule 2-100 note | Marks circuits with no clear description | **Unverified.** Compared with Electrical Business Magazine and ESA. The app says this rule alone does not set everything a schedule needs |
+| Rule 32-200 check | No switch ahead of a smoke alarm | As for the fire alarm tool above |
+
+**Open:** feeder demand factors are not applied; loads below a feeder are added in full. Smoke alarm and control unit loads (0.1 A and 2 A) are planning values the user can change.

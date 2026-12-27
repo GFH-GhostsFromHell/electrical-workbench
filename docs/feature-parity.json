@@ -14,7 +14,7 @@
     "scripts/test-one-line-edit-browser.cjs"
    ],
    "gaps": [
-    "Linked feeders and the wiring board come from #219. #229 goes further and is still being worked on."
+    "Feeder demand factors are not applied. The neutral check covers the panel's own circuits only, and says so."
    ],
    "saves": "Drawing and panels",
    "output": "Print, PDF, CSV"

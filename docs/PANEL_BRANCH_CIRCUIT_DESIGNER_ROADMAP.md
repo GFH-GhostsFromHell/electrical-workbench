@@ -1,8 +1,10 @@
 # Panel and branch circuit designer
 
-Status on 2026-12-27: the designer is on main (#215). Linked feeders, the wiring board and the standalone tool are in #219, not merged or released.
+Status on 2026-12-27: the designer, feeders between panels, the wiring board and the schedule are on main (#215, #229). Not checked in a released app.
 
-Open it from a panel on the one-line drawing (**Open the panel designer**, or double-tap the panel), from **New > Design a panel**, or at `/one-line.html?panel=new`.
+Open it from **Panel Designer** in the tools list (`/one-line.html?panel=new`), from a panel on the one-line (**Open the panel designer**, or double-tap), or from **New > Design a panel**. From the tools list it offers the panels already saved on the device before a new one. Every panel lives in a one-line drawing, so its single-line diagram always exists.
+
+Four views: **Breakers**, **Wiring**, **Schedule** and **One-line**.
 
 ## What was already there
 The audit found a single-line designer with its own engine, so the panel designer extends it instead of adding a second one.
@@ -21,6 +23,23 @@ The audit found a single-line designer with its own engine, so the panel designe
 
 Open pull request #210 also changes `one-line.js`, the tool list for Assist and the offline cache name. Expect small conflicts in the last two.
 
+## Feeders
+- A breaker fed straight from a panel is one breaker in that panel, whatever it feeds: a panel, a transformer, a motor or a load. It gets one schedule row (`feeder` holds the breaker's id) that holds its spaces. The breaker on the drawing keeps the rating, and what is below it keeps the load.
+- **Another panel** and **Transformer and panel** add one from the breaker list or the wiring board. Joining two panels on the one-line does the same. A full panel refuses it and nothing is added.
+- Poles follow the supply. A panel can also be fed with fewer (`feedPoles`): two or one from 120/208 V, one from 120/240 V. Other systems have no 120 V leg, so the setting is ignored and a check says so.
+- A panel on fewer poles is worked out at its own voltage. Its fault level uses the loop those poles see: line to line for two poles, one phase to neutral for one. One leg of a 120/240 V transformer is taken as 1.5 times the line-to-line fault, which is on the high side.
+- Leg totals with everything below are added as amps, so they are never low. The drawing's own current is the vector sum.
+- Checks: main lugs with nothing ahead, a breaker ahead larger than the bus (through a transformer, by the voltage ratio), a main breaker overloaded with the panels below, no breaker between two panels, and no room for a feeder.
+
+## Wiring board
+- **Cable route** shows where cable runs, box to box. **Electrical** shows each load across its own hot and neutral. Receptacles and lights are never drawn in line with each other. Only a switch is in line with what it controls.
+- A light follows the switches it is wired from. **Switched by** sets it by hand for any load except an alarm (`sw`).
+- Smoke alarms are a small load on a house circuit. Fire alarm devices have their own symbols, connect only to a fire alarm control unit, and add no load or branch wire.
+- Where things are drawn (`x`, `y`) never changes what is connected. Things that were never moved are laid out by the app.
+
+## Schedule
+`one-line-schedule.js` makes the editable schedule, the printed page, the PDF file and the CSV from the same facts. The PDF is written by the app, with no library and no network.
+
 ## Data
 One panel item in the drawing holds everything. There is no second copy.
 - `circuits[]`: each has a permanent `id`, its space, breaker, load and wire. New optional fields: `type`, `half`, `group` (shared neutral), `tie`, `locked`, `pf`, `third`, `kaic`, `volts`, `maker`, `model`, `lug`, `trip`, `trim`. They are saved only when set.
@@ -37,7 +56,7 @@ One panel item in the drawing holds everything. There is no second copy.
 | --- | --- | --- |
 | 3 Visual panel | Spaces, bus, main, lugs, neutral and bonding bars, feeder, drag, tap, zoom, pan, undo, copy, paste, properties, warnings | Built-in maker layouts. None could be verified, so the panel label is entered instead |
 | 4 Breakers | 1, 2 and 3-pole, tandem, quad, GFCI, AFCI, dual, adjustable, common trip, handle ties, ratings, terminal size, label checks | Trip curves for panel breakers |
-| 5 Branch circuits | 22 kinds of device, several branches, boxes, switches, per-device load | Switch-leg and traveller conductors are not drawn or counted |
+| 5 Branch circuits | 28 kinds of device, whole-panel wiring board in two views, switching, per-device load | Switch-leg and traveller conductors are drawn in the electrical view but not counted |
 | 6 Shared neutrals | Two or three circuits, split receptacles, phasor current, third harmonic, overload, ties, same-phase, one-pole GFCI and AFCI, neutral continuity, open-neutral voltage | |
 | 7 Calculations | Load, demand, breaker, wire, drop by length, continuous load, outlet count, EMT fill, motor circuit | Bond size (Table 16 is not stored), box fill inside the designer (it links to the tool), grouping factor (entered by the user) |
 | 8 Balancing | Load bars, neutral, spare capacity, preview and approve, locked and shared circuits kept | |
@@ -47,16 +66,16 @@ One panel item in the drawing holds everything. There is no second copy.
 | 12 Floor plan and Revit | | All of it |
 | 13 Assist | Add circuits, share a neutral, balance, loading, checks, rules, feeder, transformer, materials, next step | Whole-panel design from one sentence. Floor-plan context |
 | 14 Rules | `one-line-rules.js`: edition, place, rule, conditions, exceptions, source, status | Comparison with the licensed Code and Ontario amendments. Nothing is marked verified |
-| 15 Reports | Schedule, neutrals, devices and checks in Print or PDF; CSV; SVG of the panel and of a circuit | Revision block |
+| 15 Reports | Schedule as a PDF file, print or CSV, edited in place; neutrals, devices and checks in Print or PDF; SVG of the panel, the wiring and a circuit | Revision block |
 | 16 Screens | Four themes, 320 to 1440 px, keyboard, offline | Physical devices |
 
 ## Tests
 - `portal/src/test/js/panel-designer.test.cjs`: arithmetic worked by hand, checks, saving, Excel, exchange. Test names carry the numbers of the brief's list (1 to 17).
 - `scripts/test-panel-designer-browser.cjs`: item 18, a whole design at four sizes and themes. Runs in the usability workflow.
+- `scripts/test-panel-feeders-browser.cjs`: feeders, the wiring board and the schedule at seven sizes, with save, reload and PDF. Same workflow.
 
 ## Known limits
-- A panel's main, bus and 80% checks count the equipment it feeds. Its neutral check does not, and says so.
-- Devices on the wiring board that are not connected to a breaker are not counted as load.
+- A panel's main, bus and 80% checks count the equipment it feeds, through a breaker or straight from the lugs. Its neutral check does not, and says so.
 - Loads keep their rated current at any voltage. Harmonics are third order only, in step with their own phase.
 - Two or more circuits in one raceway are not corrected for grouping. The count is shown; the factor is entered.
 - A panel holds 84 circuits and 400 devices.
@@ -65,7 +84,8 @@ One panel item in the drawing holds everything. There is no second copy.
 
 ## Next
 1. Owner: check the rules in `one-line-rules.js` against the licensed Code book and change their status.
-2. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
+2. On iPhone the tool opens from the website, so it needs a connection, and Save PDF and Print do nothing in the app until files can be saved there. The App Store branch has both. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
 3. Floor plan: assign counted symbols from the plan tool to circuits, by circuit id, then bring measured lengths back to `lenM`.
 4. ETAP: export one panel from ETAP 19, read its layout, and test an import before writing any.
 5. Switch legs and travellers in the wire count.
+6. Demand factors across several panels. Feeder loads are added in full.
