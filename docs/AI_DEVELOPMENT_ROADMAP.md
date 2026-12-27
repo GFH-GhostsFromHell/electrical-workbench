@@ -229,3 +229,15 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Validate fresh CI, mobile/tablet/theme access, saved legacy plans and installed WebView handoff. The scope preview is not proof that every page, room or symbol was inspected; no circuit association, route geometry or price inference was added, and the existing destination does not persist per-mark IDs into quote records. A source drawing hash/revision-aware import, reviewed panel schedule association and independently verified sizing/route/material work remain open. No CEC formulas, licensed standards, external provider, release or entitlement changes.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
+
+### 2026-12-27: Panel Designer (#229, then the rest of #219)
+- [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
+- [x] From #219: the main breaker and 80% checks, Load and Assist count what a panel feeds. The Panel Designer link opens offline on the website (cache v67). Escape cancels a connection. The neutral check now counts the panels below.
+- Decision: load is counted once, from the one-line. A feeder row only holds spaces.
+- Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
+- Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
+
+### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
+- The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
+- [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
+- Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.

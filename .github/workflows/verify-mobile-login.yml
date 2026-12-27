@@ -15,6 +15,11 @@ on:
       - '.github/workflows/verify-mobile-login.yml'
 permissions:
   contents: read
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   phone-login:
     runs-on: ubuntu-latest
