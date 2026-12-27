@@ -12,7 +12,7 @@ Part of the one-line drawing page, so every app runs the same files and the same
 | --- | --- | --- |
 | Web | `/one-line.html`, or `/one-line.html?panel=new`; cached for offline use | Production check after release |
 | Android (both editions) | Bundled in the next build | Physical device |
-| Windows C# | Bundled in the next build. Version not raised here | Installed-app check |
+| Windows C# | Bundled in 0.8.34 | Physical device |
 | iPhone | Hosted page once merged. Bundled on `feature/panel-designer-ios`, made from the App Store branch | iOS build, physical device |
 
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.

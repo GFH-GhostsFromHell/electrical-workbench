@@ -41,3 +41,8 @@ test('every app and the server name the same two addresses', () => {
   ['portal/src/main', 'android-client/app/src/main', 'ios-client/ElectricalWorkbench', 'windows-client-preview'].forEach(walk);
   assert.deepEqual(stray, []);
 });
+test('each app gives a slow device a second, longer try before a page can open', () => {
+  for (const [f, tries] of [['windows-client-preview/SiteMove.cs', /First = TimeSpan\.FromSeconds\((\d+)\), Second = TimeSpan\.FromSeconds\((\d+)\)/], ['android-client/app/src/main/java/com/gfh/electricalworkbench/SiteMove.kt', /WAITS_MS = listOf\((\d+)_000L, (\d+)_000L\)/], ['ios-client/ElectricalWorkbench/SiteMove.swift', /waits: \[UInt64\] = \[(\d+), (\d+)\]/]]) {
+    const [, first, second] = tries.exec(read(f)) || []; assert.ok(Number(first) >= 6 && Number(second) >= 2 * Number(first), f + ': ' + first + ' s, then ' + second + ' s');
+  }
+});
