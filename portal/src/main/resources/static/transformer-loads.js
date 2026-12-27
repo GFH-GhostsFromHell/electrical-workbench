@@ -27,13 +27,21 @@
     else t.push('Larger than the biggest common size listed (' + r.largest + ' kVA). Use a manufacturer size or split the loads.');
     return t.join('\n');
   }
-  const api = { S1, S3, SERVICE, TYPES, UNITS, calculate, report };
+  /** Explicit numeric projection of the existing calculation result. No names,
+   * load rows, saved records or inferred protection settings are transferred. */
+  function handoffResult(r, revision) {
+    if (!r || typeof r.three !== 'boolean' || !Number.isSafeInteger(revision) || revision < 1 ||
+        typeof r.both !== 'boolean' || ![r.pick,r.pv,r.sv,r.need].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>0) ||
+        r.pick + 1e-9 < r.need) return null;
+    return {kva:r.pick,primaryV:r.pv,secondaryV:r.sv,phases:r.three?3:1,requiredKva:r.need,mixedDemand:r.both,sourceRevision:revision};
+  }
+  const api = { S1, S3, SERVICE, TYPES, UNITS, calculate, report, handoffResult };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   const R = root.EWBSaved, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), DRAFT = 'ewb.transformerLoads.draft.v1';
   const fresh = (name = '', type = 'General', load = '', unit = 'kVA', pf = '0.9', cont = false) => ({ name, type, qty: '1', load, unit, pf, demand: '100', cont });
   const example = () => ({ three: '3', pv: '600', sv: '208', spare: '20', loads: [fresh('Lighting', 'Lighting', '12', 'kW', '0.95', true), fresh('Receptacles', 'Receptacles', '8', 'kVA', '1'), fresh('Mechanical', 'Motor / HVAC', '18')] });
-  let state = example(), result = null, openRow = -1;
+  let state = example(), result = null, openRow = -1, resultRevision = 0;
   try { const d = JSON.parse(root.localStorage.getItem(DRAFT)); if (d && Array.isArray(d.loads) && d.loads.every(l => l && typeof l.load === 'string')) state = { ...state, ...d }; } catch (e) { /* start from the example */ }
   const amps = v => v.toLocaleString('en-CA', { maximumFractionDigits: v < 100 ? 1 : 0 }) + ' A', option = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
   const say = (s, bad) => { $('message').textContent = s; $('message').className = 'hint' + (bad ? ' badText' : ''); };
@@ -53,6 +61,7 @@
       return `<details class="load" data-row="${i}" ${i === openRow ? 'open' : ''}><summary><span data-outline="${i}">${outline(l, i)}</span></summary><div class="fields"><label class="field wide"><span>Name</span><input data-i="${i}" data-k="name" type="text" autocomplete="off" maxlength="60" value="${esc(l.name)}"></label>${f('load', 'Load')}${pick('unit', 'Unit', UNITS)}${f('qty', 'Quantity')}${pick('type', 'Type', TYPES)}${/W$/.test(l.unit) ? f('pf', 'Power factor') : ''}${done ? '<p class="hint">Enter a finished CEC demand figure. Demand and the 125% factor are not applied again.</p>' : f('demand', 'Demand (%)') + `<label class="check"><input type="checkbox" data-i="${i}" data-k="cont" ${l.cont ? 'checked' : ''}>Continuous load (125%)</label>`}</div><div class="actions"><button type="button" data-drop="${i}">Remove this load</button></div></details>`; }).join('');
   }
   function render() {
+    resultRevision++;
     const num = v => { const x = R.number(v); return x === null ? NaN : x; }; result = null; let error = '';
     // Power factor only matters for loads entered in watts, so a hidden one never blocks the answer.
     try { result = calculate({ three: state.three === '3', pv: num(state.pv), sv: num(state.sv), spare: num(state.spare), loads: state.loads.map(l => ({ ...l, qty: num(l.qty), load: num(l.load), pf: /W$/.test(l.unit) ? num(l.pf) : 1, demand: num(l.demand) })) }); } catch (e) { error = e.message; }
@@ -87,5 +96,15 @@
     else if (d.delete && root.confirm('Delete this saved design? If it is in your account, it is removed there too.')) act(() => shelf.remove(d.delete));
     else if (b.id === 'adoptGo') act(shelf.adopt);
   });
+  root.EWBTransformerLoadsReviewDraft = () => {
+    // If a browser or another component changed an input without its normal
+    // event, the displayed calculation can be stale. Do not export it.
+    if (['three','pv','sv','spare'].some(k=>$(k).value!==String(state[k]))) return null;
+    for (const node of tool.querySelectorAll('[data-i][data-k]')) {
+      const row=state.loads[Number(node.dataset.i)], k=node.dataset.k;
+      if(!row || (node.type==='checkbox'?node.checked!==!!row[k]:node.value!==String(row[k]??'')))return null;
+    }
+    return handoffResult(result,resultRevision);
+  };
   draw(); saved();
 })(typeof window === 'object' ? window : globalThis);

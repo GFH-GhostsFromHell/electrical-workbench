@@ -1,5 +1,6 @@
 package com.gfh.electricalworkbench
 
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,6 +78,60 @@ internal fun CalculationPicture(picture: CalculatedPicture?) {
                                     if (height > 0) contentHeight = height.coerceAtMost(4000)
                                     if (tries > 0) view.postDelayed({ measure(view, tries - 1) }, 150)
                                 }
+                            }
+                        }
+                        loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                    }
+                },
+                onRelease = { it.destroy() }
+            )
+        }
+    }
+}
+
+/** The fuse or breaker a native screen has just sized: the same panel the worksheets show. It picks a type and never changes the size. */
+internal data class SizedDevice(val title: String, val job: String, val amps: Double, val volts: Double, val phases: Int) {
+    fun json(): String = JSONObject().put("note", "").put("devices", org.json.JSONArray().put(
+        JSONObject().put("title", title).put("job", job).put("amps", amps).put("volts", volts).put("phases", phases))).toString()
+}
+
+/** The page has no network, file or app access. It reports the height it needs in its title. */
+internal fun sizedDeviceHtml(scripts: List<String>, styles: String, payload: String, theme: String): String {
+    val shown = if (theme in setOf("daylight", "midnight", "workshop", "contrast")) theme else "daylight"
+    return "<!doctype html><html lang=\"en\" data-ewb-theme=\"" + shown + "\"><head><meta charset=\"utf-8\">" +
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + styles +
+        "html body{margin:0!important;padding:0!important;min-height:0!important;background:transparent!important}.device-panel{margin:0!important}</style></head><body><section id=\"device\"></section>" +
+        scripts.joinToString("") { "<script>$it</script>" } + "<script>EWBDeviceViewer.page(document.getElementById('device')," +
+        payload.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ");</script></body></html>"
+}
+
+/** Callers pass null as soon as an input changes or the size does not pass, so a wrong size is never drawn. */
+@Composable
+internal fun SizedDevicePanel(device: SizedDevice?) {
+    if (device == null || device.volts > 600) return
+    val context = LocalContext.current
+    val theme = EWColors.selectedTheme
+    key(device, theme) {
+        val html = remember {
+            fun asset(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
+            runCatching { sizedDeviceHtml(listOf(asset("fuse-math.js"), asset("device-viewer.js")), asset("workbench-themes.css"), device.json(), theme) }.getOrNull()
+        }
+        if (html != null) {
+            var contentHeight by remember { mutableIntStateOf(1) }
+            AndroidView(
+                modifier = Modifier.fillMaxWidth().height(contentHeight.dp),
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.blockNetworkLoads = true
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        isVerticalScrollBarEnabled = false
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onReceivedTitle(view: WebView?, title: String?) {
+                                val height = title?.removePrefix("height:")?.toIntOrNull() ?: 0
+                                if (height > 0) contentHeight = height.coerceAtMost(4000)
                             }
                         }
                         loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)

@@ -48,8 +48,33 @@ const BOARD = [['INCOMING SERVICE', 'utility', null, null], ['1000', 'breaker', 
       await p.mouse.click(...at(300, 300)); await p.waitForSelector('#ptDialog[open]'); await p.fill('#ptNew', 'Ceiling light'); await p.click('#ptDialog .pt-main'); await p.waitForFunction(() => document.querySelector('.pt-total') && document.getElementById('ptBusy').hidden, null, { timeout: 120000 }); const n = async () => Number(await p.locator('.pt-total b').innerText()), all = await n(); assert.equal(all, 8); // seven, and the one in the legend
      
       const room = async (name, ...box) => { await p.click('#ptRoom'); await drag(...box); await p.fill('#ptRoomName', name); await p.click('#ptDialog .pt-main'); await idle(); }; await room('Bedroom', 60, 60, 725, 765); assert.equal(await n(), 2); await room('Kitchen', 60, 760, 725, 1445); assert.equal(await n(), 3); await shot(p, '10-rooms'); await p.click('#ptTabList'); assert.match(await p.locator('.pt-panel').innerText(), /By room[^]*Bedroom[^]*2 ×[^]*Kitchen[^]*1 ×/); await shot(p, '11-by-room'); await p.click('#ptTabCount'); await p.click('[data-room="1"]'); await idle(); assert.equal(await n(), 2); await p.click('[data-room="0"]'); await idle(); assert.equal(await n(), all); 
+      // A high-confidence count is still pending until a person checks every marker.
+      // Use the two selected rooms, not the legend or the other rooms.
+      await room('Bedroom', 60, 60, 725, 765); await room('Kitchen', 60, 760, 725, 1445); assert.equal(await n(), 3);
+      await p.click('#ptTabList'); assert.equal(await p.locator('#ptQuote').isDisabled(), true); assert.equal(await p.locator('#ptProject').isDisabled(), true);
+      assert.match(await p.locator('.pt-panel').innerText(), /3 unreviewed symbols/); await shot(p, '12-review-required');
+      await p.click('#ptReviewNext'); for (let i=0;i<3;i++) { await p.waitForSelector('#ptMark:not([hidden]) [data-yes]'); await p.click('#ptMark [data-yes]'); }
+      await p.click('#ptTabList'); assert.equal(await p.locator('#ptQuote').isEnabled(), true); assert.equal(await p.locator('#ptProject').isEnabled(), true);
+      // Cancellation leaves the draft unchanged and produces no local handoff.
+      p.once('dialog', d => d.dismiss()); await p.click('#ptQuote');
+      assert.equal(await p.evaluate(() => localStorage.getItem('ewb.planTakeoff.handoff')), null);
+      await shot(p, '13-reviewed-quantities');
+      // The real Field Suite receives reviewed counts, not example quantities or zero prices.
+      const dialogs=[]; const accept = d => { dialogs.push(d.message()); return d.accept(); }; p.on('dialog', accept);
+      await p.route('**/api/**', r => r.fulfill({status:401,contentType:'application/json',body:'{}'}));
+      await p.click('#ptQuote'); await p.waitForURL('**/field-suite.html#quote'); await p.waitForSelector('#quoteRows [data-col=qty]');
+      assert.equal(await p.locator('#quoteRows tr').count(),1);
+      assert.equal(await p.locator('#quoteRows [data-col=desc]').inputValue(),'Ceiling light');
+      assert.equal(await p.locator('#quoteRows [data-col=qty]').inputValue(),'3');
+      assert.equal(await p.locator('#quoteRows [data-col=cost]').inputValue(),'');
+      assert.equal(await p.locator('#quoteRows [data-col=hours]').inputValue(),'');
+      assert.match(await p.locator('#quoteTotals').innerText(),/enter the unit cost/i);
+      assert.equal(await p.evaluate(() => localStorage.getItem('ewb.planTakeoff.handoff')), null);
+      assert.ok(dialogs.some(t=>t.includes('3 checked symbols on 1 of 1 pages')));
+      await shot(p,'14-reviewed-quote'); p.off('dialog', accept);
       // A photo is squared up first, then opens like any other plan.
-      await p.click('#ptOpen'); await p.evaluate(() => EWBDrawingRead.open({ kind: 'plan', done: f => { window.__got = f; } })); await p.setInputFiles('dialog.dr [data-in=camera]', { name: 'IMG_9.jpg', mimeType: 'image/jpeg', buffer: rough['one-line-simple'] }); await p.waitForSelector('dialog.dr .dr-foot:not([hidden])'); await p.click('dialog.dr [data-a=next]'); await p.waitForFunction(() => window.__got); assert.equal(await p.evaluate(() => __got.name + ' ' + __got.type), 'IMG_9.jpg image/jpeg'); await c.close(); }
+      await p.goto(base+'plan-takeoff.html'); await p.evaluate(() => EWBDrawingRead.open({ kind: 'plan', done: f => { window.__got = f; } })); await p.setInputFiles('dialog.dr [data-in=camera]', { name: 'IMG_9.jpg', mimeType: 'image/jpeg', buffer: rough['one-line-simple'] }); await p.waitForSelector('dialog.dr .dr-foot:not([hidden])'); await p.click('dialog.dr [data-a=next]'); await p.waitForFunction(() => window.__got); assert.equal(await p.evaluate(() => __got.name + ' ' + __got.type), 'IMG_9.jpg image/jpeg'); await c.close(); }
     assert.deepEqual(asked.filter(a => !a.startsWith('GET ')), []); assert.deepEqual(problems, []); console.log(score); console.log('Drawings read from photos and PDFs: passed');
   } catch (e) { console.log(score, problems); throw e; } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
+

@@ -9,7 +9,7 @@ class PlayTaskAvailabilityTest {
             assertFalse(route,isPlayTaskAvailable(route))
     }
     @Test fun worksheetsWithPicturesNeverNeedAConnection() {
-        for (route in listOf("/calculators.html?section=s4&tab=1","/guided-calculators.html?tool=refrig","/advanced-calculations.html?tool=hvac","/burial-depth.html","/field-suite.html#quote")) assertTrue(route,opensOffline(route,play=false))
+        for (route in listOf("/calculators.html?section=s4&tab=1","/guided-calculators.html?tool=refrig","/calculators.html?section=s28&tab=5","/advanced-calculations.html?tool=hvac","/burial-depth.html","/field-suite.html#quote")) assertTrue(route,opensOffline(route,play=false))
         for (route in listOf("/calculators.html?section=s4&tab=1","/advanced-calculations.html?tool=hvac","/existing-service-capacity.html")) assertTrue(route,opensOffline(route,play=true))
         for (route in listOf("/news.html","/portal.html","https://example.com/calculators.html","/engineering-power.html")) {assertFalse(route,opensOffline(route,false));assertFalse(route,opensOffline(route,true))}
     }
@@ -49,7 +49,7 @@ class PlayTaskAvailabilityTest {
     }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun groundingOpensOffline() { for (route in listOf("/grounding-bonding.html", "/grounding-bonding.html?task=grid")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
-    @Test fun fuseTypeOpensOffline() { for (route in listOf("/fire-alarm.html", "/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
+    @Test fun fuseTypeOpensOffline() { for (route in listOf("/receptacle-selector.html", "/fire-alarm.html", "/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
     @Test fun lightningTrackerOpensAndReadsOnlyTheMapServices() {
         for (play in listOf(true, false)) assertTrue(opensOffline("/lightning.html?timer=app", play))
         assertTrue(isLightningPicture("https://geo.weather.gc.ca/geomet?SERVICE=WMS", "GET"))
@@ -61,6 +61,7 @@ class PlayTaskAvailabilityTest {
     }
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }
     @Test fun timesheetsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/worker-timesheets.html", play)); assertTrue(isPlayTaskAvailable("/worker-timesheets.html")) }
+    @Test fun harmonicsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/power-quality.html", play)); assertTrue(isPlayTaskAvailable("/power-quality.html")) }
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)

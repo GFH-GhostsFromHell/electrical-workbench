@@ -95,6 +95,29 @@ $('move').onclick=()=>{if(!tip)return;const box=entry.children[tip.index],name=b
 $('clear').onclick=()=>{if(entry.children.length&&!confirm('Remove every circuit from this schedule?'))return;entry.replaceChildren();render()};$('example').onclick=()=>{if(entry.children.length&&!confirm('Replace your circuits with the example?'))return;entry.replaceChildren();$('spaces').value='40';$('main').value='200';$('panel').value='200';$('limit').value='';$('first').value='1';$('tandems').value='';$('capacityPf').value='1';$('codeKva').value='';$('measuredKw').value='';add({slot:1,name:'Lighting',a:{rating:15,value:600,pf:1,continuous:'no'}});add({slot:2,name:'Kitchen load',a:{rating:20,value:1200,pf:1,continuous:'no'}});add({slot:3,name:'General receptacles',a:{rating:15,value:900,pf:1,continuous:'no'}});add({slot:5,type:'double',name:'Water heater',a:{rating:30,value:4500,pf:1,continuous:'unknown'}});all=false;render();choose(null)};
 
 // Only 'input': a redraw on 'change' would land between press and release, and swallow the tap that left the field.
+// The service comparison is an independent input, not a main/bus rating
+// or a reconstructed schedule. Snapshot all existing electrical inputs
+// (including hidden circuit rows), with names retained locally only.
+const demandFields=['main','panel','spaces','first','limit','tandems','capacityPf','codeKva','measuredKw'];
+function captureDemand(){
+ return {values:Object.fromEntries(demandFields.map(id=>[id,$(id).value])),
+   circuits:read(),badInput:[...document.querySelectorAll('main input')].
+     some(e=>!e.closest('#projectSave')&&e.validity?.badInput),
+   output:$('result').textContent,validResult:!!report};
+}
+window.EWBPanelDemandHandoff={
+ capture:captureDemand,
+ apply(data){
+   if(!window.EWBAssist?.makeServicePanelHandoff(data)||!report||captureDemand().badInput)return false;
+   $('codeKva').value=String(data.demandVA/1000);
+   $('compare').open=true;$('settings').open=true;render();return true;
+ },
+ restore(previous,expected){
+   if(JSON.stringify(captureDemand())!==JSON.stringify(expected)||!previous?.values||
+     typeof previous.values.codeKva!=='string'||previous.badInput)return false;
+   $('codeKva').value=previous.values.codeKva;render();return true;
+ }
+};
 const changed=e=>{if(!e.target.closest('#projectSave'))render()};document.querySelector('main').addEventListener('input',changed);$('export').onclick=()=>{if(!report)return;const u=URL.createObjectURL(new Blob([report],{type:'text/plain'})),a=el('a');a.href=u;a.download='panel-schedule.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();
 })();
 </script><script src="/ai-assist.js" defer></script></body></html>

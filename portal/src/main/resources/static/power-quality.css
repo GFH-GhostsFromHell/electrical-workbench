@@ -1,0 +1,23 @@
+/* Additions to utility-tools.css for power-quality.html. */
+#utility-tool .answer strong{line-height:1.2}
+#utility-tool .answer.say strong{font-size:20px}
+#utility-tool .answer[data-level]{padding-left:14px;position:relative}
+#utility-tool .answer[data-level]::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:3px;background:var(--ewb-ok,#176534);print-color-adjust:exact}
+#utility-tool .answer[data-level=warn]::before{background:var(--ewb-warn,#854400)}
+#utility-tool .answer[data-level=bad]::before{background:var(--ewb-bad,#ab271c)}
+#utility-tool .alerts li{border-left-width:4px}
+#utility-tool .alerts li.note{border-left-color:var(--ewb-accent,#145a7f)!important}
+#utility-tool .alerts li b{display:block}
+#utility-tool .modes button{padding:6px 5px}
+#utility-tool .bar{fill:var(--ewb-accent,#145a7f)}
+#utility-tool .bar.over{fill:var(--ewb-bad,#ab271c)}
+#utility-tool .limit{stroke:currentColor;stroke-width:2.5;stroke-dasharray:4 3;fill:none}
+#utility-tool h2{font-size:17px;margin:0 0 6px;color:inherit}
+#utility-tool .steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:2px}
+#utility-tool .steps li{counter-increment:s}
+#utility-tool .steps label{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;min-height:44px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--ewb-border,#aabfd0);cursor:pointer}
+#utility-tool .steps input{width:24px;height:24px;margin:0;accent-color:var(--ewb-accent,#145a7f)}
+#utility-tool .steps b::before{content:counter(s) '. '}
+#utility-tool .safe{margin:0 0 8px;font-size:14px;border-left:4px solid var(--ewb-warn,#854400);padding:2px 0 2px 9px}
+/* On a phone the verdict stays on top and the detail comes after the entries, so the entries do not move while typing. */
+@media(min-width:860px){#utility-tool .work{grid-template-rows:auto 1fr}#utility-tool #sayCard{grid-area:1/1}#utility-tool #foundCard{grid-area:2/1}#utility-tool #inCard{grid-area:1/2/3/3}#utility-tool #stepCard{grid-column:1/-1}}

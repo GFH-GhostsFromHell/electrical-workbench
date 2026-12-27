@@ -4,6 +4,18 @@
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
 
+## Pick a Receptacle (2026-12-26)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/receptacle-selector.html`, also cached for offline use |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen |
+| Windows | Bundled, 85 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Rules are listed in `docs/RECEPTACLE_SELECTOR.md`.
+
 ## Powerline and utility tools (2026-12-24)
 
 | Platform | Delivery | Evidence | Not done |
@@ -75,13 +87,49 @@ Google Play and the App Store edition also list the Motor Control Simulator and 
 - Web to iOS and Android: tools are listed from the generated `tool-directory.json`, enforced by `scripts/validate-tool-navigation.cjs`. Many open as hosted pages.
 - Android Play blocks tools that are not bundled. Compare `PLAY_LOCAL_WEB_PATHS` with the directory before claiming Android coverage.
 
-## Fuse and breaker type (2026-12-25)
+## Fuse and breaker type inside each sizing tool (2026-12-26)
 
-One page, `/fuse-selector.html`, in every app: web (cached offline), Android both editions (bundled), Windows (bundled, `calc-fuse-type`), iPhone (hosted page, needs a connection). JavaFX unchanged.
+The separate tool is no longer listed. `device-viewer.js` draws the fuse or breaker beside the size in every tool that works one out (list: `FUSE_BREAKER_TYPE.md`).
+
+| App | What changes |
+| --- | --- |
+| Web | The panel on eight pages, cached offline with them. `calc-fuse-type` is an alias of `calc-motors`. |
+| Android, both editions | The same bundled pages, and the panel in the native circuit sizing screen. A saved `fuse-type` favourite opens motor protection. |
+| iPhone | The hosted pages, and the panel in the native circuit sizing screen from bundled files. The separate link is gone. |
+| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `calc-fuse-type` working from links. |
+| JavaFX | Retired. No change. |
+
+Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch packs `device-viewer.js` with its worksheets, and now also holds Pick a Receptacle and the harmonics and voltage tool, so all 75 listed tools pass its store check.
 
 ## EV charger and hot tub circuits (2026-12-25)
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
+
+## Splitter supply first (2026-12-27)
+
+- Every load page shows the splitter supply conductors before the tap. With no supply fuse or breaker entered, they are worked out for that load alone, and the page says so. The 200 A starting value is gone; a remembered one is not carried over.
+- **Add to the one-line drawing** puts the load on a splitter and works out the supply again for everything on it. The splitter panel lists supply conductors, main and loads before the taps, the drawing labels the supply wire, and the wire list includes it. A supply size the user entered is not changed.
+- "Taps & Disconnects" is now "Splitter & Disconnects". The ID is still `calc-tap`, and searching "taps" still finds it.
+
+Same bundled pages on web, Android (both editions), Windows (0.8.31) and iPhone. Not checked: physical devices.
+
+## One place for each tap (2026-12-26)
+
+The motor page (`calculators.html?section=s28`) goes from seven tabs to five: AC Motor, DC Motor, Several Motors, Compressor, Several Compressors.
+
+| Before | Now |
+| --- | --- |
+| Splitter / Motor Taps tab | Part of the AC and DC tabs. The feeder can be entered by its amps, and the Table 27 duty choice moved with it. |
+| Multiple Motors, no tap lengths | A tap length and wiring method for each motor. The splitter, main, feeder, and each tap and disconnect show beside it. |
+| DC, no tap | Has one. It is not sent to the one-line, which is AC only. |
+| Refrigeration Worksheet and Nameplate MCA/MOCP tabs | One Compressor tab with a tap. It shows the 50% and the 65% device. |
+| Multiple Refrigeration, no taps | A tap length for each compressor. |
+| Multiple welders, no taps | A tap length for each welder. |
+| Taps & Disconnects asked for the load and the tap in two boxes | Sizes a tap first. Checking one that is already there is a section below. |
+
+Pictures on these worksheets fill in as you type. Tab numbers 3 and 4 still work and open tabs 0 and 5. Kept but no longer linked: `/guided-calculators.html?tool=motor` and `?tool=refrig`, so their saved drafts can be opened. No tool ID changed. `calc-refrigeration` now opens the Compressor tab.
+
+Same bundled pages on Android (both editions), Windows (0.8.30) and iPhone. Not checked: physical devices.
 
 ## Taps and disconnects in the load tools, splitters on the one-line (2026-12-26)
 
