@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Plan a Conduit Run · Electrical Workbench</title>
 <script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css">
-<link rel="stylesheet" href="/installation-route.css"><script src="/installation-route.js" defer></script>
+<link rel="stylesheet" href="/installation-route.css"><script src="/drawing-read-engine.js" defer></script><script src="/installation-route.js" defer></script>
 </head><body class="cr" data-revit-sample="disabled">
 <div class="ol-top cr-top"><a class="cr-back" href="/start.html?category=installation" aria-label="Back to tools">‹ Tools</a><h1>Plan a conduit run</h1><div class="cr-acts"><button id="sample">Example</button><button id="new">New</button></div></div>
 <div class="cr-body" role="main">
@@ -11,7 +11,7 @@
 <svg id="resultDrawing" role="img" aria-label="Proposed individual conduit centrelines" hidden></svg>
 <svg id="pdfDrawing" role="img" aria-label="Selected PDF page and rectangular crop" hidden></svg>
 <svg id="calDrawing" role="img" aria-label="Local plan image with two scale reference points" hidden></svg>
-<div class="cr-blank" id="stageBlank"><h2>Your room appears here</h2><p>Enter the room width and length, or open a floor plan and set its scale.</p><div class="actions"><button type="button" id="blankPlan">Open a floor plan</button><button type="button" id="blankSample">See an example</button></div></div>
+<div class="cr-blank" id="stageBlank"><h2>Your room appears here</h2><p>Open a floor plan and highlight the room, or type its width and length.</p><div class="actions"><button type="button" id="blankPlan">Open a floor plan</button><button type="button" id="blankSample">See an example</button></div></div>
 <div class="cr-tools" id="routeTools" hidden><div id="markers" role="group" aria-label="What to mark"><button data-mode="start" aria-pressed="true"><i class="k k-a">A</i>Start</button><button data-mode="end" aria-pressed="false"><i class="k k-b">B</i>End</button><button data-mode="obstacle" aria-pressed="false"><i class="k k-o"></i>Keep-out</button><button data-mode="wall" aria-pressed="false"><i class="k k-w"></i>Wall</button><button data-mode="via" aria-pressed="false"><i class="k k-v"></i>Pass through</button></div><p id="markStatus" aria-live="polite"></p></div>
 <div class="cr-undo" id="routeUndo" hidden><button id="undo">Undo</button><button id="reset">Clear marks</button></div>
 <p class="cr-at" id="pointer" aria-hidden="true" hidden></p>
@@ -23,6 +23,8 @@
 <div class="measure-stages" role="group" aria-label="Measurement steps"><button data-measure-stage="room" aria-pressed="true">Room</button><button data-measure-stage="conduits" aria-pressed="false">Conduit</button></div>
 <p id="sampleNotice" class="warning" hidden>Example only. Its sizes and support limits are not recommendations.</p>
 <div id="roomSetup">
+<div class="cr-first" id="drawingFirst"><h2>Start from the drawing</h2><p>Highlight the room on the plan and its size is worked out for you.</p><div class="actions"><button type="button" id="takePhoto" class="primary" hidden>Take a photo</button><button type="button" id="openDrawing" class="primary">Open a drawing</button></div><p id="drawingSummary" class="muted" hidden></p></div>
+<h2 id="typeSize">Or type the room size</h2>
 <div class="fields">
 <label>Room width (m)<input type="number" id="width" min=".1" max="160" step="any" required></label>
 <label>Room length (m)<input type="number" id="height" min=".1" max="160" step="any" required></label>
@@ -33,7 +35,6 @@
 <label>Gap between conduits (mm)<input type="number" id="gap" min="5" max="500" step="any" required></label>
 <label>Grid spacing (m)<select id="step"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label>
 </div>
-<p id="drawingSummary" class="muted" hidden></p><button id="openDrawing" class="secondary">Open a floor plan (optional)</button>
 <div class="cr-next"><button class="primary" id="roomNext">Next: conduit</button></div>
 </div>
 <div id="conduitSetup" hidden>
@@ -58,37 +59,39 @@
 </section>
 <section id="plan" aria-label="Floor plan" hidden>
 <div id="localCalibration">
-<div class="drawing-stages" role="group" aria-label="Floor plan steps"><button data-drawing-stage="files" aria-pressed="true">Open</button><button data-drawing-stage="crop" aria-pressed="false" disabled>Crop</button><button data-drawing-stage="scale" aria-pressed="false" disabled>Scale</button></div>
+<div class="drawing-stages" role="group" aria-label="Floor plan steps"><button data-drawing-stage="files" aria-pressed="true">Open</button><button data-drawing-stage="crop" aria-pressed="false" disabled>Room</button><button data-drawing-stage="scale" aria-pressed="false" disabled>Scale</button></div>
 <div id="drawingFiles">
 <p>Put your floor plan under the route. It stays on this device.</p>
 <label>PDF plan<input id="pdfFile" type="file" accept="application/pdf,.pdf"></label>
 <label>Or a picture of the plan<input id="calFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<p class="muted">Use a straight, top-down plan with a length you have measured. You can also drop a file on the drawing area.</p>
+<p class="muted">You need one real length, such as the room width printed on the drawing. You can also drop a file on the drawing area.</p>
+<input id="calPhoto" type="file" accept="image/*" capture="environment" aria-label="Photo of the plan" hidden><button type="button" id="planPhoto" hidden>Take a photo of the plan</button>
 <button id="backToMeasure" class="secondary">Type the room size instead</button>
 </div>
 <div id="drawingCrop" hidden>
 <output id="pdfStatus" aria-live="polite"></output>
 <div id="pdfControls" hidden>
-<div class="group-controls"><label>PDF page<select id="pdfPage" disabled></select></label><button id="pdfRemove" class="secondary">Close PDF</button></div>
+<div class="group-controls"><label id="pdfPageLabel">PDF page<select id="pdfPage" disabled></select></label><button id="pdfRemove" class="secondary">Close PDF</button></div>
 <div id="pdfCropControls" hidden>
-<p>Tap two opposite corners of the room on the plan. Leave out the title block and margins.</p>
+<p id="cropHelp">Drag a box around the room. If the run passes through several rooms, drag one box around all of them.</p><p class="muted" id="cornerHelp">In a photo taken at an angle, drag each round corner onto the corner of the room to straighten it.</p>
 <details><summary>Exact crop rectangle (pixels)</summary><div class="fields"><label>First X<input id="pdfAx" type="number" min="0" step="1"></label><label>First Y<input id="pdfAy" type="number" min="0" step="1"></label><label>Second X<input id="pdfBx" type="number" min="0" step="1"></label><label>Second Y<input id="pdfBy" type="number" min="0" step="1"></label></div></details>
-<div class="actions"><button class="secondary" id="pdfWhole">Whole page</button></div>
+<div class="actions"><button class="secondary" id="pdfWhole">Use the whole picture</button></div>
 <p class="warning">Compare the preview with the original. Fine lines, notes and fonts can be missing. Never take the scale from the page size.</p>
-<div class="cr-next"><button id="pdfUse" class="primary" disabled>Use this area</button></div>
+<div class="cr-next"><button id="pdfUse" class="primary" disabled>Use this room</button></div>
 </div>
 </div>
 </div>
 <div id="drawingScale" hidden>
 <div id="calControls" hidden>
-<p>Tap the two ends of a length you know, then enter it.</p>
-<div class="fields"><label>Known length A to B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
-<p id="calGridNote" class="muted">The grid changes only after you confirm.</p>
+<p>Enter the real length of the line A to B. To use another length, tap its two ends.</p>
+<div class="fields"><label>Real length A to B (m)<input id="calDistance" type="number" min=".01" max="160" step="any"></label><label>Room length, if known (m)<input id="calLength" type="number" min=".01" max="160" step="any"></label></div>
 <output id="calStatus" aria-live="polite"></output>
+<label class="check"><input type="checkbox" id="calConfirm"> I checked the area, the known length and the rounded size against real measurements.</label>
+<div class="fields"><label>Grid spacing (m)<select id="calGridStep" aria-describedby="calGridNote"><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="0.05">0.05</option></select></label></div>
+<p id="calGridNote" class="muted">The grid changes only after you confirm.</p>
 <details id="calExact"><summary>Exact reference coordinates (pixels)</summary><div class="fields"><label>Point A X (px)<input id="calAx" type="number" min="0" step="any"></label><label>Point A Y (px)<input id="calAy" type="number" min="0" step="any"></label><label>Point B X (px)<input id="calBx" type="number" min="0" step="any"></label><label>Point B Y (px)<input id="calBy" type="number" min="0" step="any"></label></div></details>
 <p class="warning">The plan is fitted to the rounded grid. Walls and keep-outs still have to be marked and measured. Applying a new size clears earlier marks and results.</p>
 <button id="calRemove" class="secondary">Remove picture</button>
-<label class="check"><input type="checkbox" id="calConfirm"> I checked the area, the known length and the rounded size against real measurements.</label>
 <div class="cr-next"><button id="calApply" class="primary" disabled>Use this scale</button></div>
 </div>
 </div>

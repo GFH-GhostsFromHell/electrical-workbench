@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1400" width="1100" height="1400" font-family="Arial" font-size="17" fill="none" stroke="#000" stroke-width="2.4">
+<rect width="1100" height="1400" fill="#fff" stroke="none"/>
+<g><circle cx="500" cy="70" r="26"/><path d="M500 96V150M484 150h32v40h-32zM500 190V240"/>
+<path d="M470 240 l10 12 10-12 10 12 10-12 10 12 10-12M470 272 l10-12 10 12 10-12 10 12 10-12 10 12M500 252M500 272V330M484 330h32v40h-32zM500 370V430"/>
+<path d="M150 430H900" stroke-width="7"/>
+<path d="M220 430V500M204 500h32v40h-32zM220 540V620"/><rect x="150" y="620" width="140" height="70"/>
+<path d="M450 430V500M434 500h32v40h-32zM450 540V600M420 600 l10 12 10-12 10 12 10-12 10 12 10-12M420 632 l10-12 10 12 10-12 10 12 10-12 10 12M450 632V720"/><rect x="380" y="720" width="140" height="70"/>
+<path d="M800 430V500M784 500h32v40h-32zM800 540V640"/><circle cx="800" cy="670" r="30"/></g>
+<g fill="#000" stroke="none">
+<text x="540" y="65">UTILITY SUPPLY</text><text x="540" y="88">600V 3PH 4W 42KA</text>
+<text x="530" y="177">800A/3P</text>
+<text x="550" y="250">TX-1</text><text x="550" y="272">500 KVA</text><text x="550" y="294">13.8KV-600/347V Z=5%</text>
+<text x="530" y="357">600A/3P</text>
+<text x="640" y="415">MDP 800A 600/347V 3PH 4W</text>
+<text x="245" y="527">200A/3P</text><text x="170" y="650">PANEL LP-1</text><text x="170" y="675">225A 600V</text>
+<text x="475" y="527">100A/3P</text><text x="500" y="610">TX-2</text><text x="500" y="632">75 KVA</text><text x="500" y="654">600-208/120V</text>
+<text x="400" y="750">PANEL RP-1</text><text x="400" y="775">225A 208/120V</text>
+<text x="825" y="527">70A/3P</text><text x="790" y="678" font-size="24">M</text><text x="845" y="665">EXHAUST FAN EF-1</text><text x="845" y="688">25 HP 600V</text>
+</g></svg>

@@ -85,6 +85,11 @@ class PlayTaskAvailabilityTest {
     @Test fun conduitPlannerCannotNavigateOrSendToUnreviewedDestinations(){
         val origin="https://portal.example"
         assertTrue(isConduitPlannerNavigation(origin+PLAY_CONDUIT_ROUTE_PATH+"?platform=android",origin))
+        assertTrue(isConduitPlannerNavigation(origin+PLAY_CONDUIT_ROUTE_PATH+"?"+CONDUIT_PAGE_QUERY,origin))
+        for(path in listOf("/drawing-read-engine.js","/installation-route/pdfjs/pdf.mjs","/installation-route/pdfjs/pdf.worker.mjs","/webjars/pdfjs-dist/6.5.438/standard_fonts/FoxitSans.pfb"))
+            assertTrue(path,isConduitPlannerRequest(origin+path,"GET",origin))
+        for(path in listOf("/webjars/pdfjs-dist/6.5.438/build/pdf.mjs","/webjars/pdfjs-dist/6.5.438/cmaps/../../x","/webjars/other/1/cmaps/a.bcmap","/webjars/pdfjs-dist/6.5.438/cmaps/%2e%2e"))
+            assertFalse(path,isConduitPlannerRequest(origin+path,"GET",origin))
         assertTrue(isConduitPlannerRequest(origin+"/api/installation-route/revit-draft","POST",origin))
         assertTrue(isConduitPlannerRequest(origin+"/api/installation-route/sample-preview.png","GET",origin))
         for(url in listOf(origin+"/account.html",origin+"/api/profile/checkout/TIER_4",origin+"/api/installation-route/sample.pdf",
