@@ -17,7 +17,7 @@ class WorksheetWebsiteTest {
         val opened = mutableListOf<String>()
         val files = WorksheetFiles(onPrint = {}, mayOpen = ::isWorksheetReferenceSite, onOpen = { opened += it }) { _, _ -> }
         for (value in listOf("http://esasafe.com/", "https://esasafe.com.evil.invalid/", "https://evil.invalid/?esasafe.com", "https://esasafe.com:8443/",
-            "https://evil.invalid@esasafe.com/", "https://remote-javafx-portal.onrender.com/portal.html", "https://checkout.stripe.com/", "javascript:alert(1)"))
+            "https://evil.invalid@esasafe.com/", "https://electricalworkbench.ca/portal.html", "https://remote-javafx-portal.onrender.com/portal.html", "https://checkout.stripe.com/", "javascript:alert(1)"))
             assertFalse(value, files.open(value))
         assertTrue(files.open("https://www.ontario.ca/laws/regulation/910213"))
         assertEquals(listOf("https://www.ontario.ca/laws/regulation/910213"), opened)

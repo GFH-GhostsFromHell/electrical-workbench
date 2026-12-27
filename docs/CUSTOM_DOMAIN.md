@@ -23,7 +23,7 @@ The site stays one Render service (`remote-javafx-portal`, `srv-dbj3eoc9v7es7391
 2. Render, service Settings, Custom Domains: add `electricalworkbench.ca`. Render adds `www` itself.
 3. GoDaddy DNS: use the values Render shows. Replace the parked `A @` record, point `CNAME www` at `remote-javafx-portal.onrender.com`, and leave `NS`, `SOA`, `_domainconnect` and `_dmarc` alone. Add no `AAAA` record.
 4. Verify in Render and wait for the certificate.
-5. Google Cloud, OAuth client: **add** `https://electricalworkbench.ca/login/oauth2/code/google`. Keep the Render one. Until this is added, Google sign-in fails at the new address.
+5. Only if Google sign-in is on (`/api/public/auth-options` reports `google: true`; it was off on 2026-12-27). Google Cloud, OAuth client: **add** `https://electricalworkbench.ca/login/oauth2/code/google`. Keep the Render one. Until this is added, Google sign-in fails at the new address.
 6. Render environment: set `APP_BASE_URL=https://electricalworkbench.ca`. This is where Stripe returns people after checkout.
 7. Check it: `node scripts/verify-live-portal.cjs --base=https://electricalworkbench.ca --attempts=1`, then password sign-in, Google sign-in, and that billing options still load.
 8. Only then release the apps that use the new address.
