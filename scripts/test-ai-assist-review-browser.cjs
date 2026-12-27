@@ -341,6 +341,88 @@ const server = http.createServer((q,r)=>{
     assert.equal(await service.locator('#codeKva').inputValue(),'');
     assert.deepEqual(service.errors,[]);await service.context().close();
 
+    // A reviewed connected-loads estimate becomes one disconnected symbol
+    // in the actual drawing, after a second explicit acceptance. Existing
+    // items and wires, ratings and study settings must not change.
+    {
+    const draw=await open('/transformer-loads.html',390,'midnight'), drawKey='ewb.assist.one-line-transformer.v1';
+    const drawingRoute='/one-line.html', loadsRoute='/transformer-loads.html';
+    const current=()=>draw.evaluate(()=>JSON.parse(JSON.stringify(window.__ewbOneLine.drawing)));
+    await draw.goto(base+drawingRoute);
+    await draw.waitForFunction(()=>window.__ewbOneLine);
+    await draw.locator('#olPalette button[data-type="utility"]').click();
+    await draw.locator('#olName').fill('Synthetic existing drawing');
+    await draw.locator('#olName').press('Tab');
+    const original=await current();
+    assert.equal(original.items.length,1);assert.equal(original.wires.length,0);
+    const openLoads=async()=>{
+      await draw.goto(base+loadsRoute);
+      await draw.locator('.ewb-assist-spot .opener').first().click();
+      await draw.waitForFunction(()=>window.EWBAssist&&window.EWBTransformerLoadsReviewDraft?.());
+    };
+    const reviewDrawing=async()=>{
+      await draw.locator('#ewb-assist #drawing').click();
+      await more(draw).getByRole('button',{name:/^Review transformer for drawing/}).click();
+      await button(draw,'Open drawing with reviewed draft').waitFor();
+      assert.match(await more(draw).innerText(),/single-line drawing/);
+      assert.equal(await draw.evaluate(k=>sessionStorage.getItem(k),drawKey),null);
+    };
+    const openDraft=async()=>{
+      await reviewDrawing();
+      const proposal=await draw.evaluate(()=>window.EWBTransformerLoadsReviewDraft());
+      await Promise.all([draw.waitForURL(base+drawingRoute),button(draw,'Open drawing with reviewed draft').click()]);
+      await draw.locator('#olDialog').getByRole('button',{name:'Add unconnected transformer'}).waitFor();
+      assert.match(await draw.locator('#olDialog').innerText(),/Synthetic existing drawing/);
+      assert.equal(await draw.evaluate(k=>sessionStorage.getItem(k),drawKey),null);
+      const loaded=await current();
+      assert.equal(loaded.id,original.id);
+      assert.equal(loaded.items.length,original.items.length);
+      assert.deepEqual(loaded.wires,original.wires);
+      return proposal;
+    };
+    await openLoads();await reviewDrawing();
+    await edit(draw,'#pv','480');await button(draw,'Open drawing with reviewed draft').click();
+    assert.match(draw.url(),/transformer-loads\.html$/);
+    assert.match(await status(draw).innerText(),/Connected loads changed/);
+    assert.equal(await draw.evaluate(k=>sessionStorage.getItem(k),drawKey),null);
+
+    await openDraft();
+    await draw.locator('#olDialog').getByRole('button',{name:'Close',exact:true}).click();
+    assert.equal((await current()).items.length,1);
+    await openLoads();await openDraft();
+    await draw.evaluate(()=>{const key='ewb.oneLine.v1';localStorage.setItem(key,localStorage.getItem(key)+' ');});
+    await draw.locator('#olDialog').getByRole('button',{name:'Add unconnected transformer'}).click();
+    assert.match(await draw.locator('#olToast').innerText(),/drawing changed/);
+    assert.equal((await current()).items.length,1);
+
+    await openLoads();const proposed=await openDraft();
+    const beforeAdd=await current();
+    await draw.locator('#olDialog').getByRole('button',{name:'Add unconnected transformer'}).click();
+    await draw.waitForFunction(()=>window.__ewbOneLine.drawing.items.length===2);
+    const added=await current(), tx=added.items[1];
+    assert.deepEqual(added.items.slice(0,1),beforeAdd.items);
+    assert.deepEqual(added.wires,beforeAdd.wires);
+    assert.deepEqual(added.study,beforeAdd.study);
+    assert.equal(tx.type,'transformer');assert.equal(tx.kva,proposed.kva);assert.equal(tx.vp,proposed.primaryV);
+    assert.equal(tx.volts,proposed.secondaryV);assert.equal(tx.phase,proposed.phases);
+    assert.equal(tx.z,null);assert.equal(tx.conn,'');assert.equal(tx.ocf,null);
+    assert.match(await draw.locator('#olPane').innerText(),/Not a verified nameplate/);
+    assert.equal(await draw.evaluate(id=>window.__ewbOneLine.results.items[id].live,tx.id),false);
+    await draw.locator('#olUndo').click();
+    assert.deepEqual(await current(),beforeAdd);
+    await draw.reload();await draw.waitForFunction(()=>window.__ewbOneLine);
+    assert.equal((await current()).items.length,1);
+    assert.equal(await draw.locator('#olDialog').evaluate(e=>e.open),false);
+    await openLoads();
+    await draw.evaluate(k=>sessionStorage.setItem(k,JSON.stringify(EWBAssist.makeOneLineTransformerHandoff(
+      EWBTransformerLoadsReviewDraft(),Date.now()-300001))),drawKey);
+    await draw.goto(base+drawingRoute);await draw.waitForFunction(()=>window.__ewbOneLine);
+    assert.equal((await current()).items.length,1);
+    assert.equal(await draw.locator('#olDialog').evaluate(e=>e.open),false);
+    assert.equal(await draw.evaluate(k=>sessionStorage.getItem(k),drawKey),null);
+    assert.deepEqual(draw.errors,[]);await draw.context().close();
+    }
+
     sharing=false;
     const local=await open('/review-fixture.html');
     await ask(local,'ambient -10 °C');assert.match(await more(local).innerText(),/-10 °C/);assert.equal(await local.locator('#temperature').inputValue(),'25');

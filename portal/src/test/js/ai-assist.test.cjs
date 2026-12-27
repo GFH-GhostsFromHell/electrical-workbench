@@ -235,3 +235,35 @@ test('workflow references follow the calculator and actual service occupancy; dr
   assert.equal(E.workflowExtras({id:'calc-voltage',fields:[]},[{id:'one-line',path:'/wrong.html'}]).drawing,null);
   assert.deepEqual(E.workflowExtras({id:'unknown',fields:[]},[]),{refs:[],drawing:null,reference:null});
 });
+
+test('one-line transformer draft has bound route, one-use time window and only planning fields', () => {
+  const data={kva:75,primaryV:600,secondaryV:208,phases:3,requiredKva:72,mixedDemand:false,sourceRevision:7}, now=123456;
+  const h=E.makeOneLineTransformerHandoff(data,now), cfg=E.ONE_LINE_TRANSFORMER_HANDOFF, route='/one-line.html';
+  assert.equal(cfg.targetRoute,route);
+  assert.ok(E.validOneLineTransformerHandoff(h,route,now));
+  assert.equal(E.validOneLineTransformerHandoff(h,'/guided-calculators.html?tool=xfmr',now),false);
+  assert.equal(E.validOneLineTransformerHandoff(E.makeTransformerHandoff(data,now),route,now),false);
+  assert.equal(E.validOneLineTransformerHandoff({...h,targetRoute:'/other.html'},route,now),false);
+  assert.equal(E.validOneLineTransformerHandoff(h,route,now-1),false);
+  assert.equal(E.validOneLineTransformerHandoff(h,route,now+300000),false);
+  assert.equal(E.makeOneLineTransformerHandoff({...data,kva:45},now),null);
+  assert.equal(E.makeOneLineTransformerHandoff({...data,primaryV:'600'},now),null);
+  assert.equal(E.makeOneLineTransformerHandoff({...data,name:'Confidential'},now),null);
+  assert.equal(E.oneLineTransformerProps({...h,expiresAt:h.expiresAt+1},route,now),null);
+  const props=E.oneLineTransformerProps(h,route,now);
+  assert.deepEqual({...props,notes:undefined},{kva:75,vp:600,volts:208,phase:3,z:null,xr:null,ocf:null,conn:'',notes:undefined});
+  assert.match(props.notes,/Planning estimate/i);
+  assert.match(props.notes,/revision 7/);
+  assert.match(props.notes,/Not a verified nameplate/);
+  const line=require(path.join(dir,'one-line-engine.js'));
+  const d=line.templates.shop.make(), before=JSON.parse(JSON.stringify(d));
+  const tx=line.item(d,'transformer',900,900,props);
+  assert.deepEqual(d.items.slice(0,-1),before.items);
+  assert.deepEqual(d.wires,before.wires);
+  assert.equal(line.calculate(d).items[tx.id].live,false);
+  assert.equal(require(path.join(dir,'one-line-studies.js')).apply(d).items[tx.id].live,false);
+  const saved=line.clean(JSON.parse(JSON.stringify(d))).items.find(i=>i.id===tx.id);
+  for(const k of Object.keys(props))assert.equal(saved[k],props[k],k);
+  assert.equal(E.oneLineTransformerProps(h,route,now+300000),null);
+  assert.match(E.oneLineTransformerProps(E.makeOneLineTransformerHandoff({...data,mixedDemand:true},now),route,now).notes,/double counting/);
+});

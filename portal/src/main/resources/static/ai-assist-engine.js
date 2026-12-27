@@ -396,6 +396,36 @@ function validTransformerHandoff(d, route, now = Date.now()) {
   return !!expected && d.createdAt<=now && now<d.expiresAt &&
     ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
 }
+/** Connected-loads planning estimate -> one unconnected drawing symbol.
+ * This is not the legacy splitter load import (which generates connections).
+ * The same typed source projection is used, but bound to a distinct route. */
+const ONE_LINE_TRANSFORMER_HANDOFF = Object.freeze({
+  key:'ewb.assist.one-line-transformer.v1', sourceId:TRANSFORMER_HANDOFF.sourceId,
+  sourceRoute:TRANSFORMER_HANDOFF.sourceRoute, targetId:'one-line',
+  targetRoute:'/one-line.html', ttlMs:TRANSFORMER_HANDOFF.ttlMs
+});
+function makeOneLineTransformerHandoff(data,now=Date.now()) {
+  const draft=makeTransformerHandoff(data,now);
+  return draft?{...draft,target:ONE_LINE_TRANSFORMER_HANDOFF.targetId,targetRoute:ONE_LINE_TRANSFORMER_HANDOFF.targetRoute}:null;
+}
+function validOneLineTransformerHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==ONE_LINE_TRANSFORMER_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeOneLineTransformerHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+/** Only four planning values populate equipment. Unknown model parameters
+ * stay blank, not verified defaults; the drawing's study engine may still
+ * use estimates if the user later connects this equipment. */
+function oneLineTransformerProps(d,route,now=Date.now()) {
+  if(!validOneLineTransformerHandoff(d,route,now))return null;
+  const v=d.data, note='AI Assist planning estimate from Transformer From Connected Loads; revision '+v.sourceRevision+
+    '. Proposed '+v.kva+' kVA, '+v.primaryV+' / '+v.secondaryV+' V, '+v.phases+'-phase. '+
+    'Not a verified nameplate. Check supply, windings, impedance, X/R, protection and actual conductors before connecting or using studies.'+
+    (v.mixedDemand?' Source combines finished service demand and equipment loads; check for double counting.':'');
+  return {kva:v.kva,vp:v.primaryV,volts:v.secondaryV,phase:v.phases,z:null,xr:null,ocf:null,conn:'',notes:note};
+}
 /** Transformer worksheet -> general circuit arithmetic. The voltage and
  * phase describe the selected winding circuit, not a branch or a verified
  * transformer rating. Actual current and measured one-way length must be
@@ -468,6 +498,7 @@ function validServicePanelHandoff(d,route,now=Date.now()) {
 }
 const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
+  ONE_LINE_TRANSFORMER_HANDOFF, makeOneLineTransformerHandoff, validOneLineTransformerHandoff, oneLineTransformerProps,
   CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,
   SERVICE_PANEL_HANDOFF, projectServicePanelResult, makeServicePanelHandoff, validServicePanelHandoff };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBAssist = api;

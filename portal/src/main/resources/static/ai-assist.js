@@ -192,9 +192,9 @@ function sourceHandoff(c) {
   return make('div',{className:'tools'},make('h3',{},'Continue this transformer study'),
     make('button',{type:'button',onclick:previewTransformerHandoff},'Review transformer protection',make('small',{},'Carry the recommended rating, voltages and phase to the existing protection worksheet.')));
 }
-const handoffSummary = h => {
+const handoffSummary = (h, heading='Connected loads → transformer protection') => {
   const x=h.data;
-  return make('div',{},make('h3',{},'Connected loads → transformer protection'),
+  return make('div',{},make('h3',{},heading),
     make('ul',{className:'out'},
       make('li',{},'Recommended transformer: '+x.kva+' kVA'),
       make('li',{},'Primary: '+x.primaryV+' V'),make('li',{},'Secondary: '+x.secondaryV+' V'),
@@ -458,12 +458,37 @@ function codeReport() {
     make('p',{className:'dim'},'Rule and section pointers come from the Workbench catalogue and calculator verification register; some calculation families remain unverified.'),
     x.reference&&available(x.reference)?make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.reference)},'Open electrical Code reference')):null];
 }
+function previewDrawingTransformer() {
+  if(busy)return;
+  const cfg=engine.ONE_LINE_TRANSFORMER_HANDOFF,draft=engine.makeOneLineTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
+  if(!draft||context().route!==cfg.sourceRoute){say('Review the current connected-loads estimate before continuing.',true);more(drawingReport());return;}
+  const token=++interaction,source=JSON.stringify(draft.data);
+  say('Review the four planning values before opening the single-line drawing.');
+  more(handoffSummary(draft,'Connected loads → single-line drawing'),
+    make('p',{className:'dim'},'The drawing will ask you to confirm its name and add an unconnected transformer. No breaker, wire, winding connection or impedance is assigned by this transfer.'),
+    make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+      if(busy||token!==interaction)return;
+      const latest=engine.makeOneLineTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
+      if(!latest||context().route!==cfg.sourceRoute||JSON.stringify(latest.data)!==source){
+        say('Connected loads changed. Review the current estimate again.',true);more(drawingReport());return;
+      }
+      try{w.sessionStorage.removeItem(cfg.key);const raw=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,raw);
+        if(w.sessionStorage.getItem(cfg.key)!==raw)throw Error('Draft not retained');
+      }catch(e){say('This app cannot transfer the draft. Open the drawing and enter the reviewed values manually.',true);return;}
+      go(cfg.targetRoute);
+    }},'Open drawing with reviewed draft'),make('button',{type:'button',onclick:()=>{++interaction;say();more(drawingReport());}},'Back')));
+}
 function drawingReport() {
   const c=context(),x=engine.workflowExtras(c,w.EWBAssistTools||[]);
   if(!x.drawing||!available(x.drawing.path))return [make('p',{},'No specific drawing recommendation is available for this tool.')];
+  const cfg=engine.ONE_LINE_TRANSFORMER_HANDOFF;
+  const eligible=c.route===cfg.sourceRoute&&engine.makeOneLineTransformerHandoff(w.EWBTransformerLoadsReviewDraft?.());
   return [make('h3',{},'Suggested single-line drawing entries'),make('p',{className:'dim'},'Verify these values against the actual job before adding them to your drawing.'),
     make('ul',{className:'out'},...x.drawing.items.map(t=>make('li',{},t))),
-    make('p',{className:'dim'},'Opening the drawing does not insert equipment, copy values or change a saved project.'),
+    eligible?make('div',{className:'tools'},make('button',{type:'button',onclick:previewDrawingTransformer},'Review transformer for drawing',
+      make('small',{},'Carry the current planning kVA, winding voltages and phase. Keep it unconnected until you review its equipment and supply.'))):null,
+    c.route===cfg.sourceRoute&&!eligible?make('p',{className:'dim'},'A current valid connected-loads estimate is needed to prepare a drawing draft.'):null,
+    make('p',{className:'dim'},'Opening the drawing alone does not insert equipment, copy values or change a saved project.'),
     make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.drawing.path)},'Open one-line drawing'))];
 }
 

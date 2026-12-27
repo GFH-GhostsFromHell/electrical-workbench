@@ -313,3 +313,54 @@ remain pending. No calculation formulas or licensed data changed. No
 production merge, publication, releases or paid changes. Additional
 typed motor/feeder, three-phase service/panel and reviewed drawing insertion
 are remaining work.
+
+
+### Follow-on: reviewed transformer insertion into the existing one-line
+
+The embedded workflow-card head c5c5f974e5f4ee6cdb70ab8d21a4295fe4690596
+passed all ten triggered GitHub workflows, including selected browser /
+accessibility CI (52035346336), responsive QA, Android and Windows candidate
+builds. The previously failing residential projection test passed. Current
+main ddbf72592b66fb603d80ee3f5326651ac60a30c6 contains nine newer commits,
+including single-line editing. All twelve prior draft paths were checked
+against their merge base and were unchanged on main; the integration
+commit b64e05f8dbb1efae9184a1aaf504b463e8ab3358 retains those exact draft
+blobs and the new main tree.
+
+Start on Transformer From Connected Loads, open the embedded AI Assist
+card → Single-line drawing → **Review transformer for drawing**. A current
+successful numeric planning estimate is required; a changed estimate
+invalidates the approval. Review the suggested kVA, primary and secondary
+voltage and phase; then choose **Open drawing with reviewed draft**.
+The strictly typed five-minute session-only destination record contains
+only the existing transformer projection and numeric study provenance,
+never load names, a saved drawing, user details or an outside request.
+
+The existing one-line editor consumes the record once, displays the
+current drawing name and item count, and requires **Add unconnected
+transformer**. Closing it makes no change. Exact route, schema, time,
+drawing snapshot, stored drawing state and equipment limit are checked at
+acceptance. The proposed kVA, rated primary/secondary voltage and phase
+go into one new transformer only, with a persistent planning note.
+Unknown winding connection, impedance, X/R and primary protection factor
+are blank; the study engine may use estimates if connected later, which
+is explicitly disclosed. No feed, breaker, tap, wire, load or circuit
+is created. The user may set actual equipment values and make connections
+in the existing editor; one Undo removes the insertion, preserving
+other equipment, wires and study settings. Does not reuse the legacy
+splitter import that can generate extra devices or change the open
+drawing. The legacy path remains unchanged for its existing users.
+
+Local Node: 63/63 tests (22 Assist and 41 existing one-line); the two
+initial missing-fixture errors were resolved by fetching the exact
+existing drawing CSS and number-entry-case fixture from main. Added actual
+browser coverage for source changes, destination naming and consent,
+cancel, cross-tab saved-state change, exact four parameters, no wires,
+non-live status, Undo, reload and expiry. Shared and test-script syntax
+passed. Browser executable is unavailable locally; new CI and installed
+Android/Windows/iOS session continuity are pending. The shared page and
+engine are already packaged and cached; no new assets or platform
+entitlements. No electrical calculation logic, verified code data,
+provider, billing, release or store publication changes. Future paths:
+motor nameplate, panel, and circuit documentation with explicit
+equipment matching and reviewed connection topology.
