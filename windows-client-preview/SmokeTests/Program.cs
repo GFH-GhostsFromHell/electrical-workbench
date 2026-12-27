@@ -6,14 +6,16 @@ foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.NavigationAllowed(
 foreach(var asset in PreviewPolicy.Assets)Require(PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/"+asset+"?v=2","GET"),"Local resource refused: "+asset);
 foreach(var path in new[]{"https://ewb-preview.invalid.evil/box-fill.html","https://ewb-preview.invalid:444/box-fill.html","https://ewb-preview.invalid@evil.invalid/box-fill.html","https://ewb-preview.invalid/%2e%2e/box-fill.html","https://ewb-preview.invalid/foo/../box-fill.html","https://ewb-preview.invalid//box-fill.html","https://ewb-preview.invalid/portal.html","https://ewb-preview.invalid/api/profile","http://ewb-preview.invalid/box-fill.html","file:///C:/test.html","https://example.invalid/box-fill.html","https://ewb-preview.invalid/box-fill.html?online=true","javascript:alert(1)","about:blank"})Require(!PreviewPolicy.NavigationAllowed(path),"Blocked route allowed: "+path);
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/box-fill.html","POST"),"Write request allowed");
+Require(PreviewPolicy.Assets.Count(PreviewPolicy.IsRouteFile)==5,"Route files are not all covered");
+foreach(var (profile,open) in new (string?,bool)[]{(null,false),("",false),("[]",false),("{}",false),("{\"subscriptionTier\":3}",false),("{\"subscriptionTier\":\"TIER_1\"}",false),("{\"subscriptionTier\":\"TIER_2\"}",false),("{\"subscriptionTier\":\"TIER_3\"}",true),("{\"subscriptionTier\":\"TIER_4\"}",true)})Require(PreviewPolicy.RoutesOpen(profile)==open,"Route access is wrong for "+profile);
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/api/profile","GET"),"Account request allowed");
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/workbench-theme.js"),"JS can be navigated");
 Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#demo"),"Existing circuit visual iframe blocked");
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/box-fill.html"),"Unexpected frame allowed");
 Require(!PreviewPolicy.FrameAllowed("https://example.invalid/circuit-visual.html"),"External frame allowed");
 Require(PreviewPolicy.Columns(480)==1&&PreviewPolicy.Columns(800)==2&&PreviewPolicy.Columns(1200)==3,"Responsive columns");
-Require(PreviewPolicy.Tools.Count==86,"Expected eighty-six exact worksheet routes");
-Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==86&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==86,"Duplicate tool ID or route");
+Require(PreviewPolicy.Tools.Count==87,"Expected eighty-seven exact worksheet routes");
+Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==87&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==87,"Duplicate tool ID or route");
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/"+tool.Route)==tool,"Route opens a different tool: "+tool.Route);
 foreach(var query in new[]{"","?","?tool=","?tool=XFMR","?tool=motor","?tool=xfmr&tool=service","?tool=xfmr&next=https://example.invalid","?tool=%78fmr","?category=calculations"})Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/guided-calculators.html"+query),"Unregistered query allowed: "+query);
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/box-fill.html?tool=xfmr"),"Query accepted on another worksheet");

@@ -14,7 +14,7 @@ function put(panel, data, X, v, p) {
   }
   return made;
 }
-function read(now = Date.now()) { let q = null; try { q = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY); } catch (e) { q = null; } return q && root.EWBRoute.validCircuits(q, now) ? q : null; }
+function read(now = Date.now()) { let q = null; try { q = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY); } catch (e) { q = null; } return q && root.EWBPlanCircuitList.validCircuits(q, now) ? q : null; }
 function take(X) {
   const { E, esc } = X; try { history.replaceState(null, '', location.pathname); } catch (e) { /* an app page may not allow it */ } const q = read(); if (!q) { X.toast('No checked circuits were waiting. Send them again from the plan.'); return; }
   const S = root.EWBPanelDesigner.SYSTEMS, mine = X.d.items.filter(i => i.type === 'panel'), n = q.circuits.reduce((t, c) => t + c.devices.length, 0);

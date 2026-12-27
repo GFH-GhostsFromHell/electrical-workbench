@@ -99,6 +99,7 @@ public partial class MainWindow : Window
         web.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
         web.WebResourceRequested+=(_,e)=>{
             if(PreviewPolicy.ResourceAllowed(e.Request.Uri,e.Request.Method)&&PreviewPolicy.AssetName(e.Request.Uri) is { } file){
+                if(PreviewPolicy.IsRouteFile(file)&&!PreviewPolicy.RoutesOpen(_profile)){e.Response=environment.CreateWebResourceResponse(new MemoryStream(),403,"Forbidden","Cache-Control: no-store");return;}
                 var type=Path.GetExtension(file) switch{".html"=>"text/html",".js"=>"text/javascript",_=>"text/css"};
                 e.Response=environment.CreateWebResourceResponse(new MemoryStream(files[file],false),200,"OK","Content-Type: "+type+"; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");return;
             }

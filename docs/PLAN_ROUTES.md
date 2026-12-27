@@ -2,6 +2,15 @@
 
 The **Route** tab of `/plan-takeoff.html` plans conduit, BX or cable tray between two points, around marked obstructions and between floors. It is a field planning and coordination tool, not a substitute for approved engineered drawings. Everything runs on the device.
 
+## Who can use it
+Routes are **Tier 3 and up**, by the owner's decision on 2026-12-27 ("tier 3 for now"). Counting symbols, runs, the material list and circuits stay open to every signed-in account.
+
+- The website gives the five `plan-route*` files only to accounts with the `PLAN_ROUTES` feature (`PlanRouteFilesController`). An administrator can turn it on or off for one account.
+- Android and Windows bundle the files and refuse them below Tier 3, using the tier from the last sign-in, so routes also work offline. They do not see a one-account change made by an administrator.
+- In a browser the route files are not kept for offline use, because that copy is shared by every account on the device.
+- Without the files the tab says routes are part of Tier 3. Routes already on a plan are kept.
+- The older measured-room planner stays Tier 4.
+
 ## What was there before
 | Existing | Used as |
 | --- | --- |
@@ -20,7 +29,7 @@ The **Route** tab of `/plan-takeoff.html` plans conduit, BX or cable tray betwee
 | `plan-route.js` | The tab, marking and drawing |
 | `plan-route-3d.js`, `plan-route-pdf.js` | Optional 3D view, PDF |
 | `plan-route-sample.js` | Made-up three-floor condo with a main electrical room, utility rooms, risers and rooftop units |
-| `one-line-plan.js` | Puts checked symbols on a panel |
+| `plan-circuits.js`, `one-line-plan.js` | Checked symbols as circuits, and putting them on a panel |
 
 ## How it works
 1. A person marks ducts, beams, walls, keep-out areas, hallways and risers. **Nothing on the drawing is recognized as an obstruction by itself.**
@@ -65,4 +74,4 @@ Support spacing starts from the same values as the conduit and cable strap calcu
 - A riser is not checked for room.
 
 ## Apps
-Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page; the App Store branch `release/ios-remaining-tools` must add the six new files in `prepare-ios-worksheets.py`.
+Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page; the App Store branch `release/ios-remaining-tools` must add the seven new files in `prepare-ios-worksheets.py`, and the same Tier 3 check.
