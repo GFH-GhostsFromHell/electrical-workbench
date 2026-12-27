@@ -1,8 +1,25 @@
 # Cross-platform parity
 
+The current state of each priority feature is in [FEATURE_PARITY_MATRIX.md](FEATURE_PARITY_MATRIX.md), which is made from the source and checked by a test. This page keeps the notes made when each tool was added.
+
 "Bundled" means the page ships inside the app and works offline after sign-in. "Hosted" means the app opens the same page from the portal and needs internet. A row says how a tool is delivered, not that it was tested on a device.
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
+
+## Audit of all four apps (2026-12-27)
+
+| Found | Change |
+| --- | --- |
+| 18 worksheets could not be saved or printed | One shared "Save or print" panel, `worksheet-keep.js`, in every app |
+| Worksheets that send a calculation to an account project saved nothing in the phone apps | They now save on the phone and appear in the calculation report |
+| The website kept 91 files for offline use and missed pages opened with a `?` in the address | It keeps every file its 73 offline tools need, stored by page |
+| Android team invitations were on a screen nothing opened | Join, decline and leave are on the Profile screen. iPhone has the same |
+| Android and iPhone screens left an old answer beside changed entries | The old answer is replaced by "Entries changed. Calculate again." |
+| Android's takeoff button did nothing in the Google Play edition | It opens the packed page |
+| No checklist for a harness, lanyard or lifeline | Three lists in equipment checks. Not yet reviewed by a qualified safety person |
+| Timesheets could not be printed | A sheet with hours only, no pay, that prints or saves as PDF |
+
+Not checked: physical phones, installed Windows app, store releases, live purchases.
 
 ## Panel and branch circuit designer (2026-12-27)
 
