@@ -12,6 +12,7 @@ private struct ElectricalTool: Identifiable {
 
 struct WorkbenchTools: View {
     @EnvironmentObject private var account: CloudAccountSession
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var searchText = ""
     @State private var category = "All tools"
     @State private var favourites: Set<String> = []
@@ -55,7 +56,7 @@ struct WorkbenchTools: View {
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "lightning-tracker", name: "Lightning Tracker", description: "Live lightning near your site, how far it is and whether it is getting closer", category: "Study & Safety", terms: "storm thunder radar satellite clouds weather map distance", icon: "cloud.bolt.rain", path: "/lightning.html?timer=app"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
-        .init(id: "one-line", name: "One-line Drawing", description: "One-lines with switchgear and MCCs; load flow, faults, coordination and ETAP Excel files", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
+        .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; splitters, taps, disconnects, sizes and faults", category: "Power & Protection", terms: "sld diagram splitter trough feeder tap disconnect etap excel", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
         .init(id: "code-reference", name: "Electrical Code Reference", description: "CEC/OESC rule starting points", category: "Study & Safety", terms: "cec rules section", icon: "book", path: "/field-suite.html#code"),
         .init(id: "quote", name: "Build a Job Quote", description: "Materials, labour, taxes and margins", category: "Projects", terms: "estimating contractor", icon: "doc.plaintext", path: "/field-suite.html#quote"),
         .init(id: "saved", name: "Projects & Saved Work", description: "Local project log, takeoff, account records and exports", category: "Projects", terms: "projects backup sync", icon: "icloud", path: "/account-records.html"),
@@ -137,7 +138,7 @@ struct WorkbenchTools: View {
             }
             if compact {
                 Section("Quick tools") {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 8) {
                         ForEach(quickTools) { tool in
                             NavigationLink {
                                 destination(for: tool).onAppear { markOpened(tool.id) }
@@ -253,7 +254,7 @@ struct WorkbenchTools: View {
     }
 
     private func loadPreferences() {
-        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop"]
+        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop","splitter-planner":"one-line"]
         favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
         recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }

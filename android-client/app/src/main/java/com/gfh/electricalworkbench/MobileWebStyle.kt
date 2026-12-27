@@ -1,7 +1,16 @@
 package com.gfh.electricalworkbench
 
+import android.view.ViewGroup
 import android.webkit.WebView
 import org.json.JSONObject
+
+/**
+ * Gives a full-screen page its real height. Compose adds a view without a size as "wrap content", and Android then
+ * tells the page the screen is 0 high: a page laid out to the screen height (one-line, plan takeoff, conduit planner) is blank.
+ */
+internal fun WebView.fillsScreen() {
+    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+}
 
 /**
  * Shared responsive safety net for all embedded portal screens.
@@ -30,7 +39,7 @@ internal fun applyMobileWebStyle(webView: WebView) {
                 font-size: 15px !important;
                 line-height: 1.35 !important;
                 white-space: normal !important;
-                overflow-wrap: anywhere !important;
+                overflow-wrap: break-word !important;
             }
             .actions, .advanced-actions, .quick-actions, .toolbar, header nav {
                 flex-wrap: wrap !important;

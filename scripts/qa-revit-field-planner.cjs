@@ -216,6 +216,18 @@ const server=http.createServer(async(req,res)=>{
   assert.ok(await page.locator('#drawingFiles').isVisible());
   assert.ok(!await page.locator('#sizes').isVisible(),'Drawing panel cannot stack the conduit forms underneath');
   await page.locator('#calFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit-preview.png'));
+  // A picture opens on the room step with the whole picture chosen. Dragging draws a box; the page then asks for one real length.
+  await page.locator('#pdfDrawing image').waitFor({state:'visible'});assert.equal(await page.locator('#pdfPageLabel').isVisible(),false);
+  const full=[await page.locator('#pdfBx').inputValue(),await page.locator('#pdfBy').inputValue()],stage=await page.locator('#pdfDrawing').boundingBox(),view=await page.locator('#pdfDrawing').evaluate(s=>{const m=s.getScreenCTM();return [m.a,m.e,m.f]}),spot=(x,y)=>[view[1]+x*view[0],view[2]+y*view[0]];
+  await page.mouse.move(...spot(full[0]*.3,full[1]*.3));await page.mouse.down();await page.mouse.move(...spot(full[0]*.6,full[1]*.7),{steps:4});await page.mouse.up();
+  assert.ok(Math.abs(Number(await page.locator('#pdfAx').inputValue())-full[0]*.3)<8&&Math.abs(Number(await page.locator('#pdfBy').inputValue())-full[1]*.7)<8,'Dragging highlights the room');
+  // A corner dragged off square makes a straightened room, not a plain crop.
+  await page.mouse.move(...spot(full[0]*.6,full[1]*.7));await page.mouse.down();await page.mouse.move(...spot(full[0]*.66,full[1]*.74),{steps:4});await page.mouse.up();
+  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'room-corners-390.png')});
+  await page.locator('#pdfUse').click();await page.locator('#calDrawing image').waitFor({state:'visible'});
+  await page.locator('#calDistance').fill('6');await page.locator('#calLength').fill('8');assert.match(await page.locator('#calStatus').textContent(),/From the drawing: 6.000 × 8.000/);
+  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.QA_SCREENSHOT_DIR,'room-scale-390.png')});
+  await page.locator('[data-drawing-stage="crop"]').click();await page.locator('#pdfWhole').click();await page.locator('#pdfUse').click();
   await page.locator('#calDrawing image').waitFor({state:'visible'});
   assert.ok(await page.locator('#drawingScale').isVisible());
   assert.ok(!await page.locator('#drawingFiles').isVisible());
@@ -224,7 +236,7 @@ const server=http.createServer(async(req,res)=>{
   // Set reference points through the exact pixel inputs (keyboard-accessible).
   for(const [id,v] of [['calAx',iw*.25],['calAy',ih*.5],['calBx',iw*.75],['calBy',ih*.5],['calDistance',4]])
    await page.locator('#'+id).fill(String(v));
-  assert.match(await page.locator('#calStatus').textContent(),/Image estimate 8.000/);
+  assert.match(await page.locator('#calStatus').textContent(),/From the drawing: 8.000/);
   // Grid selection is explicitly applied only on confirmation.
   await page.locator('#calGridStep').selectOption('0.25');
   assert.equal(await page.locator('#step').inputValue(),'0.1');
@@ -290,7 +302,7 @@ const server=http.createServer(async(req,res)=>{
   const [cw,ch]=await page.locator('#calDrawing').evaluate(svg=>[svg.viewBox.baseVal.width,svg.viewBox.baseVal.height]);
   assert.deepEqual([cw,ch],[700,1000]);
   for(const [id,v] of [['calAx',100],['calAy',300],['calBx',450],['calBy',300],['calDistance',3.5]])await page.locator('#'+id).fill(String(v));
-  assert.match(await page.locator('#calStatus').textContent(),/Image estimate 7.000 × 10.000/);
+  assert.match(await page.locator('#calStatus').textContent(),/From the drawing: 7.000 × 10.000/);
   await page.locator('#calExact > summary').click();
   assert.ok(!await page.locator('#calAx').isVisible());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<1400),'Scale operation should not stack crop/measure fields');
@@ -334,6 +346,11 @@ const server=http.createServer(async(req,res)=>{
   assert.equal(await page.locator('#localCalibration').isVisible(),false);
   assert.ok(!await page.locator('#drawingTab').isVisible());
   assert.ok(!await page.locator('#openDrawing').isVisible());
+  // Newer Android apps can open a drawing here. Saving still goes through the app's own button.
+  await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android&drawing=1');
+  assert.ok(await page.locator('#openDrawing').isVisible());assert.ok(await page.locator('#drawingTab').isVisible());assert.equal(await page.locator('#exportConceptPdf').isVisible(),false);
+  await page.locator('#openDrawing').click();await page.locator('#calFile').setInputFiles(path.join(enterprise,'automatic-hallway-revit-preview.png'));await page.locator('#pdfUse').click();await page.locator('#calDistance').fill('8');await page.locator('#calConfirm').check();await page.locator('#calApply').click();assert.equal(Number(await page.locator('#width').inputValue()),8);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/installation-route.html?platform=android');
   await page.locator('#sample').click();await page.locator('#roomNext').click();
   assert.equal(await page.locator('#sizes .size:visible').count(),1);await page.locator('#next').click();
   assert.ok(await page.locator('#route').isVisible());

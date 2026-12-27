@@ -338,19 +338,6 @@
     ]
   },
   {
-    "id": "mixed-suite-demand",
-    "name": "Ontario Mixed-Suite Apartment Demand",
-    "description": "Service load for an apartment building with different suites",
-    "category": "installation",
-    "keywords": "apartment service demand suite diversity 8-202 apply calculated demands.",
-    "path": "/power-design.html#apartments",
-    "steps": [
-      "Enter the calculated demand for each suite.",
-      "Enter the HVAC, EVSE and common loads separately.",
-      "Review diversified demand."
-    ]
-  },
-  {
     "id": "bonding-lookup-basis",
     "name": "Bonding Conductor Lookup Basis",
     "description": "Which current to use when you look up the bonding wire",
@@ -465,19 +452,6 @@
       "Identify the symptom and safe isolation procedure.",
       "Follow a documented fault-finding path.",
       "Record findings in a work order."
-    ]
-  },
-  {
-    "id": "splitter-planner",
-    "name": "Splitters, Taps & Disconnects",
-    "description": "Size a splitter, its feeder, and every tap and disconnect",
-    "category": "installation",
-    "keywords": "splitter box trough feeder tap taps tap conductor one third 3 m 7.5 m 14-100 28-110 multiple disconnects fused switch gutter motor welder transformer panel group any mix motors welders transformers panels with the wire for each.",
-    "path": "/splitter-planner.html",
-    "steps": [
-      "Add each motor, welder, transformer or panel.",
-      "Enter the distance from the splitter to its disconnect.",
-      "Read the feeder, splitter, tap wire and disconnect sizes, then clear anything marked Fix."
     ]
   },
   {
@@ -600,9 +574,9 @@
   {
     "id": "one-line",
     "name": "One-line Drawing",
-    "description": "Draw the system, size transformers and panels, and check fault levels",
+    "description": "Put motors, welders, heaters and panels on a splitter or bus, and size every wire, tap and disconnect",
     "category": "engineering",
-    "keywords": "panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit fill with other circuits then run studies. works etap.",
+    "keywords": "panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit splitter box trough feeder tap taps conductor third 7.5 14-100 28-110 multiple disconnects fused gutter welder group draw transformers fill with other circuits then run studies. works etap.",
     "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",
@@ -825,10 +799,10 @@
   },
   {
     "id": "calc-tap",
-    "name": "Tap conductors and splitter rules",
-    "description": "Wire and protection rules when you tap a feeder or splitter",
+    "name": "Taps & Disconnects",
+    "description": "Tap wire and disconnect for one load on a feeder or splitter",
     "category": "calculations",
-    "keywords": "one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator review taps protective-device requirements.",
+    "keywords": "splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator disconnect size fused switch the after splitter.",
     "path": "/calculators.html?section=s14&tab=0",
     "primaryLabel": "Section 14 tap / splitter",
     "alternatives": [
@@ -847,9 +821,9 @@
   {
     "id": "calc-motors",
     "name": "Motor protection and overload",
-    "description": "Wire, breaker, fuse and overload for one motor",
+    "description": "Wire, fuse or breaker, overload, tap and disconnect for one motor",
     "category": "calculations",
-    "keywords": "flc fla ocpd motors starters section 28 Motors & Protection calculator fuse breaker disconnect starter full load amps current size sizing conductors overloads breakers starting checks.",
+    "keywords": "flc fla ocpd motors starters section 28 Motors & Protection calculator fuse breaker disconnect starter full load amps current size sizing fused switch tap conductors overloads breakers starting checks.",
     "path": "/calculators.html?section=s28&tab=0",
     "primaryLabel": "AC motor protection",
     "alternatives": [
@@ -905,7 +879,7 @@
     "name": "Transformer sizing / protection",
     "description": "Wire and breakers on both sides of a transformer",
     "category": "calculations",
-    "keywords": "kva 600 208 4160 volts xfmr fusing transformer fault current Motors & Protection calculator ocpd fuse breaker size primary secondary currents banks impedance.",
+    "keywords": "kva 600 208 4160 volts xfmr fusing transformer fault current Motors & Protection calculator ocpd fuse breaker size disconnect tap primary secondary currents banks impedance.",
     "path": "/guided-calculators.html?tool=xfmr",
     "primaryLabel": "Guided transformer sizing",
     "alternatives": [
@@ -952,7 +926,7 @@
     "name": "Starter, VFD and soft starter",
     "description": "Across-the-line, soft starter or VFD: compare for your motor",
     "category": "calculations",
-    "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator start softstarter variable frequency inverter wye capacitor psc brushed brushless selection sizing current dol wye-delta starting variable-frequency drives.",
+    "keywords": "motor starter star delta ac dc vfd drive softstart Motors & Protection calculator start softstarter variable frequency inverter wye capacitor psc brushed brushless selection sizing current disconnect tap dol wye-delta starting variable-frequency drives.",
     "path": "/motor-starter-selector.html",
     "primaryLabel": "Motor drive selector",
     "alternatives": [],
@@ -997,16 +971,10 @@
     "name": "Service demand / occupancy",
     "description": "Service size for a house, apartment, school, hotel or shop",
     "category": "calculations",
-    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator load house home schools hotels hospitals dwellings calculation size residential and demand.",
+    "keywords": "dwelling apartments hotel school hospital section 8 commercial industrial Services & Equipment calculator load mixed suites diversity 8-200 8-202 8-204 8-206 8-210 house home schools hotels hospitals dwellings calculation size residential and demand.",
     "path": "/guided-calculators.html?tool=service",
     "primaryLabel": "Guided service demand",
-    "alternatives": [
-      {
-        "label": "Occupancy-specific demand (Section 8)",
-        "url": "/calculators.html?section=s8&tab=0",
-        "purpose": "Use when the occupancy has dedicated demand factors or additional load rules."
-      }
-    ],
+    "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
       "Confirm applicable CEC/OESC tables and manufacturer data.",
@@ -1037,11 +1005,26 @@
   {
     "id": "calc-heating",
     "name": "Electric heating / continuous load",
-    "description": "Wire and breaker for electric heat",
+    "description": "Wire, breaker, tap and disconnect for electric heat",
     "category": "calculations",
-    "keywords": "electric heater watts space heating 208 volt section 62 Services & Equipment calculator current continuous-load factor protection.",
+    "keywords": "electric heater watts space heating 208 volt section 62 Services & Equipment calculator disconnect fused switch tap current continuous-load factor protection.",
     "path": "/advanced-calculations.html?tool=hvac&focus=heating",
     "primaryLabel": "Electric heating worksheet",
+    "alternatives": [],
+    "steps": [
+      "Enter the equipment and circuit data.",
+      "Confirm applicable CEC/OESC tables and manufacturer data.",
+      "Review and save the result."
+    ]
+  },
+  {
+    "id": "calc-lighting",
+    "name": "Lighting Circuits",
+    "description": "How many circuits your lights need, and the disconnect that feeds them",
+    "category": "calculations",
+    "keywords": "lights light fixtures luminaire led ballast driver high bay 347 120 circuits per breaker continuous load disconnect tap section 30 Services & Equipment calculator share over phases then size tap.",
+    "path": "/advanced-calculations.html?tool=lighting&focus=lights",
+    "primaryLabel": "Lighting circuits",
     "alternatives": [],
     "steps": [
       "Enter the equipment and circuit data.",
@@ -1066,13 +1049,24 @@
   },
   {
     "id": "calc-firealarm",
-    "name": "Fire-alarm power / EOL",
-    "description": "End-of-line resistor, battery size and voltage drop for fire alarm",
+    "name": "Fire Alarm & Security Circuits",
+    "description": "Fire alarm circuits, house smoke and CO alarms, and security panels",
     "category": "calculations",
-    "keywords": "fire alarm class a class b nac 24v 3.9k battery standby resistor Services & Equipment calculator notification device current drop.",
-    "path": "/guided-calculators.html?tool=firealarm",
-    "primaryLabel": "Guided fire alarm",
-    "alternatives": [],
+    "keywords": "fire alarm class a class b nac idc 24v 3.9k 4.7k 5.6k eol end of line battery standby resistor horn strobe pull station smoke detector carbon monoxide co heat detector security burglar motion zone keypad annunciator booster power supply isolator isolation module relay module monitor module addressable slc loop fan shutdown door holder plug-in transformer 16.5 trouble ground fault Services & Equipment calculator notification batteries annunciators modules broken wires each with picture.",
+    "path": "/fire-alarm.html",
+    "primaryLabel": "Fire alarm and security",
+    "alternatives": [
+      {
+        "label": "How many smoke and CO alarms a house needs",
+        "url": "/fire-alarm.html?task=home",
+        "purpose": "Counts and places them by storey and bedroom."
+      },
+      {
+        "label": "Security panel transformer and battery",
+        "url": "/fire-alarm.html?task=power",
+        "purpose": "Device load, battery and transformer wire."
+      }
+    ],
     "steps": [
       "Enter the equipment and circuit data.",
       "Confirm applicable CEC/OESC tables and manufacturer data.",
@@ -1082,9 +1076,9 @@
   {
     "id": "calc-welders",
     "name": "Welder duty cycle / feeder",
-    "description": "Feeder size for welders, using duty cycle",
+    "description": "Wire, protection, tap and disconnect for welders, using duty cycle",
     "category": "calculations",
-    "keywords": "welders welding arc resistance 42a 42b 42c duty cycle Services & Equipment calculator single- and multiple-welder demand protection worksheets.",
+    "keywords": "welders welding arc resistance 42a 42b 42c duty cycle Services & Equipment calculator disconnect fused switch tap single- multiple-welder demand worksheets.",
     "path": "/calculators.html?section=s42&tab=0",
     "primaryLabel": "Single welder",
     "alternatives": [

@@ -10,14 +10,15 @@ import shutil
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/"portal/src/main/resources/static"
 OUT=ROOT/"ios-client/GeneratedWorksheets"
-PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html","calculators.html","guided-calculators.html","advanced-calculations.html","power-design.html","service-mast-planner.html","soil-resistivity.html","box-fill.html","cable-tray-planner.html","wire-connector-selector.html","circuit-sizing.html","one-line.html","conductor-weight.html","sag-tension.html","pole-guy.html","transformer-taps.html","transformer-connections.html","service-voltage.html","unit-conversions.html","grounding-bonding.html","fuse-selector.html","splitter-planner.html","home-circuits.html","lightning.html","news.html","plan-takeoff.html","installation-route.html","transformer-loads.html","calculation-report.html","health-safety.html","worker-timesheets.html","field-workflows.html","field-suite.html","equipment-checks.html","troubleshooting-kb.html"]
-ASSETS=["app-output.js","ai-assist.js","ai-assist-engine.js","ai-assist-tools.js","worksheet-visuals.js","electrical-assistant-design-drafts.js","electrical-assistant-wire-groups.js","electrical-assistant-fill-draft.js","electrical-assistant-bend-draft.js","field-workflow-return.js","bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css","offline-calculators.js","calculation-results.js","worksheet-actions.js","electrical-assistant-transformer-apply.js","electrical-assistant-box-draft.js","power-design.js","power-design.css","soil-resistivity.js","box-fill-engine.js","box-fill-field.js","cable-tray-math.js","cable-tray-planner.js","wire-connector-selector.js","circuit-review-math.js","circuit-project-print.js","circuit-project-archive.js","one-line.css","one-line.js","one-line-engine.js","one-line-studies.js","one-line-reports.js","one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js","utility-math.js","utility-tools.js","utility-tools.css","unit-conversions.js","grounding-math.js","grounding-bonding.js","fuse-math.js","fuse-selector.js","splitter-planner.js","splitter-link.js","home-circuits.js","lightning.js","lightning-math.js","plan-takeoff.css","plan-takeoff.js","plan-takeoff-engine.js","installation-route.css","installation-route.js","transformer-loads.js","calculation-report.js","saved-records.js","saved-records.css","health-safety.js","health-safety-math.js","worker-timesheet.js","field-workflow-engine.js","field-workflow-ui.js","equipment-checks.js"]
+PAGES=["electrician-calculator.html","circuit-visual.html","pull-box-calcs.html","conduit-fill.html","bend-calcs.html","bender-calibration.html","burial-depth.html","strut-rack-builder.html","motor-starter-selector.html","receptacle-planner.html","termination-torque.html","existing-service-capacity.html","panel-load-balancing.html","industrial-commissioning.html","overhead-layout.html","calculators.html","guided-calculators.html","advanced-calculations.html","power-design.html","service-mast-planner.html","soil-resistivity.html","box-fill.html","cable-tray-planner.html","wire-connector-selector.html","circuit-sizing.html","one-line.html","conductor-weight.html","sag-tension.html","pole-guy.html","transformer-taps.html","transformer-connections.html","service-voltage.html","unit-conversions.html","grounding-bonding.html","fuse-selector.html","splitter-planner.html","home-circuits.html","lightning.html","news.html","plan-takeoff.html","installation-route.html","transformer-loads.html","calculation-report.html","health-safety.html","worker-timesheets.html","field-workflows.html","field-suite.html","equipment-checks.html","troubleshooting-kb.html","fire-alarm.html"]
+ASSETS=["app-output.js","ai-assist.js","ai-assist-engine.js","ai-assist-tools.js","worksheet-visuals.js","electrical-assistant-design-drafts.js","electrical-assistant-wire-groups.js","electrical-assistant-fill-draft.js","electrical-assistant-bend-draft.js","field-workflow-return.js","bend-view-3d.js","workbench-theme.js","workbench-themes.css","readable-daylight.css","tool-directory.json","account-sync.js","burial-depth.js","burial-depth-math.js","underground-appendix.js","strut-rack-builder.js","strut-rack-math.js","motor-drive-selector.js","equipment-visual.js","installation-planner-math.js","installation-planner-view.js","termination-torque.js","industrial-commissioning-math.js","overhead-layout.js","overhead-layout-math.js","project-calculation-records.js","calculation-results.css","offline-calculators.js","calculation-results.js","worksheet-actions.js","electrical-assistant-transformer-apply.js","electrical-assistant-box-draft.js","power-design.js","power-design.css","soil-resistivity.js","box-fill-engine.js","box-fill-field.js","cable-tray-math.js","cable-tray-planner.js","wire-connector-selector.js","circuit-review-math.js","circuit-project-print.js","circuit-project-archive.js","one-line.css","one-line.js","one-line-engine.js","one-line-studies.js","one-line-reports.js","one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js","utility-math.js","utility-tools.js","utility-tools.css","unit-conversions.js","grounding-math.js","grounding-bonding.js","fuse-math.js","fuse-selector.js","splitter-planner.js","splitter-link.js","home-circuits.js","lightning.js","lightning-math.js","plan-takeoff.css","plan-takeoff.js","plan-takeoff-engine.js","installation-route.css","installation-route.js","transformer-loads.js","calculation-report.js","saved-records.js","saved-records.css","health-safety.js","health-safety-math.js","worker-timesheet.js","field-workflow-engine.js","field-workflow-ui.js","equipment-checks.js","drawing-read.js","drawing-read.css","drawing-read-engine.js","fire-alarm.js","fire-alarm-math.js"]
 
 # Not served as public files. The portal checks the account before it plans a route, and the app checks before it opens the page.
 ELSEWHERE={"installation-route.html":ROOT/"portal/src/main/resources/enterprise/installation-route.html"}
 # Files the app makes while packaging.
-MADE=["pdf-packed.js"]
-PDF_PAGES={"plan-takeoff.html","installation-route.html"}
+MADE=["pdf-packed.js","text-reader.js"]
+# These open PDFs, and two of them read the lettering in pictures. Both readers start from memory.
+PDF_PAGES={"plan-takeoff.html","installation-route.html","one-line.html"}
 # The only addresses any packaged page may read. lightning.js names the same four.
 MAPS="https://geo.weather.gc.ca https://maps-cartes.services.geo.ca https://tiles.maps.eox.at https://geolocator.api.geo.ca"
 
@@ -52,6 +53,25 @@ window.EWBPackedPdf=()=>ready||=(async()=>{const lib=await import(at(text.reader
     task.destroy=async()=>{try{await close()}finally{w.terminate()}};return task}}})();
 })();
 """
+
+def packed_text_reader():
+    """A page opened from a file cannot start a worker from a file, and reading a photo without one would freeze the screen. So the reader and its data travel inside text-reader.js."""
+    read=lambda name:(SOURCE/name).read_text(encoding="utf-8")
+    page=read("text-reader.js")
+    def swap(text,old,new):
+        if text.count(old)!=1: raise SystemExit("Text reader changed: check "+old)
+        return text.replace(old,new)
+    libraries=read("text-reader-core.js")+"\n;"+read("text-reader-english.js")
+    worker=swap(page,"root.importScripts('text-reader-core.js', 'text-reader-english.js');","")
+    page=swap(page," && location.protocol !== 'file:'","")
+    page=swap(page,"new Worker(src)","new Worker(EWB_READER.worker())")
+    page=swap(page,"s.src = near(f)","s.src = f")
+    page=swap(page,"await script('text-reader-core.js'); await script('text-reader-english.js');","await script(EWB_READER.libraries());")
+    data=json.dumps({"libraries":libraries,"worker":worker}).replace("</","<\\/")
+    return """/* Made by prepare-ios-worksheets.py. Includes Tesseract and its English data, Apache License 2.0, and Leptonica, BSD-2-Clause. */
+const EWB_READER=(()=>{const text="""+data+""",at=(...s)=>URL.createObjectURL(new Blob(s,{type:'text/javascript'}));
+return {worker:()=>at(text.libraries,'\\n;',text.worker),libraries:()=>at(text.libraries)}})();
+"""+page
 
 class References(HTMLParser):
     def __init__(self):
@@ -92,6 +112,7 @@ def main():
     for name in ASSETS:
         shutil.copyfile(SOURCE/name,OUT/name)
     (OUT/"pdf-packed.js").write_text(packed_pdf(),encoding="utf-8")
+    (OUT/"text-reader.js").write_text(packed_text_reader(),encoding="utf-8")
     for name in PAGES:
         html=TAG.sub(localize,ELSEWHERE.get(name,SOURCE/name).read_text(encoding="utf-8"))
         if name in PDF_PAGES: html=html.replace("</head>",'<script src="pdf-packed.js"></script></head>',1)

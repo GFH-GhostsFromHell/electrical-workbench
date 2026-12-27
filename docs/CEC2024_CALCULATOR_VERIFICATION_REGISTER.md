@@ -112,7 +112,15 @@ The web tool calculates the Rule 10-616 Table 16 lookup basis for system jumpers
 
 ### Mixed suites and termination temperature
 
-The web mixed-suite worksheet ranks the supplied calculated suite demands before applying Ontario Rule 8-202(3) diversity and adds separately entered HVAC and EVSE demand and common load. Base suite demand and special-load eligibility still require independent verification. The termination worksheet identifies a marked or unambiguous default Rule 4-006 temperature basis. Conflicting markings, unmarked high-voltage equipment, and conductor transitions require separate review. The JavaScript suite passed 44 tests.
+The mixed-suite worksheet is now the "Suites differ" choice in Service demand (2026-12-26); the separate tool is removed. It ranks the supplied calculated suite demands before applying Ontario Rule 8-202(3) diversity and adds separately entered HVAC and EVSE demand and common load. Base suite demand and special-load eligibility still require independent verification. The termination worksheet identifies a marked or unambiguous default Rule 4-006 temperature basis. Conflicting markings, unmarked high-voltage equipment, and conductor transitions require separate review. The JavaScript suite passed 44 tests.
+
+### One Service demand tool (2026-12-26)
+
+`guided-calculators.html?tool=service` now runs the existing Rule 8-200, 8-202, 8-204, 8-206 and 8-210 worksheets from `offline-calculators.js` for the building picked. Those formulas did not change. The suite tiers moved there from `power-design.js` with the same factors: 100%, 65%, 40%, 25% and 10%. Affected platforms: web, Android, iPhone and Windows.
+
+**Defect fixed:** in the six-load worksheet, the demand factors for loads 2 to 6 were hidden and started at 0, so those loads were left out of the total. The factors are now visible and start at 1.00, and a load with a factor of 0 is refused. The six-component worksheet in `advanced-calculations.html` had visible 0% starting values and got the same fix. Service demand results made before this date with more than one load should be checked again.
+
+**Still open:** the hotel rule, 8-208, is not built in, so hotels use entered factors. The Code values behind the other rules keep the status recorded above. The retired JavaFX app was not changed.
 
 ### Generator ratings and underground depth
 
@@ -137,7 +145,7 @@ Implementation commit: [e4d7425](https://github.com/GFH-GhostsFromHell/electrica
 | Generator and ATS | Web running, startup and fault-rating boundary regressions | Exact equipment model, site and compatibility evidence |
 | Overhead layout | Web Rule 6-118 boundary and layout geometry regressions | Utility sag, crossing, structural, guy and anchor engineering |
 | Underground D8–D11 | Web arrangement and entered depth boundary regressions | Exact Appendix D configurations, numeric rows and thermal conditions |
-| Mixed-suite and managed service | Web demand ranking and margin regressions | Inputs derived from complete site data and applicable exceptions |
+| Mixed suites in Service demand, and managed service | Demand ranking and margin regressions | Inputs derived from complete site data and applicable exceptions |
 
 No production release is established by these runs. Numeric release evidence is maintained in the separate table register.
 
@@ -262,3 +270,15 @@ Checked against ESA Bulletin 8-3-16: its 140 m² house with a 32 A charger (26,0
 Tap paths: 3 m (Rule 14-100(b), or 28-110(2)(a) for motors, which needs metal), one-third and 7.5 m (14-100(c) or 28-110(2)(b)), or full size. Course answers are test cases: motor taps of 52.5, 37.5 and 85 A, the 140 A one-third tap, the 208.75 A motor feeder, the 81.95 A welder feeder and the 70 A welder device.
 
 **Unverified:** compared with published guidance and course worksheets, not the licensed Code. Open points: the 3 m path uses the switch rating, not the fuse size, which may be stricter than needed; the main for a mix of motors, welders and other loads; resistance welders are added at 100% because no group factor was confirmed; Rule 26-256 for transformer groups. A tap run straight to a transformer (14-100(f)) is not checked, because the sources disagree on its length limit.
+
+## Fire alarm and security circuits (2026-12-26)
+
+Status: Unverified. `fire-alarm.html` replaces the catalogue link to the guided fire alarm worksheet. Arithmetic is tested against hand-worked answers. Rule 32-200 and Building Code Article 3.2.7.8 were read in published guides, not the licensed text. Sources and gaps: [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
+
+### Taps and disconnects in the load tools, and lighting circuits (2026-12-26)
+
+No new Code value or table. `splitter-planner.js` `one()` uses the same equipment sizes and tap paths as the group; `one-line-engine.js` calls the same functions, and a test compares both over 400 mixes. A small feeder with no motor or welder on it is now also held to its Rule 14-104(2) breaker limit, so a 10 AWG feeder is not offered behind a 35 A main.
+
+`lighting()` shares whole lights over circuits kept to 80% of the breaker (the Rule 8-104 practice the panel schedule already uses), then takes the busiest phase for the feeder. It does not decide the largest branch breaker allowed for a lampholder; the page sends the user to Section 30.
+
+**Unverified:** as for the splitter entry above, compared with published guidance and course worksheets, not the licensed Code.

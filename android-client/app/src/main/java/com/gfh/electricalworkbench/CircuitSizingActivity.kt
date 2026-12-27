@@ -364,6 +364,7 @@ private fun CircuitSizingScreen(username:String) {
                         OutlinedButton(onClick={visualPayload=null},modifier=Modifier.fillMaxWidth()){Text("← Back to circuit")}
                         androidx.compose.ui.viewinterop.AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx ->
                             android.webkit.WebView(ctx).apply {
+                                fillsScreen()
                                 settings.javaScriptEnabled=true
                                 settings.allowFileAccess=false
                                 settings.allowContentAccess=false

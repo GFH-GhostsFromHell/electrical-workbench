@@ -83,9 +83,25 @@ One page, `/fuse-selector.html`, in every app: web (cached offline), Android bot
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
+## Taps and disconnects in the load tools, splitters on the one-line (2026-12-26)
+
+The splitter tool is no longer listed by itself. Each load page sizes its own tap and disconnect, and the one-line drawing puts loads together.
+
+| App | What changes |
+| --- | --- |
+| Web | `splitter-link.js` adds a **Tap and disconnect** panel to the motor, motor tap, welder, transformer, heating, lighting and Section 14 tap pages. Groups of motors or welders go straight to the drawing. `one-line.html` has a Splitter, welders, continuous loads and tap protection. New `calc-lighting` in `advanced-calculations.html`. |
+| Android, both editions | The same bundled pages. A saved `splitter-planner` favourite opens the one-line. |
+| iPhone | The same pages. A saved `splitter-planner` favourite opens the one-line. |
+| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `splitter-planner` and `guided-motor-tap` working from links while the launcher and search show the tool that replaced each one. 84 local routes. |
+| JavaFX | Retired. No change. |
+
+Kept: the `/splitter-planner.html` address, its saved splitters and drafts, and every tool ID (`splitter-planner` is an alias of `one-line`). The one-line lists a link to it under Drawings when there is something saved there, and the old page can send its splitter to the drawing.
+
+A drawing with a splitter in it does not open in app versions older than this one. Not checked: physical devices.
+
 ## Splitters, taps and disconnects (2026-12-26)
 
-One page, `/splitter-planner.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. The motor, welder and transformer pages link to it through `splitter-link.js` and carry their numbers over. Saved splitters use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
+One page, `/splitter-planner.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved splitters use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
 ## Lightning tracker (2026-12-25)
 
@@ -113,3 +129,11 @@ At the main snapshot (73 canonical IDs): Android has 62 bundled destinations, 9 
 This change aligns the Android heating and motor opening tabs, the iOS motor opening tab and the Android rules-preview assistant's circuit and transformer destinations with the shared calculators. Native calculators remain accessible from the existing tool finder. In the Android direct-download edition, links from local worksheets to other packaged worksheets now remain within the app and preserve their query/fragment; the existing local/portal storage boundaries still apply. Assistant words stored on one origin are not implicitly transferred to another.
 
 Not covered by the route gate: formula equivalence for native adapters, live model availability, account entitlement and synchronization differences, network behavior, actual offline execution, visual accessibility on hardware and store versions. Retired JavaFX stays unchanged. No store publishing is implied.
+
+## Fire alarm and security circuits (2026-12-26)
+
+One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
+
+## Reading drawings from photos and PDFs (2026-12-26)
+
+One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.

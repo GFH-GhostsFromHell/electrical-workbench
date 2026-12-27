@@ -74,7 +74,8 @@ enum AppStorePolicy {
         "/troubleshooting-kb.html",
         "/worker-timesheets.html",
         "/field-workflows.html",
-        "/field-suite.html"
+        "/field-suite.html",
+        "/fire-alarm.html"
     ]
     /// The tasks on the shared project page that this edition lists. Its other tasks were not reviewed for the App Store.
     static let projectRoutes: Set<String> = ["/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint"]
@@ -86,7 +87,7 @@ enum AppStorePolicy {
         path == powerPath || allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
     }
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
-    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task|timer)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task|timer)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task|timer|read)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task|timer|read)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
     static func worksheetFile(_ path: String) -> String? {
         guard path.range(of: route, options: .regularExpression) != nil else { return nil }
         let file = String(path.prefix { $0 != "?" && $0 != "#" })

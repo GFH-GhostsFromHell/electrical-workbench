@@ -21,11 +21,16 @@ function fillTable(id,rows){
 }
 function elt(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function safe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* One enclosure is open at a time; the closed ones read as a list with their sizes. */
+var openDevice=-1;
+function heading(box,d,i){
+  var size=['width','height','depth'].map(function(k){return d[k]>0?inputLength(d[k]):'?';}).join(' × ')+' '+currentUnit;
+  box.querySelector('summary div').replaceChildren(elt('b',null,(i+1)+'. '+(d.name||equipmentType(d.type))),elt('span',null,(d.qty>1?d.qty+' of ':'')+size));
+}
+function addDevice(d){devices.push(d);openDevice=devices.length-1;renderDevices();update();var box=by('devices').lastElementChild;box.querySelector('input').focus({preventScroll:true});box.scrollIntoView({block:'nearest'});}
 function deviceEntry(d,i){
-  var article=document.createElement('article');article.className='device';
-  var head=elt('div','device-head');
-  head.append(elt('b',null,(i+1)+'. '+equipmentType(d.type)));
-  var remove=elt('button','danger','Remove');remove.type='button';remove.dataset.remove=i;head.append(remove);article.append(head);
+  var article=document.createElement('details');article.className='device';article.dataset.assist='';article.open=i===openDevice;
+  var head=elt('summary');head.append(elt('div'));article.append(head);
   var fields=document.createElement('div');fields.className='device-fields';
   var choices=[
     {key:'name',label:'Name / tag',wide:true},
@@ -52,7 +57,8 @@ function deviceEntry(d,i){
     }
     control.dataset.index=i;control.dataset.field=f.key;label.append(control);wrapper.append(label);fields.append(wrapper);
   });
-  article.append(fields);return article;
+  var tools=elt('div','actions'),remove=elt('button','secondary','Remove');remove.type='button';remove.dataset.remove=i;tools.append(remove);
+  article.append(fields,tools);heading(article,d,i);return article;
 }
 function renderDevices(){by('devices').replaceChildren();devices.forEach(function(d,i){by('devices').append(deviceEntry(d,i));});}
 function geometry(){
@@ -63,6 +69,7 @@ function geometry(){
     maxSpan:read('maxSpan'),foot:read('foot'),kerf:read('kerf'),
     stock:by('stock').value==='custom'?read('customStock'):Number(by('stock').value)};
 }
+function customField(){var off=by('stock').value!=='custom';by('customStock').disabled=off;by('customStockField').hidden=off;}
 function supportFields(){
   var floor=by('mount').value==='floor';
   by('floorOptions').hidden=!floor;
@@ -87,7 +94,7 @@ function populate(state){
   document.querySelectorAll('.unit-label').forEach(function(n){n.textContent=currentUnit;});
   for(var id of ['gap','side','above','below','maxSpan','foot','kerf'])by(id).value=inputLength(g[id]);
   var st=String(g.stock);by('stock').value=st==='3050'||st==='6100'?st:'custom';
-  by('customStock').value=inputLength(g.stock);by('customStock').disabled=by('stock').value!=='custom';
+  by('customStock').value=inputLength(g.stock);customField();
   supportFields();
   devices=state.devices.map(function(d){return {name:String(d.name||'Enclosure').slice(0,80),type:equipmentType(d.type),
     width:Number(d.width),height:Number(d.height),depth:Number(d.depth),qty:Number(d.qty),points:Number(d.points)};});
@@ -238,6 +245,8 @@ function draw(){
     var center=proj([d.xMm+d.widthMm/2,d.bottomMm+d.heightMm/2,depth+9+d.depthMm+2]);
     ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.95)';
     var label=(i+1)+'. '+d.type.toUpperCase();
+    // A name wider than its enclosure would cover the next one; the number still matches the list.
+    var face=[0,d.widthMm].map(function(x){return proj([d.xMm+x,d.bottomMm+d.heightMm/2,depth+9+d.depthMm+2])[0];});if(ctx.measureText(label).width>Math.abs(face[1]-face[0])+4)label=String(i+1);
     ctx.strokeText(label,center[0],center[1]);ctx.fillStyle='#0c2b3e';ctx.fillText(label,center[0],center[1]);
   });
   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font='12px Segoe UI, sans-serif';ctx.fillStyle='#35566d';
@@ -269,22 +278,26 @@ by('devices').addEventListener('input',function(e){
   var value=e.target.value;
   devices[index][field]=field==='name'||field==='type'?value:
     ['width','height','depth'].includes(field)?Number(value)*factor(currentUnit):Number(value);
-  update();
+  heading(e.target.closest('.device'),devices[index],index);update();
 });
 by('devices').addEventListener('change',function(e){
   if(e.target.dataset.field==='type')renderDevices();
 });
+by('devices').addEventListener('toggle',function(e){
+  var boxes=Array.from(by('devices').children),i=boxes.indexOf(e.target);if(i<0)return;
+  if(e.target.open){openDevice=i;boxes.forEach(function(b,k){if(k!==i)b.open=false;});}else if(openDevice===i)openDevice=-1;
+},true);
 by('devices').addEventListener('click',function(e){
   if(e.target.dataset.remove===undefined)return;
   if(devices.length<=1){by('status').textContent='Keep at least one enclosure.';return;}
-  devices.splice(Number(e.target.dataset.remove),1);renderDevices();update();
+  devices.splice(Number(e.target.dataset.remove),1);openDevice=-1;renderDevices();update();by('addPanel').focus();
 });
-by('addPanel').addEventListener('click',function(){devices.push({name:'Panel '+(devices.length+1),type:'Panel',qty:1,width:600,height:800,depth:200,points:4});renderDevices();update();});
-by('addDisconnect').addEventListener('click',function(){devices.push({name:'Disconnect '+(devices.length+1),type:'Disconnect',qty:1,width:300,height:450,depth:180,points:4});renderDevices();update();});
-by('addSplitter').addEventListener('click',function(){devices.push({name:'6 ft splitter',type:'Splitter',qty:1,width:1828.8,height:200,depth:150,points:4});renderDevices();update();});
+by('addPanel').addEventListener('click',function(){addDevice({name:'Panel '+(devices.length+1),type:'Panel',qty:1,width:600,height:800,depth:200,points:4});});
+by('addDisconnect').addEventListener('click',function(){addDevice({name:'Disconnect '+(devices.length+1),type:'Disconnect',qty:1,width:300,height:450,depth:180,points:4});});
+by('addSplitter').addEventListener('click',function(){addDevice({name:'6 ft splitter',type:'Splitter',qty:1,width:1828.8,height:200,depth:150,points:4});});
 ['project','mount','section','stock','customStock','gap','side','above','below','maxSpan','foot','kerf','footing','wallSupport','rodReach'].forEach(function(id){
   by(id).addEventListener('input',function(){
-    if(id==='stock')by('customStock').disabled=by('stock').value!=='custom';
+    if(id==='stock')customField();
     if(['mount','footing','wallSupport'].includes(id))supportFields();
     update();
   });

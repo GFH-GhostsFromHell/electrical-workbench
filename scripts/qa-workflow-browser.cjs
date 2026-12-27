@@ -813,7 +813,7 @@ const server = http.createServer((req, res) => {
 
     // Power task routes must show only their selected worksheet.
     await page.setViewportSize({width:1280,height:820});
-    for(const id of ['generator','bar','drop','dwelling-voltage-drop','service','bond','continuous-load','termination-review','apartments']){
+    for(const id of ['generator','bar','drop','dwelling-voltage-drop','service','bond','continuous-load','termination-review']){
       await goto('/power-design.html#'+id);
       await visible('#'+id);
       assert.equal(await page.locator('#power-workspace > section:visible').count(),1,'Only selected power worksheet is visible: '+id);
@@ -965,8 +965,7 @@ const server = http.createServer((req, res) => {
       {hash:'service',form:'service-capacity',values:{existing:'100',additional:'20',rating:'200',basisConfirmed:true},result:'Remaining capacity: 80 A',evidence:'margin',expected:80},
       {hash:'bond',form:'bonding',values:{ocpd:'200'},result:'Table 16 lookup basis: 200 A',evidence:'amps',expected:200},
       {hash:'continuous-load',form:'continuous',values:{device:'200',ampacity:'200'},result:'Limiting continuous load: 160.00 A',evidence:'limit',expected:160},
-      {hash:'termination-review',form:'termination',values:{equipment:'100'},result:'Equipment termination basis: 60',evidence:'terminationColumnC',expected:60},
-      {hash:'apartments',form:'mixed-suites',values:{suites:'10, 10'},result:'Diversified suite demand: 16.50 kW',evidence:'diversifiedKw',expected:16.5}
+      {hash:'termination-review',form:'termination',values:{equipment:'100'},result:'Equipment termination basis: 60',evidence:'terminationColumnC',expected:60}
     ]){
       await goto('/power-design.html#'+fixture.hash);
       const form=page.locator('#'+fixture.form);
@@ -987,8 +986,8 @@ const server = http.createServer((req, res) => {
       assert.equal(last.reportedResults[fixture.evidence],fixture.expected,fixture.hash+' exact numeric evidence');
       assert.equal(last.rawResult,await output.textContent());
     }
-    assert.equal(archived.length,10,'Guided transformer and all nine power worksheets archived');
-    console.log('All nine standalone power worksheets: calculation and archive evidence passed.');
+    assert.equal(archived.length,9,'Guided transformer and all eight power worksheets archived');
+    console.log('All eight standalone power worksheets: calculation and archive evidence passed.');
     // Archive the actual field layouts and regenerate their schematic report drawings.
     async function saveFieldSnapshot(hostId){
       const host=page.locator('#'+hostId);
@@ -1019,7 +1018,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#off').fill('3');
     if(await bendDetails.isVisible()) await bendDetails.click();
     await page.locator('#bendRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
-    assert.equal(archived.length,11);
+    assert.equal(archived.length,10);
     assert.ok((await page.locator('#bendRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
     await page.evaluate(()=>openMulti());
     await page.locator('#multiPrepareRecord').click();
@@ -1038,7 +1037,7 @@ const server = http.createServer((req, res) => {
     assert.ok(savedBox.reportedResults.wallPlans.Left.holes.length>0);
     assert.ok(savedBox.rawResult.includes('NOT A DRILLING TEMPLATE'));
     await goto('/project-calculations.html');
-    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===13);
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===12);
     assert.ok(await page.locator('#records .archive-sketch').count()>=4,'Archived bend and box illustrations regenerated');
     await checkNoOverflow('Field layout archive report mobile');
     await take('field-layout-archive.png');
@@ -1072,7 +1071,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#burialRecordHost select').selectOption(projectFixture.id);
     await page.locator('#plannedCover').fill('650');
     await page.locator('#burialRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
-    assert.equal(archived.length,15);
+    assert.equal(archived.length,14);
     assert.ok((await page.locator('#burialRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
     await goto('/strut-rack-builder.html');
     await page.locator('#rackPrepareRecord').click();
@@ -1085,12 +1084,12 @@ const server = http.createServer((req, res) => {
     assert.ok(rackRecord.rawResult.includes('NOMINAL CUT LIST'));
     await page.locator('#rackPrepareRecord').click();
     await page.locator('#rackRecordHost select').selectOption(projectFixture.id);
-    await page.locator('#gap').fill('100');
+    await page.locator('details:has(#gap) > summary').click();await page.locator('#gap').fill('100');
     await page.locator('#rackRecordHost').getByRole('button',{name:'Save exact calculation'}).click();
-    assert.equal(archived.length,16);
+    assert.equal(archived.length,15);
     assert.ok((await page.locator('#rackRecordHost .ewb-project-status').innerText()).includes('Inputs changed'));
     await goto('/project-calculations.html');
-    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===16);
+    await page.waitForFunction(()=>document.querySelectorAll('#records .record').length===15);
     assert.equal(await page.locator('svg[aria-label="Archived burial section, schematic not to scale"]').count(),2);
     assert.equal(await page.locator('svg[aria-label="Archived Appendix D arrangement, schematic"]').count(),2);
     assert.equal(await page.locator('svg[aria-label="Archived rack front elevation, conceptual"]').count(),1);

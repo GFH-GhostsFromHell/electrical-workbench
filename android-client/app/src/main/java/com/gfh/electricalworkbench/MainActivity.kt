@@ -752,6 +752,7 @@ private fun AuthenticatedWebScreen(session: Session, path: String, onClose: () -
                     key(sessionCookie, path) {
                         val webView = remember {
                             WebView(context).apply {
+                                fillsScreen()
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.allowFileAccess = false
@@ -936,6 +937,7 @@ private fun OfflineElectricianCalculator(onClose: () -> Unit) {
     BackHandler { onClose() }
     val web = remember {
         WebView(context).apply {
+            fillsScreen()
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false

@@ -83,7 +83,6 @@
   {"id": "standby-generator", "name": "Standby Generator & ATS", "description": "Standby Generator & ATS", "category": "installation", "keywords": "generator generac standby  transfer switch motor start", "path": "/power-design.html#generator", "steps": ["Enter simultaneous running and starting demand.", "Enter the exact generator and ATS ratings.", "Review current, startup and fault-rating results."]},
   {"id": "bare-busbar-review", "name": "Bare Busbar Review \u00b7 2D / 3D", "description": "Bare Busbar Review \u00b7 2D / 3D", "category": "installation", "keywords": "busbar sizing copper aluminum 4-036", "path": "/power-design.html#bar", "steps": ["Choose the material.", "Enter width and thickness.", "Review the section view and screening ceiling."]},
   {"id":"termination-temperature","name":"Termination Temperature Basis","description":"Determine the marked or default Rule 4-006 temperature basis.","category":"installation","keywords":"terminals conductors 4-006 60 75 90 ampacity","path":"/power-design.html#termination-review","steps":["Read the equipment markings.", "Enter the equipment rating and conductor marking.", "Review the termination temperature basis."]},
-  {"id":"mixed-suite-demand","name":"Ontario Mixed-Suite Apartment Demand","description":"Apply apartment diversity to suites with different calculated demands.","category":"installation","keywords":"apartment service demand suite diversity 8-202","path":"/power-design.html#apartments","steps":["Enter the calculated demand for each suite.", "Enter the HVAC, EVSE and common loads separately.", "Review diversified demand."]},
   {"id":"bonding-lookup-basis","name":"Bonding Conductor Lookup Basis","description":"Determine the Rule 10-616 current basis for Table 16.","category":"installation","keywords":"bond grounding jumper parallel service 10-616 table 16","path":"/power-design.html#bond","steps":["Choose the bonding location.", "Enter the relevant current and parallel groups.", "Use the displayed basis with Table 16."]},
   {"id":"continuous-load-limit","name":"Continuous Load Limit","description":"Compare continuous device and conductor limits under Rule 8-104.","category":"installation","keywords":"ampacity 80 100 70 85 breaker continuous 8-104","path":"/power-design.html#continuous-load","steps":["Enter device rating and corrected ampacity.", "Select continuous-operation marking and conductor treatment.", "Review the limiting continuous load."]},
   {"id":"ontario-service-capacity","name":"Ontario Service Capacity & Managed EV Charging","description":"Compare existing and added demand against the limiting service rating.","category":"installation","keywords":"evse evems energy management demand service 8-106 8-500","path":"/power-design.html#service","steps":["Confirm the existing demand basis.", "Enter rated capacity and additional demand treatment.", "Review the remaining margin."]},
@@ -237,7 +236,7 @@
     "description": "Work through EOL and other fire-alarm circuit checks.",
     "category": "calculations",
     "keywords": "fire alarm eol resistor notification class",
-    "path": "/guided-calculators.html?tool=firealarm",
+    "path": "/fire-alarm.html",
     "steps": [
       "Enter source voltage and device values.",
       "Verify output and panel manufacturer instructions.",
@@ -467,7 +466,7 @@
    steps:['Enter the equipment and circuit data.','Confirm applicable CEC/OESC tables and manufacturer data.','Review and save the result.']
  }));
  // Stable aliases preserve favourites and recent history without exposing duplicate cards.
- g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','advanced-code':'cec-sections'});
+ g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','splitter-planner':'one-line','advanced-code':'cec-sections'});
  // Everyday words people type that the names above do not use. Search only; nothing here is shown.
  const everydayWords={
   'calc-voltage':'wire size cable gauge awg temperature correction ambient breaker',
@@ -475,12 +474,15 @@
   'calc-conduit-fill':'pipe conduit size sizing',
   'calc-box-fill':'octagon 1900 device box size sizing',
   'pull-box':'size sizing',
-  'calc-motors':'full load amps current fuse breaker size sizing disconnect',
+  'calc-motors':'full load amps current fuse breaker size sizing disconnect fused switch tap',
+  'calc-welders':'disconnect fused switch tap',
+  'calc-heating':'heater disconnect fused switch tap',
+  'calc-tap':'fused switch disconnect size splitter',
   'calc-fuse-type':'fuses breakers selector selection recommended hrc overcurrent device ocpd kind which',
-  'calc-drives':'soft starter softstarter',
-  'calc-transformer':'fuse breaker size sizing',
+  'calc-drives':'soft starter softstarter disconnect tap',
+  'calc-transformer':'fuse breaker size sizing disconnect tap',
   'calc-grounding':'ground rod bonding jumper earthing',
-  'calc-service':'house home residential schools hotels hospitals dwellings load calculation service size',
+  'calc-service':'mixed suites diversity 8-200 8-202 8-204 8-206 8-210 occupancy house home residential schools hotels hospitals dwellings load calculation service size',
   'calc-supports':'strap spacing distance support',
   'receptacle-installation':'receptacles plugs spacing',
   'burial-depth':'buried cable underground wire',
@@ -529,7 +531,6 @@
    "standby-generator": "Check a generator and transfer switch against the load",
    "bare-busbar-review": "See a bare busbar in 3D and check its size against the current",
    "termination-temperature": "Which temperature column your terminations let you use",
-   "mixed-suite-demand": "Service load for an apartment building with different suites",
    "bonding-lookup-basis": "Which current to use when you look up the bonding wire",
    "continuous-load-limit": "How much steady load a breaker and wire can carry",
    "ontario-service-capacity": "Is there room on the service for an EV charger or new load?",
@@ -548,7 +549,7 @@
    "commission": "Record test readings and sign-off",
    "code-updates": "Ontario electrical code news and bulletins",
    "motor-control": "Try a start/stop circuit and watch it work",
-   "one-line": "Draw the system, size transformers and panels, and check fault levels",
+   "one-line": "Put motors, welders, heaters and panels on a splitter or bus, and size every wire, tap and disconnect",
    "nameplates": "Save equipment nameplate ratings",
    "code-reference": "Find the right Code section and the tool that goes with it",
    "projects": "Your saved jobs and calculations",
@@ -560,8 +561,8 @@
    "calc-conduit-fill": "Will these wires fit in this conduit?",
    "calc-box-fill": "Will these wires and devices fit in this box?",
    "calc-supports": "How far apart to strap conduit and cable",
-   "calc-tap": "Wire and protection rules when you tap a feeder or splitter",
-   "calc-motors": "Wire, breaker, fuse and overload for one motor",
+   "calc-tap": "Tap wire and disconnect for one load on a feeder or splitter",
+   "calc-motors": "Wire, fuse or breaker, overload, tap and disconnect for one motor",
    "calc-fuse-type": "Which fuse class or breaker type to use, with a picture of each",
    "calc-multi-motor": "Feeder and breaker for several motors",
    "calc-transformer": "Wire and breakers on both sides of a transformer",
@@ -571,10 +572,11 @@
    "calc-panel-load-balancing": "Lay out panel breakers and even out the two legs",
    "calc-service": "Service size for a house, apartment, school, hotel or shop",
    "calc-refrigeration": "Wire and breaker for AC and refrigeration units, from the nameplate",
-   "calc-heating": "Wire and breaker for electric heat",
+   "calc-heating": "Wire, breaker, tap and disconnect for electric heat",
+   "calc-lighting": "How many circuits your lights need, and the disconnect that feeds them",
    "calc-firepump": "Wire and protection for a fire pump",
-   "calc-firealarm": "End-of-line resistor, battery size and voltage drop for fire alarm",
-   "calc-welders": "Feeder size for welders, using duty cycle",
+   "calc-firealarm": "Fire alarm circuits, house smoke and CO alarms, and security panels",
+   "calc-welders": "Wire, protection, tap and disconnect for welders, using duty cycle",
    "calc-class-circuits": "Low-voltage and control wiring limits",
    "calc-patient-care": "Checks for hospital patient areas and isolated power"
  };

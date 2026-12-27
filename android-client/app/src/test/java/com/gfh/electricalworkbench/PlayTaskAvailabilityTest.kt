@@ -49,7 +49,7 @@ class PlayTaskAvailabilityTest {
     }
     @Test fun oneLineOpensOffline() { assertTrue(opensOffline("/one-line.html", true)); assertTrue(opensOffline("/one-line.html", false)) }
     @Test fun groundingOpensOffline() { for (route in listOf("/grounding-bonding.html", "/grounding-bonding.html?task=grid")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
-    @Test fun fuseTypeOpensOffline() { for (route in listOf("/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
+    @Test fun fuseTypeOpensOffline() { for (route in listOf("/fire-alarm.html", "/fuse-selector.html", "/fuse-selector.html#task=motor&amps=60&sized=td")) { for (play in listOf(true, false)) assertTrue(route, opensOffline(route, play)); assertTrue(route, isPlayTaskAvailable(route)) } }
     @Test fun lightningTrackerOpensAndReadsOnlyTheMapServices() {
         for (play in listOf(true, false)) assertTrue(opensOffline("/lightning.html?timer=app", play))
         assertTrue(isLightningPicture("https://geo.weather.gc.ca/geomet?SERVICE=WMS", "GET"))
@@ -85,6 +85,11 @@ class PlayTaskAvailabilityTest {
     @Test fun conduitPlannerCannotNavigateOrSendToUnreviewedDestinations(){
         val origin="https://portal.example"
         assertTrue(isConduitPlannerNavigation(origin+PLAY_CONDUIT_ROUTE_PATH+"?platform=android",origin))
+        assertTrue(isConduitPlannerNavigation(origin+PLAY_CONDUIT_ROUTE_PATH+"?"+CONDUIT_PAGE_QUERY,origin))
+        for(path in listOf("/drawing-read-engine.js","/installation-route/pdfjs/pdf.mjs","/installation-route/pdfjs/pdf.worker.mjs","/webjars/pdfjs-dist/6.5.438/standard_fonts/FoxitSans.pfb"))
+            assertTrue(path,isConduitPlannerRequest(origin+path,"GET",origin))
+        for(path in listOf("/webjars/pdfjs-dist/6.5.438/build/pdf.mjs","/webjars/pdfjs-dist/6.5.438/cmaps/../../x","/webjars/other/1/cmaps/a.bcmap","/webjars/pdfjs-dist/6.5.438/cmaps/%2e%2e"))
+            assertFalse(path,isConduitPlannerRequest(origin+path,"GET",origin))
         assertTrue(isConduitPlannerRequest(origin+"/api/installation-route/revit-draft","POST",origin))
         assertTrue(isConduitPlannerRequest(origin+"/api/installation-route/sample-preview.png","GET",origin))
         for(url in listOf(origin+"/account.html",origin+"/api/profile/checkout/TIER_4",origin+"/api/installation-route/sample.pdf",

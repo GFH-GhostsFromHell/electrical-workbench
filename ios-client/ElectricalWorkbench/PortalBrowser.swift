@@ -235,7 +235,7 @@ struct PortalWebView: UIViewRepresentable {
             }
             button,.btn,.bendbtn,[role=button] {
               max-width:100%!important; min-height:44px!important; font-size:15px!important;
-              line-height:1.35!important; white-space:normal!important; overflow-wrap:anywhere!important;
+              line-height:1.35!important; white-space:normal!important; overflow-wrap:break-word!important;
             }
             .actions,.advanced-actions,.quick-actions,.toolbar,header nav {
               flex-wrap:wrap!important; gap:8px!important;

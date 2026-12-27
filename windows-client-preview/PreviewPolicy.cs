@@ -36,17 +36,17 @@ public static class PreviewPolicy
         new Tool("transformer-connections", "Transformer Connections and Banking", "Join bushings, bank three units or parallel two, and see voltages, polarity and faults", "transformer-connections.html", "Powerline and utility"),
         new Tool("service-voltage-feasibility", "Service Voltage Feasibility", "Compare voltages from 120/240 V to 44 kV for a load, feeder and distance", "service-voltage.html", "Powerline and utility"),
         new Tool("calc-transformer", "Transformer sizing", "Currents, protection arithmetic, ratio and fault-current worksheet", "guided-calculators.html", "Calculations", "?tool=xfmr"),
-        new Tool("calc-service", "Service demand", "Occupancy load components, demand factors and service current", "guided-calculators.html", "Calculations", "?tool=service"),
+        new Tool("calc-service", "Service demand", "House, apartment, school, hospital and other buildings, with the demand rule applied", "guided-calculators.html", "Calculations", "?tool=service"),
         new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
         new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
         new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
+        new Tool("calc-lighting", "Lighting circuits", "How many circuits your lights need, and the disconnect that feeds them", "advanced-calculations.html", "Calculations", "?tool=lighting&focus=lights"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
-        new Tool("calc-firealarm", "Fire alarm circuits", "End-of-line current, battery and loop-drop worksheet", "guided-calculators.html", "Calculations", "?tool=firealarm"),
+        new Tool("calc-firealarm", "Fire alarm and security circuits", "Horn circuits, batteries, faults, house smoke and CO alarms, and security panels", "fire-alarm.html", "Calculations"),
         new Tool("standby-generator", "Standby generator and ATS", "Generator, transfer switch and motor starting", "power-design.html", "Power design", "", "#generator"),
         new Tool("bare-busbar-review", "Bare busbar review", "Busbar ampacity with 2D and 3D views", "power-design.html", "Power design", "", "#bar"),
         new Tool("termination-temperature", "Termination temperature", "Marked or default Rule 4-006 temperature basis", "power-design.html", "Power design", "", "#termination-review"),
-        new Tool("mixed-suite-demand", "Mixed-suite apartment demand", "Ontario diversity for suites with different loads", "power-design.html", "Power design", "", "#apartments"),
         new Tool("bonding-lookup-basis", "Bonding conductor lookup", "Rule 10-616 current basis for Table 16", "power-design.html", "Power design", "", "#bond"),
         new Tool("continuous-load-limit", "Continuous load limit", "Device and conductor limits under Rule 8-104", "power-design.html", "Power design", "", "#continuous-load"),
         new Tool("ontario-service-capacity", "Service capacity and EV charging", "Existing and added demand with managed charging", "power-design.html", "Power design", "", "#service"),
@@ -87,16 +87,15 @@ public static class PreviewPolicy
         new Tool("guided-motor-tap", "Guided motor tap", "Rule 28-110 splitter and feeder tap study worksheet", "guided-worksheets.html", "Study, safety and career", "", "#tap"),
         new Tool("saved-records", "Saved records and JavaFX import", "View, export, back up, restore or import records", "job-records.html", "Projects and estimating", "", "#saved"),
         new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
-        new Tool("calc-motors", "Motor protection and overload", "AC and DC motor branch circuits", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
+        new Tool("calc-motors", "Motor protection and overload", "Wire, fuse or breaker, overload, tap and disconnect", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
         new Tool("calc-multi-motor", "Multiple motor feeder", "Feeder and overcurrent for motor groups", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
-        new Tool("calc-tap", "Tap conductors and splitters", "Tap ratio, length and protection", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
-        new Tool("calc-welders", "Welder duty cycle and feeder", "Single and grouped welders", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
+        new Tool("calc-tap", "Taps and disconnects", "Tap wire and disconnect for one load on a feeder or splitter", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
+        new Tool("calc-welders", "Welder duty cycle and feeder", "Wire, protection, tap and disconnect, single or grouped", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
         new Tool("calc-capacitor", "Capacitors and power factor", "Correction size, conductors and protection", "calculators.html", "CEC calculators", "?section=s26&tab=5"),
         new Tool("calc-busbar", "Busbar sizing and straps", "Current density and parallel bars", "calculators.html", "CEC calculators", "?section=s4&tab=1"),
         new Tool("calc-supports", "Conduit and cable supports", "Support and strap spacing", "calculators.html", "CEC calculators", "?section=s12&tab=5"),
         new Tool("calc-class-circuits", "Class 1 and Class 2 circuits", "Low-voltage source and conductor checks", "calculators.html", "CEC calculators", "?section=s16&tab=0"),
         new Tool("calc-patient-care", "Patient care and isolated systems", "Section 24 study worksheets", "calculators.html", "CEC calculators", "?section=s24&tab=0"),
-        new Tool("cec-service-load", "Service loads by occupancy", "Dwelling, apartment, school, hospital and other", "calculators.html", "CEC calculators", "?section=s8&tab=0"),
         new Tool("cec-transformer", "Dry, medium and high-voltage transformers", "Section 26 transformer worksheets", "calculators.html", "CEC calculators", "?section=s26&tab=1")
     });
     // Opened in the online workspace. The portal checks sign-in and plan for every page.
@@ -112,14 +111,16 @@ public static class PreviewPolicy
         new Tool("system-designer", "Enterprise system designer", "Business plan distribution design", "enterprise-system-designer.html", "Online workspace"),
         new Tool("field-workflows", "Guided field workflows", "Optional job checklists", "field-workflows.html", "Online workspace")
     });
-    public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Concat(OnlineTools).ToArray());
+    // Folded into another tool. The page still opens from a link, but the launcher, search and favourites show the tool that replaced it.
+    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["guided-motor-tap"] = "calc-tap" };
+    public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Where(t => !Folded.ContainsKey(t.Id)).Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
-        "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
+        "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
         "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js", "one-line-etap.js", "one-line-panels.js", "one-line-takeoff.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
@@ -134,7 +135,7 @@ public static class PreviewPolicy
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
         "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
@@ -174,7 +175,7 @@ public static class PreviewPolicy
     // Existing worksheets go to "/" when the portal answers 401.
     public static bool IsSignInRequest(string? raw) => raw == Origin + "/";
     // Earlier previews saved this ID; the shared web catalog uses the calc- form.
-    public static string CanonicalId(string id) => id == "soil-resistivity" ? "calc-soil-resistivity" : id;
+    public static string CanonicalId(string id) => id == "soil-resistivity" ? "calc-soil-resistivity" : Folded.GetValueOrDefault(id, id);
     public static bool FrameAllowed(string? raw) => AssetName(raw)=="circuit-visual.html" && !new Uri(raw!).Query.Any();
     public static bool IsAccountRequest(string? raw) => raw is not null && raw.StartsWith(Origin + "/api/", StringComparison.Ordinal);
     public static IEnumerable<Tool> Search(string? query)
