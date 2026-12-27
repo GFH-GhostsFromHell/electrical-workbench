@@ -405,7 +405,7 @@ private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
     var worked by remember { mutableStateOf<List<Any?>?>(null) }
     val entries = listOf<Any?>(drawing, scaleDrawing, scaleActual, allowance)
     MWPage("Drawing / Blueprint Helper", "Scale drawing measurements and estimate actual cable/raceway lengths.") {
-        OutlinedButton(onClick={onOpenWeb("/field-suite.html#blueprint")},modifier=Modifier.fillMaxWidth()){Text("Measure from drawing image (internet required)")}
+        OutlinedButton(onClick={onOpenWeb("/field-suite.html#blueprint")},modifier=Modifier.fillMaxWidth()){Text("Measure on a drawing or photo")}
         MWCard("Scale calculator") {
             MWField("Measured drawing length (mm)", drawing) { drawing = it }
             MWField("Scale drawing units", scaleDrawing) { scaleDrawing = it }
