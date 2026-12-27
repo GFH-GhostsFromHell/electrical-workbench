@@ -20,7 +20,7 @@ public static class OnlinePolicy
 
     // Public pages say nothing about whether someone is signed in.
     public static bool IsSignInPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html");
-    public static bool IsPublicPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html" or "/account.html" or "/account-deletion.html" or "/privacy.html" or "/support.html");
+    public static bool IsPublicPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html" or "/account.html" or "/account-deletion.html" or "/privacy.html" or "/support.html" or "/terms.html" or "/downloads.html" or "/privacy" or "/support" or "/terms" or "/downloads");
 
     // Portal sign-in always lands on portal.html. Continue to the page that was asked for, once.
     public static string? AfterSignIn(string? arrived, string? pending) =>
