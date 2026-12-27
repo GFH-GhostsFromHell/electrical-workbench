@@ -28,7 +28,7 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - [Windows 0.8.32 draft candidate #216](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/216): [CI run 52075103455](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075103455) passed all five jobs. An actual installed-client update, authenticated checkout, AI Assist and store publication still require authorized test/release steps. No tag or updater feed changed.
 - [Savoy editorial draft #217](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/217): [initial editorial CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075105580) passed PHP lint, policy and package checks.
 - Read-only browser smoke check: both the custom domain and old Render origin load the sign-in screen and report Cloud connected / API 0.5.0. The current `/blog` URL redirects to the portal homepage, so dedicated routing has not been enabled. No signed-in production session was used.
-- Added an editable homepage pattern, public library finder and private latest-review metadata. The next CI run includes an isolated real WordPress core database integration test using synthetic documents only; review that run before counting runtime tests as passed. No licensed assets are sent to CI.
+- Added an editable homepage pattern, public library finder and private latest-review metadata. The [WordPress core CI run 52078329458](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52078329458) passed both jobs after fixing native archive extraction and setting the isolated subdirectory fixture URL explicitly. It installed checksum-verified WordPress 7.2 and MariaDB, activated the original plugin, and exercised synthetic draft/review/REST/finder cases. No licensed assets or personal documents are sent to CI.
 
 ## Milestone checklist
 
@@ -39,13 +39,15 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - [x] Implement admin-only, nonce-checked, canonical Google preview link review/storage, draft-first publication gating and approved full-page EAD viewer with direct link fallback.
 - [x] Add original-only package structure check and PHP URL/approval tests for CI.
 - [x] Complete initial PHP lint and policy tests on CI.
-- [ ] Verify added installed WordPress core tests for approval/revocation, REST draft visibility and library filtering; still need real parent/EAD staging, archive/feed/cron and caching tests.
+- [x] Verify installed WordPress core tests for approval/revocation, REST draft visibility and library filtering.
+- [ ] Test real Savoy/EAD installation, archive/feed/cron, caching and actual HTTP subdirectory routing.
 - [ ] Test Savoy and EAD Plus with selected WordPress, PHP, WooCommerce versions; verify exact provider licensing and updates.
 - [ ] Establish isolated staging with independent database, authentication, backups; test `/blog` routing before any public activation. See below.
 - [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
 - [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
 - [ ] Implement selected-file Google Picker/API metadata and import into unpublished drafts (least privilege); support safe fixed snapshots, broken embed detection and revision tracking without changing Drive permissions.
-- [ ] Add calculator-specific verified deep links; use existing canonical app routes, never duplicate electrical logic or invent inputs.
+- [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
+- [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.
 - [ ] Verify small-screen, tablet, desktop, keyboard navigation, alt text, mobile document viewer and actual theme screenshots. Test approved synthetic files only.
 - [ ] Prepare installable private packages, publishing instructions and rollback evidence; request explicit production deployment approval.
 

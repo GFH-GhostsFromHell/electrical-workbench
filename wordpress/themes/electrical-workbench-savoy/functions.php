@@ -42,6 +42,29 @@ add_action( 'init', function () {
         'categories' => array( 'ewb-editorial' ),
         'content' => '<!-- wp:group {"className":"ewb-editorial","layout":{"type":"constrained"}} --><div class="wp-block-group ewb-editorial"><!-- wp:heading {"level":2} --><h2 class="wp-block-heading">Electrical knowledge in practice</h2><!-- /wp:heading --><!-- wp:paragraph --><p>Technical articles, electrical installation field stories and permission-reviewed technical documents.</p><!-- /wp:paragraph --><!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://electricalworkbench.ca/">Open the calculator workbench</a></div><!-- /wp:button --></div><!-- /wp:buttons --><!-- wp:shortcode -->[ewb_library]<!-- /wp:shortcode --></div><!-- /wp:group -->',
     ) );
+    // Existing portal calculator sections, not a second calculator implementation.
+    // A route may require a Workbench sign-in and entitlement.
+    $calculator_sections = array(
+        's4' => 'Conductors and busbars',
+        's8' => 'Service and demand calculations',
+        's12' => 'Wiring methods',
+        's14' => 'Circuit protection and tap conductors',
+        's26' => 'Transformers and capacitors',
+        's28' => 'Motors and refrigeration',
+        's32' => 'Fire alarm and fire pumps',
+        's42' => 'Welders',
+    );
+    $links = '<!-- wp:group {"className":"ewb-editorial ewb-note"} --><div class="wp-block-group ewb-editorial ewb-note"><!-- wp:heading {"level":3} --><h3 class="wp-block-heading">Related Workbench calculators</h3><!-- /wp:heading --><!-- wp:paragraph --><p>Sign in to Electrical Workbench to use the relevant calculator. Access to some tools depends on your account.</p><!-- /wp:paragraph --><!-- wp:list --><ul class="wp-block-list">';
+    foreach ( $calculator_sections as $section => $label ) {
+        $url = 'https://electricalworkbench.ca/calculators.html?section=' . rawurlencode( $section );
+        $links .= '<!-- wp:list-item --><li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li><!-- /wp:list-item -->';
+    }
+    $links .= '</ul><!-- /wp:list --></div><!-- /wp:group -->';
+    register_block_pattern( 'ewb/related-calculators', array(
+        'title' => __( 'Related CEC calculator links', 'ewb-savoy' ),
+        'categories' => array( 'ewb-editorial' ),
+        'content' => $links,
+    ) );
     register_block_pattern( 'ewb/calculator-link', array(
         'title' => __( 'Electrical Workbench calculator link', 'ewb-savoy' ),
         'categories' => array( 'ewb-editorial' ),

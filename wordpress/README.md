@@ -18,6 +18,8 @@ The source review is an attestation, not an API-based permission verification; i
 
 Create a page in Gutenberg and insert the **Technical blog homepage** pattern. Set it as the static homepage in the private WordPress staging instance, or use the `[ewb_library]` shortcode on a separate library page. It supports text search, article/story/document type, shared electrical topic, grid/list and page navigation. Add a short public excerpt to each approved entry; the finder does not execute content shortcodes or expose Drive preview metadata. Only public, non-password-protected entries are listed, and documents require a still-valid local review. Review metadata records the most recent review time and account ID privately; it does not confirm actual Google permissions or store Drive revision history.
 
+Insert **Related CEC calculator links** in an article to add editable links to the existing portal calculator categories; remove unrelated items. The portal remains responsible for sign-in and entitlement. CI checks the linked sections against the canonical portal source.
+
 ## Local checks
 
 ```sh
@@ -25,6 +27,7 @@ find wordpress -name '*.php' -print0 | xargs -0 -n1 php -l
 php wordpress/tests/drive-source-test.php
 php wordpress/tests/publication-policy-test.php
 python3 wordpress/tests/check-packages.py
+python3 wordpress/tests/check-calculator-links.py
 ```
 
 These policy tests are isolated PHP tests with mock WP hooks, not substitutes for installed WordPress, Gutenberg, plugin, and full browser/security tests. The separate WordPress integration CI job installs verified WordPress core and an ephemeral database to test synthetic draft/review/REST/finder cases. It never uses commercial packages or the production database. The workflow can be run on PRs; the true Savoy and EAD plugin still require private staging acceptance. See [development roadmap](../docs/WORDPRESS_DEVELOPMENT_ROADMAP.md).

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'wordpress/**'
+      - 'portal/src/main/resources/static/calculators.html'
       - '.github/workflows/verify-wordpress-editorial.yml'
   workflow_dispatch:
 permissions:
@@ -21,8 +22,10 @@ jobs:
         run: |
           php wordpress/tests/drive-source-test.php
           php wordpress/tests/publication-policy-test.php
-      - name: Verify packages contain only original source
-        run: python3 wordpress/tests/check-packages.py
+      - name: Verify packages and calculator routes
+        run: |
+          python3 wordpress/tests/check-packages.py
+          python3 wordpress/tests/check-calculator-links.py
   wordpress-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 12
