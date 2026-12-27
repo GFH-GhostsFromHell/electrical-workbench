@@ -522,9 +522,9 @@
   {
     "id": "symbol-count",
     "name": "Count Symbols on a Plan",
-    "description": "Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan BX or conduit runs.",
+    "description": "Find and count receptacles, lights, switches and other symbols on a PDF, photo or screenshot, then plan conduit, BX or cable tray routes around obstructions and between floors.",
     "category": "projects",
-    "keywords": "symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list",
+    "keywords": "symbol count recognition detect ai takeoff blueprint pdf photo screenshot drawing receptacle outlet light fixture switch legend estimate bx ac90 armoured cable conduit routing home run material list route obstruction beam duct riser multi floor cable tray fire alarm hallway 3d revit wall photo",
     "path": "/plan-takeoff.html",
     "steps": [
       "Open a PDF, photo or screenshot of the plan.",

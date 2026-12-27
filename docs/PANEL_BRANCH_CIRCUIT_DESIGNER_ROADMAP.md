@@ -17,7 +17,7 @@ The audit found a single-line designer with its own engine, so the panel designe
 | ETAP | `one-line-etap.js`, checked with ETAP 19.0.1 | Unchanged |
 | Schedule from a photo or PDF | `drawing-read*.js` | Unchanged; results open in the designer |
 | Assist | `ai-assist-engine.js` | Extended |
-| Floor plans, Revit | `installation-route*`, `plan-takeoff*`, `integrations/` | Not connected yet |
+| Floor plans, Revit | `installation-route*`, `plan-takeoff*`, `integrations/` | Checked symbols arrive as circuits (`PLAN_ROUTES.md`). Revit not connected |
 
 Open pull request #210 also changes `one-line.js`, the tool list for Assist and the offline cache name. Expect small conflicts in the last two.
 
@@ -44,7 +44,7 @@ One panel item in the drawing holds everything. There is no second copy.
 | 9 One-line | Same item, both ways; symbol, summary, every circuit, full panel; copy between panels; change of supply | |
 | 10 System analysis | Everything the studies already do, with the panel's real load by phase | Studies treat a panel as one point; circuits past it have voltage drop but no fault level |
 | 11 Exchange | JSON, CSV, Excel, ETAP XML with the panel as one load | Branch circuits in ETAP XML. Needs a test import with ETAP |
-| 12 Floor plan and Revit | | All of it |
+| 12 Floor plan and Revit | Checked symbols on the plan tool's runs become circuits, with lengths when the plan has a scale | Changes do not go back to the plan. Revit |
 | 13 Assist | Add circuits, share a neutral, balance, loading, checks, rules, feeder, transformer, materials, next step | Whole-panel design from one sentence. Floor-plan context |
 | 14 Rules | `one-line-rules.js`: edition, place, rule, conditions, exceptions, source, status | Comparison with the licensed Code and Ontario amendments. Nothing is marked verified |
 | 15 Reports | Schedule, neutrals, devices and checks in Print or PDF; CSV; SVG of the panel and of a circuit | Revision block |
@@ -64,6 +64,6 @@ One panel item in the drawing holds everything. There is no second copy.
 ## Next
 1. Owner: check the rules in `one-line-rules.js` against the licensed Code book and change their status.
 2. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
-3. Floor plan: assign counted symbols from the plan tool to circuits, by circuit id, then bring measured lengths back to `lenM`.
+3. Floor plan: keep the circuit id on the plan, so a later change on either side can be matched.
 4. ETAP: export one panel from ETAP 19, read its layout, and test an import before writing any.
 5. Switch legs and travellers in the wire count.
