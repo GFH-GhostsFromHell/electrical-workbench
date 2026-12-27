@@ -76,7 +76,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 
 ## What is missing
 
-- **Panel Designer and One-Line Drawing:** Linked feeders and the wiring board come from #219. #229 goes further and is still being worked on.
+- **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied. The neutral check covers the panel's own circuits only, and says so.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** Connected calculations are in #225 and #227, not merged here.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.
