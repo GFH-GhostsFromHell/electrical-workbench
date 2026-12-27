@@ -1,7 +1,7 @@
 package com.example.remoteportal.config;
 
 import com.example.remoteportal.service.ClientAccountStore;
-import com.example.remoteportal.web.BlogRedirectController;
+import com.example.remoteportal.web.*;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -15,6 +15,7 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.net.URI;
 
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -33,7 +34,8 @@ class BlogRedirectTest {
     try (var context = new AnnotationConfigWebApplicationContext()) {
       context.setServletContext(new MockServletContext());
       context.register(App.class);
-      context.registerBean(BlogRedirectController.class, () -> new BlogRedirectController(setting));
+      context.registerBean(BlogAddress.class, () -> new BlogAddress(setting));
+      context.register(BlogRedirectController.class, LoginPageController.class);
       context.refresh();
       check.run(MockMvcBuilders.webAppContextSetup(context)
           .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build());
@@ -56,6 +58,12 @@ class BlogRedirectTest {
         "https://blog.electricalworkbench.ca.example.com", "https://blog.electricalworkbench.ca/x"})
       with(setting, mvc -> mvc.perform(get("/blog/anything")).andExpect(status().isFound())
           .andExpect(header().string("Location", "/")));
+  }
+
+  @Test void signInPageLinksToTheBlogOnlyWhenItIsOn() throws Exception {
+    String link = "<a href=\"/blog\">Blog</a>";
+    with(BLOG, mvc -> mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString(link))));
+    with("", mvc -> mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(not(containsString(link)))));
   }
 
   @Test void nothingElseBecomesPublic() throws Exception {

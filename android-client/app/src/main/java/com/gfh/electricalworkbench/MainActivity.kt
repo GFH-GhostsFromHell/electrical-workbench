@@ -763,7 +763,7 @@ private fun AuthenticatedWebScreen(session: Session, path: String, onClose: () -
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                         val url = request?.url?.toString() ?: return false
-                                        return if (url.startsWith(PORTAL_BASE_URL)) {
+                                        return if (isPortalUrl(url)) {
                                             false
                                         } else {
                                             runCatching {
