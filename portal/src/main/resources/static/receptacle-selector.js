@@ -46,7 +46,7 @@
       + (corner ? T(corner.length > 2 ? -21 : -29, -80, corner) : '') + (marks('hg') ? '<circle cx="30" cy="-82" r="5" fill="#1f9a45" stroke="#fff" stroke-width="1"/>' : '') + (marks('ig') ? '<path d="M29 72l8 14h-16z" fill="#fff" stroke="#1c2126" stroke-width="1.4"/><path d="M29 76l4.500 8h-9z" fill="#f0791f"/>' : '') + (marks('ctrl') ? `<path d="M-33 75a6 6 0 1 0 8 0M-29 71v8" fill="none" stroke="${ink}" stroke-width="1.8"/>` : '');
   }
   function picture(c) {
-    const plug = state.view === 'p', on = state.types.map(k => D.TYPES[k][0]); return `<svg viewBox="0 0 360 222" role="img" aria-label="${esc(`${c.id}, ${c.use}. ${on.length ? 'Shown as ' + on.join(', ') + '. ' : ''}Terminals: ${D.wires(c).map(w => w[0] + ' ' + w[1]).join(', ')}.`)}"><g transform="translate(74 106)">${device(c)}</g><g transform="translate(248 98) scale(1.72)">${D.face(c, { letters: true, plug })}</g><text x="248" y="208" text-anchor="middle">${plug ? c.plug + ', looking at the blades' : c.id + ', from the front, ground up'}</text></svg>`;
+    const plug = state.view === 'p', on = state.types.map(k => D.TYPES[k][0]); return `<svg viewBox="0 0 360 222" role="img" aria-label="${esc(`${c.id}, ${c.use}. ${on.length ? 'Shown as ' + on.join(', ') + '. ' : ''}Terminals: ${D.wires(c).map(w => w[0] + ' ' + w[1]).join(', ')}.`)}"><g transform="translate(74 106)">${device(c)}</g><g transform="translate(248 98) scale(1.72)">${D.face(c, { letters: true, plug })}</g><text x="248" y="208" text-anchor="middle">${plug ? c.plug + ', blade side' : c.id + ' front, ground up'}</text></svg>`;
   }
   function render() {
     const c = cfg(), q = D.facts(c), j = state.mode === 'job' ? D.job(state.job) : null, fromJob = j && j.ids.includes(c.id);
