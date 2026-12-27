@@ -3,8 +3,10 @@ namespace Workbench.WindowsPreview;
 // Exact limits for the signed-in workspace. The portal remains the only authority for accounts, plans and data.
 public static class OnlinePolicy
 {
-    public const string Host = "remote-javafx-portal.onrender.com";
+    public const string Host = "electricalworkbench.ca";
     public const string Origin = "https://" + Host;
+    // The address used before electricalworkbench.ca. It is the same service, and only a sign-in saved under it is still accepted.
+    public const string FormerOrigin = "https://remote-javafx-portal.onrender.com";
     // Existing portal sign-in and "Ask ChatGPT" connection pages. The address is always shown above the page.
     private static readonly HashSet<string> SignInHosts = new(StringComparer.Ordinal) { "accounts.google.com", "auth.openai.com" };
     private static readonly HashSet<string> SafeExtensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".csv", ".json", ".txt", ".html", ".svg", ".png", ".jpg", ".jpeg", ".xlsx", ".xml", ".md" };

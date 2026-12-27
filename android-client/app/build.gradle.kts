@@ -8,12 +8,14 @@ plugins {
 val releaseVersionName = providers.gradleProperty("releaseVersionName").orElse("0.1.0")
 val releaseVersionCode = providers.gradleProperty("releaseVersionCode").orElse("1")
 val updateChannel = providers.gradleProperty("updateChannel").orElse("development")
-val productionPortalOrigin = "https://remote-javafx-portal.onrender.com"
+val productionPortalOrigin = "https://electricalworkbench.ca"
+// The same production service answers at each of these, so none of them can be a sandbox.
+val productionPortalHosts = setOf("electricalworkbench.ca", "www.electricalworkbench.ca", "remote-javafx-portal.onrender.com")
 val sandboxPortalOrigin = providers.gradleProperty("sandboxPortalOrigin").orNull?.trimEnd('/')
 sandboxPortalOrigin?.let { origin ->
     val uri = URI.create(origin)
     require(uri.scheme == "https" && uri.host != null &&
-        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        !uri.host.endsWith(".") && uri.host.lowercase() !in productionPortalHosts &&
         uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
         uri.rawQuery == null && uri.rawFragment == null) {
         "sandboxPortalOrigin must be a separate HTTPS origin"
@@ -23,7 +25,7 @@ val playBillingSandboxOrigin = providers.gradleProperty("playBillingSandboxOrigi
 playBillingSandboxOrigin?.let { origin ->
     val uri = URI.create(origin)
     require(uri.scheme == "https" && uri.host != null &&
-        !uri.host.endsWith(".") && !uri.host.equals("remote-javafx-portal.onrender.com", ignoreCase = true) &&
+        !uri.host.endsWith(".") && uri.host.lowercase() !in productionPortalHosts &&
         uri.rawUserInfo == null && uri.rawPath.isNullOrEmpty() &&
         uri.rawQuery == null && uri.rawFragment == null) {
         "playBillingSandboxOrigin must be a separate HTTPS origin"
@@ -50,7 +52,7 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "service-mast-planner.html", "soil-resistivity.html", "soil-resistivity.js", "field-suite.html", "circuit-sizing.html",
             "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
             "electrical-assistant-transformer-apply.js",
-            "app-output.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js",
+            "app-output.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js", "ai-assist-workflows.js",
             "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-panel-designer.js", "one-line-panel-designer.css",
             "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
             "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",

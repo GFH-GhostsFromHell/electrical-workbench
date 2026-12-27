@@ -659,7 +659,21 @@ function intakeReviewedTransformer() {
   });
   return true;
 }
-if(!intakeReviewedTransformer())intake();
+/** One motor, load, panel or transformer from a calculator, after the person checked it there. Same rules as above: one item, no wires. */
+function intakeReviewedItem() {
+  const W = window.EWBFlow; let raw; try { raw = sessionStorage.getItem(W?.DRAW.key); if (!raw) return false; sessionStorage.removeItem(W.DRAW.key); } catch (e) { return false; }
+  let x; try { x = raw.length > 1024 ? null : JSON.parse(raw); } catch (e) { x = null; } if (!W.validDrawing(x)) { toast('The values from the calculator expired. Nothing was added.'); return true; }
+  const before = snap(), name = T[x.type].name.toLowerCase(); let saved; try { saved = localStorage.getItem(KEY); } catch (e) { toast('The saved drawing cannot be read. Nothing was added.'); return true; }
+  ask(`<h2>Add ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${esc(name)}</h2><p>To “${esc(d.name)}”, ${count(d.items.length)}.</p>` + facts(W.drawingRows(x).map(([k, v]) => [v, k])) + '<p>One item, with no wires. Other values, such as power factor or impedance, are the drawing’s estimates until you enter them.</p><div class="ol-row"><button type="button" class="ol-main" data-assist-add="item">Add it</button></div>', b => {
+    if (b.dataset.assistAdd !== 'item') return; let unchanged = false; try { unchanged = localStorage.getItem(KEY) === saved; } catch (e) {}
+    if (!W.validDrawing(x) || before !== snap() || !unchanged) { toast('The drawing changed or the values expired. Nothing was added. Start again from the calculator.'); return; } if (d.items.length >= E.LIMIT) { toast('This drawing is full. Nothing was added.'); return; }
+    const box = svg.getBoundingClientRect(), at = world(box.left + svg.clientWidth / 2, box.top + svg.clientHeight / 2), y = Number.isFinite(at.y) ? Math.round(at.y) : 0; let px = Number.isFinite(at.x) ? Math.round(at.x) : 0; while (!free(px, y)) px += 150;
+    // Only what the calculator gave is set. A drawing default that would look like a nameplate value is cleared.
+    const i = E.item(d, x.type, px, y, { ...(x.type === 'transformer' ? { z: null, xr: null, ocf: null, conn: '' } : {}), ...x.props, notes: 'From AI Assist: planning values, not a verified nameplate.' }); sel = i.id; tab = 'item'; unfold(); changed(); reveal(i); paint(); toast(E.tag(i) + ' added with no wires. Undo removes it.');
+  });
+  return true;
+}
+if(!intakeReviewedTransformer()&&!intakeReviewedItem())intake();
 { const read = new URLSearchParams(location.search).get('read'); if (read === 'one-line') fromPicture(); else if (read === 'panel') panelFromPicture(); }
 if (new URLSearchParams(location.search).get('panel') === 'new') newPanel();
 window.__ewbOneLine = { get drawing() { return d; }, get results() { return r; }, open: openFile, designer };

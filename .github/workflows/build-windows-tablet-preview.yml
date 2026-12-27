@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           export CLIENT_USERNAME=desktopqa CLIENT_DISPLAY_NAME="Desktop QA" CLIENT_PASSWORD="$(openssl rand -hex 16)& é"
           export ADMIN_USERNAME=desktopqa-other ADMIN_PASSWORD="$(openssl rand -hex 16)"
-          export SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 APP_BASE_URL=https://remote-javafx-portal.onrender.com SERVER_FORWARD_HEADERS_STRATEGY=framework
+          export SERVER_ADDRESS=127.0.0.1 SERVER_PORT=18080 APP_BASE_URL=https://electricalworkbench.ca SERVER_FORWARD_HEADERS_STRATEGY=framework
           export SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/ewb_desktop_ci SPRING_DATASOURCE_USERNAME=ewb_ci SPRING_DATASOURCE_PASSWORD=ewb_ci_test_only SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
           nohup java -jar portal/target/remote-portal-0.1.0.jar > "$RUNNER_TEMP/portal.log" 2>&1 < /dev/null &
           for attempt in $(seq 1 60); do curl -fsS http://127.0.0.1:18080/api/public/client-health >/dev/null 2>&1 && break; sleep 2; done
