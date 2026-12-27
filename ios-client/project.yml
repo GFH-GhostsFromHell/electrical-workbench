@@ -234,6 +234,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/saved-records.js
         buildPhase: resources
+      - path: GeneratedWorksheets/worksheet-keep.js
+        buildPhase: resources
       - path: GeneratedWorksheets/saved-records.css
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-math.js
