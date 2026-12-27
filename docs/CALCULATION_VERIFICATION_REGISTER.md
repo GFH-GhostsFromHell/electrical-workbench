@@ -7,7 +7,7 @@ Scope: CSA C22.1:24 with the 2024 Ontario amendments. **No entry was compared wi
 | Status | Meaning | Count |
 | --- | --- | --- |
 | PASS | The arithmetic matches a hand-worked answer, and the rule was compared with text published by ESA, CSA, IAEI or a provincial authority, or uses no rule | 25 |
-| UNVERIFIED | The arithmetic matches, but the rule or table rests on course keys, study guides or typed values | 31 |
+| UNVERIFIED | The arithmetic matches, but the rule or table rests on course keys, study guides or typed values | 33 |
 | FAIL | The app’s answer is wrong | 0 |
 
 Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC2024_CALCULATION_AUDIT_20261227.md). Table rows: [CEC2024_TABLE_VERIFICATION_REGISTER.json](CEC2024_TABLE_VERIFICATION_REGISTER.json).
@@ -396,6 +396,20 @@ Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC20
 | Rule checked against | Published text: Impedance arithmetic |
 | Platforms | Web and Windows (shared page), Android (Kotlin), iPhone (Swift) |
 | Still open | Not an interrupting-rating study |
+
+### Transformer size from its loads — UNVERIFIED
+
+| | |
+| --- | --- |
+| Rule or table | 8-104 |
+| Formula and units | kW ÷ power factor × demand × 125% if continuous, + spare, then the next common kVA |
+| Assumptions | Common sizes, not a Code list |
+| Worked example | 40 kW at 0.9, continuous, 20% spare, 600 V to 208 V 3φ |
+| Expected | needKva 66.67, kva 75, secondaryA 208.18 |
+| Actual | needKva 66.667, kva 75, secondaryA 208.179 |
+| Rule checked against | Not confirmed: Load arithmetic; the 125% and demand percentages are typed or ticked |
+| Platforms | Web, Android, Windows (same page); iPhone (hosted page) |
+| Still open | Demand percentages are not checked against Section 8 |
 
 
 ## Motors
@@ -803,6 +817,20 @@ Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC20
 
 
 ## Other
+
+### Vehicle charger or hot tub circuit — UNVERIFIED
+
+| | |
+| --- | --- |
+| Rule or table | 8-104, 14-104, Section 86 |
+| Formula and units | Load × 1.25, next size up; wire to suit the breaker |
+| Assumptions | 75 °C terminals, copper |
+| Worked example | 32 A charger at 240 V, 10 m |
+| Expected | breakerA 40, wireAwg 8 |
+| Actual | breakerA 40, wireAwg 8 |
+| Rule checked against | Not confirmed: Reviewed in an earlier pass; not repeated |
+| Platforms | Web, Android, Windows (same page); iPhone (hosted page) |
+| Still open | Wire ampacities need a licensed copy |
 
 ### Electric heating — UNVERIFIED
 

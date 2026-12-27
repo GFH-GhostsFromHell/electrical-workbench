@@ -69,5 +69,11 @@ test('each result says what was checked, and an unknown one is never called chec
   assert.equal(status.find('o_neutral').status, 'PASS'); assert.equal(status.find('o_tp', { calculator: 'TRANSFORMER_PROTECTION', rule: '26-252' }).status, 'UNVERIFIED'); assert.equal(status.find('o_tp', { calculator: 'TRANSFORMER_PROTECTION', rule: '26-254' }).status, 'PASS');
   assert.equal(status.find('o_service', { calculator: 'HOTEL' }).status, 'UNVERIFIED'); assert.equal(status.find('o_new').status, 'UNVERIFIED'); assert.match(status.find('o_neutral').text, /not a licensed Code book/);
   for (const f of ['calculators.html', 'guided-calculators.html', 'advanced-calculations.html']) { const h = read(f); assert.ok(h.indexOf('/calculation-status.js') < h.indexOf('/calculation-results.js') && h.includes('/calculation-status.js'), f); }
-  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'windows-client-preview/PreviewPolicy.cs']) assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('calculation-status.js'), f);
+  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'windows-client-preview/PreviewPolicy.cs', 'portal/src/main/resources/static/field-tools-sw.js']) assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('calculation-status.js'), f);
+});
+test('every page note and native note names a register entry', () => {
+  const pages = fs.readdirSync(S).filter(f => f.endsWith('.html') && /data-calculation-check=/.test(read(f))); assert.ok(pages.length >= 12, String(pages.length));
+  for (const f of pages) { const h = read(f); assert.match(h, /<script src="\/calculation-status\.js\?v=\d+" defer>/, f); for (const [, id] of h.matchAll(/data-calculation-check="([^"]+)"/g)) assert.ok(id === 'none' || status.ITEMS[id], f + ' ' + id); }
+  for (const id of register.NATIVE_IDS) assert.ok(status.ITEMS[id], id);
+  for (const [dir, ext] of [['android-client/app/src/main/java/com/gfh/electricalworkbench', '.kt'], ['ios-client/ElectricalWorkbench', '.swift']]) for (const f of fs.readdirSync(path.join(root, dir)).filter(f => f.endsWith(ext))) for (const [, id] of fs.readFileSync(path.join(root, dir, f), 'utf8').matchAll(/CheckStatus\.note\("([^"]+)"\)/g)) assert.ok(register.NATIVE_IDS.includes(id), f + ' ' + id);
 });

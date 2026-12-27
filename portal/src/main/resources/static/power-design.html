@@ -4,7 +4,7 @@
 <style>
 body{margin:2rem auto;padding:0 1rem;max-width:55rem;background:#101b29;color:#eef5fb;font:1rem/1.5 system-ui}
 a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}section{padding:1rem;border:1px solid #58718a;margin:1rem 0;border-radius:.6rem}form{display:grid;gap:.65rem}label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}input,select,button{font:inherit}button{justify-self:start}output{display:block;margin-top:.75rem}.bar-depth[hidden]{display:none}
-</style></head><body>
+</style><script src="/calculation-status.js?v=1" defer></script></head><body>
 <header class="power-header"><a href="/start.html">← Find a tool</a><h1 id="power-title">Power Design</h1><p id="power-subtitle">Select a worksheet from the tool catalog.</p></header><nav id="power-index" hidden aria-label="Available power worksheets"></nav><p id="power-print" class="print-only"><strong>No worksheet is open.</strong> Choose one on screen, then print.</p><main id="power-workspace">
 <section id="generator"><h2>Standby Generator &amp; ATS</h2>
 <p>Single-phase preliminary worksheet for Generac or another manufacturer. Use generator ratings for the actual fuel and site conditions.</p>
@@ -42,7 +42,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <svg id="bar-drawing" viewBox="0 0 360 240" role="img" aria-label="Dimensioned busbar cross-section"></svg>
 <div id="bar-orbit" hidden><label>Rotate horizontally<input id="bar-yaw" type="range" min="-180" max="180" value="35" aria-label="Rotate horizontally"></label><label>Rotate vertically<input id="bar-pitch" type="range" min="-80" max="80" value="25" aria-label="Rotate vertically"></label><button type="button" id="bar-reset">Reset view</button><small>Drag the model or use the rotation sliders.</small></div>
 <p id="bar-drawing-note" class="power-note"></p></div></div>
-<div id="busbar-out" role="status" aria-live="polite"></div>
+<div id="busbar-out" role="status" aria-live="polite"></div><p data-calculation-check="busbar"></p>
 <aside class="power-review"><h3>Verification required</h3><p>Rule 4-036 screen for bare flat bars installed under Rule 12-2600. Verify equipment markings, supports, clearances, temperature rise and fault withstand separately. Parallel bars require a verified assembly rating. This is not an approved busbar assembly design.</p></aside>
 </section>
 <section id="drop"><h2>Full-Path Voltage Drop</h2><form id="voltage-path">
@@ -50,7 +50,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Circuit configuration<select name="phases"><option value="1">Single-phase two-wire</option><option value="3">Balanced three-phase</option></select></label>
 <label>Segments in supply-to-load order. Enter length (m), applicable current (A), and conductor resistance (Ω/km) on each line.
 <textarea aria-describedby="drop-basis" name="segments" rows="4" placeholder="30, 40, 1.25" required></textarea></label>
-<button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output>
+<button>Check path</button></form><output id="voltage-path-out" aria-live="polite"></output><p data-calculation-check="voltage-path"></p>
 <ol id="drop-path" aria-label="Service-to-load segment results"></ol>
 <p id="drop-basis">Optional fourth field: connected, demand, or ocpd. Use demand only where the calculated-demand provision applies. Use ocpd for the general unknown-load method and enter the device rating. To include reactance and lagging power factor, append both as fields five and six (Ω/km and 0–1).</p>
 <p>General Rule 8-102 screen for one service-to-load path. Use one voltage base and one-way lengths. The impedance formula is an approximation for lagging loads. Review exceptions separately.</p></section>
@@ -61,7 +61,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Applicable maximum length verified from Table 68 (m)<input name="limit" type="number" min="0" step="any" required></label>
 <label><input name="eligible" type="checkbox" required> I confirmed circuit eligibility, the measurement start point, and the applicable conductor size and table entry.</label>
 <button>Check measured length</button>
-</form><output id="dwelling-drop-out" aria-live="polite"></output>
+</form><output id="dwelling-drop-out" aria-live="polite"></output><p data-calculation-check="none"></p>
 <p><a href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/08-06-5.pdf">ESA Bulletin 8-6-5 covers demarcation and mixed wire sizes</a>.</p>
 </section>
 <section id="service"><h2>Ontario Existing Service Capacity &amp; Managed Loads</h2>
@@ -74,7 +74,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Approved management maximum (A)<input name="managed" type="number" min="0" step="any" disabled></label>
 <label><input name="basisConfirmed" type="checkbox" required> I confirmed the existing demand basis and that the selected treatment applies. For an exclusion, confirm occupancy, monitoring and Rule 8-500 control requirements.</label>
 <button>Check remaining capacity</button>
-</form><output id="service-capacity-out" aria-live="polite"></output>
+</form><output id="service-capacity-out" aria-live="polite"></output><p data-calculation-check="service-margin"></p>
 <p>Enter comparable currents on the same service and phase basis. Check service equipment and conductor limitations before setting the limiting capacity.</p>
 </section>
 <section id="bond"><h2>Bonding Conductor Lookup Basis</h2>
@@ -84,7 +84,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Largest ungrounded conductor ampacity, or ampacity per parallel set for equal sets (A)<input name="ampacity" type="number" min="0" step="any"></label>
 <label>Separate parallel raceways or cable groups<input name="groups" type="number" min="1" value="1" required></label>
 <button>Find Table 16 lookup basis</button>
-</form><output id="bonding-out" aria-live="polite"></output>
+</form><output id="bonding-out" aria-live="polite"></output><p data-calculation-check="bonding-current"></p>
 <p>Rule 10-616. Apply Table 16 in your copy of the code to the displayed basis. For voltage-drop-upsized parallel installations, enter the ampacity of one set. Use this worksheet for equal parallel sets. Check the conductor-size cap and any integral bonding means separately.</p>
 </section>
 <section id="continuous-load"><h2>Continuous Load Limit</h2>
@@ -94,7 +94,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Continuous-operation marking<select name="marking"><option>80</option><option>100</option></select>%</label>
 <label><input name="single" type="checkbox"> Rule 8-104 single-conductor provision applies</label>
 <button>Calculate continuous load limit</button>
-</form><output id="continuous-out" aria-live="polite"></output>
+</form><output id="continuous-out" aria-live="polite"></output><p data-calculation-check="continuous-load"></p>
 <p>General screen for Rules 8-104(5) and (6). Confirm the device installation conditions and conductor ampacity, including Rule 4-006 termination limits, before entering values.</p>
 </section><section id="termination-review"><h2>Termination Temperature Basis</h2>
 <form id="termination">
@@ -103,7 +103,7 @@ a{color:var(--ewb-accent,#91d8ff)}.power-header a{color:#91d8ff!important}sectio
 <label>Equipment conductor-size marking<select name="conductor"><option value="none">No size marking</option><option value="small">For No. 1 AWG or smaller</option><option value="large">For larger than No. 1 AWG</option></select></label>
 <label><input name="high" type="checkbox"> High-voltage equipment</label>
 <button>Check temperature basis</button></form>
-<output id="termination-out" aria-live="polite"></output>
+<output id="termination-out" aria-live="polite"></output><p data-calculation-check="termination-column"></p>
 <p>Rule 4-006. Check each termination separately. The termination provisions generally apply to the first 1.2 m from each termination. Review transitions and exceptions separately.</p>
 </section>
 </main><script src="/ai-assist.js" defer></script></body></html>

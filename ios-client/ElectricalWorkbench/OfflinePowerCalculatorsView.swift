@@ -83,6 +83,26 @@ private extension OfflineCalculation {
         }
     }
 
+    /// The check register's name for this worksheet. nil: plain arithmetic with no register entry.
+    var checkID: String? {
+        switch self {
+        case .transformer: "transformer-current"
+        case .motor: "motor-branch"
+        case .conductorAmpacity: "ampacity-correction"
+        case .voltageDrop: "voltage-drop"
+        case .busbar: "busbar"
+        case .capacitor: "capacitor"
+        case .powerFactor: "power-factor"
+        case .fault: "transformer-fault"
+        case .welder: "welder"
+        case .refrigerant: "compressor"
+        case .phasePower, .analog, .expansion: nil
+        }
+    }
+
+    /// The worksheet's own caution, then what was checked.
+    var fullNote: String { checkID.map { referenceNote + "\n\n" + CheckStatus.note($0) } ?? referenceNote }
+
     var referenceNote: String {
         switch self {
         case .transformer: "Use applicable CEC 2024 transformer protection rules/tables, actual device and transformer ratings. Percent fields are user-provided calculation assumptions, not code limits."
@@ -189,7 +209,7 @@ struct OfflinePowerCalculatorsView: View {
                             .font(.subheadline.monospacedDigit())
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
-                        ShareLink(item: kind.rawValue + "\n" + output + "\n" + kind.referenceNote) {
+                        ShareLink(item: kind.rawValue + "\n" + output + "\n" + kind.fullNote) {
                             Label("Share result", systemImage: "square.and.arrow.up")
                         }
                         .font(.subheadline)
@@ -201,7 +221,7 @@ struct OfflinePowerCalculatorsView: View {
                     Label("VERIFICATION", systemImage: "exclamationmark.shield")
                         .font(.caption.bold())
                         .foregroundStyle(.orange)
-                    Text(kind.referenceNote)
+                    Text(kind.fullNote)
                         .font(.subheadline)
                         .foregroundStyle(WorkbenchStyle.muted)
                     NavigationLink {

@@ -32,7 +32,7 @@ Tested and not found: standard sizes missed through rounding.
 - **Fuse & Breaker Range** (Section 26): smallest that carries full load, suggested, and most allowed, for dry or liquid-filled, 750 V or less or over, with or without secondary protection. The Code gives only the largest; the other two are named as the app’s own.
 - The same three figures beside motor, motor group, dry transformer and capacitor answers.
 - Hotels and motels up to 900 m². Larger ones are refused because the factor above 900 m² was not confirmed.
-- “Checked” or “Unverified” beside results on the section, guided and advanced worksheets, and the full list on the Code reference status page.
+- “Checked” or “Unverified” beside results on the worksheets, the separate tool pages and the native Android and iPhone calculators, and the full list on the Code reference status page. The words come from the register, so they cannot drift apart.
 
 ## Tests
 

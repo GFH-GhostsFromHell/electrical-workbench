@@ -122,7 +122,7 @@ private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):
     if(type=="Splice review")explanations.add("Splices: check Rule 12-3034, usable volume, connectors and conductor bending; this is only a geometry screen.")
     return "MINIMUM INSIDE DIMENSIONS\nLeft↔right: "+mmString(r.x,u)+"\nTop↔bottom: "+mmString(r.y,u)+
         "\nBack→cover: "+mmString(r.z,u)+"\n\n"+explanations.joinToString("\n")+
-        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements."
+        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements.\n\n"+CheckStatus.note("pull-box")
 }
 internal const val NINETY_ARROW="ARROW · subtract deduct"
 internal const val NINETY_STAR="STAR · no deduct"

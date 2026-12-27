@@ -11,7 +11,7 @@
  */
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const root = path.join(__dirname, '..'), S = path.join(root, 'portal/src/main/resources/static'), read = p => fs.readFileSync(path.join(root, p), 'utf8'), page = f => read('portal/src/main/resources/static/' + f), at = f => require(path.join(S, f));
-const calc = at('offline-calculators.js'), circuit = at('circuit-review-math.js').circuitReview, power = at('power-design.js'), box = at('box-fill-engine.js'), burial = at('burial-depth-math.js'), ground = at('grounding-math.js'), tray = at('cable-tray-math.js'), splitter = at('splitter-planner.js'), home = at('home-circuits.js'), drive = at('motor-drive-selector.js'), panels = at('one-line-panels.js'), engine = at('one-line-engine.js');
+const calc = at('offline-calculators.js'), circuit = at('circuit-review-math.js').circuitReview, power = at('power-design.js'), box = at('box-fill-engine.js'), burial = at('burial-depth-math.js'), ground = at('grounding-math.js'), tray = at('cable-tray-math.js'), splitter = at('splitter-planner.js'), home = at('home-circuits.js'), drive = at('motor-drive-selector.js'), kvaSize = at('transformer-loads.js'), panels = at('one-line-panels.js'), engine = at('one-line-engine.js');
 const grab = (src, name) => { const i0 = src.indexOf('function ' + name + '('); if (i0 < 0) throw Error('No function ' + name); let d = 0; for (let i = src.indexOf('{', i0); ; i++) { if (src[i] === '{') d++; if (src[i] === '}' && !--d) return src.slice(i0, i + 1); } };
 const GUIDED = page('guided-calculators.html'), CALC = page('calculators.html'), ADV = page('advanced-calculations.html');
 /** Runs one page function with the fields it reads. Returns the text it would show. */
@@ -82,6 +82,8 @@ const LIST = [
   E('burial', 'Underground', 'Burial depth', 'none', 'Nexans presentation of Table 53, read in an earlier pass', '12-012, Table 53', 'Cover by wiring method and traffic', 'High voltage is over 1000 V AC or 1500 V DC', 'Conduit under a driveway, 600 V', { mm: 600 }, () => ({ mm: burial.calculate({ voltage: 600, kind: 'ac', area: 'vehicular', method: 'raceway', diameter: 63, bedding: 75, condition: 'normal' }).table53CoverMm }), 'Needs a licensed copy. No reduction for added protection'),
   E('cable-tray', 'Cable tray and busbar', 'Tray supports', 'none', 'Geometry only', '12-2200; maker’s load tables', 'Supports = whole bays + 1', 'Span is typed in', '12 m at 3 m spans', { supports: 5 }, () => ({ supports: tray.support({ length: 12, span: 3, stock: 3, first: 0, last: 0, width: 600, clearance: 50, drop: 500 }).count }), 'Tray load and cable ampacity in tray are not worked out'),
   E('busbar', 'Cable tray and busbar', 'Flat busbar', 'none', 'No source found in this audit', '4-036', '1000 A/in² copper, 700 aluminum, 1200 A at most, up to 6.35 mm thick', 'One bare bar', '100 × 6 mm copper', { amps: 930.23 }, () => ({ amps: power.busbar(100, 6, 'copper').ampacity }), 'Densities, the 1200 A limit and the thickness all need a licensed copy', 'Web, Android, Windows (same page), iPhone (Swift)'),
+  E('transformer-size', 'Transformers', 'Transformer size from its loads', 'none', 'Load arithmetic; the 125% and demand percentages are typed or ticked', '8-104', 'kW ÷ power factor × demand × 125% if continuous, + spare, then the next common kVA', 'Common sizes, not a Code list', '40 kW at 0.9, continuous, 20% spare, 600 V to 208 V 3φ', { needKva: 66.67, kva: 75, secondaryA: 208.18 }, () => { const r = kvaSize.calculate({ three: true, pv: 600, sv: 208, spare: 20, loads: [{ name: 'Load', type: 'General', qty: 1, load: 40, unit: 'kW', pf: .9, demand: 100, cont: true }] }); return { needKva: r.need, kva: r.pick, secondaryA: r.secondary }; }, 'Demand percentages are not checked against Section 8'),
+  E('ev-charger', 'Other', 'Vehicle charger or hot tub circuit', 'none', 'Reviewed in an earlier pass; not repeated', '8-104, 14-104, Section 86', 'Load × 1.25, next size up; wire to suit the breaker', '75 °C terminals, copper', '32 A charger at 240 V, 10 m', { breakerA: 40, wireAwg: 8 }, () => { const r = home.calculate({ kind: 'ev', amps: 32, volts: 240, factor: 100, terminal: 75, plug: false, lowered: false, guarded: true, disconnect: false, runs: [{ metres: 10, metal: 'copper', size: '', own: NaN }], buried: 'none', service: { method: 'none' } }); return { breakerA: r.breaker, wireAwg: parseInt(r.wires[0].size, 10) }; }, 'Wire ampacities need a licensed copy'),
   E('heating', 'Other', 'Electric heating', 'none', 'Factor is typed in', '62-114', 'Watts ÷ (√3 × V), × 125%', 'Balanced', '18 kW at 208 V 3φ', { amps: 49.96, withFactorA: 62.45 }, () => { const t = onPage(ADV, 'heatCalc', { h_w: 18000, h_v: 208, h_ph: 3, h_cf: 1.25, h_sel: 70, h_oc: 70 }); return { amps: num(t, /HEATER CURRENT = ([\d.]+)/), withFactorA: num(t, /study load = .*= ([\d.]+) A/) }; }, 'Rule 62-114 limits are not applied'),
   E('supports', 'Other', 'Conduit and cable supports', 'none', 'Not reviewed in this audit', '12-560, 12-618, 12-1010, 12-1114', 'First strap near the end, then even spacing', 'Straight run', '10 m of 21 mm EMT', { supports: 7 }, () => ({ supports: num(onPage(CALC, 'calcConduitSupports', { rs_type: 'EMT', rs_size: 21, rs_run: 10 }), /support points: (\d+)/) }), 'Needs a licensed copy')
 ];
@@ -137,18 +139,39 @@ const ITEMS = ${JSON.stringify(items)};
 const SHOW = ${JSON.stringify(SHOW)};
 /** The check status for one result. id: the result box. data: the calculator's answer, when there is one. page: the file name. */
 function find(id, data, page) {
+  if (Object.prototype.hasOwnProperty.call(ITEMS, id)) return describe(ITEMS[id]);
   const kind = data && data.calculator, key = [kind + ' ' + (data && data.rule), kind, (page || '') + '#' + id, id].find(k => Object.prototype.hasOwnProperty.call(SHOW, k)), item = key ? ITEMS[SHOW[key]] : null;
+  return describe(item);
+}
+function describe(item) {
   if (!item) return { status: 'UNVERIFIED', text: 'Unverified. This worksheet has no entry in the check register. Confirm it in your Code book.' };
-  if (item.s === 'PASS') return { status: 'PASS', text: 'Checked against published guidance' + (/^None/.test(item.r) ? '' : ' (' + item.r + ')') + ', not a licensed Code book.' + (item.o ? ' ' + item.o + '.' : '') };
+  if (item.s === 'PASS' && /^None/.test(item.r)) return { status: 'PASS', text: 'Checked arithmetic. No Code rule is applied.' + (item.o ? ' ' + item.o + '.' : '') };
+  if (item.s === 'PASS') return { status: 'PASS', text: 'Checked against published guidance' + ' (' + item.r + ')' + ', not a licensed Code book.' + (item.o ? ' ' + item.o + '.' : '') };
   return { status: item.s, text: 'Unverified. The arithmetic is tested, but the rule or table (' + item.r + ') was not confirmed. ' + (item.o ? item.o + '. ' : '') + 'Check your Code book.' };
 }
+/** Fills <p data-calculation-check="id"></p>, placed beside an answer. */
+function place(doc) {
+  for (const p of doc.querySelectorAll('[data-calculation-check]')) {
+    const found = find(p.dataset.calculationCheck), edge = { PASS: 'var(--ewb-ok,#15803d)', FAIL: 'var(--ewb-bad,#b91c1c)' }[found.status] || 'var(--ewb-warn,#b45309)';
+    p.dataset.status = found.status; p.textContent = found.text;
+    p.style.cssText = 'margin:8px 0;padding:6px 10px;border-left:4px solid ' + edge + ';font-size:13px;line-height:1.4;text-align:left;color:var(--ewb-text,inherit)';
+  }
+}
+if (typeof document === 'object') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => place(document)); else place(document); }
 const api = { find, ITEMS }; if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBCalculationStatus = api;
 })(typeof window === 'object' ? window : globalThis);
 `;
 }
-module.exports = { work, markdown, script, LIST, SHOW };
+// What the native phone screens show. They hold no web page, so the same words are written out for them.
+const NATIVE_IDS = ['voltage-drop', 'ampacity-correction', 'transformer-current', 'transformer-fault', 'transformer-size', 'motor-branch', 'busbar', 'capacitor', 'power-factor', 'welder', 'compressor', 'pull-box'];
+function native(rows) {
+  const box = { module: { exports: {} } }; vm.runInNewContext(script(rows), box); const say = id => box.module.exports.find(id).text.replace(/["\\$]/g, ''), head = '// Written by scripts/calculation-register.cjs. Do not edit by hand.\n';
+  return [['android-client/app/src/main/java/com/gfh/electricalworkbench/CheckStatus.kt', head + `package com.gfh.electricalworkbench\n\n/** What was checked for each native calculator, the same words the web pages show. */\ninternal object CheckStatus {\n    private val notes = mapOf(\n${NATIVE_IDS.map(id => `        "${id}" to "${say(id)}"`).join(',\n')}\n    )\n    fun note(id: String): String = notes[id] ?: "Unverified. Check your Code book."\n}\n`],
+    ['ios-client/ElectricalWorkbench/CheckStatus.swift', head + `import Foundation\n\n/// What was checked for each native calculator, the same words the web pages show.\nenum CheckStatus {\n    private static let notes: [String: String] = [\n${NATIVE_IDS.map(id => `        "${id}": "${say(id)}"`).join(',\n')}\n    ]\n    static func note(_ id: String) -> String { notes[id] ?? "Unverified. Check your Code book." }\n}\n`]];
+}
+module.exports = { work, markdown, script, native, LIST, SHOW, NATIVE_IDS };
 if (require.main === module) {
-  const rows = work(), files = [['docs/CALCULATION_VERIFICATION_REGISTER.md', markdown(rows)], ['portal/src/main/resources/static/calculation-status.js', script(rows)]], check = process.argv.includes('--check'); let bad = 0;
+  const rows = work(), files = [['docs/CALCULATION_VERIFICATION_REGISTER.md', markdown(rows)], ['portal/src/main/resources/static/calculation-status.js', script(rows)], ...native(rows)], check = process.argv.includes('--check'); let bad = 0;
   for (const r of rows.filter(r => r.status === 'FAIL')) { bad++; console.error(`FAIL ${r.id}: expected ${values(r.expected)}, got ${r.error || values(r.actual)}`); }
   for (const [f, text] of files) if (check) { if (!fs.existsSync(path.join(root, f)) || read(f) !== text) { bad++; console.error(f + ' is out of date. Run node scripts/calculation-register.cjs'); } } else fs.writeFileSync(path.join(root, f), text);
   console.log(`${rows.length} calculators: ${['PASS', 'UNVERIFIED', 'FAIL'].map(s => rows.filter(r => r.status === s).length + ' ' + s.toLowerCase()).join(', ')}.`); process.exitCode = bad ? 1 : 0;

@@ -452,6 +452,7 @@ struct NativeProjectView: View {
                        let drop = OfflineElectricalMath.voltageDrop(amps: current, oneWayMetres: distance, k: k, circularMils: area, phases: phase3 ? 3 : 1) {
                         Text(String(format: "Estimated drop: %.2f V (%.2f%%). Verify AC impedance and CEC Table D3 notes.", drop, 100 * drop / v))
                             .font(.subheadline.monospacedDigit())
+                        Text(CheckStatus.note("voltage-drop")).font(.footnote)
                     }
                 }
                 .workspaceCard()

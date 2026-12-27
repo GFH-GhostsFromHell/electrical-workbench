@@ -141,6 +141,9 @@ struct PullBoxSizingView: View {
                 }
                 .pullCard()
 
+                Text(CheckStatus.note("pull-box"))
+                    .font(.footnote.bold())
+
                 Text("“Not determined” does not mean zero; add all actual raceways and verify bending space, splice volume, wall clearances and nearest-edge separations.")
                     .font(.footnote).foregroundStyle(WorkbenchStyle.muted)
 

@@ -448,7 +448,7 @@ private fun FaultCurrentTool() {
                     val transformerLimited = OfflineElectricalMath.transformerFault(k, v, phase, z, 0.0)
                     val combined = OfflineElectricalMath.transformerFault(k, v, phase, z, source)
                     picture = CalculatedPicture("n_fault", "estimate", pictured, mapOf("fault" to combined, "fullLoad" to fla))
-                    "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined)
+                    "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined) + "\n\n" + CheckStatus.note("transformer-fault")
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
@@ -568,7 +568,7 @@ private fun CablePlanner() {
                 result = runCatching {
                     val vd = OfflineElectricalMath.voltageDrop(NumberEntry.positive("Load current", current), NumberEntry.positive("One-way length", length),
                         NumberEntry.positive("K factor", kFactor), NumberEntry.positive("Circular mil area", circularMils), NumberEntry.phases(phases))
-                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0)
+                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0) + "\n\n" + CheckStatus.note("voltage-drop")
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate voltage drop") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
