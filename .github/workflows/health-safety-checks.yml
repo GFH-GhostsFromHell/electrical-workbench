@@ -13,6 +13,11 @@ on:
       - 'scripts/test-health-safety-browser.cjs'
       - '.github/workflows/health-safety-checks.yml'
   workflow_dispatch:
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   safety-math:
     runs-on: ubuntu-latest
