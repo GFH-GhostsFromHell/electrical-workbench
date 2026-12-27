@@ -20,8 +20,8 @@ class Response:
     def json(self): return self.body
 
 class FakeSession:
-    def __init__(self, bundle, code=401, fail_validate=False):
-        self.bundle, self.code, self.fail_validate = bundle, code, fail_validate
+    def __init__(self, bundle, code=401, fail_validate=False, live=("401", "completed")):
+        self.bundle, self.code, self.fail_validate, self.live = bundle, code, fail_validate, live
         self.calls = []
     def post(self, url, **kwargs):
         self.calls.append(("POST", url))
@@ -31,6 +31,7 @@ class FakeSession:
         return Response()
     def get(self, url, **kwargs):
         self.calls.append(("GET", url))
+        if url.endswith("/tracks/internal"): return Response(track("internal", *self.live))
         return Response({"tracks": [track("internal",400), track("production",399)]})
     def put(self, url, **kwargs):
         self.calls.append(("PUT",url))
@@ -61,6 +62,17 @@ class Gates(unittest.TestCase):
                 with self.assertRaises(RuntimeError): p.publish(bad,bundle,401)
                 self.assertFalse(any(u.endswith(":commit") for _,u in bad.calls))
                 self.assertTrue(any(m=="DELETE" for m,_ in bad.calls))
+
+    def test_commit_is_read_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)/"ElectricalWorkbench-Play-candidate-signed.aab"
+            bundle.write_bytes(b"fixture")
+            good = FakeSession(bundle)
+            p.publish(good,bundle,401)
+            self.assertEqual(sum(u.endswith(":commit") for _,u in good.calls), 1)
+            self.assertEqual(good.calls[-1][0], "DELETE")
+            for live in [("400","completed"),("401","inProgress")]:
+                with self.assertRaisesRegex(RuntimeError, "was committed"): p.publish(FakeSession(bundle,live=live),bundle,401)
 
 if __name__ == "__main__":
     unittest.main()
