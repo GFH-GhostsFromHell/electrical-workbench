@@ -112,9 +112,9 @@ function solve(panel, X) {
 /** Amps in one conductor, with its harmonic part. */
 const rms = q => q ? Math.hypot(abs(q[0]), abs(q[1])) : 0;
 
-/** Total load of one circuit from what is drawn on it: amps on its busiest pole, volt-amperes, watts, outlets and the part that is continuous. */
+/** Total load of one circuit from what is drawn on it, or null when no load is drawn: amps on its busiest pole, volt-amperes, watts, outlets and the part that is continuous. */
 function load(panel, c, L, poles, legs) {
-  const list = served(panel, c.id); if (!list.length) return null; const angle = angles(L), X = { L, legs: () => legs, net: id => id, angle }, sum = Array.from({ length: poles }, () => [C(), C()]), cont = Array.from({ length: poles }, () => 0); let S = C(), outlets = 0;
+  const list = served(panel, c.id); if (!list.some(p => !typeOf(p).pass)) return null; /* boxes and switches alone do not replace a typed load */ const angle = angles(L), X = { L, legs: () => legs, net: id => id, angle }, sum = Array.from({ length: poles }, () => [C(), C()]), cont = Array.from({ length: poles }, () => 0); let S = C(), outlets = 0;
   for (const p of list) {
     const mine = { ...p, on: [c.id] }; if (typeOf(p).outlet) outlets += count(p);
     for (const [key, one, three] of draws(mine, X)) if (key[0] === 'h') { const n = Number(key.split(':')[2]); sum[n] = [add(sum[n][0], one), add(sum[n][1], three)]; if (p.cont === true) cont[n] += Math.hypot(abs(one), abs(three)); const V = polar(L.ln, angle[legs[n]]); S = add(S, mul(V, C(one.re, -one.im))); }

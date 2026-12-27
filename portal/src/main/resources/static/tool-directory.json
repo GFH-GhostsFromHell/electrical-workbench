@@ -602,7 +602,7 @@
     "name": "One-line Drawing",
     "description": "Put motors, welders, heaters and panels on a splitter or bus, and size every wire, tap and disconnect",
     "category": "engineering",
-    "keywords": "panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit splitter box trough feeder tap taps conductor third 7.5 14-100 28-110 multiple disconnects fused gutter welder group draw transformers fill with other circuits then run studies. works etap.",
+    "keywords": "panel designer panelboard breaker layout tandem quad shared neutral multi-wire multiwire split receptacle balance phases panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit splitter box trough feeder tap taps conductor third 7.5 14-100 28-110 multiple disconnects fused gutter welder group draw design with their circuits neutrals transformers then run studies. works etap.",
     "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",

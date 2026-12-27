@@ -411,9 +411,9 @@
   {
     "id": "one-line",
     "name": "One-line Drawing",
-    "description": "Draw a one-line, size transformers, fill panels with lighting, receptacle and other circuits, then run load flow and fault studies. Works with ETAP.",
+    "description": "Draw a one-line, design panels breaker by breaker with their branch circuits and shared neutrals, size transformers, then run load flow and fault studies. Works with ETAP.",
     "category": "engineering",
-    "keywords": "panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit",
+    "keywords": "panel designer panelboard breaker layout tandem quad shared neutral multi-wire multiwire split receptacle balance phases panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit",
     "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",

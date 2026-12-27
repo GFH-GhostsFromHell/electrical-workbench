@@ -4,6 +4,18 @@
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
 
+## Panel and branch circuit designer (2026-12-27)
+
+Part of the one-line drawing page, so every app runs the same files and the same arithmetic.
+
+| Platform | Delivery | Not done |
+| --- | --- | --- |
+| Web | `/one-line.html`, or `/one-line.html?panel=new`; cached for offline use | Production check after release |
+| Android (both editions) | Bundled in the next build | Physical device |
+| Windows C# | Bundled in the next build. Version not raised here | Installed-app check |
+| iPhone | Hosted page from this branch once merged. The App Store branch `release/ios-remaining-tools` bundles its own copy and needs the five new files | Bundling, physical device |
+| JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
+
 ## Pick a Receptacle (2026-12-26)
 
 | Platform | Delivery |

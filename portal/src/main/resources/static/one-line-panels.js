@@ -49,7 +49,7 @@ function one(c, v, L, wireOhms, panel) {
   const amps = drawn ? drawn.amps : c.unit === 'A' ? amount : amount * (c.unit === 'kW' ? 1000 : 1) / pf / (w * volts), va = drawn ? drawn.va : w * volts * amps, notes = [], third = drawn ? drawn.third : pos(c.third) || 0, row = { c, poles, volts, amps, va, watts: va * pf, pf, notes, third, drawn };
   const contA = drawn ? (c.kind === 'motor' ? amps : drawn.cont) : c.cont ? amps : 0; row.contAmps = contA;
   if (Number(c.poles) > L.np) notes.push('This panel has no ' + (Number(c.poles) === 3 ? 'three' : 'second') + ' phase connection, so it is worked out as ' + poles + '-pole.');
-  if (!amps) return row;
+  row.breaker = pos(c.breaker); if (!amps) return row; // a breaker with nothing on it yet keeps its own size
   let need = contA / .8 + amps - contA, wireNeed = need, why = contA > amps - .005 ? f(amps) + ' A continuous ÷ 0.8' : contA ? f(contA) + ' A continuous ÷ 0.8 + ' + f(amps - contA) + ' A' : f(amps) + ' A', breaker;
   if (c.kind === 'range' && c.unit !== 'A' && !drawn) { const kw = amount * (c.unit === 'kW' ? 1 : .001), d = 8 + Math.max(0, kw - 12) * .4; if (kw > d) { need = wireNeed = d * 1000 / (w * volts); why = 'range counted as ' + f(d) + ' kW for its own circuit (Rule 8-300)'; } }
   if (c.kind === 'motor') { const m = calc.calculate('motor', { flc: amps, conductorFactor: 1.25, ocpdFactor: 2.5 }); wireNeed = m.requiredConductorAmpacityA ?? amps * 1.25; breaker = m.branchOcpdStandardA; why = f(amps) + ' A motor: wire at 125%, breaker up to 250%'; }
@@ -104,7 +104,7 @@ function flows(panel, w, ohms) {
     else if (q.poles === 2) pair(q, base, q.pf, put); else for (const leg of q.on) put(leg, B.polar(base, A[leg] - B.lag(q.pf)), B.polar(0, 0));
   }
   function pair(q, amps, pf, put) { const [a, b] = q.on, V = B.add(B.polar(1, A[a]), B.polar(1, A[b] + 180)), at = Math.atan2(V.im, V.re) * 180 / Math.PI - B.lag(pf); put(a, B.polar(amps, at), B.polar(0, 0)); put(b, B.polar(amps, at + 180), B.polar(0, 0)); }
-  w.neutral = B.neutral(feed); w.line = line.map(B.rms); w.topLine = Math.max(0, ...w.line); w.lines = feed;
+  w.neutral = B.neutral(feed); w.line = line.map(B.rms); if (w.flat) w.line = [...w.amps]; w.topLine = Math.max(0, ...w.line); w.lines = feed;
   if (panel.points?.length) w.flow = B.solve(panel, wiring(w, ohms));
 }
 
@@ -136,6 +136,7 @@ function check(panel, w) {
     const mine = w.rows.filter(q => p.on.includes(q.c.id)), t = B.typeOf(p), q = mine[0], name = p.name || t.name; if (!q) continue;
     if (p.type === 'split') { if (mine.length === 1 && q.poles === 1) say('warn', name + ' has both halves on one hot. A split receptacle needs two: a two-pole breaker, or two circuits that share a neutral.', q, 'disconnect'); if (mine.length > 1) { if (!q.c.group || mine.some(z => z.c.group !== q.c.group)) say('bad', name + ' is fed by two circuits that do not share a neutral. Put them on one shared neutral.', q, 'neutral'); else if (new Set(mine.flatMap(z => z.on)).size < 2) say('bad', name + ' has both hots on the same phase.', q, 'neutral'); } }
     else if (mine.length > 1 && !t.pass) say('warn', name + ' is on ' + mine.length + ' circuits. Only a split receptacle takes two. Its load is counted on each.', q);
+    if (t.amps) for (const z of mine) { const seen = z.poles > 1 && p.type !== 'split' ? w.v : w.ln; if (seen > 132) say('bad', name + ' is a 125 V device but would get ' + f(seen) + ' V here.' + (z.poles > 1 && w.ln <= 132 ? ' Use a one-pole breaker, or a split receptacle.' : ''), z, 'listing'); }
     if (t.amps) for (const z of mine) if (z.breaker > t.amps) say('bad', name + ' is rated ' + t.amps + ' A but its breaker is ' + f(z.breaker) + ' A.' + (t.amps === 15 && z.breaker === 20 ? ' Use a 20 A T-slot receptacle or a 15 A breaker.' : ''), z, 'receptacle');
     if (p.type === 'dedicated') for (const z of mine) if (z.drawn.list.filter(k => !B.typeOf(k).pass).length > 1) say('warn', name + ' is meant to be alone on its circuit, but other loads are drawn there.', z);
     if (p.type === 'gfci' && q.c.group && [...(w.flow?.get(p.id)?.on || [])].length > p.on.length) say('bad', name + ' feeds other circuits on neutral ' + q.c.group + ' through its load side, so it would trip. Splice the shared neutral ahead of it.', q, 'gfciNeutral');
@@ -143,9 +144,10 @@ function check(panel, w) {
   for (const q of w.rows) {
     const c = q.c, k = BREAKERS[c.type] || BREAKERS.std;
     if (q.drawn) { const n = z => q.drawn.list.filter(p => p.type === z).length; if (n('switch3') % 2) say('info', 'Three-way switches work in pairs. There ' + (n('switch3') > 1 ? 'are ' : 'is ') + n('switch3') + '.', q); if (n('switch4') && n('switch3') < 2) say('warn', 'A four-way switch goes between two three-way switches.', q); if (q.partial) say('info', 'Some wire lengths are missing, so the voltage drop is not known.', q, 'drop'); }
+    if (!q.drawn && q.amps && points.some(p => p.on.includes(c.id))) say('info', 'Boxes are drawn for this circuit but no load, so its ' + f(q.amps) + ' A is not in the drawn wires. Add its devices to include it.', q);
     if (pos(panel.spaces) && q.slots.some(s => s > panel.spaces)) say('bad', c.name + ' does not fit: a ' + q.poles + '-pole breaker in space ' + c.slot + ' runs past space ' + panel.spaces + '.', q, 'handle');
     if (k.half && !c.half) say('warn', 'Pick which half of the space this ' + k.name.toLowerCase() + ' breaker pole uses.', q, 'listing');
-    if (c.half && q.slots.length) { const allowed = spacesIn(panel.tandem); if (allowed === null) say('warn', 'A ' + k.name.toLowerCase() + ' breaker fits only where the panel label allows it. Enter the spaces under Panel, Breakers it takes.', q, 'listing'); else if (allowed !== 'all' && q.slots.some(s => !allowed.has(s))) say('bad', 'The panel does not take tandem or quad breakers in space ' + q.slots.filter(s => !allowed.has(s)).join(' or ') + '.', q, 'listing'); }
+    if (c.half && q.slots.length) { const allowed = spacesIn(panel.tandem); if (allowed === null) say('warn', 'A ' + k.name.toLowerCase() + ' breaker fits only where the panel label allows it. Enter those spaces under Label and breakers it takes.', q, 'listing'); else if (allowed !== 'all' && q.slots.some(s => !allowed.has(s))) say('bad', 'The panel does not take tandem or quad breakers in space ' + q.slots.filter(s => !allowed.has(s)).join(' or ') + '.', q, 'listing'); }
     if ((c.half === 'in' || c.half === 'out') !== (q.poles === 2) && c.half) say('bad', q.poles === 2 ? 'A two-pole circuit in a quad breaker uses the inner or outer pair.' : 'The inner and outer pairs of a quad breaker are for two-pole circuits.', q, 'handle');
     const takes = words(panel.accepts); if (takes.length && c.model && !takes.some(x => same(x, c.model))) say('bad', 'Breaker ' + c.model + ' is not on the list this panel takes (' + panel.accepts + ').', q, 'listing'); else if (panel.maker && c.maker && !same(panel.maker, c.maker)) say('bad', 'A ' + c.maker + ' breaker in a ' + panel.maker + ' panel needs proof that it is approved for it.', q, 'listing');
     if (c.volts) { const [a, b] = String(c.volts).split('/').map(Number), line = q.poles > 1 ? w.v : null; if (b ? w.ln > a * 1.001 || w.v > b * 1.001 : a && (line || w.ln) > a * 1.001) say('bad', 'A ' + c.volts + ' V breaker is not rated for this ' + f(w.v) + ' V panel.', q, 'listing'); }
@@ -158,7 +160,7 @@ function check(panel, w) {
   if (panel.mainType === 'breaker' && pos(panel.mainA)) { if (w.topLine > panel.mainA + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.mainA) + ' A main breaker.'); if (pos(panel.rating) && panel.mainA > panel.rating) say('bad', 'The ' + f(panel.mainA) + ' A main breaker is larger than the ' + f(panel.rating) + ' A bus.'); }
   if (pos(panel.rating) && w.topLine > panel.rating + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.rating) + ' A bus.');
   if (pos(panel.neutralA) && w.neutral.amps > panel.neutralA + .05) say('bad', 'The panel neutral carries ' + f(w.neutral.amps) + ' A, over its ' + f(panel.neutralA) + ' A rating.', null, 'neutral');
-  return out.sort((a, b) => ['bad', 'warn', 'info'].indexOf(a.level) - ['bad', 'warn', 'info'].indexOf(b.level));
+  const once = new Set(), key = q => q.id + q.text; return out.filter(q => !once.has(key(q)) && once.add(key(q))).sort((a, b) => ['bad', 'warn', 'info'].indexOf(a.level) - ['bad', 'warn', 'info'].indexOf(b.level));
 }
 
 let made = 0;
@@ -225,7 +227,7 @@ function sync(panel, v, p) {
 function runs(panel, w) {
   const out = [], name = q => q.c.name, done = new Set();
   for (const p of panel.points || []) { const o = w.flow?.get(p.id), rows = w.rows.filter(q => o?.on.has(q.c.id) && q.breaker); if (!rows.length) continue; const size = p.size || rows.map(q => q.size).filter(Boolean).sort((a, b) => order(b) - order(a))[0], hots = rows.reduce((s, q) => s + q.poles, 0), nets = neutrals(rows, w).size; out.push({ point: p.id, wires: hots + nets, hots, neutrals: nets, size, metal: rows[0].c.material, m: pos(p.lenM), names: rows.map(name) }); }
-  for (const q of w.rows) { if (q.drawn || !q.breaker || !q.size || done.has(q)) continue; const team = q.c.group ? w.rows.filter(z => z.c.group === q.c.group && !z.drawn && z.breaker && z.size) : [q]; team.forEach(z => done.add(z)); const m = team.map(z => pos(z.c.lenM)), hots = team.reduce((s, z) => s + z.poles, 0), nets = q.poles === 1 ? 1 : 0; out.push({ point: null, wires: hots + nets, hots, neutrals: nets, size: team.map(z => z.size).sort((a, b) => order(b) - order(a))[0], metal: q.c.material, m: m.every(Boolean) ? Math.max(...m) : null, names: team.map(name) }); }
+  const boxed = id => (panel.points || []).some(p => p.on.includes(id)); for (const q of w.rows) { if (q.drawn || boxed(q.c.id) || !q.breaker || !q.size || done.has(q)) continue; const team = q.c.group ? w.rows.filter(z => z.c.group === q.c.group && !z.drawn && !boxed(z.c.id) && z.breaker && z.size) : [q]; team.forEach(z => done.add(z)); const m = team.map(z => pos(z.c.lenM)), hots = team.reduce((s, z) => s + z.poles, 0), nets = q.poles === 1 ? 1 : 0; out.push({ point: null, wires: hots + nets, hots, neutrals: nets, size: team.map(z => z.size).sort((a, b) => order(b) - order(a))[0], metal: q.c.material, m: m.every(Boolean) ? Math.max(...m) : null, names: team.map(name) }); }
   return out;
 }
 const order = size => calc.tables.copper.concat(calc.tables.aluminum).findIndex(t => t[0] === size);
