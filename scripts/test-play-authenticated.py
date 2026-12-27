@@ -100,18 +100,8 @@ tap(password_fields[0])
 adb("shell", "input", "text", os.environ["PLAY_QA_PASSWORD"])
 adb("shell", "input", "keyevent", "4")
 time.sleep(1)
-# The shorter CTA shares its visible text with the form heading. Tap only
-# the enabled, clickable native button, not the heading.
-for _ in range(12):
-    submits = [n for n in nodes() if n.get("package") == PACKAGE
-               and n.get("text") == "Sign in" and n.get("clickable") == "true"
-               and n.get("enabled") == "true"]
-    if len(submits) == 1:
-        break
-    time.sleep(0.5)
-else:
-    raise RuntimeError("Expected one enabled Sign in button fully visible without scrolling")
-tap(submits[0])
+# The submit label is distinct from the page heading and must already be visible.
+tap(find("Sign in to Workbench"))
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("AI Assist"))

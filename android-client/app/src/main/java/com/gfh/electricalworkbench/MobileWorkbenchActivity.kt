@@ -477,7 +477,7 @@ private fun MobileLoginScreen(
                                     color = colors.onSurfaceVariant)
                                 Spacer(Modifier.width(8.dp))
                                 Text("Connecting…")
-                            } else Text("Sign in", fontWeight = FontWeight.SemiBold)
+                            } else Text("Sign in to Workbench", fontWeight = FontWeight.SemiBold)
                         }
                         // Keep all four recovery routes directly available, but remove
                         // the oversized secondary pills and unnecessary heading.

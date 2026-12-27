@@ -39,8 +39,21 @@ const server=http.createServer((req,res)=>{
    console.log(theme,width,height,'height',v.sh,'sign-in bottom',Math.round(v.button.bottom));
    count++;await page.close();
   }
-  const page=await browser.newPage({viewport:{width:320,height:640}});
-  await page.goto(origin+'/?error');assert.ok(await page.locator('#error').isVisible());assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();
+  for (const theme of ['daylight','midnight','workshop','contrast']) {
+   const page=await browser.newPage({viewport:{width:320,height:640}});
+   await page.addInitScript(theme=>localStorage.setItem('ewb.theme.v1',theme),theme);
+   await page.goto(origin+'/?error&googleError');
+   assert.ok(await page.locator('#error').isVisible());assert.ok(await page.locator('#googleError').isVisible());
+   for (const id of ['#error','#googleError']) {
+    const ratio=await page.locator(id).evaluate(el=>{
+     const lum=color=>color.match(/\d+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+     const style=getComputedStyle(el),a=lum(style.color),b=lum(style.backgroundColor);
+     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    assert.ok(ratio>=4.5,`Error text contrast: ${theme} ${id} ${ratio}`);
+   }
+   assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();
+  }
   console.log('PASS',count,'viewports and failed-login display');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
