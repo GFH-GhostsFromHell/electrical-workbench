@@ -100,7 +100,18 @@ tap(password_fields[0])
 adb("shell", "input", "text", os.environ["PLAY_QA_PASSWORD"])
 adb("shell", "input", "keyevent", "4")
 time.sleep(1)
-tap(scroll_to("Sign in to Electrical Workbench"))
+# The shorter CTA shares its visible text with the form heading. Tap only
+# the enabled, clickable native button, not the heading.
+for _ in range(12):
+    submits = [n for n in nodes() if n.get("package") == PACKAGE
+               and n.get("text") == "Sign in" and n.get("clickable") == "true"
+               and n.get("enabled") == "true"]
+    if len(submits) == 1:
+        break
+    time.sleep(0.5)
+else:
+    raise RuntimeError("Expected one enabled Sign in button fully visible without scrolling")
+tap(submits[0])
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("AI Assist"))
@@ -167,5 +178,6 @@ with urllib.request.urlopen(request, timeout=10) as response:
 if len(rows) != 1 or rows[0].get("username", rows[0].get("USERNAME")) != os.environ["PLAY_QA_USER"]:
     raise RuntimeError("Deletion request not persisted for disposable account")
 tap(scroll_to("Sign out"))
-find("Sign in to Electrical Workbench")
+find("Username")
+find("Password")
 print("Authenticated Play UI, bundled worksheet, offline restart, deletion intake and sign-out passed against disposable data.")
