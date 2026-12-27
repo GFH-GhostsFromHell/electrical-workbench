@@ -304,6 +304,7 @@ test('the main breaker check stays quiet within the rating and never reports the
 test('continuous load passed on to another panel counts toward 80% of the main breaker', () => {
   const near80 = q => q.said.filter(z => /over 80%/.test(z.text));
   assert.equal(near80(below({ mainA: 225 })).length, 1); // 190 / 0.8 = 237.5 A
+  assert.match(near80(below({ mainA: 225 }))[0].text, /With all of it treated as continuous, that is over 80%/); assert.doesNotMatch(near80(below({ mainA: 225 }))[0].text, /A of it continuous/); // no circuit here is marked continuous
   assert.equal(near80(below({ mainA: 250, rating: 250 })).length, 0);
   assert.equal(near80(below({ own: 170, down: 10, mainA: 200, rating: 200 })).length, 1); // the panel's own warning is enough
 });

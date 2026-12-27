@@ -31,6 +31,11 @@ class BusinessTeamTest {
         assertNull(enterpriseReason("<html>502</html>"))
         assertNull(enterpriseReason("{}"))
     }
+    @Test fun aLostReplyIsNotCalledNoChange() {
+        assertTrue(teamActionFailure(false).contains("Nothing was changed"))
+        assertTrue(teamActionFailure(true).contains("may have gone through"))
+        assertFalse(teamActionFailure(true).contains("Nothing was changed"))
+    }
     @Test fun storeEditionOffersNoButtonToAPageItCannotOpen() {
         for (page in listOf("/portal.html", "/portal.html#enterprise", "/field-operations.html")) assertFalse(page, isPlayTaskAvailable(page))
     }
