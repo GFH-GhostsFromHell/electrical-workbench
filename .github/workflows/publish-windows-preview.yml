@@ -16,29 +16,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          get() { # name, artifact id, SHA-256. The files come from tested build 52055584034.
+          get() { # name, artifact id, SHA-256. The files come from tested build 52061495743.
             gh api "repos/$GH_REPO/actions/artifacts/$2/zip" > f
             if [ "$(head -c 2 f)" = PK ]; then unzip -p f '*.msi' > "$1"; else mv f "$1"; fi
             [ "$(head -c 4 "$1" | xxd -p)" = d0cf11e0 ] || { echo "$1 is not an installer"; exit 1; }
             echo "$3  $1" | sha256sum -c -
             ls -l "$1"
           }
-          get ElectricalWorkbench-0.8.30-x64.msi 17954705550 718d336dfdb997b601e6f23535faea53dff72f9001249472da434bb75021fea8
-          get ElectricalWorkbench-0.8.30-arm64.msi 17953823952 56f333281d04eb818f008c8482f58138df583d2beac42eaedb94446b8e529079
+          get ElectricalWorkbench-0.8.31-x64.msi 17957091017 2694682cd324612c846b221af0d1544543a414a040df98583b50d7cfc0481b57
+          get ElectricalWorkbench-0.8.31-arm64.msi 17955869878 499434bff85ef59f764c1eb81dfb43fe4b451fa7fd5a5422cb2e75b2c2e5f770
           sha256sum *.msi | tee SHA256SUMS.txt
           cat > notes.md <<'N'
           Preview of the native Windows app. It needs an Electrical Workbench account.
 
           **Which file?** Most PCs need the **x64** installer. Use **arm64** only on Windows PCs with an ARM processor, such as Snapdragon models.
 
-          **New in 0.8.30**
-          - Simpler motor page: five tabs instead of seven, with each tap beside the load it feeds.
-          - Every motor, compressor or welder on a splitter has its own tap length. The splitter, main, feeder, and each tap and disconnect show beside the picture.
-          - DC motors and compressors now have a tap and disconnect. The two single-compressor tabs are one.
-          - Pictures on these worksheets fill in as you type.
-          - New harmonics, high current and low voltage troubleshooting tool, updated AI Assist, and the new Electrical Workbench look.
-          - The refrigeration tool now needs you signed in, like the motor page.
-          - Tap, compressor and DC motor sizes are unverified. Check them against your code book.
+          **New in 0.8.31**
+          - Every load page shows the splitter supply conductors before the tap. Leave the supply blank to work it out for that load, or enter the one you have.
+          - Adding a load to a splitter on the one-line drawing works out the supply again for everything on it.
+          - Taps and disconnects is now Splitter and disconnects.
+          - Tools that size a fuse or breaker show its type and picture beside the answer. The separate fuse and breaker type tool is gone.
+          - Splitter, tap and device type results are unverified. Check them against your code book.
           - Versions 0.8.4 and newer offer this update by themselves. From an older version, install it by hand once.
 
           **Before you install**
@@ -46,4 +44,4 @@ jobs:
           - Windows asks for permission each time the app updates.
           - Calculations and pictures are planning aids. They have not had an independent CEC/OESC review and do not replace one.
           N
-          gh release create windows-v0.8.30 ElectricalWorkbench-0.8.30-x64.msi ElectricalWorkbench-0.8.30-arm64.msi SHA256SUMS.txt --target 1c874fdeb2442312c0903eafdd0e5b237a5af0da --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.30 (preview)" --notes-file notes.md
+          gh release create windows-v0.8.31 ElectricalWorkbench-0.8.31-x64.msi ElectricalWorkbench-0.8.31-arm64.msi SHA256SUMS.txt --target 0c399af37e736bdde661fb106a356024643908d9 --prerelease --latest=false --title "Electrical Workbench for Windows 0.8.31 (preview)" --notes-file notes.md
