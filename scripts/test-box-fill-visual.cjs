@@ -9,7 +9,7 @@ function node(id=''){
  if(id&&nodes.has(id))return nodes.get(id);
  const n={id,value:defaults[id]??'',checked:id==='showContents',hidden:id==='boxAssistantReview',disabled:false,dataset:{},handlers:{},attrs:{},children:[],width:640,height:360,
   addEventListener(k,f){(this.handlers[k]??=[]).push(f)},dispatchEvent(e){for(const f of this.handlers[e.type]??[])f(e);if(this['on'+e.type])this['on'+e.type](e)},
-  setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},append(...a){this.children.push(...a)},replaceChildren(...a){this.children=a},
+  setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},removeAttribute(k){delete this.attrs[k]},append(...a){this.children.push(...a)},replaceChildren(...a){this.children=a},
   add(){},focus(){this.focused=true},scrollIntoView(){},getBoundingClientRect(){return {left:0,top:0,width:640,height:360}},
   get textContent(){return (this._text??'')+this.children.map(c=>c.textContent??String(c)).join('')},set textContent(v){this._text=String(v);this.children=[]},
   set innerHTML(v){this._html=v;for(const m of v.matchAll(/id="([npa]\d+)"[^>]*value="([^"]+)"/g)){node(m[1]).value=m[2];if(!ids.includes(m[1]))ids.push(m[1])}},get innerHTML(){return this._html||''}
