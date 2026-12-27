@@ -237,3 +237,4 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] The 80% check counts continuous load from below. The neutral rating is compared with the highest neutral current the panels below can send back.
 - [x] Web: the Panel Designer link opens offline (cache v67).
 - Open: rules not checked against the licensed Code; neutral of single-phase loads fed directly by a feeder breaker is not included; the App Store branch needs these files; no physical device used.
+- iPhone: branch `fix/panel-overload-ios` merges #229 and this follow-up into `release/ios-remaining-tools`, bundles `one-line-schedule.js` and allows the reviewed `panel` link. It replaces `feature/panel-feeders-ios`. Not uploaded or submitted.
