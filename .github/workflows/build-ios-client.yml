@@ -51,10 +51,15 @@ concurrency:
 
 jobs:
   ios-simulator:
-    name: Compile iPhone and iPad app
+    name: Compile iPhone and iPad app (${{ matrix.mac }})
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.
-    runs-on: xcode-27
+    # Test branch only: compare the wait and the result on both Mac types.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, xcode-27]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     defaults:
       run:
@@ -62,7 +67,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Show the Xcode and iOS SDK version
+        run: xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
       - name: Require the iOS 27 SDK
+        if: matrix.mac == 'xcode-27'
         run: |
           set -euo pipefail
           xcodebuild -version
@@ -115,7 +123,7 @@ jobs:
       - name: Upload Simulator build
         uses: actions/upload-artifact@v4
         with:
-          name: ElectricalWorkbench-iOS-Simulator
+          name: ElectricalWorkbench-iOS-Simulator-${{ matrix.mac }}
           path: ios-client/.build/ElectricalWorkbench-iOS-Simulator.zip
           retention-days: 14
           if-no-files-found: error
