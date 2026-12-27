@@ -20,3 +20,10 @@ test('pages the portal gives by plan, account pages and answers from the server 
   for (const p of ['/account.html', '/account-records.html', '/account-management.html', '/trade-credentials.html', '/project-calculations.html', '/chatgpt.html', '/device-security.html']) assert.ok(!listed.has(p), p); assert.ok(ASSETS.every(a => !a.startsWith('/api/')));
 });
 test('the start page, the dashboard and the older pages all switch it on', () => { for (const f of ['start.html', 'portal.html', 'field-suite.html', 'troubleshooting-kb.html']) assert.match(fs.readFileSync(path.join(pages, f), 'utf8'), /serviceWorker\.register\('\/field-tools-sw\.js'\)/, f); });
+test('the Android app never keeps a website copy of the pages it packs', async () => {
+  for (const f of ['start.html', 'portal.html', 'field-suite.html', 'troubleshooting-kb.html']) {
+    const line = fs.readFileSync(path.join(pages, f), 'utf8').split('\n').find(l => l.startsWith("if('serviceWorker' in navigator")), run = userAgent => { const did = []; new Function('navigator', 'location', line)({ userAgent, serviceWorker: { register: u => { did.push(u); return Promise.resolve(); }, getRegistrations: () => Promise.resolve([{ unregister: () => did.push('removed') }]) } }, { protocol: 'https:', hostname: 'electricalworkbench.ca' }); return new Promise(ok => setTimeout(() => ok(did), 5)); };
+    assert.deepEqual(await run('Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UQ1A; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'), ['removed'], f);
+    assert.deepEqual(await run('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36'), ['/field-tools-sw.js'], f);
+  }
+});

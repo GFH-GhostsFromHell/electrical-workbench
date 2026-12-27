@@ -5,11 +5,12 @@
 (function (root) {
   'use strict';
   // A name in `always` is read even while its section is closed. `bad` marks a place where the page reports a problem.
+  // A page puts data-no-answer on its result while the entries are wrong or missing. Error wording alone cannot be told from an answer.
   const utility = { root: '#utility-tool', result: ['#answer', '#tiles', '#steps', '.steps'] };
   const PAGES = {
     'box-fill': { title: 'Box fill', every: true, result: ['#summary'], always: ['#math'], skip: ['#rotation', '#quickKind', '#quickGauge'], picture: '#view' },
     'conduit-fill': { title: 'Conduit fill', result: ['#fillHeadline'], always: ['#metrics', '#minimum'], skip: ['#theme'], add: '#add', picture: '#preview' },
-    'pull-box-calcs': { title: 'Pull box', result: ['#fieldQuickResult'], always: ['#worked'], skip: ['#face', '#entryWorkspace :is(#wall,#trade,#entryRow,#entryCol)', '#fabHoles :is(input,select)', '#fabAlign', '#fabPitchU', '#fabPitchV', '#fabMargin', '#fabOffsetU', '#fabOffsetV'], picture: '#box2d, #box3d' },
+    'pull-box-calcs': { title: 'Pull box', result: ['.metrics:has(#x)'], always: ['#worked'], skip: ['#face', '#entryWorkspace :is(#wall,#trade,#entryRow,#entryCol)', '#fabHoles :is(input,select)', '#fabAlign', '#fabPitchU', '#fabPitchV', '#fabMargin', '#fabOffsetU', '#fabOffsetV'], picture: '#box2d, #box3d' },
     'cable-tray-planner': { title: 'Cable tray', every: true, result: ['#run-result', '#fab-result', '#bend-result'], bad: ['#run-error', '#fab-error', '#bend-error'], panel: '[role=tabpanel]:not([hidden])' },
     'soil-resistivity': { title: 'Soil resistivity', result: ['#surveyAnswer', '#summary', '#table', '#single', '#formula'], add: '#add' },
     'overhead-layout': { title: 'Overhead line layout', result: ['#layout-result'], picture: '#pole-plan' },
@@ -48,7 +49,7 @@
   const all = list => (list || []).flatMap(q => [...area().querySelectorAll(q)]);
 
   function answer() {
-    if (all(plan.bad).some(n => shown(n) && tidy(n.textContent))) return '';
+    if (all(plan.bad).some(n => shown(n) && tidy(n.textContent)) || all(plan.result).some(n => shown(n) && n.hasAttribute('data-no-answer'))) return '';
     // A tile is a caption and a figure in separate elements. Read as one line, the way it looks.
     const words = n => tidy(shown(n) ? n.innerText : n.textContent), read = n => n.matches('.tiles,.results,.metrics') ? [...n.children].map(c => [...c.children].sort((a, b) => /^(?:B|STRONG)$/.test(a.tagName) - /^(?:B|STRONG)$/.test(b.tagName)).map(words).filter(Boolean).join(': ') || words(c)).join('\n')
       : n.querySelector('.tiles,.results,.metrics') || n.tagName === 'DETAILS' ? [...n.children].filter(c => !c.hidden && !c.matches('summary,button,small,svg,canvas,[role=status]')).map(read).filter(Boolean).join('\n') : words(n);

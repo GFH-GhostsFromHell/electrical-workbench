@@ -152,5 +152,6 @@ document.getElementById('fieldOperationsLink').hidden=!a.fieldOperations;documen
 if(a.recordsDeletedOn){const [y,m,d]=a.recordsDeletedOn.split('-').map(Number);document.getElementById('recordsDeletedOn').textContent=new Date(y,m-1,d).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});document.getElementById('recordsNotice').hidden=false}}).catch(()=>{});
 
 // Keeps the worksheets on this device, so they open without a connection. See field-tools-sw.js.
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('/field-tools-sw.js').catch(function(){});
+// The Android app packs these pages itself. A website copy would answer in their place, so none is kept there.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))(/; wv\)/.test(navigator.userAgent)?navigator.serviceWorker.getRegistrations().then(function(all){all.forEach(function(r){r.unregister()})}):navigator.serviceWorker.register('/field-tools-sw.js')).catch(function(){});
 </script><style>#recordsNotice[hidden],#fieldOperationsLink[hidden],#enterpriseDesignerLink[hidden]{display:none!important}</style><style>#enterpriseAccountsNav[hidden]{display:none!important}</style></body></html>

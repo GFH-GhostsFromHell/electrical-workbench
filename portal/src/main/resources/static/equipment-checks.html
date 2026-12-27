@@ -37,7 +37,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 12px}dt
 <div id="form" hidden><h2 id="formTitle"></h2>
 <div class="fields"><label id="kindField">Kind of machine<input id="kind" maxlength="80" autocomplete="off"></label><label>Unit or serial number<input id="asset" list="units" maxlength="80" autocomplete="off"></label><label id="hoursField">Hour meter (optional)<input id="hours" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Checked by<input id="operator" maxlength="80" autocomplete="off"></label><label>Site or project (optional)<input id="project" maxlength="120" autocomplete="off"></label></div><datalist id="units"></datalist>
 <div id="lastCheck" class="message" role="status" hidden></div>
-<p id="gearHelp" class="message" hidden>This list looks at the gear only. It does not check the anchor, the clearance below, swing or rescue. Those come from the site fall-protection plan and the maker’s manual.</p>
+<p id="gearHelp" class="message" hidden><strong>A competent safety person has not reviewed this list yet.</strong> This list looks at the gear only. It does not check the anchor, the clearance below, swing or rescue. Those come from the site fall-protection plan and the maker’s manual.</p>
 <div id="items"></div>
 <p id="defectHelp" class="message bad" role="alert" hidden>Do not use this machine. Tag it out, tell your supervisor, and have a competent person repair and clear it. You can save now without finishing the list.</p>
 <label>Other notes (optional)<textarea id="notes" rows="2" maxlength="1000"></textarea></label>
