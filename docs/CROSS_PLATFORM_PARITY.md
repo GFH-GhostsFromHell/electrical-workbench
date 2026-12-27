@@ -83,9 +83,25 @@ One page, `/fuse-selector.html`, in every app: web (cached offline), Android bot
 
 One page, `/home-circuits.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved circuits use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
+## Taps and disconnects in the load tools, splitters on the one-line (2026-12-26)
+
+The splitter tool is no longer listed by itself. Each load page sizes its own tap and disconnect, and the one-line drawing puts loads together.
+
+| App | What changes |
+| --- | --- |
+| Web | `splitter-link.js` adds a **Tap and disconnect** panel to the motor, motor tap, welder, transformer, heating, lighting and Section 14 tap pages. Groups of motors or welders go straight to the drawing. `one-line.html` has a Splitter, welders, continuous loads and tap protection. New `calc-lighting` in `advanced-calculations.html`. |
+| Android, both editions | The same bundled pages. A saved `splitter-planner` favourite opens the one-line. |
+| iPhone | The same pages. A saved `splitter-planner` favourite opens the one-line. |
+| Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `splitter-planner` and `guided-motor-tap` working from links while the launcher and search show the tool that replaced each one. 84 local routes. |
+| JavaFX | Retired. No change. |
+
+Kept: the `/splitter-planner.html` address, its saved splitters and drafts, and every tool ID (`splitter-planner` is an alias of `one-line`). The one-line lists a link to it under Drawings when there is something saved there, and the old page can send its splitter to the drawing.
+
+A drawing with a splitter in it does not open in app versions older than this one. Not checked: physical devices.
+
 ## Splitters, taps and disconnects (2026-12-26)
 
-One page, `/splitter-planner.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. The motor, welder and transformer pages link to it through `splitter-link.js` and carry their numbers over. Saved splitters use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
+One page, `/splitter-planner.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: bundled on the iOS release branch. Saved splitters use the synced `designReports` list. JavaFX unchanged. Not checked: physical devices.
 
 ## Lightning tracker (2026-12-25)
 

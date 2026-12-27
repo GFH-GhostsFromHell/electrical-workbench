@@ -51,7 +51,7 @@ struct WorkbenchTools: View {
         .init(id: "symbol-count", name: "Count Symbols on a Plan", description: "Count receptacles, lights and other symbols on a PDF or photo, then plan BX or conduit runs", category: "Projects", terms: "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing", icon: "viewfinder", path: "/plan-takeoff.html"),
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
-        .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; loads, sizes, faults and ETAP Excel files", category: "Power & Protection", terms: "sld diagram", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
+        .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; splitters, taps, disconnects, sizes and faults", category: "Power & Protection", terms: "sld diagram splitter trough feeder tap disconnect etap excel", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
         .init(id: "code-reference", name: "Electrical Code Reference", description: "CEC/OESC rule starting points", category: "Study & Safety", terms: "cec rules section", icon: "book", path: "/field-suite.html#code"),
         .init(id: "quote", name: "Build a Job Quote", description: "Materials, labour, taxes and margins", category: "Projects", terms: "estimating contractor", icon: "doc.plaintext", path: "/field-suite.html#quote"),
         .init(id: "saved", name: "Projects & Saved Work", description: "Local project log, takeoff, account records and exports", category: "Projects", terms: "projects backup sync", icon: "icloud", path: "/account-records.html"),
@@ -239,7 +239,7 @@ struct WorkbenchTools: View {
     }
 
     private func loadPreferences() {
-        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop"]
+        let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop","splitter-planner":"one-line"]
         favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
         recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     }
