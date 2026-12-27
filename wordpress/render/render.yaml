@@ -59,8 +59,9 @@ services:
           envVarKey: MARIADB_PASSWORD
       - key: EWB_STAGE_PASSWORD
         generateValue: true
-      # Both stay unset while the site is private. See README.md, "Open the blog".
+      # The blog's own address. It does not open the site to readers.
       - key: EWB_PUBLIC_ORIGIN
-        sync: false
+        value: https://blog.electricalworkbench.ca
+      # Stays unset while the site is private. See docs/BLOG_OPERATIONS.md, "Open the blog".
       - key: EWB_BLOG_PUBLIC
         sync: false

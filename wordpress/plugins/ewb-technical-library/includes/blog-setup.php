@@ -102,3 +102,26 @@ add_action( 'admin_post_ewb_setup', function () {
     wp_safe_redirect( admin_url( 'tools.php?page=ewb-setup&ewb_done=1' ), 303 );
     exit;
 } );
+
+/**
+ * WordPress stores full addresses in menu links. When the blog moves from its private Render
+ * address to its own, point those links at the new one. Other links are left alone.
+ */
+function ewb_follow_address_change() {
+    $home = home_url();
+    $was = (string) get_option( 'ewb_menu_origin', '' );
+    if ( $was === $home ) {
+        return;
+    }
+    $menu = wp_get_nav_menu_object( 'Electrical Workbench' );
+    foreach ( $menu ? (array) wp_get_nav_menu_items( $menu->term_id, array( 'post_status' => 'any' ) ) : array() as $item ) {
+        $url = (string) get_post_meta( $item->ID, '_menu_item_url', true );
+        $old = $was && preg_match( '~^' . preg_quote( $was, '~' ) . '(?=[/?#]|$)~', $url ) ? $was
+            : ( preg_match( '~^https://ewb-editorial-[a-z0-9]+[.]onrender[.]com(?=[/?#]|$)~', $url, $m ) ? $m[0] : '' );
+        if ( $old ) {
+            update_post_meta( $item->ID, '_menu_item_url', wp_slash( $home . substr( $url, strlen( $old ) ) ) );
+        }
+    }
+    update_option( 'ewb_menu_origin', $home );
+}
+add_action( 'init', 'ewb_follow_address_change', 99 );

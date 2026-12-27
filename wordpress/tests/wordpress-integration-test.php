@@ -165,6 +165,21 @@ ewb_check( ! is_wp_error( ewb_run_blog_setup() ) && ! is_wp_error( ewb_run_blog_
 ewb_check( 4 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Four article formats' );
 ewb_check( 5 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
 
+// Menu links follow the blog to its own address, and unrelated links stay as they are.
+$items = wp_get_nav_menu_items( 'Electrical Workbench' );
+$before = get_post_meta( $items[1]->ID, '_menu_item_url', true );
+update_post_meta( $items[0]->ID, '_menu_item_url', 'https://ewb-editorial-abcd.onrender.com/?ewb_filter_format=3' );
+update_post_meta( $items[2]->ID, '_menu_item_url', 'https://ewb-editorial-abcd.onrender.com.example.com/' );
+delete_option( 'ewb_menu_origin' );
+ewb_follow_address_change();
+ewb_check( home_url() . '/?ewb_filter_format=3' === get_post_meta( $items[0]->ID, '_menu_item_url', true ), 'A private-address menu link follows the move' );
+ewb_check( $before === get_post_meta( $items[1]->ID, '_menu_item_url', true ), 'A current menu link is unchanged' );
+ewb_check( 'https://ewb-editorial-abcd.onrender.com.example.com/' === get_post_meta( $items[2]->ID, '_menu_item_url', true ), 'A look-alike address is not rewritten' );
+update_option( 'ewb_menu_origin', 'https://old.example.com' );
+update_post_meta( $items[0]->ID, '_menu_item_url', 'https://old.example.com/x' );
+ewb_follow_address_change();
+ewb_check( home_url( '/x' ) === get_post_meta( $items[0]->ID, '_menu_item_url', true ) && home_url() === get_option( 'ewb_menu_origin' ), 'A later move is followed too' );
+
 $topic = wp_insert_term( 'Conduit test topic', 'ewb_topic' );
 ewb_check( ! is_wp_error( $topic ), 'Topic could not be created' );
 $article = ewb_fixture( 'post', 'Conduit sample article' );

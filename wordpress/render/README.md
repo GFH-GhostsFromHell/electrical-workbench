@@ -10,4 +10,4 @@ The future production route is a narrow redirect from the Workbench app's `/blog
 
 ## Open the blog
 
-`EWB_PUBLIC_ORIGIN` and `EWB_BLOG_PUBLIC` stay unset while the site is private. Follow the steps in [BLOG_OPERATIONS.md](../../docs/BLOG_OPERATIONS.md). The image also contains `ewb-backup` and `ewb-restore`, described there.
+`EWB_BLOG_PUBLIC` stays unset while the site is private. `EWB_PUBLIC_ORIGIN` only sets the address. Follow the steps in [BLOG_OPERATIONS.md](../../docs/BLOG_OPERATIONS.md). The image also contains `ewb-backup` and `ewb-restore`, described there.
