@@ -52,7 +52,7 @@ public class PlayBillingSandboxService {
         try{
             var uri=java.net.URI.create(origin);
             return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost()!=null && uri.getRawUserInfo()==null
-              && !uri.getHost().endsWith(".") && !"remote-javafx-portal.onrender.com".equalsIgnoreCase(uri.getHost())
+              && !uri.getHost().endsWith(".") && !ProductionOrigins.isHost(uri.getHost())
               && serviceId!=null && !serviceId.isBlank() && !"srv-dbj3eoc9v7es73916h1g".equals(serviceId)
               && "electrical_workbench_sandbox".equals(schema);
         }catch(RuntimeException invalid){return false;}

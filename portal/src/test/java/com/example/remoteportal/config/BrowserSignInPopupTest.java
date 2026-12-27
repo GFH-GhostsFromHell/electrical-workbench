@@ -1,6 +1,7 @@
 package com.example.remoteportal.config;
 
 import com.example.remoteportal.service.ClientAccountStore;
+import com.example.remoteportal.web.PublicSitePageController;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.*;
 import org.mockito.Mockito;
@@ -25,6 +26,7 @@ class BrowserSignInPopupTest {
   static class App {
     @Bean ClientAccountStore accounts(){return Mockito.mock(ClientAccountStore.class);}
     @Bean Pages pages(){return new Pages();}
+    @Bean PublicSitePageController publicSite(){return new PublicSitePageController();}
   }
   @RestController static class Pages {
     @GetMapping({"/workbench-theme.js","/workbench-themes.css","/favicon.svg","/favicon.ico","/apple-touch-icon.png","/tool-catalog.js","/api/profile","/api/admin/users"})
@@ -70,5 +72,10 @@ class BrowserSignInPopupTest {
   @Test void protectedPagesStillRedirectToTheSignInPage() throws Exception {
     mvc.perform(get("/portal.html").header("Accept","text/html,application/xhtml+xml,*/*;q=0.8"))
         .andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/"));
+  }
+  @Test void publicSiteAddressesOpenWithoutSignIn() throws Exception {
+    for(String page:new String[]{"downloads","privacy","terms","support"})
+      mvc.perform(get("/"+page).header("Accept","text/html"))
+          .andExpect(status().isOk()).andExpect(forwardedUrl("/"+page+".html"));
   }
 }

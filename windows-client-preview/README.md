@@ -4,6 +4,7 @@
 >
 > - 85 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.31 shows the splitter supply conductors before each tap, and the one-line works them out again when a load is added. Taps and disconnects is now Splitter and disconnects. Tools that size a fuse or breaker now show its type and picture, in place of the separate fuse and breaker type tool (electrical content unverified).
 > - 0.8.30 puts every tap with its load. The motor page goes from seven tabs to five, DC motors and compressors get a tap and disconnect, and each motor, compressor or welder on a splitter has its own tap length. Pictures there fill in as you type (electrical content unverified).
 > - 0.8.28 adds Pick a receptacle: by job, by supply or from a chart of 68 slot shapes, with the plug, wiring, and hospital grade, isolated ground and other special types (Code content unverified).
 > - 0.8.27 makes the one-line quicker to edit: tap one + and then another + to connect, duplicate an item or its whole circuit, copy and paste between drawings, and select several items at once.
