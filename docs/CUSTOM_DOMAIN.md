@@ -32,6 +32,10 @@ Stripe needs no webhook change. If "Ask ChatGPT" sign-in is in use, register the
 
 To go back, set `APP_BASE_URL` to the Render address. The Render address never stops working.
 
+## Blog address
+
+`/blog` and everything under it redirects to `https://blog.electricalworkbench.ca` when the app's `EWB_BLOG_URL` is set to that address. Leave it unset until that site is live: `/blog` then leads to the home page. Any other value is ignored and logged.
+
 ## Email (later)
 
 Planned: `support@`, `info@`, `billing@`, `noreply@`. Choose a mail provider first; it supplies the `MX`, SPF and DKIM records. The domain already has a GoDaddy DMARC record with `p=quarantine`, so mail sent as `noreply@electricalworkbench.ca` without matching SPF or DKIM can land in spam. Then set `MAIL_FROM`, and replace the support address in `MailDeliveryService`, `support.html`, `privacy.html` and `account-deletion.html`.
