@@ -165,7 +165,6 @@ public partial class MainWindow : Window
             ("calc-transformer","document.querySelector('#xfmr .fields ~ .btn').click();document.getElementById('o_xfmr').textContent",new[]{"72.17","208.18"}),
             ("calc-service","(()=>{const set=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},run=()=>{document.querySelector('#service .fields ~ .btn').click();return document.getElementById('o_service').textContent};set('s_occ','My own demand factors');set('s_va2','50000');const own=run();set('s_occ','Apartment / multi-suite');set('s_suites','Suites differ');set('sm_list','8, 10.5, 12');return own+run()})()",new[]{"144.34","24.03 kW","66.69 A"}),
             ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
-            ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
             ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"})
         };
         foreach(var fixture in guidedFixtures){

@@ -34,12 +34,12 @@
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',
     L('Conduit supports',C('s12',5)),[L('Cable straps (BX, AC90, NMD90)',C('s12',4),'Different installation: estimate cable fasteners rather than conduit supports.')]);
   add('tap','Taps & Disconnects','Motors & Protection','Tap wire, fused switch or breaker, and the wire after it, for one load on a feeder or splitter.','splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder',
-    L('Section 14 tap / splitter',C('s14',0)),[L('Motor-specific tap check',G('motor'),'Use the motor/splitter tap path with motor current and tap length.')]);
+    L('Section 14 tap / splitter',C('s14',0)),[L('Motor tap',C('s28',0),'A motor has its own tap rule. Its tap is on the motor page.'),L('Several motors on one splitter',C('s28',2),'Each motor has its own tap length.')]);
   add('motors','Motor protection and overload','Motors & Protection','AC/DC motor conductors, overloads, breakers and starting checks.','flc fla ocpd motors starters section 28',
     L('AC motor protection',C('s28',0)),[L('DC motor branch circuit',C('s28',1),'Use for DC motors instead of AC induction motors.'),L('Select a VFD, starter or soft starter','/motor-starter-selector.html','Choose and compare controllers, not branch overcurrent protection.')],false);
   add('fuse-type','Fuse and breaker type','Motors & Protection','Pick the fuse class or breaker type for a size already worked out, with drawings of the fuses that suit.','fuse class j rk1 rk5 cc t l hrc hrci hrcii time delay fast acting plug type d p interrupting rating kaic 14-212 14-012 moulded case inverse time instantaneous',
     L('Choose a fuse or breaker type','/fuse-selector.html'));
-  add('multi-motor','Multiple motor feeder','Motors & Protection','Calculate feeder conductor and OCPD for several motors, including simultaneous start.','28-204 motor feeder largest simultaneous start motors',
+  add('multi-motor','Multiple motor feeder','Motors & Protection','Several motors on one splitter: the feeder, the splitter, and the tap length, disconnect and wire for each motor.','28-204 motor feeder largest simultaneous start motors splitter tap taps disconnect',
     L('Multiple motors · Section 28',C('s28',2)),[]);
   add('transformer','Transformer sizing / protection','Motors & Protection','Primary/secondary currents, protection, transformer banks and impedance.','kva 600 208 4160 volts xfmr fusing transformer fault current',
     L('Guided transformer sizing',G('xfmr')),[L('Dry-type transformer installation',C('s26',1),'Check the equipment-installation worksheet.'),L('Medium-voltage transformer',C('s26',2),'Use the high-voltage-specific worksheet when applicable.')],false);
@@ -52,8 +52,8 @@
   add('panel-load-balancing',"Panel Schedule & Load Balancing","Services & Equipment","Visual 120/240 V breaker layout, L1/L2 current estimates, continuous-load screens, neutral estimate and kVA/kW capacity comparison.","panel schedule circuit directory load balancing split phase L1 L2 tandem breaker two pole neutral current service capacity kVA kW power factor Services & Equipment calculator",L('Plan panel and balance loads','/panel-load-balancing.html'),[]);
   add('service','Service demand / occupancy','Services & Equipment','Residential, apartment, hotel, school, hospital and industrial demand.','dwelling apartments hotel school hospital section 8 commercial industrial',
     L('Guided service demand',G('service')),[],false);
-  add('refrigeration','Refrigeration / HVAC compressors','Services & Equipment','RLA, LRA, MCA and MOCP worksheets for compressors and refrigeration equipment.','air conditioner compressor refrigeration hvac mca mocp',
-    L('Guided refrigeration',G('refrig')),[L('Verify marked MCA and MOCP',A('hvac')+'&focus=nameplate','Use the equipment nameplate instead of estimating a group of compressors.')],false);
+  add('refrigeration','Refrigeration / HVAC compressors','Services & Equipment','One compressor or several, from RLA, LRA, MCA and MOCP, with the tap and disconnect for each.','air conditioner compressor refrigeration hvac mca mocp tap disconnect',
+    L('Compressor',C('s28',5)),[L('Several compressors on one splitter',C('s28',6),'Each compressor has its own tap length.'),L('Verify marked MCA and MOCP',A('hvac')+'&focus=nameplate','Use the equipment nameplate instead of estimating a group of compressors.')],false);
   add('heating','Electric heating / continuous load','Services & Equipment','Electric heater current, continuous-load factor and protection.','electric heater watts space heating 208 volt section 62',
     L('Electric heating worksheet',A('hvac')+'&focus=heating'),[]);
   add('lighting','Lighting Circuits','Services & Equipment','Share lights over circuits and phases, then size the disconnect and tap.','lights light fixtures luminaire led ballast driver high bay 347 120 circuits per breaker continuous load disconnect tap section 30',

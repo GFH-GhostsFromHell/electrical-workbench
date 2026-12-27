@@ -826,16 +826,21 @@
   {
     "id": "calc-tap",
     "name": "Taps & Disconnects",
-    "description": "Tap wire and disconnect for one load on a feeder or splitter",
+    "description": "Tap wire and disconnect for a panel, receptacle or other load",
     "category": "calculations",
     "keywords": "splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder Motors & Protection calculator disconnect size fused switch the after splitter.",
     "path": "/calculators.html?section=s14&tab=0",
     "primaryLabel": "Section 14 tap / splitter",
     "alternatives": [
       {
-        "label": "Motor-specific tap check",
-        "url": "/guided-calculators.html?tool=motor",
-        "purpose": "Use the motor/splitter tap path with motor current and tap length."
+        "label": "Motor tap",
+        "url": "/calculators.html?section=s28&tab=0",
+        "purpose": "A motor has its own tap rule. Its tap is on the motor page."
+      },
+      {
+        "label": "Several motors on one splitter",
+        "url": "/calculators.html?section=s28&tab=2",
+        "purpose": "Each motor has its own tap length."
       }
     ],
     "steps": [
@@ -888,9 +893,9 @@
   {
     "id": "calc-multi-motor",
     "name": "Multiple motor feeder",
-    "description": "Feeder and breaker for several motors",
+    "description": "Several motors on one splitter, with a tap length for each",
     "category": "calculations",
-    "keywords": "28-204 motor feeder largest simultaneous start motors Motors & Protection calculator calculate conductor ocpd including start.",
+    "keywords": "28-204 motor feeder largest simultaneous start motors splitter tap taps disconnect Motors & Protection calculator the and wire motor.",
     "path": "/calculators.html?section=s28&tab=2",
     "primaryLabel": "Multiple motors · Section 28",
     "alternatives": [],
@@ -1010,12 +1015,17 @@
   {
     "id": "calc-refrigeration",
     "name": "Refrigeration / HVAC compressors",
-    "description": "Wire and breaker for AC and refrigeration units, from the nameplate",
+    "description": "Wire, breaker, tap and disconnect for AC and refrigeration units, from the nameplate",
     "category": "calculations",
-    "keywords": "air conditioner compressor refrigeration hvac mca mocp Services & Equipment calculator rla lra worksheets equipment.",
-    "path": "/guided-calculators.html?tool=refrig",
-    "primaryLabel": "Guided refrigeration",
+    "keywords": "air conditioner compressor refrigeration hvac mca mocp tap disconnect Services & Equipment calculator one several rla lra with each.",
+    "path": "/calculators.html?section=s28&tab=5",
+    "primaryLabel": "Compressor",
     "alternatives": [
+      {
+        "label": "Several compressors on one splitter",
+        "url": "/calculators.html?section=s28&tab=6",
+        "purpose": "Each compressor has its own tap length."
+      },
       {
         "label": "Verify marked MCA and MOCP",
         "url": "/advanced-calculations.html?tool=hvac&focus=nameplate",

@@ -283,6 +283,12 @@ No new Code value or table. `splitter-planner.js` `one()` uses the same equipmen
 
 **Unverified:** as for the splitter entry above, compared with published guidance and course worksheets, not the licensed Code.
 
+### Taps on DC motors, compressors and groups (2026-12-26)
+
+No new Code value or table. DC motors use the 150% device limit the DC worksheet already used. A compressor is sized as a motor: wire at 125% of RLA or the marked MCA, device at 50% (65% if it will not start) of locked-rotor current or the marked MOCP, and the same Rule 28-110(2) tap paths. Groups use the existing `splitter-planner.js` `calculate()`. A non-continuous motor's wire uses the Table 27 factor the group and tap worksheets already used.
+
+**Unverified:** applying Rule 28-110(2) to refrigerant motor-compressors and DC motors, and the 115% disconnect minimum for a unit with a marked MCA, were not checked against the licensed Code.
+
 ## Pick a Receptacle (2026-12-26)
 
 Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.

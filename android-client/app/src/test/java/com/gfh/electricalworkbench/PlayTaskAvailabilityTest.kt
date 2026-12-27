@@ -9,7 +9,7 @@ class PlayTaskAvailabilityTest {
             assertFalse(route,isPlayTaskAvailable(route))
     }
     @Test fun worksheetsWithPicturesNeverNeedAConnection() {
-        for (route in listOf("/calculators.html?section=s4&tab=1","/guided-calculators.html?tool=refrig","/advanced-calculations.html?tool=hvac","/burial-depth.html","/field-suite.html#quote")) assertTrue(route,opensOffline(route,play=false))
+        for (route in listOf("/calculators.html?section=s4&tab=1","/guided-calculators.html?tool=refrig","/calculators.html?section=s28&tab=5","/advanced-calculations.html?tool=hvac","/burial-depth.html","/field-suite.html#quote")) assertTrue(route,opensOffline(route,play=false))
         for (route in listOf("/calculators.html?section=s4&tab=1","/advanced-calculations.html?tool=hvac","/existing-service-capacity.html")) assertTrue(route,opensOffline(route,play=true))
         for (route in listOf("/news.html","/portal.html","https://example.com/calculators.html","/engineering-power.html")) {assertFalse(route,opensOffline(route,false));assertFalse(route,opensOffline(route,true))}
     }
