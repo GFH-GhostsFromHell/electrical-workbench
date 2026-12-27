@@ -481,6 +481,19 @@
     ]
   },
   {
+    "id": "motor-circuit",
+    "name": "Complete Motor Circuit",
+    "description": "Size everything for one motor, from the transformer to the disconnect",
+    "category": "installation",
+    "keywords": "whole complete motor circuit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
+    "path": "/motor-circuit.html",
+    "steps": [
+      "Enter the motor, its voltage and the run.",
+      "Choose whether a panel or a new transformer feeds it.",
+      "Clear anything marked Fix, then open How each number was found."
+    ]
+  },
+  {
     "id": "home-circuits",
     "name": "EV Charger & Hot Tub Circuits",
     "description": "Wire a car charger or hot tub at a house, start to finish",

@@ -241,7 +241,7 @@ const GROUPS = {
   box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
   fire: ['calc-firealarm','calc-class-circuits'],
   welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
-  industrial: ['calc-motors','calc-heating','standby-generator','home-circuits'],
+  industrial: ['calc-motors','motor-circuit','calc-heating','standby-generator','home-circuits'],
   field: ['burial-depth','strut-rack','installation-route-planner','service-mast','overhead-line-layout']
 };
 function reviewContext(c, tools = []) {
@@ -305,6 +305,7 @@ const REFERENCE_TOOLS = {
   'calc-heating':['Section 62 — electric heating'],
   'calc-lighting':['Section 30 — lighting equipment'],
   'receptacle-installation':['Section 26 — receptacles'],
+  'motor-circuit':['Section 28 — motors and generators','Rule 8-102 — voltage drop','Section 26 — transformers, if one is used'],
   'home-circuits':['Section 26 — electrical equipment','Section 86 — EV charging, if applicable','Section 68 — pools, tubs and spas, if applicable'],
   'standby-generator':['Section 14 — protection','Section 26 — electrical equipment'],
 };

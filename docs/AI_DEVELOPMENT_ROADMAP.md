@@ -236,3 +236,10 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Decision: load is counted once, from the one-line. A feeder row only holds spaces.
 - Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
 - Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
+
+### 2026-12-27: Calculation engine, first job
+- [x] `calc-engine.js` and `calc-modules.js`: eight existing calculations run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
+- [x] Complete Motor Circuit page: web, Android and Windows packages. iPhone opens the hosted page.
+- [ ] Register the remaining calculators as modules.
+- [ ] Let field workflows run a job, then the one-line drawing, then AI Assist (after #225, which fills page inputs, is settled).
+- [ ] Bundle the page on the iPhone branch. Owner to decide the tier.

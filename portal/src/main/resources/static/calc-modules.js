@@ -1,0 +1,137 @@
+/*
+ * The calculation modules and jobs the engine can run. Each module hands its inputs to a calculator that already exists and names the answers.
+ * Do not put a formula, Code factor or table here: change the calculator it calls, so every page keeps one answer.
+ * Adding one: docs/CALCULATION_ENGINE.md.
+ */
+(function (root) {
+'use strict';
+const node = typeof module === 'object' && module.exports, need = (file, name) => node ? require('./' + file) : root[name];
+const X = need('calc-engine.js', 'EWBCalcEngine'), calc = need('offline-calculators.js', 'EWBOfflineCalculators'), S = need('splitter-planner.js', 'EWBSplitter'), T = need('transformer-loads.js', 'EWBTransformerLoads'), E = need('one-line-engine.js', 'EWBOneLine'), circuit = (node ? require('./circuit-review-math.js') : root.CircuitReviewMath).circuitReview;
+const f = S.fmt, OPEN = 'Arithmetic is tested. Code factors and tables are not checked against the licensed 2024 Code.';
+const num = (label, unit, more) => ({ type: 'number', label, unit, above: true, ...more }), pick = (label, values, more) => ({ type: 'choice', label, unit: '', values, ...more }), out = (label, unit, more) => ({ label, unit, ...more });
+const metal = { ...pick('Wire metal', ['copper', 'aluminum']) }, phases = pick('Phases', [1, 3]);
+const wireOut = { size: out('Wire size', 'size'), sets: out('Wires per phase', 'count'), ampacityA: out('Wire ampacity', 'A') };
+const part = w => w.size.replace(/^\d+ × /, '');
+
+X.define({
+  id: 'motor-branch', name: 'Motor branch circuit', version: '1', source: 'offline-calculators.js, motor', reference: 'CEC 2024 Rules 28-200 and 28-210, Table 29 and Table 13, as the motor worksheet applies them', verified: false, status: OPEN + ' Fuse and breaker factors are for full-voltage starting.',
+  inputs: {
+    flcA: num('Motor full-load current', 'A', { max: 1500 }), device: pick('Fuse or breaker type', Object.keys(S.MOTOR)),
+    wireFactor: num('Motor wire factor', 'x', { max: 5, assume: 1.25, why: 'Continuous-duty motor.' }), overloadFactor: num('Overload factor', 'x', { max: 5, assume: 1.15, why: 'Service factor not entered, so the lower setting is used.' }),
+    disconnectFactor: num('Disconnect factor', 'x', { max: 5, assume: 1.15, why: 'Usual motor-circuit disconnect.' }), failsToStart: { type: 'flag', label: 'Motor will not start on the usual size', unit: '' }
+  },
+  outputs: { wireNeedA: out('Wire ampacity needed', 'A'), overloadA: out('Overload setting, at most', 'A'), factor: out('Fuse or breaker factor', 'x'), limitA: out('Fuse or breaker limit', 'A'), deviceA: out('Fuse or breaker, at most', 'A'), disconnectA: out('Disconnect current, at least', 'A'), relief: out('Starting relief used', '') },
+  run(i) {
+    const [, factor, code] = S.MOTOR[i.device], r = calc.calculate('motor', { flc: i.flcA, conductorFactor: i.wireFactor, overloadFactor: i.overloadFactor, disconnectFactor: i.disconnectFactor, ocpdFactor: factor, ocpdDeviceType: code, motorFailsToStart: i.failsToStart }), notes = [];
+    if (r.startingReliefApplied) notes.push(['warn', 'The motor device is one size over the usual limit because the motor will not start. Confirm that the smaller size really trips.']);
+    else if (i.failsToStart) notes.push(['bad', 'No larger device is allowed for starting. Look at a soft starter, a drive or another device type.']);
+    return { wireNeedA: r.requiredConductorAmpacityA, overloadA: r.overloadSettingA, factor, limitA: r.branchOcpdCalculatedA, deviceA: r.branchOcpdStandardA, disconnectA: r.disconnectMinimumA, relief: r.startingReliefApplied, notes };
+  }
+});
+
+X.define({
+  id: 'wire-size', name: 'Wire for the load', version: '1', source: 'splitter-planner.js, wire', reference: '75 °C planning values. CEC 2024 Tables 2 and 4 still have to be checked', verified: false, status: 'The 75 °C planning values are not verified against the licensed Tables 2 and 4.',
+  inputs: { ampsA: num('Ampacity needed', 'A', { max: 10000 }), alsoA: num('Second ampacity to meet', 'A', { max: 10000, optional: true }), metal, correction: num('Wire correction', '%', { min: 10, above: false, max: 100, assume: 100, why: 'No heat or grouping correction was entered.' }) },
+  outputs: wireOut,
+  run(i) { const w = S.wire(Math.max(i.ampsA, i.alsoA || 0), i.metal, i.correction / 100, 'here'); return { size: w.size, sets: w.sets, ampacityA: w.ampacity }; }
+});
+
+X.define({
+  id: 'wire-voltage-drop', name: 'Voltage drop, and a larger wire if needed', version: '1', source: 'circuit-review-math.js, circuitReview', reference: 'CEC 2024 Rule 8-102, with K = 12.9 copper and 21.2 aluminum', verified: false, status: 'Rule 8-102 limits are screens. Conductor resistance is a planning value.',
+  inputs: { loadA: num('Load current', 'A', { max: 10000 }), volts: num('Voltage', 'V', { max: 750 }), phases, lengthM: num('One-way run', 'm', { max: 10000 }), size: { type: 'text', label: 'Wire size', unit: 'size' }, sets: num('Wires per phase', 'count', { max: 8 }), ampacityA: num('Wire ampacity', 'A'), metal, correction: num('Wire correction', '%', { min: 10, above: false, max: 100, assume: 100, why: 'No heat or grouping correction was entered.' }), limitPct: num('Voltage drop limit', '%', { max: 10 }) },
+  outputs: { ...wireOut, dropPct: out('Voltage drop', '%'), dropV: out('Voltage lost', 'V'), larger: out('Larger wire for voltage drop', ''), longestM: out('Longest run on this wire', 'm') },
+  run(i) {
+    // Only the voltage-drop part of the circuit review is used here. A motor device does not follow its general breaker check.
+    const check = w => circuit({ loadA: i.loadA, designMultiplier: 1, voltageV: i.volts, phases: i.phases, oneWayLengthM: i.lengthM, circularMils: E.area(part(w)) * w.sets, kOhmCircularMilPerFoot: E.KOHM[i.metal], terminalColumnAmpacityA: w.ampacity, terminalC: 75, insulationC: 90, ambientFactor: 1, groupingFactor: 1, selectedOcpdA: i.loadA, maxVoltageDropPercent: i.limitPct });
+    // Parallel sets are never added just for voltage drop.
+    let w = { size: i.size, sets: i.sets, ampacity: i.ampacityA }, r = check(w), n = 0;
+    while (!r.voltageDropArithmeticFits) { try { w = S.wire(w.ampacity * (1 + 1e-6), i.metal, i.correction / 100, 'here'); } catch (e) { w = null; } n++; if (!w || w.sets > i.sets) throw Error('No listed wire keeps the drop within ' + f(i.limitPct) + '% over ' + f(i.lengthM) + ' m. Move the supply closer or use a higher voltage.'); r = check(w); }
+    return { size: w.size, sets: w.sets, ampacityA: w.ampacity, dropPct: r.voltageDropPercent, dropV: r.voltageDropV, larger: n > 0, longestM: r.maximumOneWayLengthM, notes: n ? [['info', `${i.size} carries the load, but ${w.size} is needed to keep the drop within ${f(i.limitPct)}%. Size the bonding conductor for the larger wire.`]] : [] };
+  }
+});
+
+X.define({
+  id: 'motor-feeder', name: 'Feeder for a group of motors', version: '1', source: 'offline-calculators.js, multi-motor-detailed', reference: 'CEC 2024 Rules 28-108 and 28-204, as the motor feeder worksheet applies them', verified: false, status: OPEN,
+  inputs: { flcA: num('Motor full-load current', 'A', { max: 1500 }), othersA: { type: 'list', label: 'Other motors on the feeder', unit: 'A', above: true, max: 1500, most: 23, optional: true }, factor: num('Fuse or breaker factor', 'x', { max: 17 }) },
+  outputs: { needA: out('Feeder ampacity needed', 'A'), deviceMaxA: out('Feeder fuse or breaker, motor limit', 'A'), runningA: out('Running current of all motors', 'A') },
+  run(i) { const all = [i.flcA, ...i.othersA], r = calc.calculate('multi-motor-detailed', { motors: all.map(flc => ({ flc, continuous: true, branchOcpdFactor: i.factor })) }); return { needA: r.splitterSupplyAmpacityA, deviceMaxA: r.feederOcpdStandardMaximumA, runningA: all.reduce((a, b) => a + b, 0), notes: i.othersA.length ? [['info', 'The other motors are taken as continuous, with the same type of fuse or breaker.']] : [] }; }
+});
+
+X.define({
+  id: 'transformer-size', name: 'Transformer size', version: '1', source: 'transformer-loads.js, calculate', reference: 'Common kVA sizes. No Code rule is applied', verified: false, status: 'Arithmetic is tested against the transformer load worksheet.',
+  inputs: { loadA: num('Load on the transformer', 'A', { max: 10000 }), primaryV: num('Primary voltage', 'V', { max: 50000 }), volts: num('Voltage', 'V', { max: 750 }), phases, sparePct: num('Spare capacity', '%', { above: false, max: 200, assume: 0, why: 'No spare capacity was entered.' }) },
+  outputs: { kva: out('Transformer', 'kVA'), needKva: out('kVA needed', 'kVA') },
+  run(i) { const r = T.calculate({ three: i.phases === 3, pv: i.primaryV, sv: i.volts, spare: i.sparePct, loads: [{ name: 'Motors', type: 'Motor / HVAC', qty: 1, load: i.loadA, unit: 'A', pf: 1, demand: 100, cont: false }] }); if (!r.pick) throw Error(`This needs ${f(r.need)} kVA, more than the largest common size listed.`); return { kva: r.pick, needKva: r.need }; }
+});
+
+X.define({
+  id: 'transformer-protection', name: 'Transformer currents and protection', version: '1', source: 'offline-calculators.js, transformer', reference: 'CEC 2024 Rules 26-254 and 26-256, as the transformer worksheet applies them', verified: false, status: OPEN,
+  inputs: { kva: num('Transformer', 'kVA', { max: 10000 }), primaryV: num('Primary voltage', 'V', { max: 50000 }), volts: num('Voltage', 'V', { max: 750 }), phases },
+  outputs: { primaryA: out('Primary full-load current', 'A'), secondaryA: out('Secondary full-load current', 'A'), primaryWireA: out('Primary wire ampacity needed', 'A'), secondaryWireA: out('Secondary wire ampacity needed', 'A'), primaryDeviceA: out('Primary fuse or breaker, at most', 'A', { optional: true }), secondaryDeviceA: out('Secondary fuse or breaker, at most', 'A', { optional: true }) },
+  run(i) { const r = calc.calculate('transformer', { kva: i.kva, primaryVoltage: i.primaryV, secondaryVoltage: i.volts, phases: i.phases }), notes = []; if (!r.primaryOcpdStandardA) notes.push(['warn', 'The primary current is too small for the 125% method. Size its protection from Rule 26-254.']); if (i.primaryV > 750) notes.push(['warn', 'The primary is over 750 V. Its protection follows other rules and is not sized here.']); return { primaryA: r.primaryCurrentA, secondaryA: r.secondaryCurrentA, primaryWireA: r.requiredPrimaryAmpacityA, secondaryWireA: r.requiredSecondaryAmpacityA, primaryDeviceA: i.primaryV > 750 ? null : r.primaryOcpdStandardA, secondaryDeviceA: r.secondaryOcpdStandardA, notes }; }
+});
+
+X.define({
+  id: 'feeder-device', name: 'Feeder fuse or breaker', version: '1', source: 'calc-modules.js, comparison only', reference: 'The lower of the motor feeder and transformer secondary limits', verified: false, status: 'A comparison of two unverified limits. It is not a coordination study.',
+  inputs: { motorMaxA: num('Feeder fuse or breaker, motor limit', 'A'), secondaryMaxA: num('Secondary fuse or breaker, at most', 'A', { optional: true }), runningA: num('Running current of all motors', 'A'), branchA: num('Fuse or breaker, at most', 'A') },
+  outputs: { deviceA: out('Feeder fuse or breaker, at most', 'A') },
+  run(i) {
+    const deviceA = Math.min(i.motorMaxA, i.secondaryMaxA ?? Infinity), notes = [];
+    if (deviceA < i.runningA) notes.push(['bad', `The feeder device can be ${f(deviceA)} A at most, less than the ${f(i.runningA)} A the motors draw.`]);
+    else if (deviceA < i.branchA) notes.push(['warn', `The feeder device can be ${f(deviceA)} A at most, smaller than the ${f(i.branchA)} A motor device. It may trip first when the motor starts. A larger transformer allows a larger one.`]);
+    return { deviceA, notes };
+  }
+});
+
+X.define({
+  id: 'motor-fault', name: 'Fault current, total voltage drop and starting dip', version: '1', source: 'one-line-engine.js, calculate', reference: 'The one-line drawing’s planning estimate: bolted fault, motors included', verified: false, status: 'A planning estimate. Not a fault, load flow or coordination study.',
+  inputs: {
+    volts: num('Voltage', 'V', { max: 750 }), phases, supply: pick('Fed from', ['panel', 'transformer']), panelKA: num('Fault current at the panel', 'kA', { max: 300, optional: true, neededWhen: { input: 'supply', is: 'panel' } }), primaryV: num('Primary voltage', 'V', { max: 50000, optional: true, neededWhen: { input: 'supply', is: 'transformer' } }), sourceKA: num('Fault current at the transformer primary', 'kA', { max: 300, optional: true }), kva: num('Transformer', 'kVA', { optional: true, neededWhen: { input: 'supply', is: 'transformer' } }), zPct: num('Transformer impedance', '%Z', { max: 20, optional: true, neededWhen: { input: 'supply', is: 'transformer' } }),
+    feederM: num('One-way run', 'm', { optional: true, neededWhen: { input: 'supply', is: 'transformer' } }), feederSize: { type: 'text', label: 'Wire size', unit: 'size', optional: true, neededWhen: { input: 'supply', is: 'transformer' } }, feederSets: num('Wires per phase', 'count', { optional: true, neededWhen: { input: 'supply', is: 'transformer' } }), branchM: num('One-way run', 'm'), branchSize: { type: 'text', label: 'Wire size', unit: 'size' }, branchSets: num('Wires per phase', 'count'), metal, correction: num('Wire correction', '%', { min: 10, above: false, max: 100, assume: 100, why: 'No heat or grouping correction was entered.' }),
+    flcA: num('Motor full-load current', 'A'), othersA: { type: 'list', label: 'Other motors on the feeder', unit: 'A', above: true, max: 1500, most: 23, optional: true }, deviceA: num('Fuse or breaker, at most', 'A'), ratedKA: num('Interrupting rating', 'kA', { max: 300, optional: true }),
+    motorPf: num('Motor power factor', 'pf', { max: 1, assume: .85, why: 'The one-line drawing’s usual value.' }), startTimes: num('Starting current', 'x', { max: 15, assume: 6, why: 'The one-line drawing’s usual value, times full load.' }), xr: num('Transformer X/R', 'ratio', { max: 50, assume: 3, why: 'The one-line drawing’s usual value.' })
+  },
+  outputs: { panelKA: out('Fault current at the motor fuse or breaker', 'kA'), motorKA: out('Fault current at the motor', 'kA'), totalDropPct: out('Total voltage drop to the motor', '%', { optional: true }), startDipPct: out('Voltage dip while starting', '%') },
+  run(i) {
+    const d = E.blank('Motor circuit'), tx = i.supply === 'transformer', say = i.metal, factor = i.correction / 100, notes = [];
+    const from = E.item(d, 'utility', 0, 0, { volts: tx ? i.primaryV : i.volts, phase: i.phases, faultKA: tx ? i.sourceKA : i.panelKA }), bus = E.item(d, 'bus', 0, 0, {}), device = E.item(d, 'breaker', 0, 0, { rating: i.deviceA, kaic: null }), motor = E.item(d, 'motor', 0, 0, { fla: i.flcA, pf: i.motorPf, start: i.startTimes });
+    const run = (m, size, sets) => ({ lenM: m, size: part({ size }), sets, material: say, factor });
+    if (tx) { const t = E.item(d, 'transformer', 0, 0, { volts: i.volts, phase: i.phases, kva: i.kva, z: i.zPct, xr: i.xr }); E.wire(d, from.id, t.id, { material: say }); E.wire(d, t.id, bus.id, run(i.feederM, i.feederSize, i.feederSets)); } else E.wire(d, from.id, bus.id, { material: say });
+    E.wire(d, bus.id, device.id, { material: say }); E.wire(d, device.id, motor.id, run(i.branchM, i.branchSize, i.branchSets));
+    for (const a of i.othersA) E.wire(d, bus.id, E.item(d, 'motor', 0, 0, { fla: a, pf: i.motorPf, start: i.startTimes }).id, { material: say });
+    const r = E.calculate(d), at = r.items[device.id], end = r.items[motor.id];
+    if (tx && i.sourceKA === null) notes.push(['info', 'The supply ahead of the transformer is taken as unlimited, which gives the highest fault current. Enter the utility’s value to refine it.']);
+    if (i.ratedKA !== null && i.ratedKA < at.faultKA) notes.push(['bad', `The motor fuse or breaker is rated ${f(i.ratedKA)} kA, less than the estimated ${f(at.faultKA)} kA there.`]);
+    else if (i.ratedKA === null) notes.push(['info', `Choose a motor fuse or breaker, starter and disconnect rated for at least ${f(at.faultKA)} kA.`]);
+    if (tx && end.drop > 5) notes.push(['bad', `The motor sees ${f(end.drop)}% total voltage drop, including the transformer. The usual limit is 5%.`]);
+    if (end.startDip > 15) notes.push(['warn', `Voltage at the motor dips about ${f(end.startDip)}% while it starts. Check that the contactor holds in, or look at a soft starter.`]);
+    if (!tx) notes.push(['info', 'Add the voltage drop ahead of the panel yourself. The usual limit from the service to the motor is 5%.']);
+    return { panelKA: at.faultKA, motorKA: end.faultKA, totalDropPct: tx ? end.drop : null, startDipPct: end.startDip, notes };
+  }
+});
+
+/** A motor and everything ahead of it. The same modules answer on their own pages. */
+const TX = { input: 'supply', is: 'transformer' };
+X.defineJob({
+  id: 'motor-circuit', name: 'Motor circuit', version: '1',
+  inputs: {
+    flcA: num('Motor full-load current', 'A', { max: 1500 }), volts: num('Voltage', 'V', { min: 100, above: false, max: 750 }), phases: { ...phases, start: 3 }, device: pick('Fuse or breaker type', Object.keys(S.MOTOR), { start: 'fuse' }), failsToStart: { type: 'flag', label: 'Motor will not start on the usual size', unit: '', start: false },
+    overloadFactor: num('Overload factor', 'x', { max: 1.25 }), metal: { ...metal, start: 'copper' }, correction: num('Wire correction', '%', { min: 10, above: false, max: 100 }), branchM: num('Run to the motor', 'm', { max: 10000 }), branchLimit: num('Voltage drop limit to the motor', '%', { max: 5, start: 3 }),
+    supply: pick('Fed from', ['panel', 'transformer'], { start: 'panel' }), panelKA: num('Fault current at the panel', 'kA', { max: 300 }), ratedKA: num('Fuse or breaker interrupting rating', 'kA', { max: 300 }),
+    othersA: { type: 'list', label: 'Other motors on the feeder', unit: 'A', above: true, max: 1500, most: 23 }, feederM: num('Feeder run', 'm', { max: 10000 }), feederLimit: num('Voltage drop limit on the feeder', '%', { max: 5, start: 2 }), primaryV: num('Primary voltage', 'V', { min: 100, above: false, max: 50000 }), zPct: num('Transformer impedance', '%Z', { max: 20 }), sparePct: num('Spare capacity', '%', { above: false, max: 200 }), sourceKA: num('Fault current at the transformer primary', 'kA', { max: 300 })
+  },
+  steps: [
+    { id: 'motor', name: 'Motor protection', module: 'motor-branch', in: { flcA: '@flcA', device: '@device', overloadFactor: '@overloadFactor', failsToStart: '@failsToStart' } },
+    { id: 'wire', name: 'Wire to the motor, for the load', module: 'wire-size', in: { ampsA: 'motor.wireNeedA', metal: '@metal', correction: '@correction' } },
+    { id: 'branch', name: 'Voltage drop to the motor', module: 'wire-voltage-drop', in: { loadA: '@flcA', volts: '@volts', phases: '@phases', lengthM: '@branchM', size: 'wire.size', sets: 'wire.sets', ampacityA: 'wire.ampacityA', metal: '@metal', correction: '@correction', limitPct: '@branchLimit' } },
+    { id: 'group', name: 'Feeder load', module: 'motor-feeder', when: TX, in: { flcA: '@flcA', othersA: '@othersA', factor: 'motor.factor' } },
+    { id: 'transformer', name: 'Transformer size', module: 'transformer-size', when: TX, in: { loadA: 'group.needA', primaryV: '@primaryV', volts: '@volts', phases: '@phases', sparePct: '@sparePct' } },
+    { id: 'protection', name: 'Transformer protection', module: 'transformer-protection', when: TX, in: { kva: 'transformer.kva', primaryV: '@primaryV', volts: '@volts', phases: '@phases' } },
+    { id: 'feederDevice', name: 'Feeder fuse or breaker', module: 'feeder-device', when: TX, in: { motorMaxA: 'group.deviceMaxA', secondaryMaxA: 'protection.secondaryDeviceA', runningA: 'group.runningA', branchA: 'motor.deviceA' } },
+    { id: 'feederWire', name: 'Feeder wire, for the load', module: 'wire-size', when: TX, in: { ampsA: 'group.needA', alsoA: 'protection.secondaryWireA', metal: '@metal', correction: '@correction' } },
+    { id: 'feeder', name: 'Voltage drop on the feeder', module: 'wire-voltage-drop', when: TX, in: { loadA: 'group.runningA', volts: '@volts', phases: '@phases', lengthM: '@feederM', size: 'feederWire.size', sets: 'feederWire.sets', ampacityA: 'feederWire.ampacityA', metal: '@metal', correction: '@correction', limitPct: '@feederLimit' } },
+    { id: 'fault', name: 'Fault current and total drop', module: 'motor-fault', in: { volts: '@volts', phases: '@phases', supply: '@supply', panelKA: '@panelKA', primaryV: '@primaryV', sourceKA: '@sourceKA', kva: 'transformer.kva', zPct: '@zPct', feederM: '@feederM', feederSize: 'feeder.size', feederSets: 'feeder.sets', branchM: '@branchM', branchSize: 'branch.size', branchSets: 'branch.sets', metal: '@metal', correction: '@correction', flcA: '@flcA', othersA: '@othersA', deviceA: 'motor.deviceA', ratedKA: '@ratedKA' } }
+  ]
+});
+if (node) module.exports = X;
+})(typeof globalThis === 'object' ? globalThis : this);
