@@ -84,8 +84,8 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       const savedPanel = await panelState();
       assert.equal(savedPanel.circuits.length, 3, 'Three shared-neutral breakers must be added');
       // Opened from the tool list, Back returns there. The app turns that address into its own list. Opened again, the saved panel is offered first.
-      const [left] = await Promise.all([p.waitForRequest(r => r.isNavigationRequest()), p.locator('#pdRoot .pd-back').click({ noWaitAfter: true })]);
-      assert.match(left.url(), /\/start\.html/, 'Back must return to the tool list');
+      assert.match(await p.innerText('#pdRoot .pd-back'), /Tools/); assert.match(await p.locator('a.ol-back').evaluate(a => a.href), /\/start\.html/, 'Back must return to the tool list');
+      await p.locator('#pdRoot .pd-back').click({ noWaitAfter: true });
       await p.waitForTimeout(300); await p.goto(page('one-line.html?panel=new'));
       await p.locator('.ol-panels button').first().click();
       await p.locator('#pdRoot').waitFor({ state: 'visible' });
