@@ -18,7 +18,7 @@ const faults = () => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true }), at = `${width}x${height} `, errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/one-line.html`); await page.addStyleTag({ content: style });
     assert.deepEqual(await page.evaluate(faults), [], at + 'start');
-    const starts = page.locator('#olStarts button'); await starts.last().scrollIntoViewIfNeeded(); await starts.last().click({ trial: true }); await starts.nth(1).click();
+    const starts = page.locator('#olStarts button'); await starts.last().scrollIntoViewIfNeeded(); await starts.last().click({ trial: true }); await page.locator('#olStarts [data-start=industrial]').click();
     assert.deepEqual(await page.evaluate(faults), [], at + 'drawing');
     await page.locator('#olClear').click(); const yes = page.locator('dialog[open] button.ol-danger,dialog[open] button.ol-main'); if (await yes.count()) await yes.first().click();
     await page.locator('#olEmpty').waitFor({ state: 'visible' }); assert.deepEqual(await page.evaluate(faults), [], at + 'cleared');

@@ -83,3 +83,5 @@ Numbers written as text are read by the same rules as typed numbers (`number-ent
 - A load has a kind (lighting, heater, arc or resistance welder) and can be continuous (125%). A welder is entered by rated current and duty cycle; its load in amps is worked out from those.
 - Load pages send their load through `localStorage` key `ewb.oneLine.add.v1`. With a drawing open, the user picks the bar or a new drawing; nothing is added until then, and one Undo removes it. A bar at a different voltage is not offered.
 - The feeder size used on a load page is not carried over. The drawing sizes its own feeder from everything on it, so a tap that uses the one-third rule can change size as loads are added.
+
+One-lines and panel schedules from a photo or PDF: see `DRAWING_PHOTO_READING.md`.
