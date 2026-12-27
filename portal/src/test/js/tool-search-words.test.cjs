@@ -9,7 +9,7 @@ test('words an electrician would type find the right tool', () => {
   const expected = {
     'wire size': 'calc-voltage', 'cable size': 'calc-voltage', 'wire gauge': 'calc-voltage', 'conductor derating': 'calc-voltage', 'temperature correction': 'calc-voltage', 'voltage drop': 'calc-voltage',
     'pipe bending': 'conduit-marks', 'bend emt': 'conduit-marks', 'rolling offset': 'conduit-marks', 'conduit size': 'calc-conduit-fill', 'pipe fill': 'calc-conduit-fill',
-    'octagon box': 'calc-box-fill', '1900 box': 'calc-box-fill', 'pull box size': 'pull-box', 'strap spacing': 'calc-supports', 'receptacle spacing': 'receptacle-installation',
+    'octagon box': 'calc-box-fill', '1900 box': 'calc-box-fill', 'pull box size': 'pull-box', 'strap spacing': 'calc-supports', 'receptacle spacing': 'receptacle-installation', 'receptical': 'receptacle-selector', 'hospital grade': 'receptacle-selector', 'isolated ground': 'receptacle-selector', 'twist lock': 'receptacle-selector', '14-50r': 'receptacle-selector',
     'motor breaker size': 'calc-motors', 'full load amps': 'calc-motors', 'softstarter': 'calc-drives', 'soft starter': 'calc-drives', 'vfd': 'calc-drives', 'transformer size': 'calc-transformer',
     'ground rod': 'calc-grounding', 'electrode': 'calc-grounding', 'house load': 'calc-service', 'schools': 'calc-service', 'residential': 'calc-service',
     'trench depth': 'burial-depth', 'marrette': 'wire-connector-selector', 'ev charger': 'calc-existing-service-capacity', 'megger': 'commission', 'ct ratio': 'relay', 'backup': 'projects',
