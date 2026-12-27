@@ -365,6 +365,36 @@ function wire(d, from, to, props) {
   const w = { tag: nextWire(d), lenM: null, size: '', sets: null, material: 'copper', ampacity: null, ...props, id: uid('w'), from, to }; d.wires.push(w); return w;
 }
 
+// ---- copying part of a drawing ----
+const LIMIT = 500;
+/** Name for a copy: M1 gives M2, LP-101 gives LP-102, "Booster" gives "Booster 2". Never one that is already used. */
+function copyTag(d, i) {
+  if (!i.tag) return nextTag(d, i.type); const used = new Set(d.items.map(q => String(q.tag).toLowerCase())), m = /^(.*?)(\d{1,3})$/.exec(i.tag); if (!m) return newName(d, i.tag);
+  let n = Number(m[2]) + 1; const at = () => m[1].slice(0, 54) + String(n).padStart(m[2].length, '0'); while (used.has(at().toLowerCase())) n++; return at();
+}
+/** One item with its breaker or starter above and everything it feeds. A tie to another bar is left out. */
+function circuit(d, id) {
+  const t = trace({ ...d, items: d.items.map(i => ({ ...i, open: false })) }), by = t.by, up = q => t.node.has(q) ? t.node.get(q).parent?.item.id : d.wires.find(w => w.to === q)?.from, kids = q => t.node.has(q) ? t.node.get(q).kids.map(k => k.item.id) : d.wires.filter(w => w.from === q).map(w => w.to);
+  let top = id; for (let p = up(top), n = 0; p && by.has(p) && TYPES[by.get(p).type].device && !tie(d, by.get(p)) && n < LIMIT; p = up(top), n++) top = p;
+  const out = new Set([top]), rest = [top]; while (rest.length) for (const k of kids(rest.shift())) if (by.has(k) && !out.has(k) && !tie(d, by.get(k))) { out.add(k); rest.push(k); }
+  out.add(id); return [...out];
+}
+/** A copy of some items, the wires between them, and the wires that feed them from outside. */
+function pick(d, ids) {
+  const set = new Set(ids), t = trace(d), parent = q => t.node.get(q)?.parent?.item.id, same = o => JSON.parse(JSON.stringify(o)), feeds = [];
+  for (const w of d.wires) if (set.has(w.from) !== set.has(w.to)) { const item = set.has(w.from) ? w.from : w.to, from = item === w.from ? w.to : w.from; if (parent(item) === from || (w.to === item && parent(from) !== item)) feeds.push({ item, from, wire: same(w) }); }
+  const items = d.items.filter(i => set.has(i.id)).map(same), wires = d.wires.filter(w => set.has(w.from) && set.has(w.to)).map(same);
+  const roots = items.filter(i => !TYPES[i.type].source && (t.node.has(i.id) ? !set.has(parent(i.id)) : !wires.some(w => w.to === i.id))).map(i => i.id);
+  return { items, wires, feeds, roots };
+}
+const copyWire = ({ id, from, to, tag, ...rest }) => tag ? rest : { ...rest, tag: '' };
+/** Puts a copy into a drawing, moved by dx and dy. Every value is kept; names and wire letters are new. Returns old id to new item. */
+function put(d, clip, dx, dy) {
+  if (d.items.length + clip.items.length > LIMIT) throw Error('A drawing holds ' + LIMIT + ' items at most.'); const made = new Map();
+  for (const i of clip.items) { const n = { ...JSON.parse(JSON.stringify(i)), id: uid('i'), tag: copyTag(d, i), x: i.x + dx, y: i.y + dy }; d.items.push(n); made.set(i.id, n); }
+  for (const w of clip.wires) wire(d, made.get(w.from).id, made.get(w.to).id, copyWire(w)); return made;
+}
+
 const RUNS = { metal: 'Metal conduit or armoured cable', plastic: 'Plastic conduit', guarded: 'Protected some other way', open: 'Not protected' };
 /** Name for new equipment: "Motor", then "Motor 2". */
 function newName(d, base) { const used = new Set(d.items.map(i => String(i.tag).toLowerCase())); let name = String(base).slice(0, 54), n = 2; while (used.has(name.toLowerCase())) name = String(base).slice(0, 50) + ' ' + n++; return name; }
@@ -479,6 +509,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { TYPES, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

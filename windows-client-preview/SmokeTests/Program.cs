@@ -12,8 +12,8 @@ Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#de
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/box-fill.html"),"Unexpected frame allowed");
 Require(!PreviewPolicy.FrameAllowed("https://example.invalid/circuit-visual.html"),"External frame allowed");
 Require(PreviewPolicy.Columns(480)==1&&PreviewPolicy.Columns(800)==2&&PreviewPolicy.Columns(1200)==3,"Responsive columns");
-Require(PreviewPolicy.Tools.Count==84,"Expected eighty-four exact worksheet routes");
-Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==84&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==84,"Duplicate tool ID or route");
+Require(PreviewPolicy.Tools.Count==86,"Expected eighty-six exact worksheet routes");
+Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==86&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==86,"Duplicate tool ID or route");
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/"+tool.Route)==tool,"Route opens a different tool: "+tool.Route);
 foreach(var query in new[]{"","?","?tool=","?tool=XFMR","?tool=motor","?tool=xfmr&tool=service","?tool=xfmr&next=https://example.invalid","?tool=%78fmr","?category=calculations"})Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/guided-calculators.html"+query),"Unregistered query allowed: "+query);
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/box-fill.html?tool=xfmr"),"Query accepted on another worksheet");
@@ -21,13 +21,13 @@ Require(PreviewPolicy.IsLauncherRequest(PreviewPolicy.Origin+"/start.html?catego
 Require(PreviewPolicy.AllTools.Select(t=>t.Id).Distinct().Count()==PreviewPolicy.AllTools.Count,"Duplicate ID across local and online tools");
 Require(PreviewPolicy.OnlineTools.All(t=>!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/"+t.Route)&&OnlinePolicy.OnlinePathFor(PreviewPolicy.Origin+"/"+t.Route)=="/"+t.Route),"Online tool treated as local");
 Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#quote")!.Id=="quote"&&PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/field-suite.html#anything")!.Page=="field-suite.html","Fragment route");
-Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/fuse-selector.html#task=motor&amps=60&sized=td")?.Id=="calc-fuse-type","Worksheet size handed to fuse type");
+Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/fuse-selector.html#task=motor&amps=60&sized=td")?.Id=="calc-fuse-type","Worksheet size handed to fuse type"); Require(PreviewPolicy.CanonicalId("calc-fuse-type")=="calc-motors"&&PreviewPolicy.Search("fuse class").Any(t=>t.Id=="calc-motors"),"Fuse type folded into the sizing tools");
 Require(PreviewPolicy.Search("service mast").First().Id=="service-mast","Mast launcher search");
 Require(PreviewPolicy.Search("overhead line").First().Id=="overhead-line-layout","Overhead launcher search");
 foreach(var (typed,id) in new[]{("wire size","calc-voltage"),("pipe bending","conduit-marks"),("ground rod","calc-grounding"),("octagon box","calc-box-fill"),("megger","commission")})Require(PreviewPolicy.Search(typed).Any(t=>t.Id==id),"Everyday search words: "+typed);
 Require(PreviewPolicy.SearchWords.Count>50&&PreviewPolicy.Search("").Count()==PreviewPolicy.AllTools.Count,"Shared search words");
 Require(PreviewPolicy.Folded.All(f=>PreviewPolicy.AllTools.All(t=>t.Id!=f.Key)&&PreviewPolicy.AllTools.Any(t=>t.Id==f.Value)&&PreviewPolicy.CanonicalId(f.Key)==f.Value&&PreviewPolicy.Tools.Any(t=>t.Id==f.Key)),"Folded tools open but are not listed twice");
-Require(PreviewPolicy.Search("splitter").Any(t=>t.Id=="one-line")&&PreviewPolicy.Search("splitter").Any(t=>t.Id=="calc-tap")&&PreviewPolicy.Search("disconnect").Any(t=>t.Id=="calc-lighting"),"Splitter and disconnect search");
+Require(PreviewPolicy.Search("splitter").Any(t=>t.Id=="one-line")&&PreviewPolicy.Search("splitter").Any(t=>t.Id=="calc-tap")&&PreviewPolicy.Search("disconnect").Any(t=>t.Id=="calc-lighting")&&PreviewPolicy.Search("hospital grade").Any(t=>t.Id=="receptacle-selector"),"Splitter and disconnect search");
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/service-mast-planner.html","POST"),"Mast write request allowed");
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/overhead-layout.html"),"Unexpected overhead frame allowed");
 Require(!PreviewPolicy.NavigationAllowed("https://esasafe.com/"),"External reference navigation allowed");

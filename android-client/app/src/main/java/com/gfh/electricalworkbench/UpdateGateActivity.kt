@@ -269,41 +269,8 @@ private fun UpdateGateScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            Brush.linearGradient(listOf(GateCyan, GateBlue)),
-                            RoundedCornerShape(14.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.ElectricBolt,
-                        contentDescription = null,
-                        tint = EWColors.onPrimary,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "ELECTRICAL WORKBENCH",
-                        color = GateText,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        letterSpacing = 1.0.sp
-                    )
-                    Text(
-                        "ANDROID · UPDATE CHECK",
-                        color = GateCyan,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
-                    )
-                }
-            }
+            WorkbenchBrandHeader()
+            Text("ANDROID · UPDATE CHECK", color = GateCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
 
             Spacer(Modifier.height(26.dp))
 

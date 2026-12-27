@@ -5,6 +5,8 @@ const E = window.EWBOneLine, X = window.EWBOneLineExchange, Q = window.EWBStudie
 const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KEY = 'ewb.oneLine.v1', svg = $('olCanvas'), pane = $('olPane'), dialog = $('olDialog');
 let d, r, sel = null, mode = 'load', tab = 'item', view = { x: 0, y: 0, k: 1 }, past = [], future = [], store = { current: null, drawings: {} }, drag = null, dropWire = null, target = null, toastTimer, study = 'equipment', late;
+/** Several items at once: `group` holds them, `picking` means taps add to it, `link` is the item whose + was tapped first. */
+const group = new Set(); let picking = false, link = null, mouse = null;
 const ui = { caps: null, capBuses: null, rev: -1, bus: null, names: (type, k) => FIELDS[type].find(q => q[0] === k)?.[1] };
 
 // ---- symbols, drawn around 0,0 ----
@@ -34,7 +36,7 @@ const CSS = `.ol-sym,.ol-draw{stroke:var(--ewb-text);stroke-width:2;fill:none;st
 .s-fill{fill:var(--ewb-surface)}.s-solid{fill:currentColor}.s-dot{fill:var(--ewb-surface)}.s-bar{stroke-width:8;stroke-linecap:butt}.s-letter{font-size:21px;font-weight:700}.s-open{display:none}.is-emergency .s-closed,.is-off .s-closed,.s-other{display:none}.is-emergency .s-other{display:inline}.encl{stroke:var(--ewb-muted);stroke-width:1.6;stroke-dasharray:9 6}.t-kind{font-size:11px;font-weight:700;letter-spacing:.06em}.is-open .s-open{display:inline;stroke:var(--ewb-bad)}.is-open .s-closed{display:none}
 .is-dead{stroke:var(--ewb-muted);opacity:.62}.is-dead.w{stroke-dasharray:7 6}.v-hi{stroke:var(--v-hi)}.v-mid{stroke:var(--v-mid)}.v-low{stroke:var(--v-low)}.w{stroke-width:2.6}.w-hit{stroke:transparent;stroke-width:26;cursor:pointer}.is-bad{stroke:var(--ewb-bad)}.is-warn{stroke:var(--ewb-warn)}
 .t-tag{font-size:14px;font-weight:700}.t-val{font-size:13px}.t-back{fill:var(--ewb-bg);opacity:.88;stroke:none}.t-sub{fill:var(--ewb-muted)!important}.t-bad{fill:var(--ewb-bad)!important;font-weight:700}.t-letter{font-size:13px;font-weight:700}.w-tag{fill:var(--ewb-surface);stroke-width:1.5}`;
-const uiCss = document.createElement('style'); uiCss.textContent = CSS + `.i{cursor:move}.is-sel>.sym{stroke:var(--ewb-accent);stroke-width:3}.w.is-sel{stroke:var(--ewb-accent);stroke-width:5}.sel-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.07}.is-target>.sel-box{stroke-width:3;stroke:var(--ewb-ok);fill:var(--ewb-ok);fill-opacity:.18}.w.is-target{stroke:var(--ewb-ok);stroke-width:7}.port{fill:var(--ewb-accent);stroke:var(--ewb-surface);stroke-width:2.5;cursor:crosshair}.port-plus{stroke:var(--ewb-accent-text);stroke-width:2.5;pointer-events:none}.rubber{stroke:var(--ewb-ok);stroke-width:3;stroke-dasharray:6 5}.i:focus{outline:none}.i:focus-visible>.sel-box{stroke-width:3;stroke:var(--ewb-focus)}`; document.head.append(uiCss);
+const uiCss = document.createElement('style'); uiCss.textContent = CSS + `.i{cursor:move}.is-sel>.sym{stroke:var(--ewb-accent);stroke-width:3}.w.is-sel{stroke:var(--ewb-accent);stroke-width:5}.sel-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.07}.is-target>.sel-box{stroke-width:3;stroke:var(--ewb-ok);fill:var(--ewb-ok);fill-opacity:.18}.w.is-target{stroke:var(--ewb-ok);stroke-width:7}.port{fill:var(--ewb-accent);stroke:var(--ewb-surface);stroke-width:2.5;cursor:crosshair}.port-plus{stroke:var(--ewb-accent-text);stroke-width:2.5;pointer-events:none}.rubber{stroke:var(--ewb-ok);stroke-width:3;stroke-dasharray:6 5}.is-idle .port{fill:var(--ewb-surface);stroke:var(--ewb-accent);stroke-width:2}.is-idle .port-plus{stroke:var(--ewb-accent)}.is-open .port{fill:var(--ewb-ok);stroke:var(--ewb-surface)}.is-open .port-plus{stroke:var(--ewb-surface);stroke-width:3}[data-port]{cursor:pointer}[data-port]:focus{outline:none}[data-port]:focus-visible .port{stroke:var(--ewb-focus);stroke-width:4}.pick-box{stroke:var(--ewb-accent);stroke-width:1.5;stroke-dasharray:5 4;fill:var(--ewb-accent);fill-opacity:.1}.i:focus{outline:none}.i:focus-visible>.sel-box{stroke-width:3;stroke:var(--ewb-focus)}`; document.head.append(uiCss);
 
 // ---- saving ----
 const memory = {};
@@ -43,10 +45,10 @@ function save(touch = true) { store.drawings[d.id] = { ...d, saved: touch ? Date
 const snap = () => JSON.stringify(d);
 let last = '';
 /** Every change goes through here: undo point, save, new estimate, redraw. */
-function changed(keepPane) { const now = snap(); if (now !== last) { past.push(last); if (past.length > 100) past.shift(); future = []; last = now; save(); } render(keepPane); }
+function changed(keepPane) { link = null; const now = snap(); if (now !== last) { past.push(last); if (past.length > 100) past.shift(); future = []; last = now; save(); } render(keepPane); }
 /** Undo and redo keep the view where it is. */
-function step(from, to) { if (!from.length) return; to.push(last); last = from.pop(); d = JSON.parse(last); if (!find(sel)) sel = null; save(); render(); }
-function use(drawing, fresh) { d = drawing; if (fresh) { past = []; future = []; } last = snap(); sel = null; ui.caps = null; ui.capBuses = null; ui.rev = -1; ui.bus = null; for (const s of Object.values(store.drawings)) if (s.id !== d.id && !s.items?.length && !s.revisions?.length) delete store.drawings[s.id]; save(false); render(); fit(); }
+function step(from, to) { if (!from.length) return; to.push(last); last = from.pop(); d = JSON.parse(last); link = null; if (!find(sel)) sel = null; save(); render(); }
+function use(drawing, fresh) { d = drawing; group.clear(); picking = false; link = null; if (fresh) { past = []; future = []; } last = snap(); sel = null; ui.caps = null; ui.capBuses = null; ui.rev = -1; ui.bus = null; for (const s of Object.values(store.drawings)) if (s.id !== d.id && !s.items?.length && !s.revisions?.length) delete store.drawings[s.id]; save(false); render(); fit(); }
 const find = id => d.items.find(i => i.id === id) || d.wires.find(w => w.id === id) || null, isWire = x => !!(x && x.from);
 function toast(text) { const t = $('olToast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800); }
 
@@ -86,11 +88,11 @@ function drawing(plain) {
   for (const i of d.items) if (T[i.type].box) { const c = cubicle(i); out.push(`<rect x="${c.l}" y="${c.a}" width="${c.r - c.l}" height="${c.b - c.a}" rx="6" class="encl"/><text x="${c.r - 4}" y="${c.a - 6}" text-anchor="end" class="t-kind t-sub">${i.type === 'mcc' ? 'MCC' : 'SWITCHGEAR'}</text>`); }
   for (const w of d.wires) { const p = route(w), x = r.wires[w.id], cls = (x.live ? zone(x.v) : ' is-dead') + level(w.id) + (!plain && sel === w.id ? ' is-sel' : '') + (!plain && dropWire === w.id ? ' is-target' : '');
     out.push(`<path d="${p.path}" class="w${cls}"/>`); if (!plain) out.push(`<path d="${p.path}" class="w-hit" data-id="${w.id}"/>`); }
-  for (const w of d.wires) { const p = route(w), x = r.wires[w.id], show = w.tag || pos(w.lenM) || w.size || sel === w.id; if (!show) continue; const t = [];
+  for (const w of d.wires) { const p = route(w), x = r.wires[w.id], show = w.tag || pos(w.lenM) || w.size || sel === w.id || find(w.to).type === 'splitter'; if (!show) continue; const t = [];
     if (x.live && mode === 'load') t.push(f(x.amps) + ' A'); if (x.live && mode === 'size') { const s = sizeText(x); if (s) t.push(s + (x.sized ? ' *' : '')); } if (x.live && mode === 'volt' && x.drop) t.push('−' + f(x.drop) + '%'); if (x.live && mode === 'flow' && x.kw !== undefined) t.push(Math.abs(x.kw) >= 10000 ? f(Math.abs(x.kw) / 1000) + ' MW' : f(Math.abs(x.kw)) + ' kW'); if (pos(w.lenM) && mode !== 'fault') t.push(length(w.lenM));
     const lx = p.lx, s = t.join(' · '); out.push(`<g transform="translate(${lx} ${p.ly})"${plain ? '' : ` data-id="${w.id}"`}>` + (w.tag ? `<rect x="${-Math.max(10, w.tag.length * 4.5 + 5)}" y="-10" width="${Math.max(20, w.tag.length * 9 + 10)}" height="20" rx="10" class="w-tag"/><text y="4.5" text-anchor="middle" class="t-letter">${esc(w.tag)}</text>` : '') + (s ? `<rect x="${w.tag ? Math.max(13, w.tag.length * 4.5 + 8) : 6}" y="-10" width="${wide(s)}" height="20" rx="4" class="t-back"/><text x="${w.tag ? Math.max(16, w.tag.length * 4.5 + 11) : 10}" y="4.5" class="t-val">${esc(s)}</text>` : '') + '</g>'); }
   for (const i of d.items) {
-    const x = r.items[i.id], bar = T[i.type].bar, chosen = !plain && sel === i.id, [l, q] = bar ? span(i) : [i.x - 28, i.x + 28], h = Math.max(20, H[i.type] + 6), v = values(i), name = E.tag(i);
+    const x = r.items[i.id], bar = T[i.type].bar, chosen = !plain && (sel === i.id || group.has(i.id)), [l, q] = bar ? span(i) : [i.x - 28, i.x + 28], h = Math.max(20, H[i.type] + 6), v = values(i), name = E.tag(i);
     const sub = T[i.type].source ? volt(pos(i.volts)) + (Number(i.phase) === 1 ? '1Φ' : '3Φ') : bar && x.live ? volt(x.v) + (x.p === 1 ? '1Φ' : '3Φ') : '';
     const box = plain ? '' : `<rect x="${l - i.x - 4}" y="${-h}" width="${q - l + 8}" height="${2 * h}" rx="8" class="sel-box" ${chosen || target === i.id ? '' : 'style="stroke:transparent;fill-opacity:0"'}/>`;
     const sym = bar ? `<path d="M${l - i.x} 0H${q - i.x}" class="s-bar"/>` : S[i.type];
@@ -100,24 +102,34 @@ function drawing(plain) {
       : (() => { const rows = [[name, 't-tag'], ...(sub ? [[sub, 't-sub']] : []), ...v], top = -(rows.length - 1) * 8 + 4; return `<rect x="29" y="${top - 13}" width="${Math.max(...rows.map(z => wide(z[0])))}" height="${rows.length * 16 + 3}" rx="4" class="t-back"/>` + rows.map((z, k) => `<text x="31" y="${top + k * 16}" class="${k ? 't-val ' : ''}${z[1] || ''}">${esc(z[0])}</text>`).join(''); })();
     out.push(`<g transform="translate(${i.x} ${i.y})" class="i${x.live ? zone(x.outV || x.v) : ' is-dead'}${i.open ? ' is-open' : ''}${i.type === 'ats' && i.position !== 'normal' ? ' is-' + i.position : ''}${level(i.id)}${chosen ? ' is-sel' : ''}${!plain && target === i.id ? ' is-target' : ''}"${plain ? '' : ` data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(T[i.type].name + ' ' + name + ', ' + v.map(z => z[0]).join(', '))}"`}>${box}<g class="sym"${turn}>${sym}</g>${text}</g>`);
   }
-  const i = !plain && find(sel); if (i && !isWire(i) && !drag?.moved) { const p = portAt(i); if (!T[i.type].end) out.push(`<g data-port="${i.id}"><circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="12" class="port"/><path d="M${p.x - 5} ${p.y}h10M${p.x} ${p.y - 5}v10" class="port-plus"/></g>`); }
+  if (!plain && (!drag?.moved || drag.link)) { const reach = Math.min(34, Math.max(22, 18 / view.k)); for (const { i, p, look } of ports()) out.push(`<g data-port="${i.id}" class="${look}" tabindex="0" role="button" aria-label="${esc((link && link !== i.id ? 'Connect to ' : 'Connect from ') + E.tag(i))}"><circle cx="${p.x}" cy="${p.y}" r="${reach}" fill="transparent" stroke="none"/><circle cx="${p.x}" cy="${p.y}" r="${look === 'is-idle' ? 9 : 12}" class="port"/><path d="M${p.x - 5} ${p.y}h10M${p.x} ${p.y - 5}v10" class="port-plus"/></g>`); }
+  if (!plain && drag?.box) { const { at, to } = drag.box; out.push(`<rect x="${Math.min(at.x, to.x)}" y="${Math.min(at.y, to.y)}" width="${Math.abs(at.x - to.x)}" height="${Math.abs(at.y - to.y)}" class="pick-box"/>`); }
   if (!plain && drag?.link) out.push(`<path d="M${drag.link.x} ${drag.link.y}L${drag.at.x} ${drag.at.y}" class="rubber"/>`);
   return out.join('');
 }
-const portAt = i => T[i.type].bar ? { x: span(i)[0] - 20, y: i.y } : d.wires.some(w => w.from === i.id) ? { x: i.x - 40, y: i.y + 14 } : { x: i.x, y: i.y + H[i.type] + 20 };
+const portAt = i => T[i.type].bar ? { x: span(i)[0] - 20, y: i.y } : T[i.type].end && !d.wires.some(w => w.to === i.id || w.from === i.id) ? { x: i.x, y: i.y - H[i.type] - 20 } : T[i.type].end || d.wires.some(w => w.from === i.id) ? { x: i.x - 40, y: i.y + 14 } : { x: i.x, y: i.y + H[i.type] + 20 };
+/** The round + handles to show. Loose ends and bars always have one. Once a + is tapped, everything it can join has one. */
+function ports() {
+  const from = drag?.link ? drag.from : link, src = from && find(from), chosen = find(sel);
+  if (src) { const joined = new Set(d.wires.flatMap(w => w.from === from ? [w.to] : w.to === from ? [w.from] : [])); return d.items.filter(i => i === src || (!joined.has(i.id) && !(T[i.type].end && T[src.type].end))).map(i => ({ i, p: portAt(i), look: i === src ? 'is-from' : 'is-open' })); }
+  const fed = new Set(d.wires.map(w => w.to)), feeds = new Set(d.wires.map(w => w.from)), quiet = group.size || picking || view.k < .35;
+  const loose = i => T[i.type].bar || (T[i.type].end ? !fed.has(i.id) && !feeds.has(i.id) : !feeds.has(i.id) || (!T[i.type].source && !fed.has(i.id))) && !ties.has(i.id);
+  return d.items.filter(i => i === chosen || (!quiet && loose(i))).map(i => ({ i, p: portAt(i), look: i === chosen ? 'is-from' : 'is-idle' }));
+}
+const portNear = (p, skip) => ports().filter(q => q.i.id !== skip).map(q => [Math.hypot(q.p.x - p.x, q.p.y - p.y), q.i]).filter(q => q[0] < 24).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
 const length = m => (d.unit === 'm' ? f(m) + ' m' : f(m / E.FT) + ' ft');
 function paint() { svg.innerHTML = `<g class="ol-draw" transform="translate(${view.x} ${view.y}) scale(${view.k})">${drawing()}</g>`; }
 function bounds() { findTies(); if (!d.items.length) return { x: 0, y: 0, w: 400, h: 300 }; let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const i of d.items) { const [l, q] = T[i.type].bar ? span(i) : [i.x - 30, i.x + 30], text = Math.max(wide(E.tag(i)), T[i.type].bar ? wide([volt(r.items[i.id].v || 0) + '3Φ', ...values(i).map(z => z[0])].join(' · ')) : 95); a = Math.min(a, l - 10); c = Math.max(c, q + text + 8); b = Math.min(b, i.y - 40); e = Math.max(e, i.y + 48); if (T[i.type].box) { const z = cubicle(i); a = Math.min(a, z.l - 6); b = Math.min(b, z.a - 22); c = Math.max(c, z.r + 6); e = Math.max(e, z.b + 6); } } return { x: a, y: b, w: c - a, h: e - b }; }
-function fit() { const b = bounds(), w = svg.clientWidth, h = svg.clientHeight - 112; if (!w || h < 20) return; view.k = Math.max(.12, Math.min(1.25, (w - 16) / b.w, (h - 12) / b.h)); view.x = (w - b.w * view.k) / 2 - b.x * view.k; view.y = 60 + Math.max(0, (h - b.h * view.k) / 2) - b.y * view.k; paint(); }
+function fit() { const b = bounds(), w = svg.clientWidth, top = svg.clientHeight > 380 ? 108 : 60, h = svg.clientHeight - top - 52; if (!w || h < 20) return; view.k = Math.max(.12, Math.min(1.25, (w - 16) / b.w, (h - 12) / b.h)); view.x = (w - b.w * view.k) / 2 - b.x * view.k; view.y = top + Math.max(0, (h - b.h * view.k) / 2) - b.y * view.k; paint(); }
 function zoom(k, cx = svg.clientWidth / 2, cy = svg.clientHeight / 2) { const n = Math.max(.12, Math.min(3, view.k * k)); view.x = cx - (cx - view.x) * n / view.k; view.y = cy - (cy - view.y) * n / view.k; view.k = n; paint(); }
 const world = (x, y) => { const b = svg.getBoundingClientRect(); return { x: (x - b.left - view.x) / view.k, y: (y - b.top - view.y) / view.k }; };
 function reveal(i) { const b = { x: i.x * view.k + view.x, y: i.y * view.k + view.y }, w = svg.clientWidth, h = svg.clientHeight; if (b.x < 40 || b.x > w - 90) view.x += w / 2 - b.x; if (b.y < 90 || b.y > h - 60) view.y += h / 2 - b.y; }
 
 // ---- editing ----
 const free = (x, y, skip) => !d.items.some(i => i !== skip && Math.abs(i.y - y) < 56 && (T[i.type].bar ? x > span(i)[0] - 30 && x < span(i)[1] + 60 : Math.abs(i.x - x) < 118));
-function below(p) {
+function below(p, extra = 0) {
   // A tie breaker on the right marks the end of this bar: move it and everything past it along to make room.
-  findTies(); const t = [...ties].find(([, b]) => b[0] === p), cut = t && find(t[0]).x; if (cut) { const last = Math.max(p.x, ...d.wires.flatMap(w => w.from === p.id ? [w.to] : w.to === p.id ? [w.from] : []).map(find).filter(k => !ties.has(k.id) && k.y > p.y).map(k => k.x)); if (last + 150 > cut - 90) for (const i of d.items) if (i.x >= cut) i.x += 150; }
+  findTies(); const t = [...ties].find(([, b]) => b[0] === p), cut = t && find(t[0]).x; if (cut) { const last = Math.max(p.x, ...d.wires.flatMap(w => w.from === p.id ? [w.to] : w.to === p.id ? [w.from] : []).map(find).filter(k => !ties.has(k.id) && k.y > p.y).map(k => k.x)); if (last + 150 + extra > cut - 90) for (const i of d.items) if (i.x >= cut) i.x += 150 + extra; }
   const kids = d.wires.map(w => w.from === p.id ? w.to : w.to === p.id ? w.from : null).map(k => k && find(k)).filter(k => k && k.y > p.y); let x = kids.length ? Math.max(...kids.map(k => k.x)) + 150 : p.x; const y = p.y + 104; while (!free(x, y)) x += 150; return { x, y }; }
 /** Adds equipment under what is selected, with a breaker when it is tapped from a bus. */
 function addTo(type, parent) {
@@ -136,13 +148,65 @@ function dropNew(type, p) {
   const x = Math.round(p.x), y = Math.round(p.y), on = hit(p), w = !on && !T[type].source && !T[type].end && nearWire(p);
   if (on && !T[on.type].end) { addTo(type, on); return; }
   if (w) { sel = insert(type, w, x, y).id; changed(); toast('Added into the wire.'); return; }
-  const i = E.item(d, type, x, y); sel = i.id; changed(); if (d.items.length > 1) toast('Pull the round handle on another item onto ' + i.tag + ' to connect it.');
+  const i = E.item(d, type, x, y); sel = i.id; changed(); if (d.items.length > 1) toast('Tap the + on ' + i.tag + ', then the + on what it joins.');
 }
-function join(a, b) {
-  const x = find(a), y = find(b); if (!x || !y || a === b) return;
-  if (T[x.type].end && T[y.type].end) { toast('Two loads cannot be joined to each other.'); return; }
-  if (!E.wire(d, a, b)) { toast('These are already connected.'); return; } changed(); toast(E.tag(x) + ' connected to ' + E.tag(y) + '.');
+/** Joins two items whichever way they were tapped: the live or supply side feeds the other. */
+function join(a, b, after) {
+  let x = find(a), y = find(b); if (!x || !y || a === b) return false;
+  if (T[x.type].end && T[y.type].end) { toast('Two loads cannot be joined to each other.'); return false; }
+  const live = i => r.items[i.id]?.live; if (T[x.type].end || (T[y.type].source && !T[x.type].source) || (!T[x.type].source && !live(x) && live(y) && !T[y.type].end)) [x, y] = [y, x];
+  if (!E.wire(d, x.id, y.id)) { toast('These are already connected.'); return false; } after?.(); changed(); toast(E.tag(x) + ' connected to ' + E.tag(y) + '.'); return true;
 }
+/** A + was tapped. The first tap starts a connection, a + on another item finishes it, and the same + again adds something new. */
+function tapPort(id) {
+  if (!link) { link = sel = id; group.clear(); picking = false; render(); return; } if (id === link) { const i = find(id); link = null; render(); choose(i); return; }
+  const from = link, to = find(id); link = null; if (!join(from, id, () => { sel = T[to.type].end ? from : id; })) render();
+}
+
+// ---- several items: select, copy, paste, duplicate ----
+const CLIP = 'ewb.oneLine.clip.v1'; let kept = null, pasted = null;
+const picked = () => group.size ? [...group] : find(sel) && !isWire(find(sel)) ? [sel] : [], count = n => n === 1 ? '1 item' : n + ' items';
+function select(ids) { const list = [...new Set(ids)].filter(k => d.items.some(i => i.id === k)); group.clear(); sel = null; link = null; if (list.length === 1 && !picking) sel = list[0]; else for (const k of list) group.add(k); }
+function toggle(id) { const list = new Set(picked()); if (!list.delete(id)) list.add(id); select(list); }
+function clip() {
+  let raw = kept; try { raw = JSON.parse(localStorage.getItem(CLIP) || 'null') || kept; } catch (e) {} if (!raw) return null;
+  try { const c = E.clean({ schema: 'ewb.one-line.v1', items: raw.items, wires: raw.wires }), ids = new Set(c.items.map(i => i.id)); return c.items.length ? { items: c.items, wires: c.wires, roots: (Array.isArray(raw.roots) ? raw.roots : []).filter(k => ids.has(k)), feeds: (Array.isArray(raw.feeds) ? raw.feeds : []).filter(q => q && ids.has(q.item)) } : null; } catch (e) { return null; }
+}
+function copy(ids = picked()) { if (!ids.length) return false; kept = E.pick(d, ids); pasted = null; try { localStorage.setItem(CLIP, JSON.stringify(kept)); } catch (e) {} render(true); toast(count(ids.length) + ' copied. Paste onto a bar to feed it from there.'); return true; }
+const wideOf = c => { const xs = c.items.map(i => i.x); return { x: Math.min(...xs), w: Math.max(...xs) - Math.min(...xs), y: Math.min(...c.items.map(i => i.y)), h: Math.max(...c.items.map(i => i.y)) - Math.min(...c.items.map(i => i.y)) }; };
+/** Moves right until nothing in the copy lands on something already drawn. A bar is checked along its whole length. */
+function clearOf(c, dx, dy) {
+  const spots = c.items.flatMap(i => { if (!T[i.type].bar) return [[i.x, i.y]]; const xs = [i.x, ...c.wires.flatMap(w => w.from === i.id ? [w.to] : w.to === i.id ? [w.from] : []).map(k => c.items.find(q => q.id === k).x)], out = []; for (let x = Math.min(...xs) - 55; x <= Math.max(...xs) + 55; x += 55) out.push([x, i.y]); return out; });
+  findTies(); for (let n = 0; n < 700 && !spots.every(([x, y]) => free(x + dx, y + dy)); n++) dx += 150; return dx;
+}
+function putCopy(c, dx, dy, feed) { let made; try { made = E.put(d, c, dx, dy); } catch (e) { d = JSON.parse(last); render(); toast(e.message); return null; } feed(made); select([...made.values()].map(i => i.id)); const i = [...made.values()][0]; reveal(i); changed(); return made; }
+/** A second set beside the first, fed from the same place with the same wire. */
+function duplicate(ids = picked()) {
+  if (!ids.length) return; const c = E.pick(d, ids), box = wideOf(c), bar = c.feeds.map(q => find(q.from)).find(q => T[q.type].bar && q.y < box.y), dx = bar ? below(bar, box.w).x - box.x : box.w + 150;
+  if (putCopy(c, clearOf(c, dx, 0), 0, made => { for (const q of c.feeds) E.wire(d, q.from, made.get(q.item).id, E.copyWire(q.wire)); })) toast(count(ids.length) + ' duplicated.');
+}
+/** Pasted onto a chosen bar it is fed from that bar; otherwise it lands at the mouse or in view, not connected. */
+function paste(at) {
+  const c = clip(); if (!c) { toast('Nothing copied yet. Tap an item, then Copy.'); return; } const box = wideOf(c), x = find(sel), again = pasted && picked().join() === pasted.ids && find(pasted.bar);
+  const bar = c.roots.length && (x && !isWire(x) && T[x.type].bar && !c.items.some(i => i.id === x.id) ? x : again) || null; let dx, dy;
+  if (bar) { const p = below(bar, box.w); dx = p.x - box.x; dy = p.y - Math.min(...c.items.filter(i => c.roots.includes(i.id)).map(i => i.y)); }
+  else { const b = svg.getBoundingClientRect(), p = at || world(b.left + b.width / 2, b.top + b.height / 2); dx = Math.round((p.x - box.x - box.w / 2) / 5) * 5; dy = Math.round((p.y - box.y - box.h / 2) / 5) * 5; }
+  const made = putCopy(c, clearOf(c, dx, dy), dy, made => { if (bar) for (const k of c.roots) { const f = c.feeds.find(q => q.item === k)?.wire; E.wire(d, bar.id, made.get(k).id, f ? E.copyWire(f) : { tag: '' }); } });
+  if (made) { pasted = bar ? { ids: picked().join(), bar: bar.id } : null; if (!bar && svg.clientWidth) paint(); toast(count(made.size) + (bar ? ' pasted onto ' + E.tag(bar) + '.' : ' pasted. Tap a +, then another +, to connect.')); }
+}
+function removeAll(ids = picked()) { if (ids.length < 2) { if (ids.length) remove(ids[0]); return; } const gone = new Set(ids); d.items = d.items.filter(i => !gone.has(i.id)); d.wires = d.wires.filter(w => !gone.has(w.from) && !gone.has(w.to)); group.clear(); sel = null; changed(); toast(count(gone.size) + ' deleted. Undo brings them back.'); }
+/** On a phone the details make way for the drawing while working with several items. */
+const roomy = () => { const side = $('olSide'); if (innerWidth > 760 || side.classList.contains('is-folded')) return; side.classList.add('is-folded'); $('olFold').setAttribute('aria-expanded', 'false'); requestAnimationFrame(fit); };
+const clearPick = () => { group.clear(); picking = false; link = null; sel = null; render(); };
+const ACTS = { dup: () => duplicate(), copy: () => copy(), paste: () => paste(), circuit: () => { select(E.circuit(d, sel)); render(); toast(count(group.size) + ' selected.'); }, pick: () => { const had = picked(); picking = true; select(had); render(); toast('Tap items, or drag a box around them.'); }, all: () => { select(d.items.map(i => i.id)); render(); }, del: () => removeAll(), done: clearPick, cancel: () => { link = null; render(); }, more: () => { const i = find(link); link = null; render(); choose(i); } };
+/** The row of actions under the view buttons, for whatever is chosen now. */
+function tools() {
+  const b = (k, text, main) => `<button type="button" data-act="${k}"${main ? ' class="ol-main"' : ''}>${text}</button>`, one = picked().length === 1 && !picking, put = clip() ? b('paste', 'Paste') : '', n = group.size;
+  const html = link ? `<span>${esc(E.tag(find(link)))}: tap another +</span>` + (T[find(link).type].end ? '' : b('more', 'Add new')) + b('cancel', 'Cancel') : n || picking ? `<span>${n} selected</span>` + (n ? b('dup', 'Duplicate', 1) + b('copy', 'Copy') + b('del', 'Delete') : b('all', 'All')) + b('done', 'Done')
+    : one ? b('dup', 'Duplicate', 1) + b('copy', 'Copy') + put + (E.circuit(d, sel).length > 1 ? b('circuit', 'Whole circuit') : '') : put + b('pick', 'Select several');
+  const box = $('olTools'); if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; box.scrollLeft = 0; } box.hidden = !d.items.length; $('olPasteNew').hidden = !put;
+}
+const groupPane = () => { const list = d.items.filter(i => group.has(i.id)); return `<h2>${count(list.length)} selected</h2><p>Drag any of them to move them all.</p><ul class="ol-list">${list.slice(0, 60).map(i => `<li><button type="button" data-go="${i.id}">${esc(E.tag(i))} · ${esc(T[i.type].name.toLowerCase())}</button></li>`).join('')}</ul>${list.length > 60 ? `<p>and ${list.length - 60} more</p>` : ''}`; };
 function remove(id) {
   const x = find(id); if (!x) return;
   if (isWire(x)) d.wires = d.wires.filter(w => w !== x); else {
@@ -152,7 +216,6 @@ function remove(id) {
   }
   sel = null; changed(); toast('Deleted. Undo brings it back.');
 }
-function duplicate(i) { const { id, tag, x, y, ...props } = i, n = E.item(d, i.type, x, y); Object.assign(n, JSON.parse(JSON.stringify(props))); const up = d.wires.find(w => w.to === id); n.x += 150; while (!free(n.x, n.y, n)) n.x += 150; if (up) E.wire(d, up.from, n.id, { tag: '' }); sel = n.id; changed(); }
 
 // ---- pointer: one finger moves things, two fingers zoom ----
 const touches = new Map(); let pinch = null;
@@ -160,13 +223,15 @@ svg.addEventListener('pointerdown', e => {
   if (e.button > 0) return; svg.setPointerCapture(e.pointerId); touches.set(e.pointerId, e);
   if (touches.size === 2) { drag = null; target = dropWire = null; const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; return; }
   const port = e.target.closest('[data-port]'), on = e.target.closest('[data-id]'), at = world(e.clientX, e.clientY); drag = { x0: e.clientX, y0: e.clientY, at, moved: false };
-  if (port) { const i = find(port.dataset.port); drag.link = portAt(i); drag.from = i.id; } else if (on) { const x = find(on.dataset.id); drag.id = x.id; if (!isWire(x)) { drag.item = x; drag.dx = x.x - at.x; drag.dy = x.y - at.y; } else drag.pan = { ...view }; } else drag.pan = { ...view };
+  const add = picking || e.shiftKey || e.ctrlKey || e.metaKey; drag.add = add;
+  if (port) { const i = find(port.dataset.port); drag.link = portAt(i); drag.from = i.id; } else if (on) { const x = find(on.dataset.id); drag.id = x.id; if (!isWire(x)) { drag.item = x; drag.dx = x.x - at.x; drag.dy = x.y - at.y; if (group.has(x.id)) drag.set = d.items.filter(i => group.has(i.id)).map(i => ({ i, x: i.x, y: i.y })); } else drag.pan = { ...view }; } else if (add) drag.box = { at, to: at }; else drag.pan = { ...view };
 });
 svg.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, e);
   if (pinch && touches.size === 2) { const [a, b] = [...touches.values()], box = svg.getBoundingClientRect(), n = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; view.x += n.x - pinch.x; view.y += n.y - pinch.y; zoom(n.d / (pinch.d || 1), n.x - box.left, n.y - box.top); pinch = n; return; }
   if (!drag) return; if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return; drag.moved = true; drag.at = world(e.clientX, e.clientY);
-  if (drag.link) target = hit(drag.at, drag.from)?.id || null;
+  if (drag.link) target = (portNear(drag.at, drag.from) || hit(drag.at, drag.from))?.id || null; else if (drag.box) drag.box.to = drag.at;
+  else if (drag.set) { const mx = Math.round((drag.at.x + drag.dx - drag.set.find(q => q.i === drag.item).x) / 5) * 5, my = Math.round((drag.at.y + drag.dy - drag.set.find(q => q.i === drag.item).y) / 5) * 5; for (const q of drag.set) { q.i.x = q.x + mx; q.i.y = q.y + my; } }
   else if (drag.item) { drag.item.x = Math.round((drag.at.x + drag.dx) / 5) * 5; drag.item.y = Math.round((drag.at.y + drag.dy) / 5) * 5; for (const o of d.items) if (o !== drag.item && Math.abs(o.x - drag.item.x) < 7) { drag.item.x = o.x; break; } }
   else { view.x = drag.pan.x + e.clientX - drag.x0; view.y = drag.pan.y + e.clientY - drag.y0; }
   paint();
@@ -176,21 +241,27 @@ function up(e) {
   if (e.type === 'pointercancel') { d = JSON.parse(last); render(); return; }
   if (!g.moved) { tapped = g; return; }
   if (g.link) { if (to) join(g.from, to); else { const p = g.at; choose(find(g.from), p); } paint(); return; }
-  if (g.item) { sel = g.item.id; changed(); } else paint();
+  if (g.box) { const { at, to } = g.box, a = Math.min(at.x, to.x), b = Math.max(at.x, to.x), t = Math.min(at.y, to.y), u = Math.max(at.y, to.y); select([...picked(), ...d.items.filter(i => i.x >= a && i.x <= b && i.y >= t && i.y <= u).map(i => i.id)]); render(); return; }
+  if (g.set) { changed(); return; } if (g.item) { if (!picking) sel = g.item.id; changed(); } else paint();
 }
 let tapped = null, before = { id: null, at: 0 };
 // A tap is finished on click, after the browser has decided what was tapped. The panel can then move safely.
-svg.addEventListener('click', () => { const g = tapped; tapped = null; if (!g) return; if (g.link) { choose(find(g.from)); return; } const twice = g.id && before.id === g.id && Date.now() - before.at < 450, i = g.item; before = twice ? { id: null, at: 0 } : { id: g.id, at: Date.now() };
-  sel = g.id || null; if (sel) { tab = 'item'; unfold(); }
+svg.addEventListener('click', () => { const g = tapped; tapped = null; if (!g) return; if (g.link) { tapPort(g.from); return; } if (link) { if (g.item) tapPort(g.id); else if (g.id) toast('Tap the + on an item, not a wire.'); else { link = null; render(); } return; } if (g.add && (g.item || !g.id)) { if (g.item) { toggle(g.id); render(); } return; } const twice = g.id && before.id === g.id && Date.now() - before.at < 450, i = g.item; before = twice ? { id: null, at: 0 } : { id: g.id, at: Date.now() };
+  group.clear(); sel = g.id || null; if (sel) { tab = 'item'; unfold(); }
   if (twice && i && 'open' in i) { i.open = !i.open; changed(); toast(E.tag(i) + (i.open ? ' is open (off).' : ' is closed (on).')); } else render(); });
+svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; }); svg.addEventListener('pointerleave', () => { mouse = null; });
+$('olTools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ACTS[b.dataset.act](); if (['dup', 'paste', 'circuit', 'pick'].includes(b.dataset.act)) roomy(); }); $('olPasteNew').onclick = () => paste();
 svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
 svg.addEventListener('wheel', e => { e.preventDefault(); const b = svg.getBoundingClientRect(); if (e.ctrlKey || !e.shiftKey) zoom(Math.exp(-e.deltaY * .0015), e.clientX - b.left, e.clientY - b.top); else { view.x -= e.deltaY; paint(); } }, { passive: false });
 document.addEventListener('keydown', e => {
   if (dialog.open || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; const cmd = e.ctrlKey || e.metaKey, x = find(sel);
   if (cmd && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step(future, past) : step(past, future); } else if (cmd && e.key.toLowerCase() === 'y') { e.preventDefault(); step(future, past); }
-  else if (cmd && e.key.toLowerCase() === 'd' && x && !isWire(x)) { e.preventDefault(); duplicate(x); } else if ((e.key === 'Delete' || e.key === 'Backspace') && x) { e.preventDefault(); remove(sel); }
+  else if (cmd && e.key.toLowerCase() === 'd' && picked().length) { e.preventDefault(); duplicate(); } else if (cmd && !e.shiftKey && /^[cx]$/i.test(e.key)) { const ids = picked(); if (!ids.length || String(getSelection())) return; e.preventDefault(); copy(ids); if (e.key.toLowerCase() === 'x') removeAll(ids); }
+  else if (cmd && !e.shiftKey && e.key.toLowerCase() === 'v') { e.preventDefault(); paste(mouse && world(mouse.x, mouse.y)); } else if (cmd && e.key.toLowerCase() === 'a' && d.items.length) { e.preventDefault(); select(d.items.map(i => i.id)); render(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-port]')) { e.preventDefault(); const id = e.target.closest('[data-port]').dataset.port; tapPort(id); svg.querySelector(`[data-port="${id}"]`)?.focus(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && (x || group.size)) { e.preventDefault(); group.size ? removeAll() : remove(sel); } else if (e.key.startsWith('Arrow') && group.size) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; for (const i of d.items) if (group.has(i.id)) { i.x += e.key === 'ArrowLeft' ? -n : e.key === 'ArrowRight' ? n : 0; i.y += e.key === 'ArrowUp' ? -n : e.key === 'ArrowDown' ? n : 0; } changed(true); }
   else if (e.key.startsWith('Arrow') && x && !isWire(x) && svg.contains(e.target)) { e.preventDefault(); const n = e.shiftKey ? 50 : 10; x.x += e.key === 'ArrowLeft' ? -n : e.key === 'ArrowRight' ? n : 0; x.y += e.key === 'ArrowUp' ? -n : e.key === 'ArrowDown' ? n : 0; changed(true); focusItem(); }
-  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.i')) { e.preventDefault(); sel = e.target.closest('.i').dataset.id; tab = 'item'; unfold(); render(); focusItem(); } else if (e.key === 'Escape') { sel = null; render(); }
+  else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.i')) { e.preventDefault(); sel = e.target.closest('.i').dataset.id; tab = 'item'; unfold(); render(); focusItem(); } else if (e.key === 'Escape') { if (link) { link = null; render(); } else clearPick(); }
 });
 const focusItem = () => svg.querySelector('.i[data-id="' + sel + '"]')?.focus();
 
@@ -219,7 +290,7 @@ function others(from, label) { const joined = new Set(d.wires.flatMap(w => w.fro
 function ask(html, pick) { dialog.innerHTML = html + '<div class="ol-row"><button type="button" data-close>Close</button></div>'; dialog.onclick = e => { const b = e.target.closest('button'); if (e.target === dialog || b?.hasAttribute('data-close')) { dialog.close(); return; } if (b && $('olBig')?.contains(b)) { studyClick(b); return; } if (b && $('olPanel')?.contains(b)) { panelClick(b); return; } if (b && !b.disabled) { if (!b.hasAttribute('data-stay')) dialog.close(); pick(b); } }; if (!dialog.open) dialog.showModal(); }
 
 // ---- details ----
-const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 20000, 27600, 44000, 46000, 115000, 230000, 345000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], CONNS = [['D-YG', 'Delta – wye grounded'], ['D-D', 'Delta – delta'], ['YG-YG', 'Wye grounded – wye grounded'], ['YG-D', 'Wye grounded – delta'], ['Y-YG', 'Wye – wye grounded'], ['D-Y', 'Delta – wye']], RELAYS = [['curve', 'Relay curve', [['', 'None'], ...Object.entries(Q.CURVES).map(([k, v]) => [k, v[0]])], 0, 'relay'], ['pickup', '51 pickup (A)', 0, 0, 'relay'], ['dial', 'Time dial', 0, 0, 'relay'], ['inst', '50A instantaneous (A)', 0, 0, 'relay'], ['instB', '50B low set (A)', 0, 0, 'relay']],
+const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 20000, 27600, 44000, 46000, 115000, 230000, 345000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], CONNS = [['', 'Not entered (study uses default)'], ['D-YG', 'Delta – wye grounded'], ['D-D', 'Delta – delta'], ['YG-YG', 'Wye grounded – wye grounded'], ['YG-D', 'Wye grounded – delta'], ['Y-YG', 'Wye – wye grounded'], ['D-Y', 'Delta – wye']], RELAYS = [['curve', 'Relay curve', [['', 'None'], ...Object.entries(Q.CURVES).map(([k, v]) => [k, v[0]])], 0, 'relay'], ['pickup', '51 pickup (A)', 0, 0, 'relay'], ['dial', 'Time dial', 0, 0, 'relay'], ['inst', '50A instantaneous (A)', 0, 0, 'relay'], ['instB', '50B low set (A)', 0, 0, 'relay']],
   PAIR = [['', 'Balance for me'], ['AB', 'A–B'], ['BC', 'B–C'], ['CA', 'C–A']];
 const FIELDS = {
   utility: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['faultKA', 'Fault level (kA)', 0, 'From the utility. Blank means unlimited'], ['xr', 'X/R ratio'], ['vset', 'Held at (% V)', 0, 0, 'more'], ['faultLG', 'Line-ground fault (kA)', 0, 'Blank uses the three-phase value', 'more']],
@@ -247,9 +318,22 @@ function itemPane(i) {
     : [[u(x.amps, 'A'), 'Load current'], [u(x.kva, 'kVA'), 'Load'], [x.kva && x.kw !== undefined ? f(Math.abs(x.kw)) + ' kW' : '', 'Real power, ' + (x.kvar < 0 ? '−' : '') + f(Math.abs(x.kvar || 0)) + ' kvar'], [u(x.faultKA, 'kA'), 'Fault level'], [T[i.type].bar && x.lgKA > .005 ? f(x.lgKA) + ' kA' : '', 'Line-to-ground fault'], [u(x.voltsNow, 'V'), x.drop > .005 ? 'Voltage, down ' + f(x.drop) + '%' : 'Voltage']];
     if ((T[i.type].device || i.type === 'splitter') && x.suggested) { list.unshift([u(x.suggested, 'A'), 'Starting size']); } if (x.frame) list.splice(1, 0, [u(x.frame, 'A'), 'Switch size']); if (x.why) why = x.why + '.'; if (x.startDip > .05) list.push([f(x.startDip) + '%', 'Voltage dip starting (' + f(pos(i.start) || 6) + ' × FLA)']); if (x.estimatedFla) why = 'Amps are worked out from horsepower. Use the nameplate or Code table value instead.'; if (three) why += (why ? ' ' : '') + 'Phases A, B, C: ' + x.phases.map(f).join(', ') + ' A.'; }
   const links = (ws, k) => ws.map(w => `<li><button type="button" data-go="${w.id}">${esc(E.tag(find(w[k])))}${w.tag ? ' · wire ' + esc(w.tag) : ''}</button></li>`).join('');
-  return `<h2>${esc(T[i.type].name)}</h2>${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}${i.type === 'transformer' ? sizing(i, x) : helpers(i, x)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${fields(i, x, '')}</div>${'curve' in i ? `<details class="ol-more" data-more="relay"${i.curve || more.relay ? ' open' : ''}><summary id="olf-z-relay">Relay settings</summary><div class="ol-fields">${fields(i, x, 'relay')}</div><div class="ol-row"><button type="button" data-do="suggest">Suggest relay settings</button></div></details>` : ''}${shown(i).some(q => q[4] === 'more') ? `<details class="ol-more" data-more="more"${more.more ? ' open' : ''}><summary id="olf-z-more">More values</summary><div class="ol-fields">${fields(i, x, 'more')}</div></details>` : ''}
-<h3>Connections</h3>${up.length ? '<p>Fed from</p><ul class="ol-list">' + links(up, 'from') + '</ul>' : T[i.type].source ? '' : '<p>Fed from nothing yet.</p>'}${down.length ? '<p>Feeds</p><ul class="ol-list">' + links(down, 'to') + '</ul>' : ''}${others(i, 'Connect to')}<div class="ol-row"><button type="button" data-do="copy">Duplicate</button><button type="button" data-do="delete" class="ol-danger">Delete</button></div>`;
+  return `<h2>${esc(T[i.type].name)}</h2>${i.notes ? '<p class="ol-why">' + esc(i.notes) + '</p>' : ''}${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}${i.type === 'transformer' ? sizing(i, x) : helpers(i, x)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${fields(i, x, '')}</div>${'curve' in i ? `<details class="ol-more" data-more="relay"${i.curve || more.relay ? ' open' : ''}><summary id="olf-z-relay">Relay settings</summary><div class="ol-fields">${fields(i, x, 'relay')}</div><div class="ol-row"><button type="button" data-do="suggest">Suggest relay settings</button></div></details>` : ''}${shown(i).some(q => q[4] === 'more') ? `<details class="ol-more" data-more="more"${more.more ? ' open' : ''}><summary id="olf-z-more">More values</summary><div class="ol-fields">${fields(i, x, 'more')}</div></details>` : ''}
+<section data-device hidden></section><h3>Connections</h3>${up.length ? '<p>Fed from</p><ul class="ol-list">' + links(up, 'from') + '</ul>' : T[i.type].source ? '' : '<p>Fed from nothing yet.</p>'}${down.length ? '<p>Feeds</p><ul class="ol-list">' + links(down, 'to') + '</ul>' : ''}${others(i, 'Connect to')}<div class="ol-row"><button type="button" data-do="copy">Duplicate</button><button type="button" data-do="delete" class="ol-danger">Delete</button></div>`;
 }
+/** The breaker or fuse as it would be bought, from the size, supply and fault level on the drawing. */
+const kits = new Map(), kitFor = id => { if (!kits.has(id)) kits.set(id, new Map()); return kits.get(id); }, Kit = window.EWBDeviceViewer;
+function deviceOf(i) {
+  const x = r.items[i.id], amps = pos(i.rating) || x.suggested; if (!['breaker', 'fuse'].includes(i.type) || !x.live || !amps) return null; if (x.v > 600) return { devices: [], note: 'The picture covers fuses and breakers up to 600 V.' };
+  let end = node(i); while (end && T[end.item.type].device) end = end.kids[0]; const e = end?.item, motor = e?.type === 'motor' && node(i).kids.length === 1, fuse = i.type === 'fuse';
+  return { devices: [{ title: E.tag(i), job: motor ? 'motor' : e?.type === 'transformer' ? 'transformer' : e?.kind === 'heat' ? 'heat' : 'general', amps, volts: x.v, phases: x.p, ...(motor ? { sized: fuse ? (Number(e.ocf) >= 3 ? 'fast' : 'td') : 'inverse' } : { only: i.type }), ...(x.faultKA ? { ka: Number(x.faultKA.toPrecision(3)), kaFixed: true, kaFrom: 'The fault current comes from this drawing.' } : {}) }], note: '' };
+}
+/** The branch breaker of the panel circuit being edited. */
+function circuitDevice() {
+  const i = open && find(open.id), c = i?.circuits?.[open.n]; if (!c) return null; const x = r.items[i.id], [v, p] = panelAt(i), q = P.work({ ...i, circuits: i.circuits }, v, p, E.wireOhms).rows[open.n], ka = x.live ? Math.max(x.faultKA || 0, x.lgKA || 0) : 0; if (!q?.breaker || v > 600) return null;
+  return { devices: [{ title: c.name || 'Circuit', only: 'breaker', job: 'general', amps: q.breaker, volts: v, phases: p, poles: q.poles, ...(q.poles === 1 && v > 480 ? { system: '347/600' } : {}), ...(ka ? { ka: Number(ka.toPrecision(3)), kaFixed: true, kaFrom: 'The fault current comes from this drawing.' } : {}) }], note: '' };
+}
+const showDevice = (box, id, got) => { const at = box?.querySelector('[data-device]'); if (at && got && Kit) Kit.mount(at, { memory: kitFor(id) }).show(got); };
 /** Sizes either side of the one picked, and what each would mean. */
 function sizing(i, x) {
   if (!x.live || !x.sizes) return ''; const top = x.outP === 3 ? Math.sqrt(3) : 1, pick = pos(i.kva) || x.suggestedKva, at = x.suggestedKva ? x.sizes.indexOf(x.suggestedKva) : x.sizes.length - 1; if (!x.spareKva) return '<h3>What size?</h3><p>Add a load, a panel rating or branch circuits below it and the app picks the size.</p>';
@@ -257,10 +341,16 @@ function sizing(i, x) {
   return `<h3>What size?</h3><p>${x.guessed ? `No load below it yet. 80% of the ${f(x.guessed.amps)} A rating of ${esc(x.guessed.bar)} is <b>${f(x.spareKva)} kVA</b>` : `Load is ${f(x.planKva)} kVA${x.outP === 3 && x.outPhases && Math.max(...x.outPhases) - Math.min(...x.outPhases) > .5 ? ', set by the busiest phase' : ''}${spare ? ` + ${f(spare)}% growth = <b>${f(x.spareKva)} kVA</b>` : ''}`}. Next standard size: <b>${x.suggestedKva ? f(x.suggestedKva) + ' kVA' : 'none listed'}</b>.</p>
 <div class="ol-table"><table><thead><tr><th>kVA</th><th>Loaded</th><th>Secondary</th><th>Largest main</th></tr></thead><tbody>${rows.map(k => { const a = k * 1000 / top / x.outV, over = k < x.planKva - .001; return `<tr${over ? ' class="is-bad"' : ''}><td><button type="button" data-kva="${k}" aria-pressed="${k === pick}"${k === pick ? ' class="ol-main"' : ''}>${f(k)}</button></td><td>${f(x.planKva / k * 100)}%</td><td>${f(a)} A</td><td>${x.outV > 750 ? '—' : f(E.under(a * 1.25)) + ' A'}</td></tr>`; }).join('')}</tbody></table></div>${pos(i.kva) ? '<div class="ol-row"><button type="button" data-kva="">Let the app pick</button></div>' : ''}<p class="ol-why">Tap a size to fix it. The largest main is the standard size at or under 125% of rated secondary current.</p>`;
 }
+/** The conductors that feed a splitter, worked out for everything tapped from it. They come before the taps, which depend on them. */
+const supplyWire = i => { const w = d.wires.find(z => z.to === i.id), t = w && r.wires[w.id]; return t?.live && t.size ? { w, t, main: r.items[w.from], from: find(w.from) } : null; };
+function supplyOf(i) {
+  const s = supplyWire(i), x = r.items[i.id]; if (!s || !x.mix) return ''; const amps = pos(s.from.rating) || s.main?.useRating || s.main?.suggested, main = T[s.from.type].device && amps;
+  return `<h3>Supply conductors</h3><p><b>${esc(sizeText(s.t))} ${esc(s.w.material === 'aluminum' ? 'aluminum' : 'copper')}</b> for ${f(s.t.need || x.mix.supply)} A${main ? '. Main: ' + f(amps) + ' A' : ''}. <button type="button" data-go="${s.w.id}">Open this wire</button></p><ul class="ol-list">${x.mix.parts.map(p => `<li>${esc(p[0])}: ${f(p[1])} A</li>`).join('')}</ul>${s.w.size || pos(s.from.rating) ? '<p class="ol-why">A size you entered here stays as it is when loads are added. Checks shows it if it becomes too small.</p>' : ''}`;
+}
 /** Every tap on a splitter: its wire, its disconnect and the wire after it. */
 function tapList(i) {
   if (i.type !== 'splitter') return ''; const rows = d.wires.filter(w => w.from === i.id && T[find(w.to).type].device && r.wires[w.id]?.live).map(w => { const q = find(w.to), x = r.items[q.id], after = d.wires.find(z => z.from === q.id), y = after && r.wires[after.id], t = r.wires[w.id], a = x.useRating || x.suggested; return `<tr><td><button type="button" data-go="${w.id}">${esc(after ? E.tag(find(after.to)) : E.tag(q))}</button></td><td>${esc(sizeText(t)) || '—'}${pos(w.lenM) ? '<br>' + length(w.lenM) : ''}</td><td style="white-space:normal">${x.frame ? f(x.frame) + ' A switch, ' + f(a) + ' A fuses' : a ? f(a) + ' A ' + esc(T[q.type].name.toLowerCase()) : '—'}</td><td>${y ? esc(sizeText(y)) || '—' : '—'}</td></tr>`; });
-  return `<h3>Taps</h3>${rows.length ? `<div class="ol-table"><table><thead><tr><th>Feeds</th><th>Tap wire</th><th>Disconnect</th><th>Wire after</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="ol-why">Tap a name to set its length and protection. Check that the splitter has room and lugs for every wire.</p>` : '<p>Nothing is tapped from it yet. Select it, then add a motor, load or transformer. Each gets its own disconnect.</p>'}`;
+  return `${supplyOf(i)}<h3>Taps</h3>${rows.length ? `<div class="ol-table"><table><thead><tr><th>Feeds</th><th>Tap wire</th><th>Disconnect</th><th>Wire after</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="ol-why">Tap a name to set its length and protection. Check that the splitter has room and lugs for every wire.</p>` : '<p>Nothing is tapped from it yet. Select it, then add a motor, load or transformer. Each gets its own disconnect.</p>'}`;
 }
 /** Extra help for a panel, a bar or a transformer. */
 function helpers(i, x) {
@@ -287,7 +377,7 @@ function tables() {
   return t('Buses, panels and supplies', ['Name', 'Volts', 'Now', 'Drop', 'Load A', 'kVA', 'PF', 'Fault kA'], of(i => T[i.type].bar || T[i.type].source).map(i => { const x = r.items[i.id]; return [E.tag(i), f(x.v), f(x.voltsNow), f(x.drop) + '%', f(x.amps), f(x.kva), x.kva ? f(x.pf) : '—', f(x.faultKA)]; }))
     + t('Transformers', ['Name', 'kVA', 'Volts', 'Load', 'Rated primary A', 'Rated secondary A', 'Secondary fault kA'], of(i => i.type === 'transformer').map(i => { const x = r.items[i.id]; return [E.tag(i), f(x.rating) + (x.sized ? ' *' : ''), f(x.vp) + ' / ' + f(x.outV), x.loading ? f(x.loading) + '%' : '—', f(x.fullPrimary), f(x.fullSecondary), f(x.outFaultKA)]; }))
     + t('Breakers, fuses and switches', ['Name', 'Rating A', 'Starting size A', 'Load A', 'Fault kA', 'Rated kA'], of(i => T[i.type].device).map(i => { const x = r.items[i.id]; return [E.tag(i), f(pos(i.rating)), f(x.suggested), f(x.amps), f(x.faultKA), f(pos(i.kaic))]; }))
-    + t('Wires', ['Wire', 'Load A', 'Needs A', 'Size', 'Length', 'Drop'], d.wires.filter(w => r.wires[w.id].live && (w.tag || pos(w.lenM) || w.size)).map(w => { const x = r.wires[w.id]; return [E.wireName(d, w).replace('Wire ', ''), f(x.amps), f(x.need), sizeText(x) + (x.sized && x.size ? ' *' : ''), pos(w.lenM) ? length(w.lenM) : '—', x.drop ? f(x.drop) + '%' : '—']; }))
+    + t('Wires', ['Wire', 'Load A', 'Needs A', 'Size', 'Length', 'Drop'], d.wires.filter(w => r.wires[w.id].live && (w.tag || pos(w.lenM) || w.size || find(w.to).type === 'splitter')).map(w => { const x = r.wires[w.id]; return [E.wireName(d, w).replace('Wire ', ''), f(x.amps), f(x.need), sizeText(x) + (x.sized && x.size ? ' *' : ''), pos(w.lenM) ? length(w.lenM) : '—', x.drop ? f(x.drop) + '%' : '—']; }))
     + t('Motors and loads', ['Name', 'A', 'kVA', 'Volts now', 'Starting dip'], of(i => T[i.type].end).map(i => { const x = r.items[i.id]; return [E.tag(i), f(x.amps), f(x.kva), f(x.voltsNow), x.startDip ? f(x.startDip) + '%' : '—']; }));
 }
 const METHOD = '* Starting size worked out by the app because the drawing left it blank. Sizes use nominal voltage and the highest-loaded phase. Load flow is balanced three-phase (Newton-Raphson). Faults are bolted, by symmetrical components, at 100% voltage, with no decay or DC offset. Harmonics and arc flash are left out.';
@@ -322,7 +412,7 @@ const panelAt = i => { const x = r.items[i.id]; return x.live && x.v ? [x.v, x.p
 function panelPage() {
   const i = open && find(open.id); if (!i) return ''; const live = r.items[i.id].live, [v, p] = panelAt(i), list = i.circuits || [], w = P.work({ ...i, circuits: list }, v, p, E.wireOhms), n = open.n, c = list[n], q = w.rows[n], len = m => pos(m) ? +(d.unit === 'm' ? m : m / E.FT).toFixed(2) : '';
   const box = (k, label, value, hint, auto) => `<label>${label}<input id="olf-c-${k}" data-ckt-key="${k}" inputmode="${k === 'name' ? 'text' : 'decimal'}" autocomplete="off" value="${esc(value ?? '')}"${auto ? ` placeholder="${esc(auto)}"` : ''}${k === 'name' ? ' maxlength="60"' : ''}>${hint ? `<small>${hint}</small>` : ''}</label>`, pickOne = (k, label, options, value) => `<label>${label}<select id="olf-c-${k}" data-ckt-key="${k}">${options.map(([a, b]) => `<option value="${a}"${String(a) === String(value) ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
-  const outlets = c && (c.kind === 'light' || c.kind === 'recept'), edit = !c ? '' : `<div class="ol-edit"><div class="ol-fields">${box('name', 'Name', c.name)}${pickOne('kind', 'Kind', Object.entries(P.KINDS).map(([k, z]) => [k, z.name]), c.kind)}${box('qty', outlets ? 'Outlets' : 'How many', c.qty, c.kind === 'recept' ? 'Duplex counts 1, quad 2' : '')}${box('each', outlets && c.unit === 'A' ? 'Amps per outlet' : 'Load of each', c.each, outlets && c.unit === 'A' ? 'For planning' : '')}${pickOne('unit', 'Load in', P.UNITS.map(z => [z, { A: 'Amps', W: 'Watts', kW: 'Kilowatts' }[z]]), c.unit)}${pickOne('poles', 'Poles', [[1, '1-pole'], [2, '2-pole'], [3, '3-pole']].slice(0, w.np), q.poles)}${box('lenM', 'One-way length (' + d.unit + ')', len(c.lenM), 'Holds the drop to 3%')}${box('demand', 'Demand (%)', c.demand, i.method === 'dwelling' ? 'Not used by the dwelling method' : '')}${box('breaker', 'Breaker (A)', c.breaker, 'Blank picks a size', q.auto ? 'Using ' + f(q.auto) : '')}${pickOne('size', 'Wire', [['', 'Pick for me'], ...E.sizes(c.material).map(z => [z, z])], c.size)}${pickOne('material', 'Metal', [['copper', 'Copper'], ['aluminum', 'Aluminum']], c.material)}${box('slot', 'Space', c.slot)}${box('factor', 'Correction factor', c.factor, 'Heat × grouping', '1')}<label class="is-check is-wide"><input type="checkbox" id="olf-c-cont" data-ckt-key="cont"${c.cont ? ' checked' : ''}>Continuous load</label></div>${q.why ? `<p class="ol-why">${esc(q.why)}.${q.upsized ? ' The wire was made larger for the length.' : ''}</p>` : ''}${q.notes.length ? '<ul class="ol-list">' + q.notes.map(z => `<li class="is-warn" style="padding:4px 8px">${esc(z)}</li>`).join('') + '</ul>' : ''}<div class="ol-row"><button type="button" data-ckt-do="copy">Duplicate</button><button type="button" data-ckt-do="delete" class="ol-danger">Delete</button><button type="button" data-ckt-do="done">Done</button></div></div>`;
+  const outlets = c && (c.kind === 'light' || c.kind === 'recept'), edit = !c ? '' : `<div class="ol-edit"><div class="ol-fields">${box('name', 'Name', c.name)}${pickOne('kind', 'Kind', Object.entries(P.KINDS).map(([k, z]) => [k, z.name]), c.kind)}${box('qty', outlets ? 'Outlets' : 'How many', c.qty, c.kind === 'recept' ? 'Duplex counts 1, quad 2' : '')}${box('each', outlets && c.unit === 'A' ? 'Amps per outlet' : 'Load of each', c.each, outlets && c.unit === 'A' ? 'For planning' : '')}${pickOne('unit', 'Load in', P.UNITS.map(z => [z, { A: 'Amps', W: 'Watts', kW: 'Kilowatts' }[z]]), c.unit)}${pickOne('poles', 'Poles', [[1, '1-pole'], [2, '2-pole'], [3, '3-pole']].slice(0, w.np), q.poles)}${box('lenM', 'One-way length (' + d.unit + ')', len(c.lenM), 'Holds the drop to 3%')}${box('demand', 'Demand (%)', c.demand, i.method === 'dwelling' ? 'Not used by the dwelling method' : '')}${box('breaker', 'Breaker (A)', c.breaker, 'Blank picks a size', q.auto ? 'Using ' + f(q.auto) : '')}${pickOne('size', 'Wire', [['', 'Pick for me'], ...E.sizes(c.material).map(z => [z, z])], c.size)}${pickOne('material', 'Metal', [['copper', 'Copper'], ['aluminum', 'Aluminum']], c.material)}${box('slot', 'Space', c.slot)}${box('factor', 'Correction factor', c.factor, 'Heat × grouping', '1')}<label class="is-check is-wide"><input type="checkbox" id="olf-c-cont" data-ckt-key="cont"${c.cont ? ' checked' : ''}>Continuous load</label></div>${q.why ? `<p class="ol-why">${esc(q.why)}.${q.upsized ? ' The wire was made larger for the length.' : ''}</p>` : ''}${q.notes.length ? '<ul class="ol-list">' + q.notes.map(z => `<li class="is-warn" style="padding:4px 8px">${esc(z)}</li>`).join('') + '</ul>' : ''}<section data-device hidden></section><div class="ol-row"><button type="button" data-ckt-do="copy">Duplicate</button><button type="button" data-ckt-do="delete" class="ol-danger">Delete</button><button type="button" data-ckt-do="done">Done</button></div></div>`;
   const order = w.rows.map((z, k) => [z, k]).sort((a, b) => (a[0].slots[0] || 999) - (b[0].slots[0] || 999));
   return `<h2>${esc(E.tag(i))}</h2><p>${f(v)} V ${p === 1 ? 'single-phase' : 'three-phase'}${live ? '' : '. Not connected to a supply yet, so 208 V three-phase is assumed'}</p>${facts([[u(w.top, 'A'), 'Demand, busiest phase'], [u(w.va / 1000, 'kVA'), 'Demand'], [u(w.connected / 1000, 'kVA'), 'Connected'], [w.np > 1 ? w.names.map((z, k) => z + ' ' + f(w.amps[k])).join(' · ') : ''  , 'Amps by ' + (w.np === 3 ? 'phase' : 'leg')], [live && r.items[i.id].faultKA ? 'At least ' + (K.rating(Math.max(r.items[i.id].faultKA, r.items[i.id].lgKA || 0), v) ?? 'over 200') + ' kA' : '', 'Breaker fault rating, for ' + f(Math.max(r.items[i.id].faultKA || 0, r.items[i.id].lgKA || 0)) + ' kA']])}
 <div class="ol-addhead"><h3>Add circuits</h3><label>How many <select id="olHowMany">${[1, 2, 3, 4, 6, 8, 12].map(n => `<option${n === many ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div><div class="ol-row" style="margin:0 0 10px"><button type="button" data-ckt-do="picture">Read a schedule from a photo or PDF</button></div><div class="ol-kinds">${Object.entries(P.KINDS).map(([k, z]) => `<button type="button" data-add="${k}">${z.name}</button>`).join('')}</div>${w.notes.length ? '<ul class="ol-list">' + w.notes.map(z => `<li class="is-warn" style="padding:4px 8px">${esc(z)}</li>`).join('') + '</ul>' : ''}
@@ -330,7 +420,7 @@ function panelPage() {
 ${list.length > 1 ? '<div class="ol-row"><button type="button" data-ckt-do="balance">Balance phases</button></div>' : ''}<h3>Panel demand</h3><div class="ol-fields"><label class="is-wide">Method<select id="olf-c-method" data-panel-key="method"><option value="circuits">Add up the circuits, with their demand %</option><option value="dwelling"${i.method === 'dwelling' ? ' selected' : ''}>Single dwelling (Rule 8-200)</option></select></label>${i.method === 'dwelling' ? `<label>Living area (m²)<input id="olf-c-area" data-panel-key="area" inputmode="decimal" value="${esc(i.area ?? '')}"><small>Count a basement at 75%</small></label>` : ''}<label>Spaces<input id="olf-c-spaces" data-panel-key="spaces" inputmode="numeric" value="${esc(i.spaces ?? '')}" placeholder="Using ${w.spaces}"></label></div>${w.dwelling ? `<p class="ol-why">${f(w.dwelling.calculatedDemandW / 1000)} kW: basic ${f(w.dwelling.basicLoadW / 1000)}, range ${f(w.dwelling.rangeDemandW / 1000)}, heating and cooling ${f(w.dwelling.hvacDemandW / 1000)}, other loads over 1500 W ${f(w.dwelling.otherLoadsDemandW / 1000)}, EV as entered. The minimum is ${f(w.dwelling.minimumRuleLoadW / 1000)} kW. ${esc(w.dwelling.reference)}.</p>` : ''}</div><div>${P.face(w, E.tag(i), pos(i.rating), n)}</div></div>
 <p class="ol-why">Starting values to check against your Code book. Wires use the 75 °C column times your correction factor. Continuous circuits get a breaker of at least load ÷ 0.8. Ground-fault, arc-fault and tamper-resistant needs are not decided here.</p>`;
 }
-function openPanel(i, n = -1) { open = { id: i.id, n }; const keep = open; ask(`<div id="olPanel">${panelPage()}</div>`, () => {}); open = keep; dialog.classList.add('is-large'); }
+function openPanel(i, n = -1) { open = { id: i.id, n }; const keep = open; ask(`<div id="olPanel">${panelPage()}</div>`, () => {}); open = keep; dialog.classList.add('is-large'); showDevice($('olPanel'), open.id + ':' + open.n, circuitDevice()); }
 function panelClick(b) {
   const i = find(open?.id); if (!i) return; const [v, p] = panelAt(i), list = i.circuits || [], c = list[open.n], k = b.dataset.cktDo;
   if (b.dataset.add) { if ((i.circuits?.length || 0) + many > P.MAX) { toast('A panel holds ' + P.MAX + ' circuits at most.'); return; } let made; for (let n = 0; n < many; n++) made = P.add(i, b.dataset.add, v, p, E.wireOhms); if (many > 1) { toast(many + ' circuits added.'); many = 1; } open.n = i.circuits.indexOf(made); changed(); document.querySelector('.ol-ckts [aria-expanded=true]')?.scrollIntoView({ block: 'nearest' }); return; }
@@ -358,18 +448,20 @@ function issuesPane() { return '<h2>Checks</h2>' + (r.issues.length ? '<ul class
 const CSS_ID = s => window.CSS.escape(s);
 const unfold = () => { $('olSide').classList.remove('is-folded'); $('olFold').setAttribute('aria-expanded', 'true'); };
 function render(keepPane) {
-  clearTimeout(late); if (d.items.length > 220) { r = E.calculate(d); late = setTimeout(() => { r = Q.apply(d); paint(); if (!/^olf-/.test(document.activeElement?.id || '')) render2(); }, 350); } else r = Q.apply(d);
+  clearTimeout(late); if (sel) group.clear(); for (const k of group) if (!d.items.some(i => i.id === k)) group.delete(k); if (link && !find(link)) link = null;
+  if (d.items.length > 220) { r = E.calculate(d); late = setTimeout(() => { r = Q.apply(d); paint(); if (!/^olf-/.test(document.activeElement?.id || '')) render2(); }, 350); } else r = Q.apply(d);
   paint(); render2(keepPane);
 }
 function render2(keepPane) {
    $('olName').value !== d.name && ($('olName').value = d.name); $('olUndo').disabled = !past.length; $('olRedo').disabled = !future.length; $('olEmpty').hidden = d.items.length > 0; $('olClear').disabled = !d.items.length; $('olReopen').hidden = !Object.values(store.drawings).some(s => s.id !== d.id && s.items?.length);
   const n = r.issues.filter(q => q.level !== 'info').length, c = $('olCount'); c.textContent = n || ''; c.classList.toggle('is-warn', !r.issues.some(q => q.level === 'bad'));
   document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode)); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  if ($('olPanel') && dialog.open && open && !hold) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olPanel').innerHTML = panelPage(); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
-  if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel + study;
-  pane.innerHTML = tab === 'links' ? linksPane() : tab === 'results' ? resultsPane() : tab === 'issues' ? issuesPane() : x ? (isWire(x) ? wirePane(x) : itemPane(x)) : '<h2>Details</h2><p>Tap any equipment or wire to see its values and change them.</p><p>Drag from the list, or tap to add under what is selected. Pull the round handle to connect. Double-tap a breaker to open or close it.</p>';
+  if ($('olPanel') && dialog.open && open && !hold) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olPanel').innerHTML = panelPage(); showDevice($('olPanel'), open.id + ':' + open.n, circuitDevice()); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
+  tools(); if (keepPane) return; const x = find(sel), at = document.activeElement?.id, top = pane.scrollTop, same = pane.dataset.for === tab + sel + study + group.size;
+  pane.innerHTML = tab === 'links' ? linksPane() : tab === 'results' ? resultsPane() : tab === 'issues' ? issuesPane() : group.size ? groupPane() : x ? (isWire(x) ? wirePane(x) : itemPane(x)) : '<h2>Details</h2><p>Tap any equipment or wire to see its values and change them.</p><p>Drag from the list, or tap to add under what is selected. To connect, tap one + and then another +. Double-tap a breaker to open or close it.</p>';
+  if (tab === 'item' && x && !isWire(x) && !group.size) showDevice(pane, x.id, deviceOf(x));
   if ($('olBig') && dialog.open) { const y = dialog.scrollTop, on = document.activeElement?.id; $('olBig').innerHTML = resultsPane(true); dialog.scrollTop = y; if (on) dialog.querySelector('#' + CSS_ID(on))?.focus(); }
-  pane.dataset.for = tab + sel + study; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
+  pane.dataset.for = tab + sel + study + group.size; if (same) pane.scrollTop = top; else pane.scrollTop = 0; if (same && at && at.startsWith('olf-')) { const q = $(at); q?.focus(); q?.select?.(); }
 }
 /** What was typed as a number. A comma only groups thousands: "12,5" is refused, not read as 125. */
 const typed = v => { const s = String(v).trim().replace(/^[\u2212–]/, '-'); return s === '' ? NaN : Number(/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(s) ? s.replace(/,/g, '') : s); };
@@ -405,7 +497,7 @@ pane.addEventListener('change', e => {
 pane.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || studyClick(b)) return; const x = find(sel);
   if (b.dataset.go) { sel = b.dataset.go; tab = 'item'; const i = find(sel); if (i) reveal(isWire(i) ? find(i.to) : i); render(); } else if (b.dataset.cut) remove(b.dataset.cut);
   else if ('kva' in b.dataset) { x.kva = b.dataset.kva ? Number(b.dataset.kva) : null; changed(); } else if (b.dataset.do === 'circuits') openPanel(x); else if (b.dataset.do?.startsWith('tx-')) askTransformer(b.dataset.do.slice(3), x);
-  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate(x); else if (b.dataset.do === 'suggest') { const s = Q.suggestRelay(d, x); if (!s) toast('Draw the line and transformer it protects first.'); else { for (const k of ['curve', 'pickup', 'dial', 'inst', 'instB']) x[k] = s[k]; changed(); toast('Starting settings filled in from rules of thumb. Check each one.'); } } else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
+  else if (b.dataset.do === 'delete') remove(sel); else if (b.dataset.do === 'copy') duplicate([x.id]); else if (b.dataset.do === 'suggest') { const s = Q.suggestRelay(d, x); if (!s) toast('Draw the line and transformer it protects first.'); else { for (const k of ['curve', 'pickup', 'dial', 'inst', 'instB']) x[k] = s[k]; changed(); toast('Starting settings filled in from rules of thumb. Check each one.'); } } else if (b.dataset.do === 'flip') { [x.from, x.to] = [x.to, x.from]; changed(); } else if (b.dataset.do === 'link') { const n = $('olNewLink'); join(n.querySelector('[data-end=from]').value, n.querySelector('[data-end=to]').value); } });
 
 // ---- files ----
 const safeName = () => (d.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() || 'one-line').slice(0, 80);
@@ -487,7 +579,7 @@ use(first || E.blank('My one-line'), true); new ResizeObserver(() => { if (drag 
 const INBOX = 'ewb.oneLine.add.v1', near = (a, b) => Math.abs(a - b) <= .1 * Math.max(a, b);
 /** Adds the loads to one bar as a single step, so one Undo takes them all off. */
 function receive(box, bar) {
-  if (bar) { const made = E.addTaps(d, bar, box.taps, below, box.metal); mode = 'size'; sel = bar.id; tab = 'item'; changed(); fit(); toast(made.map(E.tag).join(', ') + ' added to ' + E.tag(bar) + '. Undo takes it off.'); }
+  if (bar) { const made = E.addTaps(d, bar, box.taps, below, box.metal); mode = 'size'; sel = bar.id; tab = 'item'; changed(); fit(); const s = bar.type === 'splitter' && supplyWire(bar); toast(made.map(E.tag).join(', ') + ' added to ' + E.tag(bar) + '. ' + (s ? 'Its supply is now ' + sizeText(s.t) + ' for ' + f(s.t.need) + ' A. ' : '') + 'Undo takes it off.'); }
   else { const n = E.splitterDrawing(box); n.name = freeName('Splitter'); use(n, true); mode = 'size'; sel = d.items.find(i => i.type === 'splitter').id; tab = 'item'; render(); fit(); toast('Started a new drawing with ' + box.taps.length + (box.taps.length === 1 ? ' load.' : ' loads.')); }
 }
 function intake() {
@@ -495,9 +587,40 @@ function intake() {
   const taps = Array.isArray(box?.taps) ? box.taps.filter(t => t && ['motor', 'welder', 'transformer', 'load'].includes(t.type) && pos(t.type === 'transformer' ? t.kva : t.amps)).slice(0, 24) : []; if (!taps.length) return; box = { ...box, taps };
   const v = pos(box.volts), live = box.fresh ? [] : d.items.filter(i => ['splitter', 'bus', 'switchgear', 'mcc'].includes(i.type) && r.items[i.id].live && r.items[i.id].v <= 750), fits = live.filter(i => !v || near(v, r.items[i.id].v)).sort((a, b) => (b.type === 'splitter') - (a.type === 'splitter')).slice(0, 12), names = taps.map(t => t.name || t.type).slice(0, 4).join(', ') + (taps.length > 4 ? ' and ' + (taps.length - 4) + ' more' : '');
   if (!fits.length && !live.length) { receive(box); return; }
-  ask(`<h2>Add ${esc(names)}</h2><p>${fits.length ? 'Where is it fed from? “' + esc(d.name) + '” is open.' : 'Nothing in “' + esc(d.name) + '” is at ' + f(v) + ' V, so it needs its own drawing.'}</p><div class="ol-grid">${fits.map((i, n) => `<button type="button" data-bar="${i.id}"${n ? '' : ' class="ol-main"'}>${esc(E.tag(i))}, ${f(r.items[i.id].v)} V ${esc(T[i.type].name.toLowerCase())}</button>`).join('')}<button type="button" data-bar=""${fits.length ? '' : ' class="ol-main"'}>New drawing with a splitter</button></div>`, b => { if ('bar' in b.dataset) receive(box, find(b.dataset.bar)); });
+  ask(`<h2>Add ${esc(names)}</h2><p>${fits.length ? 'Where is it fed from? “' + esc(d.name) + '” is open. Its supply conductors are worked out again with this load added.' : 'Nothing in “' + esc(d.name) + '” is at ' + f(v) + ' V, so it needs its own drawing.'}</p><div class="ol-grid">${fits.map((i, n) => `<button type="button" data-bar="${i.id}"${n ? '' : ' class="ol-main"'}>${esc(E.tag(i))}, ${f(r.items[i.id].v)} V ${esc(T[i.type].name.toLowerCase())}</button>`).join('')}<button type="button" data-bar=""${fits.length ? '' : ' class="ol-main"'}>New drawing with a splitter</button></div>`, b => { if ('bar' in b.dataset) receive(box, find(b.dataset.bar)); });
 }
-intake();
+/** Review a typed same-tab draft before touching the current drawing. This
+ * path deliberately does not use addTaps, which generates a feeder path and
+ * a protective device. The existing drawing, save and Undo stay authoritative. */
+function intakeReviewedTransformer() {
+  const A=window.EWBAssist,cfg=A?.ONE_LINE_TRANSFORMER_HANDOFF;
+  if(!cfg)return false;
+  let raw;try{raw=sessionStorage.getItem(cfg.key);if(!raw)return false;sessionStorage.removeItem(cfg.key);}catch(e){return false;}
+  let draft;try{if(raw.length>2048)return true;draft=JSON.parse(raw);}catch(e){return true;}
+  const route='/'+location.pathname.split('/').pop()+location.search+location.hash;
+  if(!A.validOneLineTransformerHandoff(draft,route)){toast('The AI Assist transformer draft expired or could not be read. Nothing was added.');return true;}
+  const before=snap(), v=draft.data; let saved;
+  try{saved=localStorage.getItem(KEY);}catch(e){toast('Cannot review the saved drawing on this device. Nothing was added.');return true;}
+  ask(`<h2>Review transformer from AI Assist</h2><p>Current drawing: <b>${esc(d.name)}</b> · ${d.items.length} equipment items.</p>`+
+    facts([[v.kva+' kVA','Proposed rating'],[v.primaryV+' V','Primary'],[v.secondaryV+' V','Secondary'],[v.phases+'-phase','Phases']])+
+    '<p>Planning estimate, not a verified nameplate. Add one unconnected transformer. Nothing else will be added or changed. Verify actual connections, impedance, X/R and protection before energizing or using drawing studies. Blank model parameters may use estimates in studies.</p>'+
+    (v.mixedDemand?'<p class="ol-why">Source combines finished service demand and equipment loads. Check for double counting.</p>':'')+
+    '<div class="ol-row"><button type="button" class="ol-main" data-assist-add="transformer">Add unconnected transformer</button></div>',b=>{
+    if(b.dataset.assistAdd!=='transformer')return;
+    const props=A.oneLineTransformerProps(draft,route);
+    let unchanged=false;try{unchanged=localStorage.getItem(KEY)===saved;}catch(e){}
+    if(!props||before!==snap()||!unchanged){toast('Draft expired or the drawing changed. Nothing was added. Review again from the calculator.');return;}
+    if(d.items.length>=E.LIMIT){toast('This drawing is full. Nothing was added.');return;}
+    const at=world(svg.getBoundingClientRect().left+svg.clientWidth/2,svg.getBoundingClientRect().top+svg.clientHeight/2);
+    const x0=Number.isFinite(at.x)?Math.round(at.x):0,y=Number.isFinite(at.y)?Math.round(at.y):0;
+    let x=x0;while(!free(x,y))x+=150;
+    const i=E.item(d,'transformer',x,y,props);
+    sel=i.id;tab='item';unfold();changed();reveal(i);paint();
+    toast(E.tag(i)+' added unconnected. Undo removes it.');
+  });
+  return true;
+}
+if(!intakeReviewedTransformer())intake();
 { const read = new URLSearchParams(location.search).get('read'); if (read === 'one-line') fromPicture(); else if (read === 'panel') panelFromPicture(); }
 window.__ewbOneLine = { get drawing() { return d; }, get results() { return r; }, open: openFile };
 })();

@@ -71,10 +71,9 @@ private val nativeTasks = listOf(
     MobileTask("conductor-drop", "Circuit Sizing & Voltage Drop", "Ampacity, derating, voltage drop and length", "Calculations", "wire cable table d3", "native:circuit", true),
     MobileTask("service-demand", "Service Load Calculations", "Demand for hospital, schools, apartments and homes", "Calculations", "residential hotel feeder demand", "/guided-calculators.html?tool=service"),
     MobileTask("transformer", "Transformer & Load Sizing", "Transformer currents and loads", "Calculations", "kva primary secondary", "native:transformer", true),
-    MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc", "/calculators.html?section=s28&tab=0"),
-    MobileTask("fuse-type", "Fuse & Breaker Type", "Which fuse class or breaker type to use, with pictures", "Calculations", "fuse class j rk1 rk5 cc t l hrc time delay breaker interrupting rating", "/fuse-selector.html", true),
+    MobileTask("motor", "Motor Protection & Starter Sizing", "Fuse, breaker, overload and starter checks", "Calculations", "motor ocpd flc fuse class j rk1 rk5 cc t l hrc time delay breaker type interrupting rating", "/calculators.html?section=s28&tab=0"),
     MobileTask("motor-drive-select", "Motor Starter & Drive Selector", "Compare DOL, wye-delta, soft starters, VFD and AC/DC motor controls", "Calculations", "motor starter variable speed vfd softstarter capacitor ac dc", "/motor-starter-selector.html"),
-    MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/guided-calculators.html?tool=refrig"),
+    MobileTask("refrigeration", "Refrigeration Motor Sizing", "Compressor RLA/LRA and MCA/MOCP", "Calculations", "hvac compressor", "/calculators.html?section=s28&tab=5"),
     MobileTask("grounding", "Grounding & Bonding", "Ground wire, bonding jumper, rods, and substation grounding", "Calculations", "cec section 10 ground wire jumper electrode rod plate substation fence mat", "/grounding-bonding.html", true),
     MobileTask("fire-pump", "Fire Pump Circuit", "Pump motor and controller worksheet", "Calculations", "jockey locked rotor", "/guided-calculators.html?tool=firepump"),
     MobileTask("advanced-code", "Previous Advanced CEC Shortcut", "Opens unified calculator finder (older favourites)", "Calculations", "legacy advanced cec calculator", "/start.html?category=calculations"),
@@ -112,10 +111,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var menu by remember{mutableStateOf(false)}
     var showAll by remember{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";else->it} }?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";else->it} }?.distinct()?:emptyList())
+        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.distinct()?:emptyList())
     }
     fun open(task:MobileTask) {
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
@@ -277,7 +276,7 @@ internal fun isPlayTaskAvailable(destination: String): Boolean =
 
 
 private fun sharedDirectory(context: android.content.Context): List<MobileTask> {
-    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-fuse-type" to "fuse-type","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
+    val aliases=mapOf("calc-voltage" to "conductor-drop","calc-service" to "service-demand","calc-transformer" to "transformer","calc-motors" to "motor","calc-drives" to "motor-drive-select","calc-refrigeration" to "refrigeration","calc-grounding" to "grounding","calc-firepump" to "fire-pump","calc-busbar" to "busbar","calc-welders" to "welder","calc-capacitor" to "capacitor","calc-conduit-fill" to "conduit-fill","calc-box-fill" to "box-fill","calc-heating" to "heating","projects" to "local-projects")
     val groups=mapOf("installation" to "Installation","utility" to "Powerline & Utility","calculations" to "Calculations","engineering" to "Power & Protection","troubleshooting" to "Troubleshooting","testing" to "Testing & Commissioning","projects" to "Projects & Learning","reference" to "Code Reference","safety" to "Health & Safety")
     val native=nativeTasks.associateBy { it.id }
     val shared=runCatching {

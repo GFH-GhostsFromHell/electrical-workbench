@@ -129,7 +129,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <div class="card" id="stepAnswer" aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <ul id="answerFacts" class="facts"></ul>
 <pre id="result" class="math-shut">No conductor or device has been approved by this worksheet.</pre>
-<p><a id="deviceType" href="/fuse-selector.html" style="display:inline-flex;align-items:center;min-height:44px;font-weight:650">Choose the fuse or breaker type</a></p>
+<section id="devicePanel" hidden></section>
 <button type="button" id="showMath" data-stay aria-expanded="false" aria-controls="result">Show the math</button></div>
 </div>
 <details class="card"><summary>✦ Assistant · explain circuit review</summary><p id="circuitAssistantExplanation">Review the circuit to see which arithmetic screens need attention.</p><p class="note">Check actual load, termination ratings, conductor ampacity and derating, wiring method, voltage drop and circuit-specific protection. Do not select a breaker from this screen alone.</p></details><div class="card field-visual"><details id="visualDetails"><summary>Open 2D / 3D circuit preview</summary><p class="note">Uses the last reviewed circuit. Verify actual conductor outside areas and raceway details separately.</p><iframe id="circuitVisual" title="Circuit 2D and 3D visualization" src="circuit-visual.html" style="width:100%;height:950px;border:0;border-radius:9px"></iframe></details></div>
@@ -168,6 +168,8 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 <section id="printSheet" aria-hidden="true"></section>
 <script src="/offline-calculators.js?v=1"></script>
 <script src="/one-line-panels.js"></script>
+<script src="/fuse-math.js?v=2"></script>
+<script src="/device-viewer.js?v=1"></script>
 <script src="/one-line-engine.js"></script>
 <script src="/circuit-review-math.js?v=20261225-v2"></script>
 <script src="/circuit-project-print.js?v=20261225-v2"></script>
@@ -181,6 +183,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  const num=n=>Number(el(n).value);
  const fmt=n=>Number(n).toFixed(2);
  let latest=null,live=false,sample=true;
+ const viewer=EWBDeviceViewer.mount(el('devicePanel'));
  // Presentation of the latest review. The numbers all come from CircuitReviewMath.
  const plain=n=>String(Number(Number(n).toFixed(2)));
  const metal=()=>el('wireMetal').value, sizes=()=>EWBOfflineCalculators.tables[metal()], smallLimit=(size,m)=>EWBPanels.SMALL[m][size]||null;
@@ -194,7 +197,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  function showAnswer(problem){
   const bar=el('liveAnswer'),v=latest,facts=el('answerFacts'),checks=el('liveChecks');bar.classList.remove('fits','fails');facts.replaceChildren();checks.replaceChildren();
   for(const b of document.querySelectorAll('[data-system-volts]'))b.setAttribute('aria-pressed',String(b.dataset.systemVolts===el('voltageV').value&&b.dataset.systemPhases===el('phases').value));
-  if(!v){el('liveVerdict').textContent=problem||'No answer yet. Check the inputs.';el('liveVerdict').className='';return;}
+  if(!v){viewer.clear();el('liveVerdict').textContent=problem||'No answer yet. Check the inputs.';el('liveVerdict').className='';return;}
   const i=v.inputs,r=v.results,small=v.smallLimitA,wire=r.ampacityArithmeticFits,drop=r.voltageDropArithmeticFits,dev=r.protectionScreenFits&&!v.overSmall,all=wire&&drop&&dev;
   const line=(ok,text)=>{const li=document.createElement('li'),t=document.createElement('span'),s=document.createElement('span');li.className=ok===null?'':ok?'is-ok':'is-bad';t.className='tick';t.textContent=ok===null?'•':ok?'✓':'✗';s.textContent=text;li.append(t,s);facts.append(li);};
   const box=(ok,name,value)=>{const d=document.createElement('div'),b=document.createElement('b');b.className=ok?'is-ok':'is-bad';b.textContent=(ok?'✓ ':'✗ ')+value;d.append(name,b);checks.append(d);};
@@ -204,7 +207,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
   line(wire,'Needs '+plain(r.designCurrentA)+' A. This wire carries '+plain(r.adjustedAmpacityA)+' A after corrections.');
   line(drop,'Loses '+plain(r.voltageDropV)+' V on the way ('+plain(r.voltageDropPercent)+'%). Your limit is '+plain(i.maxVoltageDropPercent)+'%.');
   line(dev,v.overSmall?'A '+plain(i.selectedOcpdA)+' A breaker is above the app’s '+small+' A limit for '+v.size+' '+v.metal+'.':r.protectionScreenFits?plain(i.selectedOcpdA)+' A breaker sits between the load and the wire.':plain(i.selectedOcpdA)+' A breaker does not sit between the '+plain(r.breakerMinimumA)+' A load and the '+plain(r.adjustedAmpacityA)+' A wire.');
-  el('deviceType').href='/fuse-selector.html#'+new URLSearchParams({task:'general',amps:String(i.selectedOcpdA),...([120,480].includes(Number(i.voltageV))?{system:String(i.voltageV)}:{})});
+  viewer.show(dev&&i.voltageV<=600?{devices:[{title:'Circuit',job:'general',amps:i.selectedOcpdA,volts:i.voltageV,phases:i.phases}],note:''}:{devices:[],note:dev?'':'The fuse or breaker is shown here once its size fits the load and the wire.'});
   line(null,'Longest one-way run at this size and limit: '+plain(r.maximumOneWayLengthM)+' m.');
  }
  // Works the review again as the inputs change, without moving the page.
@@ -420,7 +423,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  }
  try{refreshArchive()}catch(e){archiveStatus.textContent=e.message}
  document.addEventListener('input',e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))el('circuitAssistantExplanation').textContent='Inputs changed. Review the circuit again for an updated explanation.'});
- function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';}
+ function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';viewer.clear();el('status').className='warning';}
  for(const evt of ['input','change'])document.addEventListener(evt,e=>{const id=e.target.id;if(!fields.includes(id)&&!['conductorDescription','tableReference','circuitAssistantConfirmed'].includes(id))return;
   sample=false;if(id==='circuitAssistantConfirmed'){relive();return;}
   // The app holds 75°C values only, so another termination temperature needs a figure from the Code book.
@@ -444,6 +447,30 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
    for(const id of [...fields,'tableReference']){const node=el(id);if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===''))node.add(new Option('Select verified value',''),0);node.value='';}
    el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
    el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;sample=false;listSizes();el('wireValues').open=true;invalidateAssistantCircuit();showAnswer('Finish the inputs, tick the box, then calculate.');return true;
+ };
+ // Snapshot every electrical field, including hidden values and chosen metal.
+ // Result and confirmation are intentionally never restored after import.
+ const handoffFields=[...fields,'conductorDescription','tableReference','wireMetal','wirePick'];
+ const captureCircuit=()=>({values:Object.fromEntries(handoffFields.map(id=>[id,el(id).value])),
+   confirmed:el('circuitAssistantConfirmed').checked,reviewHidden:el('circuitAssistantReview').hidden,
+   output:el('result').textContent,status:el('status').textContent,verdict:el('liveVerdict').textContent});
+ window.EWBCircuitHandoff={
+   capture:captureCircuit,
+   apply(d){
+     if(!window.EWBApplyCircuitAssistantDraft(d))return false;
+     wireNote('Review the conductor metal and enter verified table values; no wire size has been carried over.');
+     return true;
+   },
+   restore(previous,expected){
+     if(JSON.stringify(captureCircuit())!==JSON.stringify(expected)||!previous?.values||
+       Object.keys(previous.values).length!==handoffFields.length||
+       !handoffFields.every(id=>typeof previous.values[id]==='string'&&
+         (el(id).tagName!=='SELECT'||[...el(id).options].some(o=>o.value===previous.values[id]))))return false;
+     for(const id of handoffFields)el(id).value=previous.values[id];
+     el('circuitAssistantReview').hidden=false;sample=false;el('wireValues').open=true;
+     wireNote('Previous input values restored. Verify the conductor data and recalculate.');
+     invalidateAssistantCircuit();showAnswer('Review the inputs, tick the box, then calculate.');return true;
+   }
  };
  listSizes();matchPick();relive();connectAccount();
 })();

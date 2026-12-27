@@ -5,6 +5,13 @@
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
 
+## Editing
+- **Connect:** tap a **+**, then the **+** on another item, or the item itself. Loose ends and bars always show one; after the first tap, everything it can join shows one. The supply side feeds the other, whichever was tapped first. Tapping the same **+** twice adds something new. Pulling one **+** onto another also works.
+- **Duplicate** puts a second one beside the first, fed from the same place, with every value and the same feeding wire. **Whole circuit** picks the breaker or starter above an item and everything below it, stopping at the bar.
+- **Copy** and **Paste** work between drawings on the same device. With a bar selected, the copy is fed from that bar; otherwise it lands unconnected.
+- **Select several**, or Shift/Ctrl-click and Shift-drag a box. Drag one to move them all.
+- Keys: Ctrl+C, X, V, D, A, Delete, arrows, Escape. Copies get the next free name (M1, M2). One Undo takes off one paste. A drawing holds 500 items.
+
 ## Shared and separate calculations
 Transformer currents and overcurrent, motor branch, motor group, conductor and standard-size tables come from `offline-calculators.js`, the same engine as the separate calculators. Load flow, short circuit, capacitor placement, relay curves, wire impedance and the standard transformer kVA list are in the one-line files. Tests compare full-load current, wire K factor and capacitor kvar with the separate calculators.
 
@@ -85,3 +92,22 @@ Numbers written as text are read by the same rules as typed numbers (`number-ent
 - The feeder size used on a load page is not carried over. The drawing sizes its own feeder from everything on it, so a tap that uses the one-third rule can change size as loads are added.
 
 One-lines and panel schedules from a photo or PDF: see `DRAWING_PHOTO_READING.md`.
+
+
+## Reviewed AI Assist transformer draft
+
+In **Transformer From Connected Loads**, open AI Assist → Single-line
+drawing → Review transformer for drawing. The current estimate can
+carry its proposed kVA, rated primary/secondary voltage, and phase to a
+review dialog in the drawing tool. The dialog identifies the open
+drawing and requires explicit confirmation. It places one
+**unconnected** transformer and preserves the remaining equipment, wiring
+and study settings. A planning note retains the source and flags that
+nameplate, windings, impedance, X/R, and protection are unverified.
+No feeder, protection or wiring is added. Check these values and the
+actual supply before connecting or running studies; the drawing engine
+may use defaults for blank parameters. Undo removes the item as one
+edit. The same-tab draft is single-use and expires in five minutes;
+changing the source estimate or saved destination before acceptance
+cancels the transfer. This path is separate from the existing
+splitter/tap import.

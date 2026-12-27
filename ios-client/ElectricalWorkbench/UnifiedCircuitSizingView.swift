@@ -172,6 +172,7 @@ struct UnifiedCircuitSizingView: View {
                                 "maxVoltageDropPercent": "\(input.maxVoltageDropPercent)"
                             ], data: ["design": result.designCurrentA, "ampacity": result.adjustedAmpacityA,
                                       "dropV": result.voltageDropV, "dropPercent": result.voltageDropPercent]))
+                            if let device = sizedDevice(input, result) { SizedDevicePanel(device: device) }
                         } else {
                             Text("Inputs changed. Calculate again to update this result.")
                                 .font(.footnote.bold()).foregroundStyle(.orange)
@@ -313,6 +314,14 @@ struct UnifiedCircuitSizingView: View {
         .padding(.vertical, 9)
         .background(WorkbenchStyle.surface)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The breaker or fuse to draw, or nil when its size does not fit the load and the wire.
+    private func sizedDevice(_ input: UnifiedCircuitMath.Input, _ result: UnifiedCircuitMath.Result) -> SizedDevice? {
+        let limit = WireSizes.match(input, description: conductor, metal: metal).flatMap { WireSizes.smallLimit($0.name, metal) }
+        guard result.protectionScreenFits, input.voltageV <= 600,
+              input.selectedOcpdA <= (limit ?? Double.greatestFiniteMagnitude) else { return nil }
+        return SizedDevice(title: "Circuit", job: "general", amps: input.selectedOcpdA, volts: input.voltageV, phases: Int(input.phases))
     }
 
     private func liveCheck(_ fits: Bool, _ name: String, _ value: String) -> some View {

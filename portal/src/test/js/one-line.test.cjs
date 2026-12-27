@@ -252,3 +252,19 @@ test('an opened file never has a number changed or dropped', async () => {
   const shop = E.templates.shop.make(), S = X.toSheets(shop), pnl = shop.items.find(i => i.type === 'panel'); S.Circuits = [['Panel ID', 'Circuit', 'Circuit Kind', 'Space', 'Poles', 'Quantity', 'Each'], [pnl.tag, 'Heater', 'other', 1, 2, 1, '12,5']]; assert.throws(() => X.fromSheets(S), /Heater, Each "12,5"/);
   const xml = Etap.toXml(shop).text, hit = /(<XFORM2W [^>]*?AnsiMVA=")([\d.]+)"/.exec(xml); assert.ok(hit); assert.throws(() => Etap.fromXml(xml.replace(hit[0], hit[1] + '12,5"')), /AnsiMVA "12,5"/); assert.ok(Etap.fromXml(xml).drawing.items.length);
 });
+
+test('a copy keeps every value and wire, with new names, and gives the same answers', () => {
+  const d = E.templates.industrial.make(), motor = d.items.find(i => i.type === 'motor'), ids = E.circuit(d, motor.id), before = JSON.stringify(d), was = E.calculate(d);
+  assert.ok(ids.length >= 2 && ids.every(k => !E.TYPES[d.items.find(i => i.id === k).type].bar), 'The circuit stops at the bar');
+  const c = E.pick(d, ids), made = E.put(d, c, 600, 0); assert.equal(c.feeds.length, 1); assert.equal(c.roots.length, 1); E.wire(d, c.feeds[0].from, made.get(c.feeds[0].item).id, E.copyWire(c.feeds[0].wire));
+  const now = E.calculate(d), copy = made.get(motor.id); assert.notEqual(copy.tag, motor.tag); assert.equal(new Set(d.items.map(i => i.tag)).size, d.items.length); assert.equal(new Set([...d.items, ...d.wires].map(i => i.id)).size, d.items.length + d.wires.length);
+  near(now.items[copy.id].amps, was.items[motor.id].amps, 1e-9); for (const [k, v] of Object.entries(motor)) if (!['id', 'tag', 'x', 'y'].includes(k)) assert.deepEqual(copy[k], v, k);
+  const bar = d.items.find(i => i.id === c.feeds[0].from); assert.ok(now.items[bar.id].amps > was.items[bar.id].amps); assert.equal(JSON.stringify({ ...d, items: d.items.slice(0, -ids.length), wires: d.wires.slice(0, JSON.parse(before).wires.length) }), before, 'The original is not touched');
+});
+test('names of copies count on from the original', () => {
+  const d = E.blank(), a = (type, tag) => E.item(d, type, 0, 0, { tag }), copy = i => [...E.put(d, E.pick(d, [i.id]), 0, 0).values()][0].tag;
+  a('motor', 'M3'); assert.equal(copy(a('motor', 'M2')), 'M4'); assert.equal(copy(a('panel', 'LP-09')), 'LP-10'); assert.equal(copy(a('motor', 'Booster')), 'Booster 2'); assert.equal(copy(a('load', '')), 'LD1');
+});
+test('a drawing never grows past what it can open again', () => {
+  const d = E.blank(); for (let k = 0; k < 300; k++) E.item(d, 'load', k * 150, 0); const c = E.pick(d, d.items.map(i => i.id)); assert.throws(() => E.put(d, c, 0, 200), /500 items/); assert.equal(d.items.length, 300); assert.ok(E.clean(d));
+});

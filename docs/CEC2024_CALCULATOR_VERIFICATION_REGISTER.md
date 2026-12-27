@@ -239,6 +239,8 @@ Limits: a rectangular grid in uniform soil with rods on the edge. No two-layer s
 
 `fuse-selector.html` picks a class or type for a size already worked out. No size, table or existing formula changed. **Unverified:** rules come from published guides, some for the 2012 and 2018 editions. Open points, mainly the 85% limit for Class C and any Ontario amendment, are in [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 
+2026-12-26: the type and picture now show inside each sizing tool (`device-viewer.js`) instead of on a page of their own. It reads each tool's reported size. No size, factor or formula changed. Two added choices, both app decisions and **unverified**: time-delay fuses only for compressors and motor feeders.
+
 ### Calculation unit and limit corrections (2026-12-25)
 
 Corrected guided voltage drop units, the fire alarm wire default, the transformer fuse limit, tap checks, power-factor capacitor protection and the simple motor feeder rounding. Arithmetic is tested. Rules 14-100, 26-210, 26-250 and 28-204 were compared with published guidance and course worksheets, not the licensed Code, so their family status stays Unverified. Open questions are in [CALCULATION_ENGINE_AUDIT.md](CALCULATION_ENGINE_AUDIT.md).
@@ -282,3 +284,19 @@ No new Code value or table. `splitter-planner.js` `one()` uses the same equipmen
 `lighting()` shares whole lights over circuits kept to 80% of the breaker (the Rule 8-104 practice the panel schedule already uses), then takes the busiest phase for the feeder. It does not decide the largest branch breaker allowed for a lampholder; the page sends the user to Section 30.
 
 **Unverified:** as for the splitter entry above, compared with published guidance and course worksheets, not the licensed Code.
+
+### Taps on DC motors, compressors and groups (2026-12-26)
+
+No new Code value or table. DC motors use the 150% device limit the DC worksheet already used. A compressor is sized as a motor: wire at 125% of RLA or the marked MCA, device at 50% (65% if it will not start) of locked-rotor current or the marked MOCP, and the same Rule 28-110(2) tap paths. Groups use the existing `splitter-planner.js` `calculate()`. A non-continuous motor's wire uses the Table 27 factor the group and tap worksheets already used.
+
+**Unverified:** applying Rule 28-110(2) to refrigerant motor-compressors and DC motors, and the 115% disconnect minimum for a unit with a marked MCA, were not checked against the licensed Code.
+
+### Splitter supply shown first (2026-12-27)
+
+No new Code value or rule. A single load uses the same `calculate()` a group uses. Because one-third taps and non-motor taps of 3 m or less can grow with the supply, a tap sized for one load alone carries a Check until the supply is entered. **Unverified**, as for the entries above.
+
+## Pick a Receptacle (2026-12-26)
+
+Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.
+
+Added harmonics, high current and low voltage troubleshooting (`power-quality.html`, 2026-12-25). Rule 8-102 is shown as a 3 % and 5 % guide only. IEEE 519-2022, NEMA MG 1 and CSA C235 figures come from published reproductions, not the standards. Sources and open points are in `POWER_QUALITY_TOOL.md`. Status: arithmetic tested, unverified planning help.

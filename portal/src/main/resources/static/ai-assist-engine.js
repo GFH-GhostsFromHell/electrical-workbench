@@ -16,7 +16,7 @@ const unit = s => { const k = String(s || '').toLowerCase().trim(); return SAME[
 const ALIKE = [['primary', 'supply', 'supplied', 'source', 'incoming', 'input'], ['secondary', 'output', 'feeding'], ['length', 'distance', 'run', 'away', 'long', 'oneway', 'oneway'], ['current', 'load', 'fla', 'flc', 'mca', 'amperage'], ['voltage', 'volt', 'system'], ['aluminum', 'aluminium', 'al'], ['copper', 'cu'], ['conductor', 'wire', 'feeder', 'cable'], ['conduit', 'raceway', 'pipe'], ['rating', 'size', 'kva'], ['temperature', 'temp', 'ambient'], ['breaker', 'ocpd', 'overcurrent'], ['rise', 'offset'], ['three', '3ph'], ['one', 'single', '1ph']];
 const CANON = new Map(ALIKE.flatMap(g => g.map(w => [w, g[0]])));
 const STOP = new Set('a an the of for to from in on at by with and or is are be it its my me i we have has need want please help set change make put use using into as that this per each number no not than then so do does can will would should enter value select choose optional required each'.split(' '));
-const clean = s => String(s ?? '').toLowerCase().replace(/[’‘]/g, "'").replace(/[“”″]/g, '"').replace(/\bone[- ]way\b/g, 'oneway').replace(/\b(?:three|3)[\s-]*(?:phase|ph|φ|ø)\b|\b3ø|\b3φ/g, ' 3ph ').replace(/\b(?:single|one|1)[\s-]*(?:phase|ph|φ|ø)\b|\b1ø|\b1φ/g, ' 1ph ');
+const clean = s => String(s ?? '').toLowerCase().replace(/−/g, '-').replace(/[’‘]/g, "'").replace(/[“”″]/g, '"').replace(/\bone[- ]way\b/g, 'oneway').replace(/\b(?:three|3)[\s-]*(?:phase|ph|φ|ø)\b|\b3ø|\b3φ/g, ' 3ph ').replace(/\b(?:single|one|1)[\s-]*(?:phase|ph|φ|ø)\b|\b1ø|\b1φ/g, ' 1ph ');
 const stem = w => { const s = w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w; return CANON.get(w) || CANON.get(s) || s; };
 const words = s => [...new Set((clean(s).match(/[a-z][a-z0-9²]*|\d+ph/g) || []).filter(w => !STOP.has(w)).map(stem))];
 /* What a field is called, when every word in the name is an ordinary one, such as "Value". */
@@ -34,7 +34,7 @@ function fieldUnit(f) {
 }
 /** Numbers with units, and wire sizes, in the order written. */
 function quantities(text) {
-  const s = clean(text), out = [], re = new RegExp('(#\\s*)?(?<![\\w.])(?:(\\d+)[\\s-]+(?=\\d+/\\d+\\s*(?:-\\s*)?(?:in\\b|inch|")))?(\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+)(?:\\s*/\\s*(\\d+(?:\\.\\d+)?))?\\s*-?\\s*(' + NAMES + ')?(?![a-z0-9²])', 'g'); let m;
+  const s = clean(text), out = [], re = new RegExp('(#\\s*)?(?<![\\w.])(?:(\\d+)[\\s-]+(?=\\d+/\\d+\\s*(?:-\\s*)?(?:in\\b|inch|")))?([+-]?(?:\\d[\\d,]*(?:\\.\\d+)?|\\.\\d+))(?:\\s*/\\s*(\\d+(?:\\.\\d+)?))?\\s*-?\\s*(' + NAMES + ')?(?![a-z0-9²])', 'g'); let m;
   while ((m = re.exec(s))) {
     if (!m[0]) { re.lastIndex++; continue; } const [whole, hash, lead, a, b, u] = m, k = unit(u) || (SAME[u] ?? ''), q = { at: m.index, end: m.index + whole.length, text: whole.trim(), unit: k, value: number(a) };
     if (hash || k === 'awg' || (b === '0' && /^[1-4]$/.test(a))) { q.wire = b === '0' ? a + '/0' : a; q.unit = 'awg'; } else if (k === 'kcmil') q.wire = a;
@@ -74,14 +74,15 @@ function named(fields, phrase) {
 function understand(text, fields) {
   const s = clean(text), list = quantities(text), out = { changes: [], same: [], questions: [], unused: [] }, taken = new Set(), used = new Set();
   const limit = (f, v) => (f.min !== undefined && f.min !== null && v < f.min) || (f.max !== undefined && f.max !== null && v > f.max) ? `${f.label} takes ${f.min ?? 'any'} to ${f.max ?? 'any'}` : '';
-  const change = (f, q, value) => { if (f.kind === 'choice') { const o = optionFor(f, q); return o && { field: f, value: o.value, shown: o.text, from: plain(q) }; } const to = fieldUnit(f), v = value ?? (q.unit && to ? convert(q.value, q.unit, to) : q.value); if (v === null || !Number.isFinite(v)) return null; return { field: f, value: String(v), shown: String(v) + (to ? ' ' + show(to) : '') + (value === undefined && q.unit && to && q.unit !== to ? ` (${plain(q)})` : ''), from: plain(q), note: limit(f, v) }; };
-  const accept = (c, i) => { if (taken.has(c.field.id)) return; taken.add(c.field.id); if (i !== undefined) used.add(i); out.changes.push(c); };
+  const change = (f, q, value) => { if (f.kind === 'choice') { const o = optionFor(f, q); return o && { field: f, value: o.value, shown: o.text, from: plain(q) }; } const to = fieldUnit(f); if (value === undefined && q.unit && !to) return null; const v = value ?? (q.unit && to ? convert(q.value, q.unit, to) : q.value); if (v === null || !Number.isFinite(v)) return null; return { field: f, value: String(v), shown: String(v) + (to ? ' ' + show(to) : '') + (value === undefined && q.unit && to && q.unit !== to ? ` (${plain(q)})` : ''), from: plain(q), note: limit(f, v) }; };
+  const conflict = (f, values) => { taken.add(f.id); out.changes = out.changes.filter(c => c.field.id !== f.id); out.unused.push('Conflicting values for ' + f.label + ': ' + [...new Set(values)].join(' / ')); };
+  const accept = (c, i) => { if (i !== undefined) used.add(i); if (taken.has(c.field.id)) { const prior = out.changes.find(x => x.field.id === c.field.id); if (prior && String(prior.value) !== String(c.value)) conflict(c.field,[prior.shown,c.shown]); return; } taken.add(c.field.id); out.changes.push(c); };
   const ask = (text, options) => { const o = options.filter(Boolean); if (o.length === 1) return accept(o[0]); if (o.length) out.questions.push({ text, options: o.slice(0, 6) }); };
 
   // Plain commands first: "change the load to 40 A", "voltage = 600", "increase the length by 10%", "double the load".
-  const command = /\b(?:(change|set|make|increase|decrease|raise|lower|reduce|double|halve)\s+(?:the\s+)?)?([a-z][a-z0-9 ()/-]*?)?\s*(?:\b(to|by)\b|=|\bis\b)\s*(?=(#?\s*\d|\.\d))/g; let m;
+  const command = /\b(?:(change|set|make|increase|decrease|raise|lower|reduce|double|halve)\s+(?:the\s+)?)?([a-z][a-z0-9 ()/-]*?)?\s*(?:\b(to|by)\b|=|\bis\b)\s*(?=(#?\s*[+-]?\d|[+-]?\.\d))/g; let m;
   while ((m = command.exec(s))) {
-    if (!m[1] && m[3]) continue; const at = m.index + m[0].length, i = list.findIndex(q => q.at >= at - 1 && q.at <= at + 1); if (i < 0 || used.has(i)) continue; const q = list[i], fit = f => f.kind !== 'check' && (f.kind === 'choice' ? !!optionFor(f, q) : q.unit === 'awg' ? false : !q.unit || !fieldUnit(f) || convert(q.value, q.unit, fieldUnit(f)) !== null || (m[3] === 'by' && q.unit === '%'));
+    if (!m[1] && m[3]) continue; const at = m.index + m[0].length, i = list.findIndex(q => q.at >= at - 1 && q.at <= at + 1); if (i < 0 || used.has(i)) continue; const q = list[i], fit = f => f.kind !== 'check' && (f.kind === 'choice' ? !!optionFor(f, q) : q.unit === 'awg' ? false : !q.unit || convert(q.value, q.unit, fieldUnit(f)) !== null || (m[3] === 'by' && q.unit === '%'));
     const found = named(fields.filter(fit), m[2] || ''); if (!found.length) continue; const down = /decrease|lower|reduce/.test(m[1] || '');
     const made = found.map(f => { if (m[3] !== 'by') return change(f, q); if (f.kind !== 'number' || f.value === '' || !Number.isFinite(number(f.value))) return null; const now = number(f.value), step = q.unit === '%' && fieldUnit(f) !== '%' ? now * q.value / 100 : q.unit && fieldUnit(f) ? convert(q.value, q.unit, fieldUnit(f)) : q.value; return change(f, q, round(now + (down ? -step : step))); });
     used.add(i); found.length === 1 ? made[0] && accept(made[0], i) : ask(`Which one is ${plain(q)}?`, made);
@@ -90,7 +91,24 @@ function understand(text, fields) {
   for (const x of s.matchAll(/\b(?:turn|switch)\s+(on|off)\s+(?:the\s+)?([a-z][a-z ]*)|\b(tick|untick|check|uncheck)\s+(?:the\s+)?([a-z][a-z ]*)/g)) { const on = x[1] ? x[1] === 'on' : !/^un/.test(x[3]), f = named(fields.filter(f => f.kind === 'check'), x[2] || x[4]); if (f.length === 1) accept({ field: f[0], value: on, shown: on ? 'On' : 'Off', from: x[0] }); }
 
   // Then numbers with units, best match first.
-  const offers = []; list.forEach((q, i) => { if (used.has(i) || (!q.unit && !q.trade)) return; const around = near(s, list, i); for (const f of fields) { if (f.kind === 'check' || taken.has(f.id) || (f.kind === 'number' && (!fieldUnit(f) || !q.unit))) continue; const c = change(f, q); if (c) offers.push({ i, c, n: score(f, around) + (f.kind === 'choice' ? .1 : 0) }); } });
+  let offers = []; list.forEach((q, i) => { if (used.has(i) || (!q.unit && !q.trade)) return; const around = near(s, list, i); for (const f of fields) { if (f.kind === 'check' || (f.kind === 'number' && (!fieldUnit(f) || !q.unit))) continue; const c = change(f, q); if (c) offers.push({ i, c, n: score(f, around) + (f.kind === 'choice' ? .1 : 0) }); } });
+  const identified = new Map();
+  for (const i of new Set(offers.map(o => o.i))) {
+    const ranked = offers.filter(o => o.i === i).sort((a,b) => b.n-a.n);
+    if (ranked.length === 1 || ranked[0].n > .5 && ranked[0].n-ranked[1].n > .5) {
+      const top = ranked[0]; if (!identified.has(top.c.field.id)) identified.set(top.c.field.id, []);
+      identified.get(top.c.field.id).push(top);
+      offers = offers.filter(o => o.i !== i || o === top);
+    }
+  }
+  for (const [id, entries] of identified) {
+    const prior = out.changes.find(c => c.field.id === id);
+    const values = [...entries.map(o => o.c), ...(prior ? [prior] : [])];
+    if (new Set(values.map(c => String(c.value))).size > 1) {
+      conflict(values[0].field,values.map(c => c.shown)); entries.forEach(o=>used.add(o.i));
+    } else if (taken.has(id)) entries.forEach(o=>used.add(o.i));
+    else entries.slice(1).forEach(o=>used.add(o.i));
+  }
   for (;;) {
     let best = null; for (const i of new Set(offers.map(o => o.i))) { if (used.has(i)) continue; const left = offers.filter(o => o.i === i && !taken.has(o.c.field.id)).sort((a, b) => b.n - a.n); if (!left.length) continue; const gap = left.length === 1 ? 1 + left[0].n : left[0].n - left[1].n; if (gap > .5 && (!best || gap + left[0].n > best.gap)) best = { i, c: left[0].c, gap: gap + left[0].n }; }
     if (!best) break; accept(best.c, best.i);
@@ -116,6 +134,208 @@ function findTools(text, tools, not) {
   const seen = new Map(tools.map(t => [t, has(t)])), rare = w => { let n = 0; for (const x of seen.values()) if (x.name.includes(w) || x.rest.includes(w)) n++; return n ? Math.log(1 + tools.length / n) : 0; }, weight = new Map(said.map(w => [w, rare(w)]));
   return tools.filter(t => t.id !== not).map(t => { const x = seen.get(t); return { tool: t, n: said.reduce((a, w) => a + weight.get(w) * (x.name.includes(w) ? 2 : x.rest.includes(w) ? 1 : 0), 0), named: said.some(w => x.name.includes(w)) }; }).filter(x => x.n > 3 && x.named).filter((x, i, all) => x.n >= Math.max(...all.map(y => y.n)) * .5).sort((a, b) => b.n - a.n).slice(0, 4).map(x => ({ ...x.tool, score: x.n }));
 }
+/** Snapshot only the visible calculator state, never DOM nodes or saved work.
+ * A proposal, undo or external reply belongs to exactly this state. */
+function snapshot(c) {
+  return JSON.stringify([c.route || c.path, c.id, c.fields.map(f => [
+    f.id, f.kind, f.label, f.group || '', f.value, fieldUnit(f), f.min ?? null,
+    f.max ?? null, f.required === true, f.invalid === true,
+    (f.options || []).map(o => [o.value, o.text])
+  ]), c.results || [], c.warnings || []]);
+}
+
+/* Short field-oriented checklists, not Code rules or another sizing engine.
+ * Only exact catalog IDs can link to a real tool; none runs a second calculation. */
+const GUIDANCE = {
+  circuit: {
+    checks: ['Confirm actual versus calculated load, system voltage/phase and one-way run length.',
+      'Verify conductor material, insulation, installation conditions, terminal ratings and applicable correction factors.',
+      'Review both ampacity and voltage drop, and confirm the protective device and applicable Code requirements separately.'],
+    next: [['calc-conduit-fill','Review the selected raceway and conductor dimensions.'],['full-path-voltage-drop','Check upstream and downstream drop together.']]
+  },
+  transformer: {
+    checks: ['Confirm connected demand, kVA, primary and secondary voltages, phase and transformer connection/nameplate.',
+      'Check the primary and secondary protective device types, conductor sizing and applicable installation conditions separately.',
+      'Verify transformer type, impedance, inrush, termination ratings and the applicable protection limits; sizing arithmetic is not coordination.'],
+    next: [['transformer-from-loads','Start with the actual connected loads if the transformer rating is unknown.'],['calc-voltage','Review each primary and secondary circuit independently.'],['calc-panel-load-balancing','Review the downstream panel and phase loading.']]
+  },
+  motor: {
+    checks: ['Confirm nameplate voltage, phase, current, horsepower and starting method; distinguish table current from nameplate current.',
+      'Review branch protection, overload protection, starting performance and conductor sizing as distinct decisions.',
+      'For multiple motors, confirm the actual motor group, operating pattern and feeder protection method.'],
+    next: [['calc-multi-motor','Review the feeder when several motors are supplied.'],['calc-drives','Review the proposed starter or drive.'],['calc-voltage','Review the circuit and its run length.']]
+  },
+  panel: {
+    checks: ['Confirm supply voltage, phase, panel/bus ratings and the actual load schedule.',
+      'Review continuous and noncontinuous loads, demand assumptions and phase assignments.',
+      'Confirm feeder, neutral, grounding/bonding and protective device requirements independently.'],
+    next: [['calc-panel-load-balancing','Review circuit assignments and phase balance.'],['calc-service','Review demand for the applicable occupancy.'],['calc-voltage','Review the feeder conductor and drop.']]
+  },
+  raceway: {
+    checks: ['Confirm the actual raceway type and trade size, conductor/cable count and dimensions.',
+      'Check the allowed fill basis, the pulling arrangement and physical installation constraints separately.',
+      'Review bends, supports, entries and accessibility using the actual route and manufacturer information.'],
+    next: [['pull-box','Review pulling geometry and entries.'],['conduit-marks','Plan bends using the actual bender and measurements.'],['calc-supports','Review support and strap spacing.']]
+  },
+  box: {
+    checks: ['Confirm the box marked volume and each conductor group, device, fitting and allowance.',
+      'Check the actual box configuration, conductor sizes, clamps, studs or hickeys and applicable fill method.',
+      'Check physical fit and termination access separately from the volume calculation.'],
+    next: [['wire-connector-selector','Review conductor and connector compatibility.'],['calc-conduit-fill','Review an associated raceway separately.']]
+  },
+  fire: {
+    checks: ['Confirm the equipment listing, circuit class, device loads and actual circuit topology.',
+      'Verify supply/battery capacity, cable resistance and length, and the manufacturer’s minimum operating voltage.',
+      'Review applicable fire alarm, installation and testing requirements separately; this is not an acceptance test.'],
+    next: [['calc-voltage','Review voltage drop using stated cable data and circuit length.'],['calc-class-circuits','Review the applicable circuit classification.']]
+  },
+  welder: {
+    checks: ['Confirm the welder type, nameplate primary input rating, voltage, phase and duty cycle.',
+      'Check whether the circuit serves one welder or a group; verify the actual operating pattern and demand basis.',
+      'Review conductor ampacity and protective device selection separately using applicable requirements and equipment ratings.'],
+    next: [['calc-voltage','Review the supply circuit.'],['calc-conduit-fill','Review the raceway after conductor sizes are confirmed.']]
+  },
+  capacitor: {
+    checks: ['Confirm capacitor bank kVAR, rated voltage, phase and connection.',
+      'Review manufacturer current, switching/inrush, expected harmonics and operating conditions.',
+      'Verify conductor, fuse/breaker and discharge provisions separately; do not assume one protection multiplier applies to every device.'],
+    next: [['calc-voltage','Review the supply circuit.']]
+  },
+  refrigeration: {
+    checks: ['Confirm compressor and unit nameplate markings, including rated current, MCA and maximum protection where marked.',
+      'Distinguish the compressor, multiple loads, relay/overload method and branch protective device.',
+      'Verify nameplate instructions and applicable refrigeration protection and conductor requirements separately.'],
+    next: [['calc-motors','Review related motor protection if applicable.'],['calc-voltage','Review the actual supply circuit.']]
+  },
+  tap: {
+    checks: ['Confirm the supply feeder rating, tap conductor rating, measured length and actual termination.',
+      'Review installation location, physical protection and the proposed downstream device.',
+      'Verify the applicable tap provision and all its conditions; a current comparison alone cannot establish compliance.'],
+    next: [['splitter-planner','Review the actual splitter and downstream arrangement.'],['calc-voltage','Review the feeder and tap circuit separately.']]
+  },
+  firepump: {
+    checks: ['Confirm pump motor, controller, supply and equipment listing from the actual installation documentation.',
+      'Review the intended supply arrangement, reliability, conductor routing and protective device method separately.',
+      'Check the applicable fire pump and installation requirements with the qualified designer; arithmetic is not a system acceptance test.'],
+    next: [['standby-generator','Review an alternate supply only if applicable.'],['calc-voltage','Review the circuit inputs without assuming ordinary motor protection rules apply.']]
+  },
+  industrial: {
+    checks: ['Confirm the actual equipment rating, duty cycle, nameplate current and operating conditions.',
+      'Check the selected protective device, conductor, equipment limitations and starting or switching behavior.',
+      'Verify applicable installation requirements against the equipment and adopted Code, not an assumed default.'],
+    next: [['calc-voltage','Review the supply circuit.']]
+  },
+  field: {
+    checks: ['Confirm measured dimensions, datum, units and actual equipment or materials.',
+      'Review obstructions, access, manufacturer instructions and support or installation constraints.',
+      'Treat schematic quantities and dimensions as planning information until checked in the field.'],
+    next: [['installation-route-planner','Review the proposed field route.'],['calc-supports','Review support requirements separately.']]
+  }
+};
+const GROUPS = {
+  circuit: ['calc-voltage','full-path-voltage-drop','calc-neutral','continuous-load-limit','termination-temperature'],
+  transformer: ['calc-transformer','transformer-from-loads','transformer-connections','transformer-taps'],
+  motor: ['calc-motors','calc-multi-motor','calc-drives'],
+  panel: ['calc-panel-load-balancing','calc-service','calc-existing-service-capacity','ontario-service-capacity','mixed-suite-demand','splitter-planner'],
+  raceway: ['calc-conduit-fill','pull-box','conduit-marks','calc-supports','conduit-bender','bender-calibrate','cable-tray-planner'],
+  box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
+  fire: ['calc-firealarm','calc-class-circuits'],
+  welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
+  industrial: ['calc-motors','calc-heating','standby-generator','home-circuits'],
+  field: ['burial-depth','strut-rack','installation-route-planner','service-mast','overhead-line-layout']
+};
+function reviewContext(c, tools = []) {
+  const missing = [], invalid = [];
+  const label = f => f.label + (f.group ? ' · ' + f.group : '');
+  for (const f of c.fields) {
+    if (f.invalid || (f.kind === 'number' && f.value !== '' &&
+      (!Number.isFinite(Number(f.value)) || (f.min != null && Number(f.value) < f.min) || (f.max != null && Number(f.value) > f.max)))) {
+      invalid.push(label(f));
+    } else if ((f.kind === 'number' && f.value === '' || f.kind === 'choice' &&
+      (f.value === '' || !f.options?.some(o => String(o.value) === String(f.value)))) &&
+      (f.required || !/optional|if known/i.test(f.label))) missing.push(label(f));
+  }
+  const key = Object.keys(GROUPS).find(k => GROUPS[k].includes(c.id));
+  const guide = GUIDANCE[key] || {
+    checks: ['Confirm entered and default values against the actual job, including units and equipment ratings.',
+      'Review the displayed assumptions, limitations and applicable requirements before relying on the result.'],
+    next: []
+  };
+  const next = guide.next.filter(([id]) => id !== c.id).map(([id, why]) => {
+    const t = tools.find(t => t.id === id);
+    return t ? { id, why, name: t.name, path: t.path } : null;
+  }).filter(Boolean);
+  return { missing, invalid, checks: [...guide.checks], next, resultCount: (c.results || []).length };
+}
+
+/** Lookup pointers only, not rule interpretations or an approval. Exact rule
+ * numbers come from the existing CEC verification register/catalogue; other
+ * families deliberately stay at section level until the audit is completed. */
+const REFERENCE_GROUPS = {
+  circuit: ['Section 4 — conductors','Section 8 — circuit loading','Section 14 — protection'],
+  transformer: ['Section 26 — transformer equipment and protection','Section 10 — grounding and bonding','Section 14 — protection','Section 36 — high-voltage installations, if applicable'],
+  motor: ['Section 28 — motors, overloads and motor feeder protection','Section 4 — conductors'],
+  panel: ['Section 8 — circuit loading and demand','Section 14 — protection','Section 26 — electrical equipment','Section 4 — conductors'],
+  raceway: ['Section 12 — wiring methods'],
+  box: ['Section 12 — wiring methods'],
+  fire: ['Section 32 — fire alarm systems, if applicable','Section 16 — Class 1 and Class 2 circuits, if applicable'],
+  welder: ['Section 42 — electric welders'], capacitor: ['Section 26 — capacitors'],
+  refrigeration: ['Section 28 — motors and refrigerant motor-compressors'],
+  tap: ['Section 14 — tap conductor protection'], firepump: ['Section 32 — fire pumps'],
+};
+const REFERENCE_TOOLS = {
+  'calc-voltage':['Rule 8-102 — voltage drop','Rule 8-104 — circuit loading','Rule 4-006 — termination temperature'],
+  'full-path-voltage-drop':['Rule 8-102 — voltage drop'],
+  'continuous-load-limit':['Rule 8-104 — circuit loading'],
+  'termination-temperature':['Rule 4-006 — termination temperature'],
+  'calc-busbar':['Rule 4-036 — bare busbars'],
+  'bare-busbar-review':['Rule 4-036 — bare busbars'],
+  'bonding-lookup-basis':['Rule 10-616 — bonding conductor sizing basis','Table 16 — bonding conductor lookup'],
+  'calc-grounding':['Section 10 — grounding and bonding'],
+  'substation-grounding':['Section 10 — grounding and bonding','Section 36 — high-voltage installations'],
+  'calc-multi-motor':['Rule 28-204 — motor feeder overcurrent protection (verify applicability)'],
+  'calc-tap':['Rule 14-100 — protection of conductors (verify applicable tap conditions)'],
+  'pull-box':['Rule 12-3036 — pull boxes (verify applicability)'],
+  'burial-depth':['Rule 12-012 — underground installations','Table 53 — minimum cover lookup','Section 36 — high voltage, if applicable'],
+  'ontario-service-capacity':['Rules 8-106 and 8-500 — demand and energy management, where applicable'],
+  'calc-existing-service-capacity':['Section 8 — demand and existing service capacity'],
+  'calc-class-circuits':['Section 16 — Class 1 and Class 2 circuits'],
+  'calc-firealarm':['Section 32 — fire alarm systems'],
+  'calc-patient-care':['Section 24 — patient care areas'],
+  'calc-heating':['Section 62 — electric heating'],
+  'calc-lighting':['Section 30 — lighting equipment'],
+  'receptacle-installation':['Section 26 — receptacles'],
+  'home-circuits':['Section 26 — electrical equipment','Section 86 — EV charging, if applicable','Section 68 — pools, tubs and spas, if applicable'],
+  'standby-generator':['Section 14 — protection','Section 26 — electrical equipment'],
+};
+const DRAWING_ITEMS = {
+  circuit:['Source and load identification','Verified system voltage, phase, load current and protective device','Actual conductor material, size, parallel sets and measured run'],
+  transformer:['Transformer kVA, primary and secondary voltage, phase and confirmed winding connection','Primary / secondary protection and actual impedance, if known','Source and downstream panel or load'],
+  motor:['Motor nameplate HP or kW, voltage, phase and rated current','Starter, drive, disconnect and independently verified protection','Feeder and driven load identification'],
+  panel:['Panel or service identifier, system voltage and phase','Calculated demand and independently verified main and bus ratings','Incoming feeder and downstream circuits, if known'],
+  welder:['Welder nameplate ratings, duty cycle and supply voltage','Verified branch protection and conductor size'],
+  capacitor:['Capacitor kvar, voltage and phase','Verified switching and overcurrent protection'],
+  refrigeration:['Compressor nameplate ratings, supply and controller','Verified protection, overload and conductors'],
+  tap:['Source feeder or splitter, tap length and conductor size','Verified tap protection and downstream equipment'],
+  firepump:['Fire pump and controller nameplate ratings, dedicated supply','Verified feeder and protection details'],
+};
+function workflowExtras(c, tools = []) {
+  const key = Object.keys(GROUPS).find(k => GROUPS[k].includes(c.id));
+  const refs = [...(REFERENCE_TOOLS[c.id] || []), ...(REFERENCE_GROUPS[key] || [])];
+  if (c.id === 'calc-service') {
+    const f = c.fields.find(f => f.label === 'Building' && f.kind === 'choice');
+    const occupancy = f?.options?.find(o => String(o.value) === String(f.value))?.text;
+    const rule = {'Residential':'8-200','Apartment / multi-suite':'8-202','School':'8-204','Hospital':'8-206','Hotel / motel':'8-208','Industrial / other':'8-210'}[occupancy];
+    if (rule) refs.unshift('Rule '+rule+' — '+occupancy+' demand (verify occupancy and all conditions)');
+  }
+  const diagram = tools.find(t => t.id === 'one-line' && t.path === '/one-line.html');
+  // A thermal or voltage-drop worksheet can help document a circuit; a
+  // standalone field measurement or mechanical planning tool is not a device.
+  const drawing = diagram && DRAWING_ITEMS[key] ? {path:diagram.path,items:[...DRAWING_ITEMS[key]]} : null;
+  const reference = tools.find(t => t.id === 'code-reference' && t.path === '/field-suite.html#code');
+  return {refs:[...new Set(refs)],drawing,reference:reference?.path || null};
+}
+
 /** What an outside assistant is told. Only numbers, choices and what the page itself reported. */
 function describe(context, question) {
   const line = f => `- ${f.group ? f.group + ', ' : ''}${f.label}: ${f.kind === 'choice' ? f.options.find(o => String(o.value) === String(f.value))?.text ?? 'not chosen' : f.kind === 'check' ? (f.value ? 'on' : 'off') : f.value === '' ? 'blank' : f.value}`;
@@ -125,8 +345,161 @@ function describe(context, question) {
 }
 /** Suggested inputs in an outside assistant's answer, checked against the fields that exist. */
 function suggested(answer, fields) {
-  const out = []; for (const m of String(answer).matchAll(/^\W*SET:\s*(.+?)\s*=\s*(.+?)\s*$/gim)) { const f = fields.filter(f => f.label.toLowerCase() === m[1].toLowerCase()), one = f.length === 1 ? f[0] : null; if (!one || out.some(c => c.field === one)) continue; if (one.kind === 'choice') { const o = one.options.find(o => o.text.toLowerCase() === m[2].toLowerCase()); if (o) out.push({ field: one, value: o.value, shown: o.text, from: 'ChatGPT' }); } else if (one.kind === 'number') { const c = understand('set ' + one.label.replace(/[^\w ]/g, ' ') + ' to ' + m[2], [one]).changes[0]; if (c) out.push({ ...c, from: 'ChatGPT' }); } } return out;
+  const byField = new Map(), blocked = new Set();
+  for (const m of String(answer).matchAll(/^\W*SET:\s*(.+?)\s*=\s*(.+?)\s*$/gim)) {
+    const f = fields.filter(f => f.label.toLowerCase() === m[1].toLowerCase()), one = f.length === 1 ? f[0] : null;
+    if (!one || blocked.has(one)) continue;
+    let suggestion;
+    if (one.kind === 'choice') {
+      const o = one.options.find(o => o.text.toLowerCase() === m[2].toLowerCase());
+      if (o) suggestion = { field: one, value: o.value, shown: o.text, from: 'ChatGPT' };
+    } else if (one.kind === 'number') {
+      const r = understand('set ' + one.label.replace(/[^\w ]/g, ' ') + ' to ' + m[2], [one]);
+      const c = r.changes[0] || r.same[0];
+      if (c && !c.note && !r.questions.length && !r.unused.length) suggestion = { ...c, from: 'ChatGPT' };
+    }
+    const prior = byField.get(one);
+    if (!suggestion || prior && String(prior.value) !== String(suggestion.value)) {
+      byField.delete(one); blocked.add(one);
+    } else byField.set(one,suggestion);
+  }
+  return [...byField.values()].filter(c=>String(c.value)!==String(c.field.value));
 }
-const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show };
+
+/** A narrowly scoped, versioned, short-lived local handoff. Fixed source and
+ * destination, exact numeric units and no free text. A recommended rating is
+ * planning data, never a verified nameplate or protection selection. */
+const TRANSFORMER_HANDOFF = Object.freeze({
+  key:'ewb.assist.transformer-handoff.v1', sourceId:'transformer-from-loads',
+  sourceRoute:'/transformer-loads.html', targetId:'calc-transformer',
+  targetRoute:'/guided-calculators.html?tool=xfmr', ttlMs:300000
+});
+const numericKeys = ['kva','primaryV','secondaryV','phases','requiredKva','mixedDemand','sourceRevision'];
+const hasKeys = (o, keys) => o && typeof o === 'object' && !Array.isArray(o) &&
+  Object.keys(o).length === keys.length && keys.every(k=>Object.prototype.hasOwnProperty.call(o,k));
+function makeTransformerHandoff(data, now = Date.now()) {
+  const pos=(n,max)=>Number.isFinite(n)&&n>0&&n<=max;
+  if (!hasKeys(data,numericKeys) || !pos(data.kva,100000) ||
+      !pos(data.primaryV,50000) || !pos(data.secondaryV,50000) ||
+      ![1,3].includes(data.phases) || !pos(data.requiredKva,100000) || data.kva+1e-9<data.requiredKva ||
+      typeof data.mixedDemand!=='boolean' || !Number.isSafeInteger(data.sourceRevision) || data.sourceRevision<1 ||
+      !Number.isSafeInteger(now) || now<0 || now>Number.MAX_SAFE_INTEGER-TRANSFORMER_HANDOFF.ttlMs) return null;
+  return {version:1,source:TRANSFORMER_HANDOFF.sourceId,target:TRANSFORMER_HANDOFF.targetId,
+    targetRoute:TRANSFORMER_HANDOFF.targetRoute,verification:'planning-only',jurisdiction:'not-verified',
+    createdAt:now,expiresAt:now+TRANSFORMER_HANDOFF.ttlMs,
+    data:Object.fromEntries(numericKeys.map(k=>[k,data[k]]))};
+}
+function validTransformerHandoff(d, route, now = Date.now()) {
+  if (!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data']) ||
+      route!==TRANSFORMER_HANDOFF.targetRoute || !Number.isSafeInteger(now)) return false;
+  const expected=makeTransformerHandoff(d.data,d.createdAt);
+  return !!expected && d.createdAt<=now && now<d.expiresAt &&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+/** Connected-loads planning estimate -> one unconnected drawing symbol.
+ * This is not the legacy splitter load import (which generates connections).
+ * The same typed source projection is used, but bound to a distinct route. */
+const ONE_LINE_TRANSFORMER_HANDOFF = Object.freeze({
+  key:'ewb.assist.one-line-transformer.v1', sourceId:TRANSFORMER_HANDOFF.sourceId,
+  sourceRoute:TRANSFORMER_HANDOFF.sourceRoute, targetId:'one-line',
+  targetRoute:'/one-line.html', ttlMs:TRANSFORMER_HANDOFF.ttlMs
+});
+function makeOneLineTransformerHandoff(data,now=Date.now()) {
+  const draft=makeTransformerHandoff(data,now);
+  return draft?{...draft,target:ONE_LINE_TRANSFORMER_HANDOFF.targetId,targetRoute:ONE_LINE_TRANSFORMER_HANDOFF.targetRoute}:null;
+}
+function validOneLineTransformerHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==ONE_LINE_TRANSFORMER_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeOneLineTransformerHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+/** Only four planning values populate equipment. Unknown model parameters
+ * stay blank, not verified defaults; the drawing's study engine may still
+ * use estimates if the user later connects this equipment. */
+function oneLineTransformerProps(d,route,now=Date.now()) {
+  if(!validOneLineTransformerHandoff(d,route,now))return null;
+  const v=d.data, note='AI Assist planning estimate from Transformer From Connected Loads; revision '+v.sourceRevision+
+    '. Proposed '+v.kva+' kVA, '+v.primaryV+' / '+v.secondaryV+' V, '+v.phases+'-phase. '+
+    'Not a verified nameplate. Check supply, windings, impedance, X/R, protection and actual conductors before connecting or using studies.'+
+    (v.mixedDemand?' Source combines finished service demand and equipment loads; check for double counting.':'');
+  return {kva:v.kva,vp:v.primaryV,volts:v.secondaryV,phase:v.phases,z:null,xr:null,ocf:null,conn:'',notes:note};
+}
+/** Transformer worksheet -> general circuit arithmetic. The voltage and
+ * phase describe the selected winding circuit, not a branch or a verified
+ * transformer rating. Actual current and measured one-way length must be
+ * separately supplied. No FLA, device ratings or factors are transferred. */
+const CIRCUIT_HANDOFF=Object.freeze({
+  key:'ewb.assist.circuit-handoff.v1',sourceId:'calc-transformer',
+  sourceRoute:TRANSFORMER_HANDOFF.targetRoute,targetId:'calc-voltage',
+  targetRoute:'/circuit-sizing.html',ttlMs:300000
+});
+const circuitKeys=['side','voltage','phases','load','lengthM'];
+const circuitPositive=(n,max)=>Number.isFinite(n)&&n>0&&n<=max;
+function transformerCircuitBasis(values,side) {
+  if(!['primary','secondary'].includes(side)||!values||!['1-phase','3-phase'].includes(values.x_ph))return null;
+  const raw=values[side==='primary'?'x_pv':'x_sv'];
+  // Refuse expressions, ambiguous units or unsupported circuit voltages.
+  if(typeof raw!=='string'||!/^\s*[0-9]+(?:\.[0-9]+)?\s*$/.test(raw))return null;
+  const voltage=Number(raw);
+  return circuitPositive(voltage,1000)?{side,voltage,phases:values.x_ph==='3-phase'?3:1}:null;
+}
+function makeCircuitHandoff(data,now=Date.now()) {
+  if(!hasKeys(data,circuitKeys)||!['primary','secondary'].includes(data.side)||
+    !circuitPositive(data.voltage,1000)||![1,3].includes(data.phases)||
+    !circuitPositive(data.load,10000)||!circuitPositive(data.lengthM,10000)||
+    Number(data.lengthM.toFixed(6))!==data.lengthM||
+    !Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-CIRCUIT_HANDOFF.ttlMs)return null;
+  return {version:1,source:CIRCUIT_HANDOFF.sourceId,target:CIRCUIT_HANDOFF.targetId,targetRoute:CIRCUIT_HANDOFF.targetRoute,
+    verification:'planning-only',jurisdiction:'not-verified',createdAt:now,expiresAt:now+CIRCUIT_HANDOFF.ttlMs,
+    data:Object.fromEntries(circuitKeys.map(k=>[k,data[k]]))};
+}
+function validCircuitHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==CIRCUIT_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeCircuitHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+/** Only the implemented residential 120/240 V comparison can receive this
+ * demand. Other occupancies, mixed-suite and three-phase services must use
+ * a separately applicable panel/service design workflow. */
+const SERVICE_PANEL_HANDOFF=Object.freeze({
+  key:'ewb.assist.service-panel-handoff.v1',sourceId:'calc-service',
+  sourceRoute:'/guided-calculators.html?tool=service',targetId:'calc-panel-load-balancing',
+  targetRoute:'/panel-load-balancing.html',ttlMs:300000
+});
+const servicePanelKeys=['occupancy','voltage','phases','demandVA','serviceCurrentA','worksheetServiceA','sourceRevision'];
+function makeServicePanelHandoff(data,now=Date.now()) {
+  if(!hasKeys(data,servicePanelKeys)||data.occupancy!=='residential'||data.voltage!==240||data.phases!==1||
+    !circuitPositive(data.demandVA,2400000)||!circuitPositive(data.serviceCurrentA,10000)||
+    Math.abs(data.demandVA/240-data.serviceCurrentA)>0.006||
+    !circuitPositive(data.worksheetServiceA,10000)||data.worksheetServiceA+0.01<data.serviceCurrentA||
+    !Number.isSafeInteger(data.sourceRevision)||data.sourceRevision<1||
+    !Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-SERVICE_PANEL_HANDOFF.ttlMs)return null;
+  return {version:1,source:SERVICE_PANEL_HANDOFF.sourceId,target:SERVICE_PANEL_HANDOFF.targetId,targetRoute:SERVICE_PANEL_HANDOFF.targetRoute,
+    verification:'planning-only',jurisdiction:'not-verified',createdAt:now,expiresAt:now+SERVICE_PANEL_HANDOFF.ttlMs,
+    data:Object.fromEntries(servicePanelKeys.map(k=>[k,data[k]]))};
+}
+function projectServicePanelResult(result,revision) {
+  if(result?.calculator!=='RESIDENTIAL')return null;
+  const data={occupancy:'residential',voltage:result.voltage,phases:result.phases,
+    demandVA:result.calculatedDemandW,serviceCurrentA:result.serviceCurrentA,
+    worksheetServiceA:result.suggestedStandardServiceA,sourceRevision:revision};
+  return makeServicePanelHandoff(data,0)?.data??null;
+}
+function validServicePanelHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==SERVICE_PANEL_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeServicePanelHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
+const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
+  TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
+  ONE_LINE_TRANSFORMER_HANDOFF, makeOneLineTransformerHandoff, validOneLineTransformerHandoff, oneLineTransformerProps,
+  CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,
+  SERVICE_PANEL_HANDOFF, projectServicePanelResult, makeServicePanelHandoff, validServicePanelHandoff };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBAssist = api;
 })(typeof globalThis === 'object' ? globalThis : this);

@@ -107,7 +107,7 @@
     for (const d of $('inputs').querySelectorAll('details')) d.open = open.has(d.dataset.part);
     $('ev').setAttribute('aria-pressed', ev); $('tub').setAttribute('aria-pressed', !ev);
   }
-  const open = new Set();
+  const open = new Set(), viewer = root.EWBDeviceViewer?.mount($('device'));
   function read() {
     const s = state[state.kind], n = v => { const x = R.number(v); return x === null ? NaN : x; }, run = k => ({ metres: n(s['metres' + k]), metal: s['metal' + k], size: s['size' + k], own: n(s['own' + k]) });
     return { kind: state.kind, amps: n(s.amps), volts: Number(s.volts), factor: n(s.factor), terminal: Number(s.terminal), plug: s.connect === 'plug', lowered: s.lowered, guarded: s.guarded, disconnect: s.disconnect, nameplate: s.nameplate === undefined || !s.nameplate.trim() ? null : n(s.nameplate), gfci: s.gfci, distance: s.disconnect ? n(s.distance) : 0, barrier: s.barrier, surface: s.surface, runs: [run(1), run(2)], buried: s.buried, driveway: s.driveway,
@@ -125,6 +125,7 @@
     const r = result, a = $('answer'), big = r && [...new Set(r.wires.map(w => w.size + ' ' + w.metal))]; a.className = 'answer' + (error ? ' error' : ''); a.innerHTML = error ? `<strong>${esc(error)}</strong>` : `<strong>${r.breaker} A breaker</strong><span>${big.length > 1 ? `${big[0]} to the disconnect, then ${big[1]}` : big[0]}</span>`;
     $('picture').innerHTML = r ? picture(r) : '';
     $('tiles').innerHTML = r ? [['Load', `${f(r.amps)} A, ${f(r.kw)} kW`, ''], ['Voltage drop', f(r.drop, 2) + '%', r.drop > DROP + 1e-9 ? 'warn' : 'ok'], ['Service', r.room ? against(r.room).replace(' A of', ' of') : 'Not checked', r.room ? r.room.ok ? 'ok' : 'bad' : 'warn'], ...(r.cover ? [['Burial cover', r.cover + ' mm', '']] : [])].map(([k, v, c]) => `<div class="${c}"><span>${k}</span><b>${v}</b></div>`).join('') : '';
+    viewer?.show(r ? [{ title: 'Breaker', only: 'breaker', amps: r.breaker, volts: r.volts, phases: 1, notes: !r.ev && r.input.gfci === 'panel' ? ['This one also needs Class A GFCI protection.'] : [] }] : []);
     const words = { bad: 'Fix', warn: 'Check', ok: 'OK', do: 'To do' }, order = ['bad', 'warn', 'ok', 'do'], raised = r ? r.wires.filter(w => w.raised).map(w => ({ level: 'ok', text: `Wire ${w.where} went up from ${w.raised} to ${w.size} for voltage drop.` })) : [];
     $('alerts').innerHTML = r ? [...r.checks, ...raised].sort((x, y) => order.indexOf(x.level) - order.indexOf(y.level)).map(c => `<li class="${c.level === 'do' ? '' : c.level}"><b>${words[c.level]}:</b> ${esc(c.text)}</li>`).join('') : '';
     $('math').textContent = r ? report(r) : ''; $('save').disabled = $('copy').disabled = !r;

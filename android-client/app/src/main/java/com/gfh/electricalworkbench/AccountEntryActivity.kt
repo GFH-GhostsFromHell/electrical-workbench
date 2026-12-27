@@ -67,7 +67,7 @@ class AccountEntryActivity : ComponentActivity() {
                     .padding(20.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("Electrical Workbench", color = cyan, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                WorkbenchBrandHeader()
                 Spacer(Modifier.height(8.dp))
                 Text("Account access", color = text, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text("Sign in, create an account, verify your email, or recover your username/password.", color = muted)

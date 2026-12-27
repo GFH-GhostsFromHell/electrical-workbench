@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <script src="/workbench-theme.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="/worksheet-visuals.js?v=1"></script><title>Electrical Workbench · Field worksheet</title>
+<script src="/worksheet-visuals.js?v=1"></script><script src="/plan-takeoff-engine.js"></script><title>Electrical Workbench · Field worksheet</title>
 <script>
 (function(){
  const legacy={home:'/start.html',trouble:'/troubleshooting-kb.html',bend:'/bend-calcs.html'};
@@ -253,13 +253,14 @@ function renderPlan(){
  $('planRows').innerHTML=planned.items.map(function(r,i){return '<tr><td>'+esc(r.desc)+'</td><td>'+r.qty+(r.unit==='m'?' m':'')+'</td><td><button data-plan="'+i+'" aria-label="Remove '+esc(r.desc)+'">Remove</button></td></tr>'}).join('');
  $('planRows').querySelectorAll('[data-plan]').forEach(function(b){b.onclick=function(){planned.items.splice(Number(b.dataset.plan),1);if(!planned.items.length)planned=null;renderTakeoff()}});
 }
-function planToQuote(){if(planned)planned.items.forEach(function(r){quoteLines.push({desc:r.desc+(r.unit==='m'?' (metres)':''),qty:r.qty,cost:0,hours:0})})}
+function planToQuote(){if(planned)planned.items.forEach(function(r){quoteLines.push({desc:r.desc+(r.unit==='m'?' (metres)':''),qty:r.qty,cost:null,hours:null})})}
 /** A list the person just sent from the plan page. It is read once, and ignored when it is old. */
 function takePlan(){
  var got=null;try{got=JSON.parse(localStorage.getItem('ewb.planTakeoff.handoff')||'null');localStorage.removeItem('ewb.planTakeoff.handoff')}catch(e){}
- if(!got||!(Math.abs(Date.now()-got.made)<600000)||!Array.isArray(got.counts)||!Array.isArray(got.parts))return;
+ if(!got)return;
+ if(!window.EWBPlan?.validReviewedHandoff?.(got)||location.hash!=='#'+got.to){alert('This plan list is expired, incomplete or from an earlier review format. Reopen the plan and check its symbols before sending again.');return;}
  planned=readPlan({name:got.plan,items:got.counts.concat(got.parts),check:got.counts.reduce(function(n,r){return n+(Number(r&&r.check)||0)},0)});if(!planned)return;
- if(got.to==='quote'){quoteLines=[]; /* only the example lines are here when the page has just opened */ planToQuote();var note=planned.check;planned=null;renderQuote();show('quote');alert('Counts added to the quote. Enter your own prices and labour hours.'+(note?' '+note+' uncertain symbols were not checked.':''))}
+ if(got.to==='quote'){quoteLines=[]; /* only the example lines are here when the page has just opened */ planToQuote();planned=null;renderQuote();show('quote');alert('Reviewed symbol counts and estimated run quantities added. Verify drawing scope, parts, prices and labour hours before bidding.')}
  else{renderTakeoff();show('blueprint');$('planPart').scrollIntoView()}
 }
 function renderTakeoff(){

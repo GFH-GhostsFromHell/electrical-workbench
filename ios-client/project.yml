@@ -238,6 +238,20 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-math.js
         buildPhase: resources
+      - path: GeneratedWorksheets/device-viewer.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/receptacle-selector.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/receptacle-data.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/receptacle-selector.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/power-quality.css
+        buildPhase: resources
       - path: GeneratedWorksheets/fuse-selector.js
         buildPhase: resources
       - path: GeneratedWorksheets/unit-conversions.html

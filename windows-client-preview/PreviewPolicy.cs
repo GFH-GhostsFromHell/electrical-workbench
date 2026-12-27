@@ -40,7 +40,7 @@ public static class PreviewPolicy
         new Tool("calc-grounding", "Grounding and bonding", "Size service, equipment and transformer bonds, and check ground rods and plates", "grounding-bonding.html", "Calculations"),
         new Tool("calc-fuse-type", "Fuse and breaker type", "Which fuse class or breaker type to use, with a picture of each", "fuse-selector.html", "Calculations"),
         new Tool("calc-neutral", "Neutral sizing", "Split-phase and three-phase vector neutral current", "guided-calculators.html", "Calculations", "?tool=neutral"),
-        new Tool("calc-refrigeration", "Refrigeration motors", "Compressor group ampacity and overcurrent worksheet", "guided-calculators.html", "Calculations", "?tool=refrig"),
+        new Tool("calc-refrigeration", "Refrigeration motors", "Wire, breaker, tap and disconnect for compressors", "calculators.html", "Calculations", "?section=s28&tab=5"),
         new Tool("calc-lighting", "Lighting circuits", "How many circuits your lights need, and the disconnect that feeds them", "advanced-calculations.html", "Calculations", "?tool=lighting&focus=lights"),
         new Tool("calc-firepump", "Fire pump circuit", "Conductor arithmetic and locked-rotor review", "guided-calculators.html", "Calculations", "?tool=firepump"),
         new Tool("calc-firealarm", "Fire alarm and security circuits", "Horn circuits, batteries, faults, house smoke and CO alarms, and security panels", "fire-alarm.html", "Calculations"),
@@ -61,6 +61,7 @@ public static class PreviewPolicy
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
         new Tool("splitter-planner", "Splitters, taps and disconnects", "One feeder to a mix of motors, welders, transformers and panels", "splitter-planner.html", "Installation"),
         new Tool("home-circuits", "EV charger and hot tub circuits", "Breaker, wire, voltage drop, room on the service and placement checks", "home-circuits.html", "Installation"),
+        new Tool("receptacle-selector", "Pick a receptacle", "Which receptacle fits the job, with a picture of every slot shape, plug and special type", "receptacle-selector.html", "Installation"),
         new Tool("receptacle-installation", "Receptacle planner", "Dwelling room, hallway and kitchen outlet layout", "receptacle-planner.html", "Installation"),
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),
         new Tool("fault", "Equipment troubleshooting", "Diagnostic guides for motors, drives, PLCs and relays", "troubleshooting-kb.html", "Engineering and testing"),
@@ -79,6 +80,7 @@ public static class PreviewPolicy
         new Tool("job-records", "Job records and field checks", "Test sheets, inspections, fault current and backups", "job-records.html", "Projects and estimating"),
         new Tool("panel-schedule", "Panel schedule", "Circuits, phase totals, balancing and CSV export", "design-desk.html", "Calculations", "", "#panel"),
         new Tool("transformer-from-loads", "Transformer from connected loads", "Add up loads, demand and spare, then pick a common size", "transformer-loads.html", "Calculations"),
+        new Tool("power-quality", "Harmonics, high current and low voltage", "Read a harmonic meter, and find out why current is high or voltage is low", "power-quality.html", "Engineering and testing"),
         new Tool("unit-conversions", "Unit conversions and current", "Length, wire area, torque, power, temperature and more, plus amps from kVA or kW", "unit-conversions.html", "Calculations"),
         new Tool("calculation-report", "Calculation report", "One printable report from your saved records", "calculation-report.html", "Projects and estimating"),
         new Tool("guided-ampacity", "Guided conductor ampacity", "Worked solution with derating and breaker checks", "guided-worksheets.html", "Study, safety and career", "", "#ampacity"),
@@ -88,8 +90,8 @@ public static class PreviewPolicy
         new Tool("saved-records", "Saved records and JavaFX import", "View, export, back up, restore or import records", "job-records.html", "Projects and estimating", "", "#saved"),
         new Tool("code-updates", "Code updates and bulletins", "Ontario electrical code news. Needs internet", "news.html", "Study, safety and career"),
         new Tool("calc-motors", "Motor protection and overload", "Wire, fuse or breaker, overload, tap and disconnect", "calculators.html", "CEC calculators", "?section=s28&tab=0"),
-        new Tool("calc-multi-motor", "Multiple motor feeder", "Feeder and overcurrent for motor groups", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
-        new Tool("calc-tap", "Taps and disconnects", "Tap wire and disconnect for one load on a feeder or splitter", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
+        new Tool("calc-multi-motor", "Multiple motor feeder", "Several motors on one splitter, with a tap length for each", "calculators.html", "CEC calculators", "?section=s28&tab=2"),
+        new Tool("calc-tap", "Splitter and disconnects", "Splitter supply, tap wire and disconnect for a panel, receptacle or other load", "calculators.html", "CEC calculators", "?section=s14&tab=0"),
         new Tool("calc-welders", "Welder duty cycle and feeder", "Wire, protection, tap and disconnect, single or grouped", "calculators.html", "CEC calculators", "?section=s42&tab=0"),
         new Tool("calc-capacitor", "Capacitors and power factor", "Correction size, conductors and protection", "calculators.html", "CEC calculators", "?section=s26&tab=5"),
         new Tool("calc-busbar", "Busbar sizing and straps", "Current density and parallel bars", "calculators.html", "CEC calculators", "?section=s4&tab=1"),
@@ -112,7 +114,7 @@ public static class PreviewPolicy
         new Tool("field-workflows", "Guided field workflows", "Optional job checklists", "field-workflows.html", "Online workspace")
     });
     // Folded into another tool. The page still opens from a link, but the launcher, search and favourites show the tool that replaced it.
-    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["guided-motor-tap"] = "calc-tap" };
+    public static readonly IReadOnlyDictionary<string, string> Folded = new Dictionary<string, string> { ["splitter-planner"] = "one-line", ["calc-fuse-type"] = "calc-motors", ["guided-motor-tap"] = "calc-motors" };
     public static readonly IReadOnlyList<Tool> AllTools = Array.AsReadOnly(Tools.Where(t => !Folded.ContainsKey(t.Id)).Concat(OnlineTools).ToArray());
     // Written for this app (Pages/). Everything else in Assets is the portal file, unchanged.
     public static readonly IReadOnlySet<string> DesktopPages = new HashSet<string>(new[] {
@@ -133,9 +135,9 @@ public static class PreviewPolicy
         "overhead-layout-math.js", "overhead-layout.js", "installation-planner-math.js", "installation-planner-view.js", "guided-calculators.html",
         "calculation-results.js", "worksheet-visuals.js", "worksheet-actions.js", "electrical-assistant-transformer-apply.js", "power-design.html",
         "power-design.css", "power-design.js", "motor-starter-selector.html", "motor-drive-selector.js", "equipment-visual.js",
-        "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "industrial-commissioning.html",
+        "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
-        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
+        "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
         "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
