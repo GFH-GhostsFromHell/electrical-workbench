@@ -8,6 +8,8 @@ static class OnlineTests
     const string L = PreviewPolicy.Origin, P = OnlinePolicy.Origin;
     public static void Run(Action<bool, string> require)
     {
+        require(P == "https://electricalworkbench.ca" && OnlinePolicy.Host == "electricalworkbench.ca", "Production endpoint must use the custom domain");
+        require(OnlinePolicy.FormerOrigin == "https://remote-javafx-portal.onrender.com" && !OnlinePolicy.PageAllowed(OnlinePolicy.FormerOrigin + "/portal.html") && !OnlinePolicy.IsPortal(OnlinePolicy.FormerOrigin), "Former origin is only accepted for saved sign-in migration, not authenticated navigation");
         foreach (var u in new[] { P + "/", P + "/portal.html", P + "/news.html?x=1#a", "https://accounts.google.com/o/oauth2/auth", "https://auth.openai.com/authorize" }) require(OnlinePolicy.PageAllowed(u), "Online page refused: " + u);
         foreach (var u in new[] { "http://" + OnlinePolicy.Host + "/", P + ":8443/", "https://user@" + OnlinePolicy.Host + "/", "https://" + OnlinePolicy.Host + ".evil.example/", "https://evil.example/", "https://google.com/", "file:///C:/a.html", "javascript:alert(1)", "data:text/html,x", "about:blank", "", null }) require(!OnlinePolicy.PageAllowed(u), "Online page allowed: " + u);
         require(OnlinePolicy.ExternalAllowed("https://esasafe.com/a.pdf") && !OnlinePolicy.ExternalAllowed("http://esasafe.com/") && !OnlinePolicy.ExternalAllowed("ms-settings:x") && !OnlinePolicy.ExternalAllowed("file:///C:/Windows/System32/calc.exe"), "External links must be https");
