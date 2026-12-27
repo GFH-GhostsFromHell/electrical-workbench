@@ -238,6 +238,80 @@ const server = http.createServer((q,r)=>{
     assert.equal(await winding.locator('#loadA').inputValue(),'40');
     assert.deepEqual(winding.errors,[]);await winding.context().close();
 
+    // Service demand -> residential split-phase panel comparison. The actual
+    // calculated demand is carried, not the common service-size suggestion.
+    const service=await open('/guided-calculators.html?tool=service',390,'daylight');
+    const demandKey='ewb.assist.service-panel-handoff.v1',panelRoute='/panel-load-balancing.html';
+    const calculateService=async()=>service.locator('#service').getByRole('button',{name:'Calculate & explain',exact:true}).evaluate(b=>b.click());
+    const reviewService=async()=>service.locator('#ewb-assist #explain').click();
+    const preparePanel=async()=>{
+      await reviewService();await more(service).getByRole('button',{name:/^Review panel demand comparison/}).click();
+      await button(service,'Open panel comparison').waitFor();
+      assert.match(await more(service).innerText(),/24 kVA/);
+      assert.match(await more(service).innerText(),/100 A at 240 V/);
+    };
+    const confirmPanel=async()=>more(service).getByRole('checkbox',{name:/same single dwelling/}).check();
+    const openPanel=async()=>{
+      await confirmPanel();
+      await Promise.all([service.waitForURL(base+panelRoute),button(service,'Open panel comparison').click()]);
+      await button(service,'Use calculated demand').waitFor();
+      assert.equal(await service.evaluate(k=>sessionStorage.getItem(k),demandKey),null);
+      assert.equal(await service.locator('#codeKva').inputValue(),'');
+      assert.equal(await service.locator('#main').inputValue(),'200');
+      assert.equal(await service.locator('#settings #panel').inputValue(),'200');
+    };
+    const reopenService=async()=>{
+      await service.goto(base+'/guided-calculators.html?tool=service');
+      await service.locator('.ewb-assist-spot .opener').first().click();
+      await service.waitForFunction(()=>window.EWBAssist&&window.EWBServiceDemandReviewDraft);
+    };
+    await reviewService();
+    assert.equal(await more(service).getByRole('button',{name:/^Review panel demand comparison/}).count(),0,'no calculation yet');
+    await calculateService();
+    await service.waitForFunction(()=>window.EWBServiceDemandReviewDraft()?.demandVA===24000);
+    await preparePanel();
+    await button(service,'Open panel comparison').click();
+    assert.match(await status(service).innerText(),/Confirm the same dwelling/);
+    assert.equal(await service.evaluate(k=>sessionStorage.getItem(k),demandKey),null);
+    await confirmPanel();await edit(service,'#sr_ground','160');await button(service,'Open panel comparison').click();
+    assert.match(await status(service).innerText(),/Service demand changed/);
+    assert.match(service.url(),/tool=service$/);
+    assert.equal(await service.evaluate(k=>sessionStorage.getItem(k),demandKey),null);
+    await edit(service,'#s_v','208');await calculateService();await reviewService();
+    assert.equal(await more(service).getByRole('button',{name:/^Review panel demand comparison/}).count(),0,'unsupported voltage');
+    await edit(service,'#s_v','240');await calculateService();await preparePanel();await openPanel();
+    await edit(service,'#main','175');await button(service,'Use calculated demand').click();
+    assert.match(await status(service).innerText(),/destination changed/);
+    assert.equal(await service.locator('#codeKva').inputValue(),'');
+    assert.equal(await service.locator('#main').inputValue(),'175');
+    await reopenService();await calculateService();await preparePanel();await openPanel();
+    const prior=await service.evaluate(()=>window.EWBPanelDemandHandoff.capture().values);
+    await button(service,'Use calculated demand').click();await button(service,'Undo demand handoff').waitFor();
+    assert.equal(await service.locator('#codeKva').inputValue(),'24');
+    assert.equal(await service.locator('#main').inputValue(),'200');
+    assert.equal(await service.locator('#settings #panel').inputValue(),'200');
+    assert.equal(await service.locator('#entries .entry').count(),0);
+    assert.equal(await service.locator('#compare').evaluate(e=>e.open),true);
+    assert.equal(await service.locator('#settings').evaluate(e=>e.open),true);
+    assert.match(await service.locator('#comparison').innerText(),/Independent calculated demand/);
+    await button(service,'Undo demand handoff').click();
+    assert.deepEqual(await service.evaluate(()=>window.EWBPanelDemandHandoff.capture().values),prior);
+    await reopenService();await calculateService();await preparePanel();await openPanel();
+    await button(service,'Use calculated demand').click();await button(service,'Undo demand handoff').waitFor();
+    await edit(service,'#settings #panel','150');await button(service,'Undo demand handoff').click();
+    assert.match(await status(service).innerText(),/Undo.*skipped/);
+    assert.equal(await service.locator('#codeKva').inputValue(),'24');
+    assert.equal(await service.locator('#settings #panel').inputValue(),'150');
+    await service.evaluate(k=>sessionStorage.setItem(k,JSON.stringify(EWBAssist.makeServicePanelHandoff({
+      occupancy:'residential',voltage:240,phases:1,demandVA:24000,serviceCurrentA:100,worksheetServiceA:100,sourceRevision:1
+    },Date.now()-300001))),demandKey);
+    await service.goto(base+panelRoute);await service.waitForSelector('#ewb-assist',{state:'attached'});
+    await service.waitForTimeout(300);
+    assert.equal(await service.locator('#ewb-assist #panel').first().isVisible(),false);
+    assert.equal(await service.evaluate(k=>sessionStorage.getItem(k),demandKey),null);
+    assert.equal(await service.locator('#codeKva').inputValue(),'');
+    assert.deepEqual(service.errors,[]);await service.context().close();
+
     sharing=false;
     const local=await open('/review-fixture.html');
     await ask(local,'ambient -10 °C');assert.match(await more(local).innerText(),/-10 °C/);assert.equal(await local.locator('#temperature').inputValue(),'25');
@@ -280,6 +354,6 @@ const server = http.createServer((q,r)=>{
     await more(remote).locator('button.main').click();await button(remote,'Undo').waitFor();
     assert.equal(await remote.locator('#temperature').inputValue(),'-10');
     assert.deepEqual(remote.errors,[]);await remote.context().close();
-    console.log('AI Assist contextual review, transformer and circuit handoffs, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
+    console.log('AI Assist contextual review, transformer, circuit and dwelling-demand handoffs, stale draft/undo, signed values, privacy preview and stale remote reply passed (real circuit and transformer pages + synthetic calculator; four viewport/theme combinations).');
   } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

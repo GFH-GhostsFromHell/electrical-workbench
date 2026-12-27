@@ -88,7 +88,7 @@ function mount() {
   openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; }); $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('explain').onclick = async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(report()); } } catch(e) { say(e.message,true); } };
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
-  if (!receiveTransformerHandoff() && !receiveCircuitHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
+  if (!receiveTransformerHandoff() && !receiveCircuitHandoff() && !receiveServicePanelHandoff()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
 /** The button sits in the page's own header, or where a page marks a place with data-ai-assist. A page with neither gets a slim row at the top, and its floating Theme button moves there too, so nothing covers an input. */
 function place() {
@@ -169,6 +169,7 @@ function undo(picked, state) {
  * calculator, not parsed result text or a provider suggestion. One tab,
  * same origin, fixed destination, no workflow account record. */
 function sourceHandoff(c) {
+  if(c.route===engine.SERVICE_PANEL_HANDOFF.sourceRoute)return servicePanelSource(c);
   if(c.route===engine.CIRCUIT_HANDOFF.sourceRoute)return circuitSource(c);
   const h = engine.TRANSFORMER_HANDOFF;
   if (c.id!==h.sourceId || c.route!==h.sourceRoute || !available(h.targetRoute) ||
@@ -342,6 +343,85 @@ function offerCircuitHandoff(draft) {
             say('Restored previous inputs. Review and calculate again; prior results and confirmation remain invalidated.');more(report());
           }},'Undo circuit handoff')),circuitSummary(draft.data));
     }},'Use four circuit inputs'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
+}
+
+/** Service demand -> existing independent dwelling-demand comparison.
+ * No service/branch ratings are auto-selected; the panel is a split-phase
+ * model, unlike the general service calculator's other occupancies. */
+function servicePanelSource(c) {
+ const cfg=engine.SERVICE_PANEL_HANDOFF;
+ if(c.id!==cfg.sourceId||!available(cfg.targetRoute)||!w.EWBAssistTools?.some(t=>t.id===cfg.targetId&&t.path===cfg.targetRoute))return null;
+ const snapshot=w.EWBServiceDemandReviewDraft?.();
+ if(!engine.makeServicePanelHandoff(snapshot))return make('p',{className:'dim'},'A current 240 V residential service calculation is required for the split-phase panel comparison. Other occupancies and voltages use different worksheets.');
+ return make('div',{className:'tools'},make('h3',{},'Continue this dwelling service study'),
+  make('button',{type:'button',onclick:previewServicePanelHandoff},'Review panel demand comparison',
+    make('small',{},'Compare the calculated dwelling demand with independently entered main and bus ratings.')));
+}
+function servicePanelSummary(data) {
+ return make('div',{},make('h3',{},'Dwelling service → panel demand comparison'),
+   make('ul',{className:'out'},make('li',{},'Calculated dwelling demand: '+data.demandVA/1000+' kVA'),
+     make('li',{},'Worksheet service current: '+data.serviceCurrentA+' A at 240 V, single-phase'),
+     make('li',{},'Worksheet service-size suggestion: '+data.worksheetServiceA+' A (unverified)')),
+   make('p',{className:'dim'},'Source calculation revision '+data.sourceRevision+'. Planning only: not an approved main breaker, bus rating, feeder ampacity or measured leg current.'));
+}
+function previewServicePanelHandoff() {
+ if(busy)return;
+ const cfg=engine.SERVICE_PANEL_HANDOFF,draft=engine.makeServicePanelHandoff(w.EWBServiceDemandReviewDraft?.());
+ if(!draft||context().route!==cfg.sourceRoute){say('Calculate the current 240 V dwelling demand first.',true);more(report());return;}
+ const source=JSON.stringify(draft.data),token=++interaction;
+ const confirmed=make('input',{type:'checkbox'});
+ say('Review the calculated demand and confirm the applicable panel system.');
+ more(servicePanelSummary(draft.data),make('label',{className:'pick'},confirmed,make('span',{},'This is the same single dwelling with a 120/240 V split-phase panel.')),
+   make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+     if(busy||token!==interaction)return;
+     if(!confirmed.checked){say('Confirm the same dwelling and 120/240 V split-phase panel first.',true);return;}
+     const latest=engine.makeServicePanelHandoff(w.EWBServiceDemandReviewDraft?.());
+     if(!latest||JSON.stringify(latest.data)!==source){say('Service demand changed. Recalculate and review before continuing.',true);more(report());return;}
+     try{w.sessionStorage.removeItem(cfg.key);const raw=JSON.stringify(latest);w.sessionStorage.setItem(cfg.key,raw);
+       if(w.sessionStorage.getItem(cfg.key)!==raw)throw Error('Draft not retained');
+     }catch(e){say('This app cannot transfer the draft. Enter the calculated demand manually in the panel comparison.',true);return;}
+     go(cfg.targetRoute);
+   }},'Open panel comparison'),make('button',{type:'button',onclick:()=>{++interaction;say();more(report());}},'Back')));
+}
+function receiveServicePanelHandoff() {
+ if(HERE+w.location.search+w.location.hash!=='/panel-load-balancing.html')return false;
+ let raw;try{raw=w.sessionStorage.getItem('ewb.assist.service-panel-handoff.v1');if(!raw)return false;
+   w.sessionStorage.removeItem('ewb.assist.service-panel-handoff.v1');
+ }catch(e){return false;}
+ if(raw.length>2048)return false;
+ let draft;try{draft=JSON.parse(raw);}catch(e){return false;}
+ const token=++interaction;
+ ready().then(()=>{
+   if(token!==interaction||!engine.validServicePanelHandoff(draft,context().route)||!w.EWBPanelDemandHandoff)return;
+   show(true);offerServicePanelHandoff(draft);
+ }).catch(()=>{});
+ return true;
+}
+function offerServicePanelHandoff(draft) {
+ const adapter=w.EWBPanelDemandHandoff,before=adapter.capture(),token=++interaction;
+ say('A reviewed dwelling demand is available. No panel inputs have been changed.');
+ more(servicePanelSummary(draft.data),
+   make('p',{className:'dim'},'Current panel entries: main '+(before.values.main||'blank')+' A, bus '+(before.values.panel||'blank')+' A. These may be defaults. Verify actual ratings; this transfer will not change them or add circuits.'),
+   make('p',{},'Only the independent calculated dwelling demand field will be replaced (currently '+(before.values.codeKva||'blank')+' kVA).'),
+   make('div',{className:'row'},make('button',{type:'button',className:'main',onclick:()=>{
+     if(busy||token!==interaction)return;
+     if(!engine.validServicePanelHandoff(draft,context().route)||JSON.stringify(before)!==JSON.stringify(adapter.capture())){
+       say('The draft expired or the destination changed. No inputs were replaced. Start from the service calculation again.',true);more(report());return;}
+     if(!adapter.apply(draft.data)){say('The panel worksheet rejected this draft. Review its inputs first.',true);more(report());return;}
+     const after=adapter.capture();
+     say('Copied calculated demand only. Main, bus, other limits and circuits are unchanged.');
+     more(make('h3',{},'Review actual panel and feeder'),
+       make('p',{},'Panel settings and the demand comparison are now open. Compare the calculated demand with the entered equipment limits; verify the ratings, applicable service/feeder rules, conductor ampacity, measured run and voltage drop separately.'),
+       make('div',{className:'row'},make('button',{type:'button',onclick:()=>show(false)},'Back to panel'),
+        make('button',{type:'button',onclick:()=>{
+          if(busy)return;
+          if(!adapter.restore(before,after)){say('Inputs or results changed after the handoff. Undo would overwrite newer work, so it was skipped.',true);more(report());return;}
+          say('Restored the previous independent demand value. Panel entries are unchanged.');more(report());
+        }},'Undo demand handoff')),
+       servicePanelSummary(draft.data),
+       available('/circuit-sizing.html')?make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go('/circuit-sizing.html')},
+        'Review feeder arithmetic separately',make('small',{},'No values carried. Confirm the correct service/feeder rule, load basis and length before sizing.'))):null);
+   }},'Use calculated demand'),make('button',{type:'button',onclick:()=>{++interaction;say('Handoff discarded; no inputs changed.');more(report());}},'Discard')));
 }
 
 /** Review what the calculator has, not what the Code requires. Never declares a pass. */

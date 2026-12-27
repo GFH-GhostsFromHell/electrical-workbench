@@ -181,3 +181,34 @@ test('circuit transfer requires actual load and metric length, with no FLA or pr
   assert.equal(directory.find(t=>t.id===cfg.sourceId).path,cfg.sourceRoute);
   assert.equal(directory.find(t=>t.id===cfg.targetId).path,cfg.targetRoute);
 });
+
+test('service panel handoff projects a current residential 240 V result only; never selects a breaker',()=>{
+  const {calculate}=require(path.join(dir,'offline-calculators.js'));
+  // Synthetic dwelling: above-ground area 150 m², 12 kW range,
+  // engine reports 24 kVA minimum, 100 A at 240 V; no other loads.
+  const result=calculate('service/residential',{groundArea:150,upperArea:0,basementArea:0,rangeKw:12,voltage:240,phases:1});
+  assert.equal(result.calculatedDemandW,24000);
+  assert.equal(result.serviceCurrentA,100);
+  const data=E.projectServicePanelResult(result,2);
+  assert.deepEqual(data,{occupancy:'residential',voltage:240,phases:1,demandVA:24000,serviceCurrentA:100,worksheetServiceA:100,sourceRevision:2});
+  assert.equal(E.projectServicePanelResult({...result,voltage:208},2),null);
+  assert.equal(E.projectServicePanelResult({...result,phases:3},2),null);
+  assert.equal(E.projectServicePanelResult({...result,calculator:'APARTMENT'},2),null);
+  assert.equal(E.projectServicePanelResult({...result,serviceCurrentA:90},2),null);
+  assert.equal(E.projectServicePanelResult(result,0),null);
+  const d=E.makeServicePanelHandoff(data,1000),cfg=E.SERVICE_PANEL_HANDOFF;
+  assert.equal(d.verification,'planning-only');assert.equal(d.jurisdiction,'not-verified');
+  assert.equal(E.validServicePanelHandoff(JSON.parse(JSON.stringify(d)),cfg.targetRoute,300999),true);
+  assert.equal(E.validServicePanelHandoff(d,cfg.targetRoute,301000),false);
+  assert.equal(E.validServicePanelHandoff(d,cfg.targetRoute,999),false);
+  assert.equal(E.validServicePanelHandoff(d,cfg.targetRoute+'?other=1',1000),false);
+  for(const mutate of [x=>x.data.demandVA='24000',x=>x.data.voltage=208,x=>x.data.phases=3,
+    x=>x.data.occupancy='apartment',x=>x.data.worksheetServiceA=80,x=>x.data.demandVA=0,
+    x=>x.data.mainBreakerA=100,x=>x.data.panelRatingA=200,x=>x.data.project='private',
+    x=>x.data.circuits=[],x=>x.expiresAt++,x=>x.verification='approved',x=>x.source='other']){
+    const copy=JSON.parse(JSON.stringify(d));mutate(copy);
+    assert.equal(E.validServicePanelHandoff(copy,cfg.targetRoute,1000),false);
+  }
+  assert.equal(directory.find(t=>t.id===cfg.sourceId).path,cfg.sourceRoute);
+  assert.equal(directory.find(t=>t.id===cfg.targetId).path,cfg.targetRoute);
+});

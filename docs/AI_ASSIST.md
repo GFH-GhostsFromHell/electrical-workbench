@@ -213,3 +213,62 @@ billing, external provider, production deployment or store submission
 changed. Next optional workflows: service demand → panel sizing and
 motor circuits, with applicable winding/feeder or demand assumptions
 reviewed individually.
+
+### Follow-on: single-dwelling service demand → panel comparison
+
+The preceding primary/secondary circuit-handoff revision
+(abb3950373f558942aff45c8d845190331ea36ea) passed all nine triggered workflows
+including the real-browser review and handoff regression, accessibility,
+55 calculator addresses, Google Play candidate and Windows candidate
+build/installation. No store publication or production deployment was
+performed from the draft. Current main b7fdff6b3c9a855e73c0985791e92cc02d80fdb8
+has drawing, splitter, catalog and platform updates; all ten prior Assist
+paths were checked against their merge base and retained unchanged in the
+integration commit 374df9ab0b02d9ec5e17510459a21f9bdbcafb34.
+
+The service-demand worksheet now projects the existing successful
+residential calculation into an optional **Review panel demand comparison**
+action. It does not reimplement the service calculation or parse displayed
+text. The current calculation's input snapshot and output text must match;
+a changed input or invalid/recalculated result requires a new review.
+Only residential 240 V single-phase data are eligible. The source requires
+explicit confirmation that the destination is the **same single dwelling
+with a 120/240 V split-phase panel**, because the destination's panel model
+does not support three-phase distribution, apartment service aggregation
+or other occupancies.
+
+The source review displays the worksheet's calculated demand (kVA), reported
+service current and existing unverified service-size suggestion. The strictly
+typed, one-use same-tab/session-only record expires after five minutes.
+The destination shows the currently entered main and bus ratings and prior
+independent calculated demand before accepting the replacement. It transfers
+only the demand (VA converted to kVA) into the existing comparison field;
+the destination recalculates its established comparison, opens the settings
+and comparison details, and leaves all ratings, branch circuits, meter
+inputs and other limits unchanged. Undo restores only the previous demand
+if all current panel fields/results remain unchanged. Circuit names are
+used only in the local destination change-detection snapshot, never in the
+transferred payload, or in a provider request.
+
+The existing main rating and panel rating may be defaults. They must not
+be treated as verified equipment, and the worksheet's common-size suggestion
+is **not** an automatically approved or selected main breaker. The comparison
+uses the current balanced-equivalent arithmetic, not actual per-leg measured
+load. No generic service-to-circuit automatic transfer or new feeder sizing
+formula has been added: an optional link opens the independent circuit tool
+without data, since service/feeder rule applicability, conductor ampacity,
+protection and actual length need separate review.
+
+Local Node: 20/20 tests (includes synthetic 24 kVA / 100 A output from
+the existing residential engine, schema, eligibility, route, expiry,
+extra data and inconsistent-current rejection). Inline and shared JavaScript
+syntax passed. Expanded actual-page browser regression verifies missing or
+stale source calculations, explicit split-phase confirmation, unsupported
+voltage, exact demand, unchanged panel/breaker/schedule, stale destination,
+undo and expiry. Local Chromium binary remains absent, so new browser
+CI is pending. The shared assets are for web and bundled Android/Windows;
+iOS hosted and bundled compatibility and real installed session continuity
+require device verification. No formulas, Code data, entitlements, billing,
+provider settings or production releases changed. Next: investigate a
+typed service-specific feeder/protection path and extend to motor/feeder
+and other compatible panel systems only after applicability is explicit.

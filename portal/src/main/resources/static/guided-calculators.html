@@ -185,7 +185,20 @@ if(requestedTool==='service')[...document.querySelectorAll('header .toolbar labe
 function suiteList(text){const bad=()=>{throw Error('Check the suite demands. Type them like 12, 10.5, 8 or 6 x 8, 12')},all=[];for(const part of text.split(/[,;\n]/).map(x=>x.trim())){if(!part)bad();const m=/^(?:(\d{1,4})\s*[x×*]\s*)?(\d+(?:\.\d+)?|\.\d+)$/i.exec(part);if(!m||Number(m[1]??1)<1||!(Number(m[2])>0))bad();for(let i=0;i<Number(m[1]??1);i++)all.push(Number(m[2]))}return all}
 const kW=w=>fmt(Math.round(w/10)/100)+' kW';
 const LINES=[['livingAreaM2','Living area counted','m²'],['basicLoadW','Basic load'],['basicAreaLoadW','Building area load'],['highIntensityAdditionalW','High-intensity areas, extra'],['classroomLoadW','Classrooms'],['remainingAreaLoadW','Remaining area'],['basicTable14LoadW','Building area load, Table 14'],['basicLoadPerSuiteW','Basic load in each suite'],['rangeDemandPerSuiteW','Range in each suite'],['calculatedLoadPerSuiteW','Load in each suite'],['totalSuiteLoadBeforeDiversityW','All suites before diversity'],['suiteDemandAfterDiversityW','All suites after diversity'],['rangeDemandW','Range'],['heatingDemandW','Heating'],['airConditioningW','Air conditioning'],['hvacDemandW','Heating and cooling counted'],['totalSuiteHvacDemandW','Suite heating and cooling'],['otherLoadsDemandW','Other loads over 1500 W'],['specialAndMotorLoadsW','Special, motor and EV loads'],['houseDemandW','Common areas at 75%'],['evseDemandW','EV charging'],['calculatedBeforeMinimumW','Load before the Code minimum'],['minimumRuleLoadW','Code minimum load']];
-function service(){out('o_service',()=>{
+// Project only the current successful residential calculation, never parse
+// rendered text or rerun the demand arithmetic in the assistant.
+let serviceTransfer=null,serviceRevision=0;
+const serviceTransferState=()=>JSON.stringify([...document.querySelectorAll('#service input,#service select')].
+  map(e=>[e.id,e.value,e.checked,e.disabled,e.validity?.badInput]));
+for(const evt of ['input','change'])document.getElementById('service').addEventListener(evt,e=>{
+  if(e.target.matches('input,select'))serviceTransfer=null;
+});
+window.EWBServiceDemandReviewDraft=()=>{
+  if(!serviceTransfer||serviceTransfer.state!==serviceTransferState()||
+    serviceTransfer.text!==document.getElementById('o_service').textContent)return null;
+  return window.EWBAssist?.projectServicePanelResult(serviceTransfer.data,serviceTransfer.revision)??null;
+};
+function service(){serviceTransfer=null;let projection=null;out('o_service',()=>{
  const [key,b]=building(),v=n('s_v'),three=s('s_ph').startsWith('3');if(!(v>0))throw Error('Voltage must be more than 0');
  if(b.own){let con=0,dem=0,st=[];for(const i of OWN){const va=n('s_va'+i),df=n('s_df'+i);if(va<0||df<0)throw Error(`Load ${i} and its demand factor must be 0 or more`);if(!va)continue;if(!df)throw Error(`Load ${i} has a demand factor of 0, so it would be left out. Enter its factor, or set the load to 0`);con+=va;dem+=va*df;st.push(`Component ${i}: ${fmt(va,0)} VA × ${fmt(df,3)} = ${fmt(va*df,0)} VA`)}
   if(!dem)throw Error('Enter at least one load');const amps=dem/(three?Math.sqrt(3)*v:v);
@@ -198,7 +211,11 @@ function service(){out('o_service',()=>{
  const parts=['BUILDING',s('s_occ')+(b.occ?' · '+s('s_suites').toLowerCase():''),'RULE',data.reference];
  if(tiers.length)parts.push('SUITE DIVERSITY',tiers.map((t,i)=>`${i?i===4?'Remaining':'Next':'Largest'} ${t.count} at ${Math.round(t.factor*100)}%: ${fmt(t.connected)} kW × ${fmt(t.factor)} = ${fmt(t.demand)} kW`).join('\n'));
  parts.push('LOADS',lines.join('\n'),'1',`Demand load = ${fmt(data.calculatedDemandW,0)} VA (${kW(data.calculatedDemandW)})`,'2',`Service current = ${fmt(data.serviceCurrentA)} A at ${fmt(v,0)} V, ${s('s_ph')}`,'3',`Next common service size = ${data.suggestedStandardServiceA} A`,'FINAL',`Calculated load is ${kW(data.calculatedDemandW)}, ${fmt(data.serviceCurrentA)} A. Confirm the rule, the service size and equipment markings before using it.`,'WHY',data.note);
- return {text:block(...parts),data,input}})}
+ const text=block(...parts);
+ if(key==='Residential'&&v===240&&!three)projection={data,state:serviceTransferState(),text,revision:++serviceRevision};
+ return {text,data,input}});
+ if(projection&&document.getElementById('o_service').textContent===projection.text)serviceTransfer=projection;
+}
 async function copyOut(id,b){
  try{
   if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');

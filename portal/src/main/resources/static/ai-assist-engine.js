@@ -364,8 +364,43 @@ function validCircuitHandoff(d,route,now=Date.now()) {
   return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
     ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
 }
+/** Only the implemented residential 120/240 V comparison can receive this
+ * demand. Other occupancies, mixed-suite and three-phase services must use
+ * a separately applicable panel/service design workflow. */
+const SERVICE_PANEL_HANDOFF=Object.freeze({
+  key:'ewb.assist.service-panel-handoff.v1',sourceId:'calc-service',
+  sourceRoute:'/guided-calculators.html?tool=service',targetId:'calc-panel-load-balancing',
+  targetRoute:'/panel-load-balancing.html',ttlMs:300000
+});
+const servicePanelKeys=['occupancy','voltage','phases','demandVA','serviceCurrentA','worksheetServiceA','sourceRevision'];
+function makeServicePanelHandoff(data,now=Date.now()) {
+  if(!hasKeys(data,servicePanelKeys)||data.occupancy!=='residential'||data.voltage!==240||data.phases!==1||
+    !circuitPositive(data.demandVA,2400000)||!circuitPositive(data.serviceCurrentA,10000)||
+    Math.abs(data.demandVA/240-data.serviceCurrentA)>0.006||
+    !circuitPositive(data.worksheetServiceA,10000)||data.worksheetServiceA+0.01<data.serviceCurrentA||
+    !Number.isSafeInteger(data.sourceRevision)||data.sourceRevision<1||
+    !Number.isSafeInteger(now)||now<0||now>Number.MAX_SAFE_INTEGER-SERVICE_PANEL_HANDOFF.ttlMs)return null;
+  return {version:1,source:SERVICE_PANEL_HANDOFF.sourceId,target:SERVICE_PANEL_HANDOFF.targetId,targetRoute:SERVICE_PANEL_HANDOFF.targetRoute,
+    verification:'planning-only',jurisdiction:'not-verified',createdAt:now,expiresAt:now+SERVICE_PANEL_HANDOFF.ttlMs,
+    data:Object.fromEntries(servicePanelKeys.map(k=>[k,data[k]]))};
+}
+function projectServicePanelResult(result,revision) {
+  if(result?.calculator!=='RESIDENTIAL')return null;
+  const data={occupancy:'residential',voltage:result.voltage,phases:result.phases,
+    demandVA:result.calculatedDemandW,serviceCurrentA:result.serviceCurrentA,
+    worksheetServiceA:result.suggestedStandardServiceA,sourceRevision:revision};
+  return makeServicePanelHandoff(data,0)?.data??null;
+}
+function validServicePanelHandoff(d,route,now=Date.now()) {
+  if(!hasKeys(d,['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt','data'])||
+    route!==SERVICE_PANEL_HANDOFF.targetRoute||!Number.isSafeInteger(now))return false;
+  const expected=makeServicePanelHandoff(d.data,d.createdAt);
+  return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
+    ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
+}
 const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
-  CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff };
+  CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,
+  SERVICE_PANEL_HANDOFF, projectServicePanelResult, makeServicePanelHandoff, validServicePanelHandoff };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBAssist = api;
 })(typeof globalThis === 'object' ? globalThis : this);
