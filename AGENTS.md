@@ -140,6 +140,8 @@ Main is a live integration branch: it can trigger Render deployment and Google P
 
 ### Web, Windows and iOS
 
+- The production address is `https://electricalworkbench.ca`. Never disable or redirect the Render address: installed apps and the Stripe webhook use it. Each app and the server set the address in one place; see [the domain guide](docs/CUSTOM_DOMAIN.md).
+- Never name device storage after the current address. In the App Store edition, use `AppStorePolicy.worksheetStoreKey`, as on `release/ios-remaining-tools` since #230. A name built from `PortalEndpoint.root` hides every worksheet people have saved. Check this before any TestFlight build.
 - Render production follows main. Verify exact deployed commit through the public build-info and health probes; see the [production runbook](docs/PRODUCTION_RELEASE_RUNBOOK.md).
 - Preserve desktop release signing/update compatibility and distinguish test artifacts from installable releases.
 - Preserve the established Apple bundle ID, signing, TestFlight and App Review submissions. Do not replace an in-review build, change store declarations, or submit a new version without authorization.
