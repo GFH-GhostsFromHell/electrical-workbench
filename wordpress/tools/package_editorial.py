@@ -5,7 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
-    (ROOT / "themes" / "electrical-workbench-savoy", {"style.css", "functions.php"}),
+    (ROOT / "themes" / "electrical-workbench-savoy", {"style.css", "functions.php", "archive.php", "logo.svg"}),
     (ROOT / "plugins" / "ewb-technical-library", {
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php",
         "includes/drive-draft-import.php", "includes/source-history.php",

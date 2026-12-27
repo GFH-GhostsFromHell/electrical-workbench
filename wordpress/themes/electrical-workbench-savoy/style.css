@@ -2,7 +2,7 @@
 Theme Name: Electrical Workbench — Savoy Child
 Description: Technical articles, practical electrical field work, and educational documents.
 Template: savoy
-Version: 0.3.0
+Version: 0.4.0
 Text Domain: ewb-savoy
 */
 :root {
@@ -96,3 +96,8 @@ body { background-color: var(--ewb-soft); }
 .wp-block-table th, .wp-block-table td { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .wp-block-table td { white-space: nowrap; }
 @media (min-width: 900px) { .wp-block-table td { white-space: normal; } }
+
+/* Savoy: hide its footer strip while it is empty, and keep table headings distinct. */
+.nm-footer-bar:not(:has(a, img, p, .copy)) { display: none; }
+.wp-block-table th { font-weight: 700; text-align: left; }
+.nm-page-default { padding-top: 32px; padding-bottom: 40px; }

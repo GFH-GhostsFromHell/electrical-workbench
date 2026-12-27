@@ -33,7 +33,7 @@ Each step needs the owner. Stop if one fails.
 2. Deploy the reviewed commit to the staging service. On a disk that already has WordPress, also install the two original ZIPs from CI, because the image copies them only to an empty disk.
 3. Finish the WordPress installer with a unique administrator account. Never reuse an app password.
 4. Install the parent `savoy.zip` from inside the purchased download, then activate the child theme. Install Embed Any Document Plus if document previews are wanted. Activate Electrical Workbench Technical Library.
-5. Open Tools, Workbench blog setup, and run it. Check the menu and header with Savoy on a phone and a computer.
+5. Open Tools, Workbench blog setup, and run it once the child theme is active. It also applies the Workbench colours, logo and header through Savoy's own options, one time only. Later changes in Appearance, Customize are kept.
 6. Take a backup and restore it (below).
 7. Render, `ewb-editorial`, Custom Domains: add `blog.electricalworkbench.ca`. Add the record that Render shows at GoDaddy. Wait for the certificate.
 8. Set `EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca`. Check the site while it still asks for the staging password.
@@ -104,8 +104,11 @@ MariaDB stays on 11.4. A major database version needs its own tested plan.
 | --- | --- |
 | Review rule, `.docx` import, setup, filters, draft privacy | WordPress 7.2 integration test |
 | Import, refused publish, review and publish in the block editor | Chromium |
-| 320, 360, 390, 430, 768 and 1280 px layouts | Chromium, with a stock theme **standing in for Savoy** |
+| 320, 360, 390, 430, 768 and 1280 px layouts | Chromium with Savoy 3.2.5, plus 1000 px: home, article, search and topic pages. The phone menu also opens |
+| Document page with Embed Any Document Plus 2.8.9 | The viewer is placed at full width with the approved link. Google itself was not reachable from the test, so the preview content was not seen |
 | Private and public access rules, 18 addresses in each mode | Local Apache with the image's configuration |
 | Backup, damaged backup, restore | Local WordPress and MariaDB. CI repeats it in the Render image |
 
-Not tested: Savoy itself, Embed Any Document Plus, the Render deployment of this version, the `blog` address and its certificate, and real devices.
+Savoy and Embed Any Document Plus were tested without WooCommerce, which the blog does not need.
+
+Not tested: a real Google preview, the Render deployment of this version, the `blog` address and its certificate, and real devices.

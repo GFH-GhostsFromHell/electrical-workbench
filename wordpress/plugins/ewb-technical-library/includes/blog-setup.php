@@ -17,7 +17,7 @@ function ewb_run_blog_setup() {
     if ( ! $home || 'page' !== get_post_type( $home ) || 'trash' === get_post_status( $home ) ) {
         $home = wp_insert_post( array(
             'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Electrical knowledge in practice', 'post_name' => 'library',
-            'post_content' => '<!-- wp:paragraph --><p>Calculations explained, worked examples, installation methods and Electrical Workbench tutorials.</p><!-- /wp:paragraph --><!-- wp:shortcode -->[ewb_library]<!-- /wp:shortcode -->',
+            'post_content' => '<!-- wp:heading {"level":1} --><h1 class="wp-block-heading">Electrical knowledge in practice</h1><!-- /wp:heading --><!-- wp:paragraph --><p>Calculations explained, worked examples, installation methods and Electrical Workbench tutorials.</p><!-- /wp:paragraph --><!-- wp:shortcode -->[ewb_library]<!-- /wp:shortcode -->',
         ), true );
         if ( is_wp_error( $home ) ) {
             return $home;
@@ -59,7 +59,7 @@ function ewb_run_blog_setup() {
         // Fill only empty header locations, so a menu the owner chose is never replaced.
         $locations = get_theme_mod( 'nav_menu_locations', array() );
         foreach ( array_keys( get_registered_nav_menus() ) as $slot ) {
-            if ( empty( $locations[ $slot ] ) && preg_match( '/main|primary|mobile/i', $slot ) ) {
+            if ( empty( $locations[ $slot ] ) && in_array( $slot, array( 'main-menu', 'mobile-menu', 'primary' ), true ) ) {
                 $locations[ $slot ] = $menu;
             }
         }
@@ -73,6 +73,8 @@ function ewb_run_blog_setup() {
     update_option( 'default_comment_status', 'closed' );
     update_option( 'default_ping_status', 'closed' );
     update_option( 'users_can_register', 0 );
+    // The active theme can add its own first-time settings here.
+    do_action( 'ewb_blog_setup' );
     flush_rewrite_rules();
     return $done;
 }

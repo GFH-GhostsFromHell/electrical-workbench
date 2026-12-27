@@ -10,12 +10,64 @@ add_action( 'wp_enqueue_scripts', function () {
     wp_enqueue_style( 'ewb-savoy-editorial', get_stylesheet_uri(), wp_style_is( 'nm-core', 'registered' ) ? array( 'nm-core' ) : array(), wp_get_theme()->get( 'Version' ) );
 }, 1000 );
 
+// The parent turns off pinch zoom. Readers need it for tables and drawings.
+add_filter( 'nm_head_meta_viewport', function ( $parts ) {
+    return array_values( array_filter( (array) $parts, static function ( $part ) {
+        return ! preg_match( '/^(maximum-scale|user-scalable)/', $part );
+    } ) );
+} );
+
+// Use the Workbench logo until the owner picks one in the Customizer.
+add_filter( 'nm_logo', function ( $logo ) {
+    if ( empty( $logo['id'] ) ) {
+        $logo = array( 'id' => '', 'url' => get_stylesheet_directory_uri() . '/logo.svg', 'width' => '1030', 'height' => '320' );
+    }
+    return $logo;
+} );
+
+/**
+ * Apply the Workbench look through Savoy's own options, once, from the blog setup page.
+ * Later changes in the Customizer are kept, because this never runs a second time.
+ */
+function ewb_apply_savoy_look() {
+    $options = get_option( 'nm_theme_options' );
+    if ( get_option( 'ewb_savoy_look' ) || ! is_array( $options ) ) {
+        return;
+    }
+    $navy = '#132a3c';
+    $text = '#14283e';
+    $muted = '#4a5d70';
+    $accent = '#145a7f';
+    $look = array(
+        'header_layout' => 'default', 'header_fixed' => 0, 'header_spacing_top' => 8, 'header_spacing_bottom' => 8,
+        'logo_height' => 52, 'logo_height_tablet' => 48, 'logo_height_mobile' => 44, 'menu_login' => 0, 'menu_cart' => '0',
+        'main_font_color' => $text, 'font_contrast_color' => $text, 'font_subtle_color' => $muted, 'highlight_color' => $accent,
+        'heading_1_color' => $navy, 'heading_2_color' => $navy, 'heading_3_color' => $navy, 'heading_456_color' => $navy,
+        'main_background_color' => '#f2f6fb', 'borders_color' => '#d0dbe5', 'dividers_color' => '#d0dbe5',
+        'header_navigation_color' => $text, 'header_navigation_highlight_color' => $accent,
+        'slide_menu_font_color' => $text, 'slide_menu_font_highlight_color' => $accent, 'slide_menu_border_color' => '#d0dbe5',
+        'button_background_color' => $accent, 'footer_bar_background_color' => $navy, 'footer_bar_font_color' => '#ffffff',
+        'footer_widgets_font_color' => $text, 'footer_widgets_title_font_color' => $navy, 'footer_widgets_highlight_font_color' => $accent,
+        'blog_layout' => 'list', 'blog_categories' => '0', 'single_post_related' => 0,
+    );
+    $options = array_replace( $options, array_intersect_key( $look, $options ) );
+    // Savoy 3.2.5 reads this colour but leaves it out of its own defaults, which logs a warning.
+    $options += array( 'font_strong_color' => $navy );
+    update_option( 'nm_theme_options', $options );
+    update_option( 'ewb_savoy_look', 1 );
+    $GLOBALS['nm_theme_options'] = $options;
+    if ( function_exists( 'nm_custom_styles_generate' ) ) {
+        nm_custom_styles_generate();
+    }
+}
+add_action( 'ewb_blog_setup', 'ewb_apply_savoy_look' );
+
 // Shows through any theme that supports the standard wp_body_open hook, including the parent.
 add_action( 'wp_body_open', function () {
     $links = array( '/calculators.html' => 'Calculators', '/downloads.html' => 'Apps', '/support.html' => 'Support' );
     echo '<a class="ewb-skip" href="#ewb-content">Skip to content</a>';
     echo '<nav class="ewb-bar" aria-label="Electrical Workbench"><div class="ewb-bar-inner">';
-    echo '<a class="ewb-bar-home" href="https://electricalworkbench.ca/"><svg viewBox="20 125 470 295" width="50" height="32" aria-hidden="true" focusable="false"><path fill="#fff" d="M110 143H261L235 192H151L139 219H212L188 265H117L105 296H178L159 343H33Z"/><path fill="#fa0" d="M322 143H369L378 246L427 143H477L397 343H344L329 247L292 343H230L275 246Z"/><path fill="#15cdeb" d="M275 139L208 263H256L185 404L286 246H275Z"/></svg><span>Electrical Workbench</span></a><span class="ewb-bar-links">';
+    echo '<a class="ewb-bar-home" href="https://electricalworkbench.ca/"><span aria-hidden="true">&larr;</span><span>Electrical Workbench</span></a><span class="ewb-bar-links">';
     foreach ( $links as $path => $label ) {
         echo '<a href="' . esc_url( 'https://electricalworkbench.ca' . $path ) . '">' . esc_html( $label ) . '</a>';
     }
