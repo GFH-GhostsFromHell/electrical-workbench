@@ -6,6 +6,7 @@ on:
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'
@@ -49,10 +50,11 @@ on:
       - 'scripts/verify-ios-candidate.py'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
-    branches: [main]
+    branches: [main, release/ios-remaining-tools]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'

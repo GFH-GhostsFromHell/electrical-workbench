@@ -16,11 +16,18 @@ enum AppStorePolicy {
         let value = Bundle.main.object(forInfoDictionaryKey: "WorkbenchAppleBillingSandbox")
         return enabled && ((value as? Bool) == true || (value as? String)?.uppercased() == "YES")
     }
+    /// The same production service answers at each of these, so none of them can be a sandbox.
+    static let productionHosts: Set<String> = ["electricalworkbench.ca", "www.electricalworkbench.ca", "remote-javafx-portal.onrender.com"]
+    /// Names the place where one account's worksheets are kept on this device. The former address stays part of the
+    /// production name for good: it is only a label, and a new one would hide every worksheet already saved.
+    static func worksheetStoreKey(root: URL, former: URL?, username: String) -> String {
+        "ewb.ios.worksheetStore.v1." + (former ?? root).absoluteString + ":" + username
+    }
     static func validBillingHost(_ host: String) -> URL? {
         guard host.range(of: "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", options: .regularExpression) != nil,
               let url = URL(string: "https://" + host),
               let p = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              let h = p.host, !h.isEmpty, h.lowercased() != "remote-javafx-portal.onrender.com",
+              let h = p.host, !h.isEmpty, !productionHosts.contains(h.lowercased()),
               p.user == nil, p.password == nil, p.path.isEmpty, p.query == nil, p.fragment == nil,
               p.port == nil || p.port == 443 else { return nil }
         return url

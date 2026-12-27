@@ -7,7 +7,11 @@ import Foundation
         precondition(AppStorePolicy.enabled)
         #endif
         precondition(AppStorePolicy.validBillingHost("sandbox.example.com") != nil)
-        for bad in ["remote-javafx-portal.onrender.com","REMOTE-JAVAFX-PORTAL.ONRENDER.COM.","remote-javafx-portal.onrender.com.","evil.example.com/checkout","user@host.example","host.example?query=1","host.example:81",""] {
+        // Worksheets saved before the move to electricalworkbench.ca must still be found, and a sandbox keeps its own.
+        let production = URL(string: "https://electricalworkbench.ca")!, former = URL(string: "https://remote-javafx-portal.onrender.com")!, sandbox = URL(string: "https://sandbox.example.com")!
+        precondition(AppStorePolicy.worksheetStoreKey(root: production, former: former, username: "sam") == "ewb.ios.worksheetStore.v1.https://remote-javafx-portal.onrender.com:sam")
+        precondition(AppStorePolicy.worksheetStoreKey(root: sandbox, former: nil, username: "sam") == "ewb.ios.worksheetStore.v1.https://sandbox.example.com:sam")
+        for bad in ["electricalworkbench.ca","www.electricalworkbench.ca","ElectricalWorkbench.ca","remote-javafx-portal.onrender.com","REMOTE-JAVAFX-PORTAL.ONRENDER.COM.","remote-javafx-portal.onrender.com.","evil.example.com/checkout","user@host.example","host.example?query=1","host.example:81",""] {
             precondition(AppStorePolicy.validBillingHost(bad) == nil)
         }
         for path in ["/bend-calcs.html","/pull-box-calcs.html","/circuit-visual.html","/calculators.html?section=s28&tab=0","/guided-calculators.html?tool=xfmr","/advanced-calculations.html?tool=hvac&focus=heating","/power-design.html#continuous-load","/one-line.html","/one-line.html?read=panel","/fire-alarm.html","/equipment-checks.html","/troubleshooting-kb.html","/field-workflows.html","/unit-conversions.html","/conduit-fill.html?workflow=raceway","/grounding-bonding.html","/grounding-bonding.html?task=grid","/fuse-selector.html","/fuse-selector.html#task=general&amps=62.5&system=120"] {

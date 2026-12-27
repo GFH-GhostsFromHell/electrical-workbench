@@ -1,5 +1,7 @@
 # One-line drawing tool
 
+Panels are designed breaker by breaker in the panel designer, which is part of this tool. See [the designer's roadmap](PANEL_BRANCH_CIRCUIT_DESIGNER_ROADMAP.md).
+
 `one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
@@ -29,7 +31,8 @@ Tap a panel, then **Branch circuits**. Each circuit has a kind, load, poles, len
 - **Breaker**: next standard size at or above the load, or load / 0.8 when continuous (Rule 8-104, breakers marked for 80 %). Lighting and receptacles: up to 12 outlets on 15 A and 16 on 20 A (Rule 8-304 as changed in the 2021 Code). 1 A per outlet is a planning load, not a Code value. A range counts as 8 kW plus 40 % over 12 kW for its own circuit (Rule 8-300) and starts at 40 A. Motors use the motor worksheet: wire at 125 %, breaker at or under 250 %.
 - **Wire**: the app's 75 °C column, with small wire held to its Rule 14-104(2) breaker. With a length it is made larger until the drop is 3 % or less.
 - **Demand**: the circuits with their own demand %, or the single dwelling worksheet (`service/residential`, Rule 8-200) from the living area. The dwelling result is not treated as continuous (Rule 8-200(3)). Tankless, pool and spa heaters need 100 % and are not separated from other loads over 1500 W.
-- Not decided: ground-fault, arc-fault, tamper-resistant, required circuits (Section 26), neutral sizing, temperature and grouping corrections.
+- **Load by phase** in the schedule is the vector sum of the line currents. Until 2026-12-27 it was the volt-amperes of each phase over the voltage to neutral, which read low for two-pole loads on 120/208 V (27.7 A for one 32 A load). The one-line's own load current was already a vector sum.
+- Not decided: where ground-fault, arc-fault and tamper-resistant devices are needed, required circuits (Section 26), temperature and grouping corrections.
 
 ## Sizing a transformer
 Leave its kVA blank. The size is the next standard kVA at or above the load below it, on its busiest phase, plus **Room for growth**. With no load entered yet, it plans on 80 % of the rating of the first panel or bus below and says so. **What size?** compares neighbouring sizes. A panel offers **Put one before this** and **Feed another panel through one**; a wire offers **Put a transformer in this wire**. Breakers are added with it.

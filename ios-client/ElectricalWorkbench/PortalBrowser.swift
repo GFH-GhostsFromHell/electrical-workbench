@@ -4,7 +4,7 @@ import UIKit
 
 /// The same HTTPS site and WebKit cookie store are used by every cloud tool screen.
 enum PortalEndpoint {
-    private static let production = URL(string: "https://remote-javafx-portal.onrender.com")!
+    private static let production = URL(string: "https://electricalworkbench.ca")!
 
     static let root: URL = {
         if AppStorePolicy.billingSandbox {
@@ -20,7 +20,7 @@ enum PortalEndpoint {
             guard let host = ProcessInfo.processInfo.environment["WORKBENCH_SANDBOX_HOST"] ?? configuredHost,
                   let url = URL(string: "https://" + host),
                   let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                  let hostname = parts.host, hostname.lowercased() != production.host,
+                  let hostname = parts.host, !AppStorePolicy.productionHosts.contains(hostname.lowercased()),
                   parts.user == nil, parts.password == nil, parts.path.isEmpty,
                   parts.query == nil, parts.fragment == nil else {
                 preconditionFailure("Configure WORKBENCH_SANDBOX_HOST for the sandbox bundle.")
@@ -30,6 +30,9 @@ enum PortalEndpoint {
         #endif
         return production
     }()
+
+    /// The same service under its former address. Only work saved on the device under it is read. A sandbox has none.
+    static let former: URL? = root == production ? URL(string: "https://remote-javafx-portal.onrender.com") : nil
 
     static func ownsCookieDomain(_ domain: String) -> Bool {
         domain.trimmingCharacters(in: CharacterSet(charactersIn: ".")).lowercased() == root.host
@@ -197,7 +200,7 @@ struct PortalWebView: UIViewRepresentable {
         guard AppStorePolicy.enabled else { return .default() }
         guard !account.username.isEmpty else { return .nonPersistent() }
         // Separate offline worksheet state across signed-in profiles and environments.
-        let key = "ewb.ios.worksheetStore.v1." + PortalEndpoint.root.absoluteString + ":" + account.username
+        let key = AppStorePolicy.worksheetStoreKey(root: PortalEndpoint.root, former: PortalEndpoint.former, username: account.username)
         let stored = UserDefaults.standard.string(forKey: key).flatMap(UUID.init(uuidString:))
         let id = stored ?? UUID()
         if stored == nil { UserDefaults.standard.set(id.uuidString, forKey: key) }
@@ -293,9 +296,10 @@ struct PortalWebView: UIViewRepresentable {
             model.loading = false
             model.errorMessage = "Bundled worksheet is missing. Update the application."
         } else {
-            browser.load(URLRequest(url: PortalEndpoint.url(for: path),
-                                cachePolicy: .useProtocolCachePolicy,
-                                timeoutInterval: 30))
+            let request = URLRequest(url: PortalEndpoint.url(for: path),
+                                     cachePolicy: .useProtocolCachePolicy,
+                                     timeoutInterval: 30)
+            SiteMove.run { [weak browser] in _ = browser?.load(request) }
         }
         return browser
     }
