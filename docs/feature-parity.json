@@ -50,7 +50,7 @@
    ],
    "plan": "Any",
    "gaps": [
-    "Connected calculations are in #225 and #227, not merged here."
+    "The iPhone part of connected calculations is in #227."
    ],
    "saves": "Uses the worksheet it fills",
    "output": "Uses the worksheet it fills",

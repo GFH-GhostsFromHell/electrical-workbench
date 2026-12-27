@@ -118,6 +118,17 @@ window.EWBPanelDemandHandoff={
    $('codeKva').value=previous.values.codeKva;render();return true;
  }
 };
+/* AI Assist: the schedule's own current totals, and circuits a person agreed to add. Nothing already in the schedule is replaced. */
+window.EWBPanelSchedule={
+ capture:captureDemand,
+ summary(){if(!report||!entry.children.length)return null;try{const c=config(),x=assessPanel(read(),c.sp,c.first,c.cap,c.slots),code=Number($('codeKva').value),leg=Math.max(x.l1,x.l2);
+  // An unknown load makes the total too low, so only an entered demand can stand for the feeder then.
+  const amps=code>0?code*1000/240:x.unknown?null:leg;return {panelMainA:c.main,panelRatingA:c.panel,panelSpaces:c.sp,voltageV:240,phases:1,...(amps>0?{panelFeederA:Number(amps.toFixed(2))}:{})};}catch(e){return null}},
+ /** All or none: null when a circuit has no space. Returns the boxes that were added. */
+ addCircuits(list){const made=[];try{for(const c of list){const used=new Set(read().flatMap(r=>r.type==='double'?[Number(r.slot),Number(r.slot)+2]:[Number(r.slot)]));let at=1;while(used.has(at)||(c.type==='double'&&used.has(at+2)))at++;
+   if(at+(c.type==='double'?2:0)>width())throw Error('full');made.push(add({slot:at,name:c.name,type:c.type,a:{...c.a}}));}render();choose(made[0]);return made}catch(e){made.forEach(b=>b.remove());render();return null}},
+ remove(boxes){boxes.forEach(b=>b.remove());render()}
+};
 const changed=e=>{if(!e.target.closest('#projectSave'))render()};document.querySelector('main').addEventListener('input',changed);$('export').onclick=()=>{if(!report)return;const u=URL.createObjectURL(new Blob([report],{type:'text/plain'})),a=el('a');a.href=u;a.download='panel-schedule.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};render();
 })();
 </script><script src="/ai-assist.js" defer></script></body></html>
