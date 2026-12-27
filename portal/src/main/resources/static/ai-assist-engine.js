@@ -496,7 +496,25 @@ function validServicePanelHandoff(d,route,now=Date.now()) {
   return !!expected&&d.createdAt<=now&&now<d.expiresAt&&
     ['version','source','target','targetRoute','verification','jurisdiction','createdAt','expiresAt'].every(k=>d[k]===expected[k]);
 }
-const api = { understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
+/**
+ * Panel designer requests in ordinary words. Returns what is being asked for, never a result: the panel engine makes the change on a copy,
+ * checks it, and the person approves it. Null when it is not understood.
+ */
+const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+const PANEL_KINDS = [['recept', /recept|outlet|plug/], ['light', /light|lumin/], ['range', /\brange|stove|oven/], ['dryer', /dryer/], ['water', /water heat|hot water|tank/], ['ev', /\bev\b|car charg|vehicle/], ['ac', /air cond|\ba\/?c\b|cooling/], ['heat', /heat|baseboard/], ['motor', /motor|pump|fan\b|compressor/], ['spare', /spare/]];
+function panelRequest(text) {
+  const t = clean(text).replace(/[?.!]+$/, '').trim(); if (!t) return null; const has = re => re.test(t);
+  if (has(/^(why|explain|what|show|which|how|is|does|determine|check|tell)\b/) || has(/\bwhether\b/)) {
+    if (has(/overload|too much load|big enough|enough capacity/)) return { do: 'loading' }; if (has(/neutral/)) return { do: 'explain', topic: 'neutral' }; if (has(/invalid|wrong|not allowed|warning|problem|error/)) return { do: 'checks' }; if (has(/rule|code|cec/)) return { do: 'rules' }; if (has(/spare|space|room/)) return { do: 'capacity' };
+  }
+  if (has(/balanc/)) return { do: 'balance' }; if (has(/overload|loading/)) return { do: 'loading' }; if (has(/material|take ?off|parts list/)) return { do: 'materials' }; if (has(/\b(size|select|pick)\b.*\bfeeder|\bfeeder\b.*\bsize/)) return { do: 'feeder' }; if (has(/\b(size|select|pick|choose)\b.*transformer|appropriate transformer/)) return { do: 'transformer' };
+  if (has(/next (step|calc)|what next|recommend/)) return { do: 'next' }; if (has(/\brules?\b|\bcec\b/)) return { do: 'rules' }; if (has(/single[- ]line|one[- ]line/)) return { do: 'oneline' };
+  const kind = PANEL_KINDS.find(k => k[1].test(t)); if (!kind) return null;
+  const body = t.replace(/\b\d+(?:\.\d+)?\s*(?:\/\s*\d+\s*)?v(?:olts?)?\b/g, ' '), amps = /(\d+(?:\.\d+)?)[ -]?(?:a|amps?|amperes?)\b/.exec(body), rest = body.replace(amps ? amps[0] : '\u0000', ' '), poles = /\b(one|two|three|1|2|3)[ -]?pole/.exec(rest), said = rest.replace(poles ? poles[0] : '\u0000', ' ').match(/\b\d{1,6}\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b/g) || [];
+  const shared = has(/shar\w*[^.]*neutral|neutral[^.]*shar|multi[- ]?wire|common neutral/), n = said.length ? NUMBER[said[0]] || Number(said[0]) : shared ? 2 : 1; if (!(n >= 1 && n <= 42)) return null;
+  return { do: 'add', kind: kind[0], count: n, breaker: amps ? Number(amps[1]) : null, poles: poles ? NUMBER[poles[1]] || Number(poles[1]) : null, shared, ambiguous: said.length > 1 };
+}
+const api = { panelRequest, understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
   ONE_LINE_TRANSFORMER_HANDOFF, makeOneLineTransformerHandoff, validOneLineTransformerHandoff, oneLineTransformerProps,
   CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,

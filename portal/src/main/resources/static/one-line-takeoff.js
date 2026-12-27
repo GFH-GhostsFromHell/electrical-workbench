@@ -28,16 +28,22 @@ function materials(E, d, r) {
     else if (T[i.type].device && i.type !== 'vfd') { amps ? add('Breakers and switches', `${T[i.type].name}, ${f(amps)} A, ${p}-pole${v}${ka}`, 1, 'each') : gaps.push(name + ' has no rating yet'); }
     else if (T[i.type].bar) { if (i.type !== 'bus' || pos(i.rating)) add('Panels and gear', `${T[i.type].name}${pos(i.rating) ? ', ' + f(pos(i.rating)) + ' A' : ''}${v}${x.p ? ', ' + (x.p === 1 ? 'single-phase' : 'three-phase') : ''}${i.type === 'panel' && x.panel ? ', ' + x.panel.spaces + ' spaces' : ''}${ka}`, 1, 'each'); }
     else if (i.type === 'vfd' || i.type === 'generator' || i.type === 'capacitor') add('Other equipment', T[i.type].name + (pos(i.kva) ? ', ' + f(i.kva) + ' kVA' : pos(i.kvar) ? ', ' + f(i.kvar) + ' kvar' : x.amps ? ', ' + f(x.amps) + ' A load' : ''), 1, 'each');
-    let bare = 0; if (x.panel) for (const q of x.panel.rows) { if (!q.breaker) continue; add('Panel breakers', `${f(q.breaker)} A, ${q.poles}-pole`, 1, 'each'); if (!q.size) continue; const m = pos(q.c.lenM); if (!m) { bare++; continue; } long('Branch circuit runs', `${q.poles === 1 ? 2 : q.poles} × ${hash(q.size)} ${metal(q.c.material)} plus bond`, m); }
+    let bare = 0; if (x.panel) { const P = E.panels, kind = c => P.BREAKERS[c.type]?.short && !c.half ? ' ' + P.BREAKERS[c.type].name : ''; for (const q of x.panel.rows) if (q.breaker) add('Panel breakers', `${f(q.breaker)} A, ${q.poles}-pole${kind(q.c)}${q.c.half ? ', ' + (q.c.half === 'a' || q.c.half === 'b' ? 'half of a tandem' : 'pair in a quad') : ''}`, 1, 'each');
+      for (const q of P.runs(i, x.panel)) { if (!q.size) continue; if (!q.m) { bare++; continue; } long('Branch circuit runs', `${q.wires} × ${hash(q.size)} ${metal(q.metal)} plus bond`, q.m); } for (const p of i.points || []) if (P.branch.count(p)) add('Devices drawn on circuits', P.branch.typeOf(p).name, P.branch.count(p), 'each'); }
     if (bare) gaps.push(name + ': ' + bare + (bare > 1 ? ' circuits have' : ' circuit has') + ' no length'); }
   for (const w of d.wires) { const x = r.wires[w.id] || {}, m = pos(w.lenM); if (!x.live || !x.size || x.high) { if (m) gaps.push(E.wireName(d, w) + ' has no wire size'); continue; } if (!m) { if (w.size) gaps.push(E.wireName(d, w) + ' has no length'); continue; }
     const q = fill(w, x), sets = x.sets || 1; long('Feeder conductors', `${hash(x.size)} ${metal(w.material)}`, m * sets * (q.hot + (w.neutral ? 1 : 0))); if (w.bond) long('Feeder conductors', `${hash(w.bond)} copper bond`, m * sets); else gaps.push(E.wireName(d, w) + ' has no bond size'); if (q.trade) long('Raceway', `${q.trade} ${w.raceway}`, m * sets); }
-  const order = ['Transformers', 'Panels and gear', 'Breakers and switches', 'Panel breakers', 'Other equipment', 'Feeder conductors', 'Raceway', 'Branch circuit runs'], size = s => Number(/[\d.]+/.exec(s)?.[0]) || 0;
+  const order = ['Transformers', 'Panels and gear', 'Breakers and switches', 'Panel breakers', 'Other equipment', 'Feeder conductors', 'Raceway', 'Branch circuit runs', 'Devices drawn on circuits'], size = s => Number(/[\d.]+/.exec(s)?.[0]) || 0;
   return { rows: [...rows.values()].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || size(a.item) - size(b.item) || a.item.localeCompare(b.item)), gaps: [...new Set(gaps)] };
 }
 /** The list as CSV. Text that a spreadsheet could run as a formula is quoted with a leading apostrophe. */
 function csv(list, unit) { const cell = v => { let s = String(v); if (typeof v === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; return '\ufeff' + [['Group', 'Item', 'Quantity', 'Unit'], ...list.rows.map(q => [q.group, q.item, amount(q, unit), q.unit === 'm' ? unit : q.unit])].map(q => q.map(cell).join(',')).join('\r\n') + '\r\n'; }
+/** One raceway for mixed wires, given as sizes. The bond is taken as the largest hot, which is on the safe side for fill. */
+function run(sizes, type) {
+  const n = sizes.length, limit = n === 1 ? 53 : n === 2 ? 31 : 40, area = sizes.reduce((s, z) => s + (WIRE[z] || NaN), 0); if (!n || !RACEWAY[type] || !Number.isFinite(area)) return null;
+  const hit = Object.entries(RACEWAY[type]).find(([, a]) => area <= a * limit / 100 + 1e-9); return { count: n, area, limit, type, trade: hit ? hit[0] : null, percent: hit ? area / hit[1] * 100 : null };
+}
 const amount = (q, unit) => q.unit === 'm' ? Math.ceil((unit === 'm' ? q.qty : q.qty / .3048) - 1e-6) : q.qty;
-const api = { WIRE, RACEWAY, KA, rating, fill, materials, csv, amount };
+const api = { WIRE, RACEWAY, KA, rating, fill, run, materials, csv, amount };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBTakeoff = api;
 })(typeof globalThis === 'object' ? globalThis : this);
