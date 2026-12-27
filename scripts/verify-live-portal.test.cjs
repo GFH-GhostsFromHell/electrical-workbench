@@ -15,6 +15,9 @@ function fixture(overrides={}){
       '/api/public/auth-options':()=>Response.json({password:true}),
       '/index.html':()=>new Response('Electrical Workbench',{headers:{'Content-Type':'text/html'}}),
       '/privacy.html':()=>new Response('Privacy policy',{headers:{'Content-Type':'text/html'}}),
+      '/support.html':()=>new Response('Support',{headers:{'Content-Type':'text/html'}}),
+      '/terms.html':()=>new Response('Terms',{headers:{'Content-Type':'text/html'}}),
+      '/downloads.html':()=>new Response('Downloads',{headers:{'Content-Type':'text/html'}}),
       '/account-deletion.html':()=>new Response('Request account deletion',{headers:{'Content-Type':'text/html'}}),
       '/api/admin/account-deletion-requests':()=>new Response(null,{status:401})
     };
