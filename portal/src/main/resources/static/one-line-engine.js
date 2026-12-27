@@ -406,15 +406,15 @@ function calculate(d) {
 /** What each feeder in a panel carries, by leg, and the panel's total with everything below it. Leg totals are added as amps, so they are never low. */
 function feederTotals(d, t, out) {
   for (const n of [...t.order].reverse()) {
-    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const w = r.panel || panels.work({ ...i, circuits: [] }, r.v, r.p, wireOhms), legs = [...w.line], feeds = {}; let neutral = w.neutral.amps;
+    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const w = r.panel || panels.work({ ...i, circuits: [] }, r.v, r.p, wireOhms), legs = [...w.line], feeds = {}; let neutral = w.neutral.amps, known = !!r.panel || !pos(i.amps);
     if (!r.panel && pos(i.amps)) legs.forEach((_, k) => { legs[k] = pos(i.amps); });
     for (const k of n.kids) {
       const x = out.items[k.item.id], c = i.circuits?.find(q => q.feeder === k.item.id); let e = k; while (TYPES[e.item.type].device && e.kids.length === 1) e = e.kids[0]; const low = out.items[e.item.id], sub = e.item.type === 'panel' ? low.total : null;
-      const on = c?.slot ? panels.slotsOf(c.slot, c.poles).map(s => panels.phaseAt(s, w)) : legs.map((_, q) => q), each = on.map((_, q) => sub?.legs[q] ?? (x.p === 3 ? x.phases[q] : x.amps) ?? 0); on.forEach((leg, q) => { legs[leg] += each[q]; }); if (sub) neutral += sub.neutral;
+      const on = c?.slot ? panels.slotsOf(c.slot, c.poles).map(s => panels.phaseAt(s, w)) : legs.map((_, q) => q), each = on.map((_, q) => sub?.legs[q] ?? (x.p === 3 ? x.phases[q] : x.amps) ?? 0); on.forEach((leg, q) => { legs[leg] += each[q]; }); if (sub) neutral += sub.neutral; if (sub ? !sub.neutralKnown : !['transformer', 'motor'].includes(e.item.type) && x.amps > .05) known = false;
       let home = e; while (home.item.type !== 'panel' && home.kids.length === 1) home = home.kids[0]; // the panel to open: this one, or the one past a transformer
       if (c) feeds[c.feeder] = { panel: home.item.type === 'panel' ? home.item.id : null, end: e.item.id, name: tag(e.item), type: e.item.type, legs: each, wire: k.kids[0]?.wire.id || null, neutral: sub ? sub.neutral : 0 };
     }
-    r.feeds = feeds; r.total = { legs, top: Math.max(0, ...legs), neutral, linked: Object.keys(feeds).length > 0 }; if (r.panel) linkFeeders({ items: out.items, wires: out.wires }, i, r.panel);
+    r.feeds = feeds; r.total = { legs, top: Math.max(0, ...legs), neutral, neutralKnown: known, linked: Object.keys(feeds).length > 0 }; if (r.panel) linkFeeders({ items: out.items, wires: out.wires }, i, r.panel);
   }
 }
 /** Puts the live numbers of each feeder breaker on its schedule row: what it feeds, its load, the rating in use and its wire. */
@@ -433,11 +433,12 @@ function feederChecks(d, t, out, issue) {
       const seen = g.tx ? rate * out.items[g.tx.item.id].vp / out.items[g.tx.item.id].outV : rate;
       if (seen > bus + .5) issue(i.mainType === 'lugs' ? 'bad' : 'warn', i.id, name + ' has a ' + f(bus) + ' A bus but ' + tag(g.n.item) + ' ahead of it is ' + f(rate) + ' A' + (g.tx ? ', which is ' + f(seen) + ' A on this side of ' + tag(g.tx.item) : '') + '. ' + (i.mainType === 'lugs' ? 'Main lugs only: use a smaller breaker, a larger panel or a main breaker.' : 'That only works with a main breaker of ' + f(bus) + ' A or less in the panel.'));
     }
-    // The panel's own checks see only its own circuits. Its main and bus also carry whatever is fed from it, through a feeder breaker or straight from the lugs.
-    const own = r.panel ? r.panel.topLine : 0, all = ' with the equipment it feeds'; r.through = !!r.panel && n.kids.length > 0 && r.amps > own + .05;
-    if (main && own <= main + .05 && (!r.panel || r.through) && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A' + (r.through ? all : '') + ', over its ' + f(main) + ' A main breaker.');
-    const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, need = cont / .8 + r.amps - cont, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus;
+    // The panel's own checks see only its own circuits. Its main, bus and neutral also carry whatever is fed from it.
+    const own = r.panel ? r.panel.topLine : 0; r.through = !!r.panel && n.kids.length > 0 && r.amps > own + .05; const all = r.through ? ' with the equipment it feeds' : '', told = main && own > main + .05;
+    if (main && !told && (!r.panel || r.through) && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', over its ' + f(main) + ' A main breaker.');
+    const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, need = cont / .8 + r.amps - cont, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus && r.panel.top <= bus;
     if (r.through && !said && cont && need > least + .05 && r.amps <= least + .05) issue('warn', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', ' + f(cont) + ' A of it continuous. That is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
+    const neutral = pos(i.neutralA); if (neutral && r.through && r.panel.neutral.amps <= neutral + .05) { if (r.total.neutral > neutral + .05) issue('warn', i.id, name + ' may carry up to ' + f(r.total.neutral) + ' A on its neutral with the panels it feeds, over its ' + f(neutral) + ' A rating.'); else if (!r.total.neutralKnown) issue('warn', i.id, name + ': the neutral check leaves out equipment below it whose neutral current is not known. Add it yourself.'); }
     if (i.feedPoles && !r.fed && Number(i.feedPoles) !== panels.layout(r.v, r.p).np) issue('warn', i.id, name + ' is set to a ' + i.feedPoles + '-pole feeder, but its ' + f(r.v) + ' V supply has no 120 V leg for that. It is worked out with every pole.');
     for (const c of i.circuits || []) if (c.feeder && !c.slot) issue('bad', i.id, name + ' has no room for the ' + c.poles + '-pole breaker of ' + c.name.replace(/^Feed /, '') + '. Free ' + (c.poles > 1 ? c.poles + ' spaces one above the other.' : 'a space.'));
   }
