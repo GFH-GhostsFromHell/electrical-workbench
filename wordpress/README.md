@@ -2,6 +2,10 @@
 
 This folder contains original additions only. The Savoy theme and Embed Any Document Plus plugin are owner-provided commercial packages and are not distributed here.
 
+## Local-only staging
+
+See [local staging instructions](staging/README.md) for the loopback-only Compose stack at `http://127.0.0.1:8088/blog/`. It deliberately has no production configuration and uses its own storage. Original-only ZIPs can be generated with `python wordpress/tools/package_editorial.py --output <new-local-directory>` or downloaded from the editorial CI artifact. The purchased packages must be installed individually on trusted private staging, not uploaded to CI.
+
 ## Install in an approved private WordPress staging site
 
 1. Back up staging. Use current supported WordPress/PHP; verify installed versions with Savoy 3.2.5 and Embed Any Document Plus 2.8.9 first. If WooCommerce is required, install a compatible release on staging; do not import its demo content.

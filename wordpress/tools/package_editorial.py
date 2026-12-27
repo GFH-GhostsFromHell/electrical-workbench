@@ -1,0 +1,44 @@
+"""Build allowlisted original child-theme/plugin ZIPs, never commercial packages."""
+import argparse
+from pathlib import Path
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGES = (
+    (ROOT / "themes" / "electrical-workbench-savoy", {"style.css", "functions.php"}),
+    (ROOT / "plugins" / "ewb-technical-library", {
+        "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php"
+    }),
+)
+
+
+def build_packages(output: Path) -> list[Path]:
+    output.mkdir(parents=True, exist_ok=True)
+    archives = []
+    # Validate every source and destination before writing a package.
+    for directory, allowed in PACKAGES:
+        entries = list(directory.rglob("*"))
+        if directory.is_symlink() or any(p.is_symlink() for p in entries):
+            raise ValueError(f"Symlinks are forbidden: {directory.name}")
+        actual = {p.relative_to(directory).as_posix() for p in entries if p.is_file()}
+        if actual != allowed:
+            raise ValueError(f"Unexpected package contents: {directory.name}: {actual ^ allowed}")
+        archive = output / (directory.name + ".zip")
+        if archive.exists() or archive.is_symlink():
+            raise FileExistsError(f"Refusing to overwrite: {archive}")
+        archives.append(archive)
+    for (directory, allowed), archive in zip(PACKAGES, archives):
+        with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
+            for name in sorted(allowed):
+                z.write(directory / name, f"{directory.name}/{name}")
+        with zipfile.ZipFile(archive) as z:
+            if z.testzip() is not None or set(z.namelist()) != {f"{directory.name}/{name}" for name in allowed}:
+                raise RuntimeError(f"Package verification failed: {archive}")
+    return archives
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True, help="New or empty output directory")
+    for package in build_packages(parser.parse_args().output):
+        print(package)

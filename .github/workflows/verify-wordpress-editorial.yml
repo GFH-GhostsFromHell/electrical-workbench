@@ -26,6 +26,14 @@ jobs:
         run: |
           python3 wordpress/tests/check-packages.py
           python3 wordpress/tests/check-calculator-links.py
+      - name: Build installable original-only ZIPs
+        run: python3 wordpress/tools/package_editorial.py --output "$RUNNER_TEMP/ewb-editorial-packages"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ewb-editorial-original-packages
+          path: ${{ runner.temp }}/ewb-editorial-packages/*.zip
+          if-no-files-found: error
+          retention-days: 14
   wordpress-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -73,3 +81,10 @@ jobs:
           cp -R wordpress/plugins/ewb-technical-library "$fixture/site/wp-content/plugins/"
           wp plugin activate ewb-technical-library
           wp --url=http://127.0.0.1/blog eval-file "$PWD/wordpress/tests/wordpress-integration-test.php"
+  staging-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test local-only WordPress routing and login in disposable containers
+        run: bash wordpress/tests/staging-http-test.sh
