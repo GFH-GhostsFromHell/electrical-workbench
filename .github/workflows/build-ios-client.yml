@@ -107,7 +107,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ios-screens"
           for kind in iPhone iPad; do
-            device="$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in l if d['name'].startswith('$kind')))")"
+            device="$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; print(next(d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in l if re.match(r'$kind( Pro| Air)? ?(1[5-9]|\(|1[13]-)', d['name']) and 'Duo' not in d['name']))")"
             xcrun simctl boot "$device" || true
             xcrun simctl bootstatus "$device" -b
             xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app
