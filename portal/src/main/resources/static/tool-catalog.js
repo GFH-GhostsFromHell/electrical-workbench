@@ -468,7 +468,7 @@
    steps:['Enter the equipment and circuit data.','Confirm applicable CEC/OESC tables and manufacturer data.','Review and save the result.']
  }));
  // Stable aliases preserve favourites and recent history without exposing duplicate cards.
- g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','splitter-planner':'one-line','advanced-code':'cec-sections'});
+ g.EWBToolAliases=Object.freeze({'jobsite':'projects','saved':'projects','bend-guide':'conduit-marks','calc-pull-box':'pull-box','conductor-drop':'calc-voltage','calc-conductor':'calc-voltage','calc-cec-reference':'code-reference','calc-relay':'relay','service-demand':'calc-service','transformer':'calc-transformer','motor':'calc-motors','motor-drive-select':'calc-drives','refrigeration':'calc-refrigeration','grounding':'calc-grounding','fire-pump':'calc-firepump','neutral':'calc-neutral','fire-alarm':'calc-firealarm','splitter-planner':'one-line','calc-fuse-type':'calc-motors','fuse-type':'calc-motors','advanced-code':'cec-sections'});
  // Everyday words people type that the names above do not use. Search only; nothing here is shown.
  const everydayWords={
   'calc-voltage':'wire size cable gauge awg temperature correction ambient breaker',
@@ -476,11 +476,10 @@
   'calc-conduit-fill':'pipe conduit size sizing',
   'calc-box-fill':'octagon 1900 device box size sizing',
   'pull-box':'size sizing',
-  'calc-motors':'full load amps current fuse breaker size sizing disconnect fused switch tap',
+  'calc-motors':'full load amps current fuse breaker size sizing disconnect fused switch tap fuses breakers selector selection recommended overcurrent device kind which',
   'calc-welders':'disconnect fused switch tap',
   'calc-heating':'heater disconnect fused switch tap',
   'calc-tap':'fused switch disconnect size splitter',
-  'calc-fuse-type':'fuses breakers selector selection recommended hrc overcurrent device ocpd kind which',
   'calc-drives':'soft starter softstarter disconnect tap',
   'calc-transformer':'fuse breaker size sizing disconnect tap',
   'calc-grounding':'ground rod bonding jumper earthing',
@@ -568,7 +567,6 @@
    "calc-supports": "How far apart to strap conduit and cable",
    "calc-tap": "Tap wire and disconnect for a panel, receptacle or other load",
    "calc-motors": "Wire, fuse or breaker, overload, tap and disconnect for one motor",
-   "calc-fuse-type": "Which fuse class or breaker type to use, with a picture of each",
    "calc-multi-motor": "Several motors on one splitter, with a tap length for each",
    "calc-transformer": "Wire and breakers on both sides of a transformer",
    "calc-capacitor": "Capacitors to bring up a low power factor",

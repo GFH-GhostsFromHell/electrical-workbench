@@ -151,7 +151,7 @@ const GUIDANCE = {
     checks: ['Confirm actual versus calculated load, system voltage/phase and one-way run length.',
       'Verify conductor material, insulation, installation conditions, terminal ratings and applicable correction factors.',
       'Review both ampacity and voltage drop, and confirm the protective device and applicable Code requirements separately.'],
-    next: [['calc-conduit-fill','Review the selected raceway and conductor dimensions.'],['full-path-voltage-drop','Check upstream and downstream drop together.'],['calc-fuse-type','Review protective device type separately.']]
+    next: [['calc-conduit-fill','Review the selected raceway and conductor dimensions.'],['full-path-voltage-drop','Check upstream and downstream drop together.']]
   },
   transformer: {
     checks: ['Confirm connected demand, kVA, primary and secondary voltages, phase and transformer connection/nameplate.',
@@ -199,7 +199,7 @@ const GUIDANCE = {
     checks: ['Confirm capacitor bank kVAR, rated voltage, phase and connection.',
       'Review manufacturer current, switching/inrush, expected harmonics and operating conditions.',
       'Verify conductor, fuse/breaker and discharge provisions separately; do not assume one protection multiplier applies to every device.'],
-    next: [['calc-voltage','Review the supply circuit.'],['calc-fuse-type','Review the protective device type.']]
+    next: [['calc-voltage','Review the supply circuit.']]
   },
   refrigeration: {
     checks: ['Confirm compressor and unit nameplate markings, including rated current, MCA and maximum protection where marked.',
@@ -223,7 +223,7 @@ const GUIDANCE = {
     checks: ['Confirm the actual equipment rating, duty cycle, nameplate current and operating conditions.',
       'Check the selected protective device, conductor, equipment limitations and starting or switching behavior.',
       'Verify applicable installation requirements against the equipment and adopted Code, not an assumed default.'],
-    next: [['calc-voltage','Review the supply circuit.'],['calc-fuse-type','Review protective device selection separately.']]
+    next: [['calc-voltage','Review the supply circuit.']]
   },
   field: {
     checks: ['Confirm measured dimensions, datum, units and actual equipment or materials.',
@@ -241,7 +241,7 @@ const GROUPS = {
   box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
   fire: ['calc-firealarm','calc-class-circuits'],
   welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
-  industrial: ['calc-fuse-type','calc-heating','standby-generator','home-circuits'],
+  industrial: ['calc-motors','calc-heating','standby-generator','home-circuits'],
   field: ['burial-depth','strut-rack','installation-route-planner','service-mast','overhead-line-layout']
 };
 function reviewContext(c, tools = []) {

@@ -335,6 +335,10 @@ private fun CircuitSizingScreen(username:String) {
                 mapOf("design" to reviewedResult.designCurrentA,"ampacity" to reviewedResult.adjustedAmpacityA,
                     "dropV" to reviewedResult.voltageDropV,"dropPercent" to reviewedResult.voltageDropPercent)))
             CircuitReviewSummary(reviewedInput,reviewedResult)
+            // The breaker or fuse is drawn only when its size fits the load and the wire.
+            val topSize=WireSizes.match(reviewedInput,description,metal)?.let{WireSizes.smallLimit(it.name,metal)}?:Double.MAX_VALUE
+            SizedDevicePanel(SizedDevice("Circuit","general",reviewedInput.selectedOcpdA,reviewedInput.voltageV,reviewedInput.phases)
+                .takeIf{reviewedResult.protectionScreenFits && reviewedInput.selectedOcpdA<=topSize})
             OutlinedButton(onClick={showWorked=!showWorked},modifier=Modifier.fillMaxWidth()) {
                 Text(if(showWorked) "Hide worked calculation" else "Show worked calculation")
             }

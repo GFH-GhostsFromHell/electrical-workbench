@@ -40,7 +40,8 @@
   const ORDER = {
     general: ['J', 'L', 'T', 'RK1', 'RK5', 'CC', 'CF'], service: ['J', 'L', 'T', 'RK1', 'RK5', 'CF'],
     motor: ['J', 'L', 'RK1', 'RK5', 'CC', 'CF', 'C'], transformer: ['J', 'L', 'RK1', 'RK5', 'CC', 'CF'],
-    heat: ['RK5', 'J', 'L', 'RK1', 'CF', 'CC'], drive: ['J', 'L', 'T', 'RK1', 'CC']
+    heat: ['RK5', 'J', 'L', 'RK1', 'CF', 'CC'], drive: ['J', 'L', 'T', 'RK1', 'CC'],
+    cooling: ['J', 'L', 'RK1', 'RK5', 'CC', 'CF'], feeder: ['J', 'L', 'RK1', 'RK5', 'CF']
   };
   const HOLDERS = [['new', 'New equipment', null], ['old', 'Plain clips (no pin or notch)', ['RK1', 'RK5', 'K5', 'H']], ['R', 'Class R clips', ['RK1', 'RK5']], ['J', 'Class J', ['J']], ['CC', 'Class CC', ['CC']], ['T', 'Class T', ['T']], ['L', 'Class L', ['L']], ['G', 'Class G', ['G']], ['C', 'Class C, bolt-in', ['C']], ['plug', 'Screw-in plug fuse', ['plug']]];
   const BREAKER_KA = [10, 14, 18, 22, 25, 35, 42, 50, 65, 100, 150, 200];
@@ -54,7 +55,7 @@
     return system;
   }
   // How fast the fuse has to be: 'td', 'fast', or null when either will do.
-  function speedFor(q) { return q.job === 'motor' ? (q.sized === 'fast' ? 'fast' : 'td') : ['transformer', 'heat'].includes(q.job) ? 'td' : null; }
+  function speedFor(q) { return q.job === 'motor' ? (q.sized === 'fast' ? 'fast' : 'td') : ['transformer', 'heat', 'cooling', 'feeder'].includes(q.job) ? 'td' : null; }
 
   /** One class against the circuit. status: ok, check (one fact is missing) or no. */
   function judge(c, q) {
