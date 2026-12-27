@@ -189,12 +189,12 @@ function circuits(s, KINDS) {
 
 /* ---------- One-line ---------- */
 
-const SOURCE = ['utility', 'generator'], BARS = ['bus', 'panel', 'switchgear', 'mcc'], DEVICE = ['breaker', 'fuse', 'switch', 'ats', 'starter', 'vfd', 'recloser'];
+const SOURCE = ['utility', 'generator'], BARS = ['bus', 'splitter', 'panel', 'switchgear', 'mcc'], DEVICE = ['breaker', 'fuse', 'switch', 'ats', 'starter', 'vfd', 'recloser'];
 /** What a line of text says it is. `strong` names the equipment; a bare rating such as 200A/3P is weak. */
 function typeOf(s) {
   const t = ' ' + s.toUpperCase() + ' ', yes = (type, strong = true) => ({ type, strong });
   if (/\b(ATS|MTS|TRANSFER)\b/.test(t)) return yes('ats'); if (/\bGEN(ERATOR|SET)?\b|\bGEN-?\d|\bDG-?\d/.test(t)) return yes('generator'); if (/\bMCC\b|MCC-?\w|MOTOR CONTROL/.test(t)) return yes('mcc'); if (/SWITCHGEAR|SWITCHBOARD|\bSWGR|\bSWBD|\bMSB\b|MAIN DIST/.test(t)) return yes('switchgear');
-  if (/\b(PANEL|PNL|MDP|CDP|SDP|PDP|LOAD ?CENTRE|LOAD ?CENTER|SPLITTER)\b|\b(LP|RP|PP|DP|MDP|CDP|PNL|EP)-?\s?\w{1,4}\b/.test(t)) return yes('panel'); if (/\bXFMR|TRANSFORMER|\bT(X|R)-?\s?\d|\bXF-?\d/.test(t)) return yes('transformer');
+  if (/\bSPLITTER\b/.test(t)) return yes('splitter'); if (/\b(PANEL|PNL|MDP|CDP|SDP|PDP|LOAD ?CENTRE|LOAD ?CENTER)\b|\b(LP|RP|PP|DP|MDP|CDP|PNL|EP)-?\s?\w{1,4}\b/.test(t)) return yes('panel'); if (/\bXFMR|TRANSFORMER|\bT(X|R)-?\s?\d|\bXF-?\d/.test(t)) return yes('transformer');
   if (/\bVFD|\bVSD|\bDRIVE\b/.test(t)) return yes('vfd'); if (/STARTER|\bFVNR|\bFVR\b|CONTACTOR/.test(t)) return yes('starter'); if (/KVAR|CAPACITOR/.test(t)) return yes('capacitor'); if (/UTILITY|\bHYDRO\b|INCOMING|\bGRID\b|SERVICE ENTR|SUPPLY AUTH|FROM POLE/.test(t)) return yes('utility');
   if (/\bBUS\b|BUSBAR/.test(t)) return yes('bus'); if (/\d\s*HP\b/.test(t) || /\b(MOTOR|PUMP|FAN|COMPRESSOR|CONVEYOR|BLOWER|CHILLER|ELEVATOR)\b|\b(EF|SF|RF|P)-\d/.test(t)) return yes('motor'); if (/\bFUSED?\b|\bFUSES\b|\bFU-?\d|\d\s*AF?\s*FU|\bCLASS\s?[JRTLC]\b|\bHRCI?/.test(t)) return yes('fuse'); if (/\bDISC(ONNECT)?\b|\bDS-?\d|\bSWITCH\b|\bSW-?\d/.test(t)) return yes('switch');
   if (/\bBREAKER|\bC\.?B\.?-?\d*\b|\bACB|\bMCCB|\bVCB/.test(t)) return yes('breaker'); if (/\d\s*KVA\b/.test(t) && /\d{3}\S*\s*[-–:]\s*\d{3}|KV\s*[-–:\/]/.test(t)) return yes('transformer'); if (/\d\s*KVA\b/.test(t)) return { type: 'transformer', strong: false };
@@ -207,7 +207,7 @@ function valuesOf(type, text) {
   if (type === 'utility') Object.assign(out, { volts: v[0] ?? null, faultKA: ka }); else if (type === 'generator') Object.assign(out, { volts: v[0] ?? null, kva: kva ?? (kw ? Math.round(kw / .8 * 10) / 10 : null) });
   else if (type === 'transformer') { const z = /(?:Z\s*=?\s*|%\s*Z\s*=?\s*)(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%/.exec(s); Object.assign(out, { kva, vp: v.length > 1 ? v[0] : null, volts: v.length > 1 ? v.at(-1) : v[0] ?? null, z: z ? n(z[1] ?? z[2]) : null }); }
   else if (['switchgear', 'mcc'].includes(type) || DEVICE.includes(type)) { out.rating = (type === 'fuse' ? one(/(\d{1,4})\s*A?F?\s*(?:CLASS|HRC|FUSES?\b)/) : null) ?? amps ?? one(/^\D{0,6}(\d{2,4})\s*[\/-]\s*[123]\s*P/); if (ka && 'kaic' in { kaic: 1 } && !['switch', 'ats', 'starter', 'vfd'].includes(type)) out.kaic = ka; }
-  else if (type === 'panel' || type === 'bus') out.rating = amps; else if (type === 'motor') { const f = /(\d+)\s*[-\s]\s*(\d)\/(\d)\s*HP/.exec(s) || /()(\d)\/(\d)\s*HP/.exec(s); out.hp = f ? (n(f[1]) || 0) + f[2] / f[3] : one(/(\d+(?:\.\d+)?)\s*HP\b/); if (/FLA/.test(s)) out.fla = one(/(\d+(?:\.\d+)?)\s*(?:A\s*)?FLA/) ?? one(/FLA\s*=?\s*(\d+(?:\.\d+)?)/); } else if (type === 'load') Object.assign(out, { kw, kva, amps }); else if (type === 'capacitor') out.kvar = one(/(\d+(?:\.\d+)?)\s*KVAR/);
+  else if (type === 'panel' || type === 'bus' || type === 'splitter') out.rating = amps; else if (type === 'motor') { const f = /(\d+)\s*[-\s]\s*(\d)\/(\d)\s*HP/.exec(s) || /()(\d)\/(\d)\s*HP/.exec(s); out.hp = f ? (n(f[1]) || 0) + f[2] / f[3] : one(/(\d+(?:\.\d+)?)\s*HP\b/); if (/FLA/.test(s)) out.fla = one(/(\d+(?:\.\d+)?)\s*(?:A\s*)?FLA/) ?? one(/FLA\s*=?\s*(\d+(?:\.\d+)?)/); } else if (type === 'load') Object.assign(out, { kw, kva, amps }); else if (type === 'capacitor') out.kvar = one(/(\d+(?:\.\d+)?)\s*KVAR/);
   return out;
 }
 /** The equipment's own name: its label without the ratings. */

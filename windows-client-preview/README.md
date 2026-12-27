@@ -2,8 +2,9 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 83 local tools and 10 online entries. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 84 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.26 reads one-lines and panel schedules from a photo or PDF on this PC, for checking before use, and counts symbols and plans BX or conduit inside highlighted rooms. Plan a conduit run (online) starts from the drawing. It also sizes each load's tap and disconnect on its own page and combines loads on the one-line.
 > - 0.8.25 makes Service demand one tool. Picking the building opens its questions and applies its rule, apartments can have suites that differ, and every demand factor is visible and starts at 1.00. The separate Mixed-suite apartment demand and Service loads by occupancy entries are removed.
 > - 0.8.24 redraws the Box fill pictures: an open box with cables, wires by gauge, caps and a plain device block, or an empty place when there is no device, in Front, Side and 3D views. The calculation is unchanged. It also adds Fire alarm and security circuits, twelve picture-first jobs that replace the single worksheet (electrical content unverified).
 > - 0.8.23 rebuilds four tools so the answer or picture comes first and follows typing: Panel schedule and load balancing, Existing service capacity (with a tap counter for timing the meter), Soil resistivity and the Strut rack builder. No calculation changed. AI Assist can fill folded inputs.

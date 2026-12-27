@@ -76,4 +76,12 @@ File > Excel workbook writes one sheet per kind of equipment for reading and edi
 
 Numbers written as text are read by the same rules as typed numbers (`number-entry-cases.txt`). `1,500` and `1 500` are 1500. The heading's own unit may follow a number (`75 kVA`), `7 1/2` is accepted for HP, and a length may carry ft, m, km or miles. Anything else with digits in it, such as `12,5` or `480 V` under a kV heading, stops the import and is named, because a blank would be filled with a usual value. Cells with no digits (`N/A`, `TBD`) are blanks. In a CSV separated by semicolons the comma is the decimal sign, and the app says so. An unknown wire size is left blank and listed. An ETAP XML file with a comma inside a number it uses is refused.
 
+## Splitters and taps
+
+- A **Splitter** is a bar. The wire from it to each disconnect is a tap: its length and **This tap is in** decide between the 3 m, 7.5 m one-third and full-size rules. With either one missing, the tap stays full size and Checks asks for it.
+- The feeder, main and splitter size come from `splitter-planner.js` for whatever mix is tapped: motors, welders, transformers, panels and other loads. If a mix cannot be sized there, the ordinary load sum is used. A plain **Bus** uses no tap rule, so older drawings keep their answers.
+- A load has a kind (lighting, heater, arc or resistance welder) and can be continuous (125%). A welder is entered by rated current and duty cycle; its load in amps is worked out from those.
+- Load pages send their load through `localStorage` key `ewb.oneLine.add.v1`. With a drawing open, the user picks the bar or a new drawing; nothing is added until then, and one Undo removes it. A bar at a different voltage is not offered.
+- The feeder size used on a load page is not carried over. The drawing sizes its own feeder from everything on it, so a tap that uses the one-third rule can change size as loads are added.
+
 One-lines and panel schedules from a photo or PDF: see `DRAWING_PHOTO_READING.md`.

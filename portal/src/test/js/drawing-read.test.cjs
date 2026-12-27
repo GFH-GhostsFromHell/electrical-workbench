@@ -5,7 +5,7 @@ const word = (s, x, y) => ({ s, x, y, w: s.length * 9, h: 14, sure: 95 }), row =
 const HEAD = [[10, 'CCT'], [70, 'DESCRIPTION'], [300, 'BKR'], [360, 'VA'], [420, 'VA'], [480, 'BKR'], [540, 'DESCRIPTION'], [760, 'CCT']];
 
 test('A label becomes equipment, and only what is printed is filled in', () => {
-  for (const [s, t] of [['PANEL LP-1', 'panel'], ['TX-1 75 KVA', 'transformer'], ['75 KVA 600-208/120V', 'transformer'], ['ATS-1', 'ats'], ['100A/3P', 'breaker'], ['400A FUSED DISC', 'fuse'], ['25 HP', 'motor'], ['MCC-2', 'mcc'], ['HYDRO SERVICE', 'utility'], ['250KW GENERATOR', 'generator']]) assert.equal(D.typeOf(s)?.type, t, s);
+  for (const [s, t] of [['PANEL LP-1', 'panel'], ['TX-1 75 KVA', 'transformer'], ['75 KVA 600-208/120V', 'transformer'], ['ATS-1', 'ats'], ['100A/3P', 'breaker'], ['400A FUSED DISC', 'fuse'], ['25 HP', 'motor'], ['400A SPLITTER', 'splitter'], ['MCC-2', 'mcc'], ['HYDRO SERVICE', 'utility'], ['250KW GENERATOR', 'generator']]) assert.equal(D.typeOf(s)?.type, t, s);
   assert.equal(D.typeOf('SINGLE LINE DIAGRAM'), null);
   assert.deepEqual(D.valuesOf('transformer', 'T1 150KVA 600V-120/208V Z=4.5%'), { kva: 150, vp: 600, volts: 208, z: 4.5 }); assert.deepEqual(D.valuesOf('transformer', 'T1'), { kva: null, vp: null, volts: null, z: null });
   assert.equal(D.valuesOf('breaker', '1200AF/1000AT').rating, 1000); assert.equal(D.valuesOf('fuse', '400A FUSED DISC. 350A CLASS J').rating, 350); assert.equal(D.valuesOf('motor', '7-1/2 HP').hp, 7.5); assert.equal(D.tagOf('panel', ['PANEL LP-1', '225A 208/120V']), 'LP-1');
