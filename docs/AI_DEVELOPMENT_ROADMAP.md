@@ -236,3 +236,10 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Decision: load is counted once, from the one-line. A feeder row only holds spaces.
 - Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
 - Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
+
+### 2026-12-27: Visual field pass (#235)
+- [x] Burial depth, motor starter, strut rack, generator, transformer, pull box and safety pages: less scrolling, pictures to tap, optional fields in sections. Details and measurements: `VISUAL_FIELD_WORKSPACE_ROADMAP.md`. No calculation changed.
+- [x] The generator page shows its transfer switch fault and generator starting comparisons, which it worked out but never displayed.
+- Decision: the 13 working-at-heights calculators stay locked until the competent review in `HEALTH_SAFETY_VERIFICATION.md`.
+- Open: no physical device was used; the iPhone app gets most of these pages from the website, so they change there when it deploys.
+- Next: shorten the CEC motor circuit page (about 4.5 phone screens).
