@@ -24,6 +24,7 @@ Each was reproduced on the unmodified code first.
 | U pull, pull box | Phones checked one wall only | Both walls use the two largest raceways | 12-3036, unverified | All |
 | Busbar, iPhone | No 1200 A or thickness limit | Same limits as the web page | Parity. 4-036 unverified | iPhone |
 | 3% per segment | Could fail exactly 3% through rounding | Exactly 3% passes | Arithmetic | All |
+| Panel Designer, neutral rating | Compared with the balanced current: 60 A of one-pole load on every phase passed a 20 A neutral | Largest load on any one phase: 60 A. Panels below count the same way. Over 200 A, a rating that only fits with the 70% factor is a question, not a pass | 4-018, as above | Web, Android, Windows; iPhone once its branch takes these files |
 
 Tested and not found: standard sizes missed through rounding.
 

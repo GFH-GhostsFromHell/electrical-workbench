@@ -14,11 +14,17 @@ on:
       - 'scripts/test-service-demand-browser.cjs'
       - 'scripts/test-one-line-edit-browser.cjs'
       - 'scripts/test-panel-designer-browser.cjs'
+      - 'scripts/test-panel-feeders-browser.cjs'
       - '.github/workflows/usability-qa.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   chromium-workflow-qa:
@@ -56,6 +62,8 @@ jobs:
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-one-line-edit-browser.cjs
       - name: Test the panel and branch circuit designer
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-panel-designer-browser.cjs
+      - name: Test feeders between panels, the wiring board and the panel schedule
+        run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" SCREENSHOT_DIR="$PWD/qa-screenshots" node scripts/test-panel-feeders-browser.cjs
       - name: Test the one Service demand tool
         run: NODE_PATH="$PWD/node_modules" CHROME_PATH="$CHROME_BIN" node scripts/test-service-demand-browser.cjs
       - name: Audit theme contrast across real pages
