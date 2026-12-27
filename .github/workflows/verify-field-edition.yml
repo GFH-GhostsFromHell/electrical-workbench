@@ -10,6 +10,11 @@ on:
     branches: [development/field-edition-0.5.0, main]
 permissions:
   contents: read
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   field-ui-checks:
     runs-on: ubuntu-latest
