@@ -23,3 +23,44 @@ jobs:
           php wordpress/tests/publication-policy-test.php
       - name: Verify packages contain only original source
         run: python3 wordpress/tests/check-packages.py
+  wordpress-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: fixture_only_password
+          MARIADB_DATABASE: ewb_fixture
+          MARIADB_USER: ewb_fixture
+          MARIADB_PASSWORD: fixture_only_password
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install disposable WordPress core and original plugin
+        env:
+          DB_PORT: ${{ job.services.db.ports[3306] }}
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          trap 'rm -rf "$fixture"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/wp-cli/wp-cli/releases/download/v2.12.0/wp-cli-2.12.0.phar \
+            --output "$fixture/wp-cli.phar"
+          wp() { php "$fixture/wp-cli.phar" --path="$fixture/site" "$@"; }
+          php -r 'if (!extension_loaded("mysqli")) { exit(1); }'
+          mkdir "$fixture/site"
+          wp core download --locale=en_US
+          wp core verify-checksums
+          wp core version
+          wp config create --dbname=ewb_fixture --dbuser=ewb_fixture --dbpass=fixture_only_password --dbhost="127.0.0.1:$DB_PORT"
+          wp core install --url=http://127.0.0.1/blog --title='Disposable fixture' --admin_user=ewb-fixture-admin --admin_email=fixture@example.invalid --skip-email
+          wp option update blog_public 0
+          wp rewrite structure '/%postname%/'
+          cp -R wordpress/plugins/ewb-technical-library "$fixture/site/wp-content/plugins/"
+          wp plugin activate ewb-technical-library
+          wp eval-file "$PWD/wordpress/tests/wordpress-integration-test.php"

@@ -10,6 +10,7 @@ function register_deactivation_hook( ...$ignored ) {}
 function current_user_can( ...$ignored ) { return $GLOBALS['authorized']; }
 function wp_verify_nonce( $nonce, $action ) { return 'test-nonce' === $nonce && 'ewb_document_source_7' === $action; }
 function sanitize_text_field( $v ) { return $v; }
+function get_current_user_id() { return 42; }
 function wp_unslash( $v ) { return $v; }
 function wp_is_post_revision( $id ) { return false; }
 function wp_is_post_autosave( $id ) { return false; }
@@ -34,6 +35,7 @@ $save( 7, $draft );
 check( ewb_approved_preview( 7 ) === null, 'New URL must be reviewed on separate save' );
 $save( 7, $draft );
 check( ewb_approved_preview( 7 ) === $source, 'Reviewed unchanged URL approved' );
+check( 42 === $meta[7]['_ewb_reviewed_by'] && ! empty( $meta[7]['_ewb_reviewed_at'] ), 'Review recorded privately' );
 check( 'publish' === $filter( $publish, array( 'ID' => 7 ) )['post_status'], 'Approved document can publish' );
 check( 'future' === $filter( $future, array( 'ID' => 7 ) )['post_status'], 'Approved document can schedule' );
 $_POST['ewb_drive_source'] = 'https://docs.google.com/document/d/anotherFile_123456/preview';
@@ -53,4 +55,5 @@ check( null !== ewb_approved_preview( 7 ), 'Valid future review approves' );
 unset( $_POST['ewb_public_approval'] );
 $save( 7, $draft );
 check( null === ewb_approved_preview( 7 ), 'Explicit revocation removes approval' );
+check( empty( $meta[7]['_ewb_reviewed_at'] ) && empty( $meta[7]['_ewb_reviewed_by'] ), 'Revocation removes latest review metadata' );
 echo "Publication approval cases passed.\n";

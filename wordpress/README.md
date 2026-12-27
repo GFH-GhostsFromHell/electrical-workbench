@@ -14,6 +14,10 @@ This folder contains original additions only. The Savoy theme and Embed Any Docu
 
 The source review is an attestation, not an API-based permission verification; it never changes Google sharing. Document viewers are displayed only on approved public singular pages; the normal WordPress editor should not be used to bypass approval by manually inserting unreviewed files into post content. Do not upload confidential media into public WordPress Media Library. No automatically populated Drive file IDs or school/employer content is included.
 
+## Build the homepage and finder
+
+Create a page in Gutenberg and insert the **Technical blog homepage** pattern. Set it as the static homepage in the private WordPress staging instance, or use the `[ewb_library]` shortcode on a separate library page. It supports text search, article/story/document type, shared electrical topic, grid/list and page navigation. Add a short public excerpt to each approved entry; the finder does not execute content shortcodes or expose Drive preview metadata. Only public, non-password-protected entries are listed, and documents require a still-valid local review. Review metadata records the most recent review time and account ID privately; it does not confirm actual Google permissions or store Drive revision history.
+
 ## Local checks
 
 ```sh
@@ -23,4 +27,4 @@ php wordpress/tests/publication-policy-test.php
 python3 wordpress/tests/check-packages.py
 ```
 
-These policy tests are isolated PHP tests with mock WP hooks, not substitutes for installed WordPress, Gutenberg, plugin, and full browser/security tests. The PHP runtime and a real WordPress stack were unavailable in the first development container; run the new PR CI and then a staging acceptance pass before using this with real documents. See [development roadmap](../docs/WORDPRESS_DEVELOPMENT_ROADMAP.md).
+These policy tests are isolated PHP tests with mock WP hooks, not substitutes for installed WordPress, Gutenberg, plugin, and full browser/security tests. The separate WordPress integration CI job installs verified WordPress core and an ephemeral database to test synthetic draft/review/REST/finder cases. It never uses commercial packages or the production database. The workflow can be run on PRs; the true Savoy and EAD plugin still require private staging acceptance. See [development roadmap](../docs/WORDPRESS_DEVELOPMENT_ROADMAP.md).

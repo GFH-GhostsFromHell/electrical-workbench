@@ -23,6 +23,12 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - Owner-provided Embed Any Document Plus 2.8.9: CRC check passed; root `embed-any-document-plus`; provides `embeddoc` shortcode, Gutenberg document block, and Drive viewer. For a canonical preview URL use `viewer="drive"` and `url="https://drive.google.com/file/d/.../preview"`. Native Google document previews need browser validation.
 - Neither purchased package, credential, purchase code nor personal school file may be committed. Runtime compatibility and license applicability must be confirmed in staging. The current source repo is public.
 
+## Follow-up run
+
+- [Windows 0.8.32 draft candidate #216](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/216): [CI run 52075103455](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075103455) passed all five jobs. An actual installed-client update, authenticated checkout, AI Assist and store publication still require authorized test/release steps. No tag or updater feed changed.
+- [Savoy editorial draft #217](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/217): [initial editorial CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075105580) passed PHP lint, policy and package checks.
+- Added an editable homepage pattern, public library finder and private latest-review metadata. The next CI run includes an isolated real WordPress core database integration test using synthetic documents only; review that run before counting runtime tests as passed. No licensed assets are sent to CI.
+
 ## Milestone checklist
 
 - [x] Audit current repository, production domain sources and recent CI; identify stale published Windows installer.
@@ -31,10 +37,12 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - [x] Create companion plugin with public field story/document post types and shared electrical topic taxonomy; WordPress archives use parent theme.
 - [x] Implement admin-only, nonce-checked, canonical Google preview link review/storage, draft-first publication gating and approved full-page EAD viewer with direct link fallback.
 - [x] Add original-only package structure check and PHP URL/approval tests for CI.
-- [ ] Complete PHP lint and policy tests on CI; runtime WordPress staging installation and test approved/revoked documents and draft visibility, including REST, search, archive, cron and caching.
+- [x] Complete initial PHP lint and policy tests on CI.
+- [ ] Verify added installed WordPress core tests for approval/revocation, REST draft visibility and library filtering; still need real parent/EAD staging, archive/feed/cron and caching tests.
 - [ ] Test Savoy and EAD Plus with selected WordPress, PHP, WooCommerce versions; verify exact provider licensing and updates.
 - [ ] Establish isolated staging with independent database, authentication, backups; test `/blog` routing before any public activation. See below.
-- [ ] Build editable home page, responsive topic library grid/list and filters, revision/source metadata, actual galleries with authorized photographs, typography and logo assets.
+- [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
+- [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
 - [ ] Implement selected-file Google Picker/API metadata and import into unpublished drafts (least privilege); support safe fixed snapshots, broken embed detection and revision tracking without changing Drive permissions.
 - [ ] Add calculator-specific verified deep links; use existing canonical app routes, never duplicate electrical logic or invent inputs.
 - [ ] Verify small-screen, tablet, desktop, keyboard navigation, alt text, mobile document viewer and actual theme screenshots. Test approved synthetic files only.

@@ -37,6 +37,11 @@ add_action( 'init', function () {
             'title' => $title, 'categories' => array( 'ewb-editorial' ), 'content' => $content,
         ) );
     }
+    register_block_pattern( 'ewb/editorial-home', array(
+        'title' => __( 'Technical blog homepage', 'ewb-savoy' ),
+        'categories' => array( 'ewb-editorial' ),
+        'content' => '<!-- wp:group {"className":"ewb-editorial","layout":{"type":"constrained"}} --><div class="wp-block-group ewb-editorial"><!-- wp:heading {"level":2} --><h2 class="wp-block-heading">Electrical knowledge in practice</h2><!-- /wp:heading --><!-- wp:paragraph --><p>Technical articles, electrical installation field stories and permission-reviewed technical documents.</p><!-- /wp:paragraph --><!-- wp:buttons --><div class="wp-block-buttons"><!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="https://electricalworkbench.ca/">Open the calculator workbench</a></div><!-- /wp:button --></div><!-- /wp:buttons --><!-- wp:shortcode -->[ewb_library]<!-- /wp:shortcode --></div><!-- /wp:group -->',
+    ) );
     register_block_pattern( 'ewb/calculator-link', array(
         'title' => __( 'Electrical Workbench calculator link', 'ewb-savoy' ),
         'categories' => array( 'ewb-editorial' ),

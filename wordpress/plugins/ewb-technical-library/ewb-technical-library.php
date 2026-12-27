@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 require_once __DIR__ . '/includes/drive-source.php';
+require_once __DIR__ . '/includes/library-view.php';
 
 function ewb_register_content_types() {
     foreach ( array( 'ewb_field_story' => array( 'Field Work', 'Field Work Story', 'field-work' ), 'ewb_document' => array( 'Technical Documents', 'Technical Document', 'technical-documents' ) ) as $type => $names ) {
@@ -69,6 +70,10 @@ function ewb_document_source_box( $post ) {
     echo '<input type="url" class="widefat" id="ewb_drive_source" name="ewb_drive_source" value="' . esc_attr( $source ) . '">';
     echo '<p>Only approved HTTPS Google Drive and Docs links are supported. Test the file in a signed-out browser yourself. This site never changes Drive sharing.</p>';
     echo '<p><label><input type="checkbox" name="ewb_public_approval" value="1" ' . checked( (bool) ewb_approved_preview( $post->ID ), true, false ) . '> I own or have permission to publish this file, reviewed it for confidential information, and verified the intended public access.</label></p>';
+    $reviewed_at = get_post_meta( $post->ID, '_ewb_reviewed_at', true );
+    if ( $reviewed_at && ewb_approved_preview( $post->ID ) ) {
+        echo '<p>Last source review (UTC): ' . esc_html( $reviewed_at ) . '</p>';
+    }
     echo '<p>Save a new or changed link as a draft first, then verify that exact link, check the approval box and save the draft again. Publish separately. Clearing the box revokes source approval.</p>';
 }
 
@@ -108,6 +113,8 @@ add_action( 'save_post_ewb_document', function ( $id, $post ) {
     }
     $previous_source = get_post_meta( $id, '_ewb_drive_preview', true );
     delete_post_meta( $id, '_ewb_drive_approval' );
+    delete_post_meta( $id, '_ewb_reviewed_at' );
+    delete_post_meta( $id, '_ewb_reviewed_by' );
     if ( ! $submission['source'] ) {
         delete_post_meta( $id, '_ewb_drive_preview' );
         return;
@@ -116,6 +123,8 @@ add_action( 'save_post_ewb_document', function ( $id, $post ) {
     // A changed URL must be saved first and explicitly reviewed on a separate draft save.
     if ( $submission['approved'] && $previous_source === $submission['source'] ) {
         update_post_meta( $id, '_ewb_drive_approval', hash( 'sha256', $submission['source'] ) );
+        update_post_meta( $id, '_ewb_reviewed_at', gmdate( 'c' ) );
+        update_post_meta( $id, '_ewb_reviewed_by', get_current_user_id() );
     }
 }, 10, 2 );
 
