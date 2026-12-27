@@ -39,7 +39,7 @@ Each step needs the owner. Stop if one fails.
 
    Install the parent before looking at the theme list: WordPress shows a child theme without its parent as broken and offers to delete it. If the child theme is ever missing, restart the Render service to restore it.
 6. Take a backup and restore it (below).
-7. Render, `ewb-editorial`, Custom Domains: add `blog.electricalworkbench.ca`. Add the record that Render shows at GoDaddy. Wait for the certificate.
+7. The address is listed under `domains` in `wordpress/render/render.yaml`, and GoDaddy has `CNAME blog` pointing to `ewb-editorial-mptg.onrender.com` (added 2026-12-27). Sync the Blueprint in Render and wait for the certificate.
 8. Set `EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca`. Check the site while it still asks for the staging password.
 9. Set `EWB_BLOG_PUBLIC=yes`. Readers no longer need a password. Sign-in and administration still ask for the maintenance password first, on its own page at `/ewb-gate/`. That session lasts eight hours. Changing `EWB_STAGE_PASSWORD` ends every session.
 10. In WordPress, Settings, Reading: allow search engines.

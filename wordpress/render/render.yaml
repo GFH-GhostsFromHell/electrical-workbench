@@ -34,6 +34,8 @@ services:
     dockerContext: .
     autoDeployTrigger: 'off'
     healthCheckPath: /healthz
+    domains:
+      - blog.electricalworkbench.ca
     disk:
       name: wordpress
       mountPath: /var/www/html
