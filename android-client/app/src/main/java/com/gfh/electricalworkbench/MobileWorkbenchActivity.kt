@@ -113,7 +113,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/receptacle-selector.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
 internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
@@ -430,14 +430,7 @@ private fun MobileLoginScreen(
             Modifier.fillMaxWidth().align(Alignment.Center).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan, modifier = Modifier.size(34.dp))
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("Electrical Workbench", color = MobileText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Built around CEC 2024", color = MobileMuted, fontSize = 13.sp)
-                }
-            }
+            WorkbenchBrandHeader()
             Spacer(Modifier.height(22.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = EWColors.card),
@@ -531,7 +524,7 @@ private fun MobileShell(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ElectricBolt, null, tint = MobileCyan)
+                        WorkbenchBrandMark(Modifier.size(28.dp))
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("Electrical Workbench", fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

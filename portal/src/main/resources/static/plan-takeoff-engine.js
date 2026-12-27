@@ -279,6 +279,81 @@ function materials(runs, set) {
 }
 /** Metres for each pixel from two points a known distance apart. */
 function scaleFrom(a, b, metres) { const d = Math.hypot(a.x - b.x, a.y - b.y); if (!(d >= 10)) throw Error('Choose two points farther apart.'); if (!good(metres, false) || metres > 2000) throw Error('Enter the real distance.'); return metres / d; }
+/** Matching confidence (sure) is not a human review. Bind an explicit check
+ * to the current mark coordinates and symbol identity, including its label. */
+function markReviewKey(mark, type) {
+  if (!mark || !type || mark.type !== type.id || typeof mark.id !== 'string' || !mark.id ||
+      typeof type.name !== 'string' || !type.name.trim() || typeof type.kind !== 'string' ||
+      ![mark.x, mark.y, mark.w, mark.h].every(Number.isFinite) || mark.w <= 0 || mark.h <= 0) return null;
+  return JSON.stringify([mark.id, mark.type, type.name, type.kind, mark.x, mark.y, mark.w, mark.h]);
+}
+function markReviewed(mark, type) {
+  const key = markReviewKey(mark, type);
+  return key !== null && mark.hand === true && mark.reviewKey === key;
+}
+function confirmMark(mark, type) {
+  const key = markReviewKey(mark, type);
+  if (!key) throw Error('Invalid symbol or position.');
+  return { ...mark, hand: true, sure: true, reviewKey: key };
+}
+/** Counts are a reviewed subset of the drawing, not proof of completeness. */
+function reviewSummary(state, pageCount) {
+  if (!Number.isSafeInteger(pageCount) || pageCount < 1 || !Array.isArray(state?.types) || !state?.pages) throw Error('Open a plan first.');
+  const types = new Map(), groups = new Map(), seen = new Set(), pagesWithMarks = [];
+  for (const t of state.types) {
+    if (typeof t?.id !== 'string' || !t.id || types.has(t.id)) throw Error('Invalid or duplicate symbol type.');
+    types.set(t.id, t);
+  }
+  let total = 0, pending = 0;
+  for (const [i, page] of Object.entries(state.pages)) {
+    const n = Number(i);
+    if (!Number.isSafeInteger(n) || String(n) !== i || n < 0 || n >= pageCount || !Array.isArray(page?.marks)) throw Error('Invalid drawing page.');
+    if (page.marks.length) pagesWithMarks.push(n + 1);
+    for (const mark of page.marks) {
+      const t = types.get(mark?.type);
+      if (!markReviewKey(mark, t) || seen.has(mark.id)) throw Error('Invalid or duplicate drawing symbol.');
+      seen.add(mark.id); total++;
+      if (!markReviewed(mark, t)) { pending++; continue; }
+      if (!groups.has(t.id)) groups.set(t.id, { desc: t.name, qty: 0, unit: 'each', check: 0, sourceDevices: [] });
+      const row = groups.get(t.id);
+      row.qty++; row.sourceDevices.push({ id: mark.id, page: n + 1 });
+    }
+  }
+  return { total, pending, reviewed: total - pending, pageCount, pagesWithMarks: pagesWithMarks.sort((a,b) => a-b), counts: [...groups.values()] };
+}
+/** Shared sender/receiver validation; not an authentication or Code boundary. */
+function validReviewedHandoff(data, now = Date.now()) {
+  if (data?.reviewVersion !== 1 || !['quote', 'blueprint'].includes(data.to) ||
+      typeof data.plan !== 'string' || !data.plan.trim() ||
+      !Number.isFinite(now) || !Number.isFinite(data.made) || data.made > now || now - data.made >= 600000 ||
+      !Array.isArray(data.counts) || !data.counts.length || !Array.isArray(data.parts)) return false;
+  const scope = data.scope, ids = new Set(), pages = new Set();
+  if (!Number.isSafeInteger(scope?.pageCount) || scope.pageCount < 1 ||
+      !Number.isSafeInteger(scope.reviewed) || scope.reviewed < 1 || !Array.isArray(scope.pagesWithMarks)) return false;
+  for (const row of data.counts) {
+    if (typeof row?.desc !== 'string' || !row.desc.trim() || row.unit !== 'each' || row.check !== 0 ||
+        !Number.isSafeInteger(row.qty) || row.qty < 1 || !Array.isArray(row.sourceDevices) || row.sourceDevices.length !== row.qty) return false;
+    for (const d of row.sourceDevices) {
+      if (typeof d?.id !== 'string' || !d.id || ids.has(d.id) ||
+          !Number.isSafeInteger(d.page) || d.page < 1 || d.page > scope.pageCount) return false;
+      ids.add(d.id); pages.add(d.page);
+    }
+  }
+  if (ids.size !== scope.reviewed || pages.size !== scope.pagesWithMarks.length ||
+      [...pages].sort((a,b) => a-b).some((p,i) => p !== scope.pagesWithMarks[i])) return false;
+  return data.parts.every(r => typeof r?.desc === 'string' && !!r.desc.trim() &&
+    ['m','each'].includes(r.unit) && good(r.qty) && (r.unit !== 'each' || Number.isSafeInteger(r.qty)));
+}
+function reviewedHandoff(state, pageCount, parts, to, now = Date.now()) {
+  const { total, pending, reviewed, pagesWithMarks, counts } = reviewSummary(state, pageCount);
+  if (pending) throw Error('Check all ' + pending + ' unreviewed symbols before sending quantities.');
+  if (!total) throw Error('No reviewed symbols to send.');
+  const result = { reviewVersion: 1, made: now, to, plan: state.name, counts, parts,
+    scope: { pageCount, pagesWithMarks, reviewed } };
+  if (!validReviewedHandoff(result, now)) throw Error('The reviewed list contains invalid quantities.');
+  return result;
+}
+
 /** A spreadsheet cell that stays text, so a legend line that starts with = cannot run as a formula. */
 const cell = v => { const s = String(v ?? ''); return '"' + (typeof v !== 'number' && /^\s*[=+\-@\t]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"'; }, csv = rows => '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
 
@@ -287,6 +362,7 @@ const openShape = s => enclosed(s) < .03 && s.w < s.h * 2.4;
 /** Share of the symbol's box that is closed in by its own lines. A letter S has none; an outlet circle has plenty, at any size. */
 function enclosed(s) { const w = s.w + 2, h = s.h + 2, out = new Uint8Array(w * h), stack = [0]; let n = 1; out[0] = 1; while (stack.length) { const q = stack.pop(), x = q % w; for (const [d, ok] of [[-1, x > 0], [1, x < w - 1], [-w, q >= w], [w, q < w * (h - 1)]]) { const r = q + d, i = r % w - 1, j = (r / w | 0) - 1; if (ok && !out[r] && !(i >= 0 && j >= 0 && i < s.w && j < s.h && s.bits[j * s.w + i])) { out[r] = 1; n++; stack.push(r); } } } return (w * h - n - s.n) / (s.w * s.h); }
 
-const api = { openShape, enclosed, gray, kindOf, page, pieces, pick, shape, turn, pattern, alike, find, settle, tokens, lines, legend, legendRows, repeats, lettersOn, kindFor, chains, order, runTakeoff, materials, scaleFrom, csv, inside, over };
+const api = { markReviewed, confirmMark, reviewSummary, reviewedHandoff, validReviewedHandoff, openShape, enclosed, gray, kindOf, page, pieces, pick, shape, turn, pattern, alike, find, settle, tokens, lines, legend, legendRows, repeats, lettersOn, kindFor, chains, order, runTakeoff, materials, scaleFrom, csv, inside, over };
 if (typeof module === 'object' && module.exports) module.exports = api; root.EWBPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
+
