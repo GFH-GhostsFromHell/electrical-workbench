@@ -1,0 +1,69 @@
+# Panel and branch circuit designer
+
+Status on 2026-12-27, branch `feature/panel-branch-circuit-designer`. Not merged or released.
+
+Open it from a panel on the one-line drawing (**Open the panel designer**, or double-tap the panel), from **New > Design a panel**, or at `/one-line.html?panel=new`.
+
+## What was already there
+The audit found a single-line designer with its own engine, so the panel designer extends it instead of adding a second one.
+
+| Area | Existing part | Used as |
+| --- | --- | --- |
+| Single-line designer | `one-line.js`, `one-line-engine.js` | Host page. A panel is one item of the drawing |
+| Panel schedule, demand, balancing | `one-line-panels.js` | Extended |
+| Circuit, motor and dwelling sizing | `offline-calculators.js` | Unchanged |
+| Load flow, short circuit, motor starting, coordination | `one-line-studies.js` | Unchanged; sees panel changes at once |
+| Raceway and material list | `one-line-takeoff.js` | Extended |
+| ETAP | `one-line-etap.js`, checked with ETAP 19.0.1 | Unchanged |
+| Schedule from a photo or PDF | `drawing-read*.js` | Unchanged; results open in the designer |
+| Assist | `ai-assist-engine.js` | Extended |
+| Floor plans, Revit | `installation-route*`, `plan-takeoff*`, `integrations/` | Not connected yet |
+
+Open pull request #210 also changes `one-line.js`, the tool list for Assist and the offline cache name. Expect small conflicts in the last two.
+
+## Data
+One panel item in the drawing holds everything. There is no second copy.
+- `circuits[]`: each has a permanent `id`, its space, breaker, load and wire. New optional fields: `type`, `half`, `group` (shared neutral), `tie`, `locked`, `pf`, `third`, `kaic`, `volts`, `maker`, `model`, `lug`, `trip`, `trim`. They are saved only when set.
+- `points[]`: each device or box, the point it is wired `from`, the circuits it is `on`, its wire length and load.
+- Positions on the screen are worked out, not saved, so wiring never depends on how it is drawn.
+- Older drawings open as they are and get circuit ids. An older app version drops `points` and the new fields, but keeps the load, because it is also written to the plain fields.
+- Wires on the one-line now keep their ids when a drawing is saved and opened.
+
+`one-line-model.js` turns a drawing into `ewb.electrical-exchange.v1`: buses, panels, breakers, circuits, shared neutrals, devices, conductors, connections, voltage levels, results and issues, with screen positions in a separate list. JSON opens again with nothing lost. CSV tables: equipment, connections, branch circuits, branch devices.
+
+## Progress
+
+| Brief | Done | Not done |
+| --- | --- | --- |
+| 3 Visual panel | Spaces, bus, main, lugs, neutral and bonding bars, feeder, drag, tap, zoom, pan, undo, copy, paste, properties, warnings | Built-in maker layouts. None could be verified, so the panel label is entered instead |
+| 4 Breakers | 1, 2 and 3-pole, tandem, quad, GFCI, AFCI, dual, adjustable, common trip, handle ties, ratings, terminal size, label checks | Trip curves for panel breakers |
+| 5 Branch circuits | 22 kinds of device, several branches, boxes, switches, per-device load | Switch-leg and traveller conductors are not drawn or counted |
+| 6 Shared neutrals | Two or three circuits, split receptacles, phasor current, third harmonic, overload, ties, same-phase, one-pole GFCI and AFCI, neutral continuity, open-neutral voltage | |
+| 7 Calculations | Load, demand, breaker, wire, drop by length, continuous load, outlet count, EMT fill, motor circuit | Bond size (Table 16 is not stored), box fill inside the designer (it links to the tool), grouping factor (entered by the user) |
+| 8 Balancing | Load bars, neutral, spare capacity, preview and approve, locked and shared circuits kept | |
+| 9 One-line | Same item, both ways; symbol, summary, every circuit, full panel; copy between panels; change of supply | |
+| 10 System analysis | Everything the studies already do, with the panel's real load by phase | Studies treat a panel as one point; circuits past it have voltage drop but no fault level |
+| 11 Exchange | JSON, CSV, Excel, ETAP XML with the panel as one load | Branch circuits in ETAP XML. Needs a test import with ETAP |
+| 12 Floor plan and Revit | | All of it |
+| 13 Assist | Add circuits, share a neutral, balance, loading, checks, rules, feeder, transformer, materials, next step | Whole-panel design from one sentence. Floor-plan context |
+| 14 Rules | `one-line-rules.js`: edition, place, rule, conditions, exceptions, source, status | Comparison with the licensed Code and Ontario amendments. Nothing is marked verified |
+| 15 Reports | Schedule, neutrals, devices and checks in Print or PDF; CSV; SVG of the panel and of a circuit | Revision block |
+| 16 Screens | Four themes, 320 to 1440 px, keyboard, offline | Physical devices |
+
+## Tests
+- `portal/src/test/js/panel-designer.test.cjs`: arithmetic worked by hand, checks, saving, Excel, exchange. Test names carry the numbers of the brief's list (1 to 17).
+- `scripts/test-panel-designer-browser.cjs`: item 18, a whole design at four sizes and themes. Runs in the usability workflow.
+
+## Known limits
+- Loads keep their rated current at any voltage. Harmonics are third order only, in step with their own phase.
+- Two or more circuits in one raceway are not corrected for grouping. The count is shown; the factor is entered.
+- A panel holds 84 circuits and 400 devices.
+- 240 V three-phase is worked out as a wye. A delta with a high leg only gets a warning.
+- GFCI breakers with a downstream shared neutral are judged from the drawing. A two-pole GFCI must be one made for a shared neutral; the app cannot tell.
+
+## Next
+1. Owner: check the rules in `one-line-rules.js` against the licensed Code book and change their status.
+2. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
+3. Floor plan: assign counted symbols from the plan tool to circuits, by circuit id, then bring measured lengths back to `lenM`.
+4. ETAP: export one panel from ETAP 19, read its layout, and test an import before writing any.
+5. Switch legs and travellers in the wire count.

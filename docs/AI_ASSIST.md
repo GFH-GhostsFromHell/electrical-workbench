@@ -25,6 +25,9 @@ The embedded AI Assist card starts collapsed in the calculator's content, with a
 ## Adding a calculator
 Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the three files in every app.
 
+## Panel designer
+`panelRequest()` in `ai-assist-engine.js` reads requests such as "three 15 A receptacle circuits sharing a neutral". It returns only what was asked for. The panel engine makes the change on a copy, runs its checks and shows the result; nothing is applied until **Add them** is pressed, and not if the panel changed in between. Answers about loading, neutrals, feeders, transformers and materials come from the same engine. No model is called.
+
 ## Not covered
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.

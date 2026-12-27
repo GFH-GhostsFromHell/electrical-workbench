@@ -5,7 +5,9 @@
  */
 'use strict';
 const assert=require('node:assert/strict');
-const DEFAULT_BASE='https://remote-javafx-portal.onrender.com';
+const DEFAULT_BASE='https://electricalworkbench.ca';
+// Installed apps and the Stripe webhook still use this address. It must keep answering, without a redirect.
+const FORMER_BASE='https://remote-javafx-portal.onrender.com';
 function validateBuild(payload,expected) {
   if(!payload||payload.status!=='UP')throw Error('Build info does not report UP');
   if(!/^[a-f0-9]{40}$/.test(String(payload.commit)))
@@ -47,7 +49,7 @@ async function smoke(base,expected){
   const html=await home.text();
   if(!/Electrical Workbench|Remote JavaFX|electrical/i.test(html))
     throw Error('Public sign-in landing page is not the expected application');
-  for(const [route,marker] of [['/privacy.html',/privacy/i],['/account-deletion.html',/delet/i]]){
+  for(const [route,marker] of [['/privacy.html',/privacy/i],['/account-deletion.html',/delet/i],['/support.html',/support/i],['/terms.html',/terms/i],['/downloads.html',/download/i]]){
     const page=await get(base+route,14000,'text/html');
     if(!/text\/html/i.test(page.headers.get('content-type')||'') || !marker.test(await page.text()))
       throw Error('Public policy page did not return expected HTML: '+route);
@@ -57,11 +59,30 @@ async function smoke(base,expected){
   if(![401,403].includes(protectedPage.status))throw Error('Unexpected anonymous deletion queue HTTP '+protectedPage.status);
   return {...verified,staticLanding:'OK',privacy:'OK',accountDeletion:'OK',adminQueue:'protected'};
 }
+/** What only the real domain can show: certificate life, www, the former address and paid plans. */
+async function checkDomain(expected){
+  const host=new URL(DEFAULT_BASE).host;
+  const days=await new Promise((ok,no)=>{
+    const socket=require('node:tls').connect({host,port:443,servername:host,timeout:14000},()=>{
+      const left=(Date.parse(socket.getPeerCertificate().valid_to)-Date.now())/86400000;socket.end();ok(Math.floor(left));
+    });
+    socket.on('error',no);socket.on('timeout',()=>{socket.destroy();no(Error('TLS timed out at '+host));});
+  });
+  if(!(days>=14))throw Error('The certificate for '+host+' has '+days+' days left. Check Custom Domains in Render.');
+  const www=await fetch('https://www.'+host+'/privacy.html',{redirect:'manual',signal:AbortSignal.timeout(14000)});
+  if(![301,302,307,308].includes(www.status)||new URL(www.headers.get('location'),'https://www.'+host).host!==host)throw Error('www does not redirect to '+host);
+  const former=await checkBuild(FORMER_BASE,expected);
+  const plans=await (await get(DEFAULT_BASE+'/api/public/account-options')).json();
+  if(plans.emailConfigured!==true)throw Error('Verification and recovery email is not configured');
+  if(plans.stripeConfigured!==true||!plans.tiers.every(t=>t.checkoutConfigured))throw Error('Paid checkout is off. Check APP_BASE_URL and the Stripe settings in Render.');
+  return {certificateDaysLeft:days,www:'redirects',formerAddress:former.health,email:'configured',checkout:'configured'};
+}
 async function waitFor(base,expected,attempts=9,delayMs=20000,mode='full'){
   if(!Number.isInteger(attempts)||attempts<1||attempts>50)throw Error('Invalid max attempts.');
   for(let i=1;i<=attempts;i++){
     try{
       const result=await (mode==='build-only'?checkBuild(base,expected):smoke(base,expected));
+      if(mode==='full'&&base===DEFAULT_BASE)Object.assign(result,await checkDomain(expected));
       process.stdout.write('PRODUCTION VERIFIED '+JSON.stringify(result)+'\n');
       return result;
     }catch(e){

@@ -33,10 +33,10 @@ const server=http.createServer((req,res)=>{
    if(blockedHome){res.writeHead(401);res.end('Unauthorized');return;}
    res.setHeader('Content-Type',badHome?'text/plain':'text/html');
    res.end('<title>Electrical Workbench</title>');
- }else if(endpoint==='/privacy.html'||endpoint==='/account-deletion.html'){
+ }else if(['/privacy.html','/account-deletion.html','/support.html','/terms.html','/downloads.html'].includes(endpoint)){
    if(!(req.headers.accept||'').includes('text/html')){res.writeHead(406);res.end();return;}
    res.setHeader('Content-Type','text/html');
-   res.end(endpoint==='/privacy.html'?'<title>Privacy policy</title>':'<title>Account deletion</title>');
+   res.end({'/privacy.html':'<title>Privacy policy</title>','/account-deletion.html':'<title>Account deletion</title>'}[endpoint]||'<title>Support, terms and downloads</title>');
  }else if(endpoint==='/api/admin/account-deletion-requests'){
    res.writeHead(401);res.end();
  }else{res.writeHead(404);res.end();}

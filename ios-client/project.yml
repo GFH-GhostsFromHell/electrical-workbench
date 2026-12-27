@@ -234,6 +234,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/saved-records.js
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/site-move.js
+        buildPhase: resources
       - path: GeneratedWorksheets/saved-records.css
         buildPhase: resources
       - path: GeneratedWorksheets/fuse-math.js
@@ -289,6 +291,16 @@ targets:
       - path: GeneratedWorksheets/one-line-panels.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-takeoff.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-branch.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-rules.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-model.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-panel-designer.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-panel-designer.css
         buildPhase: resources
       - path: GeneratedWorksheets/ai-assist.js
         buildPhase: resources
