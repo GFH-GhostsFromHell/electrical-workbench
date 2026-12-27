@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.Json;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
@@ -26,9 +27,34 @@ public sealed class CloudEntry : IExternalDBApplication {
             var app = e.DesignAutomationData.RevitApp;
             scratch = app.NewProjectDocument(UnitSystem.Metric);
             var folder = Directory.GetCurrentDirectory();
-            RouteDrawing.Generate(scratch,Path.Combine(folder,"ewb-route.json"),folder);
+            string input = Path.Combine(folder,"ewb-route.json");
+            if (new FileInfo(input).Length > 1_000_000) throw new ArgumentException("Route input too large.");
+            using var payload = JsonDocument.Parse(File.ReadAllText(input));
+            bool native = payload.RootElement.TryGetProperty("nativeModel",out _);
+            if (payload.RootElement.TryGetProperty("planModel",out var plan)) {
+                PlanRoute.Generate(scratch,plan,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                PlanRoute.Package(folder);
+            } else if (payload.RootElement.TryGetProperty("bxSchematic",out var bx)) {
+                BxSchematic.Generate(scratch,bx,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                BxSchematic.Package(folder);
+            } else if (payload.RootElement.TryGetProperty("multiFloorModel",out var multiFloor)) {
+                MultiFloorRoute.Generate(scratch,multiFloor,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                MultiFloorRoute.Package(folder);
+            } else if (native) {
+                NativeRoute.Generate(scratch,input,folder);
+                if (!scratch.Close(false)) throw new InvalidOperationException("Scratch model did not close.");
+                scratch = null;
+                NativeRoute.Package(folder);
+            } else
+                RouteDrawing.Generate(scratch,input,folder);
             e.Succeeded = true;
-            Console.WriteLine("EWB concept PDF created.");
+            if (!native && !payload.RootElement.TryGetProperty("planModel",out _) && !payload.RootElement.TryGetProperty("multiFloorModel",out _) && !payload.RootElement.TryGetProperty("bxSchematic",out _)) Console.WriteLine("EWB concept PDF created.");
         } catch (Exception ex) {
             // Do not echo file contents, full paths or environment variables into reports.
             Console.WriteLine("EWB route generation failed: " + ex.GetType().Name);

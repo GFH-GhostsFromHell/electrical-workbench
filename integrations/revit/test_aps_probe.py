@@ -39,6 +39,14 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(manifest.find(".//AddIn").attrib["Type"],"DBApplication")
         with self.assertRaises(ProbeError):
             activity("bad owner","dev")
+    def test_native_activity_is_isolated(self):
+        data = activity("test-owner","dev",native=True)
+        self.assertEqual(data["id"],"EwbNativeRouteZip")
+        self.assertEqual(data["appbundles"],["test-owner.EwbNativeRoute+dev"])
+        self.assertIn("appbundles[EwbNativeRoute]",data["commandLine"][0])
+        self.assertEqual(data["parameters"]["outputZip"]["localName"],"electrical-route-native.zip")
+        self.assertNotIn("outputPdf",data["parameters"])
+
     def test_package_excludes_revit_binaries(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp)
