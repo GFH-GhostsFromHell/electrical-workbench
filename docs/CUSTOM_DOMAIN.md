@@ -31,7 +31,7 @@ The site stays one Render service (`remote-javafx-portal`, `srv-dbj3eoc9v7es7391
 
 ## Work saved on a device
 
-Browsers keep saved work per address. One-line drawings, drafts and calibration notes that do not sync would otherwise look lost at the new address.
+Browsers keep saved work per address. One-line drawings, drafts and calibration notes that do not sync would otherwise look lost at the new address. The apps copy it before the first page opens: one try, then a second with more time, then again at the next launch.
 
 - **Website:** the old address offers **Copy my work**, which opens `/move-work.html` at the new address and copies it there.
 - **Android direct download, iPhone online pages, Windows online pages:** the app copies it once by itself, on the device, without a connection.
