@@ -300,3 +300,16 @@ No new Code value or rule. A single load uses the same `calculate()` a group use
 Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.
 
 Added harmonics, high current and low voltage troubleshooting (`power-quality.html`, 2026-12-25). Rule 8-102 is shown as a 3 % and 5 % guide only. IEEE 519-2022, NEMA MG 1 and CSA C235 figures come from published reproductions, not the standards. Sources and open points are in `POWER_QUALITY_TOOL.md`. Status: arithmetic tested, unverified planning help.
+
+## Panel and branch circuit designer (2026-12-27)
+
+`one-line-branch.js`, `one-line-panels.js` and `one-line-rules.js`. No Code table or value was added. Breaker and wire sizes still come from the branch circuit worksheet above and keep its status.
+
+| Path | Basis | Evidence |
+| --- | --- | --- |
+| Shared neutral current | Vector sum at each phase angle and power factor; third harmonic summed at three times the angle | Hand-worked cases, and the three-phase formula over a grid of loads |
+| Voltage drop by length | Hot and neutral followed separately, only the load past each length. Wire resistance as in the one-line (K = 12.9 and 21.2) | Two-branch case worked by hand |
+| Open neutral voltages | Loads as fixed impedances | 12 A and 4 A on 120/240 V gives 60 V and 180 V |
+| Rule 14-010(b), 14-302, 14-600, 4-004, 4-018, 4-022(3), 4-030(4) checks | Published quotations and summaries, listed per rule in `one-line-rules.js` | **Unverified** against the licensed Code and the Ontario amendments |
+
+**Open:** whether the 14-010(b) exception covers a mix of lights and receptacles on one shared neutral (the tool allows it); neutral demand under 4-018(2); how non-linear load is judged for 4-004 (the tool only says to count the neutral). Bond sizes are not given: Table 16 is not stored.
