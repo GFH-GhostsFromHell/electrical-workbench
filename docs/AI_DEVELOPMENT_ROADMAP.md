@@ -249,7 +249,6 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Open: check the new burial rules against the licensed 2024 Code and Ontario amendments; no physical device was used.
 - Next: the circuit sizing page (about 4.6 phone screens) and transformer from connected loads (3.9) can use the same turns.
 
-- Next: shorten the CEC motor circuit page (about 4.5 phone screens).
 
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
