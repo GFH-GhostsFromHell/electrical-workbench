@@ -25,7 +25,7 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 
 ## Follow-up run
 
-- [Windows 0.8.32 draft candidate #216](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/216): [CI run 52075103455](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075103455) passed all five jobs. An actual installed-client update, authenticated checkout, AI Assist and store publication still require authorized test/release steps. No tag or updater feed changed.
+- [Windows 0.8.32 draft candidate #216](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/216): [CI run 52075103455](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075103455) passed all five jobs. At the time of candidate testing, no tag or updater feed had changed. During the subsequent staging run, other repository activity merged PR #216 and published [Windows 0.8.32](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases/tag/windows-v0.8.32) targeting `68b84d738658a164419c2d0f1e8ff93f6f589e85` with x64, ARM64 MSI and SHA256SUMS assets. The release notes disclose unsigned installers. This staging work did not initiate that merge or release. The installed-user update, authenticated production checkout, AI Assist and synchronization remain separately unverified.
 - [Savoy editorial draft #217](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/217): [initial editorial CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52075105580) passed PHP lint, policy and package checks.
 - Read-only browser smoke check: both the custom domain and old Render origin load the sign-in screen and report Cloud connected / API 0.5.0. The current `/blog` URL redirects to the portal homepage, so dedicated routing has not been enabled. No signed-in production session was used.
 - Added an editable homepage pattern, public library finder and private latest-review metadata. The [WordPress core CI run 52078329458](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52078329458) passed both jobs after fixing native archive extraction and setting the isolated subdirectory fixture URL explicitly. It installed checksum-verified WordPress 7.2 and MariaDB, activated the original plugin, and exercised synthetic draft/review/REST/finder cases. No licensed assets or personal documents are sent to CI. The [latest original editorial CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52078555352) also passed both jobs, including all eight source-checked calculator links.
@@ -35,7 +35,9 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - Added a loopback-bound Compose stack with independent MariaDB and WordPress named volumes, real `/blog` document root, prefix-only gateway, no-index/no-store responses and an unknown-host rejection. It never connects to the production portal.
 - Added a reproducible original-only ZIP builder that refuses unexpected files, symlinks or existing archives. CI publishes only these original artifacts for private installation.
 - Added a disposable HTTP test of exact path handling, WordPress installation, a synthetic article and unreviewed draft, public REST, pretty permalinks, static assets and local fixture login/cookie paths. Read its new CI result before marking HTTP test execution complete.
-- Read [local staging instructions](../wordpress/staging/README.md). The owner-provided packages still need a real private installation and browser acceptance. The development container does not provide Docker.
+- Read [local staging instructions](../wordpress/staging/README.md). The owner-provided packages still need a real private installation and browser acceptance. The development container does not provide Docker. [CI run 52079606250](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079606250) passed all three jobs (original package artifact, installed core integration, actual disposable HTTP staging). WordPress 7.2 verified against checksums; the HTTP case installed the plugin, verified path/host boundaries, scoped login cookies, admin access, static assets, filtering, public REST and pretty permalinks. The artifact contains the two original ZIPs only. This is not a running owner-accessible licensed staging site.
+
+- Separate iOS panel-designer QA [PR #218](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/218) passed [WebKit/Chromium and unsigned Simulator CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079035414). This branch did not modify the iOS implementation or submit an app to Apple.
 
 ## Milestone checklist
 
@@ -47,10 +49,12 @@ The existing CI runs were inspected, not initiated by this work. Successful CI d
 - [x] Add original-only package structure check and PHP URL/approval tests for CI.
 - [x] Complete initial PHP lint and policy tests on CI.
 - [x] Verify installed WordPress core tests for approval/revocation, REST draft visibility and library filtering.
-- [ ] Test real Savoy/EAD installation, archive/feed/cron, caching and actual HTTP subdirectory routing.
+- [x] Test actual HTTP subdirectory routing with disposable WordPress core.
+- [ ] Test real Savoy/EAD installation, archive/feed/cron and production caching.
 - [ ] Test Savoy and EAD Plus with selected WordPress, PHP, WooCommerce versions; verify exact provider licensing and updates.
 - [x] Implement an isolated loopback-only staging stack with independent database and documented package/backup process.
-- [ ] Verify disposable HTTP CI routing and local fixture authentication; complete real licensed private staging/restore and production routing risk review before any public activation. See below.
+- [x] Verify disposable HTTP CI routing and synthetic local fixture authentication.
+- [ ] Complete actual licensed private staging/restore and production routing risk review before any public activation. See below.
 - [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
 - [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
 - [ ] Implement selected-file Google Picker/API metadata and import into unpublished drafts (least privilege); support safe fixed snapshots, broken embed detection and revision tracking without changing Drive permissions.
