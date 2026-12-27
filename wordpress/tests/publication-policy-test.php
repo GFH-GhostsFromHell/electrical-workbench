@@ -15,6 +15,7 @@ function wp_unslash( $v ) { return $v; }
 function wp_is_post_revision( $id ) { return false; }
 function wp_is_post_autosave( $id ) { return false; }
 function get_post_meta( $id, $key, $single ) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function add_post_meta( $id, $key, $val ) { $GLOBALS['meta'][$id][$key][] = $val; return true; }
 function update_post_meta( $id, $key, $val ) { $GLOBALS['meta'][$id][$key] = $val; }
 function delete_post_meta( $id, $key ) { unset( $GLOBALS['meta'][$id][$key] ); }
 require __DIR__ . '/../plugins/ewb-technical-library/ewb-technical-library.php';
@@ -30,14 +31,20 @@ $save = $actions['save_post_ewb_document'];
 $draft = (object) array( 'post_status' => 'draft' );
 check( 'draft' === $filter( $publish, array() )['post_status'], 'New document cannot publish' );
 check( 'draft' === $filter( $future, array( 'ID' => 7 ) )['post_status'], 'Unapproved document cannot schedule' );
-$_POST = array( 'ewb_document_nonce' => 'test-nonce', 'ewb_drive_source' => $source, 'ewb_public_approval' => '1' );
+$_POST = array( 'ewb_document_nonce' => 'test-nonce', 'ewb_drive_source' => $source, 'ewb_review_action' => 'approve' );
 $save( 7, $draft );
 check( ewb_approved_preview( 7 ) === null, 'New URL must be reviewed on separate save' );
 $save( 7, $draft );
 check( ewb_approved_preview( 7 ) === $source, 'Reviewed unchanged URL approved' );
 check( 42 === $meta[7]['_ewb_reviewed_by'] && ! empty( $meta[7]['_ewb_reviewed_at'] ), 'Review recorded privately' );
+check( 'draft' === $filter( $publish, array( 'ID' => 7 ) )['post_status'], 'Explicit review requires a separate draft save' );
+$_POST['ewb_review_action'] = 'keep';
+$reviewed_at = $meta[7]['_ewb_reviewed_at'] = '2020-01-01T00:00:00+00:00';
+$save( 7, $draft );
+check( $reviewed_at === $meta[7]['_ewb_reviewed_at'] && 2 === count( $meta[7]['_ewb_source_event'] ), 'Ordinary save preserves review and history' );
 check( 'publish' === $filter( $publish, array( 'ID' => 7 ) )['post_status'], 'Approved document can publish' );
 check( 'future' === $filter( $future, array( 'ID' => 7 ) )['post_status'], 'Approved document can schedule' );
+$_POST['ewb_review_action'] = 'approve';
 $_POST['ewb_drive_source'] = 'https://docs.google.com/document/d/anotherFile_123456/preview';
 check( 'draft' === $filter( $publish, array( 'ID' => 7 ) )['post_status'], 'Changed source cannot publish' );
 $save( 7, $draft );
@@ -52,8 +59,21 @@ check( null === ewb_approved_preview( 7 ), 'Invalid nonce cannot approve' );
 $_POST['ewb_document_nonce'] = 'test-nonce';
 $save( 7, $draft );
 check( null !== ewb_approved_preview( 7 ), 'Valid future review approves' );
-unset( $_POST['ewb_public_approval'] );
+$save( 7, $draft );
+check( 'reconfirmed' === end( $meta[7]['_ewb_source_event'] )['event'], 'Explicit unchanged review is recorded' );
+$_POST['ewb_review_action'] = 'revoke';
 $save( 7, $draft );
 check( null === ewb_approved_preview( 7 ), 'Explicit revocation removes approval' );
 check( empty( $meta[7]['_ewb_reviewed_at'] ) && empty( $meta[7]['_ewb_reviewed_by'] ), 'Revocation removes latest review metadata' );
-echo "Publication approval cases passed.\n";
+$history = $meta[7]['_ewb_source_event'];
+check( array( 'source_added', 'approved', 'source_changed', 'approved', 'reconfirmed', 'revoked' ) === array_column( $history, 'event' ), 'History has exactly the expected events' );
+check( true === $history[2]['approved_before'] && false === $history[2]['approved_after'], 'Changing a source records approval loss' );
+check( hash( 'sha256', $source ) === $history[2]['before'] && hash( 'sha256', $_POST['ewb_drive_source'] ) === $history[2]['after'], 'Changes retain fingerprints for both sources' );
+check( false === strpos( json_encode( $history ), 'https://' ), 'Old source URLs are not stored in history' );
+$_POST['ewb_review_action'] = array( 'approve' );
+$save( 7, $draft );
+check( null === ewb_approved_preview( 7 ), 'Malformed review action cannot approve' );
+$_POST['ewb_drive_source'] = '';
+$save( 7, $draft );
+check( 'source_removed' === end( $meta[7]['_ewb_source_event'] )['event'], 'Source removal recorded' );
+echo "Publication approval and history cases passed.\n";

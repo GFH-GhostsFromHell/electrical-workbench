@@ -47,6 +47,10 @@ On December 27, 2026, the approved [Render sync](https://dashboard.render.com/bl
 
 The audited Android, iOS and Windows source configurations still point to the custom domain and recognize the former Render origin where applicable. [Isolated Android authentication QA](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728388) and [Windows sign-in, sync and updater CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52079728411) passed on the separate mobile sign-in branch. Production AI Assist, billing and device testing remain open.
 
+## Source-review history follow-up
+
+The companion plugin 0.4.0 introduces explicit keep/approve/reconfirm/revoke editorial actions and a private local event history. Ordinary saves preserve the latest review date. Link replacements or removals invalidate approval and retain only link fingerprints in historical events, with editor ID and UTC timestamp. The history starts at this version (older reviews are not reconstructed). It is not a tamper-proof log or evidence of Google's file revision/permissions. Google Picker/API, signed-out authorized test files, backup/restore and licensed staging remain separate acceptance milestones. Isolated and installed WordPress regression cases cover import history, approval, reconfirmation, ordinary saves, replacement, revocation, malformed submissions, unauthorized editors and public REST nondisclosure.
+
 ## Milestone checklist
 
 - [x] Audit current repository, production domain sources and recent CI; identify stale published Windows installer.
@@ -67,6 +71,7 @@ The audited Android, iOS and Windows source configurations still point to the cu
 - [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
 - [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
 - [x] Add admin-only, opt-in draft import for one manually selected Google share link at a time. Store a canonical link and private import attribution. Existing publication review still applies.
+- [x] Add a private administrator-only local source event history (import, source add/change/removal, explicit review/reconfirmation and revocation). Preserve previous review time on ordinary saves and record link fingerprints instead of historical URLs.
 - [ ] Add Google Picker/API selected-file metadata (least privilege), snapshots, broken embed detection and Drive revision tracking. The link importer does not connect to Google or change sharing.
 - [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.

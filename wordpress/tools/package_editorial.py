@@ -8,7 +8,7 @@ PACKAGES = (
     (ROOT / "themes" / "electrical-workbench-savoy", {"style.css", "functions.php"}),
     (ROOT / "plugins" / "ewb-technical-library", {
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php",
-        "includes/drive-draft-import.php"
+        "includes/drive-draft-import.php", "includes/source-history.php"
     }),
 )
 

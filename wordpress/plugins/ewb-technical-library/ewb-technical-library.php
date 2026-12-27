@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.3.0
+ * Version: 0.4.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -11,6 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 require_once __DIR__ . '/includes/drive-source.php';
+require_once __DIR__ . '/includes/source-history.php';
 require_once __DIR__ . '/includes/library-view.php';
 require_once __DIR__ . '/includes/drive-draft-import.php';
 
@@ -55,10 +56,14 @@ function ewb_approved_preview( $id ) {
 add_action( 'add_meta_boxes_ewb_document', function () {
     if ( current_user_can( 'manage_options' ) ) {
         add_meta_box( 'ewb_document_source', 'Google Drive publication review', 'ewb_document_source_box', 'ewb_document', 'normal', 'high' );
+        add_meta_box( 'ewb_source_history', 'Private source review history', 'ewb_render_source_history', 'ewb_document', 'normal', 'default' );
     }
 } );
 
 function ewb_document_source_box( $post ) {
+    if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+        return;
+    }
     wp_nonce_field( 'ewb_document_source_' . $post->ID, 'ewb_document_nonce' );
     $source = get_post_meta( $post->ID, '_ewb_drive_preview', true );
     $locked = in_array( $post->post_status, array( 'publish', 'future' ), true );
@@ -70,12 +75,16 @@ function ewb_document_source_box( $post ) {
     echo '<p><label for="ewb_drive_source">Google Drive or native Google document share link</label></p>';
     echo '<input type="url" class="widefat" id="ewb_drive_source" name="ewb_drive_source" value="' . esc_attr( $source ) . '">';
     echo '<p>Only approved HTTPS Google Drive and Docs links are supported. Test the file in a signed-out browser yourself. This site never changes Drive sharing.</p>';
-    echo '<p><label><input type="checkbox" name="ewb_public_approval" value="1" ' . checked( (bool) ewb_approved_preview( $post->ID ), true, false ) . '> I own or have permission to publish this file, reviewed it for confidential information, and verified the intended public access.</label></p>';
+    echo '<p><strong>' . ( ewb_approved_preview( $post->ID ) ? 'Source approved.' : 'Source not approved.' ) . '</strong></p>';
+    echo '<fieldset><legend>Publication review action</legend>';
+    echo '<p><label><input type="radio" name="ewb_review_action" value="keep" checked> Keep current review (an ordinary draft save)</label></p>';
+    echo '<p><label><input type="radio" name="ewb_review_action" value="approve"> Approve or reconfirm: I own or have permission to publish this file, reviewed it for confidential information, and verified the intended public access.</label></p>';
+    echo '<p><label><input type="radio" name="ewb_review_action" value="revoke"> Revoke publication approval</label></p></fieldset>';
     $reviewed_at = get_post_meta( $post->ID, '_ewb_reviewed_at', true );
     if ( $reviewed_at && ewb_approved_preview( $post->ID ) ) {
         echo '<p>Last source review (UTC): ' . esc_html( $reviewed_at ) . '</p>';
     }
-    echo '<p>Save a new or changed link as a draft first, then verify that exact link, check the approval box and save the draft again. Publish separately. Clearing the box revokes source approval.</p>';
+    echo '<p>Save a new or changed link as a draft first, then verify that exact link, choose Approve or reconfirm, and save the draft again. Publish separately. A changed or removed link always revokes its previous approval.</p>';
 }
 
 function ewb_document_source_submission( $post_id ) {
@@ -86,7 +95,10 @@ function ewb_document_source_submission( $post_id ) {
         return null;
     }
     $source = ewb_drive_source( wp_unslash( $_POST['ewb_drive_source'] ) );
-    return array( 'source' => $source, 'approved' => $source && isset( $_POST['ewb_public_approval'] ) && '1' === $_POST['ewb_public_approval'] );
+    $action = $_POST['ewb_review_action'] ?? 'keep';
+    // An invalid action must never grant approval.
+    $action = in_array( $action, array( 'keep', 'approve', 'revoke' ), true ) ? $action : 'revoke';
+    return array( 'source' => $source, 'action' => $action );
 }
 
 // Publication is a separate action after an approved draft save; fail closed on REST, quick edit and bulk edits too.
@@ -97,7 +109,7 @@ add_filter( 'wp_insert_post_data', function ( $data, $postarr ) {
     $id = (int) ( $postarr['ID'] ?? 0 );
     $approved = $id ? ewb_approved_preview( $id ) : null;
     $submission = $id ? ewb_document_source_submission( $id ) : null;
-    if ( ! $approved || ( null !== $submission && ( ! $submission['approved'] || $approved !== $submission['source'] ) ) ) {
+    if ( ! $approved || ( null !== $submission && ( 'keep' !== $submission['action'] || $approved !== $submission['source'] ) ) ) {
         $data['post_status'] = 'draft';
     }
     return $data;
@@ -113,20 +125,32 @@ add_action( 'save_post_ewb_document', function ( $id, $post ) {
         return;
     }
     $previous_source = get_post_meta( $id, '_ewb_drive_preview', true );
-    delete_post_meta( $id, '_ewb_drive_approval' );
-    delete_post_meta( $id, '_ewb_reviewed_at' );
-    delete_post_meta( $id, '_ewb_reviewed_by' );
-    if ( ! $submission['source'] ) {
-        delete_post_meta( $id, '_ewb_drive_preview' );
-        return;
+    $was_approved = (bool) ewb_approved_preview( $id );
+    $source = $submission['source'] ?? '';
+    $changed = $previous_source !== $source;
+    // Even an explicit approval cannot approve a changed link on its first save.
+    if ( $changed || 'revoke' === $submission['action'] ) {
+        delete_post_meta( $id, '_ewb_drive_approval' );
+        delete_post_meta( $id, '_ewb_reviewed_at' );
+        delete_post_meta( $id, '_ewb_reviewed_by' );
     }
-    update_post_meta( $id, '_ewb_drive_preview', $submission['source'] );
-    // A changed URL must be saved first and explicitly reviewed on a separate draft save.
-    if ( $submission['approved'] && $previous_source === $submission['source'] ) {
-        update_post_meta( $id, '_ewb_drive_approval', hash( 'sha256', $submission['source'] ) );
+    if ( $changed ) {
+        if ( $source ) {
+            update_post_meta( $id, '_ewb_drive_preview', $source );
+        } else {
+            delete_post_meta( $id, '_ewb_drive_preview' );
+        }
+        $event = ! $source ? 'source_removed' : ( $previous_source ? 'source_changed' : 'source_added' );
+        ewb_record_source_event( $id, $event, $previous_source, $source, $was_approved, false );
+    } elseif ( 'revoke' === $submission['action'] && $was_approved ) {
+        ewb_record_source_event( $id, 'revoked', $source, $source, true, false );
+    } elseif ( $source && 'approve' === $submission['action'] ) {
+        update_post_meta( $id, '_ewb_drive_approval', hash( 'sha256', $source ) );
         update_post_meta( $id, '_ewb_reviewed_at', gmdate( 'c' ) );
         update_post_meta( $id, '_ewb_reviewed_by', get_current_user_id() );
+        ewb_record_source_event( $id, $was_approved ? 'reconfirmed' : 'approved', $source, $source, $was_approved, true );
     }
+    // A normal save must not reset review metadata or fabricate a new review event.
 }, 10, 2 );
 
 // The approved viewer is rendered only on the full public document page. Never add it to feeds,

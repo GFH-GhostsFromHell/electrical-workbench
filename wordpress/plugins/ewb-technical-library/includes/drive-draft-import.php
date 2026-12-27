@@ -56,7 +56,7 @@ function ewb_create_drive_draft( array $fields ) {
             array( 'status' => 400 )
         );
     }
-    return wp_insert_post( wp_slash( array(
+    $id = wp_insert_post( wp_slash( array(
         'post_type'   => 'ewb_document',
         'post_status' => 'draft',
         'post_title'  => $title,
@@ -67,6 +67,10 @@ function ewb_create_drive_draft( array $fields ) {
             '_ewb_imported_by'   => get_current_user_id(),
         ),
     ) ), true );
+    if ( ! is_wp_error( $id ) && $id ) {
+        ewb_record_source_event( $id, 'imported', '', $source, false, false );
+    }
+    return $id;
 }
 
 add_action( 'admin_post_ewb_import_drive_draft', function () {
