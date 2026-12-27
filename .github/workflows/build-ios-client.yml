@@ -2,7 +2,7 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa, feature/parity-audit-ios-20261227]
+    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
