@@ -53,7 +53,7 @@ private fun EngineeringPowerWebView(onClose: () -> Unit) {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val url = request?.url?.toString() ?: return false
-                    return if (url.startsWith(ENGINEERING_PORTAL_URL)) {
+                    return if (isPortalUrl(url)) {
                         false
                     } else {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

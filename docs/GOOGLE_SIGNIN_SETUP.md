@@ -10,11 +10,12 @@ Native Android and Windows desktop clients currently retain their existing passw
 ## Google Cloud Console (required)
 1. In Google Cloud Console, select the intended project. Configure **Google Auth Platform → Branding / Audience** and publish it or add the desired Google addresses as **Test users** when in testing mode.
 2. In **Clients**, create an **OAuth client ID** of type **Web application**.
-3. Add this exact **Authorized redirect URI**:
-   \`https://remote-javafx-portal.onrender.com/login/oauth2/code/google\`
-   Also add `https://electricalworkbench.ca/login/oauth2/code/google`. Keep both. See [the domain guide](CUSTOM_DOMAIN.md).
+3. Add both **Authorized redirect URIs** exactly:
+   `https://electricalworkbench.ca/login/oauth2/code/google`
+   `https://remote-javafx-portal.onrender.com/login/oauth2/code/google`
+   Google returns people to the address they started from, so both are needed. See [the domain guide](CUSTOM_DOMAIN.md).
 4. If configuring an Authorized JavaScript origin, use:
-   \`https://remote-javafx-portal.onrender.com\`
+   `https://electricalworkbench.ca`
    (This is a server-side flow, so JS origin is not required for sign-in.)
 5. Restrict scopes to \`openid\`, \`profile\` and \`email\`. Do not request access to Gmail or Drive.
 6. Copy the resulting **Client ID** and **Client Secret** to the service's secret environment settings, not to GitHub, screenshots, chat, or source files.
@@ -30,7 +31,7 @@ Redeploy the web service. Do **not** replace or reset \`DATABASE_URL\`, SMTP, St
 \`application.yml\` sets \`server.forward-headers-strategy: framework\` so the HTTPS public Render host is used when Spring Security generates the callback.
 
 ## Production verification
-1. In a private browser window, open \`https://remote-javafx-portal.onrender.com/api/public/auth-options\`. It should report \`"google":true\` only after both credentials are configured.
+1. In a private browser window, open `https://electricalworkbench.ca/api/public/auth-options`. It should report \`"google":true\` only after both credentials are configured.
 2. Open the login page and verify **Continue with Google** appears.
 3. Sign up using a Google account not already associated with a local password account; verify it reaches the dashboard with Tier 1 and retains its data on next sign-in.
 4. For an existing password account: sign in with password, verify Profile email is the correct Google address, use **Connect Google account**, re-enter current password, authorize Google, confirm username/tier/saved work unchanged, sign out, sign in again via Google.
