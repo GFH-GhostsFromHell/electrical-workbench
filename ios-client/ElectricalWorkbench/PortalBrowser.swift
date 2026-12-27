@@ -4,7 +4,11 @@ import UIKit
 
 /// The same HTTPS site and WebKit cookie store are used by every cloud tool screen.
 enum PortalEndpoint {
-    private static let production = URL(string: "https://remote-javafx-portal.onrender.com")!
+    private static let production = URL(string: "https://electricalworkbench.ca")!
+    #if DEBUG
+    /// The same production service answers at each of these, so none of them can be a sandbox.
+    private static let productionHosts: Set<String> = ["electricalworkbench.ca", "www.electricalworkbench.ca", "remote-javafx-portal.onrender.com"]
+    #endif
 
     static let root: URL = {
         if AppStorePolicy.billingSandbox {
@@ -20,7 +24,7 @@ enum PortalEndpoint {
             guard let host = ProcessInfo.processInfo.environment["WORKBENCH_SANDBOX_HOST"] ?? configuredHost,
                   let url = URL(string: "https://" + host),
                   let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-                  let hostname = parts.host, hostname.lowercased() != production.host,
+                  let hostname = parts.host, !productionHosts.contains(hostname.lowercased()),
                   parts.user == nil, parts.password == nil, parts.path.isEmpty,
                   parts.query == nil, parts.fragment == nil else {
                 preconditionFailure("Configure WORKBENCH_SANDBOX_HOST for the sandbox bundle.")
