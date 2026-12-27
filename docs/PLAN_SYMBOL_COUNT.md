@@ -48,3 +48,5 @@ Repeat the picture rows with `node scripts/measure-plan-symbols.cjs`. In these t
 `portal/src/test/js/plan-takeoff.test.cjs` and `scripts/test-plan-takeoff-browser.cjs`.
 
 `integrations/ai-takeoff/` was the earlier command-line trial. The app does not use it.
+
+Photos, straightening and highlighted rooms: see `DRAWING_PHOTO_READING.md`.

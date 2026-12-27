@@ -337,12 +337,27 @@ function areaDemand(r, basic, area, first, excess) {
 // a80: the current to size from when the breaker or fused switch is rated for 80% continuous load. Dwelling loads count as non-continuous; vehicle charging and common loads do not.
 const serviceResult = (type, w, a, v, ph, a80, details) => Object.assign(sheet(type), { calculatedDemandW: rd(w), serviceCurrentA: rd(a), suggestedStandardServiceA: SERVICES.find(x => x >= a) ?? Math.ceil(a), sizingCurrentForEightyPercentMainA: rd(a80), suggestedServiceForEightyPercentMainA: SERVICES.find(x => x >= rd(a80)) ?? Math.ceil(rd(a80)), voltage: rd(v), phases: ph }, details);
 
+// Ontario Rule 8-202(3): the largest suite in full, then 65% of the next 2, 40% of the next 2, 25% of the next 15 and 10% of the rest.
+function suiteTiers(demands) {
+  if (!Array.isArray(demands) || demands.length < 2 || demands.some(v => !fin(v) || v <= 0)) bad('Enter the demand of at least two suites, each more than 0.');
+  const sorted = [...demands].sort((a, b) => b - a); let from = 0;
+  return [[1, 1], [2, .65], [2, .40], [15, .25], [Infinity, .10]].map(([count, share]) => { const loads = sorted.slice(from, from + count), connected = loads.reduce((sum, v) => sum + v, 0); from += count; return { factor: share, count: loads.length, connected, demand: connected * share }; }).filter(t => t.count);
+}
+// Suites that are not alike. Works on the phone and on the website without a server call.
+function mixedSuites(r) {
+  const tiers = suiteTiers(r.suiteDemandsKw), v = n0(r.voltage), ph = whole(r.phases, 1), extras = [r.hvacDemandKw, r.evseDemandKw, r.commonLoadKw].map(n0);
+  positive(v, 'Voltage'); phase(ph); if (extras.some(x => !fin(x) || x < 0)) bad('Heating and cooling, EV charging and common loads must be 0 or more.');
+  const [hvac, evse, common] = extras.map(x => x * 1000), suite = tiers.reduce((sum, t) => sum + t.demand, 0) * 1000, total = checked(suite + hvac + evse + common * .75, 'Demand');
+  return serviceResult('APARTMENT', total, amps(total, v, ph), v, ph, amps(total + (common * .75 + evse) * .25, v, ph), { suiteCount: r.suiteDemandsKw.length, largestSuiteLoadW: rd(Math.max(...r.suiteDemandsKw) * 1000), totalSuiteLoadBeforeDiversityW: rd(tiers.reduce((sum, t) => sum + t.connected, 0) * 1000), suiteDemandAfterDiversityW: rd(suite), totalSuiteHvacDemandW: rd(hvac), houseConnectedLoadW: rd(common), houseDemandW: rd(common * .75), evseDemandW: rd(evse),
+    reference: 'Ontario Rule 8-202(3)', note: 'Leave heating, air conditioning and EV charging out of each suite and enter them as building totals, after their own rules.' });
+}
+
 /** Works out one worksheet. Throws RangeError with a readable message when an entry is not usable. */
 function calculate(route, request) {
   if (!Object.prototype.hasOwnProperty.call(routes, route)) bad('This calculator is not available offline.');
   return routes[route](request && typeof request === 'object' ? request : {});
 }
-const api = Object.freeze({ calculate, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
+const api = Object.freeze({ calculate, suiteTiers, mixedSuites, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
 if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 root.EWBOfflineCalculators = api;
 if (typeof root.fetch !== 'function' || root.fetch.ewbOffline) return;

@@ -52,8 +52,8 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "electrical-assistant-transformer-apply.js",
             "app-output.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js",
             "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js",
-            "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
-            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
+            "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
+            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js",
             "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js"
         )
     }
@@ -61,6 +61,14 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(offlineBenderAssets) }
+
+// The Android system the layout tests run on. Gradle downloads and caches it like any other dependency;
+// left to itself, Robolectric fetches it again on every build and fails when the server is busy.
+val androidTestSystem: Configuration by configurations.creating { isTransitive = false }
+val androidTestRuntime = tasks.register<Sync>("androidTestRuntime") {
+    from(androidTestSystem)
+    into(layout.buildDirectory.dir("android-test-runtime"))
+}
 
 android {
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/offlineBenderAssets").get().asFile)
@@ -143,6 +151,18 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+                it.dependsOn(androidTestRuntime)
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("android-test-runtime").get().asFile.path)
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -167,4 +187,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
     testImplementation("junit:junit:4.13.2")
+    // Real Android text layout in unit tests, for labels that must not break or run off the screen.
+    testImplementation("org.robolectric:robolectric:4.16")
+    androidTestSystem("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.10.4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.4")
 }

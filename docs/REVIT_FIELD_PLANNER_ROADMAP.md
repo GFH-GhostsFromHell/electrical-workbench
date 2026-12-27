@@ -37,8 +37,9 @@ PRs #84/#85 remain separate native-conduit experiments. Do not block the
 
 ## Remaining roadmap
 
-- [ ] User-file PDF intake and scale calibration; photo with measured
-  scale reference; scan quality, consent and local/remote storage lifecycle.
+- [x] User-file PDF or photo with a highlighted, straightened room and a
+  measured length, on the device only (`DRAWING_PHOTO_READING.md`).
+- [ ] Scan quality, consent and local/remote storage lifecycle.
 - [ ] User-specific APS PDF generation after licensing, cost, retention,
   tenant isolation, explicit consent and bounded-job review; no credentials
   exposed in browser. Read-only sample is not a user-specific export.

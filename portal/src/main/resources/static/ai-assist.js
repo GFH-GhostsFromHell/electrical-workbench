@@ -18,6 +18,8 @@ const PRIVATE = /\b(name|e-?mail|phone|address|password|passcode|project|custome
 /* A person has to look at the equipment before ticking these, so words alone never do it. */
 const OATH = /\b(i (?:have|verified|confirm|checked|reviewed)|verified|confirmed?|inspected|not inspected|approved|acknowledge)\b/i;
 const seen = e => e.checkVisibility ? e.checkVisibility() : e.getClientRects().length > 0, text = e => String(e?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+/* A closed fold marked data-assist still counts: its inputs are part of the calculator, and filling one opens the fold so the change is seen. */
+const folds = e => { const all = []; for (let f = e.parentElement?.closest('details:not([open])'); f; f = f.parentElement?.closest('details:not([open])')) all.push(f); return all; }, within = e => { if (seen(e)) return true; const all = folds(e); if (!all.length || !all.every(f => f.dataset.assist !== undefined) || !seen(all[all.length - 1])) return false; for (let x = e; x && x !== all[all.length - 1]; x = x.parentElement) if (x.hidden) return false; return true; };
 let host, ui, engine, changes = [], openers = [], lastFocus = null, chat = null, asked = '';
 
 // ---- what is on the page ----------------------------------------------------------------------------------------------------
@@ -29,9 +31,9 @@ function label(e) {
 function group(e) { const f = e.closest('fieldset'), legend = f && text(f.querySelector('legend')); if (legend) return legend.slice(0, 60); const box = e.closest('article,section,.card,details,tr'), head = box && box.querySelector('h2,h3,h4,summary,th'); return head ? text(head).slice(0, 60) : ''; }
 function fields() {
   const list = []; for (const e of d.querySelectorAll('input,select')) {
-    const type = (e.type || '').toLowerCase(); if (!seen(e) || e.disabled || e.readOnly || e.closest('[role=dialog],dialog,#ewb-theme-panel') || /^(password|email|tel|file|hidden|submit|button|reset|image|search|url|date|time|month|datetime-local|color|radio)$/.test(type)) continue;
+    const type = (e.type || '').toLowerCase(); if (!within(e) || e.disabled || e.readOnly || e.closest('[role=dialog],dialog,#ewb-theme-panel') || /^(password|email|tel|file|hidden|submit|button|reset|image|search|url|date|time|month|datetime-local|color|radio)$/.test(type)) continue;
     const name = label(e); if (!name || PRIVATE.test(name)) continue; const base = { el: e, label: name, id: String(list.length) };
-    if (e.tagName === 'SELECT') { if (e.multiple || e.options.length > 400) continue; const options = [...e.options].filter(o => !o.disabled).map(o => ({ value: o.value, text: text(o).slice(0, 90) })); if (options.some(o => /not inspected/i.test(o.text))) continue; list.push({ ...base, kind: 'choice', value: e.value, options }); }
+    if (e.tagName === 'SELECT') { if (e.multiple || e.options.length > 400) continue; const options = [...e.options].filter(o => !o.disabled).map(o => ({ value: o.value, text: (o.text || '').replace(/\s+/g, ' ').trim().slice(0, 90) })); if (options.some(o => /not inspected/i.test(o.text))) continue; list.push({ ...base, kind: 'choice', value: e.value, options }); }
     else if (type === 'checkbox') { if (!OATH.test(name)) list.push({ ...base, kind: 'check', value: e.checked }); }
     else if (type === 'number' || (type === 'text' && ((e.value.trim() !== '' && Number.isFinite(Number(e.value))) || engine?.fieldUnit({ label: name }))) || type === 'range' || /decimal|numeric/.test(e.inputMode || '')) { const n = v => v === '' || v === null || !Number.isFinite(Number(v)) ? null : Number(v); list.push({ ...base, kind: 'number', value: e.value, min: n(e.getAttribute('min')), max: n(e.getAttribute('max')) }); }
   }
@@ -50,7 +52,7 @@ const engineTool = () => { const here = HERE + w.location.search, tools = w.EWBA
 
 // ---- filling the page ---------------------------------------------------------------------------------------------------------
 function fill(c) {
-  const e = c.field.el; if (!e.isConnected || e.disabled) return false; if (c.field.kind === 'check') { if (e.checked !== c.value) e.click(); return e.checked === c.value; }
+  const e = c.field.el; if (!e.isConnected || e.disabled) return false; for (const f of folds(e)) if (f.dataset.assist !== undefined) f.open = true; if (c.field.kind === 'check') { if (e.checked !== c.value) e.click(); return e.checked === c.value; }
   const proto = e.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : w.HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, c.value); e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); return !e.isConnected || e.value === c.value;
 }
 /** The page's own calculate button, looking outward from the inputs that changed. */

@@ -54,3 +54,46 @@ test('every answer that passes really does, over many mixes', () => {
     for (const t of r.taps) { assert.ok(t.tap.wire.ampacity >= t.tap.amps - 1e-9); assert.ok(t.wire.ampacity >= t.need - 1e-9); assert.ok(t.switch >= t.device); if (t.type !== 'motor') assert.ok(t.tap.wire.ampacity >= t.device - 1e-9); if (t.tap.id !== 'full') assert.ok(t.input.metres <= 7.5 && t.input.run !== 'open'); if (t.input.metres > 3 && t.tap.id !== 'full') assert.ok(t.tap.wire.ampacity >= r.feeder.ampacity / 3 - 1e-9); }
     if (!r.bad) clean++; } assert.ok(clean > 1350, 'only ' + clean + ' of 1500 mixes solved cleanly');
 });
+
+// ---- one load on its own page, and the same loads on the one-line ----
+const E = require(path.join(dir, 'one-line-engine.js')), X = require(path.join(dir, 'one-line-exchange.js')), pages = ['calculators.html', 'guided-calculators.html', 'motor-starter-selector.html', 'transformer-loads.html', 'advanced-calculations.html'];
+const alone = (t, o) => P.one({ volts: 600, phases: 3, metal: 'copper', main: 200, tap: tap(t), ...o });
+test('one load gets the same tap and disconnect as in a group on the same feeder', () => {
+  for (const t of [motor(27), motor(42, { metres: 5 }), welder(40, 60, { metres: 3 }), { type: 'transformer', kva: 45, metres: 5 }, { amps: 30, continuous: true }, { amps: 60, disc: 'breaker', metres: 9 }]) { const a = alone(t), b = plan([t, { amps: 120 }], { main: 200, feeder: a.feeder.size }).taps[0]; assert.deepEqual([a.device, a.switch, a.wire.size, a.tap.wire.size, a.tap.rule], [b.device, b.switch, b.wire.size, b.tap.wire.size, b.tap.rule], JSON.stringify(t)); }
+  const t = P.one({ volts: 600, phases: 3, metal: 'copper', feedAmpacity: 255, tap: tap(motor(30, { metres: 5 })) }); near(t.tap.amps, 85); assert.equal(t.tap.rule, 'Rule 28-110(2)(b)');
+});
+test('one load says when its feeder is too small, and refuses bad entries', () => {
+  assert.ok(alone({ amps: 90 }, { main: 60 }).notes.some(n => n[0] === 'bad' && /feeder is good for 60 A/.test(n[1]))); assert.ok(alone(motor(30), { main: 45 }).notes.some(n => n[0] === 'warn' && /trip first/.test(n[1]))); assert.equal(alone({ amps: 30 }).bad, false);
+  for (const o of [{ main: 55 }, { main: undefined }, { main: NaN }, { volts: 5000 }, { metal: 'gold' }]) assert.throws(() => alone({ amps: 30 }, o), JSON.stringify(o)); assert.throws(() => alone({ amps: 30, metres: NaN }));
+});
+test('a motor follows the protection factor, failed-start relief and switch factor picked on its page', () => { const c = o => calc.calculate('motor', { flc: 34, ocpdFactor: 2.5, ocpdDeviceType: 'INVERSE_TIME_BREAKER', ...o }).branchOcpdStandardA, t = o => alone(motor(34, { protect: 'breaker', ocf: 2.5, code: 'INVERSE_TIME_BREAKER', ...o })).device; assert.equal(t(), c()); assert.equal(t({ fails: true }), c({ motorFailsToStart: true })); assert.equal(alone(motor(50, { discFactor: 1.25, ocf: 1.1 })).switch, 100); });
+test('lights are shared over circuits and phases without splitting a light', () => {
+  // 150 W at 0.9 on 347 V is 0.480 A. 12 A on a 15 A breaker holds 24.
+  const r = P.lighting({ count: 60, watts: 150, pf: .9, volts: 347, breaker: 15, poles: 3 }); near(r.each, .4803, .001); assert.deepEqual([r.most, r.circuits, r.on], [24, 3, [20, 20, 20]]); near(r.amps, 9.606, .01);
+  // One circuit is all on one phase, so the busiest phase carries every light.
+  const one = P.lighting({ count: 10, watts: 100, pf: 1, volts: 120, breaker: 15, poles: 2 }); assert.equal(one.circuits, 1); near(one.amps, 8.333, .01); assert.deepEqual(one.lines.map(x => Math.round(x)), [8, 0]);
+  let seed = 3; const rnd = n => (seed = seed * 16807 % 2147483647) % n; for (let k = 0; k < 800; k++) { const i = { count: 1 + rnd(300), watts: 5 + rnd(400), pf: .5 + rnd(50) / 100, volts: [120, 277, 347][rnd(3)], breaker: [15, 20, 30][rnd(3)], poles: [2, 3][rnd(2)] }, q = P.lighting(i); assert.equal(q.on.reduce((a, b) => a + b, 0), i.count); assert.ok(q.on.every(n => n > 0 && n * q.each <= i.breaker * .8 + 1e-6)); assert.ok(q.circuits === 1 || (q.circuits - 1) * q.most < i.count); near(q.lines.reduce((a, b) => a + b, 0), i.count * q.each, 1e-6); }
+  for (const o of [{ count: 1.5 }, { count: 0 }, { watts: 0 }, { watts: 4000, volts: 120 }, { pf: 2 }]) assert.throws(() => P.lighting({ count: 5, watts: 100, pf: .9, volts: 347, breaker: 15, poles: 3, ...o }), JSON.stringify(o));
+});
+test('the one-line gives a splitter the same sizes as the splitter engine, over many mixes', () => {
+  let seed = 11, seen = 0; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
+  for (let k = 0; k < 400; k++) {
+    const taps = Array.from({ length: 1 + rnd(5) }, (_, n) => { const base = { name: 'T' + n, metres: [1, 3, 5, 7.5, 12][rnd(5)], run: ['metal', 'plastic', 'guarded', 'open'][rnd(4)], disc: ['fused', 'breaker'][rnd(2)] }; return tap([motor(2 + rnd(90), { ...base, protect: ['fuse', 'breaker'][rnd(2)] }), welder(5 + rnd(80), [100, 60, 30, 20][rnd(4)], base), { ...base, type: 'transformer', kva: [30, 45, 75][rnd(3)] }, { ...base, amps: 5 + rnd(100), continuous: rnd(2) === 1 }][rnd(4)]); });
+    const want = plan(taps); if (want.feeder.sets > 1) continue; // the drawing offers one large wire where the planner offers two sets
+    const d = E.splitterDrawing({ volts: 600, phases: 3, taps }), r = E.calculate(d), id = t => d.items.find(i => i.tag === t), at = i => d.wires.find(w => w.to === i.id), s = id('Splitter');
+    assert.equal(r.items[id('Main').id].useRating, want.main, 'main ' + JSON.stringify(taps)); assert.equal(r.items[s.id].suggested, want.rating); near(r.wires[at(s).id].need, want.feedNeed, .06); assert.equal((r.wires[at(s).id].sets > 1 ? r.wires[at(s).id].sets + ' × ' : '') + r.wires[at(s).id].size, want.feeder.size);
+    for (const t of want.taps) { const end = id(t.name), after = at(end), dev = d.items.find(i => i.id === after.from), x = r.wires[at(dev).id]; assert.equal(dev.type, t.breaker ? 'breaker' : 'fuse'); assert.equal(r.items[dev.id].useRating, t.device, t.name + JSON.stringify(taps)); if (!t.breaker) assert.equal(r.items[dev.id].frame, t.switch); near(x.need, t.tap.amps, .06); assert.equal(x.tap.rule, t.tap.rule); assert.equal(x.size, t.tap.wire.size.replace(/^\d+ × /, ''), 'tap ' + JSON.stringify(t.input) + x.need + ' ' + t.tap.amps); assert.equal(r.wires[after.id].size, t.wire.size.replace(/^\d+ × /, ''), 'after ' + JSON.stringify(t.input) + r.wires[after.id].need + ' ' + t.need); seen++; }
+  } assert.ok(seen > 700);
+});
+test('a splitter drawing asks for a tap length instead of guessing, and flags what is wrong', () => {
+  const d = E.splitterDrawing({ volts: 600, taps: [tap({ name: 'A', amps: 20 }), tap(motor(60, { name: 'B' }))] }), w = d.wires.find(q => q.from === d.items.find(i => i.type === 'splitter').id), read = () => E.calculate(d);
+  w.lenM = null; assert.equal(read().wires[w.id].tap.id, 'full'); assert.ok(read().issues.some(q => q.id === w.id && q.level === 'info' && /enter the tap length/.test(q.text))); w.lenM = 9; assert.ok(read().issues.some(q => q.id === w.id && q.level === 'warn' && /over 7.5 m/.test(q.text))); w.lenM = 2; delete w.run; assert.equal(read().wires[w.id].tap.id, 'full'); w.raceway = 'Rigid metal conduit'; assert.notEqual(read().wires[w.id].tap.id, 'full');
+  d.items.find(i => i.tag === 'Main').rating = 600; d.items.find(i => i.type === 'splitter').rating = 100; const bad = read().issues.filter(q => q.level === 'bad').map(q => q.text).join('\n'); assert.match(bad, /over the \d+ A limit for the group/); assert.match(bad, /less than the 600 A of Main/);
+});
+test('splitters, welders and tap protection survive saving, and the spreadsheet', async () => {
+  const d = E.splitterDrawing({ volts: 600, taps: [tap(welder(50, 30, { name: 'Weld', kind: 'resistance', run: 'guarded' })), tap({ name: 'Heat', kind: 'heat', amps: 30, continuous: true })] }), size = q => { const r = E.calculate(q); return q.wires.map(w => [r.wires[w.id].size, r.wires[w.id].need]); };
+  const back = E.clean(JSON.parse(JSON.stringify(d))); assert.deepEqual(size(back), size(d)); near(back.items.find(i => i.tag === 'Weld').amps, 27.5); assert.equal(back.wires.filter(w => w.run === 'guarded').length, 1);
+  const got = (await X.open(X.toWorkbook(d), 'x.xlsx')).drawing, of = t => got.items.find(i => i.tag === t); assert.equal(got.items.filter(i => i.type === 'splitter').length, 1); assert.deepEqual([of('Weld').kind, of('Weld').rated, String(of('Weld').cycle), of('Heat').continuous, of('Heat').kind], ['resistance', 50, '30', true, 'heat']); assert.deepEqual(got.wires.map(w => w.run || '').sort(), d.wires.map(w => w.run || '').sort());
+});
+test('older drawings keep their answers: a plain bus uses no tap rule', () => { const d = E.templates.shop.make(), r = E.calculate(d); assert.ok(Object.values(r.wires).every(w => !w.tap)); });
+test('every load page carries the panel, its engine and nothing twice', () => { for (const p of pages) { const h = fs.readFileSync(path.join(dir, p), 'utf8'); for (const s of ['offline-calculators.js', 'splitter-planner.js', 'splitter-link.js']) assert.equal(h.split('src="/' + s).length, 2, p + ' ' + s); } assert.match(fs.readFileSync(path.join(dir, 'one-line.html'), 'utf8'), /splitter-planner\.js[^]*one-line-engine\.js/); });

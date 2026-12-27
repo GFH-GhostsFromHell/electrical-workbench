@@ -18,11 +18,12 @@ h1{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:4px 0 8px}
 h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:16px 0 7px}
 p{margin:7px 0 13px;color:#405a70}
 .lead{max-width:1000px}
-.layout{display:grid;grid-template-columns:minmax(345px,490px) minmax(0,1fr);gap:16px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(345px,460px) minmax(0,1fr);grid-template-areas:"enter see" "enter marks";grid-template-rows:auto 1fr;gap:0 16px;align-items:start}.see{grid-area:see;min-width:0}.enter{grid-area:enter;min-width:0}.marks{grid-area:marks;min-width:0}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.fold>summary,.device>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}.fold>summary::-webkit-details-marker,.device>summary::-webkit-details-marker{display:none}.fold>summary::before,.device>summary::before{content:"+";width:14px;font-size:19px;font-weight:700}.fold[open]>summary::before,.device[open]>summary::before{content:"\2212"}.fold h2{margin:0}.device>summary b{font-size:15px}.device>summary span{display:block;font-size:13px;font-weight:400}.see .metrics{margin-top:10px}
 .panel{background:#fff;border:1px solid #c9d8e3;border-radius:15px;padding:17px;box-shadow:0 6px 16px #17374e09;margin-bottom:16px;min-width:0}
-.panel small,.hint{display:block;color:#536a7c;font-size:12px;line-height:1.5}
+.panel small,.hint{display:block;color:#536a7c;font-size:13px;line-height:1.5}
 label{display:block;font-weight:750;font-size:13px;color:#233e55;margin-bottom:5px}
-input,select{width:100%;min-height:42px;padding:9px 10px;font:inherit;color:#152b3f;background:#fff;border:1px solid #92a9bc;border-radius:9px}
+input,select{width:100%;min-height:44px;padding:9px 10px;font:inherit;font-size:16px;color:#152b3f;background:#fff;border:1px solid #92a9bc;border-radius:9px}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0796bc;outline-offset:2px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .form-field{min-width:0}
@@ -31,13 +32,11 @@ button.secondary{border-color:#aac0cf;color:#21445e;background:#eef5fa}
 button.danger{border-color:#a83d4d;background:#fff4f3;color:#882237}
 button:disabled{opacity:.55;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.device{border:1px solid #d2e0e9;border-radius:11px;background:#f7fafc;padding:11px;margin:10px 0}
-.device-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:9px}
-.device-head b{font-size:13px}.device-head button{min-height:33px;padding:5px 9px;font-size:12px}
+.device{border:1px solid #d2e0e9;border-radius:11px;background:#f7fafc;padding:4px 11px;margin:8px 0}.device[open]{padding-bottom:11px}.device[open]>summary{margin-bottom:6px}
 .device-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .device-fields .wide{grid-column:span 2}
-.device-fields label{font-size:11px;margin-bottom:3px}
-.device-fields input,.device-fields select{min-height:38px;padding:7px}
+.device-fields label{font-size:13px;margin-bottom:3px}
+.device-fields input,.device-fields select{min-height:44px;padding:7px;font-size:16px}
 .viewer{position:relative}
 .canvas-shell{background:linear-gradient(140deg,#dcebf2,#f8fcff);border:1px solid #bbd0dd;border-radius:13px;overflow:hidden;margin-top:12px}
 canvas{display:block;width:100%;height:420px;cursor:grab;touch-action:none}
@@ -50,7 +49,7 @@ canvas:active{cursor:grabbing}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .metric{background:#f3f8fb;border:1px solid #d4e1ea;border-radius:10px;padding:10px}
 .metric b{display:block;font-size:18px;color:#0d5672;font-variant-numeric:tabular-nums}
-.metric span{font-size:11px;font-weight:700;color:#4b6577}
+.metric span{font-size:12.5px;font-weight:700;color:#4b6577}
 .tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #dae5ed;vertical-align:top}
@@ -58,23 +57,38 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 #warnings{padding-left:20px;color:#62441d;font-size:13px;margin:9px 0}
 #warningPanel{border-color:#d8b46b;background:#fffaf1}
 #warningPanel h2{color:#76501c}
-.work-note{font-size:12px;color:#536a7c}
+.work-note{font-size:13px;color:#536a7c}
 #printHeading{display:none}
-@media(max-width:1030px){.layout{grid-template-columns:minmax(0,1fr)}.viewer{position:static}.metrics{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){main{padding:14px 10px 40px}.panel{padding:13px}.tables{grid-template-columns:1fr}.device-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.device-fields .wide{grid-column:span 2}canvas{height:300px}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1030px){.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"see" "enter" "marks";grid-template-rows:none}.viewer{position:static}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){main{padding:14px 10px 40px}.panel{padding:13px}.tables{grid-template-columns:1fr}.device-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.device-fields .wide{grid-column:span 2}canvas{height:240px}.metrics{gap:6px}.metric{padding:7px 10px}}
 @media print{header,.no-print,.actions,.view-tools,.lead{display:none!important}main{max-width:none;padding:0}.layout{display:block}.panel{box-shadow:none}.device{break-inside:avoid}#printHeading{display:block}.canvas-shell{background:white}canvas{height:300px}.tables{display:block}.tables>.panel{margin-top:10px}body{background:#fff;color:#000}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 </head>
 <body>
-<header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench · Strut Rack Builder</strong><nav><a href="/start.html">Find a tool</a><a href="/field-suite.html">Jobsite tools</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
-<h1>Design a strut rack for panels and disconnects</h1>
-<p class="lead">Enter each enclosure's overall dimensions, select a wall-mounted or floor-mounted channel frame, then rotate the 3D layout and print the cut list, stock allocation and estimated hardware. Dimensions are editable; the layout updates as you work.</p>
+<a class="back" href="/start.html?category=installation">← Tools</a><h1>Strut rack for panels and disconnects</h1>
+<p class="lead">Enter the outside size of each enclosure. The picture, cut list and hardware follow as you type.</p>
 <div class="layout">
-<div>
+<div class="see">
+<section class="panel viewer">
+<div class="view-tools"><div><h2>Your rack</h2><small>Drag to rotate, scroll or pinch to zoom. Schematic solid model, not a fabrication drawing.</small></div>
+<div class="actions no-print"><button type="button" class="secondary" data-view="iso">3D</button><button type="button" class="secondary" data-view="front">Front</button><button type="button" class="secondary" data-view="side">Side</button><button type="button" class="secondary" id="zoomIn" aria-label="Zoom in">+</button><button type="button" class="secondary" id="zoomOut" aria-label="Zoom out">−</button></div></div>
+<div class="canvas-shell"><canvas id="rackCanvas" aria-label="Rotatable three-dimensional projection of rack, support channels and enclosures. Details follow in dimension tables." role="img"></canvas>
+<div class="legend"><span><i class="swatch" style="background:#17658a"></i>Strut framing</span><span><i class="swatch" style="background:#9dc2d1"></i>Panels</span><span><i class="swatch" style="background:#dea95b"></i>Disconnects</span><span><i class="swatch" style="background:#a9abd4"></i>Splitters</span></div></div>
+<div id="metrics" class="metrics"></div>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+</div>
+<div class="enter">
 <section class="panel">
-<h2>1 · Rack setup</h2>
+<h2>Equipment</h2>
+<small>Use actual enclosure outside dimensions. Each row can have multiple identical units. Mounting fasteners are a quantity allowance, not a hole-pattern verification.</small>
+<div id="devices"></div>
+<div class="actions"><button id="addPanel" type="button">+ Panel</button><button class="secondary" id="addDisconnect" type="button">+ Disconnect</button><button class="secondary" id="addSplitter" type="button">+ Splitter above equipment</button></div>
+</section>
+<section class="panel">
+<h2>Frame</h2>
 <div class="grid2">
 <div class="form-field"><label for="project">Rack / project name</label><input id="project" maxlength="80" value="Panel & disconnect rack"></div>
 <div class="form-field"><label for="unit">Measurement unit</label><select id="unit"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select></div>
@@ -84,17 +98,11 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <div class="form-field" id="rodOptions" hidden><label for="rodReach">Clear wall standoff (<span class="unit-label">mm</span>)</label><input id="rodReach" type="number" step="0.01" value="150"><small>Allow for fitting thickness and thread engagement when specifying rod length.</small></div>
 <div class="form-field"><label for="section">Nominal strut profile</label><select id="section"><option value="41x41">41 × 41 mm (deep channel)</option><option value="41x21">41 × 21 mm (shallow channel)</option></select></div>
 <div class="form-field"><label for="stock">Available stock bar</label><select id="stock"><option value="3050">3050 mm (10 ft nominal)</option><option value="6100">6100 mm (20 ft nominal)</option><option value="custom">Custom length</option></select></div>
-<div class="form-field"><label for="customStock">Custom stock length (<span class="unit-label">mm</span>)</label><input id="customStock" type="number" min="500" max="12000" step="0.1" value="3050" disabled></div>
+<div class="form-field" id="customStockField" hidden><label for="customStock">Custom stock length (<span class="unit-label">mm</span>)</label><input id="customStock" type="number" min="500" max="12000" step="0.1" value="3050" disabled></div>
 </div>
 </section>
 <section class="panel">
-<h2>2 · Equipment on rack</h2>
-<small>Use actual enclosure outside dimensions. Each row can have multiple identical units. Mounting fasteners are a quantity allowance, not a hole-pattern verification.</small>
-<div id="devices"></div>
-<div class="actions"><button id="addPanel" type="button">+ Panel</button><button class="secondary" id="addDisconnect" type="button">+ Disconnect</button><button class="secondary" id="addSplitter" type="button">+ Splitter above equipment</button></div>
-</section>
-<section class="panel">
-<h2>3 · Layout and cutting allowances</h2>
+<details class="fold" data-assist><summary><h2>Spacing and cutting allowances</h2></summary>
 <div class="grid2">
 <div class="form-field"><label for="gap">Gap between enclosures (<span class="unit-label">mm</span>)</label><input id="gap" data-dim type="number" min="0" step="0.1" value="75"></div>
 <div class="form-field"><label for="side">Margin at each end (<span class="unit-label">mm</span>)</label><input id="side" data-dim type="number" min="0" step="0.1" value="100"></div>
@@ -104,21 +112,14 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 <div class="form-field"><label for="foot">Base foot length (<span class="unit-label">mm</span>)</label><input id="foot" data-dim type="number" min="0" step="0.1" value="450"><small>Floor-mounted option only.</small></div>
 <div class="form-field"><label for="kerf">Saw kerf per cut (<span class="unit-label">mm</span>)</label><input id="kerf" data-dim type="number" min="0" step="0.1" value="3"></div>
 </div>
+</details>
 <div class="actions"><button id="reset" class="secondary" type="button">Restore example layout</button></div>
 </section>
 </div>
-<div>
-<section class="panel viewer">
-<div class="view-tools"><div><h2>4 · Interactive 3D rack preview</h2><small>Drag to rotate, scroll or pinch to zoom. Schematic solid model, not a fabrication drawing.</small></div>
-<div class="actions no-print"><button type="button" class="secondary" data-view="iso">3D</button><button type="button" class="secondary" data-view="front">Front</button><button type="button" class="secondary" data-view="side">Side</button><button type="button" class="secondary" id="zoomIn" aria-label="Zoom in">+</button><button type="button" class="secondary" id="zoomOut" aria-label="Zoom out">−</button></div></div>
-<div class="canvas-shell"><canvas id="rackCanvas" aria-label="Rotatable three-dimensional projection of rack, support channels and enclosures. Details follow in dimension tables." role="img"></canvas>
-<div class="legend"><span><i class="swatch" style="background:#17658a"></i>Strut framing</span><span><i class="swatch" style="background:#9dc2d1"></i>Panels</span><span><i class="swatch" style="background:#dea95b"></i>Disconnects</span><span><i class="swatch" style="background:#a9abd4"></i>Splitters</span></div></div>
-<p id="status" role="status" aria-live="polite"></p>
-</section>
+<div class="marks">
 <section class="panel">
-<h2>Rack dimensions</h2>
-<div id="metrics" class="metrics"></div>
-<h3>Upright and cross-rail assembly marks</h3><p id="frameMarks" class="work-note"></p>
+<h2>Assembly marks</h2>
+<h3>Uprights and cross-rails</h3><p id="frameMarks" class="work-note"></p>
 <h3>Enclosure placement (left to right)</h3>
 <div class="tablewrap" tabindex="0" role="region" aria-label="Equipment positions"><table><thead><tr><th>Equipment</th><th class="num">Left edge</th><th class="num">Bottom edge</th><th class="num">W × H × D</th></tr></thead><tbody id="placementBody"></tbody></table></div>
 <p class="work-note">Measure post marks from the left outside end of the rail. Rail elevations are to channel centreline above the floor/base datum. Check fitting allowances and manufacturer mounting-hole positions before cutting.</p>
@@ -126,18 +127,18 @@ th{color:#294c63;background:#edf5f9;font-size:12px}td.num,th.num{text-align:righ
 </div>
 </div>
 <div class="tables">
-<section class="panel"><h2>5 · Strut cut list</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Strut cut list"><table><thead><tr><th>Member</th><th class="num">Qty</th><th class="num">Cut length</th><th class="num">Total length</th></tr></thead><tbody id="cutBody"></tbody></table></div><p id="cutSummary" class="work-note"></p></section>
-<section class="panel"><h2>6 · Hardware / assembly allowance</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Hardware / assembly allowance"><table><thead><tr><th>Component</th><th class="num">Qty</th><th>Status</th></tr></thead><tbody id="hardwareBody"></tbody></table></div><p class="work-note">Bolts, nuts, fittings and anchors depend on the selected manufacturer's channel system, load approvals, material and substrate. Counts are only preliminary shopping allowances.</p></section>
+<section class="panel"><h2>Cut list</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Strut cut list"><table><thead><tr><th>Member</th><th class="num">Qty</th><th class="num">Cut length</th><th class="num">Total length</th></tr></thead><tbody id="cutBody"></tbody></table></div><p id="cutSummary" class="work-note"></p></section>
+<section class="panel"><h2>Hardware allowance</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Hardware / assembly allowance"><table><thead><tr><th>Component</th><th class="num">Qty</th><th>Status</th></tr></thead><tbody id="hardwareBody"></tbody></table></div><p class="work-note">Bolts, nuts, fittings and anchors depend on the selected manufacturer's channel system, load approvals, material and substrate. Counts are only preliminary shopping allowances.</p></section>
 <section class="panel"><h2>Stock cutting plan</h2><div class="tablewrap" tabindex="0" role="region" aria-label="Stock cutting plan"><table><thead><tr><th>Bar</th><th>Cut sequence</th><th class="num">Remaining</th></tr></thead><tbody id="stockBody"></tbody></table></div><p id="stockSummary" class="work-note"></p></section>
 <section class="panel" id="warningPanel"><h2>Before installation</h2><ul id="warnings"></ul></section>
 </div>
 <section class="panel no-print">
-<h2>7 · Save or export this layout</h2>
+<h2>Save or export</h2>
 <p class="work-note">Save on this device, export an editable project JSON, download a CSV material list, or print a field worksheet. Device saving remains local. Use Save layout to account project to retain a separate historical record in your account.</p>
 <div class="actions no-print"><button id="save" type="button">Save on this device</button><button id="rackPrepareRecord" type="button">Save layout to account project</button><button id="downloadJson" class="secondary" type="button">Export project JSON</button><button id="importJson" class="secondary" type="button">Import JSON</button><button id="downloadCsv" class="secondary" type="button">Download cut list + BOM CSV</button><button id="print" class="secondary" type="button">Print worksheet</button></div><input id="jsonFile" type="file" accept=".json,application/json" hidden>
 <div id="rackRecordHost"></div><p class="work-note" id="saveStatus" aria-live="polite"></p>
 </section>
 </main>
 <link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=4"></script><script src="/strut-rack-math.js"></script>
-<script src="/strut-rack-builder.js?v=2"></script>
+<script src="/strut-rack-builder.js?v=3"></script>
 <script src="/ai-assist.js" defer></script></body></html>

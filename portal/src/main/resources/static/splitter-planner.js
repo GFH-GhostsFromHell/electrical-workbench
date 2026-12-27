@@ -25,8 +25,8 @@
   function equipment(t, i, s) {
     const name = String(t.name || '').trim() || KINDS[t.type] + ' ' + (i + 1), of = ' for ' + name, e = { name, type: t.type, notes: [] };
     if (t.type === 'motor') {
-      const [label, factor, code] = pick(MOTOR, t.protect, 'the protection' + of), a = need(t.amps, 'the current' + of, .1, 1500), duty = need(t.duty, 'the duty factor' + of, .5, 2), one = calc.calculate('motor', { flc: a, conductorFactor: duty, ocpdFactor: factor, ocpdDeviceType: code });
-      Object.assign(e, { load: a, need: a * duty, max: one.branchOcpdStandardA, limit: Math.max(15, a * factor), why: `${Math.round(factor * 100)}% of ${f(a)} A, size at or below`, breaker: t.protect === 'breaker', least: a * 1.15, duty });
+      const [, usual, plain] = pick(MOTOR, t.protect, 'the protection' + of), factor = t.ocf ? need(t.ocf, 'the overcurrent factor' + of, 1, 17) : usual, code = t.code || plain, a = need(t.amps, 'the current' + of, .1, 1500), duty = need(t.duty, 'the duty factor' + of, .5, 2), one = calc.calculate('motor', { flc: a, conductorFactor: duty, ocpdFactor: factor, ocpdDeviceType: code, motorFailsToStart: t.fails === true });
+      Object.assign(e, { load: a, need: a * duty, max: one.branchOcpdStandardA, limit: Math.max(15, a * factor), why: `${Math.round(factor * 100)}% of ${f(a)} A, size at or below`, breaker: t.protect === 'breaker', least: a * (t.discFactor || 1.15), duty, factor });
     } else if (t.type === 'welder') {
       const a = need(t.amps, 'the current' + of, .1, 1500), table = pick(DUTY, t.kind, 'the welder type' + of), k = pick(table, String(t.dutyCycle), 'the duty cycle' + of), times = t.kind === 'arc' ? 2 : 3;
       Object.assign(e, { load: a * k, rated: a, need: a * k, breaker: t.disc === 'breaker', least: 0, times, arc: t.kind === 'arc' });
@@ -50,23 +50,47 @@
     return e;
   }
 
-  /** The wire from the splitter to the disconnect. */
-  function tapPath(t, e, s) {
-    const of = ' for ' + e.name, m = need(t.metres, 'the tap length' + of, 0, 1000), motor = e.type === 'motor', third = s.feedAmpacity / 3, base = Math.max(e.need, motor ? 0 : e.device), ends = motor ? 0 : e.switch, metal = t.run === 'metal', covered = metal || t.run === 'plastic' || t.run === 'guarded', paths = [];
+  /** Which tap rule gives the smallest wire from the splitter to the disconnect. s: the main and the feeder ampacity. */
+  function path(t, e, s) {
+    const m = need(t.metres, 'the tap length for ' + e.name, 0, 1000), motor = e.type === 'motor', third = s.feedAmpacity / 3, base = Math.max(e.need, motor ? 0 : e.device), ends = motor ? 0 : e.switch, metal = t.run === 'metal', covered = metal || t.run === 'plastic' || t.run === 'guarded', paths = [];
     if (m <= 3 && (metal || (!motor && t.run === 'plastic'))) paths.push({ id: 'short', amps: Math.max(base, ends), rule: motor ? 'Rule 28-110(2)(a)' : 'Rule 14-100(b)', why: '3 m or less in ' + (metal ? 'metal' : 'conduit') });
     if (m <= 7.5 && covered) paths.push({ id: 'third', amps: Math.max(base, third), rule: motor ? 'Rule 28-110(2)(b)' : 'Rule 14-100(c)', why: '7.5 m or less, at least one-third of the feeder' });
     const full = { id: 'full', amps: Math.max(base, Math.min(s.main, s.feedAmpacity)), rule: 'Rule 14-100(a)', why: s.main <= base + 1e-9 || s.main < s.feedAmpacity ? 'the main already protects this wire' : 'full size, same as the feeder' }; paths.push(full); paths.sort((a, b) => a.amps - b.amps);
-    const p = paths[0], w = wire(p.amps, s.metal, s.factor, 'to the disconnect' + of, t.tap, motor ? 0 : e.device), notes = [];
+    return { ...paths[0], metres: m, longer: paths[0].id === 'full' && full.amps > Math.max(base, third) + 1e-9 };
+  }
+  /** The wire from the splitter to the disconnect. */
+  function tapPath(t, e, s) {
+    const p = path(t, e, s), m = p.metres, w = wire(p.amps, s.metal, s.factor, 'to the disconnect for ' + e.name, t.tap, e.type === 'motor' ? 0 : e.device), notes = [];
     if (!w.fits) notes.push(['bad', `The ${w.size} tap is too small. It needs ${f(p.amps)} A (${p.rule}).`]);
-    if (p.id === 'full' && full.amps > Math.max(base, third) + 1e-9) notes.push(['warn', m > 7.5 ? 'This tap is over 7.5 m, so it stays full size. A disconnect closer to the splitter allows smaller wire.' : t.run === 'open' ? 'This tap is not protected from damage, so it stays full size.' : 'This tap stays full size.']);
-    return { ...p, metres: m, wire: w, notes };
+    if (p.longer) notes.push(['warn', m > 7.5 ? 'This tap is over 7.5 m, so it stays full size. A disconnect closer to the splitter allows smaller wire.' : t.run === 'open' ? 'This tap is not protected from damage, so it stays full size.' : 'This tap stays full size.']);
+    return { id: p.id, amps: p.amps, rule: p.rule, why: p.why, metres: m, wire: w, notes };
+  }
+
+  /** One load on a feeder or splitter that is already there: its tap, its disconnect and the wire after it. */
+  function one(i) {
+    const s = { volts: need(i.volts, 'the voltage', 100, 750), phases: i.phases, metal: i.metal, factor: need(i.factor ?? 100, 'the wire correction', 10, 100) / 100 }; pick(T, i.metal, 'the wire metal');
+    const e = equipment(i.tap, 0, s), known = i.feedAmpacity === null || i.feedAmpacity === undefined ? null : need(i.feedAmpacity, 'the feeder ampacity', 1, 10000), main = need(i.main ?? known, 'the feeder fuse or breaker', 15, 6000);
+    const feeder = known !== null ? { size: null, ampacity: known, fits: true } : wire(main, i.metal, s.factor, 'for the feeder', i.feeder, main); s.main = main; s.feedAmpacity = feeder.ampacity;
+    if (known === null && !RATINGS.includes(main)) throw Error('Check the feeder fuse or breaker: ' + main + ' A is not a standard size.');
+    if (Math.min(main, feeder.ampacity) < e.need - 1e-9) e.notes.push(['bad', `The feeder is good for ${f(Math.min(main, feeder.ampacity))} A. This load alone needs ${f(e.need)} A.`]); else if (main < e.device) e.notes.push(['warn', `The ${f(main)} A feeder protection is smaller than this ${e.device} A device, so it may trip first.`]);
+    if (!feeder.fits) e.notes.push(['warn', `Check that the ${main} A fuse or breaker can protect a ${feeder.size} feeder.`]);
+    e.tap = tapPath(i.tap, e, s); e.notes.push(...e.tap.notes); return { ...s, feeder, taps: undefined, ...e, input: i, bad: e.notes.some(n => n[0] === 'bad') };
+  }
+
+  /** Lights shared over branch circuits, then over the phases as evenly as whole fixtures allow. poles: lines the panel has. */
+  function lighting(i) {
+    const n = need(i.count, 'how many lights', 1, 10000), watts = need(i.watts, 'the watts', .1, 5000), pf = need(i.pf, 'the power factor', .3, 1), volts = need(i.volts, 'the light voltage', 100, 750), breaker = need(i.breaker, 'the breaker', 15, 100), each = watts / pf / volts;
+    if (n % 1) throw Error('Enter a whole number of lights.');
+    const most = Math.floor(breaker * .8 / each + 1e-9); if (!most) throw Error('One light is more than 80% of that breaker. Use a larger circuit.');
+    const circuits = Math.ceil(n / most), on = Array.from({ length: circuits }, (_, k) => Math.floor(n / circuits) + (k < n % circuits ? 1 : 0)), lines = Array(i.poles).fill(0); on.forEach((c, k) => { lines[k % i.poles] += c; });
+    return { each, most, circuits, on, perCircuit: on[0] * each, lines: lines.map(c => c * each), amps: Math.max(...lines) * each, va: n * watts / pf, watts: n * watts };
   }
 
   function calculate(i) {
     const s = { volts: need(i.volts, 'the voltage', 100, 750), phases: i.phases, metal: i.metal, factor: need(i.factor, 'the wire correction', 10, 100) / 100, layout: i.layout }; pick(T, i.metal, 'the wire metal'); if (!i.taps.length) throw Error('Add at least one piece of equipment.'); if (i.taps.length > 24) throw Error('Use 24 taps or fewer.');
     const taps = i.taps.map((t, n) => ({ ...equipment(t, n, s), input: t })), of = k => taps.filter(t => t.type === k), motors = of('motor'), welders = of('welder'), arcs = welders.filter(w => w.arc).map(w => w.need).sort((a, b) => b - a), xfmrs = of('transformer').map(x => x.load), parts = [];
     let group = null;
-    if (motors.length) { group = calc.calculate('multi-motor-detailed', { motors: motors.map(m => ({ flc: m.load, continuous: m.duty === 1.25, dutyFactor: m.duty, branchOcpdFactor: MOTOR[m.input.protect][1] })) }); parts.push(['Motors', group.splitterSupplyAmpacityA, 'Rule 28-108: 125% of the largest continuous motor plus the rest']); }
+    if (motors.length) { group = calc.calculate('multi-motor-detailed', { motors: motors.map(m => ({ flc: m.load, continuous: m.duty === 1.25, dutyFactor: m.duty, branchOcpdFactor: m.factor })) }); parts.push(['Motors', group.splitterSupplyAmpacityA, 'Rule 28-108: 125% of the largest continuous motor plus the rest']); }
     if (arcs.length) parts.push(['Arc welders', sum(arcs.map((a, n) => a * GROUP[Math.min(n, 4)])), 'Rule 42-006(2): 100, 100, 85, 70, then 60%']);
     const spot = welders.filter(w => !w.arc); if (spot.length) parts.push(['Resistance welders', sum(spot.map(w => w.need)), 'duty current, all at 100%']);
     if (xfmrs.length) parts.push(['Transformers', sum(xfmrs) + Math.max(...xfmrs) * .25, 'Rule 26-256: 125% of the largest plus the rest']);
@@ -76,7 +100,7 @@
     const most = starters.length ? Math.max(...starters.map(x => x.limit + sum(taps.filter(t => t !== x).map(t => t.type === 'load' ? t.need : t.load)))) : null, ceiling = most === null ? null : below(most), own = i.main === null || i.main === undefined ? null : need(i.main, 'the main fuse or breaker', 15, 6000);
     if (own !== null && !RATINGS.includes(own)) throw Error('Check the main: ' + own + ' A is not a standard size.');
     let main = own ?? next(Math.max(supply, biggest)); if (!main) throw Error('This is larger than the listed fuses and breakers.'); if (own === null && ceiling && main > ceiling && ceiling >= supply) main = ceiling;
-    const feedNeed = starters.length ? Math.max(supply, own === null ? 0 : Math.min(supply, own)) : Math.max(supply, main), feeder = wire(feedNeed, i.metal, s.factor, 'for the feeder', i.feeder), over = next(feeder.ampacity);
+    const feedNeed = starters.length ? Math.max(supply, own === null ? 0 : Math.min(supply, own)) : Math.max(supply, main), feeder = wire(feedNeed, i.metal, s.factor, 'for the feeder', i.feeder, starters.length ? 0 : main), over = next(feeder.ampacity);
     if (!feeder.fits) add('bad', `The ${feeder.size} feeder is good for ${f(feeder.ampacity)} A. It needs ${f(feedNeed)} A.`);
     if (main < supply - 1e-9) add('bad', `The ${main} A main is less than the ${f(supply)} A these taps need.`);
     if (ceiling ? main > ceiling && main > over : main > over) add('bad', ceiling ? `The ${main} A main is over the ${ceiling} A limit for this group.` : `The ${main} A main is too large for a ${f(feeder.ampacity)} A feeder.`);
@@ -98,7 +122,8 @@
     for (const x of r.taps) { t.push('', x.name + ' (' + KINDS[x.type].toLowerCase() + ')', `  Load: ${f(x.load)} A${x.type === 'welder' ? ` after duty cycle, rated ${f(x.rated)} A` : ''}`, `  Tap: ${x.tap.wire.size}, ${f(x.tap.metres)} m, needs ${f(x.tap.amps)} A. ${x.tap.rule}: ${x.tap.why}`, `  Disconnect: ${disc(x)}${x.why ? ' (' + (x.input.device ? 'limit: ' + (x.max ?? next(x.need)) + ' A, ' : '') + x.why + ')' : ''}`, `  Wire to it: ${x.wire.size}, needs ${f(x.type === 'load' ? Math.max(x.device, x.need) : x.need)} A`); if (x.type === 'transformer') t.push(`  Secondary: ${f(x.secondary)} A. Wire ${f(x.secondaryNeed)} A or more${x.secondaryMax ? ', device up to ' + x.secondaryMax + ' A' : ''}`); for (const [l, n] of x.notes) t.push('  ' + mark[l] + ': ' + n); }
     t.push('', ...r.checks.map(c => mark[c.level] + ': ' + c.text), '', `Wire is ${r.metal}, 75 °C planning values${r.factor < 1 ? ', corrected to ' + f(r.factor * 100) + '%' : ''}. Short taps to anything but a motor are sized for the disconnect’s full rating.`); return t.join('\n');
   }
-  const api = { calculate, report, wire, DUTY, KINDS }; if (node) { module.exports = api; return; }
+  const api = { calculate, one, lighting, equipment, path, report, disc, wire, next, fmt: f, DUTY, KINDS, MOTOR, SWITCHES, SPLITTERS }; if (node) { module.exports = api; return; }
+  root.EWBSplitter = api; if (!root.document.getElementById('taps') || !root.document.getElementById('supply')) return; // the load pages and the one-line use the sizing only
 
   /* ---- the page ---- */
   const R = root.EWBSaved, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), DRAFT = 'ewb.splitterPlanner.draft.v1', INBOX = 'ewb.splitterPlanner.add.v1', TOOL = 'splitter-planner';
@@ -142,7 +167,7 @@
     const words = { bad: 'Fix', warn: 'Check', ok: 'OK', do: 'To do' }, order = ['bad', 'warn', 'ok', 'do'];
     $('rows').innerHTML = r ? `<table class="taps"><thead><tr><th>Equipment</th><th>Tap wire</th><th>Disconnect</th><th>Wire after it</th></tr></thead><tbody>${r.taps.map(t => `<tr><th>${esc(t.name)}</th><td data-h="Tap wire"><b>${esc(t.tap.wire.size)}</b><small>${t.tap.why}</small></td><td data-h="Disconnect"><b>${disc(t)}</b></td><td data-h="Wire after it"><b>${esc(t.wire.size)}</b></td></tr>`).join('')}</tbody></table>` : '';
     $('alerts').innerHTML = r ? [...r.taps.flatMap(t => t.notes.map(([level, text]) => ({ level, text: t.name + ': ' + text }))), ...r.checks].sort((p, q) => order.indexOf(p.level) - order.indexOf(q.level)).map(c => `<li class="${c.level === 'do' ? '' : c.level}"><b>${words[c.level]}:</b> ${esc(c.text)}</li>`).join('') : '';
-    $('math').textContent = r ? report(r) : ''; $('save').disabled = $('copy').disabled = !r; for (const o of document.querySelectorAll('[data-outline]')) o.innerHTML = outline(state.taps[o.dataset.outline], Number(o.dataset.outline));
+    $('math').textContent = r ? report(r) : ''; $('save').disabled = $('copy').disabled = $('draw').disabled = !r; for (const o of document.querySelectorAll('[data-outline]')) o.innerHTML = outline(state.taps[o.dataset.outline], Number(o.dataset.outline));
     try { root.localStorage.setItem(DRAFT, JSON.stringify(state)); } catch (e) { /* the answer still shows */ }
   }
   const draw = () => { supplyInputs(); tapInputs(); render(); };
@@ -162,6 +187,7 @@
     else if (d.copy) { if (!room()) return; const i = Number(d.copy), t = state.taps[i]; state.taps.splice(i + 1, 0, { ...t, name: (t.name || KINDS[t.type]) + ' copy' }); openRow = i + 1; opened.clear(); draw(); }
     else if (d.drop) { if (state.taps.length === 1) return say('Keep at least one tap.', true); state.taps.splice(Number(d.drop), 1); openRow = -1; opened.clear(); draw(); }
     else if (b.id === 'reset') { state = example(); openRow = -1; opened.clear(); draw(); say('Started over with the example.'); }
+    else if (b.id === 'draw') { try { root.localStorage.setItem('ewb.oneLine.add.v1', JSON.stringify({ ...state, fresh: true })); root.location.href = '/one-line.html'; } catch (x) { say(R.storageError(x), true); } }
     else if (b.id === 'save') act(() => { shelf.add({ saved: R.stamp(), tool: TOOL, title: `${state.layout === 'splitter' ? 'Splitter' : 'Feeder'}, ${result.main} A, ${words(result.taps.length)}`, result: report(result), inputs: JSON.stringify(state) }); say('Saved. It can go in the calculation report.'); })
     else if (b.id === 'copy') { const done = ok => say(ok ? 'Copied.' : 'Copy is not available here. Open “How this was worked out” and select the text.'); if (root.navigator.clipboard) root.navigator.clipboard.writeText(report(result)).then(() => done(true), () => done(false)); else done(false); }
     else if (d.open) { const r = shelf.list().find(x => (x._syncId || x.id) === d.open); try { take(JSON.parse(r.inputs)); openRow = -1; draw(); root.scrollTo(0, 0); } catch (x) { say('That one cannot be opened for editing. Its result is still shown.', true); } }

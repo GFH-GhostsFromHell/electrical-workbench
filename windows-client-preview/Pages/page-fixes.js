@@ -94,13 +94,13 @@ html[data-app=field-suite] .topbar{padding:10px 16px!important;margin-bottom:14p
 html[data-app=news] body main.wrap section.hero{border-radius:14px!important;border:1px solid var(--a-line)!important;background:var(--a-card)!important;color:var(--a-text)!important}
 html[data-app=bend-calcs] body #menuScreen .hero{background:none!important;padding:0 0 6px!important;border:0!important;min-height:0!important;box-shadow:none!important}
 html[data-app=bend-calcs] body #menuScreen .hero h1{font-size:22px!important;color:var(--a-text)!important}html[data-app=bend-calcs] body #menuScreen .hero p{color:var(--a-soft)!important}
-html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout],[data-app=existing-service-capacity]) :is(section,form) label:has(>input:not([type=checkbox])),html[data-app=existing-service-capacity] label:has(>select){display:block!important}
-html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout],[data-app=existing-service-capacity]) label :is(input:not([type=checkbox]),select){width:100%!important;max-width:none!important}
+html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) :is(section,form) label:has(>input:not([type=checkbox])){display:block!important}
+html[data-app]:is([data-app=service-mast-planner],[data-app=overhead-layout]) label :is(input:not([type=checkbox]),select){width:100%!important;max-width:none!important}
 html[data-app=overhead-layout] label>span{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
 html[data-app=overhead-layout] :is(label>span input){width:100%!important;max-width:none!important}
 html[data-app] :is(#mast,#layout,#torque-form)>button{justify-self:start;background:var(--a-accent)!important;color:var(--a-on)!important;border:0!important;padding:0 20px!important}
-html[data-app=existing-service-capacity] button,html[data-app=receptacle-planner] button{background:var(--a-raise)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;padding:0 16px!important}
-html[data-app]:is([data-app=existing-service-capacity] #calculate,[data-app=receptacle-planner] button.primary),html[data-app=existing-service-capacity] #calculate,html[data-app=receptacle-planner] button.primary{background:var(--a-accent)!important;color:var(--a-on)!important}
+html[data-app=receptacle-planner] button{background:var(--a-raise)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important;padding:0 16px!important}
+html[data-app=receptacle-planner] button.primary{background:var(--a-accent)!important;color:var(--a-on)!important}
 html[data-app=receptacle-planner] section section{background:var(--a-raise)!important;border:1px solid var(--a-line)!important;border-radius:10px!important;padding:12px 14px!important;color:var(--a-text)!important}
 html[data-app=electrician-calculator] button:not(.primary):not([aria-selected=true]):not([aria-pressed=true]):not(.active){background:var(--a-raise)!important;color:var(--a-text)!important;border:1px solid var(--a-line)!important}
 html[data-app=electrician-calculator] :is(button.primary,button[aria-selected=true],button[aria-pressed=true],button.active){background:var(--a-accent)!important;color:var(--a-on)!important;border-color:var(--a-accent)!important}
@@ -127,7 +127,6 @@ html[data-app=power-design] section:not([hidden])>form{display:grid!important;al
 html[data-app=power-design] form>label:not(:has([type=checkbox])) :is(input,select,textarea){width:100%!important;max-width:none!important}
 html[data-app=power-design] form>:is(button,label:has(textarea),label:has([type=checkbox])){grid-column:1/-1;justify-self:start}
 html[data-app=power-design] form>label:has(textarea){justify-self:stretch}
-html[data-app=existing-service-capacity] .app-col:first-child>section:first-child{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;align-items:end}html[data-app=existing-service-capacity] .app-col:first-child>section:first-child>:is(h2,#history){grid-column:1/-1}
 html[data-app=news] .feed{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))!important}
 html[data-app=calculators] .workspace{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important}
 html[data-app=receptacle-planner] #wallInputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -165,8 +164,6 @@ html[data-app=troubleshooting-kb] .layout{grid-template-columns:360px minmax(0,1
     'circuit-sizing': ['main', '', ['#circuitAssistantOffer', '#circuitAssistantReview', ':scope>div.card:nth-of-type(1)', ':scope>div.card:nth-of-type(2)', ':scope>details:nth-of-type(1)', '#calculate'], ['.card:has(#result)', '.field-visual', '.field-project', ':scope>div.card:last-of-type']],
     'pull-box-calcs': ['main', '', [':scope>.grid', '.field-checks', '#fieldFab'], [':scope>.field-visual', '.foot']],
     'conduit-fill': ['main', 'wide-right', ['#setup', '#contextAssistantFill', '#conductors'], ['#results']],
-    'soil-resistivity': ['main', '', [':scope>section:nth-of-type(1)', ':scope>section:nth-of-type(2)'], [':scope>section:nth-of-type(3)']],
-    'existing-service-capacity': ['main', 'wide-left', [':scope>section:nth-of-type(1)', '#proposed'], [':scope>section:nth-of-type(3)']],
     'receptacle-planner': ['body', 'wide-left', [':scope>section:nth-of-type(1)'], [':scope>section:nth-of-type(2)', ':scope>section:nth-of-type(3)']],
     'industrial-commissioning': ['main', '', [':scope>.panel:nth-of-type(1)', ':scope>.panel:nth-of-type(2)'], [':scope>.panel:nth-of-type(3)']]
   };

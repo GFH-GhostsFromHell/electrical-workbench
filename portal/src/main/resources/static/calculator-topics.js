@@ -33,7 +33,7 @@
     L('Pull box sizing & marking','/pull-box-calcs.html'),[],false);
   add('supports','Conduit supports and cable straps','Conductors & Wiring','Estimate support spacing and fastening points for straight runs.','emt pvc bx ac90 nmd90 fastening straps supports',
     L('Conduit supports',C('s12',5)),[L('Cable straps (BX, AC90, NMD90)',C('s12',4),'Different installation: estimate cable fasteners rather than conduit supports.')]);
-  add('tap','Tap conductors and splitter rules','Motors & Protection','Review feeder taps, splitter conductors, and protective-device requirements.','one third 1/3 tap 3 m 7.5 m fuse breaker feeder',
+  add('tap','Taps & Disconnects','Motors & Protection','Tap wire, fused switch or breaker, and the wire after it, for one load on a feeder or splitter.','splitter rules tap conductors one third 1/3 tap 3 m 7.5 m fuse breaker feeder',
     L('Section 14 tap / splitter',C('s14',0)),[L('Motor-specific tap check',G('motor'),'Use the motor/splitter tap path with motor current and tap length.')]);
   add('motors','Motor protection and overload','Motors & Protection','AC/DC motor conductors, overloads, breakers and starting checks.','flc fla ocpd motors starters section 28',
     L('AC motor protection',C('s28',0)),[L('DC motor branch circuit',C('s28',1),'Use for DC motors instead of AC induction motors.'),L('Select a VFD, starter or soft starter','/motor-starter-selector.html','Choose and compare controllers, not branch overcurrent protection.')],false);
@@ -51,15 +51,17 @@
     L('Check existing service capacity','/existing-service-capacity.html'),[]);
   add('panel-load-balancing',"Panel Schedule & Load Balancing","Services & Equipment","Visual 120/240 V breaker layout, L1/L2 current estimates, continuous-load screens, neutral estimate and kVA/kW capacity comparison.","panel schedule circuit directory load balancing split phase L1 L2 tandem breaker two pole neutral current service capacity kVA kW power factor Services & Equipment calculator",L('Plan panel and balance loads','/panel-load-balancing.html'),[]);
   add('service','Service demand / occupancy','Services & Equipment','Residential, apartment, hotel, school, hospital and industrial demand.','dwelling apartments hotel school hospital section 8 commercial industrial',
-    L('Guided service demand',G('service')),[L('Occupancy-specific demand (Section 8)',C('s8',0),'Use when the occupancy has dedicated demand factors or additional load rules.')],false);
+    L('Guided service demand',G('service')),[],false);
   add('refrigeration','Refrigeration / HVAC compressors','Services & Equipment','RLA, LRA, MCA and MOCP worksheets for compressors and refrigeration equipment.','air conditioner compressor refrigeration hvac mca mocp',
     L('Guided refrigeration',G('refrig')),[L('Verify marked MCA and MOCP',A('hvac')+'&focus=nameplate','Use the equipment nameplate instead of estimating a group of compressors.')],false);
   add('heating','Electric heating / continuous load','Services & Equipment','Electric heater current, continuous-load factor and protection.','electric heater watts space heating 208 volt section 62',
     L('Electric heating worksheet',A('hvac')+'&focus=heating'),[]);
+  add('lighting','Lighting Circuits','Services & Equipment','Share lights over circuits and phases, then size the disconnect and tap.','lights light fixtures luminaire led ballast driver high bay 347 120 circuits per breaker continuous load disconnect tap section 30',
+    L('Lighting circuits',A('lighting')+'&focus=lights'),[]);
   add('firepump','Fire pump feeder','Services & Equipment','Motor and jockey-pump conductor plus controller/protection checks.','fire pumps jockey locked rotor section 32',
     L('Guided fire pump',G('firepump')),[],false);
-  add('firealarm','Fire-alarm power / EOL','Services & Equipment','End-of-line resistor, NAC device current, battery and voltage drop.','fire alarm class a class b nac 24v 3.9k battery standby resistor',
-    L('Guided fire alarm',G('firealarm')),[],false);
+  add('firealarm','Fire Alarm & Security Circuits','Services & Equipment','Horn circuits, batteries, annunciators, isolator and relay modules, broken wires, house smoke and CO alarms, and security panels, each with a picture.','fire alarm class a class b nac idc 24v 3.9k 4.7k 5.6k eol end of line battery standby resistor horn strobe pull station smoke detector carbon monoxide co heat detector security burglar motion zone keypad annunciator booster power supply isolator isolation module relay module monitor module addressable slc loop fan shutdown door holder plug-in transformer 16.5 trouble ground fault',
+    L('Fire alarm and security','/fire-alarm.html'),[L('How many smoke and CO alarms a house needs','/fire-alarm.html?task=home','Counts and places them by storey and bedroom.'),L('Security panel transformer and battery','/fire-alarm.html?task=power','Device load, battery and transformer wire.')],false);
   add('welders','Welder duty cycle / feeder','Services & Equipment','Single- and multiple-welder demand and protection worksheets.','welders welding arc resistance 42a 42b 42c duty cycle',
     L('Single welder',C('s42',0)),[L('Multiple-welder feeder',C('s42',1),'Apply multi-unit demand and duty-cycle adjustments rather than a single welder.')]);
   add('class-circuits','Class 1 / Class 2 circuits','Services & Equipment','Power-limited and low-voltage control-circuit worksheets.','section 16 class one class two 24 volt low voltage',

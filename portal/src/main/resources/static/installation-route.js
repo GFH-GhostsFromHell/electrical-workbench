@@ -2,15 +2,16 @@
 'use strict';
 // Pure calibration math: image rectangle and measured two-point reference.
 // Never derives electrical clearances or silently applies a plan dimension.
-function calibrateReference({widthPx,heightPx,a,b,knownM,stepM}){
+function calibrateReference({widthPx,heightPx,a,b,knownM,stepM,lengthM=null}){
  const valid=(n,min,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
  if(!valid(widthPx,1,10000)||!valid(heightPx,1,10000)||widthPx*heightPx>16000000)throw Error('Image dimensions exceed the local preview limits.');
  if(!a||!b||![a,b].every(p=>valid(p.x,0,widthPx)&&valid(p.y,0,heightPx)))throw Error('Mark both reference points inside the plan.');
- if(!valid(knownM,.01,160))throw Error('Enter a known reference distance from 0.01 to 160 m.');
+ if(!valid(knownM,.01,160))throw Error('Enter the real length from A to B, from 0.01 to 160 m.');
+ if(lengthM!==null&&!valid(lengthM,.01,160))throw Error('Enter a room length from 0.01 to 160 m, or leave it blank.');
  if(![.05,.1,.25,.5,1].includes(stepM))throw Error('Choose a supported grid spacing.');
  const pixels=Math.hypot(b.x-a.x,b.y-a.y);
  if(pixels<10)throw Error('Choose reference points at least 10 pixels apart.');
- const scale=knownM/pixels, rawWidthM=widthPx*scale, rawHeightM=heightPx*scale;
+ const scale=knownM/pixels, rawWidthM=widthPx*scale, rawHeightM=lengthM??heightPx*scale;
  const columns=Math.round(rawWidthM/stepM), rows=Math.round(rawHeightM/stepM);
  if(columns<2||columns>160||rows<2||rows>160)throw Error('Calibrated dimensions exceed 2–160 grid cells. Select another grid spacing.');
  const widthM=columns*stepM,heightM=rows*stepM;
@@ -26,6 +27,11 @@ function pdfViewportScale(width,height){
  const scale=Math.min(3,PDF_MAX_EDGE/Math.max(width,height),Math.sqrt(PDF_MAX_PIXELS/(width*height)));
  if(!Number.isFinite(scale)||scale<=0||Math.min(width,height)*scale<32)throw Error('PDF page is too narrow for a reliable preview.');
  return scale;
+}
+/** Size a photo is opened at. It has to stay inside the limits pdfCropBox checks, or no room could be chosen on it. */
+function pictureSize(width,height){
+ const k=Math.min(1,PDF_MAX_EDGE/Math.max(width,height),Math.sqrt(PDF_MAX_PIXELS/(width*height)));
+ return {w:Math.max(1,Math.floor(width*k)),h:Math.max(1,Math.floor(height*k))};
 }
 function pdfCropBox(width,height,a,b){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<32||height<32||width*height>PDF_MAX_PIXELS||width>PDF_MAX_EDGE||height>PDF_MAX_EDGE||
@@ -225,7 +231,7 @@ function buildRouteQuantitiesCsv(request,options,selectedIndex,illustrative=fals
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n';
 }
-if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv,bentPath,describeRun};return}
+if(typeof module==='object'&&module.exports){module.exports={calibrateReference,pdfViewportScale,pdfCropBox,pictureSize,buildConceptPdf,compareRouteOptions,buildRouteQuantitiesCsv,bentPath,describeRun};return}
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
 const measureIds=['width','height','step','clearance','gap'];
@@ -273,7 +279,10 @@ function showSizeGroup(index){
 
 const calibrationIds=['calAx','calAy','calBx','calBy','calDistance'];
 let localImage=null,calToken=0,calPoint='a',appliedCalibration=false,calResult=null;
-const platformAndroid=new URLSearchParams(location.search).get('platform')==='android';
+const pageQuery=new URLSearchParams(location.search),platformAndroid=pageQuery.get('platform')==='android';
+// Older installed Android apps cannot open a file on this page. Newer ones say that they can.
+const drawingsOff=platformAndroid&&pageQuery.get('drawing')!=='1',touch=matchMedia('(pointer:coarse)').matches&&!(location.protocol==='https:'&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&!/Safari\//.test(navigator.userAgent));
+let stepChosen=false;
 let drawingStage='files';
 const drawingPanels={files:'drawingFiles',crop:'drawingCrop',scale:'drawingScale'};
 function drawingStageAvailable(stage){
@@ -299,8 +308,8 @@ function showDrawingStage(stage,focus=false){
 }
 function drawingSummary(){
  $('drawingSummary').hidden=!appliedCalibration;
- $('drawingSummary').textContent=appliedCalibration?'Local drawing overlay applied. Review measurements before routing.':'';
- $('openDrawing').textContent=appliedCalibration?'Edit floor plan':'Open a floor plan (optional)';
+ $('drawingSummary').textContent=appliedCalibration?'Drawing overlay applied. Check the room size against a real measurement.':'';
+ $('openDrawing').textContent=appliedCalibration?'Edit the drawing':'Open a drawing';$('takePhoto').hidden=!touch||appliedCalibration;$('planPhoto').hidden=!touch;$('typeSize').textContent=appliedCalibration?'Room size from the drawing':'Or type the room size'
 }
 
 function detachCalibration(){
@@ -309,7 +318,7 @@ function detachCalibration(){
 function resetCalibration(){
  detachCalibration();calToken++;localImage=null;calPoint='a';calResult=null;
  $('calFile').value='';$('calControls').hidden=true;$('calDrawing').replaceChildren();
- for(const id of calibrationIds)$(id).value='';
+ for(const id of calibrationIds)$(id).value='';$('calLength').value='';stepChosen=false;
  $('calConfirm').checked=false;$('calApply').disabled=true;$('calStatus').textContent='';$('calExact').open=false;$('calGridStep').value=$('step').value;syncDrawingStage();
 }
 function calibrationChanged(){
@@ -331,34 +340,41 @@ function previewCalibration(){
    add(svg,'text',{x:p.x,y:p.y+size*.65,'text-anchor':'middle','font-size':size*2,fill:'#fff','font-weight':'bold'},label);
  }
  try{
-  calResult=calibrateReference({widthPx:w,heightPx:h,a,b,knownM:read('calDistance'),stepM:read('calGridStep')});
+  const fit=stepM=>calibrateReference({widthPx:w,heightPx:h,a,b,knownM:read('calDistance'),stepM,lengthM:$('calLength').value===''?null:read('calLength')});
+  // Until a grid is chosen by hand, one that fits the room is picked.
+  try{calResult=fit(read('calGridStep'))}catch(e){const other=!stepChosen&&/grid/.test(e.message)&&[.1,.25,.5,.05,1].find(step=>{try{return fit(step)}catch{return false}});if(!other)throw e;$('calGridStep').value=String(other);calResult=fit(other)}
   const r=calResult,delta=n=>(n>0?'+':'')+(n*1000).toFixed(0)+' mm';
-  $('calStatus').textContent='Image estimate '+r.rawWidthM.toFixed(3)+' × '+r.rawHeightM.toFixed(3)+' m. Grid '+r.widthM.toFixed(3)+' × '+r.heightM.toFixed(3)+' m ('+delta(r.deltaWidthM)+' width, '+delta(r.deltaHeightM)+' length).';
+  $('calStatus').textContent='From the drawing: '+r.rawWidthM.toFixed(3)+' × '+r.rawHeightM.toFixed(3)+' m. Grid '+r.widthM.toFixed(3)+' × '+r.heightM.toFixed(3)+' m ('+delta(r.deltaWidthM)+' width, '+delta(r.deltaHeightM)+' length).';
   $('calApply').disabled=!$('calConfirm').checked;
  }catch(e){$('calStatus').textContent=e.message}
 }
 async function loadLocalImage(file){
  resetPdf();resetCalibration();
  if(!file)return;
- const token=calToken;
- $('calControls').hidden=false;showDrawingStage('scale',true);
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024||!file.size){
-   $('calStatus').textContent='Choose a PNG, JPEG or WebP plan image up to 8 MB.';return;
- }
+ const token=pdfToken;$('pdfControls').hidden=false;$('pdfPageLabel').hidden=true;$('pdfRemove').textContent='Remove picture';showDrawingStage('crop',true);
+ if(/hei[cf]/i.test(file.type+file.name)){$('pdfStatus').textContent='HEIC photos cannot be read here. Take the photo from this page, or save it as JPEG.';return}
+ if(!(['image/png','image/jpeg','image/webp'].includes(file.type)||file.type===''&&/\.(png|jpe?g|webp)$/i.test(file.name))||file.size>40*1024*1024||!file.size){$('pdfStatus').textContent='Choose a PNG, JPEG or WebP picture up to 40 MB.';return}
+ $('pdfStatus').textContent='Opening the picture…';
  try{
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
-  if(token!==calToken)return;
+  if(token!==pdfToken)return;
   const img=new Image();img.src=data;await img.decode();
-  if(token!==calToken)return;
-  const widthPx=img.naturalWidth,heightPx=img.naturalHeight;
-  if(!widthPx||!heightPx||widthPx>10000||heightPx>10000||widthPx*heightPx>16000000)throw Error('Image exceeds 16 megapixels or 10,000 pixels per dimension.');
-  localImage={data,widthPx,heightPx,source:'image'};previewCalibration();
- }catch(e){if(token===calToken)$('calStatus').textContent='Unable to load local plan. '+(e instanceof Error?e.message:'Choose another image.')}
+  if(token!==pdfToken)return;
+  // Large phone photos are made smaller, which keeps the drawing readable and the page quick.
+  const size=pictureSize(img.naturalWidth,img.naturalHeight),canvas=document.createElement('canvas');
+  canvas.width=size.w;canvas.height=size.h;
+  if(Math.min(canvas.width,canvas.height)<32)throw Error('The picture is too small.');
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  cropType=/jpe?g/i.test(file.type+file.name)?'image/jpeg':'image/png';pdfCanvas=canvas;pdfPageData=canvas.toDataURL(cropType,.9);
+  for(const [id,v] of [['pdfAx',0],['pdfAy',0],['pdfBx',canvas.width],['pdfBy',canvas.height]])$(id).value=v;
+  $('pdfCropControls').hidden=false;$('pdfStatus').textContent='';previewPdfCrop();syncStage();
+ }catch(e){if(token===pdfToken)$('pdfStatus').textContent='This picture could not be opened. '+(e instanceof Error?e.message:'Choose another one.')}
 }
 const pdfCropIds=['pdfAx','pdfAy','pdfBx','pdfBy'];
 const pdfAssets='/installation-route/pdfjs/', pdfBuiltins='/webjars/pdfjs-dist/6.5.438/';
-let pdfToken=0,pdfTask=null,pdfDoc=null,pdfRender=null,pdfCanvas=null,pdfPageData=null,pdfCropPoint='a';
+let pdfToken=0,pdfTask=null,pdfDoc=null,pdfRender=null,pdfCanvas=null,pdfPageData=null,pdfCropPoint='a',cropType='image/png',roomCorners=null;
 function resetPdfCrop(){
+ roomCorners=null;
  if(localImage?.source==='pdf')resetCalibration();
  pdfCanvas=null;pdfPageData=null;pdfCropPoint='a';
  for(const id of pdfCropIds)$(id).value='';
@@ -377,7 +393,7 @@ function boundedPdfPromise(promise,ms=20000){
 async function loadLocalPdf(file){
  resetPdf();resetCalibration();
  if(!file)return;
- const token=pdfToken;$('pdfControls').hidden=false;showDrawingStage('crop',true);
+ const token=pdfToken;cropType='image/png';$('pdfPageLabel').hidden=false;$('pdfRemove').textContent='Close PDF';$('pdfControls').hidden=false;showDrawingStage('crop',true);
  if((file.type!=='application/pdf'&&!(file.type===''&&/\.pdf$/i.test(file.name)))||!file.size||file.size>PDF_MAX_BYTES){$('pdfStatus').textContent='Choose a PDF up to 12 MB.';return}
  $('pdfStatus').textContent='Opening PDF locally…';
  try{
@@ -421,7 +437,7 @@ async function renderLocalPdfPage(number,annotationMode=0){
   await boundedPdfPromise(render.promise);if(token!==pdfToken)return;
   pdfRender=null;pdfCanvas=canvas;pdfPageData=canvas.toDataURL('image/png');
   $('pdfCropControls').hidden=false;previewPdfCrop();syncStage();
-  $('pdfStatus').textContent='Page '+number+' of '+pdfDoc.numPages+' · select a rectangular crop.';
+  $('pdfStatus').textContent='Page '+number+' of '+pdfDoc.numPages+'. Drag a box around the room.';
  }catch(e){
   if(token!==pdfToken)return;
   if(pdfRender){try{pdfRender.cancel()}catch{}pdfRender=null}
@@ -443,22 +459,38 @@ function previewPdfCrop(){
  }
  try{
   const box=readPdfCrop();
-  add(svg,'rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:'none',stroke:'#075985','stroke-width':stroke,'stroke-dasharray':stroke*2+' '+stroke});
+  const q=roomCorners||[[box.x,box.y],[box.x+box.w,box.y],[box.x+box.w,box.y+box.h],[box.x,box.y+box.h]].map(([x,y])=>({x,y})),path=q.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join('')+'Z';
+  svg.querySelectorAll('circle').forEach(c=>c.remove());
+  add(svg,'path',{d:'M0 0H'+w+'V'+h+'H0Z'+path,fill:'#0f172a','fill-opacity':.42,'fill-rule':'evenodd'});
+  add(svg,'path',{d:path,fill:'#facc15','fill-opacity':.14,stroke:'#075985','stroke-width':stroke});
+  // Round corners stay finger size at any zoom.
+  const m=svg.getScreenCTM(),dot=m&&m.a?Math.min(11/m.a,Math.max(w,h)/14):stroke*3;
+  if(window.EWBDrawing)for(const p of q)add(svg,'circle',{cx:p.x,cy:p.y,r:dot,fill:'#075985',stroke:'#fff','stroke-width':dot*.25});
   $('pdfUse').disabled=false;
  }catch{}
 }
 function pdfCropEdited(){
+ roomCorners=null;roomChanged();
+}
+function roomChanged(){
  // A new crop must not leave the previous scale, overlay or route confirmed.
  if(localImage?.source==='pdf')resetCalibration();
  previewPdfCrop();
 }
 function usePdfCrop(){
  let box;try{box=readPdfCrop()}catch(e){$('pdfStatus').textContent=e.message;return}
- const canvas=document.createElement('canvas');canvas.width=box.w;canvas.height=box.h;
- const ctx=canvas.getContext('2d');ctx.drawImage(pdfCanvas,box.x,box.y,box.w,box.h,0,0,box.w,box.h);
- const data=canvas.toDataURL('image/png');
- resetCalibration();localImage={data,widthPx:box.w,heightPx:box.h,source:'pdf'};$('calControls').hidden=false;previewCalibration();
- $('pdfStatus').textContent='Crop selected. Set two scale reference points and enter a known real distance.';showDrawingStage('scale',true);
+ const canvas=document.createElement('canvas');
+ if(roomCorners){
+  const D=window.EWBDrawing;if(!D.convex(roomCorners)){$('pdfStatus').textContent='The corners cross over each other. Drag them back around the room.';return}
+  const size=D.flatSize(roomCorners,4e6);if(size.w<32||size.h<32){$('pdfStatus').textContent='Drag the corners farther apart.';return}
+  const flat=D.flatten(pdfCanvas.getContext('2d').getImageData(0,0,pdfCanvas.width,pdfCanvas.height).data,pdfCanvas.width,pdfCanvas.height,roomCorners,size);
+  canvas.width=flat.w;canvas.height=flat.h;canvas.getContext('2d').putImageData(new ImageData(flat.data,flat.w,flat.h),0,0);
+ }else{canvas.width=box.w;canvas.height=box.h;canvas.getContext('2d').drawImage(pdfCanvas,box.x,box.y,box.w,box.h,0,0,box.w,box.h)}
+ const data=canvas.toDataURL(cropType,.9);
+ resetCalibration();localImage={data,widthPx:canvas.width,heightPx:canvas.height,source:'pdf'};$('calControls').hidden=false;
+ // The first guess for the known length is the room's own width.
+ for(const [id,v] of [['calAx',0],['calAy',canvas.height/2],['calBx',canvas.width],['calBy',canvas.height/2]])$(id).value=Math.round(v);previewCalibration();
+ $('pdfStatus').textContent='';showDrawingStage('scale',true);
 }
 function applyCalibration(){
  if(!localImage||!calResult||!$('calConfirm').checked)return;
@@ -480,7 +512,7 @@ function grid(){
  return Number.isFinite(c)&&Number.isFinite(r)&&Math.abs(c-Math.round(c))<1e-7&&Math.abs(r-Math.round(r))<1e-7&&c>=2-1e-7&&r>=2-1e-7&&c<=160+1e-7&&r<=160+1e-7?{columns:Math.round(c),rows:Math.round(r),stepM:step}:null;
 }
 function tab(id){
- if(id==='plan'&&platformAndroid)return;
+ if(id==='plan'&&drawingsOff)return;
  const previous=document.querySelector('[data-tab][aria-pressed=true]')?.dataset.tab;
  for(const panel of ['plan','measure','route','results'])$(panel).hidden=panel!==id;
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));
@@ -589,6 +621,7 @@ function body(){
 }
 function init(isSample){
  resetPdf();resetCalibration();invalidate();sample=isSample;$('sampleNotice').hidden=!sample;
+ $('drawingFirst').hidden=sample||drawingsOff;$('typeSize').hidden=sample;
  for(const id of measureIds)$(id).value=sample?example[id]:(id==='step'?'0.25':'');
  for(const id of runIds)$(id).value=id==='maxBend'?'360':'';$('runDetails').open=false;
  $('calGridStep').value=$('step').value;drawingStage='files';syncDrawingStage();drawingSummary();
@@ -697,7 +730,9 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(pending)invalidate();setMode(b.dataset.mode)}));
 for(const id of measureIds)$(id).addEventListener('input',()=>{invalidate();if(id==='step')$('calGridStep').value=$('step').value;if(['width','height','step'].includes(id)){calibrationChanged();clearMarkers()}gridInfo();render()});
 for(const id of runIds)$(id).addEventListener('input',()=>{invalidate();$('sizeStatus').textContent=''});
-$('calGridStep').addEventListener('change',calibrationChanged);
+$('calGridStep').addEventListener('change',()=>{stepChosen=true;calibrationChanged()});$('calLength').addEventListener('input',calibrationChanged);
+const snapPlan=()=>{$('calPhoto').value='';$('calPhoto').click()};$('planPhoto').addEventListener('click',snapPlan);$('takePhoto').addEventListener('click',snapPlan);
+$('calPhoto').addEventListener('change',()=>{const file=$('calPhoto').files[0];if(file){tab('plan');loadLocalImage(file)}});
 document.querySelectorAll('[data-drawing-stage]').forEach(button=>button.addEventListener('click',()=>showDrawingStage(button.dataset.drawingStage,true)));
 $('openDrawing').addEventListener('click',()=>{tab('plan');$('drawingTab').focus({preventScroll:true})});
 $('backToMeasure').addEventListener('click',()=>{tab('measure');$('measureTab').focus({preventScroll:true})});
@@ -706,13 +741,30 @@ $('pdfRemove').addEventListener('click',resetPdf);
 $('pdfPage').addEventListener('change',()=>renderLocalPdfPage(read('pdfPage')));
 for(const id of pdfCropIds)$(id).addEventListener('input',pdfCropEdited);
 $('pdfWhole').addEventListener('click',()=>{if(!pdfCanvas)return;for(const [id,v] of [['pdfAx',0],['pdfAy',0],['pdfBx',pdfCanvas.width],['pdfBy',pdfCanvas.height]])$(id).value=v;pdfCropEdited()});
-$('pdfDrawing').addEventListener('click',e=>{
- if(!pdfCanvas)return;const matrix=$('pdfDrawing').getScreenCTM();if(!matrix)return;
- const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
- if(p.x<0||p.y<0||p.x>pdfCanvas.width||p.y>pdfCanvas.height)return;
- const prefix=pdfCropPoint==='a'?'pdfA':'pdfB';if(pdfCropPoint==='a'){$('pdfBx').value='';$('pdfBy').value=''}$(prefix+'x').value=Math.round(p.x);$(prefix+'y').value=Math.round(p.y);
- pdfCropPoint=pdfCropPoint==='a'?'b':'a';pdfCropEdited();
-});
+// Drag to draw a box, drag a round corner to move it, or tap two opposite corners.
+{
+ const svg=$('pdfDrawing');let hold=null;
+ const at=e=>{const m=svg.getScreenCTM();if(!m)return null;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());return {x:Math.min(pdfCanvas.width,Math.max(0,Math.round(p.x))),y:Math.min(pdfCanvas.height,Math.max(0,Math.round(p.y))),out:p.x<0||p.y<0||p.x>pdfCanvas.width||p.y>pdfCanvas.height,k:m.a}};
+ const corners=()=>{if(roomCorners)return roomCorners;try{const b=readPdfCrop();return [{x:b.x,y:b.y},{x:b.x+b.w,y:b.y},{x:b.x+b.w,y:b.y+b.h},{x:b.x,y:b.y+b.h}]}catch{return null}};
+ const box=(a,b)=>{for(const [id,v] of [['pdfAx',a.x],['pdfAy',a.y],['pdfBx',b.x],['pdfBy',b.y]])$(id).value=v};
+ svg.addEventListener('pointerdown',e=>{
+  if(!pdfCanvas||e.button)return;const p=at(e);if(!p)return;const q=window.EWBDrawing&&corners();let n=-1,best=26/p.k;
+  if(q)q.forEach((c,i)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<best){best=d;n=i}});
+  if(n<0&&p.out)return;hold={n,q:n<0?null:q.map(c=>({...c})),from:p,x:e.clientX,y:e.clientY,moved:false};try{svg.setPointerCapture(e.pointerId)}catch{}
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(!hold||!pdfCanvas)return;if(!hold.moved&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<6)return;hold.moved=true;const p=at(e);if(!p)return;
+  if(hold.n>=0){hold.q[hold.n]={x:p.x,y:p.y};const xs=hold.q.map(c=>c.x),ys=hold.q.map(c=>c.y);box({x:Math.min(...xs),y:Math.min(...ys)},{x:Math.max(...xs),y:Math.max(...ys)});roomCorners=hold.q}
+  else{roomCorners=null;box(hold.from,p)}
+  roomChanged();
+ });
+ svg.addEventListener('pointercancel',()=>{hold=null});
+ svg.addEventListener('pointerup',e=>{
+  const had=hold;hold=null;if(!had||had.moved||had.n>=0||!pdfCanvas){if(had?.moved)pdfCropPoint='a';return}
+  const prefix=pdfCropPoint==='a'?'pdfA':'pdfB';if(pdfCropPoint==='a'){$('pdfBx').value='';$('pdfBy').value=''}$(prefix+'x').value=had.from.x;$(prefix+'y').value=had.from.y;
+  pdfCropPoint=pdfCropPoint==='a'?'b':'a';pdfCropEdited();
+ });
+}
 $('pdfUse').addEventListener('click',usePdfCrop);
 $('calFile').addEventListener('change',()=>loadLocalImage($('calFile').files[0]));
 $('calRemove').addEventListener('click',resetCalibration);
@@ -757,7 +809,7 @@ $('drawing').addEventListener('pointermove',e=>{
  $('pointer').textContent=Number((x*g.stepM).toFixed(3))+' m across, '+Number((y*g.stepM).toFixed(3))+' m down';$('pointer').hidden=false;
 });
 $('drawing').addEventListener('pointerleave',()=>{$('drawing').querySelector('.ghost')?.remove();$('pointer').hidden=true});
-if(!platformAndroid){
+if(!drawingsOff){
  const stage=$('stage');stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('is-drop')});stage.addEventListener('dragleave',e=>{if(!stage.contains(e.relatedTarget))stage.classList.remove('is-drop')});
  stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('is-drop');const file=e.dataTransfer.files[0];if(!file)return;tab('plan');if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))loadLocalPdf(file);else loadLocalImage(file)});
 }
@@ -806,8 +858,8 @@ if(revitSampleAvailable){
  document.querySelector('.download').href='/api/installation-route/sample.pdf';
 }
 if(platformAndroid){
- document.querySelector('.cr-back').hidden=true;$('blankPlan').hidden=true;
- $('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;
+ document.querySelector('.cr-back').hidden=true;$('blankPlan').hidden=drawingsOff;
+ if(drawingsOff){$('localCalibration').hidden=true;$('drawingTab').hidden=true;$('openDrawing').hidden=true;$('drawingFirst').hidden=true;$('typeSize').textContent='Room size'}
  $('export').hidden=true;$('exportConceptPdf').hidden=true;$('exportQuantitiesCsv').hidden=true;
  document.querySelector('.download').hidden=true;
  if(revitSampleAvailable){

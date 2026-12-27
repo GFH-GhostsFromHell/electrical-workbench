@@ -41,6 +41,7 @@ private fun EngineeringPowerWebView(onClose: () -> Unit) {
 
     val webView = remember {
         WebView(context).apply {
+            fillsScreen()
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
