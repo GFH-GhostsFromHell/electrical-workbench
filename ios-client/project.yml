@@ -298,6 +298,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-rules.js
         buildPhase: resources
+      - path: GeneratedWorksheets/one-line-schedule.js
+        buildPhase: resources
       - path: GeneratedWorksheets/one-line-model.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-panel-designer.js
