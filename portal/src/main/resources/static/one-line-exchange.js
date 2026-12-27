@@ -28,7 +28,8 @@ function zip(files) {
 }
 async function inflate(bytes, size) {
   if (typeof DecompressionStream !== 'function') throw Error('This device cannot open Excel files. Save the sheet as CSV and import that.');
-  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+  // Fed directly, because the iPhone cannot read a Blob back in a page opened from the app's own files.
+  const z = new DecompressionStream('deflate-raw'), w = z.writable.getWriter(), reader = z.readable.getReader(), parts = []; w.write(bytes).catch(() => {}); w.close().catch(() => {}); let n = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; n += value.length; if (n > 60e6) throw Error('The workbook is too large.'); parts.push(value); }
   const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
 }
