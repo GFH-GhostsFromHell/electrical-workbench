@@ -18,6 +18,10 @@ See [local staging instructions](staging/README.md) for the loopback-only Compos
 
 The source review is an attestation, not an API-based permission verification; it never changes Google sharing. Document viewers are displayed only on approved public singular pages; the normal WordPress editor should not be used to bypass approval by manually inserting unreviewed files into post content. Do not upload confidential media into public WordPress Media Library. No automatically populated Drive file IDs or school/employer content is included.
 
+## Import a single Google document link
+
+In WordPress admin, open **Technical Documents → Import a Google link**. Paste the share link for one file you selected in Drive, Docs, Sheets, or Slides, give it a draft title, and confirm. The importer stores the canonical preview link and records the importing account and time as private metadata. It performs no Google API calls and downloads no file content. Use the separate publication review on the resulting draft if you intend to publish the embed. Check access from a signed-out browser and confirm your right to publish before approving.
+
 ## Build the homepage and finder
 
 Create a page in Gutenberg and insert the **Technical blog homepage** pattern. Set it as the static homepage in the private WordPress staging instance, or use the `[ewb_library]` shortcode on a separate library page. It supports text search, article/story/document type, shared electrical topic, grid/list and page navigation. Add a short public excerpt to each approved entry; the finder does not execute content shortcodes or expose Drive preview metadata. Only public, non-password-protected entries are listed, and documents require a still-valid local review. Review metadata records the most recent review time and account ID privately; it does not confirm actual Google permissions or store Drive revision history.

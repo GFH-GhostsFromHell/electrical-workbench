@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 require_once __DIR__ . '/includes/drive-source.php';
 require_once __DIR__ . '/includes/library-view.php';
+require_once __DIR__ . '/includes/drive-draft-import.php';
 
 function ewb_register_content_types() {
     foreach ( array( 'ewb_field_story' => array( 'Field Work', 'Field Work Story', 'field-work' ), 'ewb_document' => array( 'Technical Documents', 'Technical Document', 'technical-documents' ) ) as $type => $names ) {

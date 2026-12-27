@@ -66,7 +66,8 @@ The audited Android, iOS and Windows source configurations still point to the cu
 - [ ] Complete the owner setup, licensed private staging, backup restoration and routing review before public activation. See below.
 - [x] Implement editable homepage pattern and responsive topic/content-type/search library grid/list in source, with private latest source review time/reviewer.
 - [ ] Verify actual home/library layout in Savoy and implement Drive revision history, authorized gallery photos, final typography and logo assets.
-- [ ] Implement selected-file Google Picker/API metadata and import into unpublished drafts (least privilege); support safe fixed snapshots, broken embed detection and revision tracking without changing Drive permissions.
+- [x] Add admin-only, opt-in draft import for one manually selected Google share link at a time. Store a canonical link and private import attribution. Existing publication review still applies.
+- [ ] Add Google Picker/API selected-file metadata (least privilege), snapshots, broken embed detection and Drive revision tracking. The link importer does not connect to Google or change sharing.
 - [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.
 - [ ] Verify small-screen, tablet, desktop, keyboard navigation, alt text, mobile document viewer and actual theme screenshots. Test approved synthetic files only.

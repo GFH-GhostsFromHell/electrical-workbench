@@ -22,6 +22,38 @@ function ewb_fixture( $type, $title, $status = 'publish', $extra = array() ) {
 $admin = get_user_by( 'login', 'ewb-fixture-admin' );
 ewb_check( $admin && function_exists( 'ewb_render_library' ), 'Fixture admin/plugin missing' );
 wp_set_current_user( $admin->ID );
+// The importer stores only a selected link and creates an unapproved draft.
+$import_form = array(
+    'title' => "Synthetic imported owner's document",
+    'source' => 'https://docs.google.com/spreadsheets/d/SyntheticImported123456/edit?usp=sharing',
+    'confirm_draft' => '1',
+    'ewb_import_nonce' => wp_create_nonce( 'ewb_import_drive_draft' ),
+    'post_status' => 'publish',
+    'meta_input' => array( '_ewb_drive_approval' => 'forged' ),
+);
+$bad_nonce = ewb_create_drive_draft( array_replace( $import_form, array( 'ewb_import_nonce' => 'invalid' ) ) );
+ewb_check( is_wp_error( $bad_nonce ) && 'ewb_import_nonce' === $bad_nonce->get_error_code(), 'Import must reject unauthorized form actions' );
+foreach ( array(
+    array( 'confirm_draft' => '' ),
+    array( 'source' => 'https://example.invalid/file/d/SyntheticImported123456/view' ),
+    array( 'source' => array( 'unexpected' ) ),
+) as $bad_fields ) {
+    $invalid = ewb_create_drive_draft( array_replace( $import_form, $bad_fields ) );
+    ewb_check( is_wp_error( $invalid ) && 'ewb_import_invalid' === $invalid->get_error_code(), 'Import must reject missing consent and unsupported links' );
+}
+wp_set_current_user( 0 );
+$forbidden = ewb_create_drive_draft( $import_form );
+ewb_check( is_wp_error( $forbidden ) && 'ewb_import_forbidden' === $forbidden->get_error_code(), 'Import must require administrator access' );
+wp_set_current_user( $admin->ID );
+$imported = ewb_create_drive_draft( $import_form );
+ewb_check( ! is_wp_error( $imported ) && 'draft' === get_post_status( $imported ), 'Import must always create a draft' );
+ewb_check( get_post( $imported )->post_title === $import_form['title'], 'Import must preserve the editable title' );
+ewb_check( 'https://docs.google.com/spreadsheets/d/SyntheticImported123456/preview' === get_post_meta( $imported, '_ewb_drive_preview', true ), 'Import must store a canonical link' );
+ewb_check( (int) get_post_meta( $imported, '_ewb_imported_by', true ) === $admin->ID && get_post_meta( $imported, '_ewb_imported_at', true ), 'Import audit metadata must be stored' );
+ewb_check( null === ewb_approved_preview( $imported ) && ! get_post_meta( $imported, '_ewb_drive_approval', true ), 'Import must discard request fields that could grant approval' );
+wp_update_post( array( 'ID' => $imported, 'post_status' => 'publish' ) );
+ewb_check( 'draft' === get_post_status( $imported ), 'An imported draft still needs a separate source review' );
+
 $topic = wp_insert_term( 'Conduit test topic', 'ewb_topic' );
 ewb_check( ! is_wp_error( $topic ), 'Topic could not be created' );
 $article = ewb_fixture( 'post', 'Conduit sample article' );
@@ -56,7 +88,7 @@ $html = do_shortcode( '[ewb_library]' );
 foreach ( array( 'Conduit sample article', 'Fixture installation story', 'Conduit approved document fixture' ) as $title ) {
     ewb_check( false !== strpos( $html, $title ), 'Missing public entry: ' . $title );
 }
-foreach ( array( 'Private hidden installation', 'Password hidden article', 'Hidden unreviewed draft', $source ) as $secret ) {
+foreach ( array( 'Private hidden installation', 'Password hidden article', 'Hidden unreviewed draft', $import_form['title'], $source ) as $secret ) {
     ewb_check( false === strpos( $html, $secret ), 'Restricted material in library' );
 }
 $_GET = array( 'ewb_kind' => 'ewb_document', 'ewb_q' => 'Conduit', 'ewb_filter_topic' => (string) $topic['term_id'], 'ewb_view' => 'list' );
@@ -74,6 +106,9 @@ ewb_check( false === strpos( wp_json_encode( $public_rest->get_data() ), 'Synthe
 $draft_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document/' . $draft ) );
 ewb_check( $draft_rest->get_status() >= 400, 'Draft REST request must not be public' );
 
+$import_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document/' . $imported ) );
+ewb_check( $import_rest->get_status() >= 400, 'An imported draft must stay out of public REST' );
+
 // Simulate a lost approval and verify the dedicated public listing fails closed.
 delete_post_meta( $doc, '_ewb_drive_approval' );
 ewb_check( false === strpos( do_shortcode( '[ewb_library]' ), 'Conduit approved document fixture' ), 'Revoked source must disappear from public finder' );
@@ -83,4 +118,4 @@ $_POST = array( 'ewb_document_nonce' => wp_create_nonce( 'ewb_document_source_' 
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
 ewb_check( ! get_post_meta( $doc, '_ewb_reviewed_at', true ) && ! get_post_meta( $doc, '_ewb_reviewed_by', true ), 'Revocation removes reviewer metadata' );
 $_POST = array();
-echo "Installed WordPress publication, review metadata, library filtering and REST cases passed.\n";
+echo "Installed WordPress import, publication, review metadata, library filtering and REST cases passed.\n";
