@@ -229,3 +229,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Validate fresh CI, mobile/tablet/theme access, saved legacy plans and installed WebView handoff. The scope preview is not proof that every page, room or symbol was inspected; no circuit association, route geometry or price inference was added, and the existing destination does not persist per-mark IDs into quote records. A source drawing hash/revision-aware import, reviewed panel schedule association and independently verified sizing/route/material work remain open. No CEC formulas, licensed standards, external provider, release or entitlement changes.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
+
+### 2026-12-27 — routes, circuits and tier (draft #223, #224)
+
+- [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
+- [x] Checked symbols become circuits in the Panel Designer.
+- [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
+- [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
+- [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
+- [ ] App Store branch: add the route files and the Tier 3 check.

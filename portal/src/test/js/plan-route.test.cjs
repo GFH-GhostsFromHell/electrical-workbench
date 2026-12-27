@@ -1,7 +1,7 @@
 'use strict';
 // Routes on a drawing. Lengths and parts below are worked by hand from the made-up layouts, not read back from the engine.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const root = path.resolve(__dirname, '../../main/resources/static'), R = require(path.join(root, 'plan-route-engine.js')), E = require(path.join(root, 'plan-takeoff-engine.js')), D = require(path.join(root, 'drawing-read-engine.js'));
+const root = path.resolve(__dirname, '../../main/resources/static'), R = require(path.join(root, 'plan-route-engine.js')), C = require(path.join(root, 'plan-circuits.js')), E = require(path.join(root, 'plan-takeoff-engine.js')), D = require(path.join(root, 'drawing-read-engine.js'));
 const near = (a, b, t = 1e-6) => assert.ok(Math.abs(a - b) <= t, a + ' is not ' + b), page = o => ({ marks: [], runs: [], scale: .02, zones: [], risers: [], floor: { level: 0 }, ...o });
 const route = o => ({ id: 'r1', name: 'Route 1', system: 'power', method: 'emt', place: 'ceiling', count: 1, size: '21 (3/4 in)', via: [], a: { page: 0, x: 100, y: 100 }, b: { page: 0, x: 900, y: 100 }, options: [], pick: 0, ...o });
 // 1000 x 600 px at 0.02 m: 20 m by 12 m.
@@ -75,10 +75,10 @@ test('only checked symbols get a box', () => {
 });
 const wired = () => { const types = [{ id: 'o', name: 'GFCI receptacle', kind: 'receptacle' }, { id: 'f', name: 'Smoke alarm', kind: 'fire' }], S = plan([page({ panel: { x: 100, y: 100 }, marks: [{ id: 'a', type: 'o', x: 595, y: 95, w: 10, h: 10 }, { id: 'b', type: 'o', x: 795, y: 95, w: 10, h: 10 }, { id: 'c', type: 'f', x: 300, y: 300, w: 10, h: 10 }], runs: [{ stops: ['a', 'b'] }] })]); S.types = types; S.set = { method: 'bx', ceiling: 2.7, slack: .3, straps: 1.5, endBx: .3, endEmt: 1, stick: 3.05, wires: 3, through: 'ceiling', up: { receptacle: .4, panel: 1.6 } }; return S; };
 test('runs become circuits only after every symbol on them is checked', () => {
-  const S = wired(); assert.throws(() => R.circuits(S, 0), /Check the 2 unreviewed/); S.pages[0].marks = S.pages[0].marks.map(k => k.type === 'o' ? E.confirmMark(k, S.types[0]) : k); const q = R.circuits(S, 0, 5000); assert.equal(q.circuits.length, 1); assert.deepEqual(q.circuits[0].devices.map(d => d.type), ['gfci', 'gfci']);
+  const S = wired(); assert.throws(() => C.circuits(S, 0), /Check the 2 unreviewed/); S.pages[0].marks = S.pages[0].marks.map(k => k.type === 'o' ? E.confirmMark(k, S.types[0]) : k); const q = C.circuits(S, 0, 5000); assert.equal(q.circuits.length, 1); assert.deepEqual(q.circuits[0].devices.map(d => d.type), ['gfci', 'gfci']);
   // Panel to the first: 10 m across, 1.1 m up, 2.3 m down, 0.6 m slack. Then 4 m, 2.3 m up and down, 0.6 m.
-  near(q.circuits[0].devices[0].lenM, 14); near(q.circuits[0].devices[1].lenM, 9.2); assert.ok(R.validCircuits(q, 5000)); assert.ok(!R.validCircuits(q, 5000 + 600000)); S.pages[0].marks[0].x += 3; assert.throws(() => R.circuits(S, 0), /unreviewed/, 'a moved symbol needs checking again');
-  S.pages[0].marks = S.pages[0].marks.map(k => k.type === 'o' ? E.confirmMark(k, S.types[0]) : k); S.pages[0].scale = null; assert.equal(R.circuits(S, 0).circuits[0].devices[0].lenM, null); S.pages[0].runs[0].stops.push('c'); assert.throws(() => R.circuits(S, 0), /Fire alarm/);
+  near(q.circuits[0].devices[0].lenM, 14); near(q.circuits[0].devices[1].lenM, 9.2); assert.ok(C.validCircuits(q, 5000)); assert.ok(!C.validCircuits(q, 5000 + 600000)); S.pages[0].marks[0].x += 3; assert.throws(() => C.circuits(S, 0), /unreviewed/, 'a moved symbol needs checking again');
+  S.pages[0].marks = S.pages[0].marks.map(k => k.type === 'o' ? E.confirmMark(k, S.types[0]) : k); S.pages[0].scale = null; assert.equal(C.circuits(S, 0).circuits[0].devices[0].lenM, null); S.pages[0].runs[0].stops.push('c'); assert.throws(() => C.circuits(S, 0), /Fire alarm/);
 });
 test('the 3D view and the Revit file line floors up on the riser', () => {
   const a = page({ risers: [{ id: 'q', name: 'E1', x: 500, y: 100 }] }), b = page({ risers: [{ id: 'w', name: 'E1', x: 450, y: 80 }], floor: { level: 3.2 } }), S = plan([a, b]), r = go(S, route({ a: { page: 0, x: 100, y: 100, up: 1.6 }, b: { page: 1, x: 850, y: 80, up: 1.6 } })), Q = R.space(S); assert.equal(Q.real, true); near(Q.floors[1].x, 1); near(Q.floors[1].y, .4);
@@ -91,6 +91,9 @@ test('a wall photo is straightened to scale from one door', () => {
   const cam = (x, y) => { const z = 1 + .06 * x + .01 * y; return { x: (300 + 210 * x + 6 * y) / z, y: (200 + 12 * x + 205 * y) / z }; }, q = [cam(0, 0), cam(.9, 0), cam(.9, 2.1), cam(0, 2.1)], w = R.wallPlane(q, 1200, 900, .9, 2.1, D), h = D.homography(w.corners, w.size.w, w.size.h), at = (x, y) => { const z = h[6] * x + h[7] * y + 1; return { x: (h[0] * x + h[1] * y + h[2]) / z, y: (h[3] * x + h[4] * y + h[5]) / z }; };
   // Any two wall points must be the right distance apart in the straightened picture. Search for the pixel that shows each one.
   const find = p => { let u = w.size.w / 2, v = w.size.h / 2; for (let i = 0; i < 60; i++) { const a = at(u, v), b = at(u + 1, v), c = at(u, v + 1), j = [b.x - a.x, c.x - a.x, b.y - a.y, c.y - a.y], k = j[0] * j[3] - j[1] * j[2], dx = p.x - a.x, dy = p.y - a.y; u += (dx * j[3] - j[1] * dy) / k; v += (j[0] * dy - j[2] * dx) / k; } return { x: u, y: v }; }; const s = find(cam(1, .5)), t = find(cam(3, 1.5)); near(Math.hypot(s.x - t.x, s.y - t.y) * w.scale, Math.hypot(2, 1), .01); assert.throws(() => R.wallPlane([q[0], q[2], q[1], q[3]], 1200, 900, .9, 2.1, D), /order/);
+});
+test('the route files are the ones each app and the website keep for Tier 3', () => {
+  const up = path.resolve(root, '../../../../..'), files = fs.readdirSync(root).filter(f => f.startsWith('plan-route')).sort(), named = p => [...new Set(fs.readFileSync(path.join(up, p), 'utf8').match(/plan-route[\w-]*\.js/g))].sort(); assert.equal(files.length, 5); assert.deepEqual(named('portal/src/main/java/com/example/remoteportal/web/PlanRouteFilesController.java'), files); assert.deepEqual(named('android-client/app/src/main/java/com/gfh/electricalworkbench/PlanRouteAccess.kt'), files); assert.doesNotMatch(fs.readFileSync(path.join(root, 'field-tools-sw.js'), 'utf8'), /plan-route/, 'a shared offline copy would skip the check');
 });
 module.exports = { route, page, plan };
 test('two feeders side by side do not take the same space', () => {

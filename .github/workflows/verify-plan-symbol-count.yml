@@ -4,6 +4,7 @@ on:
     paths: &paths
       - 'portal/src/main/resources/static/plan-takeoff*'
       - 'portal/src/main/resources/static/plan-route*'
+      - 'portal/src/main/resources/static/plan-circuits.js'
       - 'portal/src/main/resources/static/pdf-reader*'
       - 'portal/src/main/resources/static/field-suite.html'
       - 'portal/src/main/resources/static/installation-route.js'

@@ -409,6 +409,15 @@
     ]
   },
   {
+    "id": "panel-designer",
+    "name": "Panel Designer",
+    "description": "Lay out breakers, feed other panels, draw the wiring and print the panel schedule",
+    "category": "engineering",
+    "keywords": "panel board panelboard breaker slots branch wiring receptacles lights switches three-way smoke alarm fire alarm subpanel sub panel feeder main lug schedule directory pdf balance",
+    "path": "/one-line.html?panel=new",
+    "steps": ["Choose the panel system and spaces, or open a panel you saved.", "Place breakers, feed other panels and draw the wiring.", "Save the schedule as a PDF, or open the one-line for studies."]
+  },
+  {
     "id": "one-line",
     "name": "One-line Drawing",
     "description": "Draw a one-line, design panels breaker by breaker with their branch circuits and shared neutrals, size transformers, then run load flow and fault studies. Works with ETAP.",

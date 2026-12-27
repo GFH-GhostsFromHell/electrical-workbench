@@ -2,7 +2,7 @@
 
 Panels are designed breaker by breaker in the panel designer, which is part of this tool. See [the designer's roadmap](PANEL_BRANCH_CIRCUIT_DESIGNER_ROADMAP.md).
 
-`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
+`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-schedule.js` (panel schedule and its PDF), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.

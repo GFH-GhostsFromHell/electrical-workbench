@@ -1115,6 +1115,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                 @Volatile private var packagedPageOpen = false
                                 private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
                                     if (file.isEmpty() || '/' in file) return null
+                                    if (file in PLAN_ROUTE_FILES && !planRoutesOpen(session.tier)) return android.webkit.WebResourceResponse("text/plain", "UTF-8", 403, "Tier 3", emptyMap(), "Tier 3".byteInputStream())
                                     val mime = when (file.substringAfterLast('.')) { "html" -> "text/html"; "css" -> "text/css"; "js" -> "application/javascript"; "json" -> "application/json"; else -> return null }
                                     return runCatching { context.assets.open(file) }.getOrNull()?.let { android.webkit.WebResourceResponse(mime, "UTF-8", it) }
                                 }
