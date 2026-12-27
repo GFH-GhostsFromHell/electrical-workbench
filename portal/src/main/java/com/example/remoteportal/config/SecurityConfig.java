@@ -142,7 +142,7 @@ public class SecurityConfig {
       .authorizeHttpRequests(a->a
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png").permitAll()
-        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/workbench-theme.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/terms.html", "/downloads.html", "/privacy", "/support", "/terms", "/downloads", "/workbench-theme.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")
         .requestMatchers("/api/client/**", "/api/profile/**", "/portal.html").hasAnyRole("CLIENT", "ADMIN")
         .anyRequest().authenticated())
