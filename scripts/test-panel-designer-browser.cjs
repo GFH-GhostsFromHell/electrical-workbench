@@ -43,6 +43,28 @@ const root = path.join(__dirname, '../portal/src/main/resources/static'), types 
     const reached = await p.evaluate(() => { const i = window.__ewbOneLine.drawing.items.find(q => q.type === 'panel'); window.__ewbOneLine.designer.open(i.id); return document.querySelector('#pdRoot').contains(document.activeElement); }); assert.ok(reached, 'Focus moves into the designer');
     if (!phone) { const [file] = await Promise.all([p.waitForEvent('download'), (async () => { await p.locator('#pdRoot [data-do=files]').click(); await p.locator('[data-f=model]').click(); })()]); const m = JSON.parse(fs.readFileSync(await file.path(), 'utf8')); assert.equal(m.schema, 'ewb.electrical-exchange.v1'); assert.equal(m.branchDevices.length, 3); const [svg] = await Promise.all([p.waitForEvent('download'), (async () => { await p.locator('#pdRoot [data-do=files]').click(); await p.locator('[data-f=svg]').click(); })()]); const s = fs.readFileSync(await svg.path(), 'utf8'); assert.ok(!s.includes('var(--')); assert.ok(await p.evaluate(t => !new DOMParser().parseFromString(t, 'image/svg+xml').querySelector('parsererror'), s)); if (shots) fs.writeFileSync(path.join(shots, 'panel.svg'), s); }
     for (const b of await p.locator('#pdRoot .ol-top button, #pdLib button, #pdTools button').all()) { const z = await b.boundingBox(); if (z) assert.ok(z.height >= 40, at + 'button is ' + z.height + ' high'); }
+    if (!phone) {
+      // Whole-panel board: freely drop four devices, join them before assigning a breaker, then reload.
+      await lib('b:p1'); const branch=(await panel()).i.circuits.at(-1).id;
+      await tool('board'); await p.locator('#pdLib [data-lib="p:recept"]').scrollIntoViewIfNeeded();
+      const stage=await p.locator('#pdCanvas').boundingBox();
+      await drag(await mid('#pdLib [data-lib="p:recept"]'),[stage.x+stage.width*.65,stage.y+stage.height*.55]);
+      for(let j=0;j<3;j++) await lib('p:recept');
+      let pts=(await panel()).i.points.slice(-4); assert.ok(pts.every(z=>z.draft && !z.on.length)); assert.ok(pts.every(z=>Number.isFinite(z.x)&&Number.isFinite(z.y)));
+      const keyPress=async selector=>{await p.locator(selector).focus(); await p.keyboard.press('Enter');};
+      for(let j=1;j<4;j++){await keyPress(`#pdCanvas [data-pt="${pts[j-1].id}"]`);await tool('connectboard');await keyPress(`#pdCanvas [data-pt="${pts[j].id}"]`);}
+      assert.equal((await panel()).i.points.at(-1).from,pts[2].id);
+      await keyPress(`#pdCanvas [data-ckt="${branch}"]`);await tool('connectboard');await keyPress(`#pdCanvas [data-pt="${pts[0].id}"]`);
+      pts=(await panel()).i.points.slice(-4);assert.ok(pts.every(z=>!z.draft&&z.on[0]===branch));await shot('board'); await wide('board');
+      await tool('panelview');
+      await p.locator('#pdRoot .pd-back').click(); const parent=(await panel()).i.id;
+      await p.locator('#olPalette [data-type="panel"]').scrollIntoViewIfNeeded();await p.locator('#olPalette [data-type="panel"]').click();
+      const graph=await p.evaluate(()=>window.__ewbOneLine.drawing);const linked=graph.items.find(z=>z.id===parent).circuits.find(z=>z.feeder);
+      assert.ok(linked?.slot);assert.equal(linked.poles,3);assert.equal(graph.items.filter(z=>z.id===linked.feeder&&z.type==='breaker').length,1);
+      await p.reload();assert.ok((await panel()).i.circuits.some(z=>z.feeder===linked.feeder));
+      assert.deepEqual((await panel()).i.points.slice(-4).map(z=>[z.id,z.from,z.x,z.y]),pts.map(z=>[z.id,z.from,z.x,z.y]));
+      await p.evaluate(()=>window.__ewbOneLine.designer.open(window.__ewbOneLine.drawing.items.find(z=>z.type==='panel').id));
+    }
     await p.keyboard.press('Escape'); assert.ok(!await p.locator('#pdRoot').isVisible(), 'Escape goes back'); assert.deepEqual(errors, [], at + errors.join('; ')); await c.close(); console.log('ok', width, theme);
   }
   assert.deepEqual(outside, [], 'Nothing is asked from the network'); await browser.close(); server.close();

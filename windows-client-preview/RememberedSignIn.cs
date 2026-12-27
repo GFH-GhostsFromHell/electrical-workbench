@@ -17,6 +17,7 @@ public sealed record SavedSignIn(string Origin, string Login, string Password, s
             if (!File.Exists(file) || new FileInfo(file).Length > MaxBytes) return null;
             plain = unprotect(File.ReadAllBytes(file));
             var item = JsonSerializer.Deserialize<SavedSignIn>(plain);
+            if (item is { Origin: OnlinePolicy.FormerOrigin }) item = item with { Origin = OnlinePolicy.Origin };
             return item is { Origin: OnlinePolicy.Origin, Login.Length: > 0, Password.Length: > 0, Username.Length: > 0 } && UsernameIn(Encoding.UTF8.GetBytes(item.Profile ?? "")) == item.Username ? item : null;
         }
         catch { return null; }

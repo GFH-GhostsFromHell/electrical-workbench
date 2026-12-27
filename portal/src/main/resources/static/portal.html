@@ -105,7 +105,7 @@
           <a class="workflow-link" href="/field-suite.html#projects"><strong>Projects &amp; estimating</strong><span>Review, continue, export</span></a>
           <a class="workflow-link" id="fieldOperationsLink" hidden href="/field-operations.html"><strong>Field Operations · Enterprise</strong><span>Assignments, surveys, reviews and engineering exchange</span></a><a class="workflow-link" id="enterpriseDesignerLink" hidden href="/enterprise-system-designer.html"><strong>Enterprise system designer</strong><span>Single-line model and advisory calculations</span></a><a class="workflow-link" href="/start.html?category=engineering"><strong>Engineering &amp; controls</strong><span>One-lines, simulators and power systems</span></a>
           <a class="workflow-link" href="/lightning.html"><strong>Lightning tracker</strong><span>Live map, distance to your site, alarm and stand-down timer</span></a>
-          <a class="workflow-link" href="/equipment-checks.html"><strong>Equipment pre-use checks</strong><span>Forklift, skid steer, scissor lift, boom lift, telehandler</span></a>
+          <a class="workflow-link" href="/equipment-checks.html"><strong>Equipment pre-use checks</strong><span>Harness, lanyard, lifeline, forklift, skid steer, lifts</span></a>
           <a class="workflow-link" href="/health-safety.html"><strong>Health &amp; Safety</strong><span>Working at heights, inspections and hazard planning</span></a>
           <a class="workflow-link" href="/start.html?category=testing"><strong>Testing &amp; commissioning</strong><span>Tests, nameplates and records</span></a>
           <a class="workflow-link" href="/field-suite.html#code"><strong>Code reference</strong><span>Rule starting points and related tools</span></a>
@@ -150,4 +150,7 @@ async function saveProfile(){try{if(profile.subscriptionTier==='ADMIN')throw new
 fetch('/api/enterprise/access',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(a=>{if(!a)return;
 document.getElementById('fieldOperationsLink').hidden=!a.fieldOperations;document.getElementById('enterpriseDesignerLink').hidden=!a.systemDesigner;
 if(a.recordsDeletedOn){const [y,m,d]=a.recordsDeletedOn.split('-').map(Number);document.getElementById('recordsDeletedOn').textContent=new Date(y,m-1,d).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});document.getElementById('recordsNotice').hidden=false}}).catch(()=>{});
+
+// Keeps the worksheets on this device, so they open without a connection. See field-tools-sw.js.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('/field-tools-sw.js').catch(function(){});
 </script><style>#recordsNotice[hidden],#fieldOperationsLink[hidden],#enterpriseDesignerLink[hidden]{display:none!important}</style><style>#enterpriseAccountsNav[hidden]{display:none!important}</style></body></html>

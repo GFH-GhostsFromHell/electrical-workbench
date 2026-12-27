@@ -106,9 +106,9 @@
   {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
-    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "description": "Check a harness, lanyard, lifeline, forklift, skid steer or lift before use, and keep the date",
     "category": "safety",
-    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "keywords": "harness lanyard srl self-retracting lifeline fall protection fall arrest working at heights gear inspection forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for harnesses lanyards lifelines forklifts steers lifts saved with date.",
     "path": "/equipment-checks.html",
     "steps": [
       "Choose the machine and enter its unit number.",
@@ -598,11 +598,24 @@
     ]
   },
   {
+    "id": "panel-designer",
+    "name": "Panel Designer",
+    "description": "Lay out breakers, draw branch circuits and open the same panel in a one-line.",
+    "category": "engineering",
+    "keywords": "panel board panelboard breaker slots branch wiring receptacles lights switches subpanel schedule",
+    "path": "/one-line.html?panel=new",
+    "steps": [
+      "Choose the panel system and spaces.",
+      "Place breakers and draw branch devices.",
+      "Open the one-line for system studies and export."
+    ]
+  },
+  {
     "id": "one-line",
     "name": "One-line Drawing",
     "description": "Put motors, welders, heaters and panels on a splitter or bus, and size every wire, tap and disconnect",
     "category": "engineering",
-    "keywords": "panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit splitter box trough feeder tap taps conductor third 7.5 14-100 28-110 multiple disconnects fused gutter welder group draw transformers fill with other circuits then run studies. works etap.",
+    "keywords": "panel designer panelboard breaker layout tandem quad shared neutral multi-wire multiwire split receptacle balance phases panel schedule branch circuit lighting receptacle size transformer sld single line one line diagram distribution etap xml excel import export drag drop short circuit fault load flow voltage drop transformer motor bus switchgear mcc switch recloser relay coordination tcc time current curve capacitor transmission line per unit splitter box trough feeder tap taps conductor third 7.5 14-100 28-110 multiple disconnects fused gutter welder group draw design with their circuits neutrals transformers then run studies. works etap.",
     "path": "/one-line.html",
     "steps": [
       "Choose the equipment or project.",

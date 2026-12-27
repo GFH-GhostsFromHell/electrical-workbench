@@ -8,6 +8,8 @@ static class OnlineTests
     const string L = PreviewPolicy.Origin, P = OnlinePolicy.Origin;
     public static void Run(Action<bool, string> require)
     {
+        require(P == "https://electricalworkbench.ca" && OnlinePolicy.Host == "electricalworkbench.ca", "Production endpoint must use the custom domain");
+        require(OnlinePolicy.FormerOrigin == "https://remote-javafx-portal.onrender.com" && !OnlinePolicy.PageAllowed(OnlinePolicy.FormerOrigin + "/portal.html") && !OnlinePolicy.IsPortal(OnlinePolicy.FormerOrigin), "Former origin is only accepted for saved sign-in migration, not authenticated navigation");
         foreach (var u in new[] { P + "/", P + "/portal.html", P + "/news.html?x=1#a", "https://accounts.google.com/o/oauth2/auth", "https://auth.openai.com/authorize" }) require(OnlinePolicy.PageAllowed(u), "Online page refused: " + u);
         foreach (var u in new[] { "http://" + OnlinePolicy.Host + "/", P + ":8443/", "https://user@" + OnlinePolicy.Host + "/", "https://" + OnlinePolicy.Host + ".evil.example/", "https://evil.example/", "https://google.com/", "file:///C:/a.html", "javascript:alert(1)", "data:text/html,x", "about:blank", "", null }) require(!OnlinePolicy.PageAllowed(u), "Online page allowed: " + u);
         require(OnlinePolicy.ExternalAllowed("https://esasafe.com/a.pdf") && !OnlinePolicy.ExternalAllowed("http://esasafe.com/") && !OnlinePolicy.ExternalAllowed("ms-settings:x") && !OnlinePolicy.ExternalAllowed("file:///C:/Windows/System32/calc.exe"), "External links must be https");
@@ -64,6 +66,7 @@ static class OnlineTests
             var item = new SavedSignIn(P, "me@example.com", "not-a-real-password", "bryn", "{\"username\":\"bryn\"}");
             require(SavedSignIn.Load(file, Flip) is null && item.Save(file, Flip) && SavedSignIn.Load(file, Flip) == item, "Saved sign-in round trip");
             require(!Encoding.UTF8.GetString(File.ReadAllBytes(file)).Contains("not-a-real") && Directory.GetFiles(Path.GetDirectoryName(file)!).Length == 1, "Password readable on disk");
+            require((item with { Origin = OnlinePolicy.FormerOrigin }).Save(file, Flip) && SavedSignIn.Load(file, Flip) == item && item.Save(file, Flip), "Sign-in saved under the former address");
             require(SavedSignIn.Load(file, _ => throw new InvalidOperationException()) is null && SavedSignIn.Load(file, b => b) is null, "Another Windows user must not read it");
             foreach (var bad in new[] { item with { Origin = "https://evil.example" }, item with { Password = "" }, item with { Username = "other" }, item with { Profile = "[]" } }) { bad.Save(file, Flip); require(SavedSignIn.Load(file, Flip) is null, "Bad saved sign-in accepted"); }
             require(SavedSignIn.Forget(file) && !File.Exists(file) && SavedSignIn.Forget(file), "Forget");
