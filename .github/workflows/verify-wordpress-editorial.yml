@@ -61,9 +61,12 @@ jobs:
           wp core verify-checksums
           wp core version
           wp config create --dbname=ewb_fixture --dbuser=ewb_fixture --dbpass=fixture_only_password --dbhost="127.0.0.1:$DB_PORT"
-          wp core install --url=http://127.0.0.1/blog --title='Disposable fixture' --admin_user=ewb-fixture-admin --admin_email=fixture@example.invalid --skip-email
+          wp core install --url=http://127.0.0.1/blog --title='Disposable fixture' --admin_user=ewb-fixture-admin --admin_email=fixture@example.invalid --admin_password="$(openssl rand -hex 24)" --skip-email
+          wp option update home http://127.0.0.1/blog
+          wp option update siteurl http://127.0.0.1/blog
+          wp config set EWB_DISPOSABLE_FIXTURE true --raw
           wp option update blog_public 0
           wp rewrite structure '/%postname%/'
           cp -R wordpress/plugins/ewb-technical-library "$fixture/site/wp-content/plugins/"
           wp plugin activate ewb-technical-library
-          wp eval-file "$PWD/wordpress/tests/wordpress-integration-test.php"
+          wp --url=http://127.0.0.1/blog eval-file "$PWD/wordpress/tests/wordpress-integration-test.php"

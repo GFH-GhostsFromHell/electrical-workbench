@@ -1,6 +1,7 @@
 <?php
 /** Run only via wp eval-file on a disposable, synthetic WordPress installation. */
-if ( ! defined( 'WP_CLI' ) || ! WP_CLI || 'http://127.0.0.1/blog' !== untrailingslashit( home_url() ) ) {
+if ( ! defined( 'WP_CLI' ) || ! WP_CLI || ! defined( 'EWB_DISPOSABLE_FIXTURE' ) || ! EWB_DISPOSABLE_FIXTURE ||
+    'ewb_fixture' !== DB_NAME || 'http://127.0.0.1/blog' !== untrailingslashit( get_option( 'home' ) ) ) {
     throw new RuntimeException( 'Requires a disposable loopback WordPress fixture.' );
 }
 
