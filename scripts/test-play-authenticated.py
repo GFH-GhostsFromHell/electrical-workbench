@@ -100,7 +100,8 @@ tap(password_fields[0])
 adb("shell", "input", "text", os.environ["PLAY_QA_PASSWORD"])
 adb("shell", "input", "keyevent", "4")
 time.sleep(1)
-tap(scroll_to("Sign in to Electrical Workbench"))
+# The submit label is distinct from the page heading and must already be visible.
+tap(find("Sign in to Workbench"))
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("AI Assist"))
@@ -167,5 +168,6 @@ with urllib.request.urlopen(request, timeout=10) as response:
 if len(rows) != 1 or rows[0].get("username", rows[0].get("USERNAME")) != os.environ["PLAY_QA_USER"]:
     raise RuntimeError("Deletion request not persisted for disposable account")
 tap(scroll_to("Sign out"))
-find("Sign in to Electrical Workbench")
+find("Username")
+find("Password")
 print("Authenticated Play UI, bundled worksheet, offline restart, deletion intake and sign-out passed against disposable data.")

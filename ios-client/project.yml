@@ -43,6 +43,8 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/account-sync.js
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/site-move.js
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench

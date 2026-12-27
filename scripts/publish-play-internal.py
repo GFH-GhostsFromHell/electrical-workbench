@@ -51,6 +51,23 @@ def check_tracks(tracks, version):
     return True
 
 
+def confirm_live(session, version):
+    """Read the track back in a fresh edit. An accepted commit alone does not show what testers are offered."""
+    edit = checked(session.post(BASE + "/edits", json={}, timeout=30), "create read-back edit")["id"]
+    url = BASE + "/edits/" + edit
+    try:
+        internal = checked(session.get(url + "/tracks/" + TRACK, timeout=30), "read internal track")
+    finally:
+        # Never committed: this edit only reads.
+        try:
+            session.delete(url, timeout=30)
+        except Exception:
+            print("Could not discard the read-back edit; it expires by itself.")
+    if not any(r.get("status") == "completed" and str(version) in map(str, r.get("versionCodes", []))
+               for r in internal.get("releases", [])):
+        raise RuntimeError(f"Version {version} was committed, but the internal track does not list it as completed. Check Play Console before retrying.")
+
+
 def publish(session, bundle, version):
     if not 0 < version <= 2100000000 or bundle.name != "ElectricalWorkbench-Play-candidate-signed.aab":
         raise RuntimeError("Refusing unexpected bundle or version.")
@@ -81,7 +98,9 @@ def publish(session, bundle, version):
         committing = True
         checked(session.post(url + ":commit", timeout=60), "commit edit")
         committed = True
-        print(f"Google Play accepted version {version} on internal testing. Check Console for distribution/review status.")
+        print(f"Google Play accepted version {version} on internal testing.")
+        confirm_live(session, version)
+        print(f"Read back from Google Play: internal testing lists version {version} as completed. Delivery to a tester's phone is not checked here.")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as f:
