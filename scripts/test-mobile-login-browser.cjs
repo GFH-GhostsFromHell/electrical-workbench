@@ -60,6 +60,14 @@ const server=http.createServer((req,res)=>{
   }
   // On a 390px phone, normal browser users can reach the actual store/download
   // destinations. Packaged Android/iPhone pages never expose them.
+  // Google is named only where the server offers it.
+  for(const google of [true,false]){
+   const page=await browser.newPage({viewport:{width:390,height:844}});
+   await page.route('**/api/public/auth-options',r=>r.fulfill({json:{password:true,google}}));
+   await page.goto(origin,{waitUntil:'networkidle'});
+   assert.equal(await page.locator('#googleButton').isVisible(),google);
+   assert.equal((await page.locator('.login>.muted').first().innerText()).trim(),'Use your Electrical Workbench account'+(google?' or Google.':'.'));await page.close();
+  }
   const publicPage=await browser.newPage({viewport:{width:390,height:844}});
   await publicPage.goto(origin);await publicPage.locator('#appDownloadsCompact a').click();
   assert.ok(await publicPage.locator('a[href="/api/public/releases/windows/download"]').isVisible());

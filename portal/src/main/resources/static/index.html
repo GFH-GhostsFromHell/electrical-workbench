@@ -84,7 +84,7 @@ html body .login{padding:48px clamp(24px,6vw,96px);background:var(--ewb-surface)
   </section>
   <section class="login">
     <h2>Sign in</h2>
-    <p class="muted">Use your Electrical Workbench account or Google.</p>
+    <p class="muted">Use your Electrical Workbench account<span id="googleWords" hidden> or Google</span>.</p>
     <div id="error" class="error">Sign-in unsuccessful. Check your username/email and password. If you recently registered, verify your email before signing in.</div>
     <div id="googleError" class="error">Google sign-in could not be completed. If you already use a password account, sign in with that first and connect Google under Profile &amp; Settings. Check that Google uses the same verified email address.</div>
     <form method="post" action="/login">
@@ -110,7 +110,7 @@ const qs=new URLSearchParams(location.search);
 if(qs.has('error'))document.getElementById('error').style.display='block';
 if(qs.has('googleError'))document.getElementById('googleError').style.display='block';
 (async()=>{const el=document.getElementById('cloud');try{const r=await fetch('/api/public/client-health');if(!r.ok)throw 0;const h=await r.json();el.innerHTML='● <span class="ok">Cloud connected</span> · API '+h.apiVersion}catch(e){el.innerHTML='● <span class="bad">Cloud waking or offline</span>'}})();
-(async()=>{try{const r=await fetch('/api/public/auth-options');if(!r.ok)return;const a=await r.json();if(a.google){googleButton.style.display='block';googleDivider.style.display='flex';googleHint.style.display='block'}}catch(e){}})();
+(async()=>{try{const r=await fetch('/api/public/auth-options');if(!r.ok)return;const a=await r.json();if(a.google){googleButton.style.display='block';googleDivider.style.display='flex';googleHint.style.display='block';googleWords.hidden=false}}catch(e){}})();
 // The installer/store links belong to the public browser, never a packaged WebView.
 (()=>{const u=navigator.userAgent;const embedded=/ElectricalWorkbenchApp|; wv\)/.test(u)||(/iPhone|iPad|iPod/.test(u)&&!/Safari\//.test(u))||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1&&!/Safari\//.test(u));if(!embedded)document.querySelectorAll('[data-app-downloads]').forEach(el=>el.hidden=false)})();
 </script>
