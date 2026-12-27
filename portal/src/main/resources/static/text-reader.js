@@ -6,7 +6,8 @@
 'use strict';
 let made = null;
 const bytes = s => { const b = atob(s), out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; };
-async function gunzip(data) { const r = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')); return new Uint8Array(await new Response(r).arrayBuffer()); }
+/** Fed directly, because the iPhone cannot read a Blob back in a page opened from the app's own files. */
+async function gunzip(data) { const z = new DecompressionStream('gzip'), w = z.writable.getWriter(), r = z.readable.getReader(), parts = []; let n = 0; w.write(data).catch(() => {}); w.close().catch(() => {}); for (;;) { const { done, value } = await r.read(); if (done) break; parts.push(value); n += value.length; } const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; }
 async function engine() {
   const mod = await root.TesseractCore({ print() {}, printErr() {} }); mod.FS.writeFile('/eng.traineddata', await gunzip(bytes(root.EWBTextData))); root.EWBTextData = null;
   const api = new mod.TessBaseAPI(); if (api.Init('/', 'eng', 1) === -1) throw Error('The text reader could not start.'); api.SetVariable('user_defined_dpi', '200'); return { mod, api };
