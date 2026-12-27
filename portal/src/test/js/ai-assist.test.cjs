@@ -32,7 +32,7 @@ test('every calculator in the catalogue loads AI Assist', () => {
 });
 test('its tool list matches the catalogue, and each app carries it', () => {
   const w = {}; vm.runInNewContext(page('ai-assist-tools.js'), { window: w }); assert.deepEqual(JSON.parse(JSON.stringify(w.EWBAssistTools)), directory.map(({ id, name, description, category, keywords, path }) => ({ id, name, description, category, keywords, path })), 'Run node scripts/generate-tool-directory.cjs');
-  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js']) for (const a of ['ai-assist.js', 'ai-assist-engine.js', 'ai-assist-tools.js']) assert.ok(read(f).includes(a), f + ' ' + a);
+  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js']) for (const a of ['ai-assist.js', 'ai-assist-engine.js', 'ai-assist-tools.js', 'ai-assist-workflows.js']) assert.ok(read(f).includes(a), f + ' ' + a);
 });
 
 test('signed ambient temperature and negative distances are not silently made positive', () => {
