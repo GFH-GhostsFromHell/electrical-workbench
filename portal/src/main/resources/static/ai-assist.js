@@ -534,15 +534,16 @@ function offerServicePanelHandoff(draft) {
 }
 
 /** Keep guided transfer actions distinct from links that only navigate. */
-function relatedTools(c,r) {
-  const f=values(c.id),linked=new Set(f?F().next(c.id,f,trail()?.flow).filter(s=>!s.why&&s.link.via!=='winding').map(s=>s.link.to):[]);
+/** `shown`: the page already lists the calculators that can take these values, so they are not repeated. */
+function relatedTools(c,r,shown=false) {
+  const f=shown?values(c.id):null,linked=new Set(f?F().next(c.id,f,trail()?.flow).filter(s=>!s.why&&s.link.via!=='winding').map(s=>s.link.to):[]);
   const next=r.next.filter(t=>available(t.path)&&!linked.has(t.id));
   return next.length?make('div',{className:'tools'},make('h3',{},'Other next calculations'),
     ...next.map(t=>make('button',{type:'button',onclick:()=>go(t.path)},t.name,make('small',{},t.why))),
     make('p',{className:'dim'},'These open a separate calculator. No values are carried by these links.')):null;
 }
 function nextReport() {
-  const c=context(),r=engine.reviewContext(c,w.EWBAssistTools||[]),handoff=sourceHandoff(c),steps=nextSteps(c),linked=relatedTools(c,r);
+  const c=context(),r=engine.reviewContext(c,w.EWBAssistTools||[]),handoff=sourceHandoff(c),steps=nextSteps(c),linked=relatedTools(c,r,true);
   return [strip(c),waiting(c),handoff,steps,linked,
     !handoff&&!steps&&!linked?make('p',{},'No next calculation is set for this tool.'):null,
     !handoff&&!steps&&!linked?tools(''):null];
@@ -608,7 +609,7 @@ function report() {
   const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
   const f = values(c.id), plain = F().explain(c.id, f), odd = F().check(c.id, f, trail());
   return [plain.length ? make('h3', {}, 'In plain words') : null, plain.length ? bullet(plain) : null, odd.length ? make('h3', {}, 'Does not add up') : null, ...odd.map(t => make('p', { className: 'bad' }, t)), waiting(c), sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, ...(plain.length ? [make('details', {}, make('summary', {}, 'Everything the calculator reported (' + c.results.length + ')'), resultRows(c.results))] : [make('h3', {}, 'What this calculator reported'), out]),
-    make('p', { className: 'dim' }, 'Taken from this page, not recalculated or Code verified.'),
+    make('p', { className: 'dim' }, 'Taken from this page: not an independent recalculation or verified Code review.'),
     make('h3', {}, 'What to check next'), bullet(r.checks), linked,
     make('div', { className: 'row' }, button),
     make('p', { className: 'dim' }, 'Preview the exact text before copying or sending. Remove confidential job details from your question first.'), linked ? null : tools('')];
