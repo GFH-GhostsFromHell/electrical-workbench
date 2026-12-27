@@ -1,6 +1,8 @@
 # Technical blog: hosting, publishing, backup and updates
 
-Status on 2026-12-27: **not live**. `https://electricalworkbench.ca/blog` returns the app's sign-in page. A password-protected staging service answers at `https://ewb-editorial-mptg.onrender.com`.
+Status on 2026-12-27: **not live**. `https://electricalworkbench.ca/blog` returns the app's sign-in page.
+
+The private site at `https://ewb-editorial-mptg.onrender.com` runs commit `8cc9b48a` with WordPress 7.2, Savoy 3.2.5, the Workbench child theme, Technical Library 0.5.0 and Embed Any Document Plus. Steps 1 to 5 below are done. `ewb-backup` was run there and produced a complete archive; a restore was tested in CI only. The site has no articles yet.
 
 ## Hosting
 
@@ -33,7 +35,9 @@ Each step needs the owner. Stop if one fails.
 2. Deploy the reviewed commit to the staging service. Each start copies the child theme and Technical Library from the image to the disk, so they always match the deployed commit.
 3. Finish the WordPress installer with a unique administrator account. Never reuse an app password.
 4. Install the parent `savoy.zip` from inside the purchased download, then activate the child theme. Install Embed Any Document Plus if document previews are wanted. Activate Electrical Workbench Technical Library.
-5. Open Tools, Workbench blog setup, and run it once the child theme is active. It also applies the Workbench colours, logo and header through Savoy's own options, one time only. Later changes in Appearance, Customize are kept.
+5. Open Tools, Workbench blog setup, and run it once the child theme is active. It also applies the Workbench colours, logo and header through Savoy's own options, one time only. Later changes are kept. To change Savoy's own colours and layout, first install **Savoy Theme - Settings Panel** from Appearance, Install Plugins. It comes with the theme. The shop, page-builder and portfolio plugins that Savoy recommends are not needed.
+
+   Install the parent before looking at the theme list: WordPress shows a child theme without its parent as broken and offers to delete it. If the child theme is ever missing, restart the Render service to restore it.
 6. Take a backup and restore it (below).
 7. Render, `ewb-editorial`, Custom Domains: add `blog.electricalworkbench.ca`. Add the record that Render shows at GoDaddy. Wait for the certificate.
 8. Set `EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca`. Check the site while it still asks for the staging password.
