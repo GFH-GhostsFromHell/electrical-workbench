@@ -290,7 +290,7 @@ function others(from, label) { const joined = new Set(d.wires.flatMap(w => w.fro
 function ask(html, pick) { dialog.innerHTML = html + '<div class="ol-row"><button type="button" data-close>Close</button></div>'; dialog.onclick = e => { const b = e.target.closest('button'); if (e.target === dialog || b?.hasAttribute('data-close')) { dialog.close(); return; } if (b && $('olBig')?.contains(b)) { studyClick(b); return; } if (b && $('olPanel')?.contains(b)) { panelClick(b); return; } if (b && !b.disabled) { if (!b.hasAttribute('data-stay')) dialog.close(); pick(b); } }; if (!dialog.open) dialog.showModal(); }
 
 // ---- details ----
-const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 20000, 27600, 44000, 46000, 115000, 230000, 345000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], CONNS = [['D-YG', 'Delta – wye grounded'], ['D-D', 'Delta – delta'], ['YG-YG', 'Wye grounded – wye grounded'], ['YG-D', 'Wye grounded – delta'], ['Y-YG', 'Wye – wye grounded'], ['D-Y', 'Delta – wye']], RELAYS = [['curve', 'Relay curve', [['', 'None'], ...Object.entries(Q.CURVES).map(([k, v]) => [k, v[0]])], 0, 'relay'], ['pickup', '51 pickup (A)', 0, 0, 'relay'], ['dial', 'Time dial', 0, 0, 'relay'], ['inst', '50A instantaneous (A)', 0, 0, 'relay'], ['instB', '50B low set (A)', 0, 0, 'relay']],
+const VOLTS = [120, 208, 240, 347, 416, 480, 600, 2400, 4160, 13800, 16000, 20000, 27600, 44000, 46000, 115000, 230000, 345000], PHASE = [[3, 'Three-phase'], [1, 'Single-phase']], CONNS = [['', 'Not entered (study uses default)'], ['D-YG', 'Delta – wye grounded'], ['D-D', 'Delta – delta'], ['YG-YG', 'Wye grounded – wye grounded'], ['YG-D', 'Wye grounded – delta'], ['Y-YG', 'Wye – wye grounded'], ['D-Y', 'Delta – wye']], RELAYS = [['curve', 'Relay curve', [['', 'None'], ...Object.entries(Q.CURVES).map(([k, v]) => [k, v[0]])], 0, 'relay'], ['pickup', '51 pickup (A)', 0, 0, 'relay'], ['dial', 'Time dial', 0, 0, 'relay'], ['inst', '50A instantaneous (A)', 0, 0, 'relay'], ['instB', '50B low set (A)', 0, 0, 'relay']],
   PAIR = [['', 'Balance for me'], ['AB', 'A–B'], ['BC', 'B–C'], ['CA', 'C–A']];
 const FIELDS = {
   utility: [['volts', 'Voltage (V)', 'v'], ['phase', 'Phases', PHASE], ['faultKA', 'Fault level (kA)', 0, 'From the utility. Blank means unlimited'], ['xr', 'X/R ratio'], ['vset', 'Held at (% V)', 0, 0, 'more'], ['faultLG', 'Line-ground fault (kA)', 0, 'Blank uses the three-phase value', 'more']],
@@ -318,7 +318,7 @@ function itemPane(i) {
     : [[u(x.amps, 'A'), 'Load current'], [u(x.kva, 'kVA'), 'Load'], [x.kva && x.kw !== undefined ? f(Math.abs(x.kw)) + ' kW' : '', 'Real power, ' + (x.kvar < 0 ? '−' : '') + f(Math.abs(x.kvar || 0)) + ' kvar'], [u(x.faultKA, 'kA'), 'Fault level'], [T[i.type].bar && x.lgKA > .005 ? f(x.lgKA) + ' kA' : '', 'Line-to-ground fault'], [u(x.voltsNow, 'V'), x.drop > .005 ? 'Voltage, down ' + f(x.drop) + '%' : 'Voltage']];
     if ((T[i.type].device || i.type === 'splitter') && x.suggested) { list.unshift([u(x.suggested, 'A'), 'Starting size']); } if (x.frame) list.splice(1, 0, [u(x.frame, 'A'), 'Switch size']); if (x.why) why = x.why + '.'; if (x.startDip > .05) list.push([f(x.startDip) + '%', 'Voltage dip starting (' + f(pos(i.start) || 6) + ' × FLA)']); if (x.estimatedFla) why = 'Amps are worked out from horsepower. Use the nameplate or Code table value instead.'; if (three) why += (why ? ' ' : '') + 'Phases A, B, C: ' + x.phases.map(f).join(', ') + ' A.'; }
   const links = (ws, k) => ws.map(w => `<li><button type="button" data-go="${w.id}">${esc(E.tag(find(w[k])))}${w.tag ? ' · wire ' + esc(w.tag) : ''}</button></li>`).join('');
-  return `<h2>${esc(T[i.type].name)}</h2>${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}${i.type === 'transformer' ? sizing(i, x) : helpers(i, x)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${fields(i, x, '')}</div>${'curve' in i ? `<details class="ol-more" data-more="relay"${i.curve || more.relay ? ' open' : ''}><summary id="olf-z-relay">Relay settings</summary><div class="ol-fields">${fields(i, x, 'relay')}</div><div class="ol-row"><button type="button" data-do="suggest">Suggest relay settings</button></div></details>` : ''}${shown(i).some(q => q[4] === 'more') ? `<details class="ol-more" data-more="more"${more.more ? ' open' : ''}><summary id="olf-z-more">More values</summary><div class="ol-fields">${fields(i, x, 'more')}</div></details>` : ''}
+  return `<h2>${esc(T[i.type].name)}</h2>${i.notes ? '<p class="ol-why">' + esc(i.notes) + '</p>' : ''}${x.live ? facts(list) : '<p>Not live: no closed path from a supply.</p>'}${why ? `<p class="ol-why">${esc(why)}</p>` : ''}${notes(i.id)}${i.type === 'transformer' ? sizing(i, x) : helpers(i, x)}<h3>Values</h3><div class="ol-fields"><label class="is-wide">Tag<input id="olf-tag" data-key="tag" maxlength="60" value="${esc(i.tag)}"></label>${fields(i, x, '')}</div>${'curve' in i ? `<details class="ol-more" data-more="relay"${i.curve || more.relay ? ' open' : ''}><summary id="olf-z-relay">Relay settings</summary><div class="ol-fields">${fields(i, x, 'relay')}</div><div class="ol-row"><button type="button" data-do="suggest">Suggest relay settings</button></div></details>` : ''}${shown(i).some(q => q[4] === 'more') ? `<details class="ol-more" data-more="more"${more.more ? ' open' : ''}><summary id="olf-z-more">More values</summary><div class="ol-fields">${fields(i, x, 'more')}</div></details>` : ''}
 <h3>Connections</h3>${up.length ? '<p>Fed from</p><ul class="ol-list">' + links(up, 'from') + '</ul>' : T[i.type].source ? '' : '<p>Fed from nothing yet.</p>'}${down.length ? '<p>Feeds</p><ul class="ol-list">' + links(down, 'to') + '</ul>' : ''}${others(i, 'Connect to')}<div class="ol-row"><button type="button" data-do="copy">Duplicate</button><button type="button" data-do="delete" class="ol-danger">Delete</button></div>`;
 }
 /** Sizes either side of the one picked, and what each would mean. */
@@ -569,7 +569,38 @@ function intake() {
   if (!fits.length && !live.length) { receive(box); return; }
   ask(`<h2>Add ${esc(names)}</h2><p>${fits.length ? 'Where is it fed from? “' + esc(d.name) + '” is open.' : 'Nothing in “' + esc(d.name) + '” is at ' + f(v) + ' V, so it needs its own drawing.'}</p><div class="ol-grid">${fits.map((i, n) => `<button type="button" data-bar="${i.id}"${n ? '' : ' class="ol-main"'}>${esc(E.tag(i))}, ${f(r.items[i.id].v)} V ${esc(T[i.type].name.toLowerCase())}</button>`).join('')}<button type="button" data-bar=""${fits.length ? '' : ' class="ol-main"'}>New drawing with a splitter</button></div>`, b => { if ('bar' in b.dataset) receive(box, find(b.dataset.bar)); });
 }
-intake();
+/** Review a typed same-tab draft before touching the current drawing. This
+ * path deliberately does not use addTaps, which generates a feeder path and
+ * a protective device. The existing drawing, save and Undo stay authoritative. */
+function intakeReviewedTransformer() {
+  const A=window.EWBAssist,cfg=A?.ONE_LINE_TRANSFORMER_HANDOFF;
+  if(!cfg)return false;
+  let raw;try{raw=sessionStorage.getItem(cfg.key);if(!raw)return false;sessionStorage.removeItem(cfg.key);}catch(e){return false;}
+  let draft;try{if(raw.length>2048)return true;draft=JSON.parse(raw);}catch(e){return true;}
+  const route='/'+location.pathname.split('/').pop()+location.search+location.hash;
+  if(!A.validOneLineTransformerHandoff(draft,route)){toast('The AI Assist transformer draft expired or could not be read. Nothing was added.');return true;}
+  const before=snap(), v=draft.data; let saved;
+  try{saved=localStorage.getItem(KEY);}catch(e){toast('Cannot review the saved drawing on this device. Nothing was added.');return true;}
+  ask(`<h2>Review transformer from AI Assist</h2><p>Current drawing: <b>${esc(d.name)}</b> · ${d.items.length} equipment items.</p>`+
+    facts([[v.kva+' kVA','Proposed rating'],[v.primaryV+' V','Primary'],[v.secondaryV+' V','Secondary'],[v.phases+'-phase','Phases']])+
+    '<p>Planning estimate, not a verified nameplate. Add one unconnected transformer. Nothing else will be added or changed. Verify actual connections, impedance, X/R and protection before energizing or using drawing studies. Blank model parameters may use estimates in studies.</p>'+
+    (v.mixedDemand?'<p class="ol-why">Source combines finished service demand and equipment loads. Check for double counting.</p>':'')+
+    '<div class="ol-row"><button type="button" class="ol-main" data-assist-add="transformer">Add unconnected transformer</button></div>',b=>{
+    if(b.dataset.assistAdd!=='transformer')return;
+    const props=A.oneLineTransformerProps(draft,route);
+    let unchanged=false;try{unchanged=localStorage.getItem(KEY)===saved;}catch(e){}
+    if(!props||before!==snap()||!unchanged){toast('Draft expired or the drawing changed. Nothing was added. Review again from the calculator.');return;}
+    if(d.items.length>=E.LIMIT){toast('This drawing is full. Nothing was added.');return;}
+    const at=world(svg.getBoundingClientRect().left+svg.clientWidth/2,svg.getBoundingClientRect().top+svg.clientHeight/2);
+    const x0=Number.isFinite(at.x)?Math.round(at.x):0,y=Number.isFinite(at.y)?Math.round(at.y):0;
+    let x=x0;while(!free(x,y))x+=150;
+    const i=E.item(d,'transformer',x,y,props);
+    sel=i.id;tab='item';unfold();changed();reveal(i);paint();
+    toast(E.tag(i)+' added unconnected. Undo removes it.');
+  });
+  return true;
+}
+if(!intakeReviewedTransformer())intake();
 { const read = new URLSearchParams(location.search).get('read'); if (read === 'one-line') fromPicture(); else if (read === 'panel') panelFromPicture(); }
 window.__ewbOneLine = { get drawing() { return d; }, get results() { return r; }, open: openFile };
 })();

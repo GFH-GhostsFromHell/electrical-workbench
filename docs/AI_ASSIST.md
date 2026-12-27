@@ -8,19 +8,19 @@ One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-eng
 1. Reads the inputs, units, limits and results on the open page (`EWBAssistPage.context()`).
 2. Turns ordinary words into proposed inputs, with unit conversion: "75 kVA from 600 V, feeding 120/208 V", "make the feeder aluminum", "increase the load by 10%".
 3. Asks when a value fits more than one input. Lists what it could not place, what is already set and what is still blank.
-4. Changes nothing until the person presses **Fill in**. Then it fills the real inputs and presses the calculator's own button. **Undo** puts them back.
-5. Shows the calculator's own results and warnings. It never works out a result.
+4. Changes nothing until the person presses **Fill in**. The proposal is bound to the displayed calculator mode, inputs, bounds, choices and results. If the page changes, ask again rather than overwriting newer work. It fills the real inputs and requests the calculator’s own review when successful. **Undo** restores directly changed inputs only if the post-fill state still matches; dependent defaults may need review.
+5. **Review inputs & results** shows visible blanks, invalid entries, the calculator’s displayed results (extra result lines expandable; warnings remain visible), a short context-specific checklist and optional related tools. It never computes a result, confirms a Code rule, or treats prefilled defaults as verified.
 6. Offers a better or related tool and carries the words there. They stay on the device for up to five minutes.
 
-It works offline and sends nothing. It is a set of language rules, not a live model, and the panel says so.
+The input and review features work offline and send nothing. It is a set of language rules, not a live model, and the panel says so.
 
-The button is in the page's header, at a place marked `data-ai-assist`, or in a slim row at the top. It never floats over an input.
+The embedded AI Assist card starts collapsed in the calculator's content, with a header shortcut (or a marked `data-ai-assist` entry or slim top row). It expands in normal page flow, never over an input. The four actions are Next calculation, Review inputs & results, CEC 2024 references, and Single-line drawing where relevant. Opening the card does not open the mobile keyboard or change inputs.
 
 ## Live model
-- **Website:** if the person's own ChatGPT account is connected with plan use, a button sends this page's inputs and results. The answer is shown as text; `SET:` lines are checked against the real inputs and still wait for a yes. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
-- **Everywhere else:** the button copies the same text so it can be pasted into any assistant.
+- **Website:** if the person’s own ChatGPT account is connected with plan use, the user first sees the exact proposed text. Nothing is sent until they separately press **Send to ChatGPT**. The answer is shown as text; nonconflicting, valid `SET:` lines still wait for explicit approval. Changes during preview or reply invalidate suggestions. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
+- **Everywhere else:** preview the exact text and choose **Copy text** to paste into an assistant. No model is invoked by that action.
 - `OpenAiElectricalAssistantProvider` stays unwired. A paid service needs the owner's budget approval.
-- Never sent: names, projects, notes, serial numbers, passwords or other text boxes.
+- Known private labels and result lines are excluded from the generated sharing text, and other free-text fields are not collected. This is a conservative filter, not a guarantee that arbitrary results or a manually typed question contain no private data. Read the preview and never share confidential job/customer details.
 
 ## Adding a calculator
 Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the three files in every app.
@@ -29,9 +29,338 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
-- Jurisdiction, Code edition and references are only what the page itself shows.
+- CEC 2024 references are lookup pointers from the existing catalogue and verification register, not licensed Code text, jurisdictional determinations or a completed compliance audit.
 - The JavaFX app: it is being retired. It carries the files, because it refuses to open a page with a missing one, but the helper stays off.
-- Following a job through several calculators in one go. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
+- Most multi-calculator jobs still require independent tools. The connected-loads → transformer-protection handoff below is the first typed, reviewed step. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
 
 ## Tests
-`portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand.
+`portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
+
+
+## 2026-12-26 — contextual field review and draft safety
+
+Review of main at `57cd72a5c91d78692fe4049b18ded166fcabccc9`:
+[#133](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/133)
+merged the shared calculator Assist; [#177](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/177)
+aligned Android circuit/transformer launches with the packaged worksheets.
+This change is on a separate feature branch, not drawing recognition PR #197
+or synthetic takeoff PR #105.
+
+- Review includes targeted prompts for circuit, transformer, motors, panels,
+  raceways, boxes, fire alarm, fire pumps, welders, capacitor banks, refrigeration, taps, industrial and field installation tools; generic
+  fallback for other calculators. Related tools come from the canonical
+  catalog, with no automatic input transfer. Native/hosted route restrictions
+  remain in place. No engineering calculations or licensed values changed.
+- Fix lost negative signs (including Unicode minus), conflicting explicitly
+  targeted values, inappropriate unit-to-unitless conversions, and duplicate
+  or out-of-range external suggestions. Plain words remain heuristic; still
+  review every proposed field. No autonomous calculator chaining.
+- Proposal/undo and share preview/response use page snapshots. Only explicit
+  approval makes changes. Sharing uses the exact preview; private-looking
+  labels and result lines are filtered, and manually entered questions may
+  still contain confidential information. No external model was called.
+
+| Platform | Current source status | This change / still needed |
+| --- | --- | --- |
+| Web | Shared script on calculator pages; connected model UI exists, website plan sharing not configured in the inspected docs | Shared review, guarded edits, exact preview; live OAuth remains unverified |
+| Android | Shared assets packaged in Play/direct-download; native AI Assist hub and preview tool finder also present | Shared worksheet enhancement on next tested build; standalone hub currently uses hosted preview, native calculator context remains incomplete |
+| Windows C# | Shared assets packaged in offline worksheets; separate online Ask ChatGPT route | Same worksheet enhancement on next tested build; installed app and offline route verification pending |
+| iOS | Native gated ChatGPT workspace; hosted calculators and separate App Store-bundled branch | Shared hosted-script enhancement; bundled release branch needs sync and device testing |
+| JavaFX | Retired | Unchanged |
+
+Evidence: all **14** local AI Assist unit/catalog/packaging-source checks
+passed in Node 24.24.0 against fetched main files, including seven new
+regressions. JS syntax and workflow YAML checked. Local browser execution
+was attempted but the environment's Chromium launcher points to a missing
+binary; the focused real-calculator/synthetic browser suite is wired into the
+existing GitHub Actions workflow. Initial CI 52024586108 passed all 14 unit checks and reached the signed-temperature synthetic fixture after the real circuit/transformer checks; the fixture lacked a UTF-8 declaration and misdecoded °C. Fixed the fixture encoding without changing the assertion. CI 52024704254 then passed through the stale response privacy check but the second send assertion selected the still-visible disabled Send button instead of waiting for the returned Fill in button. Corrected that synchronization, retaining the two-send and no-unapproved-change assertions; new CI pending. No live OAuth, app
+build, physical device, deployment or store publication is claimed.
+
+Next priorities: tested native/offline calculator coverage; explicitly reviewed
+cross-calculator handoffs with typed units, provenance and stale-result
+invalidation; verified CEC/OESC reference retrieval only from appropriately
+licensed sources; separately approved provider/consent/cost controls before
+live inference. Keep the drawing/OCR and Revit workstreams independent.
+
+
+## 2026-12-26 — first typed workflow handoff
+
+PR #200's head `a5d8384a4aae14e8d67bf7428412588e896a9f91` passed all
+eight triggered CI workflows (including [selected browser and accessibility
+suite 52024789712](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52024789712),
+web, Windows, Google Play candidate, responsive, field edition, enterprise
+and credential vault). That evidence applies only to the prior head; not
+publication or physical devices. Main advanced to the service-demand
+consolidation #199; the follow-up retains the current main catalog and tool
+files, and does not touch #198 splitter or #197 drawing work.
+
+### Connected loads → transformer protection
+
+1. Calculate **Transformer From Connected Loads**. Inside Assist, select
+   **Review inputs & results**, then **Review transformer protection**.
+2. Preview the actual calculator's selected common kVA, primary and
+   secondary voltage, phase and numeric provenance (required kVA, mixed
+   demand flag and in-page calculation revision). Source input edits or
+   an invalid/no-common-size result prevent a stale transfer.
+3. **Open transformer protection** writes only the strictly validated numeric
+   draft to same-tab session storage, for five minutes, and opens the exact
+   existing canonical route. The recipient consumes it once; no field
+   changes on arrival. Different origins or unavailable storage may require
+   manual entry. No private load names, project/customer records, prompt
+   text, manufacturer or Code data, persistent workflow record or provider
+   requests are included. This is a local convenience, not an authentication
+   boundary.
+4. **Use four inputs** requires explicit acceptance again, checks the
+   complete destination snapshot (including hidden factors), and uses
+   the existing transformer draft adapter. It clears bank arrangement,
+   impedance, primary/secondary protection and conductor study factors;
+   leaves review unchecked and invalidates the old result. No calculation
+   runs automatically; confirm actual settings, then calculate separately.
+5. **Undo handoff** only restores the eight original input values if the
+   post-import state is unchanged. Advanced fields remain open and the
+   review gate remains active, with results/confirmation invalidated. It
+   deliberately does not resurrect an old result, confirmation or approval.
+   A user edit or recalculation blocks undo rather than overwrite new work.
+
+The size is an estimated common rating from the original deterministic
+calculator, **not** a verified manufacturer's nameplate or an OCPD
+selection. Mixed service and equipment demand shows a double-counting
+warning; the user must resolve it. Source revision is in-page only, not
+a durable project ID or live cross-tab source link. The destination retains
+the snapshot, not a relationship to a later source recalculation. No changes
+to electrical formulas, datasets, code verification, billing or provider setup.
+
+| Platform | Implementation / remaining |
+| --- | --- |
+| Web | Shared existing assets, same-tab workflow; browser CI for new head pending |
+| Android Play/direct | Existing bundled scripts; same-origin/tab transport if WebView preserves session; actual installed navigation and offline transfer not yet tested |
+| Windows C# | Existing bundled scripts; same session limitation, installed runtime not tested |
+| iOS | Shared hosted pages; separate bundled release branch sync and device test required |
+| JavaFX | Retired, unchanged |
+
+Local: 17/17 AI Assist tests on Node 24.24.0, including independently
+worked 60 kVA × 1.20 = 72 kVA (75 kVA listed), strict expiry/route/units,
+malformed and additional data rejection, source projection and reuse of the
+existing transformer draft validator. Local browser binary still unavailable;
+expanded real-calculator browser regression uses synthetic loads, source and
+destination stale edits, no automatic fill, one-time consent, review gate,
+undo, expired draft and no new model calls. CI pending on this revision.
+
+Next: offer distinct primary/secondary circuit handoffs with actual load
+and measured one-way length explicitly provided; never substitute nameplate
+full-load current for actual load. Then panel/load pathways and physically
+tested app parity. Keep manual tools independently accessible.
+
+### Follow-on: primary or secondary winding circuit
+
+The preceding connected-loads → transformer-protection revision
+(389528910e5393106c3b58927db66ec197721261) passed real-browser handoff and
+review/undo checks in workflow 52027117691 (accessibility job 160864577164).
+That workflow also passed the AI Assist browser check on 55 calculator
+addresses. Android candidate build/test workflow 52027117689 passed; the
+Windows workflow was still finishing its final ARM64 installation check at
+the time of this update. These are candidate checks, not store publication
+or proof of native same-tab handoff continuity.
+
+From the transformer protection worksheet, **Review inputs & results** in
+AI Assist now offers **Review primary circuit** and **Review secondary
+circuit**. The fixed source adapter supplies only the selected winding
+voltage and phase as entered, **not a calculated result or verified
+nameplate**. The general circuit tool is limited to its existing voltage
+input range (up to 1,000 V). A 3-phase balanced circuit or a 1-phase
+two-wire circuit is offered, not an assumed line-to-neutral branch.
+Single-phase derived branches and higher-voltage circuits require their
+own appropriate tool and actual inputs.
+
+- Actual circuit load (A) and measured one-way length (m) start blank.
+  Enter both explicitly. Never infer the actual load from transformer
+  nameplate full-load current, derive a branch voltage, select protection
+  factors or calculate a cable size in the assistant.
+- Review those four values before opening the exact circuit-sizing route.
+  The source snapshot includes hidden transformer factors and the displayed
+  result, so an intervening edit aborts the transfer. The five-minute
+  local session record contains only winding side, numeric voltage, phase,
+  actual current and length, plus fixed planning/verification metadata.
+  No project or provider data is sent.
+- Destination consumes once and requires a second explicit acceptance.
+  The existing circuit draft adapter clears load-sizing, conductor,
+  termination, correction, voltage-drop and OCPD inputs. Existing metal
+  choice is visible and must be reviewed; no conductor size is carried.
+  Invalidate prior answer, confirmation, visual and device link; repeat
+  the existing circuit review. Undo compares the complete electrical
+  state and restores previous input values only, never the old result or
+  review confirmation. New edits block stale undo.
+- The generic circuit worksheet screens arithmetic only; it does not
+  replace transformer-specific conductor/OCPD sizing, Code checks,
+  unbalanced-system analysis or protection coordination. Apply the
+  correct rules and equipment parameters independently.
+
+Local tests: 19/19 (includes the previous 17 plus winding selection and
+strict actual-load/length validation, unsupported voltage, route/expiry,
+unit-specific fields, malformed and extra-data rejection). Inline script
+and shared JavaScript syntax checks passed. The real-page browser
+regression now also exercises both winding paths, required fields,
+stale source/destination, one-time consent, cleared settings, gate,
+undo and expired draft; automated browser verification awaits the next
+GitHub CI run. Local Playwright is installed but its Chromium executable
+is missing; no local browser/device result is claimed.
+
+Uses the existing shared assets and adapters for web and the bundled
+Android/Windows worksheets; native cross-page session continuity and
+iOS hosted/bundled compatibility still require device testing. JavaFX
+remains retired. No licensing data, formulas, rules, entitlement,
+billing, external provider, production deployment or store submission
+changed. Next optional workflows: service demand → panel sizing and
+motor circuits, with applicable winding/feeder or demand assumptions
+reviewed individually.
+
+### Follow-on: single-dwelling service demand → panel comparison
+
+The preceding primary/secondary circuit-handoff revision
+(abb3950373f558942aff45c8d845190331ea36ea) passed all nine triggered workflows
+including the real-browser review and handoff regression, accessibility,
+55 calculator addresses, Google Play candidate and Windows candidate
+build/installation. No store publication or production deployment was
+performed from the draft. Current main b7fdff6b3c9a855e73c0985791e92cc02d80fdb8
+has drawing, splitter, catalog and platform updates; all ten prior Assist
+paths were checked against their merge base and retained unchanged in the
+integration commit 374df9ab0b02d9ec5e17510459a21f9bdbcafb34.
+
+The service-demand worksheet now projects the existing successful
+residential calculation into an optional **Review panel demand comparison**
+action. It does not reimplement the service calculation or parse displayed
+text. The current calculation's input snapshot and output text must match;
+a changed input or invalid/recalculated result requires a new review.
+Only residential 240 V single-phase data are eligible. The source requires
+explicit confirmation that the destination is the **same single dwelling
+with a 120/240 V split-phase panel**, because the destination's panel model
+does not support three-phase distribution, apartment service aggregation
+or other occupancies.
+
+The source review displays the worksheet's calculated demand (kVA), reported
+service current and existing unverified service-size suggestion. The strictly
+typed, one-use same-tab/session-only record expires after five minutes.
+The destination shows the currently entered main and bus ratings and prior
+independent calculated demand before accepting the replacement. It transfers
+only the demand (VA converted to kVA) into the existing comparison field;
+the destination recalculates its established comparison, opens the settings
+and comparison details, and leaves all ratings, branch circuits, meter
+inputs and other limits unchanged. Undo restores only the previous demand
+if all current panel fields/results remain unchanged. Circuit names are
+used only in the local destination change-detection snapshot, never in the
+transferred payload, or in a provider request.
+
+The existing main rating and panel rating may be defaults. They must not
+be treated as verified equipment, and the worksheet's common-size suggestion
+is **not** an automatically approved or selected main breaker. The comparison
+uses the current balanced-equivalent arithmetic, not actual per-leg measured
+load. No generic service-to-circuit automatic transfer or new feeder sizing
+formula has been added: an optional link opens the independent circuit tool
+without data, since service/feeder rule applicability, conductor ampacity,
+protection and actual length need separate review.
+
+Local Node: 20/20 tests (includes synthetic 24 kVA / 100 A output from
+the existing residential engine, schema, eligibility, route, expiry,
+extra data and inconsistent-current rejection). Inline and shared JavaScript
+syntax passed. Expanded actual-page browser regression verifies missing or
+stale source calculations, explicit split-phase confirmation, unsupported
+voltage, exact demand, unchanged panel/breaker/schedule, stale destination,
+undo and expiry. Local Chromium binary remains absent, so new browser
+CI is pending. The shared assets are for web and bundled Android/Windows;
+iOS hosted and bundled compatibility and real installed session continuity
+require device verification. No formulas, Code data, entitlements, billing,
+provider settings or production releases changed. Next: investigate a
+typed service-specific feeder/protection path and extend to motor/feeder
+and other compatible panel systems only after applicability is explicit.
+
+
+### Follow-on: compact in-calculator workflow card
+
+The previous service-demand draft's browser check failed while waiting for
+the 24 kVA projection: the source fingerprint included dynamically added
+result/project controls. Narrow the source snapshot and invalidation
+listener to actual service occupancy, phase, voltage and demand-component
+inputs, while still comparing the original result text. The regression now
+reports the actual observed draft and result if the assertion fails and
+checks that switching result presentation does not invalidate the draft.
+
+The shared AI Assist now starts collapsed in normal calculator flow. The
+header shortcut remains and opens the same card without forcing the
+keyboard. Direct actions:
+- **Next calculation:** prioritizes the existing eligible, guarded
+  connected loads → transformer protection, transformer winding → circuit
+  and residential demand → panel comparison transfers. Other catalog links
+  are visibly navigation-only and do not transfer values.
+- **Review inputs & results:** preserves the previous result and input
+  review, explicit sharing and stale-draft safeguards.
+- **CEC 2024 references:** per-tool lookup pointers from the existing
+  catalogue and CEC2024_CALCULATOR_VERIFICATION_REGISTER.md, with occupancy-
+  specific service rules when recognized. Exact rules are not presented as
+  verified compliance; section-level pointers are used where exact rule
+  mapping is not established. Ontario users must also consult the current
+  OESC amendments and applicable bulletins. No Code text is reproduced.
+- **Single-line drawing:** for applicable electrical equipment/circuit
+  families, lists specific verified data to document and opens the existing
+  one-line tool. No project mutation, insertion, or implicit transfer.
+
+Local Node 21/21 passed, including new occupancy-specific reference
+mapping, unavailable catalogue destinations and drawing eligibility tests.
+Shared and browser-test JavaScript syntax passed. New focused browser tests
+check collapsed state, in-flow layout, distinct actions, no implicit
+transfer, actual result-mode change, and the existing guarded handoffs.
+Local Chromium is unavailable; actual browser and native-device tests
+remain pending. No calculation formulas or licensed data changed. No
+production merge, publication, releases or paid changes. Additional
+typed motor/feeder, three-phase service/panel and reviewed drawing insertion
+are remaining work.
+
+
+### Follow-on: reviewed transformer insertion into the existing one-line
+
+The embedded workflow-card head c5c5f974e5f4ee6cdb70ab8d21a4295fe4690596
+passed all ten triggered GitHub workflows, including selected browser /
+accessibility CI (52035346336), responsive QA, Android and Windows candidate
+builds. The previously failing residential projection test passed. Current
+main ddbf72592b66fb603d80ee3f5326651ac60a30c6 contains nine newer commits,
+including single-line editing. All twelve prior draft paths were checked
+against their merge base and were unchanged on main; the integration
+commit b64e05f8dbb1efae9184a1aaf504b463e8ab3358 retains those exact draft
+blobs and the new main tree.
+
+Start on Transformer From Connected Loads, open the embedded AI Assist
+card → Single-line drawing → **Review transformer for drawing**. A current
+successful numeric planning estimate is required; a changed estimate
+invalidates the approval. Review the suggested kVA, primary and secondary
+voltage and phase; then choose **Open drawing with reviewed draft**.
+The strictly typed five-minute session-only destination record contains
+only the existing transformer projection and numeric study provenance,
+never load names, a saved drawing, user details or an outside request.
+
+The existing one-line editor consumes the record once, displays the
+current drawing name and item count, and requires **Add unconnected
+transformer**. Closing it makes no change. Exact route, schema, time,
+drawing snapshot, stored drawing state and equipment limit are checked at
+acceptance. The proposed kVA, rated primary/secondary voltage and phase
+go into one new transformer only, with a persistent planning note.
+Unknown winding connection, impedance, X/R and primary protection factor
+are blank; the study engine may use estimates if connected later, which
+is explicitly disclosed. No feed, breaker, tap, wire, load or circuit
+is created. The user may set actual equipment values and make connections
+in the existing editor; one Undo removes the insertion, preserving
+other equipment, wires and study settings. Does not reuse the legacy
+splitter import that can generate extra devices or change the open
+drawing. The legacy path remains unchanged for its existing users.
+
+Local Node: 63/63 tests (22 Assist and 41 existing one-line); the two
+initial missing-fixture errors were resolved by fetching the exact
+existing drawing CSS and number-entry-case fixture from main. Added actual
+browser coverage for source changes, destination naming and consent,
+cancel, cross-tab saved-state change, exact four parameters, no wires,
+non-live status, Undo, reload and expiry. Shared and test-script syntax
+passed. Browser executable is unavailable locally; new CI and installed
+Android/Windows/iOS session continuity are pending. The shared page and
+engine are already packaged and cached; no new assets or platform
+entitlements. No electrical calculation logic, verified code data,
+provider, billing, release or store publication changes. Future paths:
+motor nameplate, panel, and circuit documentation with explicit
+equipment matching and reviewed connection topology.

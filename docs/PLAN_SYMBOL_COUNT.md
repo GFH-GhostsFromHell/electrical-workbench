@@ -15,8 +15,8 @@
 2. A PDF with words: the legend is found and offered, with names. Anything else: the person taps a symbol, drags a box around it, or drags a box around the legend and types the names.
 3. Every place is compared with that example, turned four ways. A quick line check finds candidates, then the shading of each one is compared.
 4. Letter symbols (S, S3) in a PDF are matched as words. In a picture, letters inside room names are left out.
-5. Where two kinds fit one place, the closer one wins. A weak or close match is counted and marked with a question mark, and **Check them** steps through those.
-6. A correction made by hand stays when the page is counted again.
+5. Where two kinds fit one place, the closer one wins. A weak or close match is still a draft candidate. Every detected symbol, even a strong match, stays dashed and marked with a question mark until explicitly reviewed. **Check them** steps through unchecked marks; the material list can jump to the next page with pending marks.
+6. A correction made by hand stays when the page is counted again. A review is tied to the current label, kind and position; changes require review again. Earlier saved marks without a review snapshot also need to be checked.
 
 It is example matching, not a trained model. It does not know what a symbol means, and it can miss symbols that are drawn over, drawn at another size (unless that option is on) or different from the example.
 
@@ -32,6 +32,10 @@ Eleven kinds of symbol, many turned or against walls, with room names, doors, wi
 
 Repeat the picture rows with `node scripts/measure-plan-symbols.cjs`. In these tests, nothing marked as certain was wrong. **These are not real drawings.** Real plans have more styles, clutter and overlap, so expect lower results until it has been tried on a set of real plans whose counts are known.
 
+## Reviewed quantities and estimating
+- The draft list/spreadsheet can include unchecked matches. A quote or project handoff requires explicit review of every existing marker across the pages, then confirmation of the marked-page scope. It does not establish that all rooms/pages or missed symbols were checked.
+- A one-use local handoff expires after ten minutes. Earlier payloads without review evidence are refused. Imported quantity and route estimate rows do not set prices or labour: enter them explicitly before the quote can show a total.
+
 ## Runs and material
 - The scale comes from two points and a real distance. It is never guessed from the page size or a printed scale note.
 - Receptacles and junction boxes are joined separately from lights and switches. Data, alarm and equipment symbols are never joined to them.
@@ -45,8 +49,9 @@ Repeat the picture rows with `node scripts/measure-plan-symbols.cjs`. In these t
 - The last eight plans are kept on the device, not in the account.
 
 ## Tests
-`portal/src/test/js/plan-takeoff.test.cjs` and `scripts/test-plan-takeoff-browser.cjs`.
+`portal/src/test/js/plan-takeoff.test.cjs` `portal/src/test/js/plan-takeoff-review.test.cjs` and `scripts/test-plan-takeoff-browser.cjs`.
 
 `integrations/ai-takeoff/` was the earlier command-line trial. The app does not use it.
 
 Photos, straightening and highlighted rooms: see `DRAWING_PHOTO_READING.md`.
+

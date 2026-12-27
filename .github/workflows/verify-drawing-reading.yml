@@ -9,6 +9,8 @@ on:
       - 'portal/src/main/resources/static/pdf-reader*'
       - 'portal/src/main/resources/static/workbench-themes.css'
       - 'portal/src/test/js/drawing-read.test.cjs'
+      - 'portal/src/test/js/plan-takeoff-review.test.cjs'
+      - 'portal/src/main/resources/static/field-suite.html'
       - 'scripts/drawing-fixtures/**'
       - 'scripts/test-drawing-read-browser.cjs'
       - '.github/workflows/verify-drawing-reading.yml'
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test portal/src/test/js/drawing-read.test.cjs
+      - run: node --test portal/src/test/js/drawing-read.test.cjs portal/src/test/js/plan-takeoff.test.cjs portal/src/test/js/plan-takeoff-review.test.cjs
       - name: Browser check
         run: |
           mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
@@ -38,3 +40,4 @@ jobs:
         with:
           name: drawing-reading-screens
           path: ${{ runner.temp }}/screens
+

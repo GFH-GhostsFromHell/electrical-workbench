@@ -286,3 +286,5 @@ No new Code value or table. `splitter-planner.js` `one()` uses the same equipmen
 ## Pick a Receptacle (2026-12-26)
 
 Status: Unverified. Rules 24-108, 26-702, 26-704, 26-706, 26-708 and 26-658 are summarized from published guidance, and slot shapes from manufacturer charts. Sources and open points are in `docs/RECEPTACLE_SELECTOR.md`.
+
+Added harmonics, high current and low voltage troubleshooting (`power-quality.html`, 2026-12-25). Rule 8-102 is shown as a 3 % and 5 % guide only. IEEE 519-2022, NEMA MG 1 and CSA C235 figures come from published reproductions, not the standards. Sources and open points are in `POWER_QUALITY_TOOL.md`. Status: arithmetic tested, unverified planning help.
