@@ -14,7 +14,7 @@
     "scripts/test-one-line-edit-browser.cjs"
    ],
    "gaps": [
-    "Feeder demand factors are not applied. The neutral check covers the panel's own circuits only, and says so."
+    "Feeder demand factors are not applied."
    ],
    "saves": "Drawing and panels",
    "output": "Print, PDF, CSV"

@@ -165,7 +165,6 @@ function check(panel, w) {
   if (panel.mainType === 'breaker' && pos(panel.mainA)) { if (w.topLine > panel.mainA + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.mainA) + ' A main breaker.'); if (pos(panel.rating) && panel.mainA > panel.rating) say('bad', 'The ' + f(panel.mainA) + ' A main breaker is larger than the ' + f(panel.rating) + ' A bus.'); }
   if (pos(panel.rating) && w.topLine > panel.rating + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.rating) + ' A bus.');
   if (pos(panel.neutralA) && w.neutral.amps > panel.neutralA + .05) say('bad', 'The panel neutral carries ' + f(w.neutral.amps) + ' A, over its ' + f(panel.neutralA) + ' A rating.', null, 'neutral');
-  if (pos(panel.neutralA) && w.rows.some(q => q.c.feeder)) say('warn', 'The neutral check covers this panel’s own circuits only. Add the neutral current of the panels it feeds.', null, 'neutral');
   const once = new Set(), key = q => q.id + q.text; return out.filter(q => !once.has(key(q)) && once.add(key(q))).sort((a, b) => ['bad', 'warn', 'info'].indexOf(a.level) - ['bad', 'warn', 'info'].indexOf(b.level));
 }
 
