@@ -117,6 +117,41 @@ function conductor(amps, material, sets, guard, factor) {
   return row ? { size: row[0], sets: n, ampacity: row[1] * k * n } : null;
 }
 
+/** Reconcile each panel -> breaker -> subpanel with one physical breaker in its source panel.
+ * The linked schedule row reserves spaces only. The downstream graph owns load and protection.
+ * Never manufacture a second breaker or duplicate the downstream load. */
+function syncPanelFeeders(d) {
+  const by = new Map(d.items.map(i => [i.id, i])), t = trace({ ...d, items: d.items.map(i => ({ ...i, open: false })) }), feeds = new Map();
+  for (const b of d.items.filter(i => i.type === 'breaker')) {
+    const n = t.node.get(b.id), near = t.near.get(b.id);
+    if (near?.length !== 2) continue;
+    // Supply tracing takes priority over drawing direction, including open devices.
+    const incoming = d.wires.filter(w => w.to === b.id), outgoing = d.wires.filter(w => w.from === b.id);
+    const source = n?.parent?.item.id || (incoming.length === 1 ? incoming[0].from : null);
+    const target = n?.kids?.length === 1 ? n.kids[0].item.id : outgoing.length === 1 ? outgoing[0].to : null;
+    const a = by.get(source), z = by.get(target);
+    if (a?.type !== 'panel' || z?.type !== 'panel' || a === z) continue;
+    feeds.set(b.id, { a, z, b });
+  }
+  for (const a of d.items.filter(i => i.type === 'panel')) {
+    const seen = new Set();
+    for (const c of [...(a.circuits || [])]) if (c.feeder) {
+      if (feeds.get(c.feeder)?.a !== a || seen.has(c.feeder)) panels.remove(a, c); else seen.add(c.feeder);
+    }
+  }
+  for (const { a, z, b } of feeds.values()) {
+    let n = t.node.get(a.id); while (n && !TYPES[n.item.type].source && n.item.type !== 'transformer') n = n.parent;
+    const v = pos(n?.item.volts) || 208, p = Number(n?.item.phase) === 1 ? 1 : 3, poles = panels.layout(v,p).np;
+    let c = a.circuits?.find(q => q.feeder === b.id);
+    const props = { feeder: b.id, name: ('Feed ' + tag(z)).slice(0, 60), kind: 'other', poles, qty: 0, each: 0, unit: 'A', cont: false, demand: 100, breaker: pos(b.rating), kaic: pos(b.kaic) };
+    if (!c) c = panels.add(a, 'other', v, p, wireOhms, props);
+    else { const oldPoles = c.poles; Object.assign(c, props); if (oldPoles !== poles) panels.replace(a, c, v, p, wireOhms); }
+    // Preserve the user's slot choice. An unplaced feeder is a visible warning, not a hidden load.
+    if (!c.slot || (pos(a.spaces) && panels.slotsOf(c.slot, poles).some(s => s > a.spaces))) panels.replace(a, c, v, p, wireOhms);
+  }
+  return d;
+}
+
 function calculate(d) {
   const t = trace(d), issues = t.issues, out = { items: {}, wires: {}, issues, looped: t.looped }, R = id => out.items[id];
   const issue = (level, id, text) => issues.push({ level, id, text });
@@ -156,6 +191,7 @@ function calculate(d) {
       if (r.p === 3) { s.s3 = add(s.s3, part(w.s3)); PAIRS.forEach((k, n) => { s[k] = add(s[k], part(w.pairs[n])); }); SINGLE.forEach((k, n) => { s[k] = add(s[k], part(w.single[n])); }); }
       else { s[r.pair] = add(s[r.pair], part(w.va)); if (w.np === 2) r.lean += Math.max(0, w.top - w.va / r.v); } // the heavier leg sets the wire
       own = w.top; r.other += 1; if (w.continuous) r.cont += w.va;
+      if (i.circuits.every(c => c.feeder) && pos(i.amps)) take(pos(i.amps), pf);
       for (const t of w.notes) issue('warn', i.id, tag(i) + ': ' + t); for (const row of w.rows) for (const t of row.notes) issue('warn', i.id, tag(i) + ', ' + row.c.name + ': ' + t); for (const q of w.checks) if (q.level !== 'info' && !/^The busiest phase carries .* A bus\.$/.test(q.text)) issue(q.level, i.id, tag(i) + (q.name ? ', ' + q.name : '') + ': ' + q.text);
       if (w.unbalance > 20 && w.rows.length > 2 && w.np > 1 && w.va > 2000) issue('info', i.id, tag(i) + ': the busiest phase is ' + Math.round(w.unbalance) + '% above average. Balance phases evens it out.');
       if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A of continuous load, over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
@@ -394,7 +430,9 @@ const copyWire = ({ id, from, to, tag, ...rest }) => tag ? rest : { ...rest, tag
 function put(d, clip, dx, dy) {
   if (d.items.length + clip.items.length > LIMIT) throw Error('A drawing holds ' + LIMIT + ' items at most.'); const made = new Map();
   for (const i of clip.items) { const n = { ...JSON.parse(JSON.stringify(i)), id: uid('i'), tag: copyTag(d, i), x: i.x + dx, y: i.y + dy }; d.items.push(n); made.set(i.id, n); }
-  for (const w of clip.wires) wire(d, made.get(w.from).id, made.get(w.to).id, copyWire(w)); return made;
+  for (const w of clip.wires) wire(d, made.get(w.from).id, made.get(w.to).id, copyWire(w));
+  for (const n of made.values()) if (n.circuits) for (const c of n.circuits) if (c.feeder && made.has(c.feeder)) c.feeder = made.get(c.feeder).id;
+  return made;
 }
 
 const RUNS = { metal: 'Metal conduit or armoured cable', plastic: 'Plastic conduit', guarded: 'Protected some other way', open: 'Not protected' };
@@ -490,10 +528,10 @@ function clean(raw) {
   const d = { ...blank(String(raw.name || 'Imported drawing').slice(0, 120)), unit: raw.unit === 'm' ? 'm' : 'ft', motorFault: raw.motorFault === true }, ids = new Set();
   const value = (v, like) => typeof like === 'boolean' ? v === true : typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : null;
   for (const i of raw.items) { if (!i || !Object.hasOwn(TYPES, i.type) || typeof i.id !== 'string' || ids.has(i.id)) throw Error('The drawing has equipment this app cannot read.'); ids.add(i.id);
-    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); if (o.circuits && Array.isArray(i.points)) { const points = panels.branch.clean(i.points, o.circuits); if (points.length) o.points = points; } d.items.push(syncLoad(o)); }
+    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); if (i.type === 'panel' && Array.isArray(i.points)) { const points = panels.branch.clean(i.points, o.circuits); if (points.length) o.points = points; } d.items.push(syncLoad(o)); }
   for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); const made = wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(Object.hasOwn(RUNS, w.run) ? { run: w.run } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}) }); if (made && typeof w.id === 'string' && w.id && w.id.length < 61 && !ids.has(w.id)) { made.id = w.id; ids.add(w.id); } } // a wire keeps its id, so exports can be matched up later
   d.study = cleanStudy(raw.study); d.revisions = (Array.isArray(raw.revisions) ? raw.revisions : []).slice(-10).flatMap(v => { try { const c = clean({ schema: raw.schema, name: v.name, items: v.items, wires: v.wires }); return [{ name: c.name, at: num(v.at) || 0, items: c.items, wires: c.wires }]; } catch { return []; } });
-  return d;
+  return syncPanelFeeders(d);
 }
 /** Projects exported from the enterprise System Designer. */
 function fromDesigner(nodes) {
@@ -509,8 +547,8 @@ function fromDesigner(nodes) {
   return arrange(d);
 }
 /** What a panel's circuits take together, for the studies and the files. */
-const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); return { va: w.va, pf: w.pf || 1 }; };
+const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); if (i.circuits?.length && i.circuits.every(c => c.feeder) && pos(i.amps)) return { va: (p === 3 ? SQRT3 : 1) * v * pos(i.amps), pf: pos(i.pf) || .95 }; return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { syncPanelFeeders, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);

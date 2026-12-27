@@ -409,6 +409,15 @@
     ]
   },
   {
+    "id": "panel-designer",
+    "name": "Panel Designer",
+    "description": "Lay out breakers, draw branch circuits and open the same panel in a one-line.",
+    "category": "engineering",
+    "keywords": "panel board panelboard breaker slots branch wiring receptacles lights switches subpanel schedule",
+    "path": "/one-line.html?panel=new",
+    "steps": ["Choose the panel system and spaces.", "Place breakers and draw branch devices.", "Open the one-line for system studies and export."]
+  },
+  {
     "id": "one-line",
     "name": "One-line Drawing",
     "description": "Draw a one-line, design panels breaker by breaker with their branch circuits and shared neutrals, size transformers, then run load flow and fault studies. Works with ETAP.",
