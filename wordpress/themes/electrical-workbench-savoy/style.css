@@ -1,0 +1,40 @@
+/*
+Theme Name: Electrical Workbench — Savoy Child
+Description: Technical articles, practical electrical field work, and educational documents.
+Template: savoy
+Version: 0.1.0
+Text Domain: ewb-savoy
+*/
+:root {
+  --ewb-navy: #142b46;
+  --ewb-navy-dark: #0c1c30;
+  --ewb-orange: #a95113;
+  --ewb-line: #d8e1eb;
+}
+.ewb-editorial {
+  color: var(--ewb-navy-dark);
+  overflow-wrap: anywhere;
+}
+.ewb-editorial h1, .ewb-editorial h2, .ewb-editorial h3 { color: var(--ewb-navy); }
+.ewb-editorial a:not(.wp-block-button__link) { color: var(--ewb-orange); text-decoration: underline; }
+.ewb-editorial .wp-block-button__link {
+  background: var(--ewb-navy);
+  color: #fff;
+  border-radius: 5px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.ewb-editorial :focus-visible { outline: 3px solid var(--ewb-orange); outline-offset: 3px; }
+.ewb-editorial .wp-block-table { overflow-x: auto; max-width: 100%; }
+.ewb-editorial .wp-block-image img { max-width: 100%; height: auto; }
+.ewb-editorial .wp-block-gallery { margin-block: 1.5rem; }
+.ewb-editorial .ewb-note { border-left: 4px solid var(--ewb-orange); background: #f3f6fa; padding: 1rem; }
+.ewb-document-viewer { max-width: 100%; margin-block: 1.5rem; overflow: hidden; }
+.ewb-document-viewer iframe { max-width: 100%; width: 100%; border: 1px solid var(--ewb-line); }
+.ewb-document-viewer a { color: var(--ewb-orange); text-decoration: underline; display: inline-block; padding: .65rem 0; }
+@media (max-width: 600px) {
+  .ewb-editorial .wp-block-columns { gap: .8rem; }
+  .ewb-editorial .wp-block-gallery { --wp--style--unstable-gallery-gap: .5rem; }
+  .ewb-document-viewer iframe { min-height: 360px; }
+}

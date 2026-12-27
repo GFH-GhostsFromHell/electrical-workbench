@@ -1,0 +1,25 @@
+name: Verify WordPress Editorial Foundation
+on:
+  pull_request:
+    paths:
+      - 'wordpress/**'
+      - '.github/workflows/verify-wordpress-editorial.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lint original PHP
+        run: |
+          php -v
+          find wordpress -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test document URL and publication policies
+        run: |
+          php wordpress/tests/drive-source-test.php
+          php wordpress/tests/publication-policy-test.php
+      - name: Verify packages contain only original source
+        run: python3 wordpress/tests/check-packages.py
