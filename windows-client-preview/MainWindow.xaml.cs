@@ -165,7 +165,6 @@ public partial class MainWindow : Window
             ("calc-transformer","document.querySelector('#xfmr .fields ~ .btn').click();document.getElementById('o_xfmr').textContent",new[]{"72.17","208.18"}),
             ("calc-service","(()=>{const set=(id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},run=()=>{document.querySelector('#service .fields ~ .btn').click();return document.getElementById('o_service').textContent};set('s_occ','My own demand factors');set('s_va2','50000');const own=run();set('s_occ','Apartment / multi-suite');set('s_suites','Suites differ');set('sm_list','8, 10.5, 12');return own+run()})()",new[]{"144.34","24.03 kW","66.69 A"}),
             ("calc-neutral","document.querySelector('#neutral .fields ~ .btn').click();document.getElementById('o_neutral').textContent",new[]{"43.30"}),
-            ("calc-refrigeration","document.querySelector('#refrig .fields ~ .btn').click();document.getElementById('o_refrig').textContent",new[]{"53.00"}),
             ("calc-firepump","document.querySelector('#firepump .fields ~ .btn').click();document.getElementById('o_firepump').textContent",new[]{"125.00"})
         };
         foreach(var fixture in guidedFixtures){
@@ -178,6 +177,10 @@ public partial class MainWindow : Window
             var drawn=await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const e=[...document.querySelectorAll('.ewb-visual')].find(v=>v.getClientRects().length);return !!e&&!e.matches('.is-waiting,.is-stale')&&e.querySelectorAll('svg rect,svg circle').length>5&&e.querySelectorAll('.ewb-visual-tiles b').length>1})()");
             if(drawn!="true")throw new Exception("Worksheet picture missing: "+fixture.Id);
         }
+        // The Compressor tab: 28 A needs 35 A wire and an 80 A device, and it has its own tap. Two compressors, 28 A and 18 A, need a 53 A feeder.
+        var cooling=PreviewPolicy.Tools.Single(t=>t.Id=="calc-refrigeration");await OpenToolAsync(cooling);await WaitPageAsync(cooling);
+        var coolingText=JsonSerializer.Deserialize<string>(await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const open=()=>document.querySelector('#s28 .pane.active'),one=open(),first=one.querySelector('#rn_rla')?one.querySelector('.live-grid').textContent+'|'+one.querySelector('.tap-panel').textContent+'|'+one.querySelector('.ewb-visual').matches('.is-waiting,.is-stale'):'wrong tab';document.querySelectorAll('#s28 .tabs>button')[6].click();return first+'|'+open().querySelector('.tap-panel').textContent;})()"))??"";
+        if(new[]{"35 A","100 A switch, 80 A fuses","|false|","for 53 A","Compressor 2:"}.Any(v=>!coolingText.Contains(v)))throw new Exception("Compressor worksheet mismatch: "+coolingText);
         // Fire alarm: the starting horn circuit works, and the page follows a change of job.
         var alarm=PreviewPolicy.Tools.Single(t=>t.Id=="calc-firealarm");await OpenToolAsync(alarm);await WaitPageAsync(alarm);
         if(await Worksheet.CoreWebView2.ExecuteScriptAsync("(()=>{const s=document.getElementById('task'),a=()=>document.getElementById('answer').textContent;s.value='horns';s.dispatchEvent(new Event('input',{bubbles:true}));const first=a();s.value='home';s.dispatchEvent(new Event('input',{bubbles:true}));return first.includes('at the farthest device')&&a().includes('3 alarms')&&!!document.querySelector('#picture svg')})()")!="true")throw new Exception("Fire alarm page did not answer.");
