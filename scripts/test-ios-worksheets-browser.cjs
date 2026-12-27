@@ -64,6 +64,38 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       for (const [f, at] of [['receptacle-selector.html', '#utility-tool svg'], ['power-quality.html', '#utility-tool']]) { p = await open(f); await p.locator(at).first().waitFor(); assert.ok((await p.innerText('body')).length > 200, f); await p.close(); }
       // A load page hands its load to the one-line drawing. The app itself turns that link into the packed page.
       p = await open('calculators.html?section=s42&tab=0'); await p.locator('.tap-panel .tp-go').filter({ visible: true }).first().click({ noWaitAfter: true }); await p.waitForTimeout(500); await p.goto(page('one-line.html')); assert.deepEqual(await p.evaluate(() => __ewbOneLine.drawing.items.filter(i => i.type === 'splitter' || /welder/i.test(i.tag + i.kind)).length > 1), true); await p.close();
+      // AI Assist carries values from one packed page to the next. The app itself turns that link into the packed page.
+      p = await open('circuit-sizing.html'); const assist = p.locator('#ewb-assist'), more = assist.locator('#more'); for (const [id, v] of Object.entries({ loadA: 20, voltageV: 240, phases: 1, oneWayLengthM: 15, selectedOcpdA: 30 })) await p.locator('#' + id).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v));
+      await assist.locator('#expand').click(); await p.waitForFunction(() => window.EWBFlow && document.querySelector('#ewb-assist').shadowRoot.querySelector('#where').textContent && EWBCircuitReviewDraft()); await assist.locator('#next').click(); await more.getByRole('button', { name: /Bonding Conductor/ }).first().click(); await more.getByRole('button', { name: 'Open and review' }).click({ noWaitAfter: true }); await p.waitForTimeout(500);
+      await p.goto(page('power-design.html#bond')); await more.locator('button.main').waitFor(); assert.equal(await p.locator('#bonding [name=ocpd]').inputValue(), '', 'nothing is filled before a yes'); await more.getByRole('button', { name: 'Use these values' }).click(); await p.waitForFunction(() => document.querySelector('#bonding [name=ocpd]').value === '30'); await p.close();
+      // Panel designer must work from packaged file URLs, not just from the live portal.
+      const requestsBeforePanel = asked.length;
+      p = await open('one-line.html?panel=new');
+      await p.selectOption('#olSys', '1');
+      await p.selectOption('#olSpaces', '24');
+      await p.locator('[data-make]').click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      await p.locator('#pdLib [data-lib="b:n3"]').click();
+      const panelState = () => p.evaluate(() => {
+        const i = window.__ewbOneLine.drawing.items.find(q => q.type === 'panel');
+        return { id: i.id, circuits: i.circuits.map(q => q.id) };
+      });
+      const savedPanel = await panelState();
+      assert.equal(savedPanel.circuits.length, 3, 'Three shared-neutral breakers must be added');
+      // Opened from the tool list, Back returns there. The app turns that address into its own list. Opened again, the saved panel is offered first.
+      assert.match(await p.innerText('#pdRoot .pd-back'), /Tools/); assert.match(await p.locator('a.ol-back').evaluate(a => a.href), /\/start\.html/, 'Back must return to the tool list');
+      await p.locator('#pdRoot .pd-back').click({ noWaitAfter: true });
+      await p.waitForTimeout(300); await p.goto(page('one-line.html?panel=new'));
+      await p.locator('.ol-panels button').first().click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      assert.deepEqual(await panelState(), savedPanel, 'Reopening the panel must retain its circuit identities');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Panel designer exceeds phone viewport');
+      assert.equal(asked.length, requestsBeforePanel, 'Packed panel designer used the network');
+      await p.close();
+      // The main breaker check counts the panel below: 60 A + 130 A = 190 A on a 100 A main. The words must reach the packed page.
+      p = await open('one-line.html');
+      assert.match(await p.evaluate(() => { const E = window.EWBOneLine, P = window.EWBPanels, d = E.blank('T'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, mainType: 'breaker', mainA: 100, tag: 'MDP' }), b = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, tag: 'SUB' }), c = E.item(d, 'breaker', 0, 0, { rating: 200 }); E.wire(d, u.id, a.id); E.wire(d, a.id, c.id); E.wire(d, c.id, b.id); for (const [i, each] of [[a, 60], [b, 130]]) P.add(i, 'other', 208, 3, E.wireOhms, { poles: 3, qty: 1, each, unit: 'A', cont: false }); E.syncPanelFeeders(d); return E.calculate(d).issues.map(q => q.level + ' ' + q.text).join('\n'); }), /bad MDP carries 190 A with the equipment it feeds, over its 100 A main breaker/);
+      await p.close();
       assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
     } finally { await browser.close(); }
   }

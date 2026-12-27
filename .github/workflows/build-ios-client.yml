@@ -48,6 +48,9 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main, release/ios-remaining-tools]
@@ -96,6 +99,9 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
 

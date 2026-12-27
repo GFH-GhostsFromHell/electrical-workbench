@@ -310,6 +310,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/ai-assist-tools.js
         buildPhase: resources
+      - path: GeneratedWorksheets/ai-assist-workflows.js
+        buildPhase: resources
       - path: GeneratedWorksheets/utility-math.js
         buildPhase: resources
       - path: GeneratedWorksheets/utility-tools.js
