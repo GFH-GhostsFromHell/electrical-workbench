@@ -4,7 +4,7 @@
 
 Electrical Workbench combines a **Spring Boot web portal** with native **Android (Kotlin/Compose), Windows (C#/WPF)** and developing **iPhone/iPad (SwiftUI)** clients. It is designed around a simple field workflow: **find a task → enter measurements → review the result → save or export**.
 
-[**Open web portal**](https://remote-javafx-portal.onrender.com) · [**GitHub releases**](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) · [**Builds & downloads**](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions) · [**Development roadmap**](docs/PRODUCTION_HARDENING_ROADMAP.md)
+[**Open web portal**](https://electricalworkbench.ca) · [**GitHub releases**](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) · [**Builds & downloads**](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions) · [**Development roadmap**](docs/PRODUCTION_HARDENING_ROADMAP.md)
 
 > [!IMPORTANT]
 > **Active development / not Code-certified.** The project includes CEC 2024 / Ontario-oriented workflows, but numerical Code tables, installation assumptions, field measurements and safety-critical outputs have **not been independently verified for compliance**. Check the current official CEC, applicable Ontario amendments, equipment specifications, and authority having jurisdiction. Do not use generated results as a substitute for qualified design, inspection or protection studies.
@@ -52,20 +52,20 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
 
 | Platform | Availability / getting started | Notes |
 | --- | --- | --- |
-| **Web portal** | [Open hosted portal](https://remote-javafx-portal.onrender.com) or [web source](portal/) | Spring Boot app with browser worksheets and account services. Hosted deployment may be behind `main`; check the [production release runbook](docs/PRODUCTION_RELEASE_RUNBOOK.md). |
+| **Web portal** | [Open hosted portal](https://electricalworkbench.ca) or [web source](portal/) | Spring Boot app with browser worksheets and account services. Hosted deployment may be behind `main`; check the [production release runbook](docs/PRODUCTION_RELEASE_RUNBOOK.md). |
 | **Android** | [Android build workflow](.github/workflows/build-android-client.yml) / [workflow runs](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/workflows/build-android-client.yml) | Native Kotlin/Compose client. Download the `ElectricalWorkbench-Android` APK artifact from a **successful** run. A debug CI APK is not equivalent to a persistently signed update. Android 8.0+ (API 26). |
-| **Windows** | [Download the newest installer](https://remote-javafx-portal.onrender.com/api/public/releases/windows/download) ([ARM PCs](https://remote-javafx-portal.onrender.com/api/public/releases/windows/download?arch=arm64)) or [releases](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) | C# app in `windows-client-preview/`, currently a preview. It updates itself. The installer is not code-signed yet, so Windows may show a warning. It replaces the retired JavaFX app. |
+| **Windows** | [Download the newest installer](https://electricalworkbench.ca/api/public/releases/windows/download) ([ARM PCs](https://electricalworkbench.ca/api/public/releases/windows/download?arch=arm64)) or [releases](https://github.com/GFH-GhostsFromHell/electrical-workbench/releases) | C# app in `windows-client-preview/`, currently a preview. It updates itself. The installer is not code-signed yet, so Windows may show a warning. It replaces the retired JavaFX app. |
 | **iPhone/iPad** | [iOS source and build guidance](ios-client/README.md) / [simulator workflow](.github/workflows/build-ios-client.yml) | SwiftUI client for iOS 17+. Simulator builds exist, but **no public App Store installation is claimed**; physical device use requires Apple code signing. |
 
 **Downloading a GitHub Actions artifact:** open the workflow run, confirm it succeeded, scroll to **Artifacts**, download the named ZIP, and extract the installer/APK. GitHub sign-in may be required and artifacts have retention limits. Check installer signatures and release notes before installing.
 
 ### Web quick links
 
-- [Find a Tool](https://remote-javafx-portal.onrender.com/start.html) — task search and shortcuts
-- [Conduit bending](https://remote-javafx-portal.onrender.com/bend-calcs.html) — measurements, marking and visual guidance
-- [Pull-box sizing](https://remote-javafx-portal.onrender.com/pull-box-calcs.html) — straight, angle, U and back-wall pulls
-- [Industrial worksheets](https://remote-javafx-portal.onrender.com/industrial-commissioning.html) — CT/PT, three-phase and analog scaling
-- [Troubleshooting knowledge base](https://remote-javafx-portal.onrender.com/troubleshooting-kb.html) — field fault-isolation guidance
+- [Find a Tool](https://electricalworkbench.ca/start.html) — task search and shortcuts
+- [Conduit bending](https://electricalworkbench.ca/bend-calcs.html) — measurements, marking and visual guidance
+- [Pull-box sizing](https://electricalworkbench.ca/pull-box-calcs.html) — straight, angle, U and back-wall pulls
+- [Industrial worksheets](https://electricalworkbench.ca/industrial-commissioning.html) — CT/PT, three-phase and analog scaling
+- [Troubleshooting knowledge base](https://electricalworkbench.ca/troubleshooting-kb.html) — field fault-isolation guidance
 
 *The hosted service may require an account, may restrict access by tier, and can lag behind the GitHub branch.*
 
