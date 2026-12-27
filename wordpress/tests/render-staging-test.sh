@@ -24,19 +24,30 @@ docker run -d --name "$wp" --network "$net" --publish 127.0.0.1::80 \
   --env WORDPRESS_DB_NAME=ewb_editorial --env WORDPRESS_DB_USER=ewb_editorial "$image"
 origin="http://$(docker port "$wp" 80/tcp)"
 status() { curl -sS --max-time 5 --output /dev/null --write-out '%{http_code}' "$@"; }
+expect_status() {
+  local expected="$1" label="$2" got
+  shift 2
+  got="$(status "$@")"
+  if [ "$got" != "$expected" ]; then
+    printf '%s returned HTTP %s, expected %s\n' "$label" "$got" "$expected" >&2
+    return 1
+  fi
+}
 for attempt in $(seq 1 30); do
   if [ "$(status "$origin/healthz" 2>/dev/null || true)" = 200 ]; then break; fi
   sleep 2
 done
-[[ "$(status "$origin/healthz")" == 200 ]]
+expect_status 200 readiness "$origin/healthz"
 for path in / /wp-admin/install.php /wp-login.php /wp-json/ /healthz/; do
-  [[ "$(status "$origin$path")" == 401 ]]
+  expect_status 401 "anonymous $path" "$origin$path"
 done
-[[ "$(status --user blog-maintainer:wrong "$origin/wp-admin/install.php")" == 401 ]]
+expect_status 401 "wrong credentials" --user blog-maintainer:wrong "$origin/wp-admin/install.php"
+expect_status 200 "authenticated installer" --user "blog-maintainer:$EWB_STAGE_PASSWORD" "$origin/wp-admin/install.php?step=1"
 curl -fsS --max-time 10 --user "blog-maintainer:$EWB_STAGE_PASSWORD" \
-  "$origin/wp-admin/install.php" | grep -E 'name="(language|weblog_title)"' >/dev/null
+  "$origin/wp-admin/install.php?step=1" | grep -E 'id="weblog_title"|name="weblog_title"' >/dev/null ||
+  { echo 'Authenticated WordPress installer did not show the site-title form.' >&2; exit 1; }
 docker exec "$wp" test -f /var/www/html/wp-content/themes/electrical-workbench-savoy/style.css
 docker exec "$wp" test -f /var/www/html/wp-content/plugins/ewb-technical-library/ewb-technical-library.php
 docker stop "$db" >/dev/null
-[[ "$(status "$origin/healthz")" == 503 ]]
+expect_status 503 "readiness after database stop" "$origin/healthz"
 echo 'Render staging image passed authentication, installer, original packages and database readiness checks.'
