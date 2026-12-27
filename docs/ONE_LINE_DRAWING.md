@@ -92,3 +92,22 @@ Numbers written as text are read by the same rules as typed numbers (`number-ent
 - The feeder size used on a load page is not carried over. The drawing sizes its own feeder from everything on it, so a tap that uses the one-third rule can change size as loads are added.
 
 One-lines and panel schedules from a photo or PDF: see `DRAWING_PHOTO_READING.md`.
+
+
+## Reviewed AI Assist transformer draft
+
+In **Transformer From Connected Loads**, open AI Assist → Single-line
+drawing → Review transformer for drawing. The current estimate can
+carry its proposed kVA, rated primary/secondary voltage, and phase to a
+review dialog in the drawing tool. The dialog identifies the open
+drawing and requires explicit confirmation. It places one
+**unconnected** transformer and preserves the remaining equipment, wiring
+and study settings. A planning note retains the source and flags that
+nameplate, windings, impedance, X/R, and protection are unverified.
+No feeder, protection or wiring is added. Check these values and the
+actual supply before connecting or running studies; the drawing engine
+may use defaults for blank parameters. Undo removes the item as one
+edit. The same-tab draft is single-use and expires in five minutes;
+changing the source estimate or saved destination before acceptance
+cancels the transfer. This path is separate from the existing
+splitter/tap import.

@@ -420,7 +420,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  }
  try{refreshArchive()}catch(e){archiveStatus.textContent=e.message}
  document.addEventListener('input',e=>{if(fields.includes(e.target.id)||['conductorDescription','tableReference'].includes(e.target.id))el('circuitAssistantExplanation').textContent='Inputs changed. Review the circuit again for an updated explanation.'});
- function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';}
+ function invalidateAssistantCircuit(){if(el('circuitAssistantReview').hidden)return;el('circuitAssistantConfirmed').checked=false;latest=null;updateVisual();el('status').textContent='Inputs changed; confirm review and recalculate.';el('result').textContent='No current screening result.';el('circuitAssistantExplanation').textContent='Inputs changed; recalculate.';el('deviceType').href='/fuse-selector.html';el('status').className='warning';}
  for(const evt of ['input','change'])document.addEventListener(evt,e=>{const id=e.target.id;if(!fields.includes(id)&&!['conductorDescription','tableReference','circuitAssistantConfirmed'].includes(id))return;
   sample=false;if(id==='circuitAssistantConfirmed'){relive();return;}
   // The app holds 75°C values only, so another termination temperature needs a figure from the Code book.
@@ -444,6 +444,30 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
    for(const id of [...fields,'tableReference']){const node=el(id);if(node.tagName==='SELECT'&&![...node.options].some(o=>o.value===''))node.add(new Option('Select verified value',''),0);node.value='';}
    el('loadA').value=d.load;el('voltageV').value=d.voltage;el('phases').value=d.phases;el('oneWayLengthM').value=Number(d.lengthM.toFixed(6));
    el('conductorDescription').value='';el('circuitAssistantReview').hidden=false;sample=false;listSizes();el('wireValues').open=true;invalidateAssistantCircuit();showAnswer('Finish the inputs, tick the box, then calculate.');return true;
+ };
+ // Snapshot every electrical field, including hidden values and chosen metal.
+ // Result and confirmation are intentionally never restored after import.
+ const handoffFields=[...fields,'conductorDescription','tableReference','wireMetal','wirePick'];
+ const captureCircuit=()=>({values:Object.fromEntries(handoffFields.map(id=>[id,el(id).value])),
+   confirmed:el('circuitAssistantConfirmed').checked,reviewHidden:el('circuitAssistantReview').hidden,
+   output:el('result').textContent,status:el('status').textContent,verdict:el('liveVerdict').textContent});
+ window.EWBCircuitHandoff={
+   capture:captureCircuit,
+   apply(d){
+     if(!window.EWBApplyCircuitAssistantDraft(d))return false;
+     wireNote('Review the conductor metal and enter verified table values; no wire size has been carried over.');
+     return true;
+   },
+   restore(previous,expected){
+     if(JSON.stringify(captureCircuit())!==JSON.stringify(expected)||!previous?.values||
+       Object.keys(previous.values).length!==handoffFields.length||
+       !handoffFields.every(id=>typeof previous.values[id]==='string'&&
+         (el(id).tagName!=='SELECT'||[...el(id).options].some(o=>o.value===previous.values[id]))))return false;
+     for(const id of handoffFields)el(id).value=previous.values[id];
+     el('circuitAssistantReview').hidden=false;sample=false;el('wireValues').open=true;
+     wireNote('Previous input values restored. Verify the conductor data and recalculate.');
+     invalidateAssistantCircuit();showAnswer('Review the inputs, tick the box, then calculate.');return true;
+   }
  };
  listSizes();matchPick();relive();connectAccount();
 })();
