@@ -1,0 +1,86 @@
+name: Publish approved Windows 0.8.32 installers
+on:
+  push:
+    branches: [release/windows-v0.8.32-publish]
+    paths: [.github/workflows/publish-windows-0.8.32-once.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-windows-v0.8.32
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate approved candidate and publish exact tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = GFH-GhostsFromHell/electrical-workbench
+          tag=windows-v0.8.32
+          run=52075103455
+          head=187e33300b112feab3113db6dee7e4d034cd08db
+          merged=68b84d738658a164419c2d0f1e8ff93f6f589e85
+          gh api "repos/$GH_REPO/pulls/216" | jq -e --arg h "$head" --arg m "$merged" '.merged == true and .head.sha == $h and .merge_commit_sha == $m' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg h "$head" '.head_sha == $h and .event == "pull_request" and .conclusion == "success"' >/dev/null
+          mkdir "$RUNNER_TEMP/windows-publish"
+          cd "$RUNNER_TEMP/windows-publish"
+          download() {
+            local id=$1 name=$2 digest=$3
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg n "$name" --arg d "sha256:$digest" --arg h "$head" --argjson r "$run" '.expired == false and .name == $n and .digest == $d and .workflow_run.id == $r and .workflow_run.head_sha == $h' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > download.bin
+            printf '%s  download.bin\n' "$digest" | sha256sum --check
+            python3 - "$name" <<'PY'
+          import pathlib, sys, zipfile
+          name = sys.argv[1]
+          p = pathlib.Path('download.bin')
+          magic = bytes.fromhex('d0cf11e0a1b11ae1')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  if z.namelist() != [name]: raise SystemExit('Unexpected archive entries')
+                  pathlib.Path(name).write_bytes(z.read(name))
+          else:
+              p.rename(name)
+          with open(name, 'rb') as f:
+              if f.read(8) != magic: raise SystemExit('Not a Windows MSI container')
+          p.unlink(missing_ok=True)
+          PY
+          }
+          download 17962476940 ElectricalWorkbench-0.8.32-x64.msi 9bf4db8d00f19f2cd857707f0700de3aec16982446fd03e72595d10aa5ad0754
+          download 17962695591 ElectricalWorkbench-0.8.32-arm64.msi 00d6e7ea768e8dbb00623d86eaa20090f7a26465459f16a67fae66b865399aff
+          sha256sum ElectricalWorkbench-0.8.32-*.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          Native Windows preview. An Electrical Workbench account is required.
+
+          **New in 0.8.32**
+          - Open the panel and branch circuit designer from the one-line drawing.
+          - Use electricalworkbench.ca for online services, with saved sign-in migration.
+          - Tested x64 and ARM64 installers from PR #216, including install, update, uninstall and isolated portal integration.
+
+          Most PCs need x64; choose ARM64 only for ARM-based Windows devices.
+          The installers are not code-signed; verify SHA256SUMS.txt. Windows asks permission to install updates.
+          Electrical calculations and drawings are planning aids and require independent CEC/OESC verification.
+          NOTES
+          # Create a draft first. Existing releases are never overwritten.
+          release_id=$(gh api --method POST "repos/$GH_REPO/releases" -f tag_name="$tag" -f target_commitish="$merged" -f name='Electrical Workbench Windows 0.8.32' -F draft=true -F prerelease=false -f body="$(cat notes.md)" --jq '.id')
+          gh release upload "$tag" ElectricalWorkbench-0.8.32-x64.msi ElectricalWorkbench-0.8.32-arm64.msi SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/$release_id" > verified.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          data = json.loads(pathlib.Path('verified.json').read_text())
+          assert data['draft'] and data['tag_name'] == 'windows-v0.8.32' and data['target_commitish'] == '68b84d738658a164419c2d0f1e8ff93f6f589e85'
+          names = {'ElectricalWorkbench-0.8.32-x64.msi', 'ElectricalWorkbench-0.8.32-arm64.msi', 'SHA256SUMS.txt'}
+          assert {a['name'] for a in data['assets']} == names
+          for a in data['assets']:
+              p = pathlib.Path(a['name'])
+              assert a['state'] == 'uploaded' and a['size'] == p.stat().st_size
+              assert a['digest'] == 'sha256:' + hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false --jq '.html_url'
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false and (.assets | length) == 3' >/dev/null
