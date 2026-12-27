@@ -166,7 +166,12 @@ public partial class MainWindow
         await UntilAsync(() => WorksheetPane.Visibility == Visibility.Visible && _active?.Id == "calc-motors", "return to the calculator"); await WaitPageAsync(motors);
         Check(await ScriptAsync("document.querySelector('.section.active')?.id==='s28'") == "true", "signed-in calculator did not open");
         Check(await ScriptAsync("[...document.getElementById('ac_flc').labels].some(l=>l.textContent.trim().length>3)") == "true", "field names for screen readers");
-        Check(await ScriptAsync("document.querySelectorAll('section.active .pane.active .ewb-visual.is-waiting svg').length") == "1", "motor picture before calculating");
+        Check(await ScriptAsync("(()=>{const e=document.querySelector('section.active .pane.active .ewb-visual');return !e.matches('.is-waiting,.is-stale')&&e.querySelector('svg').textContent.includes('42.5 A');})()") == "true", "motor picture follows the inputs");
+        // The Compressor tab: 28 A needs 35 A wire and an 80 A device, and it has its own tap. Two compressors, 28 A and 18 A, need a 53 A feeder.
+        var cooling = PreviewPolicy.Tools.Single(t => t.Id == "calc-refrigeration"); await OpenToolAsync(cooling); await WaitPageAsync(cooling);
+        var coolingText = JsonSerializer.Deserialize<string>(await ScriptAsync("(()=>{const open=()=>document.querySelector('#s28 .pane.active'),one=open(),first=one.querySelector('#rn_rla')?one.querySelector('.live-grid').textContent+'|'+one.querySelector('.tap-panel').textContent+'|'+one.querySelector('.ewb-visual').matches('.is-waiting,.is-stale'):'wrong tab';document.querySelectorAll('#s28 .tabs>button')[6].click();return first+'|'+open().querySelector('.tap-panel').textContent;})()")) ?? "";
+        foreach (var want in new[] { "35 A", "100 A switch, 80 A fuses", "|false|", "for 53 A", "Compressor 2:" }) Check(coolingText.Contains(want), "compressor worksheet: " + want + " in " + coolingText);
+        await OpenToolAsync(motors); await WaitPageAsync(motors);
         Check(_username == "smoke-one" && SyncOn && SecretBox.Password.Length == 0, "account state after sign-in");
         Check(File.Exists(SignInFile) && !Encoding.UTF8.GetString(File.ReadAllBytes(SignInFile)).Contains("smoke") && SavedSignIn.Load(SignInFile, Unprotect)?.Password == portal.Password, "Windows encryption of the saved sign-in");
         Check(await FetchAsync(calculator, "POST") == "200", "calculator request");
