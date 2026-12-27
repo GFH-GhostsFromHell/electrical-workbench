@@ -1,6 +1,6 @@
 # Panel and branch circuit designer
 
-Status on 2026-12-27: the designer is on main. Feeders between panels, the wiring board and the schedule are on `feature/panel-designer-integration`, which builds on pull request #219. Not merged or released.
+Status on 2026-12-27: the designer is on main. Feeders between panels, the wiring board and the schedule were merged in #229. The main breaker, 80% and neutral checks with downstream load follow it, taken from #219.
 
 Open it from **Panel Designer** in the tools list (`/one-line.html?panel=new`), from a panel on the one-line (**Open the panel designer**, or double-tap), or from **New > Design a panel**. From the tools list it offers the panels already saved on the device before a new one. Every panel lives in a one-line drawing, so its single-line diagram always exists.
 
@@ -29,7 +29,7 @@ Open pull request #210 also changes `one-line.js`, the tool list for Assist and 
 - Poles follow the supply. A panel can also be fed with fewer (`feedPoles`): two or one from 120/208 V, one from 120/240 V. Other systems have no 120 V leg, so the setting is ignored and a check says so.
 - A panel on fewer poles is worked out at its own voltage. Its fault level uses the loop those poles see: line to line for two poles, one phase to neutral for one. One leg of a 120/240 V transformer is taken as 1.5 times the line-to-line fault, which is on the high side.
 - Leg totals with everything below are added as amps, so they are never low. The drawing's own current is the vector sum.
-- Checks: main lugs with nothing ahead, a breaker ahead larger than the bus (through a transformer, by the voltage ratio), a main breaker overloaded with the panels below, no breaker between two panels, and no room for a feeder.
+- Checks: main lugs with nothing ahead, a breaker ahead larger than the bus (through a transformer, by the voltage ratio), a main breaker, bus or neutral overloaded with what the panel feeds, 80% of the main or bus for continuous load passed on, no breaker between two panels, and no room for a feeder.
 
 ## Wiring board
 - **Cable route** shows where cable runs, box to box. **Electrical** shows each load across its own hot and neutral. Receptacles and lights are never drawn in line with each other. Only a switch is in line with what it controls.
