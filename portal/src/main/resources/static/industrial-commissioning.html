@@ -78,6 +78,11 @@ function render(){
  el('status').textContent='Sample inputs shown — verify before calculating.';
 }
 el('mode').addEventListener('change',render);
+// An answer from before an edit must never sit beside the new entries.
+el('fields').addEventListener('input',()=>{
+ el('result').textContent='Inputs changed. Calculate again.';
+ el('status').textContent='Not calculated for the entries shown.';
+});
 el('reset').addEventListener('click',render);
 el('calculate').addEventListener('click',()=>{
  try{
@@ -107,4 +112,4 @@ el('copy').addEventListener('click',async()=>{
 render();
 })();
 </script>
-<script src="/ai-assist.js" defer></script></body></html>
+<script src="/account-sync.js" defer></script><script src="/saved-records.js?v=1" defer></script><script src="/worksheet-keep.js?v=1" defer></script><script src="/ai-assist.js" defer></script></body></html>

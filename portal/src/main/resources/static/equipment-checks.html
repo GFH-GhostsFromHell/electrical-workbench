@@ -29,23 +29,24 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0 12px}dt
 @media print{.bar{position:static}#sync,#eqTop{display:none}body.report>*:not(#report){display:none!important}body.report #report{display:block}}
 </style></head><body><main id="eqTool">
 <div id="eqTop"><a class="home" href="/start.html">← Find a Tool</a></div><h1>Equipment pre-use checks</h1>
-<p>General lists. Follow the machine’s manual and your site rules first. Only trained, authorized operators.</p>
+<p>Lifts, loaders, harnesses and lanyards. General lists: follow the manual and your site rules first. Only trained, authorized people.</p>
 <div class="tabs" role="tablist"><button type="button" role="tab" id="checkTab" aria-controls="checkPane" aria-selected="true">New check</button><button type="button" role="tab" id="savedTab" aria-controls="savedPane" aria-selected="false">Saved checks</button></div>
 <div id="message" class="message" role="status"></div>
 <div id="checkPane" role="tabpanel" aria-labelledby="checkTab">
-<div id="machines" class="machines" aria-label="Machine"></div><p id="noMachine" class="print-only"><strong>No check is open.</strong> Choose a machine on screen, then print.</p>
+<div id="machines" class="machines" aria-label="Equipment"></div><p id="noMachine" class="print-only"><strong>No check is open.</strong> Choose the equipment on screen, then print.</p>
 <div id="form" hidden><h2 id="formTitle"></h2>
-<div class="fields"><label id="kindField">Kind of machine<input id="kind" maxlength="80" autocomplete="off"></label><label>Unit or serial number<input id="asset" list="units" maxlength="80" autocomplete="off"></label><label>Hour meter (optional)<input id="hours" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Checked by<input id="operator" maxlength="80" autocomplete="off"></label><label>Site or project (optional)<input id="project" maxlength="120" autocomplete="off"></label></div><datalist id="units"></datalist>
+<div class="fields"><label id="kindField">Kind of machine<input id="kind" maxlength="80" autocomplete="off"></label><label>Unit or serial number<input id="asset" list="units" maxlength="80" autocomplete="off"></label><label id="hoursField">Hour meter (optional)<input id="hours" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Checked by<input id="operator" maxlength="80" autocomplete="off"></label><label>Site or project (optional)<input id="project" maxlength="120" autocomplete="off"></label></div><datalist id="units"></datalist>
 <div id="lastCheck" class="message" role="status" hidden></div>
+<p id="gearHelp" class="message" hidden>This list looks at the gear only. It does not check the anchor, the clearance below, swing or rescue. Those come from the site fall-protection plan and the maker’s manual.</p>
 <div id="items"></div>
 <p id="defectHelp" class="message bad" role="alert" hidden>Do not use this machine. Tag it out, tell your supervisor, and have a competent person repair and clear it. You can save now without finishing the list.</p>
 <label>Other notes (optional)<textarea id="notes" rows="2" maxlength="1000"></textarea></label>
 <div id="bar" class="bar" hidden><span id="progress" role="status"></span><button type="button" id="save">Save check</button></div></div></div>
 <div id="savedPane" role="tabpanel" aria-labelledby="savedTab" hidden>
 <div id="adopt" class="message" hidden><p id="adoptText"></p><button type="button" id="adoptGo">Add them to my account</button></div>
-<h2>Your machines</h2><div id="unitList"></div>
-<h2>All checks</h2><label>Show<select id="filter"><option value="">All machines</option></select></label><div id="log" style="margin-top:10px"></div><button type="button" id="more" hidden>Show older checks</button>
+<h2>Your equipment</h2><div id="unitList"></div>
+<h2>All checks</h2><label>Show<select id="filter"><option value="">All equipment</option></select></label><div id="log" style="margin-top:10px"></div><button type="button" id="more" hidden>Show older checks</button>
 <div class="actions"><button type="button" id="csv">Save list for Excel (CSV)</button></div></div>
 <p id="sync" role="status"></p>
-<details><summary>About these lists</summary><p>In Ontario a trained worker must inspect an elevating work platform each day before use, following the manufacturer’s instructions. The date and time are set when you save and cannot be edited. A saved check is a record, not a certification or permission to work.</p><p><a href="https://www.ontario.ca/laws/regulation/260117">Ontario Elevating Work Platforms regulation</a> · <a href="https://www.ontario.ca/laws/regulation/910213">Construction Projects regulation</a> · <a href="https://www.ccohs.ca/oshanswers/safety_haz/forklift/checks.html">CCOHS forklift daily checks</a></p><p><a href="/health-safety.html">Harness, ladder, scaffold and other inspection lists</a></p></details>
+<details><summary>About these lists</summary><p>Harness, lanyard and lifeline lists are general prompts in our own words. A competent safety person has not reviewed them yet.</p><p>In Ontario a trained worker must inspect an elevating work platform each day before use, following the manufacturer’s instructions. The date and time are set when you save and cannot be edited. A saved check is a record, not a certification or permission to work.</p><p><a href="https://www.ontario.ca/laws/regulation/260117">Ontario Elevating Work Platforms regulation</a> · <a href="https://www.ontario.ca/laws/regulation/910213">Construction Projects regulation</a> · <a href="https://www.ccohs.ca/oshanswers/safety_haz/forklift/checks.html">CCOHS forklift daily checks</a> · <a href="https://www.ccohs.ca/oshanswers/prevention/ppe/belts.html">CCOHS harness and lanyard inspection</a></p><p><a href="/health-safety.html">Ladder, scaffold, anchor and other inspection lists</a></p></details>
 </main><section id="report"></section><script src="/account-sync.js"></script><script src="/equipment-checks.js"></script></body></html>

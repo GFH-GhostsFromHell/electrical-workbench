@@ -205,8 +205,10 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
   store.init(profile.username);
   document.getElementById('accountStatus').textContent='Saved for '+profile.username+' on this device';
   renderShortlists();render();
- }).catch(function(){document.getElementById('accountStatus').textContent='Sign in to use favourites and recent tools.';render();});
+ }).catch(function(){document.getElementById('accountStatus').textContent=navigator.onLine===false?'No connection. Most tools still open. Favourites come back when you are online.':'Sign in to use favourites and recent tools.';render();});
 })();
+// Keeps the worksheets on this device, so they open without a connection. See field-tools-sw.js.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))navigator.serviceWorker.register('/field-tools-sw.js').catch(function(){});
 </script>
 </body>
 </html>

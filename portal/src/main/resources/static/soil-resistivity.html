@@ -33,4 +33,4 @@ answer('surveyAnswer',fmt(Math.min(n.min,e.min))+' to '+fmt(Math.max(n.max,e.max
 draw(n,e);el('table').hidden=el('key').hidden=false;el('export').disabled=false}catch(x){csv='';el('results').replaceChildren();answer('surveyAnswer',x.message,'',true)}}
 el('export').onclick=()=>{if(!csv)return;const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='soil-resistivity-survey.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 const view=single=>{el('singleView').hidden=!single;el('surveyView').hidden=single;el('showSingle').setAttribute('aria-pressed',single);el('showSurvey').setAttribute('aria-pressed',!single)};el('showSingle').onclick=()=>view(true);el('showSurvey').onclick=()=>view(false);labels();load(false);
-</script><script src="/ai-assist.js" defer></script></body></html>
+</script><script src="/account-sync.js" defer></script><script src="/saved-records.js?v=1" defer></script><script src="/worksheet-keep.js?v=1" defer></script><script src="/ai-assist.js" defer></script></body></html>
