@@ -37,7 +37,7 @@ Each step needs the owner. Stop if one fails.
 6. Take a backup and restore it (below).
 7. Render, `ewb-editorial`, Custom Domains: add `blog.electricalworkbench.ca`. Add the record that Render shows at GoDaddy. Wait for the certificate.
 8. Set `EWB_PUBLIC_ORIGIN=https://blog.electricalworkbench.ca`. Check the site while it still asks for the staging password.
-9. Set `EWB_BLOG_PUBLIC=yes`. Readers no longer need a password. Sign-in and administration still ask for the extra one.
+9. Set `EWB_BLOG_PUBLIC=yes`. Readers no longer need a password. Sign-in and administration still ask for the maintenance password first, on its own page at `/ewb-gate/`. That session lasts eight hours. Changing `EWB_STAGE_PASSWORD` ends every session.
 10. In WordPress, Settings, Reading: allow search engines.
 11. On the app service set `EWB_BLOG_URL=https://blog.electricalworkbench.ca`.
 12. Open `https://electricalworkbench.ca/blog` signed out, on a phone and a computer. Only then describe the blog as live.

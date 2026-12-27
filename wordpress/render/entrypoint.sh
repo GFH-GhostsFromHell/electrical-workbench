@@ -21,6 +21,10 @@ umask 077
 printf '%s\n' "$EWB_STAGE_PASSWORD" | htpasswd -iBc /run/ewb-staging.htpasswd blog-maintainer
 chown root:www-data /run/ewb-staging.htpasswd
 chmod 0640 /run/ewb-staging.htpasswd
+# Changing the staging password also ends every maintenance session.
+printf 'ewb-gate:%s' "$EWB_STAGE_PASSWORD" | sha256sum | cut -d' ' -f1 > /run/ewb-gate.key
+chown root:www-data /run/ewb-gate.key
+chmod 0640 /run/ewb-gate.key
 unset EWB_STAGE_PASSWORD
 umask 022
 

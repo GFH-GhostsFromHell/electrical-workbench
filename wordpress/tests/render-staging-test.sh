@@ -40,18 +40,26 @@ for attempt in $(seq 1 30); do
 done
 expect_status 200 readiness "$origin/healthz"
 for path in / /wp-admin/install.php /wp-login.php /wp-json/ /healthz/; do
-  expect_status 401 "anonymous $path" "$origin$path"
+  expect_status 302 "anonymous $path" "$origin$path"
+  expect_status 302 "forged session $path" --header 'Cookie: ewb_gate=user=blog-maintainer' "$origin$path"
 done
-expect_status 401 "wrong credentials" --user blog-maintainer:wrong "$origin/wp-admin/install.php"
-expect_status 200 "authenticated installer" --user "blog-maintainer:$EWB_STAGE_PASSWORD" "$origin/wp-admin/install.php?step=1"
-curl -fsS --max-time 10 --user "blog-maintainer:$EWB_STAGE_PASSWORD" \
+# Print the session cookie that a sign-in returns, or nothing. curl will not resend a Secure cookie over local HTTP.
+sign_in() {
+  curl -sSi --max-time 10 --data-urlencode httpd_username=blog-maintainer --data-urlencode "httpd_password=$1" "$2/ewb-gate/login" |
+    tr -d '\r' | sed -n 's/^[Ss]et-[Cc]ookie: \(ewb_gate=[^;]\{20,\}\);.*HttpOnly;Secure;SameSite=Lax.*/\1/p' | head -1
+}
+expect_status 200 "maintenance sign-in page" "$origin/ewb-gate/"
+[ -z "$(sign_in wrong "$origin")" ] || { echo 'A wrong password was accepted' >&2; exit 1; }
+gate="$(sign_in "$EWB_STAGE_PASSWORD" "$origin")"
+[ -n "$gate" ] || { echo 'The maintenance password was refused' >&2; exit 1; }
+expect_status 200 "authenticated installer" --header "Cookie: $gate" "$origin/wp-admin/install.php?step=1"
+curl -fsS --max-time 10 --header "Cookie: $gate" \
   "$origin/wp-admin/install.php?step=1" | grep -E 'id="weblog_title"|name="weblog_title"' >/dev/null ||
   { echo 'Authenticated WordPress installer did not show the site-title form.' >&2; exit 1; }
 docker exec "$wp" test -f /var/www/html/wp-content/themes/electrical-workbench-savoy/style.css
 docker exec "$wp" test -f /var/www/html/wp-content/plugins/ewb-technical-library/ewb-technical-library.php
 
 # Complete the installation, then prove that a backup can be restored.
-gate="blog-maintainer:$EWB_STAGE_PASSWORD"
 wp_eval() { docker exec -w /var/www/html "$wp" php -r "define('WP_INSTALLING', ${2:-false}); \$_SERVER['HTTP_HOST']='localhost'; require 'wp-load.php'; $1"; }
 wp_eval "require 'wp-admin/includes/upgrade.php'; wp_install('Fixture','fixture','f@example.invalid',true,'',bin2hex(random_bytes(20)));" true >/dev/null
 wp_eval "update_option('blogdescription','before backup');"
@@ -66,7 +74,7 @@ docker exec -i "$wp" ewb-restore --replace-this-site < "$backup"
 [ "$(wp_eval "echo get_option('blogdescription');")" = 'before backup' ]
 docker exec "$wp" grep -q keep /var/www/html/wp-content/uploads-marker.txt
 kept="$(docker exec "$wp" sh -c 'cd /var/www/html && ls -d wp-content.before-restore-*')"
-expect_status 403 "files kept by a restore" --user "$gate" "$origin/$kept/wp-content/index.php"
+expect_status 403 "files kept by a restore" --header "Cookie: $gate" "$origin/$kept/wp-content/index.php"
 rm -f "$backup"
 
 # A restart brings the original packages back to the deployed version and leaves the rest alone.
@@ -94,10 +102,10 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 expect_status 200 "public homepage" "${as_blog[@]}" "$public/"
-expect_status 401 "public sign-in page" "${as_blog[@]}" "$public/wp-login.php"
-expect_status 401 "public sign-in page, doubled slash" "${as_blog[@]}" "$public//wp-login.php"
-expect_status 401 "public administration" "${as_blog[@]}" "$public/wp-admin/"
-expect_status 200 "sign-in page with the extra password" "${as_blog[@]}" --user "$gate" "$public/wp-login.php"
+expect_status 302 "public sign-in page" "${as_blog[@]}" "$public/wp-login.php"
+expect_status 302 "public sign-in page, doubled slash" "${as_blog[@]}" "$public//wp-login.php"
+expect_status 302 "public administration" "${as_blog[@]}" "$public/wp-admin/"
+expect_status 200 "sign-in page with the extra password" "${as_blog[@]}" --header "Cookie: $gate" "$public/wp-login.php"
 expect_status 403 "xmlrpc" "${as_blog[@]}" "$public/xmlrpc.php"
 expect_status 403 "files kept by a restore, public" "${as_blog[@]}" "$public/$kept/wp-content/index.php"
 if curl -sSI "${as_blog[@]}" "$public/" | grep -i '^x-robots-tag'; then echo 'The public site is hidden from search engines' >&2; exit 1; fi
