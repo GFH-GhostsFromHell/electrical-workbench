@@ -241,3 +241,10 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: AI Assist connected calculations (#225, merged by owner approval)
+- [x] Transformer, motor, panel, takeoff and circuit jobs carry reviewed values between calculators. Rules and limits: [AI Assist](AI_ASSIST.md).
+- [x] Website live at `1a057e0d` and the Google Play internal upload completed. The `ASK_CHATGPT` switch is enforced on the server.
+- [ ] iPhone: draft #227 (unsigned build and WebKit check passed). It targets the older `feature/panel-designer-ios`, so settle the order with #228 first.
+- [ ] Takeoff circuits: the owner chose the Panel Designer route in #223. When #223 merges, remove **Make panel circuits** (`ptCircuits`, `toPanel`) from `plan-takeoff.js` and its row in `ai-assist-workflows.js`.
+- [ ] Live ChatGPT answers are untested until a website client ID is set up. Not yet tried on installed phones or PCs.
