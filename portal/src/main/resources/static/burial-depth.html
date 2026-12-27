@@ -16,7 +16,7 @@ h3{font-size:15px;margin:4px 0 9px}
 p{margin:5px 0 12px;color:var(--ewb-muted,#4b6074)}
 .lead{max-width:1000px;font-size:14px}
 .main-grid{display:grid;grid-template-columns:minmax(325px,450px) minmax(0,1fr);grid-template-areas:"enter see" "enter checks";grid-template-rows:auto 1fr;gap:14px;align-items:start}.see{grid-area:see}.enter{grid-area:enter}.checks{grid-area:checks}
-.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.volts{display:grid;gap:7px}.volts .controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.volts button{padding:8px 2px;font-size:13.5px!important}.form-grid{align-items:end}.fold{margin-top:6px}.fold small{display:block;font-weight:500;font-size:12px;color:var(--ewb-muted,#4b6074)}.metric.main{border-color:var(--ewb-accent,#075985)}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.volts{display:grid;gap:7px}.volts .controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.volts button{padding:8px 2px;font-size:13.5px!important}.form-grid{align-items:end}.fold{margin-top:6px}.fold small{display:block;font-weight:500;font-size:12px;color:var(--ewb-muted,#4b6074)}
 .panel{background:var(--ewb-surface,#fff);border:1px solid var(--ewb-border,#c5d8e4);border-radius:15px;padding:17px;min-width:0;margin:0;box-shadow:0 4px 15px #1230470c}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 label{display:block;font-size:13px;font-weight:800;color:var(--ewb-text,#172d43);margin:0 0 5px}
@@ -31,17 +31,18 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 button{font:inherit;font-weight:780;min-height:41px;cursor:pointer;border-radius:9px;padding:8px 12px;border:1px solid var(--ewb-border,#94aabf);background:var(--ewb-raised,#edf6fa);color:var(--ewb-text,#183148)}
 button.primary{background:var(--ewb-accent,#075985);color:var(--ewb-accent-text,#fff);border-color:var(--ewb-accent,#075985)}
 button[data-volt][aria-pressed=true]{background:var(--ewb-accent,#075985);color:var(--ewb-accent-text,#fff)}
-.result-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.metric{background:var(--ewb-raised,#eff6fa);border:1px solid var(--ewb-border,#c5d8e4);border-radius:11px;padding:11px;min-width:0}
-.metric b{display:block;color:var(--ewb-text,#172d43);font-size:clamp(19px,2.3vw,27px);line-height:1.15;font-variant-numeric:tabular-nums}
-.metric small{color:var(--ewb-muted,#4b6074);font-size:11px}
+.result-summary{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px}
+.metric{display:grid;align-content:space-between;background:var(--ewb-raised,#eff6fa);border:1px solid var(--ewb-border,#c5d8e4);border-radius:12px;padding:9px 11px;min-width:0}
+.metric small{color:var(--ewb-muted,#4b6074);font-size:12px;line-height:1.25}.metric b{display:block;color:var(--ewb-text,#172d43);font-size:clamp(18px,2.2vw,26px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.metric i{font-style:normal;font-size:12.5px;color:var(--ewb-muted,#4b6074)}
+html body .cover-main{display:grid;align-content:space-between;border-radius:12px;padding:9px 11px;min-width:0;background:var(--ewb-accent,#075985)!important}@media screen{html body .cover-main i{color:var(--ewb-accent-text,#fff)!important}}@media print{html body .cover-main{background:#fff!important;border:2px solid #000}html body .cover-main i{color:#000!important}}.cover-main i{font-style:normal;font-size:13px}.cover-main i.say{font-size:12px;line-height:1.25}.cover-main i.num{font-weight:800;font-size:clamp(25px,3vw,36px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.enter-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.enter-head h2{margin:0}.units{display:flex}.units button{border-radius:0;padding:8px 11px;min-height:44px}.units button:first-child{border-radius:9px 0 0 9px}.units button:last-child{border-radius:0 9px 9px 0;border-left:0}.units button[aria-pressed=true]{background:var(--ewb-accent,#075985)!important;color:var(--ewb-accent-text,#fff)!important}.field[hidden]{display:none}
 .flag{display:inline-flex;align-items:center;border-radius:8px;padding:6px 9px;margin:2px 0 10px;font-size:12px;font-weight:800;border:1px solid var(--ewb-border,#bccfdd);background:var(--ewb-raised,#e9f2f8);color:var(--ewb-text,#172d43)}
 .flag.notice{border-color:#b48e37;color:#9a6818;background:#fff7e7}
-#diagram{width:100%;height:auto;max-width:620px;display:block;background:#dcecf6;border-radius:12px;border:1px solid #bed4e4;margin:8px auto 0}
-#diagram text{font:600 11.5px Inter,Segoe UI,sans-serif;fill:#12293b}#diagram .big{font-size:14px;font-weight:800}#diagram .d{stroke:#12293b;stroke-width:1.5;fill:none}#diagram .own{stroke:#7a1f12;stroke-width:2;stroke-dasharray:5 3;fill:none}#diagram .own-text{fill:#7a1f12}
-#diagram [data-go]{cursor:pointer}#diagram [data-go] rect{fill:#fff;fill-opacity:.88;stroke:#4a6175;stroke-width:1}#diagram [data-go]:focus-visible rect{stroke:#bd4b00;stroke-width:3}#diagram [data-go]:focus{outline:none}
-#alerts{margin:6px 0 0;padding-left:20px;color:var(--ewb-text,#172d43);font-size:13px}
-#alerts li{padding:4px 0}
+#diagram{width:100%;height:auto;max-width:660px;display:block;background:linear-gradient(#cfe6f5,#eef6fb 45%,#f6f9fb);border-radius:14px;border:1px solid var(--ewb-border,#bed4e4);margin:8px auto 0}
+#diagram text{font:650 13px Inter,Segoe UI,system-ui,sans-serif;fill:#12293b}#diagram .fine{font-size:11.5px}#diagram .big{font-size:16px;font-weight:800}#diagram .dim{stroke:#fff;stroke-width:5;fill:none;opacity:.75}#diagram .d{stroke:#12293b;stroke-width:2;fill:none}#diagram .lead-line{stroke:#12293b;stroke-width:1.2;fill:none}#diagram .need{stroke:#8f1d12;stroke-width:2.4;stroke-dasharray:7 4;fill:none}#diagram .tag rect{fill:#fff;stroke:#4a6175;stroke-width:1}#diagram .tag.bad rect{fill:#fde9e5;stroke:#a32014;stroke-width:2}#diagram .tag.good rect{fill:#e4f5e9;stroke:#1e6b3a;stroke-width:2}
+#diagram [data-go]{cursor:pointer}#diagram [data-go]:focus-visible rect{stroke:#bd4b00;stroke-width:3}#diagram [data-go]:focus{outline:none}
+#cautions{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}#cautions:empty{display:none}#cautions li{border-left:4px solid var(--ewb-warn,#854400);background:var(--ewb-raised,#eff6fa);border-radius:0 9px 9px 0;padding:8px 11px;font-size:13.5px;font-weight:600;color:var(--ewb-text,#172d43)}
+#alerts{list-style:none;counter-reset:step;margin:0 0 12px;padding:0;display:grid;gap:9px;font-size:14px;color:var(--ewb-text,#172d43)}#alerts li{counter-increment:step;display:grid;grid-template-columns:26px minmax(0,1fr);gap:9px;align-items:start;line-height:1.4}#alerts li::before{content:counter(step);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ewb-accent,#075985);color:var(--ewb-accent-text,#fff);font-weight:800;font-size:13px}
 #status{font-size:13px;font-weight:800;color:var(--ewb-text,#172d43);margin:4px 0}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px 15px;font-size:13px}
@@ -49,9 +50,9 @@ dt{color:var(--ewb-muted,#4b6074)}dd{margin:0;color:var(--ewb-text,#172d43);font
 ul.references{padding-left:19px;font-size:13px}
 .references li{padding-bottom:5px}
 code{overflow-wrap:anywhere}
-@media(max-width:1020px){.main-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"see" "enter" "checks";grid-template-rows:none;gap:10px}.panel{padding:14px}.result-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:610px){main{padding:12px 10px 40px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.result-summary{gap:6px}.metric{padding:8px}.lead{margin-bottom:8px}.grid-2{grid-template-columns:1fr}.metric b{font-size:19px}}
-@media(orientation:landscape) and (max-height:500px) and (max-width:1020px){.lead{display:none}h1{font-size:20px!important;margin:0!important}.see{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4px 12px;align-content:start}.see>*{grid-column:1;min-width:0}.see>#diagram{grid-column:2;grid-row:1/span 5;margin:0;max-height:240px}.see .metric b{font-size:16px}}
+@media(max-width:1020px){.main-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"see" "enter" "checks";grid-template-rows:none;gap:10px}.panel{padding:14px}}
+@media(max-width:610px){main{padding:12px 10px 40px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.result-summary{gap:6px}.metric{padding:8px 9px}.lead{margin-bottom:8px}.grid-2{grid-template-columns:1fr}.metric b{font-size:18px}.cover-main i.num{font-size:27px}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:1020px){.lead{display:none}h1{font-size:20px!important;margin:0!important}.see{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4px 12px;align-content:start}.see>*{grid-column:1;min-width:0}.see>#diagram{grid-column:2;grid-row:1/span 5;margin:0;max-height:240px}.see .metric b{font-size:16px}.see .cover-main i.num{font-size:20px}}
 @media print{.back,.no-print{display:none!important}body{background:white;color:black}main{padding:0}.main-grid{display:block}.panel{box-shadow:none;border:1px solid #888}#diagram{max-height:270px}.result-summary{grid-template-columns:repeat(3,1fr)}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
@@ -63,17 +64,17 @@ code{overflow-wrap:anywhere}
 <div class="main-grid">
 <section class="panel see">
 <div class="result-summary">
-<div class="metric main"><b id="requiredCover">—</b><small>Cover needed</small></div>
-<div class="metric"><b id="trenchBottom">—</b><small>Dig to about</small></div>
-<div class="metric"><b id="codeCover">—</b><small>Table 53 cover</small></div>
+<div class="cover-main"><i class="say" id="coverSay">Cover needed, grade to top</i><i class="num" id="requiredCover">—</i><i id="requiredCoverOther"></i></div>
+<div class="metric"><small>Dig to at least</small><b id="trenchBottom">—</b><i id="trenchBottomOther"></i></div>
+<div class="metric"><small>Marker tape at about</small><b id="tapeDepth">—</b><i id="tapeDepthOther"></i></div>
 </div>
 <div id="flag" class="flag">CEC Table 53 planning reference · verify design</div>
 <p id="status" role="status" aria-live="polite"></p>
-<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 226" role="group" aria-label="Trench cross-section"></svg>
-<p class="helper">Depths are drawn to scale. Trench width and the marker tape are for illustration. Tap a measurement to change it.</p>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 290" role="group" aria-label="Trench cutaway"></svg>
+<p class="helper" id="scaleSay"></p>
 </section>
 <section class="panel enter">
-<h2>What are you burying?</h2>
+<div class="enter-head"><h2>What are you burying?</h2><div class="units" role="group" aria-label="Units"><button type="button" data-unit-pick="mm" aria-pressed="true">mm</button><button type="button" data-unit-pick="in" aria-pressed="false">inches</button></div></div>
 <div class="form-grid">
 <div class="field full"><label for="method">Wiring method</label><select id="method" data-tiles>
 <option value="raceway" data-short="In conduit">Approved underground raceway / conduit</option>
@@ -88,10 +89,12 @@ code{overflow-wrap:anywhere}
 <button type="button" data-volt="240">240 V</button><button type="button" data-volt="600" aria-pressed="true">600 V</button><button type="button" data-volt="4160">4.16 kV</button><button type="button" data-volt="13800">13.8 kV</button><button type="button" data-volt="27600">27.6 kV</button>
 </div></div>
 </div>
-<div class="field"><label for="diameter">Outside diameter (mm)</label><input id="diameter" type="number" inputmode="decimal" min="1" max="1000" value="63" step="1"></div>
-<div class="field"><label for="bedding">Approved bedding (mm)</label><input id="bedding" type="number" inputmode="decimal" min="0" max="1000" value="75" step="1"></div>
-<div class="field"><label for="plannedCover">Your planned cover (mm)</label><input id="plannedCover" type="number" min="0" max="6000" step="1" inputmode="decimal" placeholder="Optional"></div>
-<div class="field"><label for="approvedMinimum">Utility / site minimum (mm)</label><input id="approvedMinimum" type="number" min="0" max="5000" step="1" inputmode="decimal" placeholder="Optional"></div>
+<div class="field" id="sizeRow"><label for="conduitSize">Rigid PVC conduit size</label><select id="conduitSize"><option value="16">16 (½ in)</option><option value="21">21 (¾ in)</option><option value="27">27 (1 in)</option><option value="35">35 (1¼ in)</option><option value="41">41 (1½ in)</option><option value="53" selected>53 (2 in)</option><option value="63">63 (2½ in)</option><option value="78">78 (3 in)</option><option value="91">91 (3½ in)</option><option value="103">103 (4 in)</option><option value="129">129 (5 in)</option><option value="155">155 (6 in)</option><option value="other">Other: enter diameter</option></select></div>
+<div class="field" id="diameterRow" hidden><label for="diameter"><span id="diameterSay">Outside diameter</span> (<span data-unit>mm</span>)</label><input id="diameter" type="number" inputmode="decimal" min="0" value="60.3" step="any"></div>
+<div class="field"><label for="bedding"><span id="beddingSay">Bedding below</span> (<span data-unit>mm</span>)</label><input id="bedding" type="number" inputmode="decimal" min="0" value="75" step="any"></div>
+<div class="field full"><label for="protection">Protection in the trench above it</label><select id="protection"><option value="none">None</option><option value="plank">Treated planks, at least 38 mm</option><option value="poured">Poured concrete, at least 50 mm</option><option value="slab">Concrete slabs, at least 50 mm</option></select></div>
+<div class="field"><label for="plannedCover">Your planned cover (<span data-unit>mm</span>)</label><input id="plannedCover" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div>
+<div class="field"><label for="approvedMinimum">Utility or site minimum (<span data-unit>mm</span>)</label><input id="approvedMinimum" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional"></div>
 </div>
 <details class="fold" id="siteFold" data-print-open><summary><span>Utility, DC or special ground<small id="siteNow"></small></span></summary><div class="form-grid">
 <div class="field"><label for="owner">Who owns the circuit?</label><select id="owner"><option value="private">Private / customer</option><option value="utility">Utility / distributor</option></select></div>
@@ -100,7 +103,7 @@ code{overflow-wrap:anywhere}
 <option value="rock">Rock / shallow rock</option>
 <option value="concrete">Slab / encased / under building</option>
 <option value="pool">Near pool or spa</option>
-<option value="shared">Shared trench / utility crossing</option>
+<option value="shared">Shared trench with gas or other services</option>
 <option value="other">Other special installation</option>
 </select></div>
 <div class="field"><label for="kind">Supply type</label><select id="kind"><option value="ac">AC</option><option value="dc">DC</option></select></div>
@@ -108,11 +111,13 @@ code{overflow-wrap:anywhere}
 </section>
 <section class="panel checks">
 <h2>Before you bury it</h2>
-<ul id="alerts"></ul>
+<ul id="cautions"></ul><ol id="alerts"></ol>
 <div class="controls no-print"><button type="button" id="burialPrepareRecord" class="primary">Save to project</button><button type="button" id="print">Print</button><button type="button" id="csv">Export CSV</button><button type="button" id="reset">Reset</button></div>
 <div id="burialRecordHost"></div>
 <details class="fold" data-print-open><summary>How this was worked out</summary>
 <dl>
+<dt>Table 53 cover</dt><dd id="codeCover">—</dd>
+<dt>Less, for protection above</dt><dd id="reliefOut">—</dd>
 <dt>Voltage classification</dt><dd id="classification">—</dd>
 <dt>Area</dt><dd id="areaOut">—</dd>
 <dt>Cover measurement</dt><dd>Grade to top</dd>
@@ -120,7 +125,7 @@ code{overflow-wrap:anywhere}
 <dt>Bedding allowance</dt><dd id="beddingOut">—</dd>
 <dt>Planned-cover difference</dt><dd id="difference">Not entered</dd>
 </dl>
-<p class="helper">Cover needed is the greater of Table 53 and the site minimum. Dig depth adds the outside diameter and bedding. Nothing is taken off for plates, concrete, rock or special exceptions. All measurements are from finished grade, not today's rough grade.</p></details>
+<p class="helper">Cover needed is Table 53, less 150 mm only when you pick protection above it, or the site minimum if that is greater. Dig depth adds the outside diameter and what goes below. Tape is halfway from grade to the wiring. Nothing is taken off for rock, slabs or special exceptions. All measurements are from finished grade, not today's rough grade. Inches are rounded up to the next half inch.</p></details>
 <details class="fold" data-print-open>
 <summary>Appendix D underground ampacity and layout</summary>
 <p>Table 53 provides the cover reference above. Tables D8–D11 address ampacity for specific cable arrangements.</p>
@@ -148,6 +153,9 @@ code{overflow-wrap:anywhere}
 <div>
 <p class="compact">This planning aid uses the ordinary earth-trench reference values associated with <b>2024 CEC Rule 12-012 and Table 53</b>, including the high-voltage columns. Ontario adopted the 2024 OESC effective May 1, 2025. The figures are not a final design approval or a substitute for licensed Code material. <b>High-voltage installations also require Section 36 review.</b></p>
 <ul class="references">
+<li><a target="_blank" rel="noopener" href="https://esasafe.com/assets/files/esasafe/pdf/Forms/Buried-wiring-Info-Sheet-final.pdf">ESA: buried wiring (protection, sand, backfill, slab)</a></li>
+<li><a target="_blank" rel="noopener" href="https://esasafe.com/assets/files/esasafe/pdf/Electrical_Safety_Products/Bulletins/12-2-23.pdf">ESA Bulletin 12-2-23: marker tape and gas spacing</a></li>
+<li>IPEX Scepter rigid PVC conduit data sheet: outside diameters. Other makes and duct types differ.</li>
 <li><a target="_blank" rel="noopener" href="https://www.nexans.ca/en/dam/jcr%3Ac0f7292e-3b97-4743-8578-24c0ee4fe0c2/2024%20CE%20Code%20Changes%20Presentation.pdf">Nexans — 2024 CEC changes, Table 53 comparison (page 59)</a></li>
 <li><a target="_blank" rel="noopener" href="https://esasafe.com/role/oesc/">ESA — Ontario Electrical Safety Code</a></li>
 <li><a target="_blank" rel="noopener" href="https://ontariodigauthority.ca/locates-overview/">Ontario Dig Authority — request utility locates</a></li>
@@ -162,5 +170,5 @@ code{overflow-wrap:anywhere}
 </section>
 </div>
 </main>
-<link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/visual-choice.js"></script><script src="/burial-depth.js?v=3"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js?v=2"></script><script src="/visual-choice.js"></script><script src="/burial-depth.js?v=4"></script>
 <script src="/ai-assist.js" defer></script></body></html>

@@ -28,8 +28,8 @@ function ratio(a,b){
    page.on('pageerror',error=>errors.push(error.message));
    const response=await page.goto(uri,{waitUntil:'networkidle'});
    assert.ok(response&&response.ok());
-   assert.equal(await page.locator('#codeCover').innerText(),'450 mm');
-   assert.equal(await page.locator('#trenchBottom').innerText(),'588 mm');
+   assert.equal(await page.locator('#requiredCover').innerText(),'450 mm');
+   assert.equal(await page.locator('#trenchBottom').innerText(),'586 mm');
    const fg=await page.locator('h1').evaluate(el=>getComputedStyle(el).color);
    const bg=await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.ok(ratio(fg,bg)>=4.5,'Heading unreadable in '+theme);
@@ -37,25 +37,25 @@ function ratio(a,b){
    const surface=await page.locator('.panel').first().evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.ok(ratio(title,surface)>=4.5,'Form labels unreadable in '+theme);
    await page.locator('button[data-volt="13800"]').click();
-   assert.equal(await page.locator('#codeCover').innerText(),'750 mm');
+   assert.equal(await page.locator('#requiredCover').innerText(),'750 mm');
    await page.locator('#area').selectOption('vehicular');
-   assert.equal(await page.locator('#codeCover').innerText(),'1000 mm');
-   assert.equal(await page.locator('#trenchBottom').innerText(),'1138 mm');
+   assert.equal(await page.locator('#requiredCover').innerText(),'1000 mm');
+   assert.equal(await page.locator('#trenchBottom').innerText(),'1136 mm');
    assert.match(await page.locator('#flag').innerText(),/High-voltage design review required/);
    await page.locator('summary',{hasText:'How this was worked out'}).click();
-   assert.match(await page.locator('#classification').innerText(),/HIGH voltage/);
+   assert.match(await page.locator('#classification').innerText(),/HIGH voltage/);assert.match(await page.locator('#codeCover').innerText(),/^1000 mm/);
    await page.locator('#approvedMinimum').fill('1250');
    assert.equal(await page.locator('#requiredCover').innerText(),'1250 mm');
    await page.locator('#plannedCover').fill('1100');
    assert.match(await page.locator('#status').innerText(),/less than/);
    await page.locator('#reset').click();
-   assert.equal(await page.locator('#codeCover').innerText(),'450 mm');
+   assert.equal(await page.locator('#requiredCover').innerText(),'450 mm');
    if(theme==='daylight')await page.screenshot({
     path:path.join(images,'burial-depth-desktop.png'),animations:'disabled'
    });
    await page.setViewportSize({width:390,height:844});
    await page.reload({waitUntil:'networkidle'});
-   assert.equal(await page.locator('#codeCover').innerText(),'450 mm');
+   assert.equal(await page.locator('#requiredCover').innerText(),'450 mm');
    const screen=await page.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:innerWidth}));
    assert.ok(screen.page<=screen.viewport+3,'Horizontal overflow on '+theme+' '+JSON.stringify(screen));
    if(theme==='daylight')await page.screenshot({

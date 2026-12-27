@@ -242,4 +242,10 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] The generator page shows its transfer switch fault and generator starting comparisons, which it worked out but never displayed.
 - Decision: the 13 working-at-heights calculators stay locked until the competent review in `HEALTH_SAFETY_VERIFICATION.md`.
 - Open: no physical device was used; the iPhone app gets most of these pages from the website, so they change there when it deploys.
-- Next: shorten the CEC motor circuit page (about 4.5 phone screens).
+
+### 2026-12-27: Burial depth rules and picture, motor page length
+- [x] Burial depth: 75 mm sand above and below direct-buried cable, marker tape depth, protection above with its 150 mm reduction, 300 mm gas spacing, conduit picked by trade size, millimetres or inches, and a cutaway drawn to scale. Sources and limits: `CEC2024_CALCULATOR_VERIFICATION_REGISTER.md`.
+- [x] CEC motor pages on a phone: the picture, the fuse or breaker and the splitter tap take turns, 4.5 screens down to about 3.1. Wide screens and printouts still show all three.
+- Open: check the new burial rules against the licensed 2024 Code and Ontario amendments; no physical device was used.
+- Next: the circuit sizing page (about 4.6 phone screens) and transformer from connected loads (3.9) can use the same turns.
+

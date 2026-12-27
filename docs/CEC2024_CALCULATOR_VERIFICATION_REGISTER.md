@@ -330,3 +330,20 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 | Rule 32-200 check | No switch ahead of a smoke alarm | As for the fire alarm tool above |
 
 **Open:** feeder demand factors are not applied; loads below a feeder are added in full. Smoke alarm and control unit loads (0.1 A and 2 A) are planning values the user can change.
+
+## Burial depth: protection, sand, marker tape and conduit size (2026-12-27)
+
+`burial-depth-math.js` keeps the twelve Table 53 values and the 1000 V AC / 1500 V DC limits unchanged. An entry that worked before gives the same cover. Added:
+
+| Item | Rule used | Evidence | Not verified |
+| --- | --- | --- | --- |
+| 150 mm less cover with protection above | Only when picked, and only for low-voltage, customer-owned, ordinary, pool or shared trenches. A greater site minimum still governs. | ESA Buried Wiring Info Sheet (2020), IAEI Canadian column quoting Rule 12-012 | The licensed 2024 text and its Ontario amendments |
+| Protection thickness and 50 mm overhang | Stated and drawn; thickness on site is not checked | Same | Encasement and "other suitable material" are not offered |
+| 75 mm of screened sand above and below direct-buried cable | Warns when less than 75 mm is entered below; drawn above | Same | Sand above is stated, not entered |
+| Marker tape about halfway to grade | Half of the planned cover, or of the needed cover | ESA Bulletin 12-2-23 | |
+| 300 mm from gas | Stated and drawn for a shared trench; no pass is given | ESA Bulletin 12-2-23 | Gas and other owners' own spacing |
+| Conduit outside diameter | Picked by metric trade size | IPEX Scepter rigid PVC data sheet | Other makes, DB2 duct, metal conduit: enter the diameter |
+
+The old example used 63 mm as an outside diameter. That is a trade size; a size 63 conduit is 73.0 mm across. The example is now a size 53 conduit, 60.3 mm across, so its dig depth reads 586 mm.
+
+Depths a person must reach are rounded up. A depth a person typed is never rounded up.

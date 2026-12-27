@@ -43,6 +43,7 @@
 #s28 .field:has(+.field>[id$=_rating]):has(>select option:first-child:checked)+.field{display:none}
 html[data-ewb-theme] body #s28 .tabs button:not(.active){background:var(--ewb-raised)!important;color:var(--ewb-text)!important;border:1px solid var(--ewb-border)!important}
 @media(max-width:700px){.live-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}.live-grid div{padding:5px 6px;font-size:11.5px;display:flex;flex-direction:column;justify-content:space-between}.live-grid b{font-size:16px}.live-grid.pairs{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}#main .has-live .grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:9px}#main .has-live .grid .field{min-width:0}#main .has-live .grid .field:has(>select),#main .has-live .grid .wide{grid-column:1/-1}}
+.take-turns{display:none}@media screen and (max-width:640px){.take-turns{display:flex;gap:6px;margin:12px 0 0}html body .take-turns button{flex:1 1 0;min-width:0;min-height:48px;margin:0;padding:6px 4px;border:1px solid var(--ewb-border)!important;border-radius:10px;background:var(--ewb-surface)!important;color:var(--ewb-text)!important;font-size:14px;font-weight:700;line-height:1.2}.take-turns button[hidden]{display:none!important}.take-turns i{display:block;font-style:normal;color:inherit;font-size:12px;font-weight:600}html body .take-turns button[aria-pressed=true]{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important;border-color:var(--ewb-accent)!important}.pane[data-turn=picture] :is(.device-panel,.tap-panel),.pane[data-turn=device] :is(.ewb-visual,.tap-panel),.pane[data-turn=tap] :is(.ewb-visual,.device-panel){display:none!important}}
 .live-foot{display:block;margin:6px 0 0;font-size:12px}.live-bar .btn{margin:8px 0 0;width:100%;min-height:46px}
 @media(min-width:900px){.live-bar{position:static;box-shadow:none}.live-grid{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}}
 @media(max-height:520px){.live-bar{position:static}}
@@ -230,4 +231,26 @@ const standards=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',paint);else paint();
  }
 })();
-</script><script src="/project-calculation-records.js?v=2" defer></script><script src="/fuse-math.js?v=2" defer></script><script src="/device-viewer.js?v=1" defer></script><script src="/calculation-results.js?v=7" defer></script><script src="/worksheet-actions.js" defer></script><script src="/equipment-visual.js" defer></script><script src="/splitter-planner.js?v=3" defer></script><script src="/splitter-link.js?v=5" defer></script><script src="/ai-assist.js" defer></script></body></html>
+</script><script src="/project-calculation-records.js?v=2" defer></script><script src="/fuse-math.js?v=2" defer></script><script src="/device-viewer.js?v=1" defer></script><script src="/calculation-results.js?v=7" defer></script><script src="/worksheet-actions.js" defer></script><script src="/equipment-visual.js" defer></script><script src="/splitter-planner.js?v=3" defer></script><script src="/splitter-link.js?v=5" defer></script><script src="/ai-assist.js" defer></script><script>
+/* Motor page on a phone: the picture, the fuse or breaker and the splitter tap take turns instead of stacking up.
+   A button says when its panel holds something to check or fix. Wider screens and printouts show all three. */
+(function(){
+ const KINDS=[['picture','.ewb-visual','Picture'],['device','.device-panel','Fuse'],['tap','.tap-panel','Splitter tap']];
+ document.querySelectorAll('#s28 .pane').forEach(pane=>{
+  const bar=document.createElement('div');bar.className='take-turns no-print';bar.setAttribute('role','group');bar.setAttribute('aria-label','Show');
+  const buttons=KINDS.map(([id])=>{const b=document.createElement('button');b.type='button';b.addEventListener('click',()=>{pane.dataset.turn=id;picked=true;draw();});bar.append(b);return b;});
+  let last='',waiting=false,picked=false;
+  function draw(){
+   waiting=false;const found=KINDS.map(([,sel])=>[...pane.querySelectorAll(sel)].find(e=>!e.hidden&&e.innerHTML.trim())),many=found.filter(Boolean).length>1;
+   if(!many){delete pane.dataset.turn;bar.remove();last='';return;}
+   if(!picked||!found[KINDS.findIndex(k=>k[0]===pane.dataset.turn)])pane.dataset.turn=KINDS[found.findIndex(Boolean)][0];
+   const first=pane.querySelector('.live-bar')||pane.querySelector('.card');if(first&&bar.previousElementSibling!==first)first.after(bar);
+   const state=KINDS.map(([id,,name],i)=>{const e=found[i];if(!e)return null;const word=id==='device'?(/^Breaker/.test(e.querySelector('h3')?.textContent||'')?'Breaker':/or breaker/.test(e.querySelector('h3')?.textContent||'')?'Fuse or breaker':'Fuse'):name;return [word,e.querySelector('.bad')?'Fix':id!=='picture'&&e.querySelector('.warn')?'Check':'',pane.dataset.turn===id];}),key=JSON.stringify(state);
+   if(key===last)return;last=key;
+   state.forEach((x,i)=>{const b=buttons[i];b.hidden=!x;if(!x)return;b.textContent=x[0];if(x[1]){const small=document.createElement('i');small.textContent=x[1];b.append(small);}b.setAttribute('aria-pressed',String(x[2]));});
+  }
+  const soon=()=>{if(!waiting){waiting=true;requestAnimationFrame(draw);}};
+  new MutationObserver(list=>{if(list.some(m=>!bar.contains(m.target)))soon();}).observe(pane,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});soon();
+ });
+})();
+</script></body></html>

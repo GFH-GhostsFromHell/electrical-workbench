@@ -1056,7 +1056,7 @@ const server = http.createServer((req, res) => {
     const burialRecord=await saveFieldSnapshot('burialRecordHost');
     assert.equal(burialRecord.page,'/burial-depth.html');
     assert.equal(burialRecord.reportedResults.burial.referenceCoverMm,450);
-    assert.equal(burialRecord.reportedResults.burial.estimatedTrenchBottomMm,588);
+    assert.equal(burialRecord.reportedResults.burial.estimatedTrenchBottomMm,585.3);
     assert.equal(burialRecord.reportedResults.burial.deltaMm,-50);
     assert.equal(burialRecord.reportedResults.appendix.result.status,'outside-cover');
     assert.equal(burialRecord.inputs.appendixConfirmed.value,true);
@@ -1066,7 +1066,7 @@ const server = http.createServer((req, res) => {
     await page.locator('#burialPrepareRecord').click();
     const burialOk=await saveFieldSnapshot('burialRecordHost');
     assert.equal(burialOk.reportedResults.appendix.result.marginA,20);
-    assert.equal(burialOk.reportedResults.burial.plannedTrenchBottomMm,738);
+    assert.equal(burialOk.reportedResults.burial.plannedTrenchBottomMm,735.3);
     // A change after preparation must not be posted.
     await page.locator('#burialPrepareRecord').click();
     await page.locator('#burialRecordHost select').selectOption(projectFixture.id);

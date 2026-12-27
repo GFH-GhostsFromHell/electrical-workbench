@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {calculate,table53}=require('../../main/resources/static/burial-depth-math.js');
+const {calculate,table53,conduitOdMm}=require('../../main/resources/static/burial-depth-math.js');
 const defaults={
  voltage:600,kind:'ac',area:'ordinary',method:'raceway',owner:'private',
  condition:'normal',diameter:63,bedding:75,approvedMinimum:'',plannedCover:''
@@ -89,4 +89,25 @@ test('single Find a Tool entry without duplicating LV/HV',()=>{
  assert.ok(docs.includes('/burial-depth.js'));
  assert.ok(docs.includes('High-voltage installations also require Section 36'));
  assert.ok(docs.includes('Ontario Dig Authority'));
+});
+
+test('protection above takes off 150 mm only where it applies, and never below a site minimum',()=>{
+ let r=run({protection:'slab'});assert.equal(r.table53CoverMm,450);assert.equal(r.referenceCoverMm,300);assert.equal(r.protectionReliefMm,150);assert.ok(r.alerts[0].startsWith('PROTECTION'));assert.match(r.alerts[0],/50 mm thick.*50 mm past/);
+ assert.equal(run({protection:'plank',method:'unarmoured',area:'vehicular'}).referenceCoverMm,750);
+ assert.equal(run({protection:'slab',approvedMinimum:600}).referenceCoverMm,600);
+ for(const change of [{voltage:13800},{owner:'utility'},{condition:'rock'},{condition:'concrete'},{condition:'other'}]){r=run({protection:'slab',...change});assert.equal(r.referenceCoverMm,r.table53CoverMm);assert.ok(r.alerts.some(a=>a.startsWith('PROTECTION: no reduction')));}
+ assert.equal(run({protection:'nonsense'}).referenceCoverMm,450);assert.equal(run({}).protectionReliefMm,0);
+});
+test('direct-buried cable needs 75 mm of sand above and below; conduit does not',()=>{
+ for(const method of ['armoured','unarmoured']){let r=run({method,bedding:74});assert.equal(r.sandShort,true);assert.equal(r.sandMm,75);assert.ok(r.alerts[0].startsWith('SAND'));r=run({method,bedding:75});assert.equal(r.sandShort,false);}
+ const duct=run({bedding:0});assert.equal(duct.sandShort,false);assert.equal(duct.sandMm,0);
+});
+test('marker tape is halfway to the wiring that is actually going in',()=>{
+ assert.equal(run({}).markerTapeMm,225);assert.equal(run({plannedCover:700}).markerTapeMm,350);assert.equal(run({protection:'slab'}).markerTapeMm,150);
+});
+test('gas spacing, conduit diameters and the warnings kept apart from the steps',()=>{
+ let r=run({condition:'shared'});assert.ok(r.alerts.some(a=>/300 mm apart sideways/.test(a)));assert.equal(r.warningCount,1);assert.match(r.alerts[1],/^Measure cover/);
+ r=run({voltage:27600,owner:'utility',approvedMinimum:200});assert.ok(r.alerts.slice(r.warningCount).every(a=>!/^[A-Z]{4}/.test(a)));assert.ok(r.alerts.slice(0,r.warningCount).some(a=>a.includes('shallower')));
+ // The trade size is a name, not a measurement: size 53 is 2.375 in across.
+ assert.equal(conduitOdMm[53],60.3);for(const [size,inches] of [[16,.84],[21,1.05],[27,1.315],[35,1.66],[41,1.9],[53,2.375],[63,2.875],[78,3.5],[91,4],[103,4.5],[129,5.563],[155,6.625]])assert.ok(Math.abs(conduitOdMm[size]-inches*25.4)<.06,'size '+size);
 });
