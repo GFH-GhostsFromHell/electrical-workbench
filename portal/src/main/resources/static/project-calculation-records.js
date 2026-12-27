@@ -32,6 +32,8 @@ function capture(raw){
  return fields;
 }
 // Packaged pages with no route to the account service cannot save to an account project.
+// The iPhone app opens pages from files, where the address starts with the folder they are in.
+const pageName='/'+location.pathname.split('/').pop();
 const detached=location.protocol==='file:'||/(^|\.)appassets\.androidplatform\.net$/.test(location.hostname);
 /** The phone editions have no account projects, so the same exact snapshot is kept in the list the Calculation Report reads. */
 const DEVICE_KEY='ewb.records.v1.calculationRecords';
@@ -69,7 +71,7 @@ function attach(host,raw,data,request,startFields,source){
  const readFields=source?.capture||(()=>capture(raw));
  const fields=startFields||readFields(),area=raw.closest('.workspace')||raw.closest('.module,.pane,.card');
  let savedSnapshot;
- try{savedSnapshot=snapshot(raw.textContent,data,request,fields,{page:location.pathname,route:location.pathname+location.search+location.hash,title:source?.title||area?.querySelector('h2,h3')?.textContent||document.title,calculatedAt:new Date().toISOString(),buildCommit})}catch(e){return null}
+ try{savedSnapshot=snapshot(raw.textContent,data,request,fields,{page:pageName,route:pageName+location.search+location.hash,title:source?.title||area?.querySelector('h2,h3')?.textContent||document.title,calculatedAt:new Date().toISOString(),buildCommit})}catch(e){return null}
  if(detached)return keepOnDevice(host,raw,savedSnapshot,fields,readFields);
  const wrap=$('div','ewb-project-save'),button=$('button','ewb-project-open','Save calculation to project'),status=$('p','ewb-project-status',''),panel=$('div','ewb-project-form');
  button.type='button';panel.hidden=true;status.setAttribute('role','status');
