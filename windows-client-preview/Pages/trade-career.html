@@ -32,4 +32,4 @@ function refresh(){const rows=D.list('hours'),sum=c=>rows.filter(r=>!c||String(r
  D.table($('cList'),[['Credential',r=>r.name],['Issuer',r=>r.issuer],['Expiry',r=>r.expiry],['Status',r=>D.due(r.expiry)],['',D.removeButton('credentials','credential',refresh)]],D.list('credentials').slice().sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry))),'No credentials saved.');}
 refresh();D.tabs();D.sync(['hours','credentials'],refresh);
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" data-context="none" defer></script></body></html>

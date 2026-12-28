@@ -60,6 +60,8 @@ final class PortalBrowserModel: ObservableObject {
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var errorMessage: String?
+    /// A page from the app itself has no AI Assist and no way to reach the website, so the app adds the report button.
+    @Published var bundled = false
     weak var view: WKWebView?
 
     func back() {
@@ -77,7 +79,14 @@ final class PortalBrowserModel: ObservableObject {
         view?.reload()
     }
 
+    func reportResult() {
+        guard let url = Bundle.main.url(forResource: "calculation-flag", withExtension: "js"),
+              let script = try? String(contentsOf: url, encoding: .utf8) else { return }
+        view?.evaluateJavaScript("if(!window.EWBFlag){" + script + "\n}EWBFlag.open();0")
+    }
+
     func update(from webView: WKWebView) {
+        bundled = webView.url?.isFileURL == true
         loading = webView.isLoading
         canGoBack = webView.canGoBack
         canGoForward = webView.canGoForward
@@ -88,6 +97,7 @@ struct PortalScreen: View {
     let title: String
     let path: String
 
+    @EnvironmentObject private var account: CloudAccountSession
     @StateObject private var browser = PortalBrowserModel()
 
     var body: some View {
@@ -114,7 +124,7 @@ struct PortalScreen: View {
                 .background(WorkbenchStyle.surface)
             }
 
-            PortalWebView(path: path, model: browser)
+            PortalWebView(path: path, model: browser, account: account)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             HStack(spacing: 18) {
@@ -129,6 +139,12 @@ struct PortalScreen: View {
                 .disabled(!browser.canGoForward)
 
                 Spacer(minLength: 8)
+
+                if browser.bundled {
+                    Button { browser.reportResult() } label: {
+                        Label("Report a result", systemImage: "flag")
+                    }
+                }
 
                 Button { browser.reload() } label: {
                     Image(systemName: "arrow.clockwise")
@@ -149,9 +165,10 @@ struct PortalScreen: View {
 struct PortalWebView: UIViewRepresentable {
     let path: String
     @ObservedObject var model: PortalBrowserModel
+    let account: CloudAccountSession
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(model: model)
+        Coordinator(model: model, account: account)
     }
 
     func makeUIView(context: Context) -> WKWebView {
@@ -210,6 +227,7 @@ struct PortalWebView: UIViewRepresentable {
             WKUserScript(source: mobileCSS, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
 
+        config.userContentController.add(context.coordinator, name: "ewbTicket")
         let browser = WKWebView(frame: .zero, configuration: config)
         browser.navigationDelegate = context.coordinator
         browser.uiDelegate = context.coordinator
@@ -235,11 +253,28 @@ struct PortalWebView: UIViewRepresentable {
         // Navigation is managed by WKWebView; SwiftUI redraws must not reset web forms.
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         private let model: PortalBrowserModel
+        private let account: CloudAccountSession
 
-        init(model: PortalBrowserModel) {
+        init(model: PortalBrowserModel, account: CloudAccountSession) {
             self.model = model
+            self.account = account
+        }
+
+        /// A ticket the person has read and chosen to send. Only this app's own pages and the portal may hand one over.
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.name == "ewbTicket", message.frameInfo.isMainFrame, let raw = message.body as? String,
+                  let page = message.webView?.url, page.isFileURL || PortalEndpoint.isTrusted(page),
+                  let id = CalculationTickets.id(of: raw) else { return }
+            let account = account
+            Task { @MainActor [weak view = message.webView] in
+                let answer = await CalculationTickets.file(raw, account: account)
+                var reference = ""
+                if case .sent(let number) = answer { reference = number }
+                guard let data = try? JSONSerialization.data(withJSONObject: [id, answer.state, reference]) else { return }
+                _ = try? await view?.evaluateJavaScript("window.EWBFlag&&EWBFlag.answered(..." + String(decoding: data, as: UTF8.self) + ");0")
+            }
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

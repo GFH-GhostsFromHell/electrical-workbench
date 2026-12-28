@@ -12,7 +12,10 @@ const AccountDashboard = (() => {
       (!q||[r.username,r.displayName,r.email,r.roleLabel].some(v=>String(v||'').toLowerCase().includes(q))));
   }
   function mode(search) {return new URLSearchParams(search).get('scope')==='admin'?'admin':'enterprise';}
-  return {summarize,filter,mode};
+  const TICKET_STATUS={NEW:'New',REVIEWING:'Reviewing',CONFIRMED:'Confirmed defect',FIXED:'Fixed',NOT_A_DEFECT:'Not a defect'},TICKET_SOURCE={USER:'a person',AI_ASSIST:'AI Assist',AI_MODEL:'an AI model'};
+  const closed=t=>t.status==='FIXED'||t.status==='NOT_A_DEFECT';
+  function tickets(rows,show){return rows.filter(t=>!show||(show==='closed')===closed(t));}
+  return {summarize,filter,mode,tickets,TICKET_STATUS,TICKET_SOURCE};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=AccountDashboard;
 if(typeof document!=='undefined')(() => {
@@ -56,6 +59,27 @@ if(typeof document!=='undefined')(() => {
       if(waiting){const b=element('button','Cancel invitation');b.type='button';b.setAttribute('aria-label','Cancel invitation to '+r.username);b.addEventListener('click',()=>{if(confirm('Cancel the invitation to '+r.username+'?'))mutate(()=>api('/api/enterprise/invitations/'+encodeURIComponent(r.id),'DELETE'));});li.append(b);}
       $('invitations').append(li);}
   }
+  let ticketRows=[];
+  function renderTickets(){
+    const D=AccountDashboard,found=D.tickets(ticketRows,$('ticketFilter').value);text('ticketCount',found.length+' of '+ticketRows.length+' tickets'+(ticketRows.length===500?' (newest 500)':''));$('tickets').replaceChildren();
+    for(const t of found){
+      const box=element('details'),x=t.detail||{},part=(name,value)=>{if(value&&value.length){box.append(element('h3',name));if(Array.isArray(value)){const ul=element('ul');for(const v of value)ul.append(element('li',v));box.append(ul);}else box.append(element('p',value));}};
+      box.append(element('summary',t.reference+' · '+t.toolName+' · '+(D.TICKET_STATUS[t.status]||t.status)+(t.sameCount>1?' · '+t.sameCount+' with the same inputs and result':'')));
+      box.append(element('p',new Date(t.createdAt).toLocaleString()+' · '+t.username+' · found by '+(D.TICKET_SOURCE[t.source]||t.source)+' · '+t.platform+(t.appVersion?' '+t.appVersion:'')+' · '+t.route));
+      part('Why it looks wrong',x.reason);part('AI reasoning, unverified',x.findings);part('Expected',x.expected);part('Based on',x.reference);part('Inputs',(x.inputs||[]).map(i=>i.label+': '+i.value));part('Result shown',x.results);
+      const state=element('select'),stateLabel=element('label','Status'),note=element('textarea'),noteLabel=element('label','Developer note'),save=element('button','Save ticket'),told=element('p');save.type='button';told.setAttribute('role','status');note.maxLength=2000;note.value=t.note||'';
+      for(const [k,v] of Object.entries(D.TICKET_STATUS)){const o=element('option',v);o.value=k;state.append(o);}state.value=t.status;stateLabel.append(state);noteLabel.append(note);
+      save.addEventListener('click',async()=>{save.disabled=true;try{await api('/api/admin/calculation-tickets/'+encodeURIComponent(t.id),'POST',{status:state.value,note:note.value});t.status=state.value;t.note=note.value.trim();box.querySelector('summary').textContent=t.reference+' · '+t.toolName+' · '+D.TICKET_STATUS[t.status];told.textContent='Saved.';}catch(e){told.textContent=e.message;}finally{save.disabled=false;}});
+      box.append(stateLabel,noteLabel,save,told);$('tickets').append(box);
+    }
+    if(!found.length)$('tickets').append(element('p','No tickets here.'));
+  }
+  async function loadTickets(){
+    $('ticketSection').hidden=false;
+    try{const got=await api('/api/admin/calculation-tickets');if(!Array.isArray(got))throw Error();ticketRows=got;renderTickets();}
+    catch(e){ticketRows=[];text('ticketCount','');$('tickets').replaceChildren(element('p','Calculation tickets are unavailable. Refresh to try again.'));}
+  }
+  $('ticketFilter').addEventListener('change',renderTickets);
   async function refresh(){
     ready=false;$('dashboard').hidden=true;status('Loading account data…');
     try{
@@ -69,6 +93,7 @@ if(typeof document!=='undefined')(() => {
         try{const context=await api('/api/enterprise/field/context');if(context.manager===true)$('fieldLink').hidden=false;}catch(e){/* Field module is optional. */}
       }
       render();ready=true;$('dashboard').hidden=false;status('Account data loaded.');
+      if(admin)loadTickets();
       if(admin){try{const pending=await api('/api/admin/account-deletion-requests');if(!Array.isArray(pending))throw Error();$('deletions').replaceChildren();for(const item of pending)$('deletions').append(element('li',String(item.username||'Unknown account')+' · '+String(item.requested_at||item.REQUESTED_AT||'Date not supplied')));if(!pending.length)$('deletions').append(element('li','No pending requests.'));}catch(e){$('deletions').replaceChildren(element('li','Deletion request list unavailable. Check existing admin intake.'));}}
     }catch(e){rows=[];status(e.message,true);}
   }
@@ -112,7 +137,7 @@ if(typeof document!=='undefined')(() => {
   text('title',admin?'Platform administration':'Enterprise workforce');
   text('subtitle',admin?'Restricted to authorized Electrical Workbench platform administrators.':'Restricted to verified Tier 4 business owners.');
   text('rosterTitle',admin?'Customer account directory':'Worker directory');text('newAccount',admin?'Create account':'Invite worker');text('roleHeading',admin?'Sign-in provider':'Job title');
-  text('operationsText',admin?'Support requests currently arrive in the support mailbox; ratings, refund requests and issue metrics are not yet stored in this dashboard.':'Manage company seats and worker roles. Project access and assignments use the separate field operations module when available.');
+  text('operationsText',admin?'Calculation tickets are listed above. Other support requests arrive in the support mailbox; ratings, refund requests and issue metrics are not yet stored in this dashboard.':'Manage company seats and worker roles. Project access and assignments use the separate field operations module when available.');
   for(const id of ['nameField','emailField','enabledField','passwordField','tier4Filter','tier4Edit'])$(id).hidden=!admin;$('tier4Edit').disabled=!admin;$('tier4Filter').disabled=!admin;$('roleField').hidden=admin;
   refresh();
 })();
