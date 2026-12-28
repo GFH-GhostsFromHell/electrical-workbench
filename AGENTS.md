@@ -58,7 +58,7 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 | Windows desktop | windows-client-preview/ — C#/WPF |
 | Retired desktop app | desktop-client/ — JavaFX, retired by the owner on 2026-12-24. Add no features, do not include it in parity work, and do not delete it or its releases: installed copies still need them. |
 | iOS/iPadOS | ios-client/ — SwiftUI |
-| CI/CD | .github/workflows/ |
+| CI/CD | .github/workflows/ — an iPhone build that failed with "not acquired by Runner" found no free Mac; it is not a code fault, and retry-ios-no-mac.yml retries it up to twice. A newer pull request commit cancels its older checks. |
 | Tests and validation | scripts/, portal/src/test/, native test directories |
 | Documentation | docs/ |
 
