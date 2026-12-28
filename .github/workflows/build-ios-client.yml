@@ -22,6 +22,7 @@ on:
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'ios-client/**'
@@ -53,6 +54,8 @@ concurrency:
 
 jobs:
   ios-simulator:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.

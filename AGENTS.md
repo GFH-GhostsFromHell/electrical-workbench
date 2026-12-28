@@ -132,6 +132,7 @@ Main is a live integration branch: it can trigger Render deployment and Google P
 1. Inspect current main and open branches; develop and test on a focused branch.
 2. Review changes, resolve conflicts without losing recent features, and pass relevant regression/build/security checks.
 3. Obtain explicit owner authorization for merging/deploying (an existing, specific authorization may cover the requested release). Do not infer store or production approval from a general development request.
+   - A draft pull request runs only the quick checks. The iPhone, Windows and Google Play builds and the long browser tests show as "skipped", which is not a pass. Marking it ready starts them: wait for them to finish and pass on the exact head commit before merging. To run one on a draft, start it by hand with `gh workflow run <file> --ref <branch>`; do that for the iPhone build when Swift code changes.
 4. Merge using the expected head SHA; verify the actual resulting main commit. Avoid unrelated changes.
 5. Observe the appropriate CI pipeline and verify the exact artifact/deployment. Report queued, building, tested, uploaded, processing and available as distinct states.
 6. If blocked, report the actual failed check or missing permission and retain the last known good release. Do not bypass safety gates, signing or store policy.

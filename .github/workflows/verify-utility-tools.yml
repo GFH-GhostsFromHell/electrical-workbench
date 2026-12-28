@@ -1,6 +1,7 @@
 name: Verify powerline and utility tools
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
       - 'portal/src/main/resources/static/utility-*'
       - 'portal/src/main/resources/static/grounding-*'
@@ -66,6 +67,8 @@ concurrency:
 
 jobs:
   verify:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
