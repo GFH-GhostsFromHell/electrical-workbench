@@ -140,6 +140,12 @@ enum AppStorePolicy {
               parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
         return url
     }
+    /// What a bundled worksheet may keep in the account. saved-records.js and WorksheetAccount.kt hold the same list.
+    static let syncBuckets: Set<String> = ["designReports", "equipmentChecks", "projects", "benderProfiles"]
+    /// Reading a list has no body. Writing one goes to its batch address and has a body.
+    static func allowsWorksheetSync(_ path: String, hasBody: Bool) -> Bool {
+        syncBuckets.contains { path == "/api/sync/" + $0 + (hasBody ? "/batch" : "") }
+    }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// False when a button to this page would only reach "unavailable in this edition". Such buttons are not shown.
     static func opensPage(_ path: String) -> Bool { !enabled || path == powerPath || allowsWorksheet(path) }
