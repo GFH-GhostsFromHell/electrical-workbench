@@ -407,9 +407,9 @@ $('saveNameplate').onclick=function(){
 };
 Object.values(screens).forEach(function(s){if(s.state)s.clean=s.state()});
 updateProjectUI();show(location.hash.slice(1)||'home');takePlan();window.addEventListener('hashchange',function(){show(location.hash.slice(1)||'home')});
-// The App Store and Google Play editions open this page with no route to the account service, so nothing here is synchronized.
+// Packed in a phone app, this page reaches the account only when the app passes its requests on.
 var onDevice=location.protocol==='file:'||/(^|\.)appassets\.androidplatform\.net$/.test(location.hostname);
-if(onDevice){
+if(onDevice&&!(window.EWAccountSync&&EWAccountSync.inApp)){
  window.removeEventListener('online',net);window.removeEventListener('offline',net);$('connection').textContent='Saved on this device only';
  $('projectStorage').textContent='Project notes, takeoffs, test results, diagrams and quotations are saved on this device only. They are not uploaded, and removing the app removes them. Use Export all projects to keep a copy.';
 }else if(window.EWAccountSync){

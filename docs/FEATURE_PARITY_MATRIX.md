@@ -41,7 +41,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Projects, quotes and saved work | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Account and team | Account and team pages | Profile screen: account, join, decline and leave a team | Account screen: account, join, decline and leave a team | Account pages in the online window | Any; team tools need Business |
 | Subscriptions | Card checkout | Not sold in the app. A test build uses Google Play test billing | Not sold in the app. A test build uses Apple test billing | Website checkout in the online window | Any |
-| Saved work sync | Yes | Native screens yes; packed pages in the Google Play app stay on the phone | Native records yes; packed pages stay on the phone | Yes, after agreeing | Any, signed in |
+| Saved work sync | Yes | Yes: app screens and packed pages | App screens yes; packed pages from the next iPhone build | Yes, after agreeing | Any, signed in |
 | Field operations and system designer | Online, checked by the server | Direct download: online page. Google Play: not offered | Not offered | Online window | Business |
 
 ## Saving, printing and tests
@@ -71,7 +71,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | Projects, quotes and saved work | Yes | Print, PDF, CSV, JSON | `test-saved-work-browser.cjs`, `test-saved-tools-browser.cjs`, `validate-project-calculation-records.cjs`, `ProjectCalculationRecordTest.java` |
 | Account and team | On the server | No | `BusinessTeamTest.kt`, `account-management.test.cjs`, `TeamInvitationTest.java` |
 | Subscriptions | On the server | No | `PlayUnifiedEntitlementTest.java`, `ApplePurchasePolicyTest.java`, `TierCheckoutServiceTest.java` |
-| Saved work sync | On the server | No | `validate-account-sync.cjs`, `validate-circuit-sync-restore.cjs`, `AccountSyncAndRegistrationValidationTest.java` |
+| Saved work sync | On the server | No | `validate-account-sync.cjs`, `validate-circuit-sync-restore.cjs`, `AccountSyncAndRegistrationValidationTest.java`, `test-phone-account-sync-browser.cjs`, `WorksheetAccountTest.kt` |
 | Field operations and system designer | On the server | Reports | `FieldOperationsServiceTest.java`, `qa-enterprise-field.cjs` |
 
 ## What is missing
@@ -89,5 +89,5 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 - **Conduit route planner:** Routing needs the server, so it does not work offline.
 - **Account and team:** The store phone apps show a team summary. Adding people and changing seats is done on the website.
 - **Subscriptions:** Store billing is written and tested with test accounts only. Neither store app sells a plan yet.
-- **Saved work sync:** Work saved in a packed page on a phone does not reach the account.
+- **Saved work sync:** Packed phone pages sync saved worksheets, calculations, equipment checks, projects and bender calibrations. Timesheets, lightning stand-downs and home circuits stay on the phone. Not tried with two real phones.
 - **Field operations and system designer:** The store phone apps have no field operations screens.

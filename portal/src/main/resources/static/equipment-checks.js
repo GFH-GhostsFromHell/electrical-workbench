@@ -92,8 +92,10 @@
   const doc = root.document, $ = id => doc.getElementById(id), ls = root.localStorage;
   const el = (tag, props, ...kids) => { const n = Object.assign(doc.createElement(tag), props || {}); n.append(...kids); return n; };
   const FIELDS = ['kind', 'asset', 'hours', 'operator', 'project', 'notes'], ACCOUNT = 'ewb.equipmentChecks.account.v1';
-  // The store editions and the iPhone app keep worksheets on the phone and have no account connection here.
+  // Packed pages in a phone app. They reach the account only through the app.
   const onlyHere = root.location.protocol === 'file:' || /(^|\.)appassets\.androidplatform\.net$/.test(root.location.hostname);
+  /** The phone apps keep page storage apart for each account and pass sync requests on, so the plain list belongs to the person signed in. */
+  const inApp = onlyHere && !!(root.EWBAccount || root.EWBAccountSend);
   const windowsApp = root.location.hostname === 'ewb-preview.invalid';
   let account = '', current = '', answers = [], shown = 30, broken = false;
   try { if (!onlyHere && !windowsApp) account = ls.getItem(ACCOUNT) || ''; } catch (e) { /* storage is off */ }
@@ -214,8 +216,8 @@
 
   async function connect() {
     const where = $('sync'), changed = () => { picker(); if (!$('savedPane').hidden) saved(); };
-    where.textContent = 'Checks are saved on this device.'; if (onlyHere || !root.EWAccountSync) return;
-    if (!windowsApp) try {
+    where.textContent = 'Checks are saved on this device.'; if ((onlyHere && !inApp) || !root.EWAccountSync) return;
+    if (!windowsApp && !inApp) try {
       const r = await root.fetch('/api/profile', { credentials: 'same-origin', cache: 'no-store' });
       const name = r.ok && !r.redirected ? clean((await r.json()).username) : '';
       if (r.ok || r.status === 401 || r.status === 403) { const was = account; account = name; if (name) ls.setItem(ACCOUNT, name); else ls.removeItem(ACCOUNT); if (was !== name) changed(); }

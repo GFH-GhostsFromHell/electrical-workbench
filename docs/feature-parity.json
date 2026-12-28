@@ -538,8 +538,8 @@
    ],
    "cells": {
     "web": "Yes",
-    "android": "Native screens yes; packed pages in the Google Play app stay on the phone",
-    "ios": "Native records yes; packed pages stay on the phone",
+    "android": "Yes: app screens and packed pages",
+    "ios": "App screens yes; packed pages from the next iPhone build",
     "windows": "Yes, after agreeing"
    },
    "native": {
@@ -547,6 +547,10 @@
      [
       "android-client/app/src/main/java/com/gfh/electricalworkbench/MobileAccountSync.kt",
       "/api/sync/"
+     ],
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetAccount.kt",
+      "WORKSHEET_SYNC_BUCKETS"
      ]
     ],
     "ios": [
@@ -565,10 +569,12 @@
    "tests": [
     "scripts/validate-account-sync.cjs",
     "scripts/validate-circuit-sync-restore.cjs",
-    "portal/src/test/java/com/example/remoteportal/web/AccountSyncAndRegistrationValidationTest.java"
+    "portal/src/test/java/com/example/remoteportal/web/AccountSyncAndRegistrationValidationTest.java",
+    "scripts/test-phone-account-sync-browser.cjs",
+    "android-client/app/src/test/java/com/gfh/electricalworkbench/WorksheetAccountTest.kt"
    ],
    "gaps": [
-    "Work saved in a packed page on a phone does not reach the account."
+    "Packed phone pages sync saved worksheets, calculations, equipment checks, projects and bender calibrations. Timesheets, lightning stand-downs and home circuits stay on the phone. Not tried with two real phones."
    ],
    "saves": "On the server",
    "output": "No"
