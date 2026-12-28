@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.6.0
+ * Version: 0.6.1
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -85,6 +85,12 @@ function ewb_document_source_box( $post ) {
     }
     wp_nonce_field( 'ewb_document_source_' . $post->ID, 'ewb_document_nonce' );
     $source = get_post_meta( $post->ID, '_ewb_drive_preview', true );
+    echo '<p><strong>' . esc_html( ewb_source_review_status_label( $post->ID ) ) . '</strong></p>';
+    if ( ewb_approved_preview( $post->ID ) ) {
+        $last_revision = get_post_meta( $post->ID, '_ewb_reviewed_revision', true );
+        echo '<p>Last observed revision label: ' . esc_html( $last_revision ?: 'Not recorded' ) . '</p>';
+    }
+    echo '<p>Review dates and revision labels are local editorial records, not proof of current Google permissions. A link can stay the same even when its file changes.</p>';
     $locked = in_array( $post->post_status, array( 'publish', 'future' ), true );
     if ( $locked ) {
         echo '<p>Source is locked while published or scheduled. Return this entry to draft before changing its source or revoking approval.</p>';
@@ -99,6 +105,9 @@ function ewb_document_source_box( $post ) {
     echo '<p><label><input type="radio" name="ewb_review_action" value="keep" checked> Keep current review (an ordinary draft save)</label></p>';
     echo '<p><label><input type="radio" name="ewb_review_action" value="approve"> Approve or reconfirm: I own or have permission to publish this file, reviewed it for confidential information, and verified the intended public access.</label></p>';
     echo '<p><label><input type="radio" name="ewb_review_action" value="revoke"> Revoke publication approval</label></p></fieldset>';
+    echo '<p><label for="ewb-observed-revision">Observed revision label (optional, only on explicit approval or reconfirmation)</label></p>';
+    echo '<input type="text" id="ewb-observed-revision" name="ewb_observed_revision" class="regular-text" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9 ._\-]{0,63}" placeholder="e.g. Rev 3 or 2026-12-28">';
+    echo '<p>Use a date or version label observed when reviewing the file. Leave empty if unknown. Do not enter links, access codes or personal information. An invalid label will not record a review.</p>';
     $reviewed_at = get_post_meta( $post->ID, '_ewb_reviewed_at', true );
     if ( $reviewed_at && ewb_approved_preview( $post->ID ) ) {
         echo '<p>Last source review (UTC): ' . esc_html( $reviewed_at ) . '</p>';
@@ -117,7 +126,7 @@ function ewb_document_source_submission( $post_id ) {
     $action = $_POST['ewb_review_action'] ?? 'keep';
     // An invalid action must never grant approval.
     $action = in_array( $action, array( 'keep', 'approve', 'revoke' ), true ) ? $action : 'revoke';
-    return array( 'source' => $source, 'action' => $action );
+    return array( 'source' => $source, 'action' => $action, 'revision' => ewb_source_revision_label( wp_unslash( $_POST['ewb_observed_revision'] ?? '' ) ) );
 }
 
 // Publication is a separate action after an approved draft save; fail closed on REST, quick edit and bulk edits too.
@@ -152,6 +161,7 @@ add_action( 'save_post_ewb_document', function ( $id, $post ) {
         delete_post_meta( $id, '_ewb_drive_approval' );
         delete_post_meta( $id, '_ewb_reviewed_at' );
         delete_post_meta( $id, '_ewb_reviewed_by' );
+        delete_post_meta( $id, '_ewb_reviewed_revision' );
     }
     if ( $changed ) {
         if ( $source ) {
@@ -163,11 +173,12 @@ add_action( 'save_post_ewb_document', function ( $id, $post ) {
         ewb_record_source_event( $id, $event, $previous_source, $source, $was_approved, false );
     } elseif ( 'revoke' === $submission['action'] && $was_approved ) {
         ewb_record_source_event( $id, 'revoked', $source, $source, true, false );
-    } elseif ( $source && 'approve' === $submission['action'] ) {
+    } elseif ( $source && 'approve' === $submission['action'] && null !== $submission['revision'] ) {
         update_post_meta( $id, '_ewb_drive_approval', hash( 'sha256', $source ) );
         update_post_meta( $id, '_ewb_reviewed_at', gmdate( 'c' ) );
         update_post_meta( $id, '_ewb_reviewed_by', get_current_user_id() );
-        ewb_record_source_event( $id, $was_approved ? 'reconfirmed' : 'approved', $source, $source, $was_approved, true );
+        update_post_meta( $id, '_ewb_reviewed_revision', $submission['revision'] );
+        ewb_record_source_event( $id, $was_approved ? 'reconfirmed' : 'approved', $source, $source, $was_approved, true, $submission['revision'] );
     }
     // A normal save must not reset review metadata or fabricate a new review event.
 }, 10, 2 );
