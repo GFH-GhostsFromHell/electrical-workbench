@@ -137,6 +137,16 @@ ewb_check( 'draft' === get_post_status( $later ) && ! in_array( $queued, ewb_rev
 wp_set_current_user( 0 );
 ewb_check( is_wp_error( ewb_review_and_publish( $later, $form ) ), 'Visitors cannot use the review page' );
 wp_set_current_user( $admin->ID );
+// An attached document is shown to the reviewer, and unfiltered markup still is not.
+add_shortcode( 'embeddoc', static function () { return '<iframe title="attached"></iframe>'; } );
+wp_update_post( array( 'ID' => $later, 'post_content' => 'Text [embeddoc url="https://drive.google.com/file/d/SyntheticAttached123/preview"]<iframe title="raw"></iframe>' ) );
+$_GET = array( 'article' => (string) $later );
+ob_start();
+ewb_review_queue_page();
+$queue_html = ob_get_clean();
+$_GET = array();
+remove_shortcode( 'embeddoc' );
+ewb_check( false !== strpos( $queue_html, 'title="attached"' ) && false === strpos( $queue_html, 'title="raw"' ) && false !== strpos( $queue_html, 'read it too' ), 'Review page shows the attached document' );
 wp_delete_post( $queued, true );
 wp_delete_post( $later, true );
 
