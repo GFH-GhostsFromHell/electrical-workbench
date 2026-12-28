@@ -1,0 +1,98 @@
+name: Publish approved Windows 0.8.35 installers
+on:
+  push:
+    branches: [release/windows-v0.8.35-publish]
+    paths: [.github/workflows/publish-windows-0.8.35-once.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-windows-v0.8.35
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate approved candidate and publish exact tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = GFH-GhostsFromHell/electrical-workbench
+          tag=windows-v0.8.35
+          run=52202268224
+          head=109dd89176b4e5f513f2022d759557ff7ed29845
+          corrections=2c4902a7
+          # The candidate must hold the calculation corrections that are on main.
+          gh api "repos/$GH_REPO/compare/$corrections...main" | jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+          gh api "repos/$GH_REPO/compare/$corrections...$head" | jq -e '.status == "ahead"' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg h "$head" '.head_sha == $h and .event == "workflow_dispatch" and .conclusion == "success"' >/dev/null
+          mkdir "$RUNNER_TEMP/windows-publish"
+          cd "$RUNNER_TEMP/windows-publish"
+          download() {
+            local id=$1 name=$2 digest=$3
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg n "$name" --arg d "sha256:$digest" --arg h "$head" --argjson r "$run" '.expired == false and .name == $n and .digest == $d and .workflow_run.id == $r and .workflow_run.head_sha == $h' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > download.bin
+            printf '%s  download.bin\n' "$digest" | sha256sum --check
+            python3 - "$name" <<'PY'
+          import pathlib, sys, zipfile
+          name = sys.argv[1]
+          p = pathlib.Path('download.bin')
+          magic = bytes.fromhex('d0cf11e0a1b11ae1')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  if z.namelist() != [name]: raise SystemExit('Unexpected archive entries')
+                  pathlib.Path(name).write_bytes(z.read(name))
+          else:
+              p.rename(name)
+          with open(name, 'rb') as f:
+              if f.read(8) != magic: raise SystemExit('Not a Windows MSI container')
+          p.unlink(missing_ok=True)
+          PY
+          }
+          download 18012467856 ElectricalWorkbench-0.8.35-x64.msi e800ad02a808eee4fbbfa8a661fdec4cf6c90819e2b1842b158ad613c8052e78
+          download 18014070770 ElectricalWorkbench-0.8.35-arm64.msi c9aa438ff6a3f8b4ea3bb9ed9a6898268e472c2f8df33908c643735ee35a6f0c
+          sha256sum ElectricalWorkbench-0.8.35-*.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          Native Windows preview. An Electrical Workbench account is required.
+
+          **Please update: 0.8.34 and earlier give some wrong answers.** Work done with these tools in an earlier version should be calculated again.
+
+          **Corrected in 0.8.35**
+          - Neutral Sizing used the balanced current, so a neutral that was far too small could pass. It now uses the largest load on any one line.
+          - Conductor Ampacity did not size the wire for the breaker entered. It now does, or asks for a review.
+          - Panel Designer compares a panel's neutral rating with its largest single phase.
+          - Fire pump, motor feeder, U-pull, small transformer and capacitor answers.
+          - A bonding factor from a United States method was removed.
+          - Results say whether they were checked against published text. Nothing was compared with a licensed Code.
+
+          **New in 0.8.35**
+          - Complete Circuit, Find a Part, and AI Assist connected calculations.
+
+          Tested x64 and ARM64 installers, including install, update, uninstall and isolated portal integration.
+
+          Most PCs need x64; choose ARM64 only for ARM-based Windows devices.
+          The installers are not code-signed; verify SHA256SUMS.txt. Windows asks permission to install updates.
+          Electrical calculations and drawings are planning aids and require independent CEC/OESC verification.
+          NOTES
+          # Create a draft first. Existing releases are never overwritten.
+          release_id=$(gh api --method POST "repos/$GH_REPO/releases" -f tag_name="$tag" -f target_commitish="$head" -f name='Electrical Workbench Windows 0.8.35' -F draft=true -F prerelease=false -f body="$(cat notes.md)" --jq '.id')
+          gh release upload "$tag" ElectricalWorkbench-0.8.35-x64.msi ElectricalWorkbench-0.8.35-arm64.msi SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/$release_id" > verified.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          data = json.loads(pathlib.Path('verified.json').read_text())
+          assert data['draft'] and data['tag_name'] == 'windows-v0.8.35' and data['target_commitish'] == '109dd89176b4e5f513f2022d759557ff7ed29845'
+          names = {'ElectricalWorkbench-0.8.35-x64.msi', 'ElectricalWorkbench-0.8.35-arm64.msi', 'SHA256SUMS.txt'}
+          assert {a['name'] for a in data['assets']} == names
+          for a in data['assets']:
+              p = pathlib.Path(a['name'])
+              assert a['state'] == 'uploaded' and a['size'] == p.stat().st_size
+              assert a['digest'] == 'sha256:' + hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false --jq '.html_url'
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false and (.assets | length) == 3' >/dev/null
