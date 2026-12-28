@@ -16,8 +16,8 @@ nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 nav a{display:inline-block;text-decoration:none;border-radius:10px;border:1px solid #385e78;padding:10px 13px;min-height:44px}
 .panel{background:#10283b;border:1px solid #365b73;border-radius:14px;padding:18px;margin-bottom:16px}
 .note{line-height:1.55;color:#c2d6e3}
-.flag{color:#ffdc95;font-weight:750}
-.ready{color:#a6efca;font-weight:750}
+.flag{color:var(--ewb-text,#ffdc95);font-weight:750}
+.ready{color:var(--ewb-ok,#a6efca);font-weight:750}
 .tablebox{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:560px}
 th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #365569;font-size:14px;vertical-align:top}
@@ -52,11 +52,24 @@ small{color:#b8cede}
 <p class="note">An equipment label, 60°C/75°C/90°C terminal limit, conductor count, installation method, occupancy-specific demand rule, and applicable Ontario amendment can change the result. Never treat a default or example value as verified merely because it is displayed.</p>
 </section>
 <section class="panel">
+<h2>Each calculator</h2>
+<p class="note">Checked: the arithmetic matches a hand-worked answer and the rule was compared with text published by ESA, CSA, IAEI or a provincial authority. Unverified: the arithmetic matches, but the rule or table still needs a licensed copy. Nothing here was compared with a licensed copy.</p>
+<div class="tablebox" tabindex="0" role="region" aria-label="Calculator check status"><table><thead><tr><th>Calculator</th><th>Rule or table</th><th>Status</th><th>Still open</th></tr></thead><tbody id="calculatorRows"></tbody></table></div>
+</section>
+<section class="panel">
 <h2>How verification is completed</h2>
 <p class="note">A qualified reviewer compares each used value with an authorized CSA C22.1:24/OESC copy, records the edition, table, conditions, source revision, reviewer and date, then checks regression cases and platform behavior. Numerical data must not be promoted to verified status without that evidence. The app does not republish proprietary code tables.</p>
 <p class="note" id="loadStatus" aria-live="polite">Loading available backend verification details…</p>
 </section>
 </main>
+<script src="/calculation-status.js?v=1"></script>
+<script>
+for(const item of Object.values(EWBCalculationStatus.ITEMS)){
+ const tr=document.createElement('tr'),pass=item.s==='PASS';
+ for(const [value,name] of [[item.t,''],[item.r,''],[pass?'Checked':item.s==='FAIL'?'Known problem':'Unverified',pass?'ready':'flag'],[item.o,'']]){const td=document.createElement('td');td.textContent=value;td.className=name;tr.append(td)}
+ document.getElementById('calculatorRows').append(tr);
+}
+</script>
 <script>
 (async function(){
  const text=(id,value)=>document.getElementById(id).textContent=value;

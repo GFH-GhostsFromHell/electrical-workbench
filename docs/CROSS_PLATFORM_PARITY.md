@@ -18,6 +18,10 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone release line packs the same files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
+## Find a Part (2026-12-27)
+
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone lists it and opens the website page; the App Store branch still has to package it. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
+
 ## Pick a Receptacle (2026-12-26)
 
 | Platform | Delivery |
@@ -199,6 +203,10 @@ One page, `/fire-alarm.html`, that works without a connection: web (cached offli
 ## Reading drawings from photos and PDFs (2026-12-26)
 
 One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+
+## Calculation audit (2026-12-27)
+
+One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin and Swift: voltage drop, corrected ampacity, transformer current and fault current, circuit sizing, pull box and flat bar. The Windows app runs the web pages plus its own guided page, held by `guided-voltage-drop.test.cjs`. Neutral, fire pump, motor groups, transformer range and hotels are shared pages on every platform; iPhone gets them from the portal, so they appear there after the portal is deployed. The check status shows on the shared worksheets and tools, the Windows guided page and the native Android and iPhone calculators. `CheckStatus.kt` and `CheckStatus.swift` are written by `scripts/calculation-register.cjs`. The iPhone release branch bundles some of these pages; it must add `calculation-status.js` or the note stays blank. JavaFX unchanged. Not checked: physical devices.
 
 ## Complete Circuit (2026-12-27)
 

@@ -28,7 +28,8 @@ test('the store editions may open exactly the reference sites the packaged works
   assert.deepEqual(list(read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetFiles.kt').match(/WORKSHEET_SITES = setOf\(([^)]*)\)/)[1]), page);
   // Only on the iPhone release branches until they are merged.
   const iphone = read('ios-client/ElectricalWorkbench/PortalBrowser.swift').includes('WorksheetFileSharing') && read('ios-client/ElectricalWorkbench/AppStorePolicy.swift').match(/referenceSites: Set<String> = \[([^\]]*)\]/);
-  if (iphone !== false) assert.deepEqual(list(iphone[1]), page);
+  // Find a Part is the only page that opens these two, and it is not in the iPhone app. Pack it and this fails until its sites are approved there.
+  if (iphone !== false) { const packed = read('scripts/prepare-ios-worksheets.py').includes('"part-finder.html"'); assert.deepEqual(list(iphone[1]), page.filter(s => packed || !['www.google.com', 'chatgpt.com'].includes(s))); }
   const linked = new Set(), online = /^(index|downloads|chatgpt|news|support|cec-reference-status)\.html$/;
   for (const f of fs.readdirSync(path.join(root, pages)).filter(f => /\.(html|js)$/.test(f) && !online.test(f)))
     for (const m of read(pages + f).matchAll(/href\s*=\s*["'`]https?:\/\/([^/"'`]+)/g)) linked.add(m[1]);

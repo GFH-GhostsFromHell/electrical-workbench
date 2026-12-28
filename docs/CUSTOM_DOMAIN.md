@@ -75,6 +75,10 @@ Nothing here changes the database, accounts, plans or records, so there is no da
 
 Never disable or redirect the Render address while apps from before the change are in use.
 
+## Blog address
+
+`/blog` and everything under it redirects to `https://blog.electricalworkbench.ca`, which has been public since 2026-12-27. The sign-in page links to it. To switch both off, set `EWB_BLOG_URL` to an empty value in the app's Render environment: `/blog` then leads to the home page. A mistyped value also switches them off and is logged.
+
 ## Email (later)
 
 Planned: `support@`, `info@`, `billing@`, `noreply@`. Choose a mail provider first; it supplies the `MX`, SPF and DKIM records. The domain already has a GoDaddy DMARC record with `p=quarantine`, so mail sent as `noreply@electricalworkbench.ca` without matching SPF or DKIM can land in spam. Then set `MAIL_FROM`, and replace the support address in `MailDeliveryService`, `support.html`, `privacy.html` and `account-deletion.html`.
