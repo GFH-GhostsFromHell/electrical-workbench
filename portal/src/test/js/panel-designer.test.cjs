@@ -313,3 +313,20 @@ test('the neutral check counts the panels below, and says so when it cannot', ()
   const lit = (amps, neutralA, typed) => { const d = E.blank('N'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, neutralA, tag: 'MDP' }); E.wire(d, u.id, a.id); const g = E.addFeeder(d, a, { to: 'panel', rating: 225 }); for (const p of [a, g.panel]) if (p === a || !typed) P.add(p, 'other', 208, 3, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: amps, unit: 'A', pf: 1 }); if (typed) g.panel.amps = 40; E.syncPanelFeeders(d); return E.calculate(d).issues.filter(q => q.id === a.id && /neutral/.test(q.text)).map(q => q.text).join(); };
   assert.match(lit(60, 100), /up to 120 A on its neutral/); assert.equal(lit(60, 125), ''); assert.match(lit(60, 100, true), /neutral current is not known/);
 });
+
+test('a panel neutral is compared with the largest phase alone, not with the balanced current (Rule 4-018)', () => {
+  // Hand check: 60 A of one-pole load on every phase cancels to nothing when balanced, but any phase alone returns 60 A.
+  const work = (v, p, amps, neutralA, more = {}) => { const i = { type: 'panel', spaces: 24, neutralA, circuits: [] }; amps.forEach((each, k) => P.add(i, 'other', v, p, E.wireOhms, { poles: 1, qty: 1, each, unit: 'A', slot: 1 + 2 * k, ...more })); return P.work(i, v, p, E.wireOhms); };
+  const said = w => w.checks.filter(q => /panel neutral/.test(q.text)).map(q => q.level + ' ' + q.text);
+  for (const [v, p, amps] of [[208, 3, [60, 60, 60]], [240, 1, [60, 60]], [600, 3, [80, 55, 30]]]) { const top = Math.max(...amps), w = work(v, p, amps, 20); near(w.neutral.most, top); assert.equal(said(w).length, 1); assert.match(said(w)[0], new RegExp('^bad .*' + (p === 3 && top === 80 ? '43\\.3' : top) + ' A, over its 20 A rating')); assert.equal(said(work(v, p, amps, top)).length, 0); assert.equal(said(work(v, p, amps, null)).length, 0); }
+  assert.match(said(work(600, 3, [80, 55, 30], 60))[0], /would carry 80 A, over its 60 A/);
+  // 300 A: 200 + 70% of 100 = 270 A, allowed on linear load only, so it is a question and not a pass.
+  assert.match(said(work(600, 3, [300, 300, 300], 270))[0], /^warn .*70%/); assert.match(said(work(600, 3, [300, 300, 300], 269))[0], /^bad /);
+  assert.equal(work(208, 3, [], 20).neutral.most, 0);
+});
+
+test('a panel below counts its largest phase in the neutral above it', () => {
+  const d = E.blank('N'), s = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 100, { spaces: 24, neutralA: 60, tag: 'MDP' }), k = E.item(d, 'breaker', 0, 200, { rating: 100 }), b = E.item(d, 'panel', 0, 300, { spaces: 24, tag: 'SUB' }); E.wire(d, s.id, a.id); E.wire(d, a.id, k.id); E.wire(d, k.id, b.id);
+  for (const slot of [1, 3, 5]) { P.add(a, 'other', ...wye, { poles: 1, qty: 1, each: 30, unit: 'A', slot }); P.add(b, 'other', ...wye, { poles: 1, qty: 1, each: 40, unit: 'A', slot }); } E.syncPanelFeeders(d);
+  assert.ok(E.calculate(d).issues.some(q => q.id === a.id && /up to 70 A on its neutral/.test(q.text)));
+});
