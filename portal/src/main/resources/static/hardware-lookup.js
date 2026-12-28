@@ -1,7 +1,9 @@
-/* Find a Part: type what the part was called, see a picture, check it is the right one. Parts and search are in hardware-data.js, pictures in hardware-art.js. */
+/* Part Names & Pictures: type what the part was called, see a picture, check it is the right one. Parts and search are in hardware-data.js, pictures in hardware-art.js. */
 (function () {
   'use strict';
   const D = window.EWBHardware, A = window.EWBHardwareArt, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // Find a Part (part-finder) reads a barcode or label. Linked only where it is installed.
+  const SCAN = (window.EWBAssistTools || []).some(t => t.id === 'part-finder');
   const TRY = ['mud ring', 'LB', '4 square', 'Marrette', 'Minnie'], SIZE = { size: 'Trade size', emt: 'Trade size', rigid: 'Trade size', emtko: 'Trade size', ko: 'Trade size', kohole: 'Trade size', depth: 'Depth', gangs: 'Gangs', rating: 'Rating' };
   const SIZED = /^(trade|pipe|rod|thread|knockout|hub|hole|cable|bolt|wire) size\?$|^size\?$|^how (deep|many gangs|many wires|many ports)\?$|^length\?$|^amps\?$|^kva\?$|^va\?$|^ratio\?$|^gauge\?$/i;
   let id = '', size = '', typed = '', count = 0, group = '';
@@ -32,7 +34,7 @@
   }
   function choose(next, asked, amount) { const p = D.find(next); id = p ? next : ''; typed = p && asked ? asked : ''; size = typed ? D.fits(p, typed) : ''; count = Number(amount) || 0; show(); }
   function run() {
-    const text = $('q').value, rows = D.search(text), first = rows.find(r => r.hits.length); $('try').hidden = $('groupField').hidden = !!text.trim(); if (text.trim()) { group = ''; $('group').value = ''; }
+    const text = $('q').value, rows = D.search(text), first = rows.find(r => r.hits.length); $('try').hidden = $('groupField').hidden = !!text.trim(); $('scan').hidden = !SCAN || !!text.trim(); if (text.trim()) { group = ''; $('group').value = ''; }
     results(rows); if (first) choose(first.hits[0].id, first.size, first.count); else choose(''); remember();
     for (const b of document.querySelectorAll('#results .part')) b.setAttribute('aria-pressed', String(b.dataset.id === id));
   }

@@ -18,7 +18,7 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
-## Find a Part (2026-12-27)
+## Part Names & Pictures (2026-12-27)
 
 | Platform | Delivery |
 | --- | --- |

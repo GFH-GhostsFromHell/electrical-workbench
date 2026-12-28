@@ -1,4 +1,4 @@
-/* Find a Part in a real browser: layout and contrast at phone widths in every theme, every picture, searching, sizes, lists, links and offline use. */
+/* Part Names & Pictures in a real browser: layout and contrast at phone widths in every theme, every picture, searching, sizes, lists, links and offline use. */
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), dir = path.join(__dirname, '../portal/src/main/resources/static'), out = process.argv[2], types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -29,6 +29,8 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
     await p.fill('#q', '600 volt disconnect'); assert.match(await text('#tiles'), /They said\s*600 V/); assert.equal(await p.inputValue('#size'), '');
     // A list gives a row for each. Nothing found says so and shows no part.
     await p.fill('#q', 'LB, 4 square and a mud ring'); assert.equal(await p.locator('#results h2').count(), 3); await p.click('#results [data-id="mud-ring"]'); assert.equal(await name(), 'Mud ring'); await p.fill('#q', 'zzyzx'); assert.match(await text('#results'), /Not found: zzyzx/); assert.equal(await p.locator('#work').isVisible(), false); await p.fill('#q', '<img src=x onerror=alert(1)>, lb'); assert.equal(await p.locator('#results img').count(), 0);
+    // The scanner is offered only where it is installed.
+    await p.click('#clear'); assert.equal(await p.locator('#scan').isVisible(), await p.evaluate(() => window.EWBAssistTools.some(t => t.id === 'part-finder')));
     // Every part opens from its group and draws inside its picture.
     await p.click('#clear'); let seen = 0; for (const g of await p.locator('#group option').evaluateAll(o => o.map(x => x.value).filter(Boolean))) {
       await p.selectOption('#group', g); for (const id of await p.locator('#results .part').evaluateAll(b => b.map(x => x.dataset.id))) {
@@ -41,6 +43,6 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
     await p.goto(site + '/hardware-lookup.html#q=2%20pole%20breaker'); await p.reload(); assert.equal(await name(), 'Two-pole breaker'); await p.fill('#q', 'strap'); await p.press('#q', 'Enter'); assert.ok(await p.evaluate(() => { const r = document.getElementById('result').getBoundingClientRect(); return r.top >= -1 && r.top < innerHeight / 2; })); await p.goto(site + '/terms.html'); await p.goto(base + '#q=%E0%A4%A'); assert.equal(await p.inputValue('#q'), ''); await p.context().close();
     // Installed on the phone, it works with no connection.
     const c = await browser.newContext(), w = await c.newPage(); await w.goto(base); await w.evaluate(async () => { await navigator.serviceWorker.register('/field-tools-sw.js'); await navigator.serviceWorker.ready; const n = (await caches.keys()).find(k => k.startsWith('ew-field-suite-static-')), store = await caches.open(n); for (let i = 0; i < 100 && !(await store.match('/hardware-art.js') && await store.match('/hardware-lookup.html')); i++) await new Promise(d => setTimeout(d, 100)); }); await c.setOffline(true); await w.goto(base + '?x#q=LB'); assert.equal(await w.locator('#answer strong').innerText(), 'LB conduit body'); await c.close();
-    assert.deepEqual(problems, []); console.log(`Find a Part browser test passed: ${views} views, ${seen} parts, search, sizes, lists, links and offline.`);
+    assert.deepEqual(problems, []); console.log(`Part Names & Pictures browser test passed: ${views} views, ${seen} parts, search, sizes, lists, links and offline.`);
   } finally { await browser.close(); server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; server.close(); });

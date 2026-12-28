@@ -61,7 +61,7 @@ public static class PreviewPolicy
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
         new Tool("splitter-planner", "Splitters, taps and disconnects", "One feeder to a mix of motors, welders, transformers and panels", "splitter-planner.html", "Installation"),
         new Tool("home-circuits", "EV charger and hot tub circuits", "Breaker, wire, voltage drop, room on the service and placement checks", "home-circuits.html", "Installation"),
-        new Tool("hardware-lookup", "Find a part", "Type what the boss called it and see what the part looks like", "hardware-lookup.html", "Installation"),
+        new Tool("hardware-lookup", "Part names and pictures", "Type what the boss called it and see what the part looks like", "hardware-lookup.html", "Installation"),
         new Tool("receptacle-selector", "Pick a receptacle", "Which receptacle fits the job, with a picture of every slot shape, plug and special type", "receptacle-selector.html", "Installation"),
         new Tool("receptacle-installation", "Receptacle planner", "Dwelling room, hallway and kitchen outlet layout", "receptacle-planner.html", "Installation"),
         new Tool("relay", "Protection and relay calculators", "CT and PT ratios, relay pickup and 4-20 mA", "industrial-commissioning.html", "Engineering and testing"),

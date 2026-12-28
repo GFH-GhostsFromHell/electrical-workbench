@@ -1,4 +1,4 @@
-/* Find a Part: what each part is called on site, what it looks like, what it gets mixed up with, and the search.
+/* Part Names & Pictures: what each part is called on site, what it looks like, what it gets mixed up with, and the search.
    Pictures are in hardware-art.js. No Code rules or part numbers are held here. Sources and open points: docs/HARDWARE_LOOKUP.md */
 (function (root) {
   'use strict';

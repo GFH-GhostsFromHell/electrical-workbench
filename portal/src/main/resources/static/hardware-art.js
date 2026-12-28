@@ -1,4 +1,4 @@
-/* Pictures for Find a Part. Our own drawings, built in so they work with no connection. They show a shape and are not to scale.
+/* Pictures for Part Names & Pictures. Our own drawings, built in so they work with no connection. They show a shape and are not to scale.
    Each entry is drawn in a 200 x 150 space. Names match the ids in hardware-data.js. Notes: docs/HARDWARE_LOOKUP.md */
 (function (root) {
   'use strict';
