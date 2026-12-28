@@ -271,6 +271,7 @@ struct PortalWebView: UIViewRepresentable {
         if AppStorePolicy.allowsWorksheet(path) {
             WorksheetFileSharing.connect(to: config.userContentController)
             WorksheetPortalBridge.connect(to: config.userContentController, account: account)
+            AssistBridge.connect(to: config.userContentController, account: account)
         }
         // The report also lists records saved in the app's own screens. They are given to this bundled page only.
         if AppStorePolicy.enabled, AppStorePolicy.worksheetFile(path) == "/calculation-report.html" {
