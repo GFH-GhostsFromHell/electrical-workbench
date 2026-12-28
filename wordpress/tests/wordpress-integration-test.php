@@ -191,6 +191,32 @@ ewb_check( array() === ewb_publish_original_reports() && 'draft' === get_post_st
 wp_set_current_user( $admin->ID );
 ewb_check( array( $original ) === ewb_publish_original_reports() && 'draft' === get_post_status( $written ), 'Only the original report is released' );
 ewb_check( null === ewb_latest_review( $original ), 'Releasing a report never records a review' );
+// Written articles: an administrator can publish one at a time without a review, and readers are told.
+$plain = ewb_fixture( 'post', 'Unreviewed article', 'draft', array( 'post_content' => 'Unreviewed claims.' ) );
+$release = array( 'fingerprint' => ewb_post_fingerprint( get_post( $plain ) ), 'ewb_unreviewed_nonce' => wp_create_nonce( 'ewb_unreviewed_' . $plain ) );
+ewb_check( is_wp_error( ewb_publish_unreviewed( $plain, array( 'fingerprint' => $release['fingerprint'] ) ) ), 'Unreviewed release needs its own form' );
+ewb_check( is_wp_error( ewb_publish_unreviewed( $plain, array( 'fingerprint' => 'old' ) + $release ) ), 'Unreviewed release needs the current text' );
+ewb_check( is_wp_error( ewb_publish_unreviewed( $original, $release ) ), 'Original papers keep their own route' );
+wp_set_current_user( 0 );
+ewb_check( is_wp_error( ewb_publish_unreviewed( $plain, $release ) ) && 'draft' === get_post_status( $plain ), 'Visitors cannot release articles' );
+wp_set_current_user( $admin->ID );
+ewb_check( true === ewb_publish_unreviewed( $plain, $release ) && 'publish' === get_post_status( $plain ), 'An administrator can release one article' );
+ewb_check( null === ewb_latest_review( $plain ), 'An unreviewed release never records a review' );
+$read = static function ( $id ) {
+    global $wp_query, $wp_the_query, $post;
+    $keep = array( $wp_query, $wp_the_query, $post );
+    $wp_query = $wp_the_query = new WP_Query( array( 'p' => $id ) );
+    the_post();
+    $html = apply_filters( 'the_content', get_the_content() );
+    list( $wp_query, $wp_the_query, $post ) = $keep;
+    return $html;
+};
+ewb_check( false !== strpos( $read( $plain ), 'Not technically reviewed.' ), 'Readers are told the article is unreviewed' );
+wp_update_post( array( 'ID' => $plain, 'post_content' => 'Edited claims.' ) );
+ewb_check( false !== strpos( $read( $plain ), 'Not technically reviewed.' ), 'An edit does not remove the notice' );
+ewb_record_article_review( get_post( $plain ), '' );
+ewb_check( false === strpos( $read( $plain ), 'Not technically reviewed.' ), 'A review removes the notice' );
+wp_delete_post( $plain, true );
 wp_set_current_user( 0 );
 ewb_check( ewb_paper_can_read( $paper ), 'A published parent referencing its paper permits the public viewer' );
 wp_set_current_user( $admin->ID );

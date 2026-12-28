@@ -3,8 +3,8 @@
  * Technical review for articles and field stories.
  *
  * An administrator records a review of the saved draft. Publishing or scheduling is refused
- * unless that review matches the exact text being published. The one exception is an original paper
- * released as unreviewed (original-report.php), which readers are told about. This is a record of what a person
+ * unless that review matches the exact text being published. An administrator can instead release an original
+ * paper (original-report.php) or one article (unreviewed-release.php) as unreviewed, which readers are told about. This is a record of what a person
  * confirmed. It does not check electrical correctness, code compliance or copyright by itself.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -92,7 +92,7 @@ function ewb_article_review_box( $post ) {
     } elseif ( $review ) {
         $state = 'Changed since the review on ' . $review['at'] . ' (UTC). Review it again.';
     } else {
-        $state = 'Not reviewed. This entry cannot be published yet.';
+        $state = 'Not reviewed. Review it here, or use Posts > Review articles.';
     }
     echo '<p><strong>' . esc_html( $state ) . '</strong></p>';
     echo '<p>1. Save the draft and reload this page. 2. Complete this review and save the draft again. 3. Publish.</p>';
@@ -166,7 +166,8 @@ add_filter( 'wp_insert_post_data', function ( $data, $postarr ) {
     $review = $id ? ewb_latest_review( $id ) : null;
     $fingerprint = ewb_article_fingerprint( wp_unslash( $data['post_title'] ), wp_unslash( $data['post_content'] ), wp_unslash( $data['post_excerpt'] ) );
     if ( ( ! $review || ! hash_equals( $review['fingerprint'], $fingerprint ) ) &&
-        ! ewb_is_released_report( $id, $fingerprint, wp_unslash( $data['post_content'] ) ) ) {
+        ! ewb_is_released_report( $id, $fingerprint, wp_unslash( $data['post_content'] ) ) &&
+        ! ewb_is_unreviewed_release( $id, $fingerprint ) ) {
         $data['post_status'] = 'draft';
     }
     return $data;

@@ -4,6 +4,7 @@
  *
  * Every article needs its own confirmation. There is deliberately no way to approve several at once.
  * Original reports can be published together, but only as unreviewed (original-report.php).
+ * A written article can be published without a review one at a time (unreviewed-release.php).
  */
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -144,7 +145,7 @@ function ewb_review_queue_article( $post, $ids ) {
     }
     // Expand shortcodes after filtering, so an attached document appears as readers will see it.
     echo do_shortcode( wp_kses_post( do_blocks( $post->post_content ) ) ) . '</article>';
-    echo '<form class="ewb-queue-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+    echo '<div class="ewb-queue-form"><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
     wp_nonce_field( 'ewb_review_queue_' . $id, 'ewb_queue_nonce' );
     echo '<input type="hidden" name="action" value="ewb_review_publish"><input type="hidden" name="article" value="' . esc_attr( (string) $id ) . '">';
     echo '<input type="hidden" name="fingerprint" value="' . esc_attr( ewb_post_fingerprint( $post ) ) . '">';
@@ -167,7 +168,9 @@ function ewb_review_queue_article( $post, $ids ) {
     if ( $next ) {
         echo ' <a class="ewb-queue-skip" href="' . esc_url( ewb_review_queue_url( $next ) ) . '">Skip for now</a>';
     }
-    echo '</p></form></div>';
+    echo '</p></form>';
+    ewb_unreviewed_form( $post );
+    echo '</div></div>';
 }
 
 function ewb_review_queue_styles() {
