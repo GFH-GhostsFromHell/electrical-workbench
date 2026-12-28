@@ -180,11 +180,15 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/splitter-planner.html
         buildPhase: resources
-      - path: GeneratedWorksheets/complete-circuit.html
-        buildPhase: resources
       - path: GeneratedWorksheets/splitter-planner.js
         buildPhase: resources
       - path: GeneratedWorksheets/splitter-link.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/home-circuits.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/home-circuits.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/complete-circuit.html
         buildPhase: resources
       - path: GeneratedWorksheets/calc-engine.js
         buildPhase: resources
@@ -192,9 +196,13 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/complete-circuit.js
         buildPhase: resources
-      - path: GeneratedWorksheets/home-circuits.html
+      - path: GeneratedWorksheets/part-finder.html
         buildPhase: resources
-      - path: GeneratedWorksheets/home-circuits.js
+      - path: GeneratedWorksheets/part-finder.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/barcode-reader-core.js
         buildPhase: resources
       - path: GeneratedWorksheets/lightning.html
         buildPhase: resources
@@ -244,6 +252,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/saved-records.js
         buildPhase: resources
+      - path: GeneratedWorksheets/worksheet-keep.js
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/site-move.js
         buildPhase: resources
       - path: GeneratedWorksheets/saved-records.css
@@ -251,6 +261,14 @@ targets:
       - path: GeneratedWorksheets/fuse-math.js
         buildPhase: resources
       - path: GeneratedWorksheets/device-viewer.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-lookup.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-lookup.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-data.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-art.js
         buildPhase: resources
       - path: GeneratedWorksheets/receptacle-selector.html
         buildPhase: resources
@@ -300,13 +318,13 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-panels.js
         buildPhase: resources
-      - path: GeneratedWorksheets/one-line-schedule.js
-        buildPhase: resources
       - path: GeneratedWorksheets/one-line-takeoff.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-branch.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-rules.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-schedule.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-model.js
         buildPhase: resources

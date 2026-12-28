@@ -1,0 +1,58 @@
+name: Feature parity across the apps
+on:
+  pull_request:
+    paths:
+      - 'portal/src/main/resources/static/**'
+      - 'android-client/app/build.gradle.kts'
+      - 'android-client/app/src/main/java/**'
+      - 'windows-client-preview/**'
+      - 'ios-client/**'
+      - 'scripts/prepare-ios-worksheets.py'
+      - 'scripts/parity-matrix.cjs'
+      - 'scripts/test-platform-packages-browser.cjs'
+      - 'scripts/test-worksheet-keep-browser.cjs'
+      - 'scripts/test-web-offline-browser.cjs'
+      - 'scripts/test-phone-account-sync-browser.cjs'
+      - 'docs/feature-parity.json'
+      - 'docs/ios-packed-files.json'
+      - 'docs/FEATURE_PARITY_MATRIX.md'
+      - '.github/workflows/feature-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: feature-parity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/parity-matrix.cjs --check
+      - run: node --test portal/src/test/js/feature-parity.test.cjs portal/src/test/js/offline-coverage.test.cjs
+  packed-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.57.0
+      - name: Use the runner's Chrome
+        run: |
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          echo "CHROME_BIN=$CHROME" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_MODULE=$PWD/node_modules/playwright-core" >> "$GITHUB_ENV"
+      - name: Open every tool from each app's own files
+        run: node scripts/test-platform-packages-browser.cjs
+      - name: Save, reopen and print the worksheets
+        run: node scripts/test-worksheet-keep-browser.cjs
+      - name: Use the website with no connection
+        run: node scripts/test-web-offline-browser.cjs
+      - name: Sync work saved in packed phone pages
+        run: node scripts/test-phone-account-sync-browser.cjs

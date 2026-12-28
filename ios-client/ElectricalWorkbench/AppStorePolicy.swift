@@ -69,10 +69,12 @@ enum AppStorePolicy {
         "/grounding-bonding.html",
         "/fuse-selector.html",
         "/receptacle-selector.html",
+        "/hardware-lookup.html",
         "/power-quality.html",
         "/splitter-planner.html",
-        "/complete-circuit.html",
         "/home-circuits.html",
+        "/complete-circuit.html",
+        "/part-finder.html",
         "/lightning.html",
         "/news.html",
         "/plan-takeoff.html",
@@ -121,6 +123,8 @@ enum AppStorePolicy {
         "ontariodigauthority.ca",
         "productinfo.se.com",
         "www.ccohs.ca",
+        "www.google.com",
+        "chatgpt.com",
         "www.greenlee.com",
         "www.manualslib.com",
         "www.nexans.ca",
@@ -135,6 +139,12 @@ enum AppStorePolicy {
               parts.scheme?.lowercased() == "https", let host = parts.host?.lowercased(), referenceSites.contains(host),
               parts.user == nil, parts.password == nil, parts.port == nil else { return nil }
         return url
+    }
+    /// What a bundled worksheet may keep in the account. saved-records.js and WorksheetAccount.kt hold the same list.
+    static let syncBuckets: Set<String> = ["designReports", "equipmentChecks", "projects", "benderProfiles"]
+    /// Reading a list has no body. Writing one goes to its batch address and has a body.
+    static func allowsWorksheetSync(_ path: String, hasBody: Bool) -> Bool {
+        syncBuckets.contains { path == "/api/sync/" + $0 + (hasBody ? "/batch" : "") }
     }
     static func allowsWorksheet(_ path: String) -> Bool { worksheetFile(path) != nil }
     /// False when a button to this page would only reach "unavailable in this edition". Such buttons are not shown.

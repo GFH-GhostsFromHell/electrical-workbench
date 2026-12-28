@@ -36,7 +36,7 @@ The question is shown and can be edited first. It can be sent through the person
 | Web | Works; browser tested |
 | Android | Packaged, offline reading. The Play edition may now open `www.google.com` and `chatgpt.com`; that widening needs the owner's review |
 | Windows | Packaged, offline reading. Links open in the browser |
-| iPhone | Listed; opens the website page. The App Store branch (#228) must package the four files plus the text reader, and add the two sites to its list |
+| iPhone | Packaged on the iPhone release line (#228), offline reading. The owner approved the two sites for this app on 2026-12-27 |
 
 `scripts/vendor-barcode-reader.cjs` makes `barcode-reader-core.js`. Tests: `part-finder.test.cjs`, `scripts/test-part-finder-browser.cjs`.
 

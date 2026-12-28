@@ -43,6 +43,11 @@
     else {
       e.wire = wire(e.need, s.metal, s.factor, of.trim(), t.branch);
       if (t.type === 'welder') { const w = calc.calculate('welder-worksheet', { kva: e.rated * s.volts / 1000, voltage: s.volts, dutyFactor: e.load / e.rated, type: e.arc ? 'TRANSFORMER_ARC' : 'RESISTANCE', selectedConductorAmpacity: e.wire.ampacity }); e.max = w.startingOutcomeA; e.limit = Math.min(e.rated * e.times, w.subrule2CommonA); e.why = `the lower of ${e.times * 100}% of the welder’s rated current and ${e.times * 100}% of its wire`; }
+      if (t.type === 'welder' && e.max === null) {
+        const message = `No listed fuse or breaker is within the ${f(e.limit)} A protection limit for ${name}. Verify protection independently.`;
+        if (!s.allowUnlistedProtection) throw Error(message);
+        return { ...e, device: null, switch: null, unlistedProtection: true, why: message, notes: [['bad', message]] };
+      }
       e.device = own ?? e.max; if (e.device > e.max) e.notes.push(['bad', `${e.device} A is over the usual limit of ${e.max} A.`]); if (e.device < e.load - 1e-9) e.notes.push(['bad', `${e.device} A is less than its ${f(e.load)} A load.`]);
     }
     if (!e.wire.fits) e.notes.push(['bad', `Its ${e.wire.size} wire is too small. It needs ${f(Math.max(e.need, e.type === 'load' ? e.device : 0))} A.`]);

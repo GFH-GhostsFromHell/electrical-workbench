@@ -228,7 +228,7 @@ function calculate(d) {
       if (i.circuits.every(c => c.feeder) && pos(i.amps)) take(pos(i.amps), pf);
       for (const t of w.notes) issue('warn', i.id, tag(i) + ': ' + t); for (const row of w.rows) for (const t of row.notes) issue('warn', i.id, tag(i) + ', ' + row.c.name + ': ' + t); for (const q of w.checks) if (q.level !== 'info' && !/^The busiest phase carries .* A bus\.$/.test(q.text)) issue(q.level, i.id, tag(i) + (q.name ? ', ' + q.name : '') + ': ' + q.text);
       if (w.unbalance > 20 && w.rows.length > 2 && w.np > 1 && w.va > 2000) issue('info', i.id, tag(i) + ': the busiest phase is ' + Math.round(w.unbalance) + '% above average. Balance phases evens it out.');
-      if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A of continuous load, over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
+      if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A, treated as continuous. That is over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
     } else if (i.type === 'load' || i.type === 'panel') {
       const a = pos(i.amps) || (pos(i.kva) || pos(i.kw) ? (pos(i.kva) || pos(i.kw) / pf) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v) : null);
       if (a) { take(a, pf); r.other += 1; if (i.continuous === true) r.cont += (r.p === 3 ? SQRT3 : 1) * r.v * a; } else if (i.type === 'load') issue('warn', i.id, tag(i) + ' needs its amps, kVA or kW.');
@@ -275,8 +275,8 @@ function calculate(d) {
       return { need: u.fullSecondary * 1.25, why: '125% of ' + tag(up.item) + ' rated secondary current (' + f(u.fullSecondary) + ' A)', ocpd: high(u.outV) ? null : one.secondaryOcpdStandardA, ocpdWhy: high(u.outV) ? 'Above 750 V, so size it from Rule 26-250' : '125% of rated secondary current, standard size at or below' + (group(end) ? '. The motor group alone allows up to ' + group(end).feederOcpdStandardMaximumA + ' A' : '') };
     }
     if (welder(i) && splitter && pos(i.rated) && !high(r.v)) {
-      const w = end.wire, e = splitter.equipment({ type: 'welder', name: tag(i), amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle, branch: w?.size && !(pos(w.sets) > 1) ? w.size : '' }, 0, { volts: r.v, phases: r.p, metal: w?.material === 'aluminum' ? 'aluminum' : 'copper', factor: Math.min(1, pos(w?.factor) || 1) });
-      return { need: e.need, why: f(pos(i.rated)) + ' A rated × duty cycle', ocpd: e.max, ocpdWhy: e.why + ', standard size at or below' };
+      const w = end.wire, e = splitter.equipment({ type: 'welder', name: tag(i), amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle, branch: w?.size && !(pos(w.sets) > 1) ? w.size : '' }, 0, { volts: r.v, phases: r.p, metal: w?.material === 'aluminum' ? 'aluminum' : 'copper', factor: Math.min(1, pos(w?.factor) || 1), allowUnlistedProtection: true });
+      return { need: e.need, why: f(pos(i.rated)) + ' A rated × duty cycle', ocpd: e.max, unlistedProtection: e.unlistedProtection === true, ocpdWhy: e.unlistedProtection ? e.why : e.why + ', standard size at or below' };
     }
     const mix = i.type === 'splitter' && tapGroup(end);
     if (mix) return { mix, need: mix.supply, why: 'splitter load: ' + mix.parts.map(p => p[0].toLowerCase() + ' ' + f(p[1]) + ' A').join(' + '), ocpd: mix.main, ocpdWhy: mix.ceiling ? 'up to ' + mix.ceiling + ' A is allowed: the largest motor or welder device plus the other loads' : 'next standard size at or above the load and the largest tap' };
@@ -342,6 +342,7 @@ function calculate(d) {
         }
       }
       if (b) Object.assign(wr, { need: b.need, why: b.why });
+      if (b?.unlistedProtection && welder(i)) issue('bad', i.id, b.ocpdWhy);
       const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor' && !b.mix?.starters && (wr.tap ? wr.tapDevice : !welder(feeds)), w.factor);
       if (chosen) {
         const row = calc.tables[aluminum ? 'aluminum' : 'copper'].find(x => x[0] === chosen.size);
@@ -437,7 +438,7 @@ function feederChecks(d, t, out, issue) {
     const own = r.panel ? r.panel.topLine : 0; r.through = !!r.panel && n.kids.length > 0 && r.amps > own + .05; const all = r.through ? ' with the equipment it feeds' : '', told = main && own > main + .05;
     if (main && !told && (!r.panel || r.through) && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', over its ' + f(main) + ' A main breaker.');
     const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, need = cont / .8 + r.amps - cont, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus && r.panel.top <= bus;
-    if (r.through && !said && cont && need > least + .05 && r.amps <= least + .05) issue('warn', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', ' + f(cont) + ' A of it continuous. That is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
+    if (r.through && !said && cont && need > least + .05 && r.amps <= least + .05) issue('warn', i.id, name + ' carries ' + f(r.amps) + ' A' + all + '. With ' + (cont > r.amps - .05 ? 'all' : f(cont) + ' A') + ' of it treated as continuous, that is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
     const neutral = pos(i.neutralA); if (neutral && r.through && Math.max(r.panel.neutral.amps, r.panel.neutral.most) <= neutral + .05) { if (r.total.neutral > neutral + .05) issue('warn', i.id, name + ' may carry up to ' + f(r.total.neutral) + ' A on its neutral with the panels it feeds, over its ' + f(neutral) + ' A rating.'); else if (!r.total.neutralKnown) issue('warn', i.id, name + ': the neutral check leaves out equipment below it whose neutral current is not known. Add it yourself.'); }
     if (i.feedPoles && !r.fed && Number(i.feedPoles) !== panels.layout(r.v, r.p).np) issue('warn', i.id, name + ' is set to a ' + i.feedPoles + '-pole feeder, but its ' + f(r.v) + ' V supply has no 120 V leg for that. It is worked out with every pole.');
     for (const c of i.circuits || []) if (c.feeder && !c.slot) issue('bad', i.id, name + ' has no room for the ' + c.poles + '-pole breaker of ' + c.name.replace(/^Feed /, '') + '. Free ' + (c.poles > 1 ? c.poles + ' spaces one above the other.' : 'a space.'));
