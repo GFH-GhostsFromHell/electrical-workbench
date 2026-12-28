@@ -64,7 +64,7 @@ code{overflow-wrap:anywhere}
 @media print{header,.no-print{display:none!important}body{background:white;color:black}main{padding:0}.main-grid{display:block}.panel{box-shadow:none;border:1px solid #888}#diagram{max-height:270px}.result-summary{grid-template-columns:repeat(3,1fr)}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
-</head>
+<script src="/calculation-status.js?v=1" defer></script></head>
 <body>
 <header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench · Underground Cable Planner</strong><nav><a href="/start.html">Find a Tool</a><a href="/field-suite.html">Jobsite Tools</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
@@ -118,7 +118,7 @@ code{overflow-wrap:anywhere}
 <section class="panel">
 <h2>3 · Cover and excavation estimate</h2>
 <div id="status" role="status" aria-live="polite"></div>
-<div id="flag" class="flag">CEC Table 53 planning reference · verify design</div>
+<div id="flag" class="flag">CEC Table 53 planning reference · verify design</div><p data-calculation-check="burial"></p>
 <div class="result-summary">
 <div class="metric"><b id="codeCover">—</b><small>CEC Table 53 reference cover</small></div>
 <div class="metric"><b id="requiredCover">—</b><small>Planning cover (greater of table / approved site depth)</small></div>
@@ -208,5 +208,5 @@ code{overflow-wrap:anywhere}
 </div>
 </section>
 </main>
-<link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js?v=2"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=7"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js?v=2"></script>
 <script src="/ai-assist.js" defer></script></body></html>
