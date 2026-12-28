@@ -29,6 +29,9 @@ Tickets are not posted to GitHub: the repository is public, and a ticket has an 
 
 **Adding a calculator:** a page with AI Assist needs nothing. A page without it adds `<script src="/calculation-flag.js" defer></script>`, with `data-context="none"` if it holds personal or customer records, or `data-button="none"` if it places its own `data-flag-open` button. A native screen adds `FlagResult` or `FlagResultButton`. `calculation-flag.test.cjs` fails until one of these is there.
 
+## iPhone release branch
+The App Store edition is built from its own branch, which packs the worksheets with `scripts/prepare-ios-worksheets.py`. When main is merged into it, add `calculation-flag.js` to `ASSETS` there. `docs/ios-packed-files.json` already lists it, so the parity check fails on that branch until this is done. Without the file the report button stays hidden and the worksheets still work.
+
 ## Not covered
 - The Electrician's Calculator page allows no other script, so it links to the support page, which opens the same form without inputs.
 - The lightning tracker, equipment checks, news, Find a Part, troubleshooting and the saved-work report calculate nothing to question.
