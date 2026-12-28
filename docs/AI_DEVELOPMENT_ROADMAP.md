@@ -273,3 +273,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
 
 Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+
+### 2026-12-27: iPhone release line brought level with main
+- [x] `main` up to #225 and #237 merged into the iPhone line: Panel Designer with feeders, wiring board and schedule (#229), the main breaker, 80% and neutral checks (#233), the second try for saved drafts, and AI Assist connected calculations (#225).
+- [x] Packed for offline use: `one-line-schedule.js` and `ai-assist-workflows.js`. The App Store route rule allows `/one-line.html?panel=new`. Packaging and tests come from `fix/panel-overload-ios`, `feature/panel-designer-ios`, #227 and #228.
+- [x] Complete Circuit (#236) is packed too, with its engine files, and checked from the packed files.
+- [x] The packed-page test now also checks that a 60 A + 130 A load on a 100 A main breaker is reported.
+- [x] The CEC audit corrections reach the iPhone app: its own formulas and the packed pages, with what was checked shown beside each result.
+- [x] Find a Part is packed, reading photos on the phone. The owner approved www.google.com and chatgpt.com for the iPhone app on 2026-12-27. Packaging and photo test from #228.
+- Open: no physical iPhone or iPad was used, and nothing was sent to TestFlight. #226 and #228 (save, print and team screens) are not included and need their own approval.

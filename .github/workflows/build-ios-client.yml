@@ -53,6 +53,7 @@ on:
       - 'scripts/verify-ios-candidate.py'
       - 'scripts/test-ios-worksheets-browser.cjs'
       - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
@@ -107,6 +108,7 @@ on:
       - 'scripts/verify-ios-candidate.py'
       - 'scripts/test-ios-worksheets-browser.cjs'
       - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
