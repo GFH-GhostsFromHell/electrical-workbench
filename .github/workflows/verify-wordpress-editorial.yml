@@ -25,6 +25,7 @@ jobs:
         run: |
           php wordpress/tests/drive-source-test.php
           php wordpress/tests/publication-policy-test.php
+          php wordpress/tests/article-picture-test.php
       - name: Verify packages and calculator routes
         run: |
           python3 wordpress/tests/check-packages.py
