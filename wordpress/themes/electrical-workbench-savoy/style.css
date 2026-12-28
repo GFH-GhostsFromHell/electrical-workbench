@@ -2,7 +2,7 @@
 Theme Name: Electrical Workbench — Savoy Child
 Description: Technical articles, practical electrical field work, and educational documents.
 Template: savoy
-Version: 0.6.0
+Version: 0.7.0
 Text Domain: ewb-savoy
 */
 :root {
@@ -162,6 +162,7 @@ body { background-color: var(--ewb-soft); }
 
 .ewb-hero-article { min-height: 520px; }
 .ewb-hero-article::before { background: linear-gradient(180deg, rgba(8, 24, 40, .55) 0, rgba(8, 24, 40, 0) 140px), linear-gradient(80deg, rgba(8, 24, 40, .88) 0, rgba(8, 24, 40, .74) 40%, rgba(8, 24, 40, 0) 76%); }
+.ewb-hero-article:has(.ewb-own-picture)::before { background: linear-gradient(180deg, rgba(8, 24, 40, .55) 0, rgba(8, 24, 40, 0) 140px), linear-gradient(80deg, rgba(8, 24, 40, .96) 0, rgba(8, 24, 40, .88) 42%, rgba(8, 24, 40, 0) 72%); }
 .ewb-hero-article h1 { max-width: 24ch; font-size: clamp(2rem, 4.2vw, 3.4rem); }
 .ewb-hero-article p { max-width: 62ch; }
 .ewb-hero .ewb-hero-kind { margin: 0 0 4px; font-weight: 600; font-size: 1rem; }
@@ -288,6 +289,7 @@ body { background-color: var(--ewb-soft); }
   .ewb-hero-article { min-height: 460px; }
   .ewb-hero-article .ewb-hero-text, .ewb-hero-short .ewb-hero-text { padding-block: 120px 32px; }
   .ewb-hero-article::before { background: linear-gradient(0deg, rgba(8, 24, 40, .92) 0, rgba(8, 24, 40, .7) 55%, rgba(8, 24, 40, .2) 100%); }
+  .ewb-hero-article:has(.ewb-own-picture)::before { background: linear-gradient(0deg, rgba(8, 24, 40, .95) 0, rgba(8, 24, 40, .84) 58%, rgba(8, 24, 40, .1) 86%); }
   .ewb-latest { padding-block: 40px; }
   .ewb-card-lead { min-height: 400px; }
   .ewb-card-lead .ewb-card-text { padding: 20px; }

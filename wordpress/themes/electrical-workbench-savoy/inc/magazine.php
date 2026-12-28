@@ -1,7 +1,8 @@
 <?php
 /**
  * Magazine layout: which scene belongs to which article, article cards and the moving power line.
- * The scenes are original drawings made by wordpress/tools/build_scenes.py.
+ * The scenes are original drawings made by wordpress/tools/build_scenes.py. Articles also have their own
+ * drawings in articles/, named after the article's address and made by wordpress/tools/build_article_pictures.py.
  */
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -39,12 +40,26 @@ function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {
     );
 }
 
-/** The article's own featured image when it has one, otherwise the scene for its topic. */
+/** The drawing made for this article, or an empty string when there is none. */
+function ewb_article_img( $post, $sizes = '100vw', $eager = false ) {
+    $slug = get_post_field( 'post_name', $post );
+    if ( ! is_string( $slug ) || ! preg_match( '/^[a-z0-9-]+$/D', $slug ) || ! is_file( get_stylesheet_directory() . "/articles/$slug.webp" ) ) {
+        return '';
+    }
+    $base = get_stylesheet_directory_uri() . '/articles/' . $slug;
+    $version = '?v=' . wp_get_theme()->get( 'Version' );
+    return sprintf(
+        '<img class="ewb-scene-img ewb-own-picture" src="%1$s" srcset="%1$s 800w, %2$s 1600w" sizes="%3$s" width="1600" height="900" alt="" decoding="async" %4$s>',
+        esc_url( $base . '-800.webp' . $version ), esc_url( $base . '.webp' . $version ), esc_attr( $sizes ), $eager ? 'fetchpriority="high"' : 'loading="lazy"'
+    );
+}
+
+/** The article's own featured image when it has one, then the drawing made for it, then the scene for its topic. */
 function ewb_post_image( $post, $sizes = '100vw', $eager = false ) {
     if ( has_post_thumbnail( $post ) ) {
         return get_the_post_thumbnail( $post, 'full', array( 'class' => 'ewb-scene-img', 'alt' => '', 'sizes' => $sizes, 'loading' => $eager ? 'eager' : 'lazy' ) );
     }
-    return ewb_scene_img( ewb_scene_name( $post ), $sizes, $eager );
+    return ewb_article_img( $post, $sizes, $eager ) ?: ewb_scene_img( ewb_scene_name( $post ), $sizes, $eager );
 }
 
 function ewb_post_kind( $post ) {
