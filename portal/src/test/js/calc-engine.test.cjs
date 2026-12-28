@@ -63,6 +63,25 @@ test('steps that were not asked for are skipped and said so', () => {
   const none = load({ loadA: 375, continuous: false, branchM: 5, volts: 600 }); if (none.steps.branch.outputs.size === '500 kcmil') assert.ok(none.notes.some(n => /No wire area is listed for 500 kcmil/.test(n.text)));
   assert.ok(load({ ratedKA: 10 }).notes.some(n => n.level === 'bad' && /rated 10 kA/.test(n.text)));
 });
+test('invalid optional inputs cannot mark a circuit complete or enable copying', () => {
+  // Without available fault current the optional fault step skips. An invalid
+  // interrupting rating still has to be reported, not treated as a complete job.
+  const v = { ...LOAD, panelKA: null, raceway: 'none' };
+  const good = X.solve(loads, v);
+  assert.equal(good.complete, true);
+  assert.equal(good.steps.fault.status, 'skipped');
+  for (const ratedKA of [-1, 0, 301, NaN]) {
+    const bad = X.solve(loads, { ...v, ratedKA }, good);
+    assert.equal(bad.steps.fault.status, 'skipped');
+    assert.equal(bad.status, 'error');
+    assert.equal(bad.complete, false);
+    assert.ok(bad.errors.length > 0);
+    const fixed = X.solve(loads, { ...v, ratedKA: 10 }, bad);
+    assert.equal(fixed.status, 'done');
+    assert.equal(fixed.complete, true);
+    assert.equal(fixed.codeComplianceVerified, false);
+  }
+});
 test('nothing blank is taken as zero, and later steps wait', () => {
   const r = X.solve(job, { flcA: 52, volts: 208, supply: 'transformer' }); assert.equal(r.status, 'needs'); assert.equal(r.complete, false);
   assert.deepEqual(r.missing.map(m => m.input).sort(), ['branchM', 'feederM', 'primaryV', 'zPct']); assert.equal(r.steps.motor.status, 'done'); assert.equal(r.steps.feederDevice.status, 'waiting'); assert.deepEqual(r.steps.feederWire.waiting, ['protection']); assert.equal(r.steps.fault.outputs, null);

@@ -2,6 +2,7 @@ name: Responsive Usability QA
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'portal/src/main/resources/static/**'
@@ -28,6 +29,8 @@ concurrency:
 
 jobs:
   chromium-workflow-qa:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
