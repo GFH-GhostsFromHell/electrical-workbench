@@ -34,7 +34,7 @@ The question is shown and can be edited first. It can be sent through the person
 | App | State |
 | --- | --- |
 | Web | Works; browser tested |
-| Android | Packaged, offline reading. The Play edition may now open `www.google.com` and `chatgpt.com`; that widening needs the owner's review |
+| Android | Packaged, offline reading. The Play edition may open `www.google.com` and `chatgpt.com`; the owner approved both on 2026-12-27 |
 | Windows | Packaged, offline reading. Links open in the browser |
 | iPhone | Listed; opens the website page. The App Store branch (#228) must package the four files plus the text reader, and add the two sites to its list |
 
