@@ -233,6 +233,7 @@ $('resetChecks').onclick=function(){state={};$('steps').querySelectorAll('input'
 $('exportCases').onclick=function(){exportJson(readCases(),'electrical-workbench-troubleshooting-cases.json')};
 $('clearCases').onclick=function(){if(confirm('Delete locally saved troubleshooting cases on this device?')){localStorage.removeItem(KEY);renderCases()}};
 renderList();renderCases();select(decodeURIComponent(location.hash.slice(1))||'motor-no-start');
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/field-tools-sw.js').catch(function(){});
+// The Android app packs these pages itself. A website copy would answer in their place, so none is kept there.
+if('serviceWorker' in navigator&&location.protocol==='https:')(/; wv\)/.test(navigator.userAgent)?navigator.serviceWorker.getRegistrations().then(function(all){all.forEach(function(r){r.unregister()})}):navigator.serviceWorker.register('/field-tools-sw.js')).catch(function(){});
 })();
 </script></body></html>

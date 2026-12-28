@@ -401,14 +401,17 @@ private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
     var scaleActual by remember { mutableStateOf("1000") }
     var allowance by remember { mutableStateOf("10") }
     var result by remember { mutableStateOf("") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries = listOf<Any?>(drawing, scaleDrawing, scaleActual, allowance)
     MWPage("Drawing / Blueprint Helper", "Scale drawing measurements and estimate actual cable/raceway lengths.") {
-        OutlinedButton(onClick={onOpenWeb("/field-suite.html#blueprint")},modifier=Modifier.fillMaxWidth()){Text("Measure from drawing image (internet required)")}
+        OutlinedButton(onClick={onOpenWeb("/field-suite.html#blueprint")},modifier=Modifier.fillMaxWidth()){Text("Measure on a drawing or photo")}
         MWCard("Scale calculator") {
             MWField("Measured drawing length (mm)", drawing) { drawing = it }
             MWField("Scale drawing units", scaleDrawing) { scaleDrawing = it }
             MWField("Scale actual units", scaleActual) { scaleActual = it }
             MWField("Routing/waste allowance (%)", allowance) { allowance = it }
             Button(onClick = {
+                worked = entries
                 result = runCatching {
                     val actual = NumberEntry.notNegative("Measured drawing length", drawing) * NumberEntry.positive("Scale actual units", scaleActual) / NumberEntry.positive("Scale drawing units", scaleDrawing)
                     val extra = NumberEntry.notNegative("Routing/waste allowance", allowance)
@@ -416,7 +419,7 @@ private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
                     "Scaled actual length: %.2f mm\nWith %.1f%% allowance: %.2f mm\n= %.2f m".format(actual, extra, withAllowance, withAllowance / 1000.0)
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate actual length") }
-            if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            if (result.isNotBlank()) Text(WorkedResult(result, worked).shown(entries), color = MWText, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -429,6 +432,8 @@ private fun FaultCurrentTool() {
     var impedance by remember { mutableStateOf("3") }
     var upstream by remember { mutableStateOf("0") }
     var result by remember { mutableStateOf("") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries = listOf<Any?>(kva, voltage, phases, impedance, upstream)
     var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
     val pictured = mapOf("kva" to kva, "voltage" to voltage, "phases" to phases, "impedance" to impedance, "upstream" to upstream).mapValues { NumberEntry.plain(it.value) }
     MWPage("Transformer Fault-Current Estimate", "Approximate transformer-terminal current for study/planning; not a coordination or arc-flash study.") {
@@ -440,6 +445,7 @@ private fun FaultCurrentTool() {
             MWField("Upstream available fault current A (0 = ignore)", upstream) { upstream = it }
             Button(onClick = {
                 picture = null
+                worked = entries
                 result = runCatching {
                     val k = NumberEntry.positive("Transformer kVA", kva); val v = NumberEntry.positive("Secondary voltage", voltage)
                     val z = NumberEntry.positive("Transformer impedance", impedance); val phase = NumberEntry.phases(phases)
@@ -452,7 +458,7 @@ private fun FaultCurrentTool() {
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
-            if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            if (result.isNotBlank()) Text(WorkedResult(result, worked).shown(entries), color = MWText, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -556,6 +562,8 @@ private fun CablePlanner() {
     var phases by remember { mutableStateOf("3") }
     var voltage by remember { mutableStateOf("600") }
     var result by remember { mutableStateOf("") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries = listOf<Any?>(current, length, kFactor, circularMils, phases, voltage)
     MWPage("Cable & Raceway Planner", "Voltage-drop worksheet; final ampacity/raceway selection must be verified in the Workbench.") {
         MWCard("Voltage drop") {
             MWField("Load current (A)", current) { current = it }
@@ -565,13 +573,14 @@ private fun CablePlanner() {
             MWField("Phases (1 or 3)", phases) { phases = it }
             MWField("System voltage", voltage) { voltage = it }
             Button(onClick = {
+                worked = entries
                 result = runCatching {
                     val vd = OfflineElectricalMath.voltageDrop(NumberEntry.positive("Load current", current), NumberEntry.positive("One-way length", length),
                         NumberEntry.positive("K factor", kFactor), NumberEntry.positive("Circular mil area", circularMils), NumberEntry.phases(phases))
                     "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0) + "\n\n" + CheckStatus.note("voltage-drop")
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate voltage drop") }
-            if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            if (result.isNotBlank()) Text(WorkedResult(result, worked).shown(entries), color = MWText, fontFamily = FontFamily.Monospace)
         }
     }
 }
@@ -655,6 +664,8 @@ private fun WageCalculator() {
     var overtimeMultiplier by remember { mutableStateOf("1.5") }
     var weeks by remember { mutableStateOf("52") }
     var result by remember { mutableStateOf("") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries = listOf<Any?>(rate, regularHours, overtimeHours, overtimeMultiplier, weeks)
     MWPage("Wage Calculator", "Simple gross-pay estimate; payroll deductions, collective agreements and employment standards may change actual pay.") {
         MWCard("Gross pay worksheet") {
             MWField("Hourly rate", rate) { rate = it }
@@ -663,13 +674,14 @@ private fun WageCalculator() {
             MWField("OT multiplier", overtimeMultiplier) { overtimeMultiplier = it }
             MWField("Weeks / year", weeks) { weeks = it }
             Button(onClick = {
+                worked = entries
                 result = runCatching {
                     val pay = NumberEntry.notNegative("Hourly rate", rate)
                     val weekly = pay * NumberEntry.notNegative("Regular hours", regularHours) + pay * NumberEntry.notNegative("OT multiplier", overtimeMultiplier) * NumberEntry.notNegative("Overtime hours", overtimeHours)
                     "Weekly gross: $%.2f\nAnnualized gross: $%.2f".format(weekly, weekly * NumberEntry.notNegative("Weeks / year", weeks))
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate") }
-            if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            if (result.isNotBlank()) Text(WorkedResult(result, worked).shown(entries), color = MWText, fontFamily = FontFamily.Monospace)
         }
     }
 }
