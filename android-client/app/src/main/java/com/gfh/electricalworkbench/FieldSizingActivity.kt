@@ -118,53 +118,12 @@ private fun mmString(x:Double,unit:String):String {
            else String.format(Locale.CANADA,"%.0f mm (%.2f in)",x,x/25.4)
 }
 private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):String {
-    require(entries.isNotEmpty()){"Add raceways."}
-    val group=walls.associateWith{key->entries.filter{it.wall==key}.map{it.size}}
-    var x=Double.NaN;var y=Double.NaN;var z=Double.NaN
-    val explanations=mutableListOf<String>()
-    fun greater(old:Double,n:Double):Double=max(if(old.isNaN())0.0 else old,n)
-    if(type=="Straight"||type=="Mixed"){
-        val l=group.getValue("Left");val r=group.getValue("Right")
-        if(l.isNotEmpty()&&r.isNotEmpty()){
-            val biggest=(l+r).max();x=greater(x,8.0*biggest)
-            explanations.add("Left↔right straight: 8 × "+biggest+" = "+mmString(8.0*biggest,u))
-        }
-        val top=group.getValue("Top");val bottom=group.getValue("Bottom")
-        if(top.isNotEmpty()&&bottom.isNotEmpty()){
-            val biggest=(top+bottom).max();y=greater(y,8.0*biggest)
-            explanations.add("Top↔bottom straight: 8 × "+biggest+" = "+mmString(8.0*biggest,u))
-        }
-    }
-    if(type in listOf("Angle","U","Mixed","Splice review")){
-        listOf("Left","Right","Top","Bottom").forEach { wall ->
-            val a=group.getValue(wall)
-            if(a.isNotEmpty()){
-                val largest=a.max();val other=a.sum()-largest;val v=6.0*largest+other
-                if(wall=="Left"||wall=="Right")x=greater(x,v)else y=greater(y,v)
-                explanations.add(wall+" wall: 6 × "+largest+" + "+other+" = "+mmString(v,u))
-            }
-        }
-        if(type=="U"){
-            val pairWall=walls.firstOrNull{group.getValue(it).size>=2 && it!="Back"}
-            if(pairWall!=null){
-                val p=group.getValue(pairWall).take(2)
-                val span=p.sum()+6.0*p.max()
-                if(pairWall=="Top"||pairWall=="Bottom")x=greater(x,span)else y=greater(y,span)
-                explanations.add("U-pair opening span to maintain nearest-edge separation: "+mmString(span,u)+" (before edge/fitting clearance).")
-            }
-        }
-        explanations.add("Same-conductor entry/exit nearest-edge separation: 6 × larger trade size.")
-    }
-    if(type=="Back wall"||group.getValue("Back").isNotEmpty()){
-        require(group.getValue("Back").isNotEmpty()){"Add a Back-wall conduit."}
-        require(od.isFinite()&&od>0){"Specify actual insulated conductor OD."}
-        val big=group.getValue("Back").max();z=big+6*od
-        explanations.add("Back wall → front removable cover: "+big+" + 6 × "+od+" = "+mmString(z,u))
-    }
+    val r=PullBoxMath.size(entries.map{PullBoxMath.Entry(it.wall,it.size)},type,od){mmString(it,u)}
+    val explanations=r.notes.toMutableList()
     if(type=="Splice review")explanations.add("Splices: check Rule 12-3034, usable volume, connectors and conductor bending; this is only a geometry screen.")
-    return "MINIMUM INSIDE DIMENSIONS\nLeft↔right: "+mmString(x,u)+"\nTop↔bottom: "+mmString(y,u)+
-        "\nBack→cover: "+mmString(z,u)+"\n\n"+explanations.joinToString("\n")+
-        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements."
+    return "MINIMUM INSIDE DIMENSIONS\nLeft↔right: "+mmString(r.x,u)+"\nTop↔bottom: "+mmString(r.y,u)+
+        "\nBack→cover: "+mmString(r.z,u)+"\n\n"+explanations.joinToString("\n")+
+        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements.\n\n"+CheckStatus.note("pull-box")
 }
 internal const val NINETY_ARROW="ARROW · subtract deduct"
 internal const val NINETY_STAR="STAR · no deduct"

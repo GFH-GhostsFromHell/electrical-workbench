@@ -52,7 +52,7 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "calculation-results.css", "wire-connector-selector.html", "wire-connector-selector.js", "offline-calculators.js", "calculators.html",
             "guided-calculators.html", "advanced-calculations.html", "power-design.html", "power-design.js", "power-design.css",
             "service-mast-planner.html", "soil-resistivity.html", "soil-resistivity.js", "field-suite.html", "circuit-sizing.html",
-            "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
+            "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "calculation-status.js", "worksheet-actions.js",
             "electrical-assistant-transformer-apply.js",
             "app-output.js", "ai-assist.js", "calculation-flag.js", "ai-assist-engine.js", "ai-assist-tools.js", "ai-assist-workflows.js",
             "site-move.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-schedule.js", "one-line-panel-designer.js", "one-line-panel-designer.css",

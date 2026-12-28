@@ -78,3 +78,5 @@ html[data-ewb-theme] body .ewb-result-panel .ewb-result-modes button[aria-presse
 @media print{.ewb-entry-error{color:#000!important}}
 .ewb-result-next{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0}.ewb-result-next[hidden]{display:none}.ewb-result-next a{display:inline-flex;align-items:center;min-height:44px;font-weight:650;color:var(--ewb-accent,#145a7f)}
 @media print{.ewb-result-next{display:none}}
+/* What was checked for this calculator. The word carries the meaning; the edge only repeats it. */
+.ewb-check-note{margin:0 0 10px;padding:8px 11px;border-left:4px solid var(--ewb-warn,#b45309);border-radius:6px;background:var(--ewb-raised,#eef4f9);color:var(--ewb-text,#14213d);font-size:13px;line-height:1.45}.ewb-check-note strong{margin-right:3px}.ewb-check-note[data-status=PASS]{border-left-color:var(--ewb-ok,#15803d)}.ewb-check-note[data-status=FAIL]{border-left-color:var(--ewb-bad,#b91c1c)}

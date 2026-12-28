@@ -353,5 +353,6 @@ private fun computeTransformer(phase: String, primary: String, secondary: String
     result.append("• Service demand must be calculated separately using the applicable rules; do not enter breaker rating as demand current.\n")
     result.append("• kW and W are converted to kVA using entered power factor. Ampere inputs use secondary voltage and selected phase.\n")
     result.append("• Verify continuous-load treatment, actual standard ratings, transformer OCPD, conductors and installation requirements.\n")
+    result.append("\n").append(CheckStatus.note("transformer-size")).append("\n")
     return result.toString()
 }
