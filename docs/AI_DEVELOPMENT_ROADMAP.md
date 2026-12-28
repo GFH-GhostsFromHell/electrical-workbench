@@ -328,6 +328,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - `fix/ios-main-sync-20261228` merges main up to #254 into the iPhone line: usage statistics, circuit to one-line, calculation tickets and every small welder fix.
 - [x] `calculation-flag.js` is packed, so a questionable result can be reported from the packed pages. The page restrictions are unchanged.
 - [x] `PrivacyInfo.xcprivacy` declares the opt-in usage counts: product interaction and device ID, analytics, not linked, no tracking.
+- [x] Main up to #245 is merged in as well, and the packed worksheet check follows the draft rule in `AGENTS.md`.
 - Open: the owner's App Privacy answers in App Store Connect must match (`USAGE_ANALYTICS.md`). No TestFlight upload was made and no physical device was used.
 
 ### 2026-12-27: usage statistics and search engines
