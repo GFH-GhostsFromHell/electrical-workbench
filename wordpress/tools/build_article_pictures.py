@@ -1126,6 +1126,67 @@ def _():
     return o + rect(1130, 270, 760, 26, "#51636f") + rect(1424, 290, 22, 20, "#51636f") + rect(1629, 290, 22, 94, "#51636f") + on_bench(pan + belt + parts) + ram + eye + wire("M1040 760C1100 900 1180 880 1200 780", "#26333d", 15)
 
 
+@picture("intro-to-microprocessors-project-1")
+def _():
+    """The report's own design: registers 1-4, two decoders and buses, CPU registers, ALU, demultiplexer, registers 5-8."""
+    def inner(w, h):
+        o = grid(w, h, 24, 13)
+        def block(x, y, bw, bh, label, c, bits=""):
+            b = rr(x - bw / 2, y - bh / 2, bw, bh, 8, "#0c2536", f'stroke="{c}" stroke-width="5"') + text(x, y + (-4 if bits else 9), label, 25, c)
+            return b + "".join((glow(x - 39 + i * 26, y + 22, 24, c, .7) if v == "1" else "") + circ(x - 39 + i * 26, y + 22, 8, c if v == "1" else "#33505a") for i, v in enumerate(bits))
+        X, ys = [w * k for k in (.09, .29, .47, .65, .8, .925)], [h * k for k in (.16, .39, .62, .85)]
+        up, dn, mid = h * .28, h * .73, h * .5
+        for i, y in enumerate(ys):
+            o += d(f"M{f(X[0])} {f(y)}H{f(X[1])}", BLUE, 6) + d(f"M{f(X[4])} {f(mid)}V{f(y)}H{f(X[5])}", GREEN, 6)
+        for y in (up, dn):
+            o += d(f"M{f(X[1])} {f(y)}H{f(X[2])}H{f(X[3])}", AMBER, 7)
+        o += d(f"M{f(X[3])} {f(mid)}H{f(X[4])}", GREEN, 8)
+        o += rr(X[1] - 58, h * .08, 116, h * .85, 8, "#0c2536", f'stroke="{AMBER}" stroke-width="5"') + text(X[1], up + 9, "BUS A", 25, AMBER) + text(X[1], dn + 9, "BUS B", 25, AMBER) + text(X[1], mid + 8, "3–8", 24)
+        o += "".join(block(X[0], y, 124, 86, f"R{i + 1}", BLUE, b) for i, (y, b) in enumerate(zip(ys, ("0110", "0011", "0000", "0000"))))
+        o += block(X[2], up, 138, 92, "CPU 1", AMBER, "0110") + block(X[2], dn, 138, 92, "CPU 2", AMBER, "0011")
+        o += poly([(X[3] - 72, h * .12), (X[3] + 66, h * .3), (X[3] + 66, h * .7), (X[3] - 72, h * .88), (X[3] - 72, h * .58), (X[3] - 34, mid), (X[3] - 72, h * .42)], "#12384a", 'stroke="#ff9d6b" stroke-width="6"') + text(X[3] + 20, mid + 12, "ALU", 34, "#ff9d6b")
+        o += block(X[4], mid, 104, 78, "1–4", GREEN)
+        return o + "".join(block(X[5], y, 124, 86, f"R{i + 5}", GREEN, b) for i, (y, b) in enumerate(zip(ys, ("1001", "0000", "0000", "0000"))))
+    return bench("violet", "racks", 90, put(monitor(inner, 1280, 640), 1090, B))
+
+
+@picture("residential-distribution-and-panel-survey")
+def _():
+    """A rural service: pole transformer, underground cable, meter on the wall and the panel in the basement."""
+    G, px = 640, 560
+    o = dusk(91, "gold", G)
+    rng = random.Random(91)
+    o += forest(rng, [(0, G - 4), (W, G - 4)], 60, 150, "#17303a", 30)
+    o += rect(0, G, W, H, grad((0, "#5a4330"), (1, "#2b1f19"))) + rect(0, G - 10, W, 18, "#2c4a2c")
+    o += "".join(ell(rng.uniform(0, W), rng.uniform(G + 40, 1070), rng.uniform(5, 24), rng.uniform(4, 13), rng.choice(("#8a6a4c", "#3a2a20", "#7c7268")), 'opacity=".45"') for _ in range(110))
+    o += "".join(line([(x, G - 6), (x + rng.uniform(-5, 5), G - 6 - rng.uniform(6, 18))], "#3f6b3a", 3) for x in range(0, W, 10))
+    # line, pole, fused cutout and single-bushing transformer
+    o += d(f"M-20 96C180 128 400 118 {px} 74", "#0a141c", 6) + d(f"M-20 210C180 238 400 226 {px} 196", "#0a141c", 5)
+    o += rect(px - 17, 60, 34, G + 40, grad((0, "#2a1d16"), (.35, "#7a5a42"), (1, "#2a1d16"), x=1, y=0)) + "".join(ell(px, 74 - j * 9, 17 - j * 2, 6, "#8d5a44") for j in range(3))
+    o += rect(px, 128, 92, 12, "#5d6d78") + put(rr(-9, 0, 18, 78, 7, "#c9b8a0") + rect(-13, -6, 26, 10, "#c9d5db") + rect(-13, 74, 26, 10, "#c9d5db"), px + 88, 128, 1, -14)
+    o += wire(f"M{px} 70C{px + 60} 60 {px + 86} 90 {px + 88} 122", "#1b252d", 5) + wire(f"M{px + 108} 210C{px + 120} 236 {px + 78} 214 {px + 74} 238", "#1b252d", 5)
+    o += rect(px, 330, 40, 14, "#5d6d78") + put(can(206), px + 74, 420, .78)
+    o += wire(f"M{px + 74} 294C{px + 74} 440 {px + 30} 440 {px + 24} 470", "#1b252d", 9) + rr(px + 14, 462, 20, G - 440, 5, "#8c9ba4")
+    # house with the basement cut away
+    L, R = 1060, 1760
+    o += rect(L, 380, R - L, G - 380, grad((0, "#c9b79c"), (1, "#8f7a62"))) + "".join(line([(L, y), (R, y)], "#6b5a48", 2, 'opacity=".5"') for y in range(400, G, 20))
+    o += poly([(L - 50, 388), (L + 150, 210), (R - 150, 210), (R + 50, 388)], grad((0, "#3d4d5c"), (1, "#1c2935")))
+    for x, w in ((1190, 110), (1340, 110)):
+        o += rr(x - 8, 432, w + 16, 126, 3, "#f3efe4") + rect(x, 440, w, 110, grad((0, "#ffe9b0"), (1, "#ffc15e"))) + rect(x + w / 2 - 3, 440, 6, 110, "#f3efe4") + rect(x, 492, w, 6, "#f3efe4") + glow(x + w / 2, 495, 190, "#ffd37a", .4)
+    o += rr(1500, 450, 210, G - 450, 3, "#e4ddcc") + "".join(rect(1510, 462 + i * 44, 190, 34, "#cfc6b2") for i in range(4))
+    o += rect(L - 22, G, R - L + 44, 380, "#8f9aa0") + rect(L, G + 14, R - L, 340, grad((0, "#22303b"), (1, "#141e27"))) + rect(L, G, R - L, 16, "#a87a4c") + glow(1390, 760, 420, "#ffd38a", .5, 260) + rect(L, 988, R - L, 12, "#6f7b83")
+    # underground cable, meter, panel with its ground rod
+    o += rr(px + 11, G + 10, 26, 90, 8, "#8c9ba4") + d(f"M{px + 24} {G + 60}C{px + 24} 830 {px + 120} 830 {px + 240} 830H960C1024 830 1024 780 1024 700V580", "#06121d", 24) + d(f"M{px + 24} {G + 60}C{px + 24} 830 {px + 120} 830 {px + 240} 830H960C1024 830 1024 780 1024 700V580", AMBER, 14)
+    o += d(f"M{px + 24} {G + 60}C{px + 24} 830 {px + 120} 830 {px + 240} 830H960C1024 830 1024 780 1024 700V580", "#fff", 3, 'opacity=".6" stroke-dasharray="26 34"')
+    o += wire("M1046 560H1110V760H1290", "#c9d5db", 13)
+    o += rr(972, 436, 104, 152, 10, grad((0, "#c3ced4"), (1, "#6f818c"))) + circ(1024, 494, 46, "#26343f") + circ(1024, 494, 39, grad((0, "#e2edf2"), (1, "#8ea2ae"))) + rr(996, 476, 56, 28, 4, "#b3c9b1") + text(1024, 497, "kWh", 18, "#18241d")
+    pan = rr(0, 0, 250, 300, 8, grad((0, "#a9b8bf"), (1, "#5b6d78"))) + rr(14, 14, 222, 272, 5, "#26343f") + rr(84, 24, 82, 38, 5, "#0d161d") + rr(110, 31, 30, 24, 3, RED)
+    pan += "".join(rr(24 + (i % 2) * 104, 74 + (i // 2) * 25, 98, 21, 3, "#0d161d") + rr(24 + (i % 2) * 104 + (64 if i % 2 == 0 else 6), 78 + (i // 2) * 25, 28, 13, 3, GREEN if i in (3, 8, 13) else "#dfe7ea") for i in range(16))
+    o += "".join(wire(f"M{1400 + i * 26} 690V{G + 16}", c, 8) for i, c in enumerate(("#f3f0e6", "#f3f0e6", "#e6c33c", "#f3f0e6")))
+    o += wire("M1310 940C1230 960 1000 900 960 930", "#2f9a5c", 7) + rect(953, 924, 14, 130, "#c87941") + put(pan, 1290, 680)
+    return o
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
