@@ -60,6 +60,7 @@ public static class PreviewPolicy
         new Tool("worker-timesheets", "Timesheets and pay review", "Hours, expected pay and local export", "worker-timesheets.html", "Projects and estimating"),
         new Tool("calc-heating", "Electric heating", "Heating and continuous load worksheet", "advanced-calculations.html", "Calculations", "?tool=hvac&focus=heating"),
         new Tool("splitter-planner", "Splitters, taps and disconnects", "One feeder to a mix of motors, welders, transformers and panels", "splitter-planner.html", "Installation"),
+        new Tool("complete-circuit", "Complete circuit", "Fuse or breaker, wire, voltage drop, conduit and fault current together", "complete-circuit.html", "Installation"),
         new Tool("home-circuits", "EV charger and hot tub circuits", "Breaker, wire, voltage drop, room on the service and placement checks", "home-circuits.html", "Installation"),
         new Tool("part-finder", "Find a part", "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual", "part-finder.html", "Installation"),
         new Tool("receptacle-selector", "Pick a receptacle", "Which receptacle fits the job, with a picture of every slot shape, plug and special type", "receptacle-selector.html", "Installation"),
@@ -140,7 +141,7 @@ public static class PreviewPolicy
         "existing-service-capacity.html", "advanced-calculations.html", "receptacle-planner.html", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "part-finder.html", "part-finder.js", "part-finder-engine.js", "barcode-reader-core.js", "industrial-commissioning.html",
         "industrial-commissioning-math.js", "troubleshooting-kb.html", "field-suite.html", "news.html", "calculators.html",
         "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
-        "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
+        "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "calc-engine.js", "calc-modules.js", "complete-circuit.html", "complete-circuit.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", 
         "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js",
         "study-centre.html", "electrical-safety.html", "trade-career.html", "job-records.html", "design-desk.html", "guided-worksheets.html", "desktop-pages.css", "desktop-pages.js",
         "question-bank.js"

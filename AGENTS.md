@@ -79,6 +79,8 @@ Existing guided checklists are a starting point, not an automatic design system.
 
 Future workflow examples: circuit installation, conduit runs, cable pulls, services, motor circuits, transformers, tray and support layouts, commissioning. The sequence is advisory and must reflect actual rule applicability and job conditions; it is not a universal design order.
 
+Jobs that need several calculations at once use `calc-engine.js` and `calc-modules.js` ([Calculation engine](docs/CALCULATION_ENGINE.md)). A module calls the existing calculator. Never copy a formula, factor or table into a module or a job.
+
 For future data handoffs:
 - Define typed inputs and outputs with units, equipment identity, source calculator/version, assumptions, jurisdiction, timestamp and verification status.
 - Require explicit acceptance of imported values; permit manual entry and independent recalculation.
