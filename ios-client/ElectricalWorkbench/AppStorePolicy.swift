@@ -71,6 +71,7 @@ enum AppStorePolicy {
         "/receptacle-selector.html",
         "/power-quality.html",
         "/splitter-planner.html",
+        "/complete-circuit.html",
         "/home-circuits.html",
         "/lightning.html",
         "/news.html",

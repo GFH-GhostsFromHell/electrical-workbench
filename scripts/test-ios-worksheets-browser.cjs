@@ -96,6 +96,10 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       p = await open('one-line.html');
       assert.match(await p.evaluate(() => { const E = window.EWBOneLine, P = window.EWBPanels, d = E.blank('T'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, mainType: 'breaker', mainA: 100, tag: 'MDP' }), b = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, tag: 'SUB' }), c = E.item(d, 'breaker', 0, 0, { rating: 200 }); E.wire(d, u.id, a.id); E.wire(d, a.id, c.id); E.wire(d, c.id, b.id); for (const [i, each] of [[a, 60], [b, 130]]) P.add(i, 'other', 208, 3, E.wireOhms, { poles: 3, qty: 1, each, unit: 'A', cont: false }); E.syncPanelFeeders(d); return E.calculate(d).issues.map(q => q.level + ' ' + q.text).join('\n'); }), /bad MDP carries 190 A with the equipment it feeds, over its 100 A main breaker/);
       await p.close();
+      // Complete Circuit: opened on the motor job, worked out and kept without the network.
+      const beforeCircuit = asked.length; p = await open('complete-circuit.html#motor'); await p.waitForSelector('#answer strong'); assert.equal(await p.getAttribute('[data-mode=motor]', 'aria-pressed'), 'true');
+      for (const [k, v] of Object.entries({ flcA: '27', volts: '600', branchM: '40', panelKA: '18' })) await p.fill('#f-' + k, v); assert.match(await p.innerText('#answer'), /45 A fuses, 10 AWG copper[^]*Not Code verified/);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Complete Circuit is too wide'); await p.reload(); await p.waitForSelector('#answer strong'); assert.match(await p.innerText('#answer'), /45 A fuses/); assert.equal(asked.length, beforeCircuit, 'Packed Complete Circuit used the network'); await p.close();
       assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
     } finally { await browser.close(); }
   }

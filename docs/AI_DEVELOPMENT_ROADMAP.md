@@ -237,6 +237,13 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
 - Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
 
+### 2026-12-27: Calculation engine, first two jobs
+- [x] `calc-engine.js` and `calc-modules.js`: eleven modules over existing calculations, run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
+- [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
+- [ ] Register the remaining calculators as modules.
+- [ ] Let AI Assist (#225, merged) pick and run a job, then share the engine with the one-line drawing.
+- [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
+
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
@@ -245,5 +252,6 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 ### 2026-12-27: iPhone release line brought level with main
 - [x] `main` up to #225 and #237 merged into the iPhone line: Panel Designer with feeders, wiring board and schedule (#229), the main breaker, 80% and neutral checks (#233), the second try for saved drafts, and AI Assist connected calculations (#225).
 - [x] Packed for offline use: `one-line-schedule.js` and `ai-assist-workflows.js`. The App Store route rule allows `/one-line.html?panel=new`. Packaging and tests come from `fix/panel-overload-ios`, `feature/panel-designer-ios`, #227 and #228.
+- [x] Complete Circuit (#236) is packed too, with its engine files, and checked from the packed files.
 - [x] The packed-page test now also checks that a 60 A + 130 A load on a 100 A main breaker is reported.
 - Open: no physical iPhone or iPad was used, and nothing was sent to TestFlight. #226 and #228 (save, print and team screens) are not included and need their own approval.
