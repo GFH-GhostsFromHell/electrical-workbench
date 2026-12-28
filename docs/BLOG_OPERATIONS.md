@@ -83,7 +83,9 @@ A draft cannot be published or scheduled unless an administrator's review matche
 | Import a document (`.docx`) | Text that becomes an article | File fingerprint, revision label, date, editor, and earlier text in WordPress revisions |
 | Import a Google link | A document shown in a viewer | Link and approval history. Google can change the file without the link changing |
 
-Automatic import from Drive needs a Google Cloud project and an approved consent screen. It is not built.
+In the proposed 0.9.1 plugin, the Technical Documents list has a private Source review column. When approving or reconfirming a Google link in its draft, you may enter the revision/date label you observed when checking the file. The latest label and history are private; ordinary saves do not pretend to re-review the file. A review becomes due after 90 days. That is a reminder, not automatic permission validation or unpublication. For an inaccessible or changed document, return it to draft and revoke its approval until you have checked it again.
+
+Automatic import and actual source revision/permission checks from Drive need a Google Cloud project and an approved consent screen. They are not built.
 
 ## Back up
 

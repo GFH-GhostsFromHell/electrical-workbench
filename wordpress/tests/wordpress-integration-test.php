@@ -268,24 +268,31 @@ ewb_check( 'draft' === get_post_status( $doc ), 'Unreviewed publication must rem
 $source = 'https://drive.google.com/file/d/SyntheticFixture123456/preview';
 $_POST = array(
     'ewb_document_nonce' => wp_create_nonce( 'ewb_document_source_' . $doc ),
-    'ewb_drive_source' => $source, 'ewb_review_action' => 'approve',
+    'ewb_drive_source' => $source, 'ewb_review_action' => 'approve', 'ewb_observed_revision' => 'FixtureRev1',
 );
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
 ewb_check( null === ewb_approved_preview( $doc ), 'First save cannot approve a new link' );
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
 ewb_check( $source === ewb_approved_preview( $doc ), 'Second save must approve the unchanged link' );
 ewb_check( (int) get_post_meta( $doc, '_ewb_reviewed_by', true ) === $admin->ID, 'Reviewer must be recorded' );
+ewb_check( 'FixtureRev1' === get_post_meta( $doc, '_ewb_reviewed_revision', true ), 'Observed revision recorded on explicit approval' );
 // Saving unrelated draft changes does not claim a new review.
 $_POST['ewb_review_action'] = 'keep';
+$_POST['ewb_observed_revision'] = 'FixtureRev2';
 update_post_meta( $doc, '_ewb_reviewed_at', '2020-01-01T00:00:00+00:00' );
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft', 'post_excerpt' => 'Edited public summary' ) );
 ewb_check( '2020-01-01T00:00:00+00:00' === get_post_meta( $doc, '_ewb_reviewed_at', true ), 'Ordinary save must not refresh review date' );
 ewb_check( 2 === count( get_post_meta( $doc, '_ewb_source_event', false ) ), 'Ordinary save must not generate a review event' );
+ewb_check( 'FixtureRev1' === get_post_meta( $doc, '_ewb_reviewed_revision', true ) && 'due' === ewb_source_review_status( $doc ), 'Ordinary save preserves observed revision and due status' );
+ob_start();
+do_action( 'manage_ewb_document_posts_custom_column', 'ewb_source_review', $doc );
+ewb_check( false !== strpos( ob_get_clean(), 'Review due' ), 'Admin list identifies overdue review' );
 $_POST['ewb_review_action'] = 'approve';
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
 ewb_check( '2020-01-01T00:00:00+00:00' !== get_post_meta( $doc, '_ewb_reviewed_at', true ), 'Explicit reconfirmation updates date' );
 $events = get_post_meta( $doc, '_ewb_source_event', false );
 ewb_check( array( 'source_added', 'approved', 'reconfirmed' ) === array_column( $events, 'event' ), 'Expected source/review history' );
+ewb_check( 'FixtureRev1' === $events[1]['revision_label'] && 'FixtureRev2' === $events[2]['revision_label'] && 'recent' === ewb_source_review_status( $doc ), 'Review history stores separate observed labels' );
 ewb_check( (int) $events[2]['actor'] === $admin->ID && hash( 'sha256', $source ) === $events[2]['after'], 'Event records reviewer and fingerprint' );
 ob_start();
 ewb_render_source_history( get_post( $doc ) );
@@ -297,6 +304,9 @@ wp_set_current_user( $editor_id );
 ob_start();
 ewb_render_source_history( get_post( $doc ) );
 ewb_check( '' === ob_get_clean(), 'Non-administrator cannot render history' );
+ob_start();
+do_action( 'manage_ewb_document_posts_custom_column', 'ewb_source_review', $doc );
+ewb_check( '' === ob_get_clean() && ! isset( apply_filters( 'manage_ewb_document_posts_columns', array() )['ewb_source_review'] ), 'Editor cannot see private review column' );
 $_POST['ewb_document_nonce'] = wp_create_nonce( 'ewb_document_source_' . $doc );
 $_POST['ewb_review_action'] = 'revoke';
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
@@ -338,6 +348,7 @@ $public_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document
 ewb_check( 200 === $public_rest->get_status(), 'Published document should be readable in the REST API' );
 $public_json = wp_json_encode( $public_rest->get_data() );
 ewb_check( false === strpos( $public_json, 'SyntheticFixture123456' ), 'REST must not expose private source identifier' );
+ewb_check( false === strpos( $public_json, 'FixtureRev2' ) && false === strpos( $public_json, '_ewb_reviewed_revision' ), 'REST must not expose manual revision labels' );
 ewb_check( false === strpos( $public_json, '_ewb_source_event' ) && false === strpos( $public_json, hash( 'sha256', $source ) ), 'REST must not expose editorial history' );
 ewb_check( 404 === rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/users' ) )->get_status(), 'Editor accounts must not be listed publicly' );
 $draft_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document/' . $draft ) );
@@ -374,7 +385,7 @@ $_POST = array( 'ewb_document_nonce' => wp_create_nonce( 'ewb_document_source_' 
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
 $_POST['ewb_review_action'] = 'revoke';
 wp_update_post( array( 'ID' => $doc, 'post_status' => 'draft' ) );
-ewb_check( ! get_post_meta( $doc, '_ewb_reviewed_at', true ) && ! get_post_meta( $doc, '_ewb_reviewed_by', true ), 'Revocation removes reviewer metadata' );
+ewb_check( ! get_post_meta( $doc, '_ewb_reviewed_at', true ) && ! get_post_meta( $doc, '_ewb_reviewed_by', true ) && ! get_post_meta( $doc, '_ewb_reviewed_revision', true ), 'Revocation removes current reviewer and revision metadata' );
 $events = get_post_meta( $doc, '_ewb_source_event', false );
 ewb_check( 'revoked' === end( $events )['event'] && false === end( $events )['approved_after'], 'Explicit revocation recorded without erasing prior history' );
 $_POST['ewb_drive_source'] = 'https://docs.google.com/presentation/d/ReplacementSynthetic123456/preview';
