@@ -6,7 +6,7 @@
  *
  * It works on the device, offline, and sends nothing. It proposes inputs from the person's own words, waits for them to agree, fills the
  * page's real inputs and presses its real button. It never works out a result. ai-assist-engine.js holds the language part.
- * A live model is used only on the website, only through the person's own connected ChatGPT account, and only when they press that button.
+ * A live model is used only when the person presses for it: Internal is the device's own model, External is their own ChatGPT account.
  */
 (function (w) {
 'use strict';
@@ -79,21 +79,23 @@ const CSS = `:host{all:initial;display:block;grid-column:1/-1;align-self:stretch
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
 #shell{background:var(--b);border:1px solid var(--l);border-radius:12px;overflow:hidden}#expand{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:0;background:var(--s);padding:12px 16px}#expand small{font-weight:400;color:var(--m);flex:1}#expand span:last-child{font-size:20px;color:var(--a)}#panel{position:static;width:100%;display:flex;flex-direction:column;background:var(--b);border-top:1px solid var(--l)}
 header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;min-width:0}#actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}#actions button{text-align:left;overflow-wrap:anywhere}#actions button:first-child{background:var(--a);color:var(--o);border-color:var(--a)}
-.handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}#askbox{border-top:1px solid var(--l);margin-top:14px;padding-top:12px}#say:empty+#more:empty+#askbox{border-top:0;margin-top:0;padding-top:0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
+.handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}#which{border:1px solid var(--l);border-radius:10px;margin:14px 0 0;padding:6px 12px 10px;min-width:0}#which legend{font-weight:650;padding:0 4px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two label{display:flex;gap:8px;align-items:flex-start;min-height:44px;padding:8px;border:1px solid var(--l);border-radius:8px;cursor:pointer}.two input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;accent-color:var(--a)}.two small{display:block;color:var(--m)}#aistate{margin:8px 0 0}#aido:empty{display:none}#askbox{border-top:1px solid var(--l);margin-top:14px;padding-top:12px}#say:empty+#more:empty+#askbox{border-top:0;margin-top:0;padding-top:0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
 button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.flow{border:1px solid var(--l);border-radius:10px;padding:0 12px;margin:0 0 10px}.flow ol{list-style:none;margin:0;padding:0}.flow li{margin:0 0 6px}.flow li button{width:100%;text-align:left;font-weight:500}.flow li span{display:block;padding:8px 0;font-weight:650}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
 @media(max-width:480px){#expand{flex-wrap:wrap;gap:4px 8px;padding:10px 12px}#expand small{min-width:100px;font-size:12px}#body{padding:12px}#actions button{padding:8px;font-size:14px}header{padding-left:12px}}@media print{:host{display:none!important}}`;
 const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (const [k, v] of Object.entries(set)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined)); return e; }, $ = id => ui.getElementById(id);
 function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
 function mount() {
   host = make('div', { id: 'ewb-assist', className: 'no-print' }); ui = host.attachShadow({ mode: 'open' });
-  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button><button id="project" type="button" hidden>Save to a project</button></div><div id="say" role="status"></div><div id="more"></div><div id="askbox"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p></div></div></section></div>`;
+  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button><button id="project" type="button" hidden>Save to a project</button></div><div id="say" role="status"></div><div id="more"></div><div id="askbox"><label class="big" for="ask">Describe the job, or ask a question</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button><button id="askai" type="button" hidden></button></div><fieldset id="which"><legend>AI to use</legend><div class="two"><label><input type="radio" name="ai" value="internal"><span><b>Internal</b><small>Stays on this device</small></span></label><label><input type="radio" name="ai" value="external"><span><b>External</b><small>ChatGPT or another AI</small></span></label></div><p id="aistate" class="dim"></p><div class="row" id="aido"></div></fieldset></div></div></section></div>`;
   const main=d.querySelector('main'), layout=main&&w.getComputedStyle(main);
   if(main&&!(layout.display.includes('flex')&&layout.flexDirection.startsWith('row')))main.append(host);
   else if(main)main.after(host);else d.body.append(host);
   place(); paint(); w.addEventListener('ewb-theme-change', paint);
   openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; });
   $('expand').onclick=()=>{lastFocus=$('expand');show($('panel').hidden);};
-  $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value);
+  $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value); $('askai').onclick = () => askAI();
+  for (const r of ui.querySelectorAll('[name=ai]')) { r.checked = r.value === choice(); r.onchange = () => { if (busy || !r.checked) return; ++interaction; stopAI?.abort(); picked = r.value; try { w.localStorage.setItem(WHICH, picked); } catch (e) { /* The choice then lasts for this page only. */ } if ($('more').childElementCount) { more(); say('AI changed. Choose an action to continue.'); } paintAI(); }; }
+  paintAI();
   const action = fn => async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(fn()); } } catch(e) { say(e.message,true); } };
   $('explain').onclick=action(report); $('next').onclick=action(nextReport); $('code').onclick=action(codeReport); $('drawing').onclick=action(drawingReport); $('project').onclick=action(projectReport);
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
@@ -117,11 +119,12 @@ async function show(on) {
   const wasHidden=$('panel').hidden;
   $('panel').hidden = !on; $('expand').setAttribute('aria-expanded',String(on)); $('indicator').textContent=on?'−':'+';
   for (const b of openers) b.setAttribute('aria-expanded', String(on));
-  if (!on) { ++interaction; (lastFocus || $('expand'))?.focus(); return; }
+  if (!on) { ++interaction; stopAI?.abort(); (lastFocus || $('expand'))?.focus(); return; }
   paint(); if(wasHidden){host.scrollIntoView({block:'nearest'});$('next').focus({preventScroll:true});}
   try { await ready(); const c=context(), extras=engine.workflowExtras(c,w.EWBAssistTools||[]);
     $('where').textContent = c.name; $('drawing').hidden=!extras.drawing||!available(extras.drawing.path); $('project').hidden=!saver()&&!d.querySelector('.has-live,#o_xfmr,#projectSave');
-    if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } } } catch (e) { say(e.message, true); }
+    if (chat === null) { chat = false; try { const r = await w.fetch('/api/chatgpt/status', { headers: { Accept: 'application/json' }, cache: 'no-store' }); if (r.ok && /json/.test(r.headers.get('content-type') || '')) chat = !!(await r.json()).sharingEnabled; } catch (e) { chat = false; } }
+    await look(); } catch (e) { say(e.message, true); }
 }
 const say = (s = '', bad) => { $('say').replaceChildren(...(s ? [make('p', { className: bad ? 'bad' : '' }, s)] : [])); }, more = (...x) => $('more').replaceChildren(...x.flat().filter(Boolean));
 const nameOf = f => f.label + (f.group ? ' · ' + f.group : ''), now = f => f.kind === 'choice' ? f.options.find(o => o.value === f.value)?.text || 'not chosen' : f.kind === 'check' ? (f.value ? 'On' : 'Off') : f.value === '' ? 'blank' : f.value;
@@ -164,7 +167,7 @@ async function apply(changes, state, flow) {
     more(applied.length ? undo(applied, engine.snapshot(context()), flow) : null, flow ? note(flow.note) : report());
   } finally { busy = false; controls(false); }
 }
-function controls(disabled) { for (const id of ['ask','go','explain','next','code','drawing','project']) $(id).disabled = disabled; }
+function controls(disabled) { for (const r of ui.querySelectorAll('[name=ai]')) r.disabled = disabled; for (const id of ['ask','go','askai','explain','next','code','drawing','project']) $(id).disabled = disabled; }
 function undo(picked, state, flow) {
   return make('div', { className: 'row' }, make('button', { type: 'button', onclick: async () => {
     if (busy) return;
@@ -606,13 +609,11 @@ function report() {
     !c.fields.length ? make('p', { className: 'dim' }, 'No editable calculator inputs found. Choose the task first, then review again.') : !r.invalid.length && !r.missing.length ? make('p', { className: 'dim' }, 'No obvious blank or invalid visible inputs. Defaults and hidden settings may still need review.') : null
   ];
   const linked = relatedTools(c,r);
-  const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
   const f = values(c.id), plain = F().explain(c.id, f), odd = F().check(c.id, f, trail());
   return [plain.length ? make('h3', {}, 'In plain words') : null, plain.length ? bullet(plain) : null, odd.length ? make('h3', {}, 'Does not add up') : null, ...odd.map(t => make('p', { className: 'bad' }, t)), waiting(c), sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, ...(plain.length ? [make('details', {}, make('summary', {}, 'Everything the calculator reported (' + c.results.length + ')'), resultRows(c.results))] : [make('h3', {}, 'What this calculator reported'), out]),
     make('p', { className: 'dim' }, 'Taken from this page: not an independent recalculation or verified Code review.'),
     make('h3', {}, 'What to check next'), bullet(r.checks), linked,
-    make('div', { className: 'row' }, button),
-    make('p', { className: 'dim' }, 'Preview the exact text before copying or sending. Remove confidential job details from your question first.'), linked ? null : tools('')];
+    ...explainButton(), linked ? null : tools('')];
 }
 const question = () => $('ask').value.trim() || 'Explain this result in plain words for an electrician, and what to check next.';
 const shareable = c => ({ ...c, fields: c.fields.filter(f => !PRIVATE.test(f.group || '') &&
@@ -620,11 +621,11 @@ const shareable = c => ({ ...c, fields: c.fields.filter(f => !PRIVATE.test(f.gro
     results: c.results.filter(s => !PRIVATE.test(s)) });
 function preview() {
   if (busy) return;
-  const c = context(), q = question(), state = engine.snapshot(c), message = engine.describe(shareable(c), q), remote = chat;
+  const c = context(), q = question(), state = engine.snapshot(c), message = engine.describe(shareable(c), q), remote = external();
   const token = ++interaction;
   const action = make('button', { type: 'button', className: 'main', onclick: () => send(action, {state, q, message, remote, token}) }, remote ? 'Send to ChatGPT' : 'Copy text');
   say('Review exactly what will leave this panel. Nothing has been sent or copied.');
-  more(make('p', { className: 'dim' }, remote ? 'Uses your connected ChatGPT account. Only send if you are allowed to share every detail below.' : 'This copies text to your clipboard. Nothing is uploaded by Workbench.'),
+  more(make('p', { className: 'dim' }, remote ? 'Uses your connected ChatGPT account. Only send if you are allowed to share every detail below.' : 'This copies text for ChatGPT, Claude, Gemini, Copilot or another AI. Workbench uploads nothing.'),
     make('pre', {}, message), make('div', { className: 'row' }, action, make('button', {type:'button', onclick:()=>{++interaction;say();more(report());}}, 'Back')));
 }
 async function send(button, draft) {
@@ -643,15 +644,15 @@ async function send(button, draft) {
   say('ChatGPT is reading the confirmed text…');
   try {
     const call = async (path, body) => { const r = await w.fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.detail || j.message || 'ChatGPT did not answer. Try again.'); return j; };
-    const model = (await call('/api/chatgpt/models')).models?.[0]?.slug;
+    const model = remoteInApp() ? 'app' : (await call('/api/chatgpt/models')).models?.[0]?.slug;
     if (!model) throw Error('ChatGPT offered no model for this account.');
     if (draft.token !== interaction) return;
     if (draft.state !== engine.snapshot(context()) || draft.q !== question()) {
       say('The calculator or question changed. Review the new text before sharing.', true); more(report()); return;
     }
-    const answer = String((await call('/api/chatgpt/respond', { model, messages: [{ role: 'user', text: draft.message }] })).text || '');
+    const answer = String((remoteInApp() ? await appAsk('external', draft.message) : await call('/api/chatgpt/respond', { model, messages: [{ role: 'user', text: draft.message }] })).text || '');
     if (draft.token !== interaction) return;
-    const c = context(), odd = F().unlisted(answer, engine.workflowExtras(c, w.EWBAssistTools || []).refs), body = make('div', {}, make('h3', {}, 'ChatGPT, unverified'), make('pre', {}, answer.replace(/^\W*SET:.*$/gim, '').trim()), odd.length ? make('p', { className: 'bad' }, 'Not in this app’s list for this tool, so it may be wrong: ' + odd.join(', ') + '. Look it up before using it.') : null);
+    const c = context(), body = answerCard('ChatGPT, unverified', answer, draft.message, c);
     if (draft.state !== engine.snapshot(c) || draft.q !== question()) {
       say('The calculator changed while ChatGPT was answering. This reply is for the earlier inputs; no suggestions can be applied.', true);
       more(body, report()); return;
@@ -660,6 +661,68 @@ async function send(button, draft) {
     if (found.length) offer(found, [], [], c.fields, [], engine.snapshot(c)); else more(report());
     say('ChatGPT can be wrong. Review any proposed input and use the calculator’s own results.'); $('more').prepend(body);
   } catch (e) { if (draft.token === interaction) say(e.message, true); } finally { button.disabled = false; }
+}
+// ---- internal or external ------------------------------------------------------------------------------------------------------------
+/* Internal never leaves the device: the browser's or phone's own model where there is one, or else the built-in rules above.
+ * External is the person's own ChatGPT account, or text they copy. Neither one fills an input or replaces a calculated result by itself. */
+const WHICH = 'ewb.ai.source.v1', TEXT_ONLY = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] }, STATES = ['available', 'downloadable', 'downloading', 'off'];
+let picked = null, brain = { state: 'unavailable' }, phone = null, stopAI = null;
+function choice() { if (picked) return picked; let v = null; try { v = w.localStorage.getItem(WHICH); } catch (e) { /* Internal is the private choice. */ } return picked = v === 'external' ? 'external' : 'internal'; }
+/** The app around a packaged page. iPhone answers a promise; Android calls EWBAssistReply with the same number. */
+const waitingFor = new Map(); let calls = 0;
+w.EWBAssistReply = (id, ok, body) => { const x = waitingFor.get(id); if (!x) return; waitingFor.delete(id); let r = {}; try { r = JSON.parse(body); } catch (e) { ok = false; } ok ? x.ok(r) : x.no(Error(r.message || 'The app did not answer. Try again.')); };
+const inApp = () => !!(w.webkit?.messageHandlers?.ewbAssist || w.EWBAssistNative);
+function appAsk(op, text = '') {
+  const apple = w.webkit?.messageHandlers?.ewbAssist; if (apple) return apple.postMessage({ op, text }).catch(e => { throw Error(String(e?.message || e || 'The app did not answer. Try again.')); });
+  if (!w.EWBAssistNative) return Promise.reject(Error('Not available here.')); return new Promise((ok, no) => { const id = ++calls; waitingFor.set(id, { ok, no }); w.EWBAssistNative.ask(id, op, text); });
+}
+const remoteInApp = () => !!phone?.external, external = () => remoteInApp() || !!chat;
+/** Finds out what this device can do. Nothing is downloaded or sent. */
+async function look() {
+  let found = { state: 'unavailable' }, app = null;
+  try { if (inApp()) { app = await appAsk('status'); if (STATES.includes(app.device)) found = { state: app.device, name: String(app.name || '').slice(0, 40), app: true }; } else if (w.LanguageModel?.availability) { const s = await w.LanguageModel.availability(TEXT_ONLY); if (STATES.includes(s)) found = { state: s, name: 'this browser' }; } } catch (e) { /* The built-in rules still work. */ }
+  phone = app; brain = found; paintAI();
+}
+function paintAI() {
+  const inside = choice() === 'internal', can = brain.state === 'available', ask = $('askai'), act = []; let text;
+  if (inside) {
+    text = brain.state === 'off' ? 'This phone may have its own AI model. Your text would stay on the phone, but Google gets technical data about its use, such as the phone model, an app ID and the length of the text. Until you turn it on, the built-in helper answers.' : can ? 'Uses the AI model in ' + (brain.name || 'this device') + '. It works offline, and your text stays on this device.' : brain.state === 'downloadable' ? 'This device can run its own AI model. It needs a one-time download, which can be several GB, so use Wi-Fi. Until then the built-in helper answers.' : brain.state === 'downloading' ? 'The AI model is still downloading. Until then the built-in helper answers.' : 'No on-device AI model was found, so the built-in helper answers. It uses fixed rules, works offline and sends nothing.';
+    if (brain.state === 'off') act.push(make('button', { type: 'button', onclick: async () => { try { await appAsk('enable'); await look(); say(brain.state === 'unavailable' ? 'This phone has no AI model the app can use. The built-in helper still works.' : ''); } catch (e) { say(e.message, true); } } }, 'Turn on this phone’s AI'));
+    if (brain.state === 'downloadable') act.push(make('button', { type: 'button', onclick: getModel }, 'Download the AI model'));
+  } else {
+    text = external() ? 'Uses your ChatGPT account. You see the exact text before it is sent.' : phone?.blocked ? 'ChatGPT is turned off for this account. You can still copy the text into another AI.' : 'No AI account is connected here. You can copy the text into ChatGPT, Claude, Gemini, Copilot or another AI.' + (phone?.connect ? ' To send it from here, connect in Ask ChatGPT in this app.' : '');
+    if (!external() && !inApp() && /^https?:$/.test(w.location.protocol) && available('/chatgpt.html')) act.push(make('button', { type: 'button', onclick: () => go('/chatgpt.html') }, 'Connect ChatGPT'));
+  }
+  $('aistate').textContent = text; $('aido').replaceChildren(...act); ask.hidden = inside && !can; ask.textContent = inside ? 'Ask on-device AI' : external() ? 'Ask ChatGPT' : 'Copy for an AI';
+}
+function explainButton() {
+  if (choice() === 'external') return [make('div', { className: 'row' }, make('button', { type: 'button', onclick: () => preview() }, external() ? 'Ask ChatGPT to explain' : 'Copy for an AI')), make('p', { className: 'dim' }, 'You see the exact text first. Remove confidential job details from your question.')];
+  return brain.state === 'available' ? [make('div', { className: 'row' }, make('button', { type: 'button', onclick: () => askInside() }, 'Explain with on-device AI'))] : [];
+}
+async function askAI() { if (busy) return; const token = ++interaction; try { await ready(); } catch (e) { say(e.message, true); return; } if (token === interaction) choice() === 'external' ? preview() : askInside(); }
+/** One answer card for every model: what it said, then what in it does not come from this calculator. */
+function answerCard(name, answer, given, c) {
+  const text = answer.replace(/^\W*SET:.*$/gim, '').trim(), rules = F().unlisted(answer, engine.workflowExtras(c, w.EWBAssistTools || []).refs), made = F().strangers(text, given);
+  return make('div', {}, make('h3', {}, name), make('pre', {}, text || 'No explanation was given.'), made.length ? make('p', { className: 'bad' }, 'Not from this calculator, so do not use: ' + made.join(', ') + '.') : null, rules.length ? make('p', { className: 'bad' }, 'Not in this app’s list for this tool, so it may be wrong: ' + rules.join(', ') + '. Look it up before using it.') : null);
+}
+async function askInside() {
+  if (busy) return; if (brain.state !== 'available') { say('No on-device AI model is ready. The built-in helper still works.', true); return; }
+  const c = context(), q = question(), state = engine.snapshot(c), text = F().brief(shareable(c), q), token = ++interaction, app = brain.app, stop = new AbortController(); let session = null; stopAI = stop;
+  say('The on-device AI is answering. Your text stays on this device.'); more(make('div', { className: 'row' }, make('button', { type: 'button', onclick: () => { ++interaction; stop.abort(); more(report()); say('Stopped.'); } }, 'Stop')));
+  try {
+    let answer; if (app) answer = (await appAsk('device', F().INSIDE + '\n\n' + text)).text; else { session = await w.LanguageModel.create({ ...TEXT_ONLY, initialPrompts: [{ role: 'system', content: F().INSIDE }], signal: stop.signal }); answer = await session.prompt(text, { signal: stop.signal }); }
+    if (token !== interaction) return; answer = String(answer || '').slice(0, 6000); if (!answer.trim()) throw Error('The on-device AI gave no answer. The built-in helper still works.');
+    const now = context(), old = state !== engine.snapshot(now) || q !== question();
+    more(answerCard('On-device AI, unverified', answer, text, c), report()); say(old ? 'The calculator or question changed. This answer is for the earlier inputs.' : 'A small AI model can be wrong. Use the calculator’s own results.', old);
+  } catch (e) { if (token === interaction) { more(report()); say(e?.name === 'QuotaExceededError' ? 'That is too long for this device’s AI model. Ask a shorter question.' : e?.message || 'The on-device AI could not answer.', true); } } finally { try { session?.destroy(); } catch (e) { /* Already closed. */ } if (stopAI === stop) stopAI = null; }
+}
+/** Only on a press: the download is large, and the browser or phone keeps it. */
+async function getModel() {
+  const app = brain.app; brain = { ...brain, state: 'downloading' }; paintAI(); say('Downloading. You can keep working.');
+  try {
+    if (app) await appAsk('download'); else (await w.LanguageModel.create({ ...TEXT_ONLY, monitor(m) { m.addEventListener('downloadprogress', e => { if (choice() === 'internal') $('aistate').textContent = 'Downloading the AI model: ' + Math.round((e.loaded || 0) * 100) + '%'; }); } })).destroy();
+    await look(); say(brain.state === 'available' ? 'The on-device AI is ready.' : 'The model is not ready yet. Open AI Assist again later.');
+  } catch (e) { await look(); say('The AI model could not be downloaded. The built-in helper still works.', true); }
 }
 /** Presses a real link, which every app already sends to the right page. */
 function go(path) { const a = make('a', { href: path, hidden: true }); d.body.append(a); a.click(); a.remove(); }
