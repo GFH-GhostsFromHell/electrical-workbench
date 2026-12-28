@@ -270,10 +270,12 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture'])drawing.addEventListener(event,()=>{drag=null});
   draw();
 
+  // The two optional comparisons were worked out and saved, but never shown.
+  const SAID = {within: 'within the entered rating', exceeds: 'EXCEEDED, do not use this combination', unverified: 'not verified, values or confirmation missing'};
   bind('standby', (data, n) => {
     const result = standby(n('kw'), n('kva'), n('starting'), n('voltage'), n('ratedKw'), n('ratedKva'), n('ats'), n('normal'));
     const model = modelRatings(result.startKva, n('startRating'), n('fault'), n('wcr'), data.has('protectionMatched'));
-    return {text:`Running current: ${result.loadA.toFixed(1)} A. Generator running screen: ${result.runningFits ? 'within entered ratings' : 'exceeds entered ratings'}. ATS current screen: ${result.atsFits ? 'within entered rating' : 'exceeds entered rating'}. Verify motor-start capability for the ${result.startKva} kVA startup scenario against the model data.`,evidence:{...result,model,mathSteps:[{formula:'Running current = running kVA × 1000 / voltage',substitution:n('kva')+' × 1000 / '+n('voltage'),result:result.loadA,unit:'A'},{formula:'ATS current requirement = max(running current, normal source requirement)',result:Math.max(result.loadA,n('normal')),unit:'A'}],limitations:'Single-phase preliminary worksheet; verify actual manufacturer ratings and protection.'}};
+    return {text:`Running current: ${result.loadA.toFixed(1)} A. Generator running screen: ${result.runningFits ? 'within entered ratings' : 'exceeds entered ratings'}. ATS current screen: ${result.atsFits ? 'within entered rating' : 'exceeds entered rating'}. Verify motor-start capability for the ${result.startKva} kVA startup scenario against the model data.\nGenerator starting rating: ${SAID[model.startup]}. ATS fault rating: ${SAID[model.atsFault]}.`,evidence:{...result,model,mathSteps:[{formula:'Running current = running kVA × 1000 / voltage',substitution:n('kva')+' × 1000 / '+n('voltage'),result:result.loadA,unit:'A'},{formula:'ATS current requirement = max(running current, normal source requirement)',result:Math.max(result.loadA,n('normal')),unit:'A'}],limitations:'Single-phase preliminary worksheet; verify actual manufacturer ratings and protection.'}};
   });
 
   bind('voltage-path', (data) => {

@@ -10,6 +10,7 @@ body{margin:0;background:#edf3f8;color:#122a40}
 header{background:#12384f;color:#fff;padding:13px max(15px,calc((100% - 1150px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 header strong{font-size:18px}header a{color:#fff;text-decoration:none;border:1px solid #b0d7eb;border-radius:9px;padding:8px 10px;font-size:14px;display:inline-block}
 header nav{display:flex;flex-wrap:wrap;gap:8px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}
 main{max-width:1160px;margin:auto;padding:20px 15px 70px}
 h1{font-size:clamp(25px,4vw,34px);line-height:1.2;margin:0 0 7px}
 h2{font-size:20px;line-height:1.3;margin:0 0 12px}h3{font-size:17px;margin:0 0 6px}
@@ -50,22 +51,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #comparisonTable th{background:#eaf1f7}
 #comparisonTable td:first-child{font-weight:750}
 .table-wrap{overflow-x:auto}
-details{border:1px solid #adbfce;border-radius:10px;padding:12px;background:#eaf1f7}
-summary{font-weight:780;cursor:pointer}
+details:not(.fold){border:1px solid #adbfce;border-radius:10px;padding:12px;background:#eaf1f7}
+summary{font-weight:780;cursor:pointer}.fields{align-items:start}.field.wide{grid-column:1/-1}details.fold .fields{padding:4px 0 8px}
 a{color:#135b80}.sources{font-size:13px}
 #result{scroll-margin-top:14px}
 #saveStatus{font-size:13px;font-weight:650}
 @media(max-width:850px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.options{grid-template-columns:1fr}}
-@media(max-width:540px){main{padding:12px 10px 46px}section.card,fieldset.card{padding:12px}.fields,.metric-grid{grid-template-columns:1fr}.progress{display:grid;grid-template-columns:1fr 1fr}.actions button{flex:1 1 150px}header{padding:12px}#comparisonTable{min-width:620px}}
+@media(max-width:540px){main{padding:12px 10px 46px}section.card,fieldset.card{padding:12px}.fields,.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}section.card,fieldset.card{margin:10px 0}.actions button{flex:1 1 150px}header{padding:12px}#comparisonTable{min-width:620px}}
 @media print{header,.actions,#ewb-theme-host,.progress,.no-print{display:none!important}body{background:white!important;color:black!important}main{padding:0}section.card,.option,.metric{border:1px solid #777;box-shadow:none!important}#result{display:block!important}a{color:black!important}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
 /* Theme adapter: high-contrast pairs follow the shared palette. */
 html[data-ewb-theme] body{background:var(--ewb-bg)!important;color:var(--ewb-text)!important}
-html[data-ewb-theme] :is(section.card,fieldset.card,.option,.metric,details){
+html[data-ewb-theme] :is(section.card,fieldset.card,.option,.metric,details:not(.fold)){
 background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
-html[data-ewb-theme] .option,html[data-ewb-theme] .metric,html[data-ewb-theme] details{background:var(--ewb-raised)!important}
+html[data-ewb-theme] .option,html[data-ewb-theme] .metric,html[data-ewb-theme] details:not(.fold){background:var(--ewb-raised)!important}
 html[data-ewb-theme] :is(.muted,.lead,.field small,.metric small){color:var(--ewb-muted)!important}
 html[data-ewb-theme] :is(.field label,fieldset.card legend,.metric strong,.option h3){color:var(--ewb-text)!important}
 html[data-ewb-theme] #comparisonTable th{background:var(--ewb-raised)!important;color:var(--ewb-text)!important}
@@ -80,19 +81,17 @@ html[data-ewb-theme] .progress span{background:var(--ewb-raised)!important;color
 html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 </style>
 <script src="/calculation-status.js?v=1" defer></script></head><body>
-<header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Motor Starter & Drive Selector</strong><nav aria-label="Tool navigation"><a href="/start.html">Find a Tool</a><a href="/calculators.html?section=s28">Motor protection</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
-<h1>Pick the right motor starting method</h1>
-<p class="lead">Compare AC, DC, soft-start, VFD, wye–delta and capacitor-start arrangements. Start with actual motor nameplate data and the required machine behaviour. Results narrow down controller <em>types and ratings to verify</em>; they do not select a certified part number.</p>
-<div class="progress"><span>1 · Identify motor</span><span>2 · Describe starting duty</span><span>3 · Compare methods</span><span>4 · Verify equipment</span></div>
+<a class="back" href="/start.html?category=calculations">← Tools</a><h1>Pick a motor starter or drive</h1>
+<p class="lead">Compares starting methods from the nameplate. It narrows down controller <em>types and ratings to verify</em>, not a certified part number. Need the fuse, breaker or overload? <a href="/calculators.html?section=s28">Motor protection</a>.</p>
 <section id="motorAssistantOffer" class="card" hidden aria-label="Suggested motor nameplate">
 <h2>Review suggested nameplate</h2><p id="motorAssistantText"></p>
 <div class="actions"><button type="button" id="motorAssistantApply">Use these inputs</button><button type="button" class="secondary" id="motorAssistantIgnore">Ignore draft</button></div>
 </section>
 <form id="selector" novalidate>
-<fieldset class="card"><legend>1. Motor &amp; supply nameplate</legend>
+<fieldset class="card"><legend>Motor and supply</legend>
 <div class="fields">
-<div class="field"><label for="family">Motor construction</label><select id="family" name="family">
+<div class="field wide"><label for="family">Motor construction</label><select id="family" name="family">
 <option value="ac_induction_3">3-phase AC induction</option>
 <option value="ac_synchronous_3">3-phase synchronous / PMAC</option>
 <option value="ac_cap_start_1">1-phase capacitor-start</option>
@@ -106,30 +105,32 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 <div class="field"><label for="supply">Incoming supply</label><select id="supply" name="supply"><option value="ac3">AC — three-phase</option><option value="ac1">AC — single-phase</option><option value="dc">DC supply / DC link</option></select></div>
 <div class="field"><label for="volts">Incoming line voltage (V)</label><input id="volts" name="volts" inputmode="decimal" type="number" min="1" step="any" value="600" required></div>
 <div class="field"><label for="motorVolts">Motor nameplate voltage (V)</label><input id="motorVolts" name="motorVolts" inputmode="decimal" type="number" min="1" step="any" value="575" required></div>
-<div class="field"><label for="fla">Motor nameplate rated current / FLA (A)</label><input id="fla" name="fla" inputmode="decimal" type="number" min="0.01" step="any" value="15" required><small>Use the motor's actual rated current, not a guessed horsepower-to-amp value.</small></div>
+<div class="field"><label for="fla">Motor nameplate rated current / FLA (A)</label><input id="fla" name="fla" inputmode="decimal" type="number" min="0.01" step="any" value="15" required><small>From the nameplate, not guessed from horsepower.</small></div>
+</div>
+<details class="fold" id="moreNameplate" data-print-open><summary><span>More from the nameplate<small>Horsepower, speed, leads. Wye–delta needs these.</small></span></summary><div class="fields">
 <div class="field"><label for="hp">Rated horsepower (optional)</label><input id="hp" name="hp" inputmode="decimal" type="number" min="0.01" step="any" placeholder="e.g. 10"></div>
 <div class="field"><label for="nameplateRpm">Rated speed, RPM (optional)</label><input id="nameplateRpm" name="nameplateRpm" type="number" min="1" step="any" placeholder="e.g. 1750"></div>
 <div class="field" id="wyeFields"><label for="leads">Accessible winding terminals</label><select name="leads" id="leads"><option value="3">3 leads / unknown</option><option value="6">6 leads</option><option value="9">9 leads</option><option value="12">12 leads</option></select><small>Six leads alone do not establish a valid star–delta connection.</small></div>
 <div class="field" id="deltaFields"><label for="deltaVolts">Nameplate DELTA RUN voltage (V, optional)</label><input id="deltaVolts" name="deltaVolts" type="number" min="1" step="any" placeholder="e.g. 575"><small>Required to consider wye–delta. Do not infer from generic dual-voltage markings.</small></div>
 <div class="field" id="rpmFields"><label for="lraMultiple">Verified locked-rotor current / FLA multiple (optional)</label><input id="lraMultiple" name="lraMultiple" type="number" min="0.1" step="any" placeholder="from motor data, e.g. 6"><small>Only used for a labelled approximate starting-current comparison.</small></div>
-</div>
+</div></details>
 </fieldset>
-<fieldset class="card"><legend>2. Machine starting &amp; operating duty</legend>
+<fieldset class="card"><legend>What it has to do</legend>
 <div class="fields">
-<div class="field"><label for="goal">What must the controller accomplish?</label><select id="goal" name="goal">
-<option value="simple">Simple fixed-speed start</option><option value="inrush">Limit inrush / smooth start</option><option value="variable">Vary speed / process control</option><option value="torque">High starting torque</option><option value="reverse">Forward / reverse operation</option>
+<div class="field wide"><label for="goal">What must the controller accomplish?</label><select id="goal" name="goal" data-tiles>
+<option value="simple" data-short="Just start">Simple fixed-speed start</option><option value="inrush" data-short="Soft start">Limit inrush / smooth start</option><option value="variable" data-short="Vary speed">Vary speed / process control</option><option value="torque" data-short="High torque">High starting torque</option><option value="reverse" data-short="Forward / reverse">Forward / reverse operation</option>
 </select></div>
-<div class="field"><label for="load">Starting load &amp; inertia</label><select name="load" id="load"><option value="light">Light / unloaded</option><option selected value="normal">Typical</option><option value="heavy">Heavy / high inertia</option></select></div>
+<div class="field wide"><label for="load">Starting load &amp; inertia</label><select name="load" id="load"><option value="light">Light / unloaded</option><option selected value="normal">Typical</option><option value="heavy">Heavy / high inertia</option></select></div>
+</div>
+<div class="choices"><label><input type="checkbox" name="reversing" id="reversing"> Need forward and reverse</label><label><input type="checkbox" name="braking" id="braking"> Need controlled braking/stopping</label></div>
+<details class="fold" id="moreDuty" data-print-open><summary><span>Duty, site and catalogue rating<small id="dutyNow"></small></span></summary><div class="fields">
 <div class="field"><label for="startsHour">Starts per hour</label><input name="startsHour" id="startsHour" type="number" min="1" max="10000" step="1" value="2" required></div>
 <div class="field"><label for="startSeconds">Expected acceleration time (s)</label><input name="startSeconds" id="startSeconds" type="number" min="0.1" max="3600" step="any" value="8" required></div>
 <div class="field"><label for="installation">Installation conditions</label><select name="installation" id="installation"><option value="standard">Normal indoor enclosure</option><option value="harsh">Mine / dust / outdoor / high heat / harsh environment</option></select></div>
 <div class="field"><label for="motorDuty">Service pattern</label><select name="motorDuty" id="motorDuty"><option value="continuous">Continuous running duty</option><option value="intermittent">Intermittent/cyclic duty</option></select></div>
-</div>
-<div class="fields" style="margin-top:15px">
-<div class="field"><label for="candidateAmps">Candidate starter/drive catalog continuous rating (A, optional)</label><input name="candidateAmps" id="candidateAmps" type="number" min="0.01" step="any" placeholder="e.g. 25"><small>Enter the applicable AC-3 / output current, not just a motor horsepower label.</small></div>
-<div class="field"><label for="deratingPct">Applied manufacturer continuous-current derating (%)</label><input name="deratingPct" id="deratingPct" type="number" min="0.1" max="100" step="any" value="100" required><small>100% unless the exact OEM catalog specifies an applicable reduction.</small></div>
-</div>
-<div class="choices"><label><input type="checkbox" name="reversing" id="reversing"> Need forward and reverse</label><label><input type="checkbox" name="braking" id="braking"> Need controlled braking/stopping</label></div>
+<div class="field"><label for="candidateAmps">Candidate starter or drive rating (A, optional)</label><input name="candidateAmps" id="candidateAmps" type="number" min="0.01" step="any" placeholder="e.g. 25"><small>Catalogue AC-3 or output current.</small></div>
+<div class="field"><label for="deratingPct">Manufacturer derating (%)</label><input name="deratingPct" id="deratingPct" type="number" min="0.1" max="100" step="any" value="100" required><small>100% unless the catalogue says less.</small></div>
+</div></details>
 </fieldset>
 <div id="motorAssistantReview" class="notice" hidden>
 <strong>Complete the missing inputs.</strong> Incoming voltage and phase, winding terminals, machine duty and manufacturer derating are not inferred from the motor nameplate.
@@ -139,19 +140,19 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 </form>
 <section id="result" hidden aria-live="polite">
 <section class="card">
-<h2>3. Recommended approach</h2><p data-calculation-check="starter-drive"></p>
+<h2>Recommended approach</h2><p data-calculation-check="starter-drive"></p>
 <equipment-visual id="starterVisual" data-kind="starter"></equipment-visual>
 <p><label for="visualController">Panel hardware to illustrate</label> <select id="visualController"><option>Contactor + overload</option><option>VFD</option><option>Soft starter</option><option>DC controller</option></select></p>
 <p id="selectionSummary"></p><div id="recommendations" class="options"></div>
 <p class="notice"><strong>Selection is provisional.</strong> This tool compares methods and provides minimum nameplate-current screening only. It cannot approve a manufacturer's part number, overload trip class, short-circuit rating, protective device size, or site-specific motor duty.</p>
 </section>
 <section class="card"><h2>Nameplate &amp; comparison values</h2><div class="metric-grid" id="metrics"></div><p class="muted" id="mathNote"></p></section>
-<section class="card"><h2>All starting and control methods</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Starting method comparison"><table id="comparisonTable"><thead><tr><th scope="col">Method</th><th scope="col">Screening</th><th scope="col">Why / limitation</th></tr></thead><tbody id="methods"></tbody></table></div></section>
-<section class="card"><h2>4. Verify before ordering or wiring</h2><ol class="list" id="checks"></ol><h3>Engineering warnings</h3><ul class="list" id="warnings"></ul></section>
+<section class="card"><details class="fold" data-open-wide data-print-open><summary>All starting and control methods</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Starting method comparison"><table id="comparisonTable"><thead><tr><th scope="col">Method</th><th scope="col">Screening</th><th scope="col">Why / limitation</th></tr></thead><tbody id="methods"></tbody></table></div></details></section>
+<section class="card"><h2>Verify before ordering or wiring</h2><ol class="list" id="checks"></ol><h3>Engineering warnings</h3><ul class="list" id="warnings"></ul></section>
 <section class="card no-print"><h2>Record your selection</h2><p class="muted">Drafts are saved on this browser only; they are not cloud-synced. Export a JSON record or print the results for review.</p>
 <div class="actions"><button id="save" type="button">Save on this device</button><button id="restore" type="button" class="secondary">Restore saved inputs</button><button id="export" type="button" class="secondary">Export selection JSON</button><button id="print" type="button" class="secondary">Print / PDF</button></div><p id="saveStatus" role="status"></p></section>
 </section>
-<section class="card sources"><h2>Selection references</h2>
+<section class="card sources"><details class="fold" data-print-open><summary>Selection references</summary>
 <p>Manufacturer and industry guides underpin the screening logic. Use current instructions for the *exact product*, motor winding and applicable Canadian installation jurisdiction:</p>
 <ul class="list">
 <li><a href="https://productinfo.se.com/nadigest/5cc35b7ed6593c0001ba8661/Supplemental%20Digest/SD17716_MAIN%20%28bookmap%29_0000066217.xml/%24/_SD17717018_Heading2_7" target="_blank" rel="noopener">Schneider Electric — motor starting methods</a> (DOL, wye–delta and part-winding).</li>
@@ -159,15 +160,18 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 <li><a href="https://handbook.ashrae.org/handbooks/S20/IP/s20_ch45/s20_ch45_ip.aspx" target="_blank" rel="noopener">ASHRAE — motors, motor controls and variable-frequency drives</a> (single-phase starting mechanisms).</li>
 </ul>
 <p class="muted">Do not assume motor protection values from generic percentages. Verify CEC 2024 / applicable OESC Section 28 and associated rules, equipment listing and the local authority having jurisdiction.</p>
-</section>
+</details></section>
 </main>
-<script src="/motor-drive-selector.js"></script>
+<script src="/motor-drive-selector.js"></script><script src="/visual-choice.js"></script>
 <script>
 (function(){
 'use strict';
 const engine=window.EWBMotorSelector,form=document.getElementById('selector'),$=id=>document.getElementById(id),KEY='ewb.motor.selector.draft.v1';
 let latest=null,lastValues=null,assistantActive=false;
 const requiredDraftFields=['family','supply','volts','motorVolts','fla','goal','load','startsHour','startSeconds','installation','motorDuty','deratingPct'];
+const openFolds=()=>{for(const id of ['moreNameplate','moreDuty'])$(id).open=true;};
+function dutyNow(){const pick=id=>$(id).selectedOptions[0]?.textContent.split(' / ')[0]||'';$('dutyNow').textContent=[$('startsHour').value&&$('startsHour').value+' starts/h',$('startSeconds').value&&$('startSeconds').value+' s to speed',pick('installation'),pick('motorDuty'),$('deratingPct').value&&$('deratingPct').value+'% rating'].filter(Boolean).join(' · ')||'Not filled in';}
+form.addEventListener('input',dutyNow);form.addEventListener('change',dutyNow);
 function clearResult(){latest=null;lastValues=null;$('result').hidden=true;$('errors').hidden=true;$('saveStatus').textContent='';}
 function blankSelect(id){const e=$(id);if(!Array.from(e.options).some(o=>o.value===''))e.add(new Option('Choose…',''));e.value='';}
 // The shown comparison's own inputs, for AI Assist. Null once anything was edited.
@@ -189,7 +193,7 @@ function importMotor(d){
  for(const id of ['volts','nameplateRpm','deltaVolts','lraMultiple','startsHour','startSeconds','candidateAmps','deratingPct'])$(id).value='';
  $('motorVolts').value=String(d.motorVolts);$('fla').value=String(d.fla);
  $('reversing').checked=false;$('braking').checked=false;
- assistantActive=true;$('motorAssistantConfirmed').checked=false;$('motorAssistantReview').hidden=false;$('reset').textContent='Reset to example';
+ openFolds();assistantActive=true;$('motorAssistantConfirmed').checked=false;$('motorAssistantReview').hidden=false;$('reset').textContent='Reset to example';
  clearResult();refresh();
  // Set optional numeric nameplate field after refreshing dependent controls.
  const horsepower=form.elements.namedItem('hp');if(d.hp==null)horsepower.value='';else horsepower.valueAsNumber=d.hp;
@@ -221,15 +225,15 @@ function details(method){
 }
 function show(){
  if(assistantActive&&(!$('motorAssistantConfirmed').checked||requiredDraftFields.some(id=>!$(id).value.trim())||($('family').value==='ac_induction_3'&&!$('leads').value))){
-  clearResult();const error=$('errors');error.replaceChildren(node('p','Complete the missing inputs and confirm review before comparing starting options.'));error.hidden=false;return;
+  clearResult();const error=$('errors');error.replaceChildren(node('p','Complete the missing inputs and confirm review before comparing starting options.'));error.hidden=false;openFolds();return;
  }
  // An unreadable number field reports '' like a blank one, so an optional rating would be left out without a word.
  const unread=[...form.querySelectorAll('input')].filter(e=>e.validity?.badInput&&!e.closest('[hidden]'));
- if(unread.length){clearResult();$('errors').replaceChildren(...unread.map(e=>node('p',e.labels[0].textContent.trim()+': enter one number only, without units, letters or commas.')));$('errors').hidden=false;return;}
+ if(unread.length){clearResult();openFolds();$('errors').replaceChildren(...unread.map(e=>node('p',e.labels[0].textContent.trim()+': enter one number only, without units, letters or commas.')));$('errors').hidden=false;return;}
  const values=collect(),res=engine.compute(values);latest=res;lastValues=values;
  const error=$('errors');error.replaceChildren();error.hidden=res.valid;
  if(!res.valid){
-  res.errors.forEach(t=>error.append(node('p',t)));$('result').hidden=true;return;
+  res.errors.forEach(t=>error.append(node('p',t)));$('result').hidden=true;openFolds();return;
  }
  $('result').hidden=false;
  $('selectionSummary').textContent=res.familyName+' · '+res.selectionBasis;
@@ -266,6 +270,7 @@ function refresh(){
  if(single && $('supply').value==='ac3')$('supply').value='ac1';
  if(f.startsWith('dc_')&&$('supply').value==='ac3')$('supply').value='dc';
  if(three && $('supply').value==='dc')$('supply').value='ac3';
+ dutyNow();
 }
 form.addEventListener('submit',e=>{e.preventDefault();show();($('result').hidden?$('errors'):$('result')).scrollIntoView({block:'start',behavior:'smooth'});});
 $('family').addEventListener('change',refresh);

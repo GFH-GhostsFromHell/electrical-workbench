@@ -186,20 +186,27 @@ struct PortalWebView: UIViewRepresentable {
             .actions,.advanced-actions,.quick-actions,.toolbar,header nav {
               flex-wrap:wrap!important; gap:8px!important;
             }
-            .fields,.quick-fields,.inputs,.marklist,.cues,.ops,.workspace,.grid,.refgrid,.welder-row {
-              grid-template-columns:repeat(2,minmax(0,1fr))!important;
-            }
             canvas,svg,img {max-width:100%!important;}
             .field,.actions>*,.advanced-actions>*,.toolbar>* {min-width:0!important;}
             .stepnav {grid-template-columns:repeat(2,minmax(0,1fr))!important;}
           }
-          @media(max-width:520px) {
+          @media(min-width:521px) and (max-width:720px) {
             .fields,.quick-fields,.inputs,.marklist,.cues,.ops,.workspace,.grid,.refgrid,.welder-row {
+              grid-template-columns:repeat(2,minmax(0,1fr))!important;
+            }
+          }
+          @media(max-width:300px) {.fields,.quick-fields {grid-template-columns:minmax(0,1fr)!important;}}
+          @media(min-width:301px) and (max-width:520px) {
+            /* Short number fields stay in pairs, so a phone scrolls half as far. A page sets its own .grid. */
+            .fields,.quick-fields {grid-template-columns:repeat(2,minmax(0,1fr))!important; align-items:end;}
+          }
+          @media(max-width:520px) {
+            .inputs,.marklist,.cues,.ops,.workspace,.refgrid,.welder-row {
               grid-template-columns:minmax(0,1fr)!important;
             }
             .ops button,.quick-fields .field:first-child {grid-column:auto!important;}
             .actions>button,.advanced-actions>button,.quick-actions>button {
-              flex:1 1 100%!important; width:100%!important;
+              flex:1 1 140px!important; width:auto!important;
             }
             .top,.backrow {flex-wrap:wrap!important;}
             .card {padding:12px!important;}

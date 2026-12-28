@@ -6,10 +6,22 @@ struct ElectricalWorkbenchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WorkbenchRoot()
+            opening
                 .tint(WorkbenchStyle.cyan)
                 .preferredColorScheme(appearance == "daylight" || appearance == "workshop" ? .light : .dark)
         }
+    }
+
+    @ViewBuilder private var opening: some View {
+        #if DEBUG && targetEnvironment(simulator)
+        // Build checks only: photographs a packaged worksheet. Not compiled into a device or release build, and it opens no account.
+        if let at = CommandLine.arguments.firstIndex(of: "-ewbPictureOf"), CommandLine.arguments.indices.contains(at + 1),
+           ["/pull-box-calcs.html", "/conduit-fill.html", "/bend-calcs.html"].contains(CommandLine.arguments[at + 1]) {
+            NavigationStack { PortalScreen(title: "Worksheet", path: CommandLine.arguments[at + 1]) }
+        } else { WorkbenchRoot() }
+        #else
+        WorkbenchRoot()
+        #endif
     }
 }
 

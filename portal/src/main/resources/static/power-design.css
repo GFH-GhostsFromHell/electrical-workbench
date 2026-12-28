@@ -31,3 +31,11 @@ html[data-ewb-theme] body #power-workspace .bar-modes button[aria-pressed=false]
 .power-review{border-left:3px solid var(--ewb-accent,#78dff2);padding-left:12px;margin-top:12px}.power-review h3{font-size:15px;margin:0}.power-review p{font-size:13px;margin:4px 0}
 @media(max-width:720px){html body{padding:10px}#power-workspace>section{padding:12px}.bar-layout{grid-template-columns:1fr;gap:12px}}
 @media(max-width:360px){.bar-result-grid{grid-template-columns:1fr}#bar-orbit{grid-template-columns:1fr}}
+
+/* Fields in pairs, each group under its own small picture. */
+#standby,.power-pair{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px 11px!important;align-items:end}.power-pair{display:grid;padding:4px 0 8px}
+#power-workspace .power-full,#standby>button,.power-pair>label:has([type=checkbox]){grid-column:1/-1}
+#standby h3{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0 0}#standby h3 svg{width:28px;height:20px;flex:none;fill:none;stroke:var(--ewb-accent,#78dff2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:300px){#standby,.power-pair{grid-template-columns:minmax(0,1fr)!important}}
+html:not([data-app]) #power-workspace>section>h2{display:none}
+#power-workspace #standby label:not(:has([type=checkbox])){width:100%}#power-workspace #standby label:not(:has([type=checkbox])) input{width:100%!important;max-width:none!important}

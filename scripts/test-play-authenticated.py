@@ -141,6 +141,45 @@ capture("conduit-worksheet")
 adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
 
+
+def open_tool(word, title, headings, name, size=None, density="420"):
+    """Search for a tool, open its packaged worksheet and keep a picture of the real screen."""
+    if size:
+        adb("shell", "wm", "size", size)
+        adb("shell", "wm", "density", density)
+        time.sleep(2)
+        launch()
+        find("Ready for the job?")
+    tap(find("Tools"))
+    find("Quick tools")
+    tap(next(n for n in nodes() if n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"))
+    adb("shell", "input", "text", word)
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(1)
+    tap(scroll_to(title))
+    for _ in range(30):
+        if any((n.get("text") or "") in headings for n in nodes()):
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("Worksheet did not open: " + title)
+    time.sleep(1)
+    capture(name)
+    launch()
+    find("Ready for the job?")
+
+
+open_tool("burial", "Underground Burial Depth \u00b7 LV & HV", ("Underground burial depth", "Underground Burial Depth"), "tool-burial-depth")
+open_tool("softstarter", "Motor Starter & Drive Selector", ("Pick a motor starter or drive", "Pick the right motor starting method"), "tool-motor-starter")
+open_tool("unistrut", "3D Strut Rack Builder", ("Strut rack for panels and disconnects",), "tool-strut-rack")
+open_tool("generac", "Standby Generator & ATS", ("Standby Generator & ATS",), "tool-generator")
+open_tool("burial", "Underground Burial Depth \u00b7 LV & HV", ("Underground burial depth", "Underground Burial Depth"), "tool-burial-depth-tablet", "1600x2560", "320")
+adb("shell", "wm", "size", "1080x1920")
+adb("shell", "wm", "density", "420")
+time.sleep(2)
+launch()
+find("Ready for the job?")
+
 # Remove the sole route to the disposable server; restart and exercise the
 # locally stored session and worksheet without access to the account API.
 adb("reverse", "--remove", "tcp:18080")

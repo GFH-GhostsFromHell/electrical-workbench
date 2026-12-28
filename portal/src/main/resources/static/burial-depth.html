@@ -9,16 +9,15 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--ewb-bg,#eef4f8);color:var(--ewb-text,#172d43)}
 a{color:var(--ewb-accent,#075985)}
-header{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--ewb-nav,#102f43);color:var(--ewb-nav-text,#fff);padding:12px max(13px,calc((100vw - 1330px)/2))}
-header strong{font-size:16px}header a{color:var(--ewb-nav-text,#fff);font-weight:750;text-decoration:none;font-size:13px}header nav{display:flex;gap:15px;flex-wrap:wrap}
 main{max-width:1360px;margin:auto;padding:17px 14px 50px}
 h1{font-size:clamp(24px,3vw,33px);margin:0 0 5px;line-height:1.24}
 h2{font-size:19px;margin:0 0 11px}
 h3{font-size:15px;margin:4px 0 9px}
 p{margin:5px 0 12px;color:var(--ewb-muted,#4b6074)}
 .lead{max-width:1000px;font-size:14px}
-.main-grid{display:grid;grid-template-columns:minmax(325px,450px) minmax(0,1fr);gap:14px;align-items:start}
-.panel{background:var(--ewb-surface,#fff);border:1px solid var(--ewb-border,#c5d8e4);border-radius:15px;padding:17px;min-width:0;margin:0 0 14px;box-shadow:0 4px 15px #1230470c}
+.main-grid{display:grid;grid-template-columns:minmax(325px,450px) minmax(0,1fr);grid-template-areas:"enter see" "enter checks";grid-template-rows:auto 1fr;gap:14px;align-items:start}.see{grid-area:see}.enter{grid-area:enter}.checks{grid-area:checks}
+.back{display:inline-flex;align-items:center;min-height:44px;font-weight:650;text-decoration:none}.volts{display:grid;gap:7px}.volts .controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.volts button{padding:8px 2px;font-size:13.5px!important}.form-grid{align-items:end}.fold{margin-top:6px}.fold small{display:block;font-weight:500;font-size:12px;color:var(--ewb-muted,#4b6074)}.metric.main{border-color:var(--ewb-accent,#075985)}
+.panel{background:var(--ewb-surface,#fff);border:1px solid var(--ewb-border,#c5d8e4);border-radius:15px;padding:17px;min-width:0;margin:0;box-shadow:0 4px 15px #1230470c}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
 label{display:block;font-size:13px;font-weight:800;color:var(--ewb-text,#172d43);margin:0 0 5px}
 input,select{width:100%;min-height:44px;padding:10px;border:1px solid var(--ewb-border,#95a9bc)!important;border-radius:9px;background:var(--ewb-surface,#fff)!important;color:var(--ewb-text,#172d43)!important;font:inherit}
@@ -38,18 +37,9 @@ button[data-volt][aria-pressed=true]{background:var(--ewb-accent,#075985);color:
 .metric small{color:var(--ewb-muted,#4b6074);font-size:11px}
 .flag{display:inline-flex;align-items:center;border-radius:8px;padding:6px 9px;margin:2px 0 10px;font-size:12px;font-weight:800;border:1px solid var(--ewb-border,#bccfdd);background:var(--ewb-raised,#e9f2f8);color:var(--ewb-text,#172d43)}
 .flag.notice{border-color:#b48e37;color:#9a6818;background:#fff7e7}
-#diagram{width:100%;height:auto;max-height:340px;display:block;background:#e4f2f9;border-radius:12px;border:1px solid #bed4e4}
-#diagram text{font:13px Inter,Segoe UI,sans-serif;fill:#123047}
-#diagram .big{font-weight:850;font-size:16px}
-#diagram .soil{fill:#b8895c}
-#diagram .under{fill:#98714f}
-#diagram .grass{fill:#4d9e79}
-#diagram .wire{fill:#1b556b;stroke:#092b3c;stroke-width:3}
-#diagram .cover{stroke:#115b80;stroke-width:3;marker-start:url(#endArrow);marker-end:url(#endArrow)}
-#diagram .dimension{stroke:#145b76;stroke-width:1.7;stroke-dasharray:5 4}
-#diagram .bedding{fill:#e5d9b4}
-#diagram .warn{fill:#f1d55e}
-#diagram .outline{stroke:#754c27;stroke-width:1.4;stroke-dasharray:5 4;fill:none}
+#diagram{width:100%;height:auto;max-width:620px;display:block;background:#dcecf6;border-radius:12px;border:1px solid #bed4e4;margin:8px auto 0}
+#diagram text{font:600 11.5px Inter,Segoe UI,sans-serif;fill:#12293b}#diagram .big{font-size:14px;font-weight:800}#diagram .d{stroke:#12293b;stroke-width:1.5;fill:none}#diagram .own{stroke:#7a1f12;stroke-width:2;stroke-dasharray:5 3;fill:none}#diagram .own-text{fill:#7a1f12}
+#diagram [data-go]{cursor:pointer}#diagram [data-go] rect{fill:#fff;fill-opacity:.88;stroke:#4a6175;stroke-width:1}#diagram [data-go]:focus-visible rect{stroke:#bd4b00;stroke-width:3}#diagram [data-go]:focus{outline:none}
 #alerts{margin:6px 0 0;padding-left:20px;color:var(--ewb-text,#172d43);font-size:13px}
 #alerts li{padding:4px 0}
 #status{font-size:13px;font-weight:800;color:var(--ewb-text,#172d43);margin:4px 0}
@@ -59,38 +49,51 @@ dt{color:var(--ewb-muted,#4b6074)}dd{margin:0;color:var(--ewb-text,#172d43);font
 ul.references{padding-left:19px;font-size:13px}
 .references li{padding-bottom:5px}
 code{overflow-wrap:anywhere}
-@media(max-width:1020px){.main-grid{grid-template-columns:1fr}.panel{padding:14px}.result-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:610px){main{padding:12px 10px 40px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.result-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2{grid-template-columns:1fr}.metric b{font-size:21px}}
-@media print{header,.no-print{display:none!important}body{background:white;color:black}main{padding:0}.main-grid{display:block}.panel{box-shadow:none;border:1px solid #888}#diagram{max-height:270px}.result-summary{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1020px){.main-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"see" "enter" "checks";grid-template-rows:none;gap:10px}.panel{padding:14px}.result-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:610px){main{padding:12px 10px 40px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.result-summary{gap:6px}.metric{padding:8px}.lead{margin-bottom:8px}.grid-2{grid-template-columns:1fr}.metric b{font-size:19px}}
+@media(orientation:landscape) and (max-height:500px) and (max-width:1020px){.lead{display:none}h1{font-size:20px!important;margin:0!important}.see{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:4px 12px;align-content:start}.see>*{grid-column:1;min-width:0}.see>#diagram{grid-column:2;grid-row:1/span 5;margin:0;max-height:240px}.see .metric b{font-size:16px}}
+@media print{.back,.no-print{display:none!important}body{background:white;color:black}main{padding:0}.main-grid{display:block}.panel{box-shadow:none;border:1px solid #888}#diagram{max-height:270px}.result-summary{grid-template-columns:repeat(3,1fr)}}
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <script src="/calculation-status.js?v=1" defer></script></head>
 <body>
-<header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench · Underground Cable Planner</strong><nav><a href="/start.html">Find a Tool</a><a href="/field-suite.html">Jobsite Tools</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
-<h1>Underground Burial Depth</h1>
-<p class="lead">Plan low-voltage and high-voltage electrical trenches using the 2024 CEC / Ontario Electrical Safety Code Table 53 baseline. Compare the required <b>cover to the top of the cable or conduit</b> with a practical excavation estimate. High-voltage and utility standards may require more.</p>
+<a class="back" href="/start.html?category=installation">← Tools</a><h1>Underground burial depth</h1>
+<p class="lead">How deep to dig, measured to the <b>top</b> of the cable or conduit. CEC 2024 / Ontario Table 53. High-voltage and utility standards may require more.</p>
 <div class="main-grid">
-<div>
-<section class="panel">
-<h2>1 · What are you burying?</h2>
+<section class="panel see">
+<div class="result-summary">
+<div class="metric main"><b id="requiredCover">—</b><small>Cover needed</small></div>
+<div class="metric"><b id="trenchBottom">—</b><small>Dig to about</small></div>
+<div class="metric"><b id="codeCover">—</b><small>Table 53 cover</small></div>
+</div>
+<div id="flag" class="flag">CEC Table 53 planning reference · verify design</div><p data-calculation-check="burial"></p>
+<p id="status" role="status" aria-live="polite"></p>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 226" role="group" aria-label="Trench cross-section"></svg>
+<p class="helper">Depths are drawn to scale. Trench width and the marker tape are for illustration. Tap a measurement to change it.</p>
+</section>
+<section class="panel enter">
+<h2>What are you burying?</h2>
 <div class="form-grid">
+<div class="field full"><label for="method">Wiring method</label><select id="method" data-tiles>
+<option value="raceway" data-short="In conduit">Approved underground raceway / conduit</option>
+<option value="armoured" data-short="Armoured cable">Direct buried, metal sheath or armour (e.g. TECK90 when suitable)</option>
+<option value="unarmoured" data-short="No armour">Direct buried, no metal armour (approved underground cable)</option>
+</select></div>
+<div class="field full"><label for="area">On the surface</label><select id="area" data-tiles><option value="ordinary" data-short="No vehicles">No vehicle traffic</option><option value="vehicular" data-short="Driveway or road">Vehicle area / driveway</option></select></div>
 <div class="field full">
 <label for="voltage">System voltage (V)</label>
-<input id="voltage" type="number" value="600" min="0" max="500000" step="1" inputmode="decimal">
-<div class="controls no-print" aria-label="Common voltage presets" style="margin-top:7px">
+<div class="volts"><input id="voltage" type="number" value="600" min="0" max="500000" step="1" inputmode="decimal">
+<div class="controls no-print" role="group" aria-label="Common voltages">
 <button type="button" data-volt="240">240 V</button><button type="button" data-volt="600" aria-pressed="true">600 V</button><button type="button" data-volt="4160">4.16 kV</button><button type="button" data-volt="13800">13.8 kV</button><button type="button" data-volt="27600">27.6 kV</button>
+</div></div>
 </div>
+<div class="field"><label for="diameter">Outside diameter (mm)</label><input id="diameter" type="number" inputmode="decimal" min="1" max="1000" value="63" step="1"></div>
+<div class="field"><label for="bedding">Approved bedding (mm)</label><input id="bedding" type="number" inputmode="decimal" min="0" max="1000" value="75" step="1"></div>
+<div class="field"><label for="plannedCover">Your planned cover (mm)</label><input id="plannedCover" type="number" min="0" max="6000" step="1" inputmode="decimal" placeholder="Optional"></div>
+<div class="field"><label for="approvedMinimum">Utility / site minimum (mm)</label><input id="approvedMinimum" type="number" min="0" max="5000" step="1" inputmode="decimal" placeholder="Optional"></div>
 </div>
-<div class="field"><label for="kind">Supply type</label><select id="kind"><option value="ac">AC</option><option value="dc">DC</option></select></div>
-<div class="field"><label for="area">Surface / traffic</label><select id="area"><option value="ordinary">No vehicle traffic</option><option value="vehicular">Vehicle area / driveway</option></select></div>
-<div class="field full"><label for="method">Installation wiring method</label>
-<select id="method">
-<option value="raceway">Approved underground raceway / conduit</option>
-<option value="armoured">Direct buried, metal sheath or armour (e.g. TECK90 when suitable)</option>
-<option value="unarmoured">Direct buried, no metal armour (approved underground cable)</option>
-</select>
-</div>
+<details class="fold" id="siteFold" data-print-open><summary><span>Utility, DC or special ground<small id="siteNow"></small></span></summary><div class="form-grid">
 <div class="field"><label for="owner">Who owns the circuit?</label><select id="owner"><option value="private">Private / customer</option><option value="utility">Utility / distributor</option></select></div>
 <div class="field"><label for="condition">Installation condition</label><select id="condition">
 <option value="normal">Ordinary earth trench</option>
@@ -100,33 +103,15 @@ code{overflow-wrap:anywhere}
 <option value="shared">Shared trench / utility crossing</option>
 <option value="other">Other special installation</option>
 </select></div>
-</div>
+<div class="field"><label for="kind">Supply type</label><select id="kind"><option value="ac">AC</option><option value="dc">DC</option></select></div>
+</div></details>
 </section>
-<section class="panel">
-<h2>2 · Trench dimensions</h2>
-<div class="form-grid">
-<div class="field"><label for="diameter">Cable or raceway outside diameter (mm)</label><input id="diameter" type="number" inputmode="decimal" min="1" max="1000" value="63" step="1"></div>
-<div class="field"><label for="bedding">Bedding below cable / raceway (mm)</label><input id="bedding" type="number" inputmode="decimal" min="0" max="1000" value="75" step="1"><span class="helper">Enter project-approved bedding thickness.</span></div>
-<div class="field"><label for="approvedMinimum">Approved utility/site minimum cover (mm)</label><input id="approvedMinimum" type="number" min="0" max="5000" step="1" inputmode="decimal" placeholder="Optional"></div>
-<div class="field"><label for="plannedCover">Actual or planned cover (mm)</label><input id="plannedCover" type="number" min="0" max="6000" step="1" inputmode="decimal" placeholder="Optional"></div>
-</div>
-<p class="helper">No automatic depth reductions for protective plates, concrete, rock, or special exceptions. Enter the stricter project minimum when verified. All measurements are based on finished grade, not current rough grade.</p>
-<div class="controls no-print"><button type="button" id="print" class="primary">Print field worksheet</button><button type="button" id="csv">Export CSV</button><button type="button" id="burialPrepareRecord">Save burial review to project</button><button type="button" id="reset">Reset</button></div>
-</section>
-</div>
-<div>
-<section class="panel">
-<h2>3 · Cover and excavation estimate</h2>
-<div id="status" role="status" aria-live="polite"></div>
-<div id="flag" class="flag">CEC Table 53 planning reference · verify design</div><p data-calculation-check="burial"></p>
-<div class="result-summary">
-<div class="metric"><b id="codeCover">—</b><small>CEC Table 53 reference cover</small></div>
-<div class="metric"><b id="requiredCover">—</b><small>Planning cover (greater of table / approved site depth)</small></div>
-<div class="metric"><b id="trenchBottom">—</b><small>Estimated trench bottom below finished grade</small></div>
-</div>
-<div class="grid-2" style="margin-top:14px">
-<div>
-<h3>Calculation details</h3>
+<section class="panel checks">
+<h2>Before you bury it</h2>
+<ul id="alerts"></ul>
+<div class="controls no-print"><button type="button" id="burialPrepareRecord" class="primary">Save to project</button><button type="button" id="print">Print</button><button type="button" id="csv">Export CSV</button><button type="button" id="reset">Reset</button></div>
+<div id="burialRecordHost"></div>
+<details class="fold" data-print-open><summary>How this was worked out</summary>
 <dl>
 <dt>Voltage classification</dt><dd id="classification">—</dd>
 <dt>Area</dt><dd id="areaOut">—</dd>
@@ -135,11 +120,8 @@ code{overflow-wrap:anywhere}
 <dt>Bedding allowance</dt><dd id="beddingOut">—</dd>
 <dt>Planned-cover difference</dt><dd id="difference">Not entered</dd>
 </dl>
-</div>
-<div>
-<h3>Trench cross-section</h3>
-<p><a href="/overhead-layout.html">Overhead Line Layout</a> · <a href="/service-mast-planner.html">Service Mast Installation Planner</a></p>
-<details>
+<p class="helper">Cover needed is the greater of Table 53 and the site minimum. Dig depth adds the outside diameter and bedding. Nothing is taken off for plates, concrete, rock or special exceptions. All measurements are from finished grade, not today's rough grade.</p></details>
+<details class="fold" data-print-open>
 <summary>Appendix D underground ampacity and layout</summary>
 <p>Table 53 provides the cover reference above. Tables D8–D11 address ampacity for specific cable arrangements.</p>
 <label>Arrangement
@@ -161,37 +143,7 @@ code{overflow-wrap:anywhere}
 <svg id="appendixDrawing" viewBox="0 0 500 275" width="100%" role="img" aria-label="Underground cable arrangement schematic"></svg>
 <p class="helper">Original schematic of the arrangement family. Match the exact detail and dimensions in the licensed book.</p>
 </details>
-<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 310" role="img" aria-label="Section diagram showing finished grade, warning marker, cover distance to the top of cable, outside diameter, bedding and excavation bottom">
-<defs><marker id="endArrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 Z" fill="#115b80"/></marker></defs>
-<rect width="500" height="310" fill="#d3e9f5"/>
-<rect x="0" y="53" width="500" height="257" class="soil"/>
-<path d="M0 53H500" stroke="#1b654e" stroke-width="5"/>
-<text x="16" y="31" class="big">Finished grade</text>
-<rect x="77" y="105" width="266" height="5" class="warn"/>
-<text x="352" y="110">Marker tape*</text>
-<rect x="107" y="221" width="208" height="73" class="bedding"/>
-<rect x="107" y="221" width="208" height="73" class="outline"/>
-<ellipse cx="210" cy="243" rx="65" ry="21" class="wire"/>
-<line x1="69" y1="53" x2="69" y2="221" class="cover"/>
-<text x="7" y="170" class="big" id="diagramCover">Cover</text>
-<line x1="100" y1="221" x2="330" y2="221" class="dimension"/>
-<line x1="100" y1="294" x2="330" y2="294" class="dimension"/>
-<text x="340" y="244" id="diagramDiameter">Ø —</text>
-<text x="340" y="284" id="diagramBedding">Bedding —</text>
-<text x="17" y="305" id="diagramBottom" style="font-size:11px">Trench bottom —</text>
-</svg>
-<p class="helper">*Illustrative marker placement. Confirm actual marking tape and backfill requirements from Rule 12-012 and approved drawings. Diagram is schematic, not to scale.</p>
-</div>
-</div>
-</section>
-<section class="panel">
-<h2>4 · Field checks before burial</h2>
-<ul id="alerts"></ul><div id="burialRecordHost"></div>
-</section>
-</div>
-</div>
-<section class="panel">
-<h2>Reference and limitations</h2>
+<details class="fold" data-print-open><summary>Reference and limits</summary>
 <div class="grid-2">
 <div>
 <p class="compact">This planning aid uses the ordinary earth-trench reference values associated with <b>2024 CEC Rule 12-012 and Table 53</b>, including the high-voltage columns. Ontario adopted the 2024 OESC effective May 1, 2025. The figures are not a final design approval or a substitute for licensed Code material. <b>High-voltage installations also require Section 36 review.</b></p>
@@ -206,7 +158,9 @@ code{overflow-wrap:anywhere}
 <p class="helper">Source basis: CSA C22.1:24, Section 0 voltage definitions; Rule 12-012/Table 53; Sections 36 and 68 as applicable; the actual 2024 Ontario amendments and relevant distributor construction standards.</p>
 </div>
 </div>
+<p><a href="/overhead-layout.html">Overhead line layout</a> · <a href="/service-mast-planner.html">Service mast planner</a></p></details>
 </section>
+</div>
 </main>
-<link rel="stylesheet" href="/calculation-results.css?v=7"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/burial-depth.js?v=2"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=7"><script src="/project-calculation-records.js?v=4"></script><script src="/underground-appendix.js?v=2"></script><script src="/burial-depth-math.js"></script><script src="/visual-choice.js"></script><script src="/burial-depth.js?v=3"></script>
 <script src="/ai-assist.js" defer></script></body></html>

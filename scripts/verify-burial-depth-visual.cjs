@@ -41,6 +41,8 @@ function ratio(a,b){
    await page.locator('#area').selectOption('vehicular');
    assert.equal(await page.locator('#codeCover').innerText(),'1000 mm');
    assert.equal(await page.locator('#trenchBottom').innerText(),'1138 mm');
+   assert.match(await page.locator('#flag').innerText(),/High-voltage design review required/);
+   await page.locator('summary',{hasText:'How this was worked out'}).click();
    assert.match(await page.locator('#classification').innerText(),/HIGH voltage/);
    await page.locator('#approvedMinimum').fill('1250');
    assert.equal(await page.locator('#requiredCover').innerText(),'1250 mm');

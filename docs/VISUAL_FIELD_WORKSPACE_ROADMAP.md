@@ -63,3 +63,31 @@ Local regression: 12 unchanged mode/unit calculation snapshots plus direct edito
 ## Combined integration candidate
 
 - Reconciled both roadmap additions; dedicated [tray CI](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/50972314337) and Pull Box responsive evidence above. Fresh combined CI and physical-device review required. Owner approved tested integration to main and existing automatic internal release workflows on 2026-12-22.
+
+## 2026-12-27 visual field pass
+
+Presentation only. No formula, table value, unit, saved record format or entitlement changed. One display defect was fixed: the generator page compared fault current with the transfer switch rating and saved the answer, but never showed it.
+
+Screens on a 390 x 844 phone before anything is opened (measured in Chrome, `scripts/test-field-visuals-browser.cjs` holds the limits):
+
+| Page | Change |
+| --- | --- |
+| Burial depth | Answer and trench first. Depths and conduit share one scale; trench width and marker tape are illustrative and say so. Tap a measurement to change it. Ownership, DC and special ground are in a section that states its current choice. |
+| Motor starter | Starting method is picked from pictures. Optional nameplate, duty and catalogue fields are in sections that state what they hold, and open by themselves when something in them is missing or wrong. |
+| Strut rack | Mounting and footing are pictures. Marks, cut list, hardware and stock plan open on demand on a phone and are open on a wide screen. Warnings are never closed. |
+| Generator and transfer switch | Fields in pairs under loads, generator and switch. Starting and fault ratings are optional and reported as not verified when blank. |
+| Guided worksheets, transformer included | Short fields in pairs; repeated headings and the empty answer box removed. |
+| Pull box | One way back instead of four links. |
+| Health and safety | Inspection, planning, records and references open on demand. New picture of what makes up fall clearance. |
+
+Fall clearance: the picture names the parts and where to find each one. It has no distances and does no arithmetic. All 13 calculators stay locked until the competent review in `HEALTH_SAFETY_VERIFICATION.md`.
+
+Shared parts:
+
+- `visual-choice.js`: add `data-tiles` to a `<select>` to show pictures. The list stays the field that is read, saved, restored and synced. `<details data-open-wide>` starts open on a wide screen.
+- `details.fold` in `workbench-themes.css` is the one look for a section that opens. Give it `data-print-open` when it holds entries or answers. Never put a warning or a failed check only inside one.
+- The style the iPhone and Android wrappers add no longer forces short number fields into one column on a phone.
+
+Platforms: web and Windows and Android use the same packaged pages. iPhone packages pull box, conduit fill and the bender; its other tools load from the website, so they change when the website does.
+
+Not changed here: Panel Designer and Single-Line Designer, because `feature/panel-feeders-branch-board` is changing the same files. Conduit bender, box fill, cable tray and grounding already open with the picture and answer within about two screens.

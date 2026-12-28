@@ -255,6 +255,18 @@ public partial class MainWindow
                 await ScriptAsync("document.querySelector('" + press + "').click()"); await Task.Delay(1200);
                 using var picture = File.Create(Path.Combine(folder, "ewb-screen-8-" + id + ".jpg")); await Worksheet.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, picture);
             }
+            // The visual worksheets as they open, on a wide window and on a narrow touch window.
+            _prefs.Theme = "daylight"; await ApplyAppearanceAsync(); Worksheet.ZoomFactor = 1;
+            foreach (var width in new[] { 1000, 700 })
+            {
+                Width = width; await Task.Delay(300);
+                foreach (var id in new[] { "burial-depth", "motor-drive-select", "strut-rack", "standby-generator", "calc-transformer", "pull-box" })
+                {
+                    var tool = PreviewPolicy.Tools.FirstOrDefault(t => t.Id == id || (id == "motor-drive-select" && t.Page == "motor-starter-selector.html")); if (tool == null) continue;
+                    await OpenToolAsync(tool); await WaitPageAsync(tool); await Task.Delay(600);
+                    using var picture = File.Create(Path.Combine(folder, "ewb-screen-9-" + id + "-" + width + ".jpg")); await Worksheet.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, picture);
+                }
+            }
             Worksheet.ZoomFactor = 1; SetUser(null); _smokeOpen = true;
         }
         catch (Exception ex) { File.WriteAllText(Path.Combine(folder, "ewb-screen-error.txt"), ex.Message); }
