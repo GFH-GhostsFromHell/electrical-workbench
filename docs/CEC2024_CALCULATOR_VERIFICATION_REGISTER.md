@@ -347,3 +347,7 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 The old example used 63 mm as an outside diameter. That is a trade size; a size 63 conduit is 73.0 mm across. The example is now a size 53 conduit, 60.3 mm across, so its dig depth reads 586 mm.
 
 Depths a person must reach are rounded up. A depth a person typed is never rounded up.
+
+### Complete Circuit (2026-12-27)
+
+`complete-circuit.html` adds no Code value, factor or table. `calc-modules.js` calls the motor, motor feeder, transformer, wire, circuit voltage-drop and one-line calculations. 468 combinations are compared with those calculators, and three circuits are worked by hand. The load job adds 864 combinations against the splitter and conduit fill code. New choices, all **unverified**: the feeder device is the lower of the motor feeder and transformer secondary limits, the feeder wire also meets the transformer secondary conductor minimum, and the transformer is sized from the feeder ampacity. Full-voltage starting and continuous duty only. No family status changes.
