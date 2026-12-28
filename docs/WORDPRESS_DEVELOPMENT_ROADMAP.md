@@ -63,6 +63,10 @@ The 0.9.1 companion plugin adds an optional administrator-observed revision/date
 - Current main audit: `d1940d119be51851db5f20a15ee1aacf8662f33b` still uses the apex production endpoint in Android, iOS and Windows with legacy compatibility. Android build, Play candidate and Field Edition jobs passed. No additional app releases requested. [PR #264](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/264) also merged the updated endpoint into the iOS release branch (`00205f405c9b02ea8b90692203b19a4f2679a866`); its [iOS build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52252473373), [Windows build](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52252473321) and [mobile sign-in](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52251040942) checks passed. No new TestFlight upload or physical iPhone test was established. Real authenticated production AI Assist, billing, sync and updater installation remain separate acceptance checks.
 - Remaining security acceptance: the Blog Operations guide documents that uploaded media has a directly accessible address even while its paper is a draft. Verify and design access controls for attached draft reports without altering currently approved public documents; never import private source material into the public media library.
 
+## Protected paper import follow-up (2026-12-28)
+
+The proposed 0.9.2 plugin stores newly selected Google PDF imports under the Render image's explicitly denied, persistent wp-content folder rather than ordinary public uploads. Require an existing draft and affirmative rights confirmation before fetching the source. The application file route checks the original parent, current status, matching shortcode and WordPress administrator access; anonymous requests are denied until the parent is publicly published. The route never returns raw disk URLs and sends no-store responses. Tests cover synthetic inputs, invalid status and missing permission, draft preview, publication, revocation, deletion and actual Apache direct-file protection. Prior uploads and ordinary Media are not migrated or protected automatically; test and back up before any owner-approved migration or live deployment.
+
 ## Milestone checklist
 
 - [x] Audit current repository, production domain sources and recent CI; identify stale published Windows installer.
@@ -85,7 +89,9 @@ The 0.9.1 companion plugin adds an optional administrator-observed revision/date
 - [x] Add admin-only, opt-in draft import for one manually selected Google share link at a time. Store a canonical link and private import attribution. Existing publication review still applies.
 - [x] Add a private administrator-only local source event history (import, source add/change/removal, explicit review/reconfirmation and revocation). Preserve previous review time on ordinary saves and record link fingerprints instead of historical URLs.
 - [x] Record manually observed revision labels upon explicit source review, retain past labels privately, and flag reviews due after 90 days in the admin list (advisory, not an expiration policy).
-- [ ] Review and protect attached draft report files (not just the draft post); maintain authorized public viewer access.
+- [x] Implement protected new selected-paper imports and a status-aware viewer in source.
+- [ ] Verify CI and deploy only with approval and a verified backup.
+- [ ] Audit and migrate older report files/ordinary Media as appropriate; preserve authorized current public viewer access.
 - [ ] Add Google Picker/API selected-file metadata (least privilege), snapshots, broken embed detection and Drive revision tracking. The link importer does not connect to Google or change sharing.
 - [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.
