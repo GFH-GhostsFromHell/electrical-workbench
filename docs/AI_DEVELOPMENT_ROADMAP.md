@@ -260,3 +260,8 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
 
 Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+
+### 2026-12-27: corrections on main, Windows 0.8.35 candidate
+- `fix/cec-audit-corrections` went onto main as `2c4902a7` with the owner's approval, without a pull request because the integration may not open one. The website runs it.
+- [x] `fix/windows-release-candidate-0.8.35` prepares the Windows release that carries the same corrections. 0.8.34 and earlier still give the wrong answers.
+- Open: publishing 0.8.35 needs the owner's approval. The App Store and TestFlight branch needs the corrections. The live calculators need a sign-in, so their answers were checked on the same code, not on the website.
