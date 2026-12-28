@@ -230,12 +230,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
 
-### 2026-12-27: Feature parity audit (#226, iPhone #228). Not merged or released.
+### 2026-12-27: Feature parity audit (#226 merged as #252; iPhone #228 is not)
 - [x] `docs/FEATURE_PARITY_MATRIX.md` is made by `scripts/parity-matrix.cjs` from each app's package list. Change a feature, then run it; a test and `feature-parity.yml` fail when it is stale. On the iPhone branch run it with `--ios` when the packed files change.
 - [x] Save and print for 18 worksheets (`worksheet-keep.js`), saving from packed pages on phones, 73 of 76 tools offline on the website, team invitations on the phones, gear checklists, printable timesheet hours.
 - Open: work saved in a packed page on a store phone app does not reach the account; field operations are not in the store phone apps; working-at-heights and lanyard calculators, and timesheet cloud storage, wait for the owner's reviews; no physical device was used.
 - iPhone: `docs/ios-packed-files.json` here is the list the shared pages need. The iPhone branch must also pack `ai-assist-workflows.js`, `calc-engine.js`, `calc-modules.js`, `complete-circuit.html`, `complete-circuit.js`, the Find a Part files and `calculation-status.js`; `parity-matrix.cjs` fails there until it does.
-- Next: merge #226, then #228, then rebase #225 and #223, which touch the same packed-file lists.
+- #252 is on main (`35dcc0d3`), the website, and Google Play internal testing. Next: the iPhone branch, where #228 and #238 overlap, then #223, which touches the same packed-file lists.
 
 ### 2026-12-27: Panel Designer (#229, then the rest of #219)
 - [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
@@ -268,8 +268,20 @@ New tool: scan a barcode or photograph a label, cable, reel or hardware box, or 
 
 Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
 
+### 2026-12-27: corrections on main, Windows 0.8.35 candidate
+- `fix/cec-audit-corrections` went onto main as `2c4902a7` with the owner's approval, without a pull request because the integration may not open one. The website runs it.
+- [x] `fix/windows-release-candidate-0.8.35` prepares the Windows release that carries the same corrections. 0.8.34 and earlier still give the wrong answers.
+- 0.8.35 is published. It was made before #252, so it has no Save or print.
+- Open: The App Store and TestFlight branch needs the corrections. The live calculators need a sign-in, so their answers were checked on the same code, not on the website.
+
+### 2026-12-27: Windows 0.8.36 candidate
+- `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
+- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+
 ### 2026-12-27: usage statistics and search engines
 
 Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+The domain, blog included, is verified in Google Search Console by a DNS record.
 
 Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.

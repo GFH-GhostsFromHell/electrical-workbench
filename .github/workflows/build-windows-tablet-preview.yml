@@ -1,6 +1,7 @@
 name: Build Windows Tablet Preview
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'windows-client-preview/**'
       - 'portal/src/main/resources/static/**'
@@ -16,6 +17,8 @@ concurrency:
 jobs:
   # The app's sign-in, calculator and sync code against the real portal code, with disposable accounts. Never the live site.
   real-portal:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -57,6 +60,8 @@ jobs:
           export EWB_QA_USER="$CLIENT_USERNAME" EWB_QA_PASSWORD="$CLIENT_PASSWORD" EWB_QA_OTHER="$ADMIN_USERNAME" EWB_QA_OTHER_PASSWORD="$ADMIN_PASSWORD"
           dotnet run --project windows-client-preview/SmokeTests/PreviewPolicy.Tests.csproj -c Release -- --portal http://127.0.0.1:18080 || { echo "::error::$(grep -E 'ERROR|Caused by|APPLICATION FAILED' "$RUNNER_TEMP/portal.log" | tail -5 | cut -c1-400 | tr '\n' ' ')"; exit 1; }
   windows-preview:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     name: windows-preview (${{ matrix.arch }})
     strategy:
       fail-fast: false

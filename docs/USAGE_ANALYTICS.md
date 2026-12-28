@@ -42,4 +42,4 @@ Tools need a sign-in, so search engines can list only `/`, `/downloads`, `/suppo
 
 ### Blog
 
-`blog.electricalworkbench.ca` is public since 2026-12-27, allows search engines and has its own `/wp-sitemap.xml`. It has no articles yet, so there is little to list. Still to do: add it to Search Console and Bing. One Google DNS record at GoDaddy would cover the site and the blog together. The blog has no usage statistics; add the same consent question before any.
+`blog.electricalworkbench.ca` is public since 2026-12-27, allows search engines and has its own `/wp-sitemap.xml`. It has no articles yet, so there is little to list. A Google DNS record at GoDaddy (TXT on `@`) verifies the site and the blog together in Search Console; keep it. Still to do: add the blog to Bing. The blog has no usage statistics; add the same consent question before any.
