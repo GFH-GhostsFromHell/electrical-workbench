@@ -37,6 +37,7 @@
   }
   const api = { S1, S3, SERVICE, TYPES, UNITS, calculate, report, handoffResult };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  root.EWBTransformerLoads = api; if (!root.document.getElementById('loads')) return; // the calculation engine uses the sizing only
 
   const R = root.EWBSaved, $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), DRAFT = 'ewb.transformerLoads.draft.v1';
   const fresh = (name = '', type = 'General', load = '', unit = 'kVA', pf = '0.9', cont = false) => ({ name, type, qty: '1', load, unit, pf, demand: '100', cont });
