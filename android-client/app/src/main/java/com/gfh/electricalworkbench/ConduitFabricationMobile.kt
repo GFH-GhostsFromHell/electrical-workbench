@@ -112,10 +112,13 @@ internal fun ConduitFabricationMobile() {
     var count by remember { mutableStateOf("4") }
     var direction by remember { mutableStateOf("Increasing marks") }
     var result by remember { mutableStateOf("Enter your dimensions and calculate.") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries = listOf<Any?>(mode, units, precision, arrangement, first, second, span, gain, angle, spacing, datum, count, direction)
+    val answer = WorkedResult(result, worked)
     val context = LocalContext.current
 
     Text("Conduit fabrication · offline", fontSize = 19.sp)
-    FabChoice("Tool", mode, listOf("Gain & cut length", "Parallel rack offsets")) { mode = it; result = "" }
+    FabChoice("Tool", mode, listOf("Gain & cut length", "Parallel rack offsets")) { mode = it; result = ""; worked = null }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("MEASURE FIRST", color = Color(0xFF91EEE4), fontSize = 13.sp)
@@ -139,7 +142,7 @@ internal fun ConduitFabricationMobile() {
             first = convert(first); second = convert(second); span = convert(span); gain = convert(gain)
             stock = convert(stock); testA = convert(testA); testB = convert(testB)
             spacing = convert(spacing); datum = convert(datum)
-            units = next; precision = if (next == "mm") "1 mm" else "1/16 in"; result = ""
+            units = next; precision = if (next == "mm") "1 mm" else "1/16 in"; result = ""; worked = null
         }
     }
     FabChoice("Tape precision", precision,
@@ -154,6 +157,7 @@ internal fun ConduitFabricationMobile() {
         FabInput("Measured gain PER 90° (" + units + ") — required", gain) { gain = it }
         OutlinedButton(onClick = {
             val saved = LocalBenderCalibration.measured(context, "gain", units)
+            worked = null
             if (saved == null) result = "No saved measured gain. Open the Bender Calibration tab and save a scrap test."
             else {
                 gain = String.format(Locale.ROOT, "%.4f", saved)
@@ -161,6 +165,7 @@ internal fun ConduitFabricationMobile() {
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("Use saved bender gain") }
         Button(onClick = {
+            worked = entries
             result = runCatching {
                 val bends = if (arrangement == "Single 90°") 1 else 2
                 require(gain.isNotBlank()) { "Calibrate shoe gain on scrap first." }
@@ -180,6 +185,7 @@ internal fun ConduitFabricationMobile() {
         FabInput("Finished first leg (" + units + ")", testA) { testA = it }
         FabInput("Finished second leg (" + units + ")", testB) { testB = it }
         OutlinedButton(onClick = {
+            worked = null
             result = runCatching {
                 val measured = MobileConduitMath.gain(NumberEntry.read("Original straight stock", stock),
                     NumberEntry.read("Finished first leg", testA), NumberEntry.read("Finished second leg", testB))
@@ -195,6 +201,7 @@ internal fun ConduitFabricationMobile() {
         FabInput("Number of pipes (2–20)", count) { count = it }
         FabChoice("Direction", direction, listOf("Increasing marks", "Decreasing marks")) { direction = it }
         Button(onClick = {
+            worked = entries
             result = runCatching {
                 val marks = MobileConduitMath.rack(NumberEntry.read("Adjacent centre spacing", spacing), angle.toDouble(),
                     NumberEntry.read("First pipe mark", datum), NumberEntry.whole("Number of pipes", count), direction.startsWith("Increasing"),
@@ -209,11 +216,11 @@ internal fun ConduitFabricationMobile() {
         }, modifier = Modifier.fillMaxWidth()) { Text("Calculate each pipe mark") }
     }
     HorizontalDivider()
-    Text(result, fontSize = 13.sp, lineHeight = 19.sp)
+    Text(answer.shown(entries), fontSize = 13.sp, lineHeight = 19.sp)
     OutlinedButton(onClick = {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Conduit fabrication", result))
-    }, enabled = result.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Copy measurements") }
+    }, enabled = result.isNotBlank() && answer.current(entries), modifier = Modifier.fillMaxWidth()) { Text("Copy measurements") }
     Text("STOCK CHECK: 10 ft EMT = 3,048 mm / 120 in. Calculated cut lengths and rack reference marks beyond one stick are rejected. FIELD CHECK: verify shoe clearance, second offset marks, radius, gain, deduct, springback and code before fabrication.",
         style = MaterialTheme.typography.bodySmall)
 }

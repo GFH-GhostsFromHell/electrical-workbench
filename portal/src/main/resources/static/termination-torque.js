@@ -22,11 +22,13 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
+    result.removeAttribute('data-no-answer');
     try {
       const values = convertTorque(Number(data.get('torque')), data.get('unit'));
       const format = new Intl.NumberFormat(undefined, {maximumSignificantDigits: 6});
       result.textContent = Object.entries(values).map(([unit, value]) => format.format(value) + ' ' + unit).join(' · ');
     } catch (error) {
+      result.setAttribute('data-no-answer', '');
       result.textContent = error.message;
     }
   });
