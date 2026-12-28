@@ -703,7 +703,27 @@ function intakeReviewedItem() {
   });
   return true;
 }
+/** A finished circuit from Complete Circuit. The engine files load only when one arrives; the job is worked out again here, and nothing is added before a choice. */
+async function intakeCircuit() {
+  const KEYED = 'ewb.circuit.drawing.v1'; let raw; try { raw = sessionStorage.getItem(KEYED); if (!raw) return; sessionStorage.removeItem(KEYED); } catch (e) { return; }
+  const beside = String(document.querySelector('script[src*="one-line-engine.js"]')?.src || '').replace(/[^/]*$/, '') || '/', load = name => new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: beside + name, onload: ok, onerror: no })));
+  try { if (!window.EWBCalcEngine?.drawing) for (const name of ['transformer-loads.js', 'circuit-review-math.js', 'calc-engine.js', 'calc-modules.js']) await load(name); } catch (e) { toast('The circuit could not be opened here. Nothing was added. Reload and send it again.'); return; }
+  const D = window.EWBCalcEngine.drawing, j = D.unpack(raw); if (!j) { toast('The circuit expired or could not be read. Nothing was added. Send it again from Complete Circuit.'); return; }
+  const before = snap(), v = j.entered, motor = j.job === 'motor-circuit', tx = v.supply === 'transformer', o = id => j.steps[id].outputs, b = o('branch'), bars = d.items.filter(i => T[i.type].bar && r.items[i.id]?.live && D.fits(j, i, r.items[i.id].v, r.items[i.id].p)).slice(0, 12); let saved; try { saved = localStorage.getItem(KEY); } catch (e) { toast('The saved drawing cannot be read. Nothing was added.'); return; }
+  const same = () => { try { return before === snap() && localStorage.getItem(KEY) === saved; } catch (e) { return false; } };
+  ask(`<h2>${motor ? tx ? 'Motor and transformer' : 'Motor circuit' : 'Load circuit'}</h2>` + facts([[f(motor ? v.flcA : v.loadA) + ' A', motor ? 'Motor' : 'Load'], [f(v.volts) + ' V, ' + v.phases + '-phase', 'Circuit'], [f(o(motor ? 'motor' : 'load').deviceA) + ' A', 'Fuse or breaker'], [b.size + ' ' + v.metal, 'Wire'], ...(tx ? [[f(o('transformer').kva) + ' kVA', 'Transformer']] : [])]) +
+    `<p>${bars.length ? 'Where is it fed from? “' + esc(d.name) + '” is open.' : d.items.length ? 'Nothing in “' + esc(d.name) + '” fits this voltage and phase, so it needs its own drawing.' : 'This starts a drawing with its supply.'} Planning values, not verified.</p><div class="ol-grid">${bars.map((i, n) => `<button type="button" data-circuit-bar="${i.id}"${n ? '' : ' class="ol-main"'}>${esc(E.tag(i))}, ${f(r.items[i.id].v)} V ${esc(T[i.type].name.toLowerCase())}</button>`).join('')}<button type="button" data-circuit-bar=""${bars.length ? '' : ' class="ol-main"'}>New drawing</button></div>`, q => {
+    if (!('circuitBar' in q.dataset)) return; if (!same()) { toast('The drawing changed. Nothing was added. Send it again from Complete Circuit.'); return; } const bar = q.dataset.circuitBar && find(q.dataset.circuitBar);
+    if (!bar) { const n = D.draw(j); n.d.name = freeName(n.d.name); use(n.d, true); mode = 'size'; sel = n.end.id; tab = 'item'; render(); fit(); toast('Started a new drawing with the ' + (motor ? 'motor' : 'load') + ' circuit.'); return; }
+    const trial = JSON.parse(before), on = trial.items.find(i => i.id === bar.id), n = D.draw(j, trial, on, () => below(bar)); if (trial.items.length > E.LIMIT) { toast('This drawing is full. Nothing was added.'); return; } E.syncPanelFeeders(trial);
+    if (bar.type === 'panel') { const c = on.circuits?.find(z => z.feeder === n.device.id); if (!c?.slot || (pos(on.spaces) && E.panels.slotsOf(c.slot, c.poles).some(s => s > on.spaces))) { toast(E.tag(bar) + ' has no room for this breaker. Nothing was added.'); return; } }
+    d = trial; mode = 'size'; sel = n.end.id; tab = 'item'; changed(); fit(); const here = r.items[n.device.id]?.faultKA, was = o('fault')?.panelKA;
+    toast(E.tag(n.end) + ' added to ' + E.tag(bar) + '. Undo takes it off.');
+    if (here && was && !tx && Math.abs(here - was) > was * .05) ask(`<h2>Check the interrupting rating</h2><p>This drawing puts <b>${f(here)} kA</b> at ${esc(E.tag(n.device))}. The circuit was worked out with ${f(was)} kA. Correct whichever is wrong, then choose a fuse or breaker rated for the higher value until you know.</p>`, () => {});
+  });
+}
 if(!intakeReviewedTransformer()&&!intakeReviewedItem())intake();
+intakeCircuit();
 { const read = new URLSearchParams(location.search).get('read'); if (read === 'one-line') fromPicture(); else if (read === 'panel') panelFromPicture(); }
 if (new URLSearchParams(location.search).get('panel') === 'new') newPanel(true);
 window.__ewbOneLine = { get drawing() { return d; }, get results() { return r; }, open: openFile, designer };
