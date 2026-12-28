@@ -2,7 +2,7 @@
 
 Hosting, publishing, backup and update instructions are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Where this history differs, that file is current.
 
-Target: https://electricalworkbench.ca/blog (not yet live; do not change DNS or production without owner approval).
+Target: https://electricalworkbench.ca/blog. The current operations record documents the owner-approved live redirect and separate blog origin. Do not change DNS or production without new approval.
 Authoritative app repository: this repository. Keep WordPress sources under `wordpress/` and release commercial dependencies privately.
 
 ## Baseline audit — 2026-12-27
@@ -55,6 +55,10 @@ The audited Android, iOS and Windows source configurations still point to the cu
 
 The companion plugin 0.4.0 introduces explicit keep/approve/reconfirm/revoke editorial actions and a private local event history. Ordinary saves preserve the latest review date. Link replacements or removals invalidate approval and retain only link fingerprints in historical events, with editor ID and UTC timestamp. The history starts at this version (older reviews are not reconstructed). It is not a tamper-proof log or evidence of Google's file revision/permissions. Google Picker/API, signed-out authorized test files, backup/restore and licensed staging remain separate acceptance milestones. Isolated and installed WordPress regression cases cover import history, approval, reconfirmation, ordinary saves, replacement, revocation, malformed submissions, unauthorized editors and public REST nondisclosure.
 
+## Current live verification — follow-up
+
+Claude Code integrated the separate-origin redirect in PR #232 and the magazine layout was deployed to the existing Render service from `28017e7bfb9267190241c4f7f4dddddc07ef5081`. See BLOG_OPERATIONS.md for the current installation, review, backup and hosting state. This follow-up adds a credential-free read-only smoke test of the deployed redirect, query forwarding, public homepage and HTTPS security headers, health, admin gate, XML-RPC and executable upload denial. It does not follow redirects or write to the site. Run `python3 wordpress/tests/live_blog_smoke.py` and inspect the separate Verify Live Blog CI job; a deliberate closure of public access should report failure, not trigger a deployment.
+
 ## Milestone checklist
 
 - [x] Audit current repository, production domain sources and recent CI; identify stale published Windows installer.
@@ -80,7 +84,9 @@ The companion plugin 0.4.0 introduces explicit keep/approve/reconfirm/revoke edi
 - [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.
 - [ ] Verify small-screen, tablet, desktop, keyboard navigation, alt text, mobile document viewer and actual theme screenshots. Test approved synthetic files only.
-- [ ] Prepare installable private packages, publishing instructions and rollback evidence; request explicit production deployment approval.
+- [x] Document original package installation, publishing and backup/restore operations; see BLOG_OPERATIONS.md for the owner-approved release and Claude Code's test evidence.
+- [ ] Validate the public blog route, certificate and protected administration through credential-free live smoke checks; record the exact CI result.
+- [ ] Verify real authorized Google previews and WooCommerce compatibility before expanding the site; keep publication and further deployments under owner control.
 
 ## Routing decision (proposal, not provisioned)
 
