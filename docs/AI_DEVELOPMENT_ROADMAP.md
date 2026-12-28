@@ -310,6 +310,13 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
 - Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
+### 2026-12-28: Windows 0.8.38 published
+- `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
+- Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
+- It is the first Windows release with the usage statistics (#243), off until the person agrees.
+- [x] Published from `4de9147b` (run 52234327460) with the owner's approval.
+- [x] The iPhone release line has the same work (`b381cbdc`).
+
 ### 2026-12-27: usage statistics and search engines
 
 Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
@@ -317,3 +324,7 @@ Anonymous usage statistics for the website, Android, iPhone and Windows, off unt
 The domain, blog included, is verified in Google Search Console by a DNS record.
 
 Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.
+
+### 2026-12-28: public calculator pages
+
+`/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
