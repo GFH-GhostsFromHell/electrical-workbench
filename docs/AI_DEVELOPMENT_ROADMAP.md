@@ -252,7 +252,8 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] `calc-engine.js` and `calc-modules.js`: eleven modules over existing calculations, run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
 - [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
 - [ ] Register the remaining calculators as modules.
-- [ ] Let AI Assist (#225, merged) pick and run a job, then share the engine with the one-line drawing.
+- [x] AI Assist reads a circuit in plain words, asks for what has no safe default, previews the answer on a copy and fills it in after a yes. Rules only, no model.
+- [ ] Share the engine with the one-line drawing. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
 - [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
 
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
@@ -281,3 +282,11 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 ### 2026-12-27: Windows 0.8.36 candidate
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
 - Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+
+### 2026-12-27: usage statistics and search engines
+
+Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+The domain, blog included, is verified in Google Search Console by a DNS record.
+
+Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.
