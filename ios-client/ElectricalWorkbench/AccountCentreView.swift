@@ -178,6 +178,8 @@ struct AccountCentreView: View {
                     .foregroundStyle(WorkbenchStyle.muted)
             }
 
+            UsageSection()
+
             Section("App version & updates") {
                 LabeledContent("Installed version",
                                value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")

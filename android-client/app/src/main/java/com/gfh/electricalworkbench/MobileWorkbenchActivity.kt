@@ -115,7 +115,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
     "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
-internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 /** The only outside addresses the packaged lightning tracker may read: three fixed public map services and the Natural Resources Canada place lookup, GET only. */
 internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
@@ -362,6 +362,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     val active = session!!
+    UsageQuestion()
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
@@ -805,6 +806,9 @@ private fun MobileProfile(
             Text("Sign-in method: ${session.loginProvider.ifBlank { "LOCAL" }}", color = MWText)
             Text("Cloud features: ${session.featureCount}", color = MWMuted)
         }
+        val opensPage: (String) -> Boolean = { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it) }
+        BusinessMembershipCard(session.username, session.password, session.tier, opensPage, onOpenWeb)
+        if (session.tier == "TIER_4") BusinessTeamSummary(session.username, session.password, opensPage, onOpenWeb)
         MWCard("Account record synchronization") {
             Text("Cloud sync: " + MobileAccountSync.status, color = MWMuted, fontSize = 13.sp)
             Text("Projects, inspections, safety records, hours and bender profiles use the same signed-in account across devices. Offline changes remain on the phone until a successful sync.", color = MWMuted, fontSize = 12.sp)
@@ -886,6 +890,7 @@ private fun MobileProfile(
             }
             if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
+        UsageCard()
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
             Spacer(Modifier.width(8.dp))
