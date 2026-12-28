@@ -51,6 +51,7 @@ internal object RememberedMobileSession {
             .put("displayName", session.displayName).put("email", session.email)
             .put("tier", session.tier).put("loginProvider", session.loginProvider)
             .put("featureCount", session.featureCount)
+            .put("chatGptAllowed", session.chatGptAllowed)
             .toString().toByteArray(Charsets.UTF_8)
         val encrypted = try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -86,7 +87,7 @@ internal object RememberedMobileSession {
                 val secret = row.getString("password")
                 check(user.isNotBlank() && secret.isNotEmpty())
                 MobileSession(user, secret, row.getString("displayName"), row.getString("email"),
-                    row.getString("tier"), row.getString("loginProvider"), row.getInt("featureCount"))
+                    row.getString("tier"), row.getString("loginProvider"), row.getInt("featureCount"), row.optBoolean("chatGptAllowed", true))
             } finally { plain.fill(0) }
         }.getOrNull()
     }

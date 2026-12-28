@@ -194,6 +194,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
+    // The phone's own AI model for AI Assist. It is not used until the person turns it on.
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
     testImplementation("junit:junit:4.13.2")
     // Real Android text layout in unit tests, for labels that must not break or run off the screen.
     testImplementation("org.robolectric:robolectric:4.16")
