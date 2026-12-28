@@ -137,6 +137,8 @@ struct PullBoxSizingView: View {
                                 .font(.caption)
                                 .foregroundStyle(WorkbenchStyle.muted)
                         }
+                        FlagResultButton(toolId: "native-pull-box", toolName: "Pull-box sizing",
+                                         inputs: reportInputs, result: reportLines(x, y, z, notes))
                     }
                 }
                 .pullCard()
@@ -161,6 +163,18 @@ struct PullBoxSizingView: View {
         .background(WorkbenchStyle.background)
         .navigationTitle("Pull-box sizing")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var reportInputs: [(String, String)] {
+        var rows: [(String, String)] = [("Arrangement", arrangement.rawValue), ("Conductor OD (mm)", conductorOD)]
+        for (index, item) in conduit.enumerated() { rows.append(("Entry \(index + 1)", "\(item.wall.rawValue) wall, \(item.trade) mm")) }
+        return rows
+    }
+
+    private func reportLines(_ x: Double?, _ y: Double?, _ z: Double?, _ notes: [String]) -> String {
+        func size(_ value: Double?) -> String { value.map(display) ?? "Not determined" }
+        let lines = ["Left ↔ right: " + size(x), "Top ↔ bottom: " + size(y), "Back → cover: " + size(z)]
+        return (lines + notes).joined(separator: "\n")
     }
 
     private func dimension(_ name: String, _ value: Double?) -> some View {

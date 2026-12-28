@@ -173,6 +173,7 @@ struct UnifiedCircuitSizingView: View {
                             ], data: ["design": result.designCurrentA, "ampacity": result.adjustedAmpacityA,
                                       "dropV": result.voltageDropV, "dropPercent": result.voltageDropPercent]))
                             if let device = sizedDevice(input, result) { SizedDevicePanel(device: device) }
+                            FlagResultButton(toolId: "native-circuit", toolName: "Circuit sizing", inputs: reportInputs(input), result: reportLines(result))
                         }
                     }
                     // An answer from before an edit never sits beside the new entries.
@@ -503,6 +504,27 @@ struct UnifiedCircuitSizingView: View {
         NOT CODE VERIFIED. No automatic conductor/OCPD approval. Confirm verified tables, terminal markings and actual wiring method. Voltage drop is a resistive K-factor estimate.
         """
     }
+    private func reportInputs(_ input: UnifiedCircuitMath.Input) -> [(String, String)] {
+        var rows: [(String, String)] = [("Voltage (V)", "\(input.voltageV)"), ("Phases", "\(input.phases)"), ("Load (A)", "\(input.loadA)")]
+        rows.append(("Load factor", "\(input.designMultiplier)"))
+        rows.append(("Breaker or fuse (A)", "\(input.selectedOcpdA)"))
+        rows.append(("One-way length (m)", "\(input.oneWayLengthM)"))
+        rows.append(("Area (circular mils)", "\(input.circularMils)"))
+        rows.append(("K factor", "\(input.kOhmCircularMilPerFoot)"))
+        rows.append(("Ampacity reference", table))
+        rows.append(("Column ampacity (A)", "\(input.terminalColumnAmpacityA)"))
+        rows.append(("Termination (°C)", "\(input.terminalC)"))
+        rows.append(("Insulation (°C)", "\(input.insulationC)"))
+        rows.append(("Ambient factor", "\(input.ambientFactor)"))
+        rows.append(("Grouping factor", "\(input.groupingFactor)"))
+        rows.append(("Voltage-drop limit (%)", "\(input.maxVoltageDropPercent)"))
+        return rows
+    }
+
+    private func reportLines(_ result: UnifiedCircuitMath.Result) -> String {
+        "Design current: \(result.designCurrentA) A\nAdjusted ampacity: \(result.adjustedAmpacityA) A\nVoltage drop: \(result.voltageDropV) V (\(result.voltageDropPercent)%)"
+    }
+
     private func currentInput() -> UnifiedCircuitMath.Input? {
         guard let load=finite(loadA),let volts=finite(voltageV),
               let distance=finite(lengthM),let breaker=finite(deviceA),

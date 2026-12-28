@@ -23,6 +23,7 @@
   "cable-tray-planner.js",
   "calc-engine.js",
   "calc-modules.js",
+  "calculation-flag.js",
   "calculation-report.html",
   "calculation-report.js",
   "calculation-results.css",

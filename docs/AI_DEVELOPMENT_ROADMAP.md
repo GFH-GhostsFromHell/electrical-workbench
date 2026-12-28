@@ -31,6 +31,12 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Questionable results reach the developers (2026-12-27, draft)
+
+- [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
+- [ ] Owner to choose how long tickets are kept, then add the cleanup and include tickets in account deletion.
+- [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
+
 ## Priority checklist and acceptance gates
 
 ### P1 — drawing intelligence (AI owner; Revit PDF intake dependency)
@@ -314,7 +320,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 ### 2026-12-28: Windows 0.8.38 candidate
 - `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
-- Decision: offline copies move to v79. #260 and #254 each used v78, so a browser holding #260's copy would not have refreshed the welder pages.
+- Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
 - It is the first Windows release with the usage statistics (#243), off until the person agrees.
 - Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
 

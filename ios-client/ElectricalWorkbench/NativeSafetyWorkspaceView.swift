@@ -301,6 +301,9 @@ private struct ApproachComparisonView: View {
                       systemImage: "exclamationmark.shield")
                     .font(.subheadline)
                     .foregroundStyle(proposed >= boundary ? WorkbenchStyle.cyan : .orange)
+                FlagResultButton(toolId: "native-approach-boundary", toolName: "Approach-boundary planner",
+                                 inputs: [("Nominal voltage (V)", voltage), ("Required boundary (mm)", required), ("Planned clearance (mm)", actual)],
+                                 result: proposed >= boundary ? "Entered clearance meets the entered boundary" : "Insufficient clearance for the entered boundary")
             }
         }
         .safetyCard()
