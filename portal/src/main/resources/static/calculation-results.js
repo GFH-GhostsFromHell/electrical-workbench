@@ -86,7 +86,8 @@ const textPatterns=[
  ['minimumTapAmpacityA','Required tap ampacity',/^Required tap ampacity = ([\d.]+) A$/i,'A'],
  ['minimumCircuitAmpacityA','Supply ampacity',/^Supply ampacity ([\d.]+) A · maximum OCPD/i,'A'],
  ['requiredConductorAmpacityA','Conductor ampacity',/^(?:Worksheet conductor ampacity|Required ampacity) = ([\d.]+) A$/i,'A'],
- ['neutralCurrentA','Calculated neutral current',/^Calculated neutral current = ([\d.]+) A$/i,'A'],
+ ['requiredNeutralA','Neutral must carry',/^Required neutral ampacity = ([\d.]+) A$/i,'A'],
+ ['neutralCurrentA','Operating neutral current, for information',/^(?:Operating|Calculated) neutral current = ([\d.]+) A\b/i,'A'],
  ['batteryAh','Battery requirement',/^Battery requirement = ([\d.]+) Ah$/i,'Ah'],
  ['nacCount','NAC current-only device count',/^NAC current-only device count = (\d+)$/i,''],
  ['connectedLoadVA','Connected load',/^Connected load = ([\d.]+) VA$/i,'VA'],
@@ -273,6 +274,12 @@ function currentInputs(raw){
  if(raw.id==='o_xfmr')return {primaryVoltage:read('x_pv'),secondaryVoltage:read('x_sv'),kva:read('x_kva')};
  return {};
 }
+// Says what was checked for this calculator: scripts/calculation-register.cjs writes the list.
+function checkNote(raw,data){
+ const found=root.EWBCalculationStatus?.find(raw.id,data,location.pathname.split('/').pop());if(!found)return null;
+ const note=el('p','ewb-check-note'),name=el('strong','',found.status==='PASS'?'Checked':found.status==='FAIL'?'Known problem.':'Unverified.');
+ note.dataset.status=found.status;note.append(name,' '+found.text.replace(/^(?:Checked|Unverified\.)\s*/,''));return note;
+}
 /* The last structured result of one worksheet, for AI Assist. Null once an input or the shown text no longer matches it. */
 function print(raw){
  const scope=raw.closest('.workspace,.module,.card')||document.body;
@@ -360,7 +367,7 @@ function view(raw,data,input){
   if(m.notices.length){const notes=el('div','ewb-result-notices');notes.append(el('h4','','References, assumptions and verification'),rows(m.notices));content.append(notes)}
  }
  for(const name of ['Visual','Detailed','Raw text']){const b=el('button','',name);b.type='button';b.addEventListener('click',()=>{state.mode=name;paint()});modes.append(b)}
- header.append(modes);host.append(header,status,content);paint();
+ header.append(modes);const checked=checkNote(raw,data);host.append(...[header,checked,status,content].filter(Boolean));paint();
  const devices=deviceViewer(raw,data,input);if(devices)host.append(devices);
  const projectAction=root.EWBProjectCalculations?.attach(host,raw,data,input,state.startFields);state.startFields=null;
  state.markStale=()=>{projectAction?.invalidate();if(devices)devices.hidden=true;status.hidden=false;status.textContent='Inputs changed — calculate again before using these results.'};

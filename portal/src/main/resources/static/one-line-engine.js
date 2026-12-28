@@ -406,7 +406,7 @@ function calculate(d) {
 /** What each feeder in a panel carries, by leg, and the panel's total with everything below it. Leg totals are added as amps, so they are never low. */
 function feederTotals(d, t, out) {
   for (const n of [...t.order].reverse()) {
-    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const w = r.panel || panels.work({ ...i, circuits: [] }, r.v, r.p, wireOhms), legs = [...w.line], feeds = {}; let neutral = w.neutral.amps, known = !!r.panel || !pos(i.amps);
+    const i = n.item, r = out.items[i.id]; if (i.type !== 'panel') continue; const w = r.panel || panels.work({ ...i, circuits: [] }, r.v, r.p, wireOhms), legs = [...w.line], feeds = {}; let neutral = Math.max(w.neutral.amps, w.neutral.most), known = !!r.panel || !pos(i.amps);
     if (!r.panel && pos(i.amps)) legs.forEach((_, k) => { legs[k] = pos(i.amps); });
     for (const k of n.kids) {
       const x = out.items[k.item.id], c = i.circuits?.find(q => q.feeder === k.item.id); let e = k; while (TYPES[e.item.type].device && e.kids.length === 1) e = e.kids[0]; const low = out.items[e.item.id], sub = e.item.type === 'panel' ? low.total : null;
@@ -438,7 +438,7 @@ function feederChecks(d, t, out, issue) {
     if (main && !told && (!r.panel || r.through) && r.amps > main + .05) issue('bad', i.id, name + ' carries ' + f(r.amps) + ' A' + all + ', over its ' + f(main) + ' A main breaker.');
     const cont = r.kva ? r.amps * Math.min(1, r.cont / 1000 / r.kva) : 0, need = cont / .8 + r.amps - cont, least = Math.min(main || Infinity, bus || Infinity), said = r.panel?.continuous && bus && r.panel.top > .8 * bus && r.panel.top <= bus;
     if (r.through && !said && cont && need > least + .05 && r.amps <= least + .05) issue('warn', i.id, name + ' carries ' + f(r.amps) + ' A' + all + '. With ' + (cont > r.amps - .05 ? 'all' : f(cont) + ' A') + ' of it treated as continuous, that is over 80% of its ' + f(least) + ' A ' + (least === main ? 'main breaker' : 'rating') + '. Check Rule 8-104 and the equipment marking.');
-    const neutral = pos(i.neutralA); if (neutral && r.through && r.panel.neutral.amps <= neutral + .05) { if (r.total.neutral > neutral + .05) issue('warn', i.id, name + ' may carry up to ' + f(r.total.neutral) + ' A on its neutral with the panels it feeds, over its ' + f(neutral) + ' A rating.'); else if (!r.total.neutralKnown) issue('warn', i.id, name + ': the neutral check leaves out equipment below it whose neutral current is not known. Add it yourself.'); }
+    const neutral = pos(i.neutralA); if (neutral && r.through && Math.max(r.panel.neutral.amps, r.panel.neutral.most) <= neutral + .05) { if (r.total.neutral > neutral + .05) issue('warn', i.id, name + ' may carry up to ' + f(r.total.neutral) + ' A on its neutral with the panels it feeds, over its ' + f(neutral) + ' A rating.'); else if (!r.total.neutralKnown) issue('warn', i.id, name + ': the neutral check leaves out equipment below it whose neutral current is not known. Add it yourself.'); }
     if (i.feedPoles && !r.fed && Number(i.feedPoles) !== panels.layout(r.v, r.p).np) issue('warn', i.id, name + ' is set to a ' + i.feedPoles + '-pole feeder, but its ' + f(r.v) + ' V supply has no 120 V leg for that. It is worked out with every pole.');
     for (const c of i.circuits || []) if (c.feeder && !c.slot) issue('bad', i.id, name + ' has no room for the ' + c.poles + '-pole breaker of ' + c.name.replace(/^Feed /, '') + '. Free ' + (c.poles > 1 ? c.poles + ' spaces one above the other.' : 'a space.'));
   }

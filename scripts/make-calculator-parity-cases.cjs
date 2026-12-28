@@ -52,5 +52,13 @@ for (const [kva, primaryVoltage, secondaryVoltage, phases] of [[60, 480, 208, 3]
 for (const [kvar, voltage] of [[25, 600], [115, 480], [900, 600]]) add('capacitor-worksheet', { kvar, voltage, phases: 3 });
 add('capacitor-bank', { kw: 100, existingPf: .8, targetPf: .95, voltage: 600, phases: 3 });
 add('multi-motor', { flcs: [77, 41, 22, 11] });
+// Audit of 2026-12-27: small equipment with no listed device within its limit, and motors that start together.
+add('transformer-dry-worksheet', { kva: 3, primaryVoltage: 600, secondaryVoltage: 208, phases: 3 });
+add('transformer-hv-worksheet', { mva: .1, primaryKv: 27.6, secondaryKv: .6, protection: 'BREAKER' });
+add('capacitor-worksheet', { kvar: 3, voltage: 600, phases: 3 });
+add('capacitor-bank', { kw: 5, existingPf: .8, targetPf: .95, voltage: 600, phases: 3 });
+const motor = (flc, startsTogether, branchOcpdFactor = 1.75) => ({ flc, continuous: true, branchOcpdFactor, startsTogether });
+for (const motors of [[motor(40, true), motor(40, true), motor(10, false)], [motor(40, true), motor(40, false)], [motor(40, true, 1.75), motor(20, true, 2.5), motor(10, false)], [motor(30, true, 3), motor(30, true, 3), motor(30, true, 3)], [motor(2, true), motor(3, true)]]) add('multi-motor-detailed', { motors });
+add('multi-motor-detailed', { motors: [motor(40, false), motor(40, false), motor(10, false)], simultaneousStartExtra: 500 });
 fs.writeFileSync(path.join(__dirname, '../portal/src/test/resources/calculator-parity.json'), '[\n' + cases.map(c => JSON.stringify(c)).join(',\n') + '\n]\n');
 console.log(cases.length + ' cases for ' + Object.keys(shapes).length + ' calculators written. Now record the answers with OfflineCalculatorParityTest.');
