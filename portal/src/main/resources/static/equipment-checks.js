@@ -1,4 +1,4 @@
-/* Pre-use checks for lift trucks, lifts and loaders. Works offline: checks are saved on the device first.
+/* Pre-use checks for lift trucks, lifts, loaders and fall-protection gear. Works offline: checks are saved on the device first.
  * The lists are general prompts in our own words. The machine's own manual always comes first.
  * Signed in on the website or the Windows app, account-sync.js also keeps the checks in the person's account.
  */
@@ -29,12 +29,28 @@
       [WALK, ['Manual in the cab; load chart readable and right for the attachment', 'Tires, wheels and wheel nuts in good condition', 'Boom sections, wear pads, pins and chains: no cracks, dents or looseness', 'Forks or attachment undamaged and locked to the carriage', 'Hoses and cylinders secure, no fluid leaks', 'Engine oil, coolant, hydraulic oil and fuel levels', 'Cab structure (ROPS/FOPS), glass and mirrors undamaged', 'Seat and seat belt work', 'Stabilizers undamaged, if fitted', 'Fire extinguisher in place and charged, if fitted']],
       [RUN, ['Service brake and parking brake hold', 'All steering modes work', 'Boom raise, lower, extend and retract smoothly', 'Fork tilt, frame levelling and stabilizers work', 'Load or stability indicator, boom angle and level gauges work', 'Horn, lights and back-up alarm or camera work', 'Gauges normal; no warning lights or odd noises']],
       site(['Load weight known and within the load chart at the planned reach'])] },
+    // Worn or carried gear. No hour meter and no work area: the anchor, clearance and rescue plan are the site's own review.
+    { id: 'harness', name: 'Full-body harness', gear: true, groups: [
+      ['Label and history', ['Label readable, with the model, serial number and date made', 'Within the service life in the manual, and its periodic inspection is up to date', 'Has never stopped a fall, and no fall indicator has opened']],
+      ['Webbing and stitching', ['All webbing: no cuts, fraying, worn spots or broken fibres when bent into a curve', 'No burns, melted or stiff spots, paint, chemical stains or sun fading', 'Stitching complete: nothing pulled, cut or missing', 'No knots, home repairs, extra holes or parts from another maker']],
+      ['Metal and plastic parts', ['D-rings: no cracks, bends, sharp edges or deep rust, and they turn freely', 'Back D-ring plate and pads not cracked, and held in place', 'Buckles, grommets and adjusters: not bent or cracked, and they lock and hold', 'Strap keepers in place']],
+      ['Fit', ['Right size for this worker, and the weight with tools is within the label', 'Back D-ring sits between the shoulder blades; chest and leg straps snug and not twisted']]] },
+    { id: 'lanyard', name: 'Lanyard with absorber', gear: true, groups: [
+      ['Label and history', ['Label readable, with the model, serial number, length and date made', 'Within the service life in the manual, and its periodic inspection is up to date', 'Has never stopped a fall']],
+      ['Rope, webbing or cable', ['Full length: no cuts, fraying, broken strands or kinks', 'No burns, melted spots, chemical stains or sun fading', 'Stitching, splices and thimbles complete and tight', 'No knots and no home repairs']],
+      ['Energy absorber', ['Pack closed, with its cover whole and no webbing pulled out', 'No sign that it has started to open']],
+      ['Hooks', ['Hooks and gates: no cracks, bends, sharp edges or deep rust', 'Gates close by themselves and lock', 'Hook fits the harness D-ring and the anchor without loading the gate', 'Length and type are the ones the site fall-protection plan calls for']]] },
+    { id: 'srl', name: 'Self-retracting lifeline', gear: true, groups: [
+      ['Label and history', ['Label readable, with the model, serial number and date made', 'Factory service or periodic inspection is up to date', 'Has never stopped a fall, and the load indicator is not showing']],
+      ['Housing and line', ['Housing, handle and screws: no cracks, dents or missing parts', 'Full line pulled out: no cuts, broken wires, kinks, burns or rust', 'Line pulls out and winds back smoothly, without slack', 'Line locks with a sharp pull, and lets go again']],
+      ['Connections', ['Hook gates close by themselves and lock, and the swivel turns', 'Anchor connector undamaged and right for this unit', 'Made for how it is used here: overhead, foot level or over an edge']]] },
     { id: 'other', name: 'Other machine', groups: [
       [WALK, ['Manual available; capacity and warning labels readable', 'Tires, tracks or wheels in good condition', 'Frame, arms, pins and welds: no cracks, bends or looseness', 'Attachment undamaged and locked in place', 'Hoses and cylinders secure, no leaks', 'Fluid levels and fuel, or battery charge', 'Guards and covers in place', 'Seat, seat belt and cab structure undamaged']],
       [RUN, ['Brakes hold', 'Steering and controls work smoothly', 'Emergency stop and other safety devices work', 'Horn, lights and alarms work', 'Gauges normal; no warning lights or odd noises']],
       site()] }
   ];
   const machine = id => MACHINES.find(m => m.id === id);
+  const isGear = id => !!(machine(id) || {}).gear;
   const itemsOf = id => machine(id).groups.flatMap(g => g[1]);
   const two = n => String(n).padStart(2, '0');
   // Local time. An ISO date would show tomorrow for a check done in the evening.
@@ -67,9 +83,9 @@
   function csv(rows) {
     // A leading = + - or @ would run as a formula in a spreadsheet.
     const q = v => { let s = clean(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    return '\ufeff' + [['Date', 'Time', 'Machine', 'Unit', 'Hours', 'Checked by', 'Site', 'Result', 'Defects', 'Notes']].concat(newestFirst(rows).map(r => [r.date, r.time, r.equipment, r.asset, r.hours, r.operator, r.project, r.status, faults(r).map(f => f.item + ': ' + f.note).join('; '), r.notes])).map(r => r.map(q).join(',')).join('\r\n');
+    return '\ufeff' + [['Date', 'Time', 'Equipment', 'Unit', 'Hours', 'Checked by', 'Site', 'Result', 'Defects', 'Notes']].concat(newestFirst(rows).map(r => [r.date, r.time, r.equipment, r.asset, r.hours, r.operator, r.project, r.status, faults(r).map(f => f.item + ': ' + f.note).join('; '), r.notes])).map(r => r.map(q).join(',')).join('\r\n');
   }
-  const api = { MACHINES, LIST_VERSION, KEY, BUCKET, machine, itemsOf, day, review, build, unitKey, units, newestFirst, faults, csv };
+  const api = { MACHINES, LIST_VERSION, KEY, BUCKET, machine, itemsOf, day, review, build, unitKey, units, newestFirst, faults, csv, isGear };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   root.EWBEquipmentChecks = api;
 
@@ -111,7 +127,7 @@
     const last = newestFirst(list())[0];
     for (const f of FIELDS) $(f).value = draft ? clean(draft.form[f]) : f === 'operator' || f === 'project' ? (last ? clean(last[f]) : '') : '';
     if (draft) answers = draft.answers.map(a => a || {});
-    $('kindField').hidden = id !== 'other'; $('formTitle').textContent = machine(id).name + ' check';
+    $('kindField').hidden = id !== 'other'; $('hoursField').hidden = isGear(id); $('defectHelp').textContent = isGear(id) ? 'Do not use this gear. Take it out of service, mark it so nobody else picks it up, and tell your supervisor. You can save now without finishing the list.' : 'Do not use this machine. Tag it out, tell your supervisor, and have a competent person repair and clear it. You can save now without finishing the list.'; $('gearHelp').hidden = !isGear(id); $('formTitle').textContent = machine(id).name + ' check';
     const box = $('items'); box.replaceChildren(); let i = 0;
     for (const [title, items] of machine(id).groups) {
       const set = el('section', { className: 'group' }, el('h3', { textContent: title }));
@@ -149,7 +165,7 @@
     const box = $('lastCheck'), mine = clean($('asset').value) && units(list()).find(r => unitKey(r) === unitKey({ machine: current, equipment: $('kind').value, asset: $('asset').value }));
     box.hidden = !mine; if (!mine) return;
     box.className = 'message' + (mine.status === 'DEFECT' ? ' bad' : '');
-    box.textContent = mine.status === 'DEFECT' ? 'The last check of this unit (' + when(mine) + ', ' + mine.time + ') found: ' + faults(mine).map(f => f.note).join('; ') + '. Do not use it until a competent person has repaired and cleared it.' : 'Last check of this unit: ' + when(mine) + ' at ' + mine.time + ' by ' + mine.operator + ', no defects.';
+    box.textContent = mine.status === 'DEFECT' ? 'The last check of this unit (' + when(mine) + ', ' + mine.time + ') found: ' + faults(mine).map(f => f.note).join('; ') + '. Do not use it until ' + (isGear(current) ? 'a competent person has decided on it.' : 'a competent person has repaired and cleared it.') : 'Last check of this unit: ' + when(mine) + ' at ' + mine.time + ' by ' + mine.operator + ', no defects.';
   }
 
   function save() {
@@ -162,7 +178,7 @@
     try { write(read(key()).concat(r)); } catch (e) { say('Not saved. ' + storageError(e), 'bad'); return; }
     try { ls.removeItem(draftKey(current)); } catch (e) { /* nothing to clear */ }
     current = ''; answers = []; $('form').hidden = true; $('bar').hidden = true; picker(); tab('saved'); root.scrollTo(0, 0);
-    say('Saved ' + r.equipment + ' ' + r.asset + ', ' + r.date + ' at ' + r.time + '. ' + (r.status === 'DEFECT' ? 'Defect found: tag it out, keep it out of use and tell your supervisor now. This app does not send a message.' : 'No defects recorded.'), r.status === 'DEFECT' ? 'bad' : 'ok');
+    say('Saved ' + r.equipment + ' ' + r.asset + ', ' + r.date + ' at ' + r.time + '. ' + (r.status === 'DEFECT' ? (isGear(r.machine) ? 'Defect found: take it out of service, mark it and tell your supervisor now.' : 'Defect found: tag it out, keep it out of use and tell your supervisor now.') + ' This app does not send a message.' : 'No defects recorded.'), r.status === 'DEFECT' ? 'bad' : 'ok');
   }
 
   function saved() {
@@ -189,7 +205,7 @@
   }
   function sheet(r) {
     const line = (a, b) => b ? [el('dt', { textContent: a }), el('dd', { textContent: b })] : [], words = { ok: '✓ OK', defect: '✕ Defect', na: 'N/A' };
-    return [el('dl', {}, ...line('Completed', r.date + ' at ' + r.time), ...line('Machine', r.equipment + ' ' + r.asset), ...line('Hour meter', r.hours), ...line('Checked by', r.operator), ...line('Site', r.project), ...line('Result', r.status === 'DEFECT' ? 'Defect found: do not use' : 'No defects recorded'), ...line('Notes', r.notes)),
+    return [el('dl', {}, ...line('Completed', r.date + ' at ' + r.time), ...line('Equipment', r.equipment + ' ' + r.asset), ...line('Hour meter', r.hours), ...line('Checked by', r.operator), ...line('Site', r.project), ...line('Result', r.status === 'DEFECT' ? 'Defect found: do not use' : 'No defects recorded'), ...line('Notes', r.notes)),
       el('table', {}, el('tbody', {}, ...(r.results || []).map(x => el('tr', {}, el('td', { textContent: x.item + (x.note ? ': ' + x.note : '') }), el('td', { className: x.result === 'defect' ? 'bad' : '', textContent: words[x.result] || 'Not checked' }))))),
       el('p', { textContent: 'A record of what the operator entered. It is not a certification, and does not replace the manufacturer’s inspection.' })];
   }
