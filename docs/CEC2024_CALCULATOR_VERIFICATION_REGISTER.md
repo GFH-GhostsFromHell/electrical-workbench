@@ -1,5 +1,7 @@
 # CEC 2024 calculator verification register
 
+Current per-calculator results: [CALCULATION_VERIFICATION_REGISTER.md](CALCULATION_VERIFICATION_REGISTER.md). The `philtech.ca` PDF cited below is not a recognized authorized copy, so entries resting on it alone are unverified.
+
 Baseline: GitHub main at 4c182cc. The web calculator directory establishes the initial inventory. Native entry points and their calculation paths still require mapping. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for table-specific evidence.
 
 Unverified means source or execution evidence is incomplete. Partial means the specific path listed has evidence, with the remaining conditions recorded below. Arithmetic-only tests establish behavior for supplied inputs. No family has completed every CEC and Ontario check.
