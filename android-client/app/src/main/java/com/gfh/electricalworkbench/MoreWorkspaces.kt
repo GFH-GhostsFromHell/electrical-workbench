@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 import java.time.LocalDate
-import kotlin.math.sqrt
 
 enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT }
 
@@ -449,13 +448,13 @@ private fun FaultCurrentTool() {
                 worked = entries
                 result = runCatching {
                     val k = NumberEntry.positive("Transformer kVA", kva); val v = NumberEntry.positive("Secondary voltage", voltage)
-                    val z = NumberEntry.positive("Transformer impedance", impedance) / 100.0
-                    val fla = if (NumberEntry.phases(phases) == 3) k * 1000.0 / (sqrt(3.0) * v) else k * 1000.0 / v
-                    val transformerLimited = fla / z
+                    val z = NumberEntry.positive("Transformer impedance", impedance); val phase = NumberEntry.phases(phases)
                     val source = NumberEntry.notNegative("Upstream available fault current", upstream)
-                    val combined = if (source > 0) 1.0 / (1.0 / transformerLimited + 1.0 / source) else transformerLimited
+                    val fla = OfflineElectricalMath.transformerCurrent(k, v, phase)
+                    val transformerLimited = OfflineElectricalMath.transformerFault(k, v, phase, z, 0.0)
+                    val combined = OfflineElectricalMath.transformerFault(k, v, phase, z, source)
                     picture = CalculatedPicture("n_fault", "estimate", pictured, mapOf("fault" to combined, "fullLoad" to fla))
-                    "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined)
+                    "Transformer FLA: %.1f A\nTransformer-limited terminal fault current: %.0f A\nCombined estimate: %.0f A".format(fla, transformerLimited, combined) + "\n\n" + CheckStatus.note("transformer-fault")
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
@@ -576,10 +575,9 @@ private fun CablePlanner() {
             Button(onClick = {
                 worked = entries
                 result = runCatching {
-                    val lengthFt = NumberEntry.positive("One-way length", length) * 3.28084
-                    val factor = if (NumberEntry.phases(phases) == 3) sqrt(3.0) else 2.0
-                    val vd = factor * NumberEntry.positive("K factor", kFactor) * NumberEntry.positive("Load current", current) * lengthFt / NumberEntry.positive("Circular mil area", circularMils)
-                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0)
+                    val vd = OfflineElectricalMath.voltageDrop(NumberEntry.positive("Load current", current), NumberEntry.positive("One-way length", length),
+                        NumberEntry.positive("K factor", kFactor), NumberEntry.positive("Circular mil area", circularMils), NumberEntry.phases(phases))
+                    "Voltage drop: %.2f V\nPercent: %.2f%%\n\nVerify final conductor selection using the applicable CEC 2024 method and Table D3 notes where relevant.".format(vd, vd / NumberEntry.positive("System voltage", voltage) * 100.0) + "\n\n" + CheckStatus.note("voltage-drop")
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate voltage drop") }
             if (result.isNotBlank()) Text(WorkedResult(result, worked).shown(entries), color = MWText, fontFamily = FontFamily.Monospace)

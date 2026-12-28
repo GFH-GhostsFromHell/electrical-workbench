@@ -451,10 +451,11 @@ struct NativeProjectView: View {
                     Toggle("Three-phase", isOn: $phase3).tint(WorkbenchStyle.cyan)
                     if let current = NumberEntry.parse(amps), let distance = NumberEntry.parse(lengthM),
                        let k = NumberEntry.parse(kFactor), let area = NumberEntry.parse(cm), let v = NumberEntry.parse(voltage),
-                       current > 0, distance > 0, k > 0, area > 0, v > 0 {
-                        let drop = (phase3 ? sqrt(3) : 2) * current * distance * 3.28084 * k / area
+                       v > 0,
+                       let drop = OfflineElectricalMath.voltageDrop(amps: current, oneWayMetres: distance, k: k, circularMils: area, phases: phase3 ? 3 : 1) {
                         Text(String(format: "Estimated drop: %.2f V (%.2f%%). Verify AC impedance and CEC Table D3 notes.", drop, 100 * drop / v))
                             .font(.subheadline.monospacedDigit())
+                        Text(CheckStatus.note("voltage-drop")).font(.footnote)
                     }
                 }
                 .workspaceCard()

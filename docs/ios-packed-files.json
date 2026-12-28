@@ -27,6 +27,7 @@
   "calculation-report.js",
   "calculation-results.css",
   "calculation-results.js",
+  "calculation-status.js",
   "calculators.html",
   "circuit-project-archive.js",
   "circuit-project-print.js",

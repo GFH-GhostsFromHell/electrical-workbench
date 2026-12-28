@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<script src="workbench-theme.js"></script><link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=3"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="workbench-theme.js"></script><link rel="stylesheet" href="/calculation-results.css?v=7"><script src="/project-calculation-records.js?v=3"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pull Box Sizing · Electrical Workbench</title>
 <style>
 :root{font-family:Inter,Segoe UI,system-ui,sans-serif;color:#eaf4ff;background:#06111f;--line:#28445d;--cyan:#22d3ee;--muted:#a6bdd1}
@@ -94,7 +94,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
  #entryWorkspace h2{margin:5px 0 8px}
 }
 @media print{#fieldQuickResult{display:none!important}body:not(.print-marking) main>.grid{break-inside:avoid}}
-</style></head><body>
+</style><script src="/calculation-status.js?v=1" defer></script></head><body>
 <header><b><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
 <main><h1>Size a pull box</h1>
 <p class="field-brief">CEC 2024 Rule 12-3036 · Insulated conductors No. 4 AWG or larger. Enter every raceway.</p>
@@ -116,7 +116,7 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
 <div class="warn" id="pullBoxAssistantReview" hidden><label><input type="checkbox" id="pullBoxAssistantConfirmed" style="width:auto"> I reviewed the pull type, actual walls, row and column locations, all raceways, conductor routing and applicability.</label><p>Enter actual insulated conductor OD for any back-wall entry. These are entry positions only, not verified box or fabrication dimensions.</p><button class="secondary" type="button" id="pullBoxAssistantReset">Reset to example</button></div>
 <div class="actions" style="margin-top:12px"><button onclick="calculate();document.getElementById('fieldResults').scrollIntoView({block:'start'})">Show dimensions</button><button class="secondary" onclick="copyResults()">Copy worksheet</button></div>
 </section>
-<section class="card field-results" id="fieldResults"><h2>3 · Minimum inside dimensions</h2>
+<section class="card field-results" id="fieldResults"><h2>3 · Minimum inside dimensions</h2><p data-calculation-check="pull-box"></p>
 <p id="pullBoxReviewStatus" role="status" hidden></p><div class="metrics"><div class="metric"><small>Left ↔ right (inside)</small><strong id="x">—</strong></div>
 <div class="metric"><small>Top ↔ bottom (inside)</small><strong id="y">—</strong></div>
 <div class="metric"><small>Back → removable cover</small><strong id="z">—</strong></div></div>
@@ -268,7 +268,7 @@ function calculate(){
    log.push(w+' wall: 6 × '+largest+' + '+sum+' (other same-wall trade sizes) = '+calcText(minimum));
   });
   if(t==='U pull'){
-   ['Left','Right','Top','Bottom'].forEach(function(w){var pair=groups[w].slice(0,2);if(pair.length<2)return;var span=pair[0]+pair[1]+6*Math.max.apply(null,pair);
+   ['Left','Right','Top','Bottom'].forEach(function(w){var pair=groups[w].slice().sort(function(a,b){return b-a}).slice(0,2);/* Which two carry the same wires is not entered, so the two largest are used. */if(pair.length<2)return;var span=pair[0]+pair[1]+6*Math.max.apply(null,pair);
     if(w==='Top'||w==='Bottom')x=Number.isFinite(x)?Math.max(x,span):span;else y=Number.isFinite(y)?Math.max(y,span):span;
     log.push('U-pair same-wall opening span on '+w+': '+pair.join(' + ')+' + 6 × '+Math.max.apply(null,pair)+' = '+calcText(span)+' (plus edge/fitting clearance, if same conductor).');
    });
