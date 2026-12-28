@@ -253,7 +253,8 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
 - [ ] Register the remaining calculators as modules.
 - [x] AI Assist reads a circuit in plain words, asks for what has no safe default, previews the answer on a copy and fills it in after a yes. Rules only, no model.
-- [ ] Share the engine with the one-line drawing. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
+- [x] A finished circuit goes onto the one-line drawing, worked out again there by the same engine.
+- [ ] Open a circuit already on the drawing in Complete Circuit. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
 - [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
 
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
