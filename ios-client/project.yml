@@ -244,6 +244,14 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/device-viewer.js
         buildPhase: resources
+      - path: GeneratedWorksheets/hardware-lookup.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-lookup.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-data.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/hardware-art.js
+        buildPhase: resources
       - path: GeneratedWorksheets/receptacle-selector.html
         buildPhase: resources
       - path: GeneratedWorksheets/receptacle-data.js

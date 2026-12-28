@@ -208,6 +208,19 @@
     ]
   },
   {
+    "id": "hardware-lookup",
+    "name": "Part Names & Pictures",
+    "description": "Type what the boss called it and see what the part looks like",
+    "category": "installation",
+    "keywords": "hardware material equipment lookup viewer identify picture what is this name slang apprentice boss parts fitting fittings condulet lb ll lr mud ring plaster ring 4 square 1900 octagon handy device box emt connector coupling set screw compression locknut bushing myers hub minerallac minnie strap strut unistrut spring nut beam clamp threaded rod anchor tapcon wedge toggle marrette bx teck loomex connector lug split bolt acorn ground clamp disconnect splitter contactor overload relay breaker site its other real size gets mixed with.",
+    "path": "/hardware-lookup.html",
+    "steps": [
+      "Type what the boss called it, or look through a group.",
+      "Compare the picture and the parts it gets mixed up with.",
+      "Pick the size and ask the questions listed before you grab it."
+    ]
+  },
+  {
     "id": "receptacle-selector",
     "name": "Pick a Receptacle",
     "description": "Which receptacle fits the job, with a picture of every slot shape, plug and special type",

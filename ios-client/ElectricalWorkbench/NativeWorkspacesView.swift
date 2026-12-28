@@ -337,6 +337,14 @@ struct NativeFieldToolsView: View {
                 .workspaceCard()
 
                 NavigationLink {
+                    PortalScreen(title: "Part Names & Pictures", path: "/hardware-lookup.html")
+                } label: {
+                    Label("Look up a part by its site name", systemImage: "magnifyingglass")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .workspaceCard()
+
+                NavigationLink {
                     PortalScreen(title: "Pick a Receptacle", path: "/receptacle-selector.html")
                 } label: {
                     Label("Pick a receptacle", systemImage: "powerplug")

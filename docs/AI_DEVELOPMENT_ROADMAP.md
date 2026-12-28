@@ -247,3 +247,10 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: Part Names & Pictures
+- [x] New tool: type what a part is called on site and see a drawing, its other names, its measured size, the parts it gets mixed up with and what to ask first. 160 parts. Shared files for web, Android and Windows; hosted on iPhone.
+- Decision: kept apart from Find a Part (#240), which scans a part in the hand. This page links to it once it is installed.
+- Decision: our own drawings instead of maker photographs, because of copyright and offline use. No Code rules, part numbers or prices.
+- Open: an electrician should read the site names and notes through; regional names; the App Store branch needs the four files; no physical device was used.
+- Next: let a company add its own names and photos of the parts it stocks. Later, tick parts into a pick list.
