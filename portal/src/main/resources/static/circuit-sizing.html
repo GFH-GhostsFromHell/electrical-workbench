@@ -126,7 +126,7 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
 </div>
 <div id="liveAnswer" class="live-bar"><p id="liveVerdict"></p><div id="liveChecks"></div><button id="calculate" data-stay type="button">Review this circuit</button></div>
 </div>
-<div class="card" id="stepAnswer" aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
+<div class="card" id="stepAnswer" data-turns aria-live="polite"><h2><b class="step-n">3</b> The answer</h2><p id="status" class="warning">Enter your actual values, then calculate.</p>
 <ul id="answerFacts" class="facts"></ul>
 <pre id="result" class="math-shut">No conductor or device has been approved by this worksheet.</pre>
 <section id="devicePanel" hidden></section>
@@ -479,5 +479,5 @@ html body .live-bar #calculate{margin:8px 0 0;min-height:46px}
  listSizes();matchPick();relive();connectAccount();
 })();
 </script>
-<script src="/electrical-assistant-design-drafts.js"></script><script src="/ai-assist.js" defer></script></body>
+<script src="/electrical-assistant-design-drafts.js"></script><script src="/visual-choice.js" defer></script><script src="/ai-assist.js" defer></script></body>
 </html>

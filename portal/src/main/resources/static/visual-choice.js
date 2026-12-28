@@ -1,5 +1,6 @@
 /* Pictures to tap instead of a list to open. Add data-tiles to a <select>: it stays the field that is read, saved,
    restored and synced, and the pictures always follow it. No calculation happens here.
+   Panels under [data-turns] take turns on a phone: see turns() below.
    A <details data-open-wide> starts open where there is room for it and closed on a phone. */
 (function () {
   'use strict';
@@ -41,6 +42,27 @@
     select.addEventListener('change', sync); select.form?.addEventListener('reset', () => setTimeout(sync));
     select.ewbTiles = sync; select.classList.add('ewb-tiled'); select.tabIndex = -1; select.setAttribute('aria-hidden', 'true'); select.after(group); sync();
   }
+  /* The picture, the fuse or breaker and the splitter tap take turns on a phone instead of stacking up. data-turns names the
+     containers inside it, or is empty for the element itself. A button says when its panel holds something to check or fix. */
+  const KINDS = [['picture', '.ewb-visual', 'Picture'], ['device', '.device-panel', 'Fuse'], ['tap', '.tap-panel', 'Splitter tap']];
+  function turns(pane) {
+    const bar = document.createElement('div'); bar.className = 'take-turns no-print'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show');
+    const buttons = KINDS.map(([id]) => { const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', () => { pane.dataset.turn = id; picked = true; draw(); }); bar.append(b); return b; });
+    let last = '', waiting = false, picked = false;
+    const deviceName = e => { const t = e.querySelector('h3')?.textContent || ''; return /or breaker/.test(t) ? 'Fuse or breaker' : /^Breaker/.test(t) ? 'Breaker' : 'Fuse'; };
+    function draw() {
+      waiting = false; const found = KINDS.map(([, sel]) => [...pane.querySelectorAll(sel)].find(e => !e.hidden && e.innerHTML.trim())), here = found.filter(Boolean);
+      if (here.length < 2) { delete pane.dataset.turn; bar.remove(); last = ''; return; }
+      if (!picked || !found[KINDS.findIndex(k => k[0] === pane.dataset.turn)]) pane.dataset.turn = KINDS[found.findIndex(Boolean)][0];
+      const first = here.reduce((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? b : a); if (bar.nextElementSibling !== first) first.before(bar);
+      const state = KINDS.map(([id, , name], i) => { const e = found[i]; return e && [id === 'device' ? deviceName(e) : name, e.querySelector('.bad') ? 'Fix' : id !== 'picture' && e.querySelector('.warn') ? 'Check' : '', pane.dataset.turn === id]; }), key = JSON.stringify(state);
+      if (key === last) return; last = key;
+      state.forEach((x, i) => { const b = buttons[i]; b.hidden = !x; if (!x) return; b.textContent = x[0]; if (x[1]) { const note = document.createElement('i'); note.textContent = x[1]; b.append(note); } b.setAttribute('aria-pressed', String(x[2])); });
+    }
+    const soon = () => { if (!waiting) { waiting = true; requestAnimationFrame(draw); } };
+    new MutationObserver(list => { if (list.some(m => !bar.contains(m.target))) soon(); }).observe(pane, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] }); soon();
+  }
+  document.querySelectorAll('[data-turns]').forEach(e => { (e.dataset.turns ? e.querySelectorAll(e.dataset.turns) : [e]).forEach(turns); });
   document.querySelectorAll('select[data-tiles]').forEach(build);
   if (matchMedia('(min-width:900px)').matches) document.querySelectorAll('details[data-open-wide]').forEach(d => { d.open = true; });
 })();
