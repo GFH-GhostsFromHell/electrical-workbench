@@ -14,6 +14,10 @@ public class SearchEngineController {
     return "User-agent: *\nDisallow: /api/\nDisallow: /login\nDisallow: /oauth2/\n\nSitemap: " + PublicSite.ADDRESS + "/sitemap.xml\n";
   }
 
+  /** Proves to Google Search Console who owns the site. Without it, ownership lapses. */
+  @GetMapping(value = "/google9a69fff20bf05fc6.html", produces = MediaType.TEXT_HTML_VALUE)
+  public String googleOwnership() { return "google-site-verification: google9a69fff20bf05fc6.html"; }
+
   @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
   public String sitemap() {
     return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"

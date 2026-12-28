@@ -37,7 +37,7 @@ Tools need a sign-in, so search engines can list only `/`, `/downloads`, `/suppo
 
 - `/robots.txt` and `/sitemap.xml`: `SearchEngineController`
 - One address per page, also at the Render address: `SearchEngineHeaders`
-- Google ownership: `google9a69fff20bf05fc6.html`. Bing ownership: the `msvalidate.01` tag in `index.html`. Keep both, or ownership lapses
+- Google ownership: `/google9a69fff20bf05fc6.html`, from `SearchEngineController`. Bing ownership: the `msvalidate.01` tag in `index.html`. Keep both, or ownership lapses
 - IndexNow (Bing, Yandex, Seznam, Naver): run **Submit public pages to search engines** after public pages change
 
 ### Blog
