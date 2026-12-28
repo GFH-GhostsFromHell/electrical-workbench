@@ -44,7 +44,7 @@
       e.wire = wire(e.need, s.metal, s.factor, of.trim(), t.branch);
       if (t.type === 'welder') { const w = calc.calculate('welder-worksheet', { kva: e.rated * s.volts / 1000, voltage: s.volts, dutyFactor: e.load / e.rated, type: e.arc ? 'TRANSFORMER_ARC' : 'RESISTANCE', selectedConductorAmpacity: e.wire.ampacity }); e.max = w.startingOutcomeA; e.limit = Math.min(e.rated * e.times, w.subrule2CommonA); e.why = `the lower of ${e.times * 100}% of the welder’s rated current and ${e.times * 100}% of its wire`; }
       if (t.type === 'welder' && e.max === null) {
-        const message = `No listed fuse or breaker is within the ${f(e.limit)} A protection limit for ${name}. Verify protection independently.`;
+        const message = `No fuse or breaker in this app’s list, which starts at 15 A, is within the ${f(e.limit)} A limit for ${name}. A smaller fuse may be needed. Check the welder’s manual and your Code book.`;
         if (!s.allowUnlistedProtection) throw Error(message);
         return { ...e, device: null, switch: null, unlistedProtection: true, why: message, notes: [['bad', message]] };
       }
