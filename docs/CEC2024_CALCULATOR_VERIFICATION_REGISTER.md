@@ -332,3 +332,7 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 | Rule 32-200 check | No switch ahead of a smoke alarm | As for the fire alarm tool above |
 
 **Open:** feeder demand factors are not applied; loads below a feeder are added in full. Smoke alarm and control unit loads (0.1 A and 2 A) are planning values the user can change.
+
+### Complete Circuit (2026-12-27)
+
+`complete-circuit.html` adds no Code value, factor or table. `calc-modules.js` calls the motor, motor feeder, transformer, wire, circuit voltage-drop and one-line calculations. 468 combinations are compared with those calculators, and three circuits are worked by hand. The load job adds 864 combinations against the splitter and conduit fill code. New choices, all **unverified**: the feeder device is the lower of the motor feeder and transformer secondary limits, the feeder wire also meets the transformer secondary conductor minimum, and the transformer is sized from the feeder ampacity. Full-voltage starting and continuous duty only. No family status changes.

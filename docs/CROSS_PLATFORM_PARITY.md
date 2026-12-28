@@ -203,3 +203,7 @@ One-line and panel schedule reading, highlighted rooms and photo-first conduit p
 ## Calculation audit (2026-12-27)
 
 One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin and Swift: voltage drop, corrected ampacity, transformer current and fault current, circuit sizing, pull box and flat bar. The Windows app runs the web pages plus its own guided page, held by `guided-voltage-drop.test.cjs`. Neutral, fire pump, motor groups, transformer range and hotels are shared pages on every platform; iPhone gets them from the portal, so they appear there after the portal is deployed. The check status shows on the shared worksheets and tools, the Windows guided page and the native Android and iPhone calculators. `CheckStatus.kt` and `CheckStatus.swift` are written by `scripts/calculation-register.cjs`. The iPhone release branch bundles some of these pages; it must add `calculation-status.js` or the note stays blank. JavaFX unchanged. Not checked: physical devices.
+
+## Complete Circuit (2026-12-27)
+
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
