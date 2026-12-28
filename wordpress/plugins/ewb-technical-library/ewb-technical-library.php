@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.5.2
+ * Version: 0.5.3
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library

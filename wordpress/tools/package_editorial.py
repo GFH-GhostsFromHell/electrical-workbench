@@ -5,7 +5,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
-    (ROOT / "themes" / "electrical-workbench-savoy", {"style.css", "functions.php", "archive.php", "logo.svg"}),
+    (ROOT / "themes" / "electrical-workbench-savoy", {
+        "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
+        "inc/magazine.php", "logo.svg", "logo-light.svg",
+    } | {f"scenes/{name}{size}.webp" for size in ("", "-960") for name in
+         ("line", "substation", "storm", "aurora", "city", "construction", "dam")}),
     (ROOT / "plugins" / "ewb-technical-library", {
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php",
         "includes/drive-draft-import.php", "includes/source-history.php",

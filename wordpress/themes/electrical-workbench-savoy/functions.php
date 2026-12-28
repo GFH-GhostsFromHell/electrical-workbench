@@ -6,8 +6,13 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
+require_once __DIR__ . '/inc/magazine.php';
+
 add_action( 'wp_enqueue_scripts', function () {
     wp_enqueue_style( 'ewb-savoy-editorial', get_stylesheet_uri(), wp_style_is( 'nm-core', 'registered' ) ? array( 'nm-core' ) : array(), wp_get_theme()->get( 'Version' ) );
+    if ( is_front_page() ) {
+        wp_enqueue_script( 'ewb-magazine', get_theme_file_uri( 'magazine.js' ), array(), wp_get_theme()->get( 'Version' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+    }
 }, 1000 );
 
 // The parent turns off pinch zoom. Readers need it for tables and drawings.
@@ -20,7 +25,7 @@ add_filter( 'nm_head_meta_viewport', function ( $parts ) {
 // Use the Workbench logo until the owner picks one in the Customizer.
 add_filter( 'nm_logo', function ( $logo ) {
     if ( empty( $logo['id'] ) ) {
-        $logo = array( 'id' => '', 'url' => get_stylesheet_directory_uri() . '/logo.svg', 'width' => '1030', 'height' => '320' );
+        $logo = array( 'id' => '', 'url' => get_stylesheet_directory_uri() . '/logo-light.svg', 'width' => '1030', 'height' => '320' );
     }
     return $logo;
 } );

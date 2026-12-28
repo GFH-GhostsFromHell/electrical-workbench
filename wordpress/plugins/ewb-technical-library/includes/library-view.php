@@ -35,6 +35,8 @@ function ewb_render_library() {
             $query_args['tax_query'][] = array( 'taxonomy' => $taxonomy, 'field' => 'term_id', 'terms' => array( $term_id ) );
         }
     }
+    // A theme may leave out articles it already shows above the library.
+    $query_args = apply_filters( 'ewb_library_query_args', $query_args );
     $items = new WP_Query( $query_args );
     $topics = get_terms( array( 'taxonomy' => 'ewb_topic', 'hide_empty' => true ) );
     $formats = get_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => true ) );
@@ -86,6 +88,7 @@ function ewb_render_library() {
           $excerpt = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $item->post_excerpt ) ), 30 );
           ?>
           <li><article class="ewb-library-card">
+            <?php $image = apply_filters( 'ewb_library_card_image', '', $item ); if ( $image ) : ?><div class="ewb-card-pic"><?php echo $image; ?></div><?php endif; ?>
             <span class="ewb-library-kind"><?php
               $labels = get_the_terms( $item, 'ewb_format' );
               echo esc_html( is_array( $labels ) && $labels ? $labels[0]->name : $types[ $item->post_type ] );
@@ -96,7 +99,7 @@ function ewb_render_library() {
           </article></li>
       <?php endforeach; ?>
       </ul>
-      <?php if ( ! $shown ) : ?><p><?php echo ( $search || $kind || $topic || $format || $page > 1 ) ? 'No matching articles. Try fewer filters or another word.' : 'The first articles are on their way. Please check back soon.'; ?></p><?php endif; ?>
+      <?php if ( ! $shown ) : ?><p><?php echo ( $search || $kind || $topic || $format || $page > 1 ) ? 'No matching articles. Try fewer filters or another word.' : ( empty( $query_args['post__not_in'] ) ? 'The first articles are on their way. Please check back soon.' : 'More articles are on their way.' ); ?></p><?php endif; ?>
       <?php if ( $page > 1 || $page < $items->max_num_pages ) : ?>
         <nav class="ewb-library-pagination" aria-label="Library pages">
           <?php if ( $page > 1 ) : ?><a href="<?php echo esc_url( add_query_arg( 'ewb_page', $page - 1, $base ) ); ?>">Previous page</a><?php endif; ?>

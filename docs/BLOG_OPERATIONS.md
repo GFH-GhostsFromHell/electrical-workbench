@@ -4,6 +4,15 @@ Status on 2026-12-27: **live**. `https://blog.electricalworkbench.ca` is open to
 
 `ewb-backup` was run on the server and produced a complete archive. A restore was tested in CI only.
 
+## Layout and pictures
+
+Child theme 0.5.0 has a magazine layout. Its pictures are original drawings made by `wordpress/tools/build_scenes.py`, so they need no photo licence.
+
+- **Words on the homepage picture:** edit the main heading and first paragraph of the Library page in WordPress. Blocks after them appear lower down.
+- **Article pictures:** each electrical topic has a scene. Set a featured image on an article to use your own photo instead. Only use photos you have the right to publish.
+- **Latest:** the newest three articles or field stories. The library below leaves them out until someone searches or filters.
+- **Moving light:** stops with the button on the picture, and never plays for readers who ask their device for less motion.
+
 ## Hosting
 
 | Part | Choice | Reason |

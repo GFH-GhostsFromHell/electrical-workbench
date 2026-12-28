@@ -270,6 +270,25 @@ ewb_check( $draft_rest->get_status() >= 400, 'Draft REST request must not be pub
 $import_rest = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/ewb_document/' . $imported ) );
 ewb_check( $import_rest->get_status() >= 400, 'An imported draft must stay out of public REST' );
 
+// A theme can leave out what it already shows and add a picture. It cannot bring a draft into the list.
+$omit = static function ( $args ) use ( $doc ) {
+    $args['post__not_in'] = array( $doc );
+    $args['post_status'] = 'any';
+    return $args;
+};
+$picture = static function () {
+    return '<img alt="" src="scene.webp">';
+};
+add_filter( 'ewb_library_query_args', $omit );
+add_filter( 'ewb_library_card_image', $picture );
+$themed = do_shortcode( '[ewb_library]' );
+remove_filter( 'ewb_library_query_args', $omit );
+remove_filter( 'ewb_library_card_image', $picture );
+ewb_check( false === strpos( $themed, 'Conduit approved document fixture' ) && false !== strpos( $themed, 'scene.webp' ), 'Theme omission and picture must reach the library' );
+foreach ( get_posts( array( 'post_type' => 'any', 'post_status' => 'draft', 'numberposts' => -1 ) ) as $hidden ) {
+    ewb_check( false === strpos( $themed, esc_html( get_the_title( $hidden ) ) . '</a>' ), 'Drafts must stay out of a themed library' );
+}
+
 // Simulate a lost approval and verify the dedicated public listing fails closed.
 delete_post_meta( $doc, '_ewb_drive_approval' );
 ewb_check( false === strpos( do_shortcode( '[ewb_library]' ), 'Conduit approved document fixture' ), 'Revoked source must disappear from public finder' );
