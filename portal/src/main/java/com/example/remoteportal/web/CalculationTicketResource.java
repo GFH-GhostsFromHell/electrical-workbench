@@ -1,5 +1,6 @@
 package com.example.remoteportal.web;
 
+import com.example.remoteportal.service.CalculationTicketRetention;
 import com.example.remoteportal.service.MailDeliveryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -12,6 +13,7 @@ import java.security.Principal;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -38,6 +40,7 @@ public class CalculationTicketResource {
   private static final Set<String> SOURCES = Set.of("USER", "AI_ASSIST", "AI_MODEL");
   private static final Set<String> PLATFORMS = Set.of("web", "android", "ios", "windows");
   static final Set<String> STATUSES = Set.of("NEW", "REVIEWING", "CONFIRMED", "FIXED", "NOT_A_DEFECT");
+  private static final Set<String> CLOSED = Set.of("FIXED", "NOT_A_DEFECT");
   static final int DAILY_LIMIT = 30;
   private final JdbcTemplate db;
   private final ObjectMapper json;
@@ -69,6 +72,9 @@ public class CalculationTicketResource {
           updated_by varchar(255)
         )
         """);
+    // When it was closed. CalculationTicketRetention counts from here. A ticket closed before this column existed uses its last change.
+    db.execute("alter table calculation_ticket add column if not exists closed_at timestamp");
+    db.update("update calculation_ticket set closed_at=updated_at where closed_at is null and status in ('FIXED','NOT_A_DEFECT')");
     db.execute("create index if not exists idx_calculation_ticket_user on calculation_ticket(username,created_at)");
     db.execute("create index if not exists idx_calculation_ticket_same on calculation_ticket(fingerprint)");
   }
@@ -156,6 +162,8 @@ public class CalculationTicketResource {
       row.put("toolName", rs.getString("tool_name")); row.put("route", rs.getString("route"));
       row.put("note", rs.getString("developer_note")); row.put("sameCount", rs.getInt("same_count"));
       row.put("createdAt", rs.getTimestamp("created_at").toInstant().toString());
+      Timestamp closed = rs.getTimestamp("closed_at");
+      row.put("deletedOn", closed == null ? null : deletedOn(closed.toInstant()));
       try { row.put("detail", json.readValue(rs.getString("detail"), new TypeReference<Map<String, Object>>() {})); }
       catch (JsonProcessingException e) { throw new IllegalStateException("Unreadable ticket " + row.get("reference"), e); }
       return row;
@@ -168,12 +176,22 @@ public class CalculationTicketResource {
   public Map<String, Object> review(Authentication actor, @PathVariable String id, @RequestBody Review r) {
     admin(actor);
     if (r == null || !STATUSES.contains(String.valueOf(r.status()))) throw invalid();
-    int changed = db.update("update calculation_ticket set status=?,developer_note=?,updated_at=?,updated_by=? where id=?",
-        r.status(), field(r.note(), 2000), Timestamp.from(Instant.now()), actor.getName(), id);
+    boolean closed = CLOSED.contains(r.status());
+    Timestamp now = Timestamp.from(Instant.now());
+    String note = field(r.note(), 2000);
+    // Editing a closed ticket keeps its first closing date. Reopening it clears the date.
+    int changed = closed
+        ? db.update("update calculation_ticket set status=?,developer_note=?,updated_at=?,updated_by=?,closed_at=coalesce(closed_at,?) where id=?", r.status(), note, now, actor.getName(), now, id)
+        : db.update("update calculation_ticket set status=?,developer_note=?,updated_at=?,updated_by=?,closed_at=null where id=?", r.status(), note, now, actor.getName(), id);
     if (changed != 1) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-    return Map.of("updated", true, "status", r.status());
+    var answer = new LinkedHashMap<String, Object>(Map.of("updated", true, "status", r.status()));
+    answer.put("deletedOn", closed ? deletedOn(db.queryForObject("select closed_at from calculation_ticket where id=?", Timestamp.class, id).toInstant()) : null);
+    return answer;
   }
 
+  private static String deletedOn(Instant closed) {
+    return closed.atZone(ZoneOffset.UTC).plusMonths(CalculationTicketRetention.MONTHS).toLocalDate().toString();
+  }
   private static void admin(Authentication actor) {
     if (actor == null || !actor.isAuthenticated() || actor.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())))
       throw new ResponseStatusException(HttpStatus.FORBIDDEN);

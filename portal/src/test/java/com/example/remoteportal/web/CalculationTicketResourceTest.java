@@ -80,6 +80,18 @@ class CalculationTicketResourceTest {
     for (int i = 0; i < CalculationTicketResource.DAILY_LIMIT; i++) resource.file(ALICE, ticket(id(), "USER", "Wrong", null));
     assertEquals(HttpStatus.TOO_MANY_REQUESTS, refused(() -> resource.file(ALICE, ticket(id(), "USER", "Wrong", null))));
   }
+  @Test void closingStartsTheClockEditingKeepsItAndReopeningClearsIt() {
+    var db = new JdbcTemplate(database);
+    String id = id(); resource.file(ALICE, ticket(id, "USER", "Wrong", null));
+    assertNull(resource.all(ADMIN).getFirst().get("deletedOn"));
+    resource.review(ADMIN, id, new Review("FIXED", ""));
+    db.update("update calculation_ticket set closed_at=timestamp '2027-01-31 12:00:00'");
+    assertEquals("2027-07-31", resource.review(ADMIN, id, new Review("NOT_A_DEFECT", "Checked")).get("deletedOn"));
+    assertNull(resource.review(ADMIN, id, new Review("REVIEWING", "")).get("deletedOn"));
+    db.update("update calculation_ticket set status='FIXED',updated_at=timestamp '2027-02-10 12:00:00'");
+    resource.initialize();
+    assertEquals("2027-08-10", resource.all(ADMIN).getFirst().get("deletedOn"));
+  }
   @Test void onlyAnAdministratorChangesTheStatus() {
     String id = id(); resource.file(ALICE, ticket(id, "USER", "Wrong", null));
     assertEquals(HttpStatus.FORBIDDEN, refused(() -> resource.review(ALICE, id, new Review("FIXED", ""))));
