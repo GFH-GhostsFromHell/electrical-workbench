@@ -1,6 +1,7 @@
 name: Verify selected Workbench additions
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'portal/src/main/resources/static/**'
@@ -37,6 +38,8 @@ concurrency:
 
 jobs:
   preview-browser:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -63,6 +66,8 @@ jobs:
       - name: Printed worksheets are dark on white in every theme
         run: PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-print-browser.cjs
   accessibility:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
