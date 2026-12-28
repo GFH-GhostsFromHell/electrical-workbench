@@ -5,7 +5,7 @@ A ticket is a report. It is not a finding that a calculation is wrong, it change
 
 ## How it works
 1. **Report a questionable result** is on every calculation module. It asks what looks wrong and why, what was expected, and what that is based on.
-2. AI Assist looks at each new result. It flags a result that cannot be right (NaN, Infinity, a negative size or current), and the disagreements its Review already finds. It writes the reasoning. If ChatGPT is connected, its reply can be attached as reasoning.
+2. AI Assist looks at each new result. It flags a result that cannot be right (NaN, Infinity, a negative size or current), and the disagreements its Review already finds. It writes the reasoning. A reply from the Internal or External AI can be attached as reasoning.
 3. The person sees everything that will be sent, then sends it. **AI Assist never sends a ticket by itself.** Many disagreements are a mistyped input, and the app promises that nothing leaves the device without a choice.
 4. The server stores the ticket, then emails a notice to the support address. If the email fails, the ticket is still there.
 5. Administrators work through tickets at Account management → Calculation tickets: New, Reviewing, Confirmed defect, Fixed, Not a defect, with a note. Tickets with the same calculator, inputs and result are counted together.

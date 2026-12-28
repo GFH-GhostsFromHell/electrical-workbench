@@ -43,9 +43,20 @@ The input and review features work offline and send nothing. It is a set of lang
 
 The embedded AI Assist card starts collapsed in the calculator's content, with a header shortcut (or a marked `data-ai-assist` entry or slim top row). It expands in normal page flow, never over an input. The four actions are Next calculation, Review inputs & results, CEC 2024 references, and Single-line drawing where relevant. Opening the card does not open the mobile keyboard or change inputs.
 
-## Live model
-- **Website:** if the person’s own ChatGPT account is connected with plan use, the user first sees the exact proposed text. Nothing is sent until they separately press **Send to ChatGPT**. The answer is shown as text; nonconflicting, valid `SET:` lines still wait for explicit approval. Changes during preview or reply invalidate suggestions. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
-- **Everywhere else:** preview the exact text and choose **Copy text** to paste into an assistant. No model is invoked by that action.
+## Internal or external AI
+The panel's **AI to use** choice is kept on the device (`ewb.ai.source.v1`). **Internal** is the default. The rules-based helper above works the same with either.
+
+| | Internal | External |
+| --- | --- | --- |
+| Who answers | The device's own model if there is one, or else only the built-in helper | The person's connected ChatGPT account, or any AI they paste the copied text into |
+| Where the text goes | It stays on the device | To OpenAI after the exact text is shown and **Send to ChatGPT** is pressed, or to the clipboard |
+| May suggest an input (`SET:`) | No. Small models only put reported results into words | Yes, and each one still waits for approval |
+| Website | Chrome's `LanguageModel`, where the browser has it | Server route `/api/chatgpt/*`. Needs `OPENAI_CHATGPT_CLIENT_ID`, not set up as of 2026-12-25. Copying always works |
+
+- A model is never downloaded without a press.
+- Every model answer is labelled unverified. `strangers()` lists amounts that were not in the text it was given (the unit must match; a rounded copy is fine), and `unlisted()` lists rules that are not on the tool's list. These catch made-up amounts and rule numbers. They do not catch a wrong sentence that uses the right numbers.
+- An answer for changed inputs says so. **Stop**, closing the panel or changing the choice cancels a browser model.
+- **Apps** answer through one small bridge with the operations `status`, `enable`, `download`, `device` and `external`: `webkit.messageHandlers.ewbAssist` on iPhone, `EWBAssistNative.ask` with `EWBAssistReply` on Android. A page without a bridge uses the built-in helper and copying. Windows has no bridge: WebView2 is used only if it offers `LanguageModel`, which cannot be assumed.
 - An administrator's **ASK_CHATGPT** switch for a person is enforced on the server for connecting, listing models and asking. It is on for every tier unless turned off. Disconnecting always works. AI Assist itself needs no provider and no paid tier.
 - `OpenAiElectricalAssistantProvider` stays unwired. A paid service needs the owner's budget approval.
 - Known private labels and result lines are excluded from the generated sharing text, and other free-text fields are not collected. This is a conservative filter, not a guarantee that arbitrary results or a manually typed question contain no private data. Read the preview and never share confidential job/customer details.
@@ -78,7 +89,7 @@ On Complete Circuit, "32 A load, 208 V, 35 m away" or "27 A motor, 600 V 3 phase
 - Values are not kept between tabs, devices or accounts, and do not come back after the app closes.
 
 ## Tests
-`portal/src/test/js/ai-assist.test.cjs` and `ai-assist-workflows.test.cjs`, `scripts/test-ai-assist-workflows-browser.cjs` (all four jobs on the real pages, four themes, 320 and 1200 px, and pages opened from a folder as on iPhone), `scripts/test-ai-assist-sign-in.cjs` (the packaged server with throwaway accounts), and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
+`portal/src/test/js/ai-assist.test.cjs` and `ai-assist-workflows.test.cjs`, `scripts/test-ai-assist-workflows-browser.cjs` (all four jobs on the real pages, four themes, 320 and 1200 px, and pages opened from a folder as on iPhone), `scripts/test-ai-assist-sources-browser.cjs` (Internal and External with stand-in models; no real model runs in CI), `scripts/test-ai-assist-sign-in.cjs` (the packaged server with throwaway accounts), and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
 
 
 ## 2026-12-26 — contextual field review and draft safety

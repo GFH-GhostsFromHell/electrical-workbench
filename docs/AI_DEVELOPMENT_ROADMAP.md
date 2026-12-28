@@ -285,6 +285,13 @@ New tool: scan a barcode or photograph a label, cable, reel or hardware box, or 
 
 Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
 
+## 2026-12-27 — AI Assist: Internal or External AI
+
+- [#244](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/244) web, Windows and the packaged pages: an **AI to use** choice, Internal by default, and a check that lists amounts a model made up. [#245](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/245) Android and [#246](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/246) iPhone (stacked on #238) connect it to the phone's own model and the connected ChatGPT account.
+- Extend the one bridge described in `docs/AI_ASSIST.md`. Do not add another chat screen or provider path. On-device models explain only and never suggest an input.
+- Before #245 merges, the owner must decide on ML Kit's usage reporting to Google and update the Play Data safety form and `privacy.html`.
+- Not tested: a real on-device model, live ChatGPT answers, or an installed app on a phone.
+
 ### 2026-12-27: corrections on main, Windows 0.8.35 candidate
 - `fix/cec-audit-corrections` went onto main as `2c4902a7` with the owner's approval, without a pull request because the integration may not open one. The website runs it.
 - [x] `fix/windows-release-candidate-0.8.35` prepares the Windows release that carries the same corrections. 0.8.34 and earlier still give the wrong answers.

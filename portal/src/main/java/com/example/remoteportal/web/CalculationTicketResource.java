@@ -126,7 +126,7 @@ public class CalculationTicketResource {
   private void notifyDevelopers(String reference, Ticket t, Detail d, String tool, String route) {
     if (!mail.configured()) return;
     var b = new StringBuilder("Calculator: " + tool + "\nPage: " + route + "\nReported by: " + switch (t.source()) {
-      case "AI_ASSIST" -> "AI Assist, sent by the person"; case "AI_MODEL" -> "an outside AI model, sent by the person"; default -> "a person"; }
+      case "AI_ASSIST" -> "AI Assist, sent by the person"; case "AI_MODEL" -> "an AI model, sent by the person"; default -> "a person"; }
       + "\nPlatform: " + t.platform() + " " + field(t.appVersion(), 80));
     if (!d.reason().isEmpty()) b.append("\n\nWhy it looks wrong:\n").append(d.reason());
     if (!d.findings().isEmpty()) b.append("\n\nAI reasoning (unverified):\n- ").append(String.join("\n- ", d.findings()));

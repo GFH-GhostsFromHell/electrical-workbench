@@ -193,6 +193,25 @@ const refStatus = text => { const r = rulesIn(text); return r.length && r.every(
 /** Rules and tables an outside assistant named that this calculator's own list does not have. */
 const unlisted = (answer, refs) => { const own = new Set(rulesIn(refs.join(' \n '))); return rulesIn(answer).filter(r => !own.has(r)); };
 
-const api = { KEY, OFFER_MS, FACTS, STEPS, FLOWS, LINKS, DRAW, REVIEWED, flowOf, link, facts, read, ohmPerKm, validTrail, parse, keep, open, used, same, lines, show, blocked, next, progress, circuitRow, takeoffRows, drawing, validDrawing, drawingRows, check, explain, rulesIn, refStatus, unlisted };
+// ---- answers from an AI model ------------------------------------------------------------------------------------------------------
+/* Told to a model that runs on this device. Such models are small, so it only puts reported results into words. It is never asked for an input or a size. */
+const INSIDE = 'You explain electrical calculator results to a Canadian electrician in plain, short words. Use only the numbers you are given. Never calculate, change or add a number. Never name a Code rule or table that is not in the text. If something is missing, say what is missing. Do not say anything is safe, approved or compliant. Answer in at most 120 words.';
+/** What an on-device model reads: the same visible inputs and results, cut to what a small model can hold. */
+function brief(c, question) {
+  const val = f => f.kind === 'choice' ? f.options.find(o => String(o.value) === String(f.value))?.text ?? 'not chosen' : f.kind === 'check' ? (f.value ? 'on' : 'off') : f.value === '' ? 'blank' : f.value;
+  const take = (rows, max) => { const out = []; let n = 0; for (const r of rows) { n += r.length + 3; if (n > max) break; out.push('- ' + r); } return out; };
+  return ['Calculator: ' + c.name, 'Results:', ...(c.results.length ? take(c.results, 2600) : ['- none yet']), 'Inputs:', ...take(c.fields.map(f => (f.group ? f.group + ', ' : '') + f.label + ': ' + val(f)), 2600), 'Question: ' + String(question).slice(0, 600)].join('\n');
+}
+const UNIT = 'amperes?|amps?|volts?|kilowatts?|watts?|horsepower|met(?:re|er)s?|feet|percent|kcmil|kVA|VA|kW|hp|mm|AWG|kA|kV|A|V|W|m|ft|%|Ω|ohms?|°C', NUMBER = '(\\d/0|\\d[\\d,]*(?:\\.\\d+)?)';
+const unitOf = u => { u = (u || '').toLowerCase(); return /^amp/.test(u) ? 'a' : /^volt/.test(u) ? 'v' : /^watt/.test(u) ? 'w' : /^kilowatt/.test(u) ? 'kw' : u === 'horsepower' ? 'hp' : /^met/.test(u) ? 'm' : u === 'feet' ? 'ft' : u === 'percent' ? '%' : /^ohm/.test(u) ? 'ω' : u; };
+/** Amounts in an answer that were not in the text it was given: the model worked them out or made them up. A rounded copy is fine; the same number with another unit is not. */
+function strangers(answer, given) {
+  const num = s => s.includes('/') ? s : Number(s.replace(/,/g, '')), near = (h, n, places) => typeof h !== typeof n ? false : typeof n === 'string' ? h === n : Math.abs(h - n) < 1e-9 || Math.abs(h - n) <= .5 * 10 ** -places + 1e-9 && Math.abs(h - n) <= Math.abs(h) * .05;
+  const all = (s, need) => [...String(s).matchAll(new RegExp('(?<![\\w.,/])' + NUMBER + '(?:[\\s-]*(' + UNIT + ')(?![\\w²]))' + (need ? '' : '?'), 'gi'))].map(m => ({ n: num(m[1]), places: (m[1].split('.')[1] || '').length, unit: unitOf(m[2]), said: m[0].trim() }));
+  const have = all(given), out = []; for (const x of all(answer, true)) if (!have.some(h => (!h.unit || h.unit === x.unit) && near(h.n, x.n, x.places)) && !out.includes(x.said)) out.push(x.said);
+  return out.slice(0, 8);
+}
+
+const api = { INSIDE, brief, strangers, KEY, OFFER_MS, FACTS, STEPS, FLOWS, LINKS, DRAW, REVIEWED, flowOf, link, facts, read, ohmPerKm, validTrail, parse, keep, open, used, same, lines, show, blocked, next, progress, circuitRow, takeoffRows, drawing, validDrawing, drawingRows, check, explain, rulesIn, refStatus, unlisted };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFlow = api;
 })(typeof globalThis === 'object' ? globalThis : this);

@@ -97,7 +97,7 @@ function open(o = {}) {
   const show = () => { all.textContent = words(build()); }, tell = (s, bad) => { say.textContent = s; say.className = bad ? 'bad' : ''; };
   const go = make('button', { type: 'button', className: 'main' }, 'Send to the developers'), shut = make('button', { type: 'button' }, 'Cancel');
   const box = make('dialog', { 'aria-labelledby': 'title' }, make('h2', { id: 'title' }, 'Report a questionable result'), make('p', { className: 'dim' }, c.name),
-    findings.length ? make('div', {}, make('p', {}, o.source === 'AI_MODEL' ? 'What ChatGPT said:' : 'What AI Assist found:'), make('ul', {}, ...findings.map(f => make('li', {}, f)))) : null,
+    findings.length ? make('div', {}, make('p', {}, o.source === 'AI_MODEL' ? 'What the AI said:' : 'What AI Assist found:'), make('ul', {}, ...findings.map(f => make('li', {}, f)))) : null,
     make('label', { htmlFor: 'why' }, findings.length ? 'Anything to add? (optional)' : 'What looks wrong, and why?'), why,
     make('label', { htmlFor: 'expected' }, 'What did you expect? (optional)'), expected,
     make('label', { htmlFor: 'basis' }, 'What is that based on? (optional)'), basis, make('p', { className: 'dim' }, 'Such as a rule number, a nameplate or a hand calculation. Leave out customer and project names.'),

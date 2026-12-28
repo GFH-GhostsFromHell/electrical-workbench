@@ -81,3 +81,13 @@ test('a rule is called reviewed only if the register records it, and an outside 
   const refs = E.workflowExtras({ id: 'calc-voltage', fields: [] }, directory).refs; assert.equal(W.refStatus(refs.find(r => r.includes('8-102'))), 'reviewed'); assert.equal(W.refStatus('Section 14 — protection'), 'pointer'); assert.equal(W.refStatus('Rule 28-204 — motor feeder'), 'pointer'); assert.equal(W.refStatus('Rules 8-104 and 99-999'), 'pointer');
   assert.deepEqual(W.unlisted('See Rule 8-102 and Rule 77-123, or Table 5C.', refs), ['77-123', 'Table 5C']);
 });
+test('an on-device model reads only the visible page, cut to size', () => {
+  const c = { name: 'Demo', fields: [{ label: 'Load', kind: 'number', value: '34' }, { label: 'Material', group: 'Wire', kind: 'choice', value: 'cu', options: [{ value: 'cu', text: 'Copper' }] }, { label: 'Note', kind: 'number', value: '' }], results: ['Overload: 42.5 A'] };
+  assert.equal(W.brief(c, 'Why?'), 'Calculator: Demo\nResults:\n- Overload: 42.5 A\nInputs:\n- Load: 34\n- Wire, Material: Copper\n- Note: blank\nQuestion: Why?');
+  assert.ok(W.brief({ ...c, results: Array(400).fill('x'.repeat(100)), fields: Array(400).fill(c.fields[0]) }, 'y'.repeat(5000)).length < 6500); assert.doesNotMatch(W.brief(c, 'Why?') + W.INSIDE, /SET:/);
+});
+test('an amount the model made up is caught, and a repeated or rounded one is not', () => {
+  const given = 'Overload: 42.5 A\nSupply: 1,200 A at 600 V\nDrop: 1.2006 %\nWire: 3 AWG';
+  assert.deepEqual(W.strangers('The overload is 42.5 A, about 43 amps, on 600V. 1200 A supply. Drop 1.2%. Use 3 AWG. Check 2 things.', given), []);
+  assert.deepEqual(W.strangers('Use a 60 A breaker and 6 AWG, for a 3% drop.', given), ['60 A', '6 AWG', '3%']); assert.deepEqual(W.strangers('', given), []); assert.deepEqual(W.strangers('Use 2/0 AWG, not 4/0 AWG, at 600-volt. A 0.4% drop.', 'Wire: 2/0 AWG\nSupply: 600 V\nDrop: 0.03 %'), ['4/0 AWG', '0.4%']);
+});

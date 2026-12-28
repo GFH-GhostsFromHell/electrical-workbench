@@ -12,7 +12,7 @@ const AccountDashboard = (() => {
       (!q||[r.username,r.displayName,r.email,r.roleLabel].some(v=>String(v||'').toLowerCase().includes(q))));
   }
   function mode(search) {return new URLSearchParams(search).get('scope')==='admin'?'admin':'enterprise';}
-  const TICKET_STATUS={NEW:'New',REVIEWING:'Reviewing',CONFIRMED:'Confirmed defect',FIXED:'Fixed',NOT_A_DEFECT:'Not a defect'},TICKET_SOURCE={USER:'a person',AI_ASSIST:'AI Assist',AI_MODEL:'ChatGPT'};
+  const TICKET_STATUS={NEW:'New',REVIEWING:'Reviewing',CONFIRMED:'Confirmed defect',FIXED:'Fixed',NOT_A_DEFECT:'Not a defect'},TICKET_SOURCE={USER:'a person',AI_ASSIST:'AI Assist',AI_MODEL:'an AI model'};
   const closed=t=>t.status==='FIXED'||t.status==='NOT_A_DEFECT';
   function tickets(rows,show){return rows.filter(t=>!show||(show==='closed')===closed(t));}
   return {summarize,filter,mode,tickets,TICKET_STATUS,TICKET_SOURCE};
