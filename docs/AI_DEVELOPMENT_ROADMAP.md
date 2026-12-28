@@ -335,3 +335,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
 - Android only: iPhone, Windows and the website do not rebuild their screen this way. No calculation changed.
 - Open: a check on a real phone, then the owner's approval to merge, which can publish to Google Play internal testing.
+
+### 2026-12-28: industrial sizing audit
+
+- `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v83.
+- Open: a merge to main publishes to Google Play internal testing while `PLAY_AUTO_PUBLISH_INTERNAL` is `true`. The owner asked for no store publishing, so it waits for that switch. Next: the licensed 2024 text for the rules listed as not settled.
