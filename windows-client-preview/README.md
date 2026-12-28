@@ -2,7 +2,7 @@
 
 > **Current state: 0.8.1.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 89 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 90 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.8.38 adds Part Names & Pictures, a one-line drawing made from Complete Circuit, a choice of Internal or External AI in AI Assist, and optional usage statistics that stay off until you agree. The older welder calculation now rounds down to a listed size instead of up past the limit.
 > - 0.8.37 corrects two answers that 0.8.36 still gets wrong. A welder too small for any listed breaker now says so instead of showing 15 A, and Complete Circuit no longer calls a job complete while an entry is invalid.
