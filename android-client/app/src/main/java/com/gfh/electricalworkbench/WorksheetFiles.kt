@@ -55,6 +55,8 @@ internal val WORKSHEET_SITES = setOf(
     "ontariodigauthority.ca",
     "productinfo.se.com",
     "www.ccohs.ca",
+    "www.google.com",
+    "chatgpt.com",
     "www.greenlee.com",
     "www.manualslib.com",
     "www.nexans.ca",

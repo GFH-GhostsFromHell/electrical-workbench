@@ -58,7 +58,7 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 | Windows desktop | windows-client-preview/ — C#/WPF |
 | Retired desktop app | desktop-client/ — JavaFX, retired by the owner on 2026-12-24. Add no features, do not include it in parity work, and do not delete it or its releases: installed copies still need them. |
 | iOS/iPadOS | ios-client/ — SwiftUI |
-| CI/CD | .github/workflows/ |
+| CI/CD | .github/workflows/ — an iPhone build that failed with "not acquired by Runner" found no free Mac; it is not a code fault, and retry-ios-no-mac.yml retries it up to twice. A newer pull request commit cancels its older checks. |
 | Tests and validation | scripts/, portal/src/test/, native test directories |
 | Documentation | docs/ |
 
@@ -66,6 +66,7 @@ Inspect the actual tree and build configuration before changing anything; these 
 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
 - Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
+- Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Update canonical catalog sources and regenerate the shared tool directory when needed (node scripts/generate-tool-directory.cjs). Verify legacy links, aliases, favourite IDs and offline routing.
 - Android Play tools must be present in the allowed local route list, included in the asset build and pass bundle dependency checks; do not assume a web link becomes an Android tool automatically.
