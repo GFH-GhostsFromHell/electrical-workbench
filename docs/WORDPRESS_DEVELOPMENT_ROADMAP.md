@@ -85,7 +85,7 @@ Claude Code integrated the separate-origin redirect in PR #232 and the magazine 
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.
 - [ ] Verify small-screen, tablet, desktop, keyboard navigation, alt text, mobile document viewer and actual theme screenshots. Test approved synthetic files only.
 - [x] Document original package installation, publishing and backup/restore operations; see BLOG_OPERATIONS.md for the owner-approved release and Claude Code's test evidence.
-- [ ] Validate the public blog route, certificate and protected administration through credential-free live smoke checks; record the exact CI result.
+- [x] Validate the public blog route, certificate and protected administration through credential-free live smoke checks. [CI 52215878441](https://github.com/GFH-GhostsFromHell/electrical-workbench/actions/runs/52215878441) passed five mock cases and all nine live checks on `6009b6cb2a341ccb6b0ffa6cf4fde21ab65900ad` (code tested; subsequent status update is documentation only).
 - [ ] Verify real authorized Google previews and WooCommerce compatibility before expanding the site; keep publication and further deployments under owner control.
 
 ## Routing decision (proposal, not provisioned)
