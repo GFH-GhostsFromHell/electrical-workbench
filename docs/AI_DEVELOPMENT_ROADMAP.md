@@ -256,6 +256,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
 
+### 2026-12-27: Part Names & Pictures
+- [x] New tool: type what a part is called on site and see a drawing, its other names, its measured size, the parts it gets mixed up with and what to ask first. 160 parts. Shared files for web, Android and Windows; hosted on iPhone.
+- Decision: kept apart from Find a Part (#240), which scans a part in the hand. This page links to it once it is installed.
+- Decision: our own drawings instead of maker photographs, because of copyright and offline use. No Code rules, part numbers or prices.
+- Open: an electrician should read the site names and notes through; regional names; the App Store branch needs the four files; no physical device was used.
+- Next: let a company add its own names and photos of the parts it stocks. Later, tick parts into a pick list.
 ### 2026-12-27: calculation audit corrections (`fix/cec-audit-corrections`)
 - `audit/cec2024-calculation-verification` held fixes for confirmed errors but never had a pull request, so the errors were still live. This branch is that work with current main merged in. [Audit](CEC2024_CALCULATION_AUDIT_20261227.md).
 - Reproduced on the live page code before merging: a 1 A neutral passed for 100 A on three phases; a 16 A load on a 100 A breaker was given No. 8 copper or No. 12 aluminum; the two fire pump pages disagreed (151.25 A and 156.25 A).

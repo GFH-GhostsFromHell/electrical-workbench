@@ -69,6 +69,7 @@ enum AppStorePolicy {
         "/grounding-bonding.html",
         "/fuse-selector.html",
         "/receptacle-selector.html",
+        "/hardware-lookup.html",
         "/power-quality.html",
         "/splitter-planner.html",
         "/home-circuits.html",
