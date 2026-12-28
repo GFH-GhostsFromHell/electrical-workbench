@@ -51,4 +51,4 @@ All eleven are marked unverified against the licensed Code. The other calculator
 - The run to the motor uses the circuit page's method (resistance only). Total drop uses the one-line's (power factor, reactance and the transformer), so the parts do not add up exactly to the total.
 
 ## Not covered
-Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. The one-line drawing and AI Assist do not call the engine yet. Results are copied, not saved to a project.
+Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. AI Assist fills and previews the jobs from plain words (see [AI Assist](AI_ASSIST.md)). The one-line drawing does not call the engine yet. Results are copied, not saved to a project.
