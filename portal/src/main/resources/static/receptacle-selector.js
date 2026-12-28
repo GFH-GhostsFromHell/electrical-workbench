@@ -24,7 +24,7 @@
       : state.mode === 'supply' ? pick('volts', 'Supply', SUPPLY, true) + `<label class="field"><span>Load (A)</span><input data-k="amps" type="text" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(state.amps)}"></label>` + pick('style', 'Style', STYLE) + tick('continuous', 'Runs 3 hours or more (use 80% of the rating)')
       : pick('only', 'Voltage', [['', 'All'], ...SUPPLY]) + pick('style', 'Style', STYLE) + tick('old', 'Show old shapes with no ground');
   }
-  const card = c => `<button type="button" data-id="${c.id}" aria-pressed="${c.id === state.id}" aria-label="${c.id}, ${c.amps} amps, ${D.VOLTS[c.volts][0]}${c.old ? ', old, no ground' : ''}"><svg viewBox="-52 -52 104 104" aria-hidden="true">${D.face(c)}</svg><b>${c.id}</b><small>${c.amps} A, ${esc(D.VOLTS[c.volts][0].replace('three-phase', '3Ø'))}</small></button>`;
+  const card = c => `<button type="button" data-id="${c.id}" aria-pressed="${c.id === state.id}" aria-label="${c.id} ${c.amps} A, ${esc(D.VOLTS[c.volts][0].replace('three-phase', '3Ø'))}${c.old ? ', old, no ground' : ''}"><svg viewBox="-52 -52 104 104" aria-hidden="true">${D.face(c)}</svg><b>${c.id}</b><small>${c.amps} A, ${esc(D.VOLTS[c.volts][0].replace('three-phase', '3Ø'))}</small></button>`;
   /** What the strip offers now. Returns why it is empty, if it is. */
   function offers() {
     if (state.mode === 'job') return { rows: D.job(state.job).ids.map(D.find) };

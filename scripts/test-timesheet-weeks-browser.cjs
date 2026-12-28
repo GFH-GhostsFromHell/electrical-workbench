@@ -32,6 +32,11 @@ const KEY = 'ewb.timesheets.weeks.v1';
     assert.match(await text(p, '#weekTotal'), /18\.33 h worked · 7\.50 h apprentice/); assert.match(await text(p, '#weekStatus'), /Not saved yet/); await save(p); assert.match(await text(p, '#weekStatus'), /^Saved on this device/); await shot(p, 'timesheet-390');
     // Closing the page and coming back the next day opens the same week, ready for more hours.
     await open(p, site); assert.match(await text(p, '#weekStatus'), /Opened this week/); assert.deepEqual([await p.inputValue('#employer'), await p.inputValue('#project'), await p.inputValue('#rate'), await p.inputValue('#notes'), await hours(p, 0).inputValue(), await hours(p, 1, 1).inputValue()], ['Volt Co', '=Plant', '40.5', 'late start Tuesday', '8.33', '7.5']);
+    // The sheet for the employer holds hours, never pay or notes, and goes away when an hour changes.
+    await p.evaluate(() => { window.print = () => { window.printed = (window.printed || 0) + 1; }; }); await p.click('#printEmployer'); assert.equal(await p.evaluate(() => window.printed), undefined, 'printed before the hours were checked');
+    await p.check('#reviewed'); await p.click('#printEmployer'); assert.equal(await p.evaluate(() => window.printed), 1);
+    await p.emulateMedia({ media: 'print' }); const sheet = await text(p, 'body'); assert.match(sheet, /Employer: Volt Co[^]*Project \/ site: =Plant[^]*Week starting 2026-12-21[^]*8\.33[^]*Week total/); assert.doesNotMatch(sheet, /40\.5|late start|\$|earnings|Download/i); await shot(p, 'timesheet-print'); await p.emulateMedia({ media: null });
+    await hours(p, 2).fill('7'); assert.equal(await p.locator('body.sheet-ready').count(), 0);
     await hours(p, 2).fill('8'); await p.check('#reviewed'); await save(p); let rows = await stored(p); assert.equal(rows.length, 1); assert.deepEqual(rows[0].summary.days.map(d => d.workedMinutes), [500, 600, 480, 0, 0, 0, 0]); assert.equal(rows[0].summary.reviewed, true);
     // Moving a saved week to another date and back empties the days on screen. Saving then must not wipe the saved hours without asking.
     const move = async date => { await p.fill('#week', date); await p.locator('#week').dispatchEvent('change'); };
