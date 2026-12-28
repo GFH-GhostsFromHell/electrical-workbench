@@ -173,18 +173,20 @@ function readNumber(field,{optional=false,row=''}={}){
 }
 // A zero in the wrong place divides to Infinity or NaN. That is a refused entry, not an answer.
 function finite(text){if(/\b(?:Infinity|NaN)\b/.test(text))throw Error('a value that must be more than zero is zero.');return text}
-if(typeof module==='object'&&module.exports){module.exports={parseEntry,readNumber,finite,model,textSections,unit,textMetrics,transformerSummary};return;}
-const states=new WeakMap();
-const resultSelector='pre.result[id^="o_"],.out[id^="o_"]';
-function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function value(v){
- if(v===null)return 'null';
+// No answer is never shown as the word null. For a device it means nothing in the app's list is within the limit.
+const deviceKeys=/^(?:startingOutcomeA|subrule[12]CommonA|singleWelderOcpdStandardA|(?:primary|secondary|capacitor)OcpdStandardA)$/;
+function value(v,key){
+ if(v===null)return deviceKeys.test(key||'')?'None listed':'—';
  if(typeof v==='object')return JSON.stringify(v,null,2);
  return String(v);
 }
+if(typeof module==='object'&&module.exports){module.exports={parseEntry,readNumber,finite,model,textSections,unit,textMetrics,transformerSummary,value};return;}
+const states=new WeakMap();
+const resultSelector='pre.result[id^="o_"],.out[id^="o_"]';
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function rows(items){
  const dl=el('dl','ewb-result-rows');
- for(const item of items){const row=el('div','ewb-result-row');row.append(el('dt','',item.label),el('dd','',value(item.value)));dl.append(row)}
+ for(const item of items){const row=el('div','ewb-result-row');row.append(el('dt','',item.label),el('dd','',value(item.value,item.key)));dl.append(row)}
  return dl;
 }
 function diagram(data,input){

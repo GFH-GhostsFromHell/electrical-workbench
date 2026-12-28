@@ -89,6 +89,17 @@ private data class ChatGptProfile(
 private data class ChatGptModel(val slug: String, val displayName: String)
 private data class ChatGptLine(val role: String, val text: String)
 
+/** For AI Assist in the worksheets: whether this person already connected ChatGPT on this phone. */
+internal fun chatGptConnected(context: Context, username: String): Boolean =
+    ChatGptCredentialStore(context, username).loadProfile()?.sharingEnabled == true
+
+/** One question with no history, through the same connection as Ask ChatGPT. Call it off the main thread. */
+internal fun askConnectedChatGpt(context: Context, username: String, text: String): String {
+    val client = ChatGptDirectClient(ChatGptCredentialStore(context, username))
+    val model = client.listModels().firstOrNull() ?: throw IllegalStateException("ChatGPT offered no model for this account.")
+    return client.streamResponse(model.slug, listOf(ChatGptLine("user", text))) {}
+}
+
 @Composable
 internal fun AskChatGptWorkspace(username: String, onClose: () -> Unit) {
     val context = LocalContext.current
