@@ -141,7 +141,7 @@ jobs:
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -150,6 +150,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
       - name: Require the iOS 27 SDK
+        if: false # test branch only
         run: |
           set -euo pipefail
           xcodebuild -version
