@@ -5,6 +5,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), fs 
 const repo = path.join(__dirname, '..'), root = path.join(repo, 'portal/src/main/resources/static'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }, HOST = 'https://u-0a1b.appassets.androidplatform.net';
 const kotlin = fs.readFileSync(path.join(repo, 'android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetAccount.kt'), 'utf8'), buckets = [.../WORKSHEET_SYNC_BUCKETS = setOf\(([^)]+)\)/.exec(kotlin)[1].matchAll(/"(\w+)"/g)].map(m => m[1]);
 assert.deepEqual([...require(path.join(root, 'saved-records.js')).APP_SYNC].sort(), [...buckets].sort(), 'the pages and the Android app do not agree on what may sync');
+// The App Store edition is on its own branch until it is merged.
+const swift = path.join(repo, 'ios-client/ElectricalWorkbench/AppStorePolicy.swift'); if (fs.existsSync(swift) && /syncBuckets/.test(fs.readFileSync(swift, 'utf8'))) assert.deepEqual([.../syncBuckets: Set<String> = \[([^\]]+)\]/.exec(fs.readFileSync(swift, 'utf8'))[1].matchAll(/"(\w+)"/g)].map(m => m[1]).sort(), [...buckets].sort(), 'the iPhone app does not agree on what may sync');
 
 (async () => {
   const cloud = new Map(), refused = []; let online = true;

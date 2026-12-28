@@ -36,6 +36,13 @@ import Foundation
         }
         precondition(AppStorePolicy.worksheetPagesScript.hasPrefix("window.EWBPages=[\"/") && AppStorePolicy.worksheetPagesScript.hasSuffix("\"];"))
         precondition(AppStorePolicy.bundledPaths.allSatisfy { AppStorePolicy.worksheetPagesScript.contains("\"" + $0 + "\"") })
+        for bucket in AppStorePolicy.syncBuckets {
+            precondition(AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)", hasBody: false) && AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)/batch", hasBody: true))
+            precondition(!AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)", hasBody: true) && !AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)/batch", hasBody: false))
+        }
+        for path in ["/api/profile","/api/sync/credentials","/api/sync/hours","/api/sync/","/api/sync/projects/","/api/sync/projects?x=1","/api/sync/projects/batch/batch","//evil.example/api/sync/projects","https://evil.example/api/sync/projects"] {
+            precondition(!AppStorePolicy.allowsWorksheetSync(path, hasBody: false) && !AppStorePolicy.allowsWorksheetSync(path, hasBody: true))
+        }
         print("App Store worksheet allowlist tests passed")
     }
 }

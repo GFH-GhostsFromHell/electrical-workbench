@@ -69,7 +69,7 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       // Save, leave and come back. The phone has no account project, so the calculation is kept here and listed in the report.
       p = await open('box-fill.html'); await p.click('#ewbKeep > summary'); await p.click('[data-keep=save]'); assert.match(await p.innerText('.keep-say'), /^Saved/); await p.reload(); assert.match(await p.innerText('#ewbKeep > summary'), /1 saved/); await p.close();
       p = await open('calculators.html?section=s28&tab=0'); const keep = p.getByRole('button', { name: 'Save this calculation' }).first(); if (!await keep.isVisible().catch(() => false)) await p.locator('.section.active button:visible', { hasText: /Calculate/ }).first().click(); await keep.click(); await p.getByRole('button', { name: 'Save on this device' }).click(); await p.getByText('Saved on this device. It can go').waitFor(); await p.close();
-      p = await open('calculation-report.html'); await p.getByText('Saved calculations (1)').waitFor(); await p.getByText('Circuit designs (1)').waitFor(); await p.close();
+      p = await open('calculation-report.html'); await p.getByText('Circuit designs (2)').waitFor(); await p.close();
       p = await open('equipment-checks.html#harness'); assert.equal(await p.innerText('#formTitle'), 'Full-body harness check'); await p.close();
       // Find a Part reads the barcode and the words of a photo with both readers started from memory.
       p = await open('part-finder.html'); const quiet = asked.length, label = await p.evaluate(drawLabel, { rows: [['EATON', 60, 110, 80], ['CIRCUIT BREAKER', 60, 200, 60], ['CAT. NO. BR230', 60, 290, 60], ['120/240V  30A  2 POLE  10KA', 60, 380, 52]], upc: '036000291452' });

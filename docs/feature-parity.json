@@ -539,7 +539,7 @@
    "cells": {
     "web": "Yes",
     "android": "Yes: app screens and packed pages",
-    "ios": "App screens yes; packed pages from the next iPhone build",
+    "ios": "Yes: app screens and packed pages",
     "windows": "Yes, after agreeing"
    },
    "native": {
@@ -557,6 +557,10 @@
      [
       "ios-client/ElectricalWorkbench/AccountRecordSync.swift",
       "sync"
+     ],
+     [
+      "ios-client/ElectricalWorkbench/WorksheetPortalBridge.swift",
+      "allowsWorksheetSync"
      ]
     ],
     "windows": [
