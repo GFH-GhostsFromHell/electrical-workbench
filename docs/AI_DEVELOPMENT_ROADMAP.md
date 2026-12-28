@@ -303,6 +303,12 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
 - Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
+### 2026-12-28: Windows 0.8.38 candidate
+- `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
+- Decision: offline copies move to v79. #260 and #254 each used v78, so a browser holding #260's copy would not have refreshed the welder pages.
+- It is the first Windows release with the usage statistics (#243), off until the person agrees.
+- Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
+
 ### 2026-12-27: usage statistics and search engines
 
 Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
