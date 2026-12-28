@@ -180,7 +180,8 @@ internal data class MobileSession(
     val email: String,
     val tier: String,
     val loginProvider: String,
-    val featureCount: Int
+    val featureCount: Int,
+    val chatGptAllowed: Boolean = true
 )
 
 private enum class MobileTab { Home, Workbench, Safety, Assistant, ChatGPT, More, Profile }
@@ -1110,6 +1111,13 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
                                     }
                                 }, "EWBFiles")
+                                val assist = AssistBridge(worksheet, session.username, session.chatGptAllowed) { address ->
+                                    val page = Uri.parse(address.orEmpty())
+                                    page.scheme == "https" && if (packaged) isPortalAddress(page) && page.path in PACKAGED_PORTAL_PAGES
+                                    else page.host == assetHost && page.port == -1 && page.path in (if (BuildConfig.PLAY_DISTRIBUTION) PLAY_LOCAL_WEB_PATHS else DIRECT_LOCAL_WEB_PATHS)
+                                }
+                                addJavascriptInterface(assist, "EWBAssistNative")
+                                tag = assist
                             }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
@@ -1218,7 +1226,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                             CookieManager.getInstance().flush()
                             webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?$CONDUIT_PAGE_QUERY" else "")
                         }
-                        onDispose { if(plannerView===webView)plannerView=null;webView.stopLoading(); webView.destroy() }
+                        onDispose { if(plannerView===webView)plannerView=null;(webView.tag as? AssistBridge)?.close();webView.stopLoading(); webView.destroy() }
                     }
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
                 }
@@ -1239,9 +1247,13 @@ private fun parseMobileSession(username: String, password: String, body: String)
         email = user.optString("email", ""),
         tier = user.optString("subscriptionTier", "TIER_1"),
         loginProvider = user.optString("loginProvider", "LOCAL"),
-        featureCount = features?.length() ?: 0
+        featureCount = features?.length() ?: 0,
+        chatGptAllowed = chatGptAllowed(features)
     )
 }
+
+/** The administrator's Ask ChatGPT switch for this person. It is on unless the portal says otherwise. */
+internal fun chatGptAllowed(features: JSONObject?): Boolean = features?.optBoolean("ASK_CHATGPT", true) ?: true
 
 
 internal data class MobileAssistantTarget(val title:String,val sourcePath:String,val destination:String)
