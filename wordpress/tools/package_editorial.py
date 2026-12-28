@@ -14,7 +14,8 @@ PACKAGES = (
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php", "includes/review-queue.php",
         "includes/drive-draft-import.php", "includes/source-history.php",
         "includes/article-format.php", "includes/article-review.php", "includes/docx-import.php",
-        "includes/blog-setup.php"
+        "includes/blog-setup.php", "includes/paper.php", "paper.js",
+        "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "vendor/pdfjs/LICENSE",
     }),
 )
 

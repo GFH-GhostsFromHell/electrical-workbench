@@ -150,6 +150,29 @@ ewb_check( false !== strpos( $queue_html, 'title="attached"' ) && false === strp
 wp_delete_post( $queued, true );
 wp_delete_post( $later, true );
 
+// Papers inside an article: only stored PDFs, only shared Google links, only administrators.
+ewb_check( 'https://docs.google.com/document/d/SyntheticPaper123456/export?format=pdf' === ewb_paper_download_url( 'https://docs.google.com/document/d/SyntheticPaper123456/edit' ), 'A Google document is fetched as a PDF' );
+ewb_check( null === ewb_paper_download_url( 'https://example.invalid/file/d/SyntheticPaper123456/view' ) && null === ewb_paper_download_url( 'http://127.0.0.1/' ), 'Other addresses are refused' );
+$paper_body = '%PDF-1.4 synthetic';
+$paper_reply = static function () use ( &$paper_body ) {
+    return array( 'response' => array( 'code' => 200 ), 'headers' => array(), 'cookies' => array(), 'filename' => null, 'body' => $paper_body );
+};
+add_filter( 'pre_http_request', $paper_reply );
+$paper = ewb_store_paper( 'https://drive.google.com/file/d/SyntheticPaper123456/view', "Owner's paper" );
+$paper_body = '<html>Sign in</html>';
+$refused = ewb_store_paper( 'https://drive.google.com/file/d/SyntheticPaper123456/view', 'Sign-in page' );
+remove_filter( 'pre_http_request', $paper_reply );
+ewb_check( is_int( $paper ) && 'application/pdf' === get_post_mime_type( $paper ) && is_wp_error( $refused ), 'Only a real PDF is stored' );
+$shown = do_shortcode( '[ewb_paper id="' . $paper . '"]' );
+ewb_check( false !== strpos( $shown, 'class="ewb-paper"' ) && false === strpos( $shown, 'google' ) && false === strpos( $shown, '<iframe' ), 'The paper is part of the page' );
+ewb_check( '' === do_shortcode( '[ewb_paper id="999999"]' ), 'A missing paper shows nothing' );
+wp_set_current_user( 0 );
+$request = new WP_REST_Request( 'POST', '/ewb/v1/paper' );
+$request->set_body_params( array( 'source' => 'https://drive.google.com/file/d/SyntheticPaper123456/view', 'title' => 'x' ) );
+ewb_check( 401 === rest_do_request( $request )->get_status(), 'Visitors cannot store papers' );
+wp_set_current_user( $admin->ID );
+wp_delete_attachment( $paper, true );
+
 // Word import: original synthetic document, with hostile and unsupported parts.
 function ewb_docx_fixture( $body, $doctype = '' ) {
     $path = tempnam( sys_get_temp_dir(), 'ewb' );
