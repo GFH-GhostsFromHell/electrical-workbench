@@ -23,6 +23,16 @@ Endpoints:
 
 The same subscription and account permissions were already shared across platforms. This addition syncs **record data** through the authenticated PostgreSQL account rather than through individual browsers or mobile devices.
 
+### Worksheets packed in the phone apps
+
+A packed page has no network. The app passes its sync requests on and adds the sign-in, which the page never sees.
+
+- The page: `account-sync.js` calls `EWBAccount.send` (Android) or `EWBAccountSend` (iPhone) when the app offers it, and `fetch` otherwise.
+- The app passes on only a read of, or a batch for, `designReports`, `equipmentChecks`, `projects` and `benderProfiles`. The list is in `saved-records.js`, `WorksheetAccount.kt` and `WorksheetPortalBridge.swift`.
+- It answers only for the person the page was opened for. It is offered only where each account has its own page storage: the Google Play and App Store editions. The Android direct download opens its account pages at the portal address instead.
+- Calculations saved from a calculator join `designReports`, because the server accepts `calculationRecords` only with an account project. Ones kept on the phone earlier move over once.
+- Timesheets, lightning stand-downs and home circuits stay on the phone.
+
 ### Collections
 
 The server supports account-scoped projects, material takeoffs, equipment nameplates, commissioning, inspection, trade hours, credentials, quiz history, unsafe conditions, glove inspections, maintenance, storm stand-downs, safety assessments, bender profiles, troubleshooting cases, saved calculations, panel and equipment designs, favorites/presets, and preferences. **Not every client creates every collection.** The web account records viewer can read any available collection. The iOS client currently handles a subset used in its native workspaces; Android and desktop handle their respective native collection arrays.
