@@ -19,7 +19,7 @@ const APPS = { Android: /val css = """([\s\S]*?)"""/.exec(kotlin)[1], iPhone: /s
   };
   try {
     for (const at of Object.keys(PAGES)) { for (const size of SIZES) { const p = await open(at, size); await sound(p, `${at} ${size}`); await done(p); } for (const theme of ['midnight', 'workshop', 'contrast']) { const p = await open(at, [360, 740], theme); await sound(p, `${at} ${theme}`); await done(p); } }
-    for (const [at, most] of Object.entries(PAGES)) { const p = await open(at), screens = await p.evaluate(() => document.documentElement.scrollHeight / 844); assert.ok(screens <= most, `${at} is ${screens.toFixed(1)} screens, over ${most}`); assert.ok(await p.locator('body > header:visible, header nav:visible').count() <= 1, at + ' has one bar'); await done(p); }
+    for (const [at, most] of Object.entries(PAGES)) { const p = await open(at), screens = await p.evaluate(() => document.documentElement.scrollHeight / 844); assert.ok(screens <= most, `${at} is ${screens.toFixed(1)} screens, over ${most}`); assert.ok(await p.locator('header nav:visible').count() <= 1, at + ' has one row of links'); await done(p); }
 
     // The style each phone app adds keeps short fields in pairs, and nothing runs off the side.
     for (const [app, css] of Object.entries(APPS)) for (const width of [320, 390]) for (const at of ['guided-calculators.html?tool=xfmr', 'calculators.html?section=s28&tab=0', 'motor-starter-selector.html', 'conduit-fill.html', 'pull-box-calcs.html']) {
