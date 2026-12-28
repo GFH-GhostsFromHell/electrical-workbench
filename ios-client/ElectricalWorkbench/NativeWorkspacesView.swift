@@ -314,6 +314,9 @@ struct NativeFieldToolsView: View {
                         let actual = length * actualUnits / d
                         Text(String(format: "Actual: %.1f mm · %.2f m\nWith allowance: %.1f mm", actual, actual / 1000, actual * (1 + allowance / 100)))
                             .font(.subheadline.monospacedDigit())
+                        FlagResultButton(toolId: "native-blueprint-scale", toolName: "Drawing scale",
+                                         inputs: [("Drawing length (mm)", drawing), ("Scale drawing units", denominator), ("Scale actual units", numerator), ("Allowance (%)", waste)],
+                                         result: String(format: "Actual: %.1f mm\nWith allowance: %.1f mm", actual, actual * (1 + allowance / 100)))
                     }
                 }
                 .workspaceCard()
@@ -557,6 +560,8 @@ struct NativeCareerView: View {
                         let weekly = pay * (reg + multiplier * ot)
                         Text("Weekly gross: \(weekly, format: .currency(code: "CAD"))\nAnnualized gross: \(weekly * weeks, format: .currency(code: "CAD"))")
                             .font(.subheadline.monospacedDigit())
+                        // Pay stays on the device.
+                        FlagResultButton(toolId: "native-wage", toolName: "Wage estimate", inputs: [], result: "Pay figures are not included.")
                     }
                     Text("Before deductions; statutory/contractual overtime rules vary.")
                         .font(.caption).foregroundStyle(WorkbenchStyle.muted)

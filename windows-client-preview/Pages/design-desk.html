@@ -39,4 +39,4 @@ function saved(){const when=r=>String(r.saved||'').slice(0,10),newest=b=>D.list(
  D.table($('pList'),[['Saved',when],['Schedule',r=>r.title],['',r=>D.button('Open',()=>openPanel(r))],['',D.removeButton('panelSchedules','schedule',saved)]],newest('panelSchedules'),'No schedules saved.');}
 saved();D.sync(['panelSchedules'],saved);
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" defer></script></body></html>

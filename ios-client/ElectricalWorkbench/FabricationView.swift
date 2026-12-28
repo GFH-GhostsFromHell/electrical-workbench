@@ -29,6 +29,13 @@ struct FabricationView: View {
     @AppStorage("ewb.ios.calibration.name") private var savedName = ""
 
     private var unit: String { inches ? "in" : "mm" }
+    private var reportInputs: [(String, String)] {
+        mode == .gain
+            ? [("Units", unit), ("Bends", twoBends ? "Two" : "One"), ("First leg", first), ("Second leg", second),
+               ("Between backs", twoBends ? between : ""), ("Gain per 90", measuredGain)]
+            : [("Units", unit), ("Spacing", pipeSpacing), ("First mark", initialMark), ("Angle (°)", "\(angle)"),
+               ("Conduits", "\(count)"), ("Direction", increase ? "Increasing" : "Decreasing")]
+    }
     private var factor: Double { inches ? 25.4 : 1 }
     private var stockLimit: Double { inches ? 120 : 3048 }
 
@@ -128,6 +135,7 @@ struct FabricationView: View {
                                 .font(.subheadline.monospacedDigit())
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        FlagResultButton(toolId: "native-fabrication", toolName: "Conduit fabrication · " + mode.rawValue, inputs: reportInputs, result: lines.joined(separator: "\n"))
                     }
                 }
                 .fabricationCard()
