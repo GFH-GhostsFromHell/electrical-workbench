@@ -37,7 +37,7 @@ Linked feeders, the wiring board, the panel schedule, the Panel Designer entry a
 
 ## Find a Part (2026-12-27)
 
-Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone lists it and opens the website page; the App Store branch still has to package it. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
 
 ## Pick a Receptacle (2026-12-26)
 
