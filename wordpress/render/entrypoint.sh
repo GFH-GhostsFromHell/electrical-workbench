@@ -54,6 +54,8 @@ define("DISALLOW_FILE_EDIT", true);
 define("WP_POST_REVISIONS", 50);
 '
 export WORDPRESS_CONFIG_EXTRA
+# Imports are enabled only under the image with the protected-path Apache rule.
+export EWB_PROTECTED_PAPER_STORAGE=1
 
 # WordPress lives on the persistent disk, and the official image fills only an empty one.
 # Keep the two original packages equal to the deployed commit. Nothing else is touched.

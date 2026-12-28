@@ -13,9 +13,104 @@ add_action( 'init', function () {
     add_shortcode( 'ewb_paper', 'ewb_paper_shortcode' );
 } );
 
+// Only the Render image (with its Apache deny rule) enables new protected imports.
+function ewb_paper_storage_dir() {
+    return WP_CONTENT_DIR . '/ewb-private-papers';
+}
+
+function ewb_paper_is_protected( $id ) {
+    return metadata_exists( 'post', $id, '_ewb_private_paper_parent' );
+}
+
+function ewb_paper_file( $id ) {
+    $file = get_attached_file( $id, true );
+    $dir = realpath( ewb_paper_storage_dir() );
+    $real = is_string( $file ) ? realpath( $file ) : false;
+    if ( ! $dir || ! $real || ! is_file( $real ) || ! is_readable( $real ) ||
+        dirname( $real ) !== $dir || ! preg_match( '/^[a-f0-9]{32}[.]pdf$/D', basename( $real ) ) ) {
+        return null;
+    }
+    return $real;
+}
+
+function ewb_paper_can_read( $id ) {
+    if ( ! ewb_paper_is_protected( $id ) || 'attachment' !== get_post_type( $id ) ||
+        'application/pdf' !== get_post_mime_type( $id ) || ! ewb_paper_file( $id ) ) {
+        return false;
+    }
+    $parent = get_post( (int) get_post_meta( $id, '_ewb_private_paper_parent', true ) );
+    if ( ! $parent || ! in_array( $parent->post_type, array( 'post', 'ewb_field_story', 'ewb_document' ), true ) ||
+        (int) get_post_field( 'post_parent', $id ) !== $parent->ID || 'trash' === $parent->post_status ) {
+        return false;
+    }
+    if ( current_user_can( 'manage_options' ) && current_user_can( 'edit_post', $parent->ID ) ) {
+        return true;
+    }
+    if ( 'publish' !== $parent->post_status || '' !== $parent->post_password || ! is_post_publicly_viewable( $parent ) ) {
+        return false;
+    }
+    // Publishing an unrelated article or removing this shortcode cannot expose the file.
+    preg_match_all( '/' . get_shortcode_regex( array( 'ewb_paper' ) ) . '/s', $parent->post_content, $matches, PREG_SET_ORDER );
+    foreach ( $matches as $match ) {
+        $atts = shortcode_parse_atts( $match[3] );
+        if ( '[' !== $match[1] && ']' !== $match[6] && is_array( $atts ) && (string) $id === ( $atts['id'] ?? null ) ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Media links, including the REST source URL, must never reveal a protected disk path.
+add_filter( 'wp_get_attachment_url', function ( $url, $id ) {
+    return ewb_paper_is_protected( $id ) ? home_url( '/?ewb_paper_file=' . (int) $id ) : $url;
+}, 10, 2 );
+
+// Public and editor previews use the same access-controlled route. Never cache a draft,
+// nor cache a published file past a later unpublish, password change or shortcode removal.
+add_action( 'template_redirect', function () {
+    if ( ! array_key_exists( 'ewb_paper_file', $_GET ) ) {
+        return;
+    }
+    $raw = $_GET['ewb_paper_file'];
+    $id = is_string( $raw ) && preg_match( '/^[1-9][0-9]{0,18}$/D', $raw ) ? (int) $raw : 0;
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    nocache_headers();
+    header( 'Cache-Control: private, no-store, max-age=0' );
+    if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) || ! $id || ! ewb_paper_can_read( $id ) ) {
+        status_header( 404 );
+        exit;
+    }
+    $file = ewb_paper_file( $id );
+    if ( ! $file || false === ( $handle = fopen( $file, 'rb' ) ) ) {
+        status_header( 404 );
+        exit;
+    }
+    status_header( 200 );
+    header( 'Content-Type: application/pdf' );
+    header( 'Content-Disposition: inline; filename="paper.pdf"' );
+    header( 'X-Content-Type-Options: nosniff' );
+    header( 'Accept-Ranges: none' );
+    header( 'Content-Length: ' . filesize( $file ) );
+    if ( 'GET' === $method ) {
+        fpassthru( $handle );
+    }
+    fclose( $handle );
+    exit;
+}, 0 );
+
+// WordPress normally deletes only within its public uploads directory.
+add_action( 'delete_attachment', function ( $id ) {
+    if ( ewb_paper_is_protected( $id ) && ( $file = ewb_paper_file( $id ) ) ) {
+        unlink( $file );
+    }
+} );
+
 function ewb_paper_shortcode( $atts ) {
     $id = absint( $atts['id'] ?? 0 );
     if ( is_feed() || ! $id || 'application/pdf' !== get_post_mime_type( $id ) ) {
+        return '';
+    }
+    if ( ewb_paper_is_protected( $id ) && ! ewb_paper_can_read( $id ) ) {
         return '';
     }
     $url = wp_get_attachment_url( $id );
@@ -55,8 +150,17 @@ function ewb_paper_download_url( $source ) {
     return null;
 }
 
-/** Copy one shared PDF into the media library. Returns the attachment ID or a WP_Error. */
-function ewb_store_paper( $source, $title, $parent = 0 ) {
+/** Copy one selected shared PDF into protected storage for an existing draft. */
+function ewb_store_paper( $source, $title, $parent = 0, $confirm = false ) {
+    $draft = $parent ? get_post( $parent ) : null;
+    if ( ! $confirm || ! current_user_can( 'manage_options' ) || ! current_user_can( 'upload_files' ) ||
+        ! $draft || 'draft' !== $draft->post_status || ! in_array( $draft->post_type, array( 'post', 'ewb_field_story', 'ewb_document' ), true ) ||
+        ! current_user_can( 'edit_post', $draft->ID ) ) {
+        return new WP_Error( 'ewb_paper_draft_required', 'Choose an existing draft and confirm permission to store this paper.', array( 'status' => 400 ) );
+    }
+    if ( '1' !== getenv( 'EWB_PROTECTED_PAPER_STORAGE' ) || realpath( WP_CONTENT_DIR ) !== realpath( ABSPATH . 'wp-content' ) ) {
+        return new WP_Error( 'ewb_paper_protection_required', 'Protected paper storage is not configured on this host.', array( 'status' => 503 ) );
+    }
     $url = ewb_paper_download_url( $source );
     $title = is_string( $title ) ? sanitize_text_field( $title ) : '';
     if ( ! $url || ! $title ) {
@@ -71,11 +175,27 @@ function ewb_store_paper( $source, $title, $parent = 0 ) {
     if ( 200 !== wp_remote_retrieve_response_code( $response ) || 0 !== strpos( $body, '%PDF-' ) || strlen( $body ) > $limit ) {
         return new WP_Error( 'ewb_paper_unreadable', 'That link did not return a PDF under 40 MB. Check that anyone with the link can view it.', array( 'status' => 422 ) );
     }
-    $file = wp_upload_bits( sanitize_file_name( $title . '.pdf' ), null, $body );
-    if ( ! empty( $file['error'] ) ) {
-        return new WP_Error( 'ewb_paper_storage', $file['error'], array( 'status' => 500 ) );
+    // This directory is denied by Apache even if the plugin is disabled. It lives on the
+    // persistent wp-content disk and is included in the existing private backup.
+    $dir = ewb_paper_storage_dir();
+    if ( ! wp_mkdir_p( $dir ) || is_link( $dir ) || ! is_writable( $dir ) ) {
+        return new WP_Error( 'ewb_paper_storage', 'Protected paper storage is unavailable.', array( 'status' => 500 ) );
     }
-    return wp_insert_attachment( array( 'post_mime_type' => 'application/pdf', 'post_title' => $title, 'post_status' => 'inherit' ), $file['file'], $parent, true );
+    $file = $dir . '/' . bin2hex( random_bytes( 16 ) ) . '.pdf';
+    if ( strlen( $body ) !== file_put_contents( $file, $body, LOCK_EX ) || ! chmod( $file, 0600 ) ) {
+        if ( is_file( $file ) ) { unlink( $file ); }
+        return new WP_Error( 'ewb_paper_storage', 'Could not save the paper.', array( 'status' => 500 ) );
+    }
+    $id = wp_insert_attachment( array(
+        'post_mime_type' => 'application/pdf', 'post_title' => $title, 'post_status' => 'inherit',
+        'meta_input' => array( '_ewb_private_paper_parent' => $draft->ID ),
+    ), $file, $draft->ID, true );
+    if ( is_wp_error( $id ) || ! $id || ! ewb_paper_is_protected( $id ) ) {
+        unlink( $file );
+        if ( is_int( $id ) && $id ) { wp_delete_attachment( $id, true ); }
+        return new WP_Error( 'ewb_paper_storage', 'Could not register the protected paper.', array( 'status' => 500 ) );
+    }
+    return $id;
 }
 
 add_action( 'rest_api_init', function () {
@@ -84,9 +204,9 @@ add_action( 'rest_api_init', function () {
         'permission_callback' => static function () {
             return current_user_can( 'manage_options' ) && current_user_can( 'upload_files' );
         },
-        'args' => array( 'source' => array( 'type' => 'string', 'required' => true ), 'title' => array( 'type' => 'string', 'required' => true ), 'post' => array( 'type' => 'integer', 'default' => 0 ) ),
+        'args' => array( 'source' => array( 'type' => 'string', 'required' => true ), 'title' => array( 'type' => 'string', 'required' => true ), 'post' => array( 'type' => 'integer', 'required' => true ), 'confirm_rights' => array( 'type' => 'boolean', 'required' => true ) ),
         'callback' => static function ( $request ) {
-            $id = ewb_store_paper( $request['source'], $request['title'], absint( $request['post'] ) );
+            $id = ewb_store_paper( $request['source'], $request['title'], absint( $request['post'] ), true === $request['confirm_rights'] );
             return is_wp_error( $id ) ? $id : array( 'id' => $id, 'bytes' => (int) filesize( get_attached_file( $id ) ) );
         },
     ) );

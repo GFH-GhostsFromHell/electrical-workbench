@@ -110,6 +110,34 @@ expect_status 403 "xmlrpc" "${as_blog[@]}" "$public/xmlrpc.php"
 expect_status 403 "files kept by a restore, public" "${as_blog[@]}" "$public/$kept/wp-content/index.php"
 if curl -sSI "${as_blog[@]}" "$public/" | grep -i '^x-robots-tag'; then echo 'The public site is hidden from search engines' >&2; exit 1; fi
 
+
+# Import only synthetic bytes into an existing draft; serve through WP, never the static path.
+# docker exec does not inherit WORDPRESS_CONFIG_EXTRA exported by the entrypoint.
+# Match the public Apache request's canonical origin so WordPress uses the same cookie hash.
+open_eval() { docker exec -u www-data -w /var/www/html "$open" php -r "\$_SERVER['HTTP_HOST']='blog.electricalworkbench.ca'; \$_SERVER['HTTPS']='on'; define('WP_HOME','https://blog.electricalworkbench.ca'); define('WP_SITEURL','https://blog.electricalworkbench.ca'); require 'wp-load.php'; $1"; }
+open_eval "require_once 'wp-admin/includes/plugin.php'; activate_plugin('ewb-technical-library/ewb-technical-library.php');" >/dev/null
+paper_info="$(open_eval "putenv('EWB_PROTECTED_PAPER_STORAGE=1'); wp_set_current_user(1); \$parent=wp_insert_post(array('post_type'=>'post','post_status'=>'draft','post_title'=>'Synthetic protected paper')); add_filter('pre_http_request',static function(){return array('response'=>array('code'=>200),'headers'=>array(),'cookies'=>array(),'filename'=>null,'body'=>'%PDF-1.4 SYNTHETIC');}); \$id=ewb_store_paper('https://drive.google.com/file/d/SyntheticPaper123456/view','Synthetic protected paper',\$parent,true); if(is_wp_error(\$id)){fwrite(STDERR,\$id->get_error_message());exit(1);} wp_update_post(array('ID'=>\$parent,'post_content'=>'[ewb_paper id=\"'.\$id.'\"]')); echo \$parent.' '.\$id.' '.basename(get_attached_file(\$id,true));")"
+read -r parent paper filename <<< "$paper_info"
+[[ "$parent" =~ ^[0-9]+$ && "$paper" =~ ^[0-9]+$ && "$filename" =~ ^[a-f0-9]{32}\.pdf$ ]]
+viewer="$public/?ewb_paper_file=$paper"
+raw="$public/wp-content/ewb-private-papers/$filename"
+expect_status 403 "raw protected PDF, anonymous" "${as_blog[@]}" "$raw"
+expect_status 403 "raw protected PDF, maintenance gate" "${as_blog[@]}" --header "Cookie: $gate" "$raw"
+expect_status 404 "draft paper, anonymous" "${as_blog[@]}" "$viewer"
+expect_status 404 "draft paper, maintenance gate only" "${as_blog[@]}" --header "Cookie: $gate" "$viewer"
+login_cookie="$(open_eval "echo LOGGED_IN_COOKIE.'='.rawurlencode(wp_generate_auth_cookie(1,time()+3600,'logged_in'));")"
+expect_status 200 "draft paper, WordPress administrator" "${as_blog[@]}" --header "Cookie: $login_cookie" "$viewer"
+[[ "$(curl -fsS --max-time 5 "${as_blog[@]}" --header "Cookie: $login_cookie" "$viewer")" = '%PDF-1.4 SYNTHETIC' ]]
+open_eval "wp_set_current_user(1); ewb_publish_original_reports();" >/dev/null
+expect_status 200 "published paper, anonymous" "${as_blog[@]}" "$viewer"
+curl -fsSI --max-time 5 "${as_blog[@]}" "$viewer" | grep -i '^cache-control:.*no-store' >/dev/null
+[[ "$(curl -fsS --max-time 5 "${as_blog[@]}" "$viewer")" = '%PDF-1.4 SYNTHETIC' ]]
+expect_status 403 "published PDF still blocked statically" "${as_blog[@]}" "$raw"
+open_eval "wp_set_current_user(1); wp_update_post(array('ID'=>$parent,'post_status'=>'draft'));" >/dev/null
+expect_status 404 "unpublished paper, anonymous" "${as_blog[@]}" "$viewer"
+open_eval "wp_set_current_user(1); wp_delete_attachment($paper,true);" >/dev/null
+docker exec "$open" test ! -e "/var/www/html/wp-content/ewb-private-papers/$filename"
+
 docker stop "$db" >/dev/null
 expect_status 503 "readiness after database stop" "$origin/healthz"
 echo 'Render staging image passed authentication, installer, original packages, backup and restore, public mode and database readiness checks.'
