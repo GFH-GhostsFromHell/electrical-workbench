@@ -11,7 +11,7 @@ It shows what each app's source packs or codes. It does not show that a build wa
 | Web, no connection | 74 of 77 |
 | Android, direct download | 73 of 77 |
 | Android, Google Play | 73 of 77 |
-| iPhone | 75 of 77 |
+| iPhone | 76 of 77 |
 | Windows | 75 of 77 |
 
 A tool that is not packed opens from an app screen or the website instead.
