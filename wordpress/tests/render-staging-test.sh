@@ -113,7 +113,7 @@ if curl -sSI "${as_blog[@]}" "$public/" | grep -i '^x-robots-tag'; then echo 'Th
 
 # Import only synthetic bytes into an existing draft; serve through WP, never the static path.
 open_eval() { docker exec -u www-data -w /var/www/html "$open" php -r "\$_SERVER['HTTP_HOST']='blog.electricalworkbench.ca'; \$_SERVER['HTTPS']='on'; require 'wp-load.php'; $1"; }
-open_eval "require 'wp-admin/includes/plugin.php'; activate_plugin('ewb-technical-library/ewb-technical-library.php');" >/dev/null
+open_eval "require_once 'wp-admin/includes/plugin.php'; activate_plugin('ewb-technical-library/ewb-technical-library.php');" >/dev/null
 paper_info="$(open_eval "putenv('EWB_PROTECTED_PAPER_STORAGE=1'); wp_set_current_user(1); \$parent=wp_insert_post(array('post_type'=>'post','post_status'=>'draft','post_title'=>'Synthetic protected paper')); add_filter('pre_http_request',static function(){return array('response'=>array('code'=>200),'headers'=>array(),'cookies'=>array(),'filename'=>null,'body'=>'%PDF-1.4 SYNTHETIC');}); \$id=ewb_store_paper('https://drive.google.com/file/d/SyntheticPaper123456/view','Synthetic protected paper',\$parent,true); if(is_wp_error(\$id)){fwrite(STDERR,\$id->get_error_message());exit(1);} wp_update_post(array('ID'=>\$parent,'post_content'=>'[ewb_paper id=\"'.\$id.'\"]')); echo \$parent.' '.\$id.' '.basename(get_attached_file(\$id,true));")"
 read -r parent paper filename <<< "$paper_info"
 [[ "$parent" =~ ^[0-9]+$ && "$paper" =~ ^[0-9]+$ && "$filename" =~ ^[a-f0-9]{32}\.pdf$ ]]
