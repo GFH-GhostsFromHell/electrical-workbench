@@ -6,6 +6,13 @@ foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.NavigationAllowed(
 foreach(var asset in PreviewPolicy.Assets)Require(PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/"+asset+"?v=2","GET"),"Local resource refused: "+asset);
 foreach(var path in new[]{"https://ewb-preview.invalid.evil/box-fill.html","https://ewb-preview.invalid:444/box-fill.html","https://ewb-preview.invalid@evil.invalid/box-fill.html","https://ewb-preview.invalid/%2e%2e/box-fill.html","https://ewb-preview.invalid/foo/../box-fill.html","https://ewb-preview.invalid//box-fill.html","https://ewb-preview.invalid/portal.html","https://ewb-preview.invalid/api/profile","http://ewb-preview.invalid/box-fill.html","file:///C:/test.html","https://example.invalid/box-fill.html","https://ewb-preview.invalid/box-fill.html?online=true","javascript:alert(1)","about:blank"})Require(!PreviewPolicy.NavigationAllowed(path),"Blocked route allowed: "+path);
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/box-fill.html","POST"),"Write request allowed");
+{ var usage=new LocalPreferences();
+Require(UsageReports.Body(usage,"tool_open","box-fill","0.8.34",1)==null,"Usage sent before the person agreed");
+UsageReports.Choose(usage,true);var first=usage.UsageId;
+Require(UsageReports.Body(usage,"tool_open","box-fill","0.8.34",1)=="{\"event\":\"tool_open\",\"platform\":\"windows\",\"version\":\"0.8.34\",\"client\":\""+first+"\",\"session\":1,\"tool\":\"box-fill\"}","Usage report holds something unexpected");
+Require(UsageReports.Body(usage,"tool_open","Smith house 12","0.8.34",1)==null,"Typed text accepted as a tool");
+UsageReports.Choose(usage,false);Require(usage.UsageId==null&&UsageReports.Body(usage,"workbench_open",null,"0.8.34",1)==null,"Usage identifier kept after no");
+UsageReports.Choose(usage,true);Require(usage.UsageId!=first,"Old usage identifier came back"); }
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/api/profile","GET"),"Account request allowed");
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/workbench-theme.js"),"JS can be navigated");
 Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#demo"),"Existing circuit visual iframe blocked");

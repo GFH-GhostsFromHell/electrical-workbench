@@ -241,3 +241,9 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: usage statistics and search engines
+
+Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and blog launch steps: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.

@@ -1,0 +1,45 @@
+# Usage statistics and search engines
+
+## Usage statistics
+
+Off until a person says yes, on every platform. One Google Analytics property, **Electrical Workbench**, web ID `G-4KB6RN9T6E`, in the owner's Analytics account.
+
+| Platform | How it reports | Where the choice is |
+| --- | --- | --- |
+| Website | `usage.js` loads Google's script only after a yes | Question on the public and home pages; switch on the privacy page |
+| Android | `UsageReports.kt` → our server | Question after sign-in; Profile & Settings |
+| iPhone, iPad | `UsageReports.swift` → our server | Question after sign-in; Account |
+| Windows | `UsageReports.cs` → our server | Question after sign-in; Profile & Settings |
+
+The apps contain no Google SDK or key, and Firebase is not used. `POST /api/public/usage` accepts fixed values only: event (`workbench_open`, `tool_open`), platform, version number, random ID, session number, tool ID. `UsageAnalyticsService` passes them on without the device's internet address, so app reports have no location. Nothing is queued: an offline count is dropped.
+
+Never add an account name, calculation, project name, search text or a full address with its query. Tests on each side check this.
+
+### Settings in Render (owner)
+
+| Name | Value |
+| --- | --- |
+| `GA_MEASUREMENT_ID` | `G-4KB6RN9T6E`. Unset turns everything off |
+| `GA_API_SECRET` | From Analytics: Admin → Data streams → Website → Measurement Protocol API secrets. Needed for the apps only. **Never commit it** |
+
+In Analytics, register `app_platform`, `app_version` and `tool_id` as event-scoped custom dimensions, or reports cannot be split by them.
+
+### Before a store release that contains this
+
+- **Google Play, Data safety:** app interactions and a device or other ID; collected, optional, for analytics; not linked to the account.
+- **App Store, App Privacy:** Usage Data (Product Interaction) and Identifiers (Device ID); analytics; not linked to the person; not used for tracking.
+
+These are the owner's declarations. Submit them with the release, not before.
+
+## Search engines
+
+Tools need a sign-in, so search engines can list only `/`, `/downloads`, `/support`, `/privacy` and `/terms` (`PublicSite.java`). A page about each calculator that anyone can read would bring in far more searches than these five.
+
+- `/robots.txt` and `/sitemap.xml`: `SearchEngineController`
+- One address per page, also at the Render address: `SearchEngineHeaders`
+- Google ownership: `google9a69fff20bf05fc6.html`. Keep it, or ownership lapses
+- IndexNow (Bing, Yandex, Seznam, Naver): run **Submit public pages to search engines** after public pages change
+
+### Blog
+
+`blog.electricalworkbench.ca` is private and marked `noindex` on purpose. At launch: remove the private area and its `noindex`, turn off WordPress **Settings → Reading → Discourage search engines**, check `/wp-sitemap.xml`, then add the blog to Search Console and Bing. Add the same consent question before any analytics there.

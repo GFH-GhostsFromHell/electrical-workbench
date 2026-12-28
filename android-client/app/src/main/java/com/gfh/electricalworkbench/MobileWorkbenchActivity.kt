@@ -362,6 +362,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     val active = session!!
+    UsageQuestion()
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
@@ -825,6 +826,7 @@ private fun MobileProfile(
                 Text(if (BuildConfig.PLAY_DISTRIBUTION) "Browse saved account records" else "Open shared project records")
             }
         }
+        UsageCard()
         if (BuildConfig.PLAY_DISTRIBUTION) {
             MWCard("Android app updates") {
                 Text("Installed: v${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}", color = MWText, fontSize = 13.sp)

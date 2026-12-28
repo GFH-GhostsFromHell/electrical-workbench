@@ -251,6 +251,7 @@ struct WorkbenchTools: View {
     }
 
     private func markOpened(_ id: String) {
+        UsageReports.toolOpened(id)
         recent = [id] + recent.filter { $0 != id }
         recent = Array(recent.prefix(8))
         UserDefaults.standard.set(recent, forKey: prefix + ".recent")

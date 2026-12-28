@@ -121,6 +121,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
+        UsageReports.toolOpened(context,task.id)
         when(task.destination) {
             "native:pull"->onOpenWeb("/pull-box-calcs.html")
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
