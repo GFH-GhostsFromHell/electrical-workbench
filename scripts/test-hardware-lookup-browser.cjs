@@ -31,6 +31,7 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
     await p.fill('#q', 'LB, 4 square and a mud ring'); assert.equal(await p.locator('#results h2').count(), 3); await p.click('#results [data-id="mud-ring"]'); assert.equal(await name(), 'Mud ring'); await p.fill('#q', 'zzyzx'); assert.match(await text('#results'), /Not found: zzyzx/); assert.equal(await p.locator('#work').isVisible(), false); await p.fill('#q', '<img src=x onerror=alert(1)>, lb'); assert.equal(await p.locator('#results img').count(), 0);
     // The scanner is offered only where it is installed.
     await p.click('#clear'); assert.equal(await p.locator('#scan').isVisible(), await p.evaluate(() => window.EWBAssistTools.some(t => t.id === 'part-finder')));
+    { const f = await p.context().newPage(); await f.goto(site + '/part-finder.html'); assert.equal(await f.locator('a[href="/hardware-lookup.html"]').count(), 1); await f.close(); }
     // Every part opens from its group and draws inside its picture.
     await p.click('#clear'); let seen = 0; for (const g of await p.locator('#group option').evaluateAll(o => o.map(x => x.value).filter(Boolean))) {
       await p.selectOption('#group', g); for (const id of await p.locator('#results .part').evaluateAll(b => b.map(x => x.dataset.id))) {

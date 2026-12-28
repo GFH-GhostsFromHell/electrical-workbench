@@ -22,13 +22,16 @@ Linked feeders, the wiring board, the panel schedule, the Panel Designer entry a
 
 | Platform | Delivery |
 | --- | --- |
-| Web | `/hardware-lookup.html`, also cached for offline use (cache v70) |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v74) |
 | Android (both editions) | Bundled, opens offline |
 | iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
-| Windows C# | Bundled, 89 local routes |
+| Windows C# | Bundled, 90 local routes |
 | JavaFX | Retired. No change |
 
 Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
+## Find a Part (2026-12-27)
+
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone lists it and opens the website page; the App Store branch still has to package it. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
 
 ## Pick a Receptacle (2026-12-26)
 
@@ -211,6 +214,10 @@ One page, `/fire-alarm.html`, that works without a connection: web (cached offli
 ## Reading drawings from photos and PDFs (2026-12-26)
 
 One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+
+## Calculation audit (2026-12-27)
+
+One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin and Swift: voltage drop, corrected ampacity, transformer current and fault current, circuit sizing, pull box and flat bar. The Windows app runs the web pages plus its own guided page, held by `guided-voltage-drop.test.cjs`. Neutral, fire pump, motor groups, transformer range and hotels are shared pages on every platform; iPhone gets them from the portal, so they appear there after the portal is deployed. The check status shows on the shared worksheets and tools, the Windows guided page and the native Android and iPhone calculators. `CheckStatus.kt` and `CheckStatus.swift` are written by `scripts/calculation-register.cjs`. The iPhone release branch bundles some of these pages; it must add `calculation-status.js` or the note stays blank. JavaFX unchanged. Not checked: physical devices.
 
 ## Complete Circuit (2026-12-27)
 
