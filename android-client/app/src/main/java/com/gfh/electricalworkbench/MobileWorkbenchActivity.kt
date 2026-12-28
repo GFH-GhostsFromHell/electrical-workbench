@@ -1115,6 +1115,11 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
                                     }
                                 }, "EWBFiles")
+                                // Only the Google Play edition gives each account its own page storage.
+                                if (BuildConfig.PLAY_DISTRIBUTION && offlineBender) addJavascriptInterface(
+                                    WorksheetAccount(session.username, onSaved = { MobileAccountSync.schedule(context) }) { script ->
+                                        mobileMainThread { runCatching { worksheet.evaluateJavascript(script, null) } }
+                                    }, "EWBAccount")
                             }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
