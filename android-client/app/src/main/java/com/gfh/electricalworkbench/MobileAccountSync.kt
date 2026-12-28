@@ -80,6 +80,29 @@ internal object MobileAccountSync {
         status = "Account sync checked $count collections"
     }
 
+    /** Passes on one sync request of a packed worksheet, for the person whose page it is. Null when offline or signed in as someone else. */
+    fun worksheetReply(path: String, body: String, user: String): Pair<Int, String>? {
+        val secret = password ?: return null
+        if (username != user || !isWorksheetSyncRequest(path, body)) return null
+        val con = URL(ROOT + path).openConnection() as HttpURLConnection
+        try {
+            con.instanceFollowRedirects = false
+            con.setRequestProperty("Authorization", "Basic " + Base64.encodeToString("$user:$secret".toByteArray(StandardCharsets.UTF_8), Base64.NO_WRAP))
+            con.setRequestProperty("Accept", "application/json")
+            con.connectTimeout = 15_000
+            con.readTimeout = 30_000
+            if (body.isNotEmpty()) {
+                con.requestMethod = "POST"
+                con.doOutput = true
+                con.setRequestProperty("Content-Type", "application/json")
+                con.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
+            }
+            val code = con.responseCode
+            val text = (if (code in 200..299) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            return code to text
+        } finally { con.disconnect() }
+    }
+
     private fun request(path: String, user: String, secret: String, payload: JSONObject? = null): String {
         val con = URL(ROOT + path).openConnection() as HttpURLConnection
         val auth = "$user:$secret"

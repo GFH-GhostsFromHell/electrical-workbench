@@ -12,8 +12,18 @@ function uuid(){return 'w'+(globalThis.crypto?.randomUUID?.()||Date.now().toStri
 function parse(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch(_){return []}}
 function hash(value){return JSON.stringify(value)}
 function bucketKey(bucket){return PREFIX+bucket}
+// A worksheet packed in a phone app has no network of its own. The app passes these requests on with its sign-in, which the page never sees.
+// iPhone answers with a promise. Android answers by calling EWBAccountReply.
+const waiting=new Map();let asked=0;
+if(window.EWBAccount)window.EWBAccountReply=(id,status,body)=>{const done=waiting.get(id);waiting.delete(id);if(done)done({status,body})};
+const inApp=!!(window.EWBAccount||window.EWBAccountSend);
+function throughApp(url,options){
+ const body=(options&&options.body)||'';if(window.EWBAccountSend)return window.EWBAccountSend(url,body);
+ return new Promise((done,fail)=>{const id=++asked;waiting.set(id,done);setTimeout(()=>{if(waiting.delete(id))fail(Error('no answer'))},90000);window.EWBAccount.send(id,url,body)});
+}
+const request=async(url,options)=>{if(!inApp)return fetch(url,{credentials:'same-origin',cache:'no-store',...options});const reply=await throughApp(url,options);if(!reply.status)throw Error('no connection');return new Response(reply.body,{status:reply.status})};
 async function json(url,options){
- const res=await fetch(url,{credentials:'same-origin',cache:'no-store',...options}).catch(()=>{throw Error('no connection. Your work is saved on this device')});
+ const res=await request(url,options).catch(()=>{throw Error('no connection. Your work is saved on this device')});
  if(!res.ok)throw Error(res.status===401?'Sign in to sync':res.status===403?'Account has no sync access':'Sync HTTP '+res.status);
  return res.json();
 }
@@ -122,7 +132,7 @@ function register(bucket,key,onApplied){
  const job={bucket,key,onApplied};jobs.push(job);syncArray(bucket,key,onApplied);
 }
 function run(){for(const j of jobs)syncArray(j.bucket,j.key,j.onApplied)}
-globalThis.EWAccountSync={register,run,onStatus:fn=>messageHandlers.push(fn),conflictKey:bucket=>'ewb.sync.conflicts.'+bucket};
+globalThis.EWAccountSync={inApp,list:bucket=>json('/api/sync/'+encodeURIComponent(bucket)),register,run,onStatus:fn=>messageHandlers.push(fn),conflictKey:bucket=>'ewb.sync.conflicts.'+bucket};
 window.addEventListener('online',run);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)run()});
 setInterval(run,60000);

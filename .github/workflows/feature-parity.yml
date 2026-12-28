@@ -12,6 +12,7 @@ on:
       - 'scripts/test-platform-packages-browser.cjs'
       - 'scripts/test-worksheet-keep-browser.cjs'
       - 'scripts/test-web-offline-browser.cjs'
+      - 'scripts/test-phone-account-sync-browser.cjs'
       - 'docs/feature-parity.json'
       - 'docs/ios-packed-files.json'
       - 'docs/FEATURE_PARITY_MATRIX.md'
@@ -53,3 +54,5 @@ jobs:
         run: node scripts/test-worksheet-keep-browser.cjs
       - name: Use the website with no connection
         run: node scripts/test-web-offline-browser.cjs
+      - name: Sync work saved in packed phone pages
+        run: node scripts/test-phone-account-sync-browser.cjs
