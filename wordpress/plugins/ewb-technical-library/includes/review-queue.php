@@ -3,6 +3,7 @@
  * Review page: read one waiting draft at a time, confirm the statements, publish it, move to the next.
  *
  * Every article needs its own confirmation. There is deliberately no way to approve several at once.
+ * Original reports can be published together, but only as unreviewed (original-report.php).
  */
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -92,9 +93,13 @@ function ewb_review_queue_page() {
     if ( $published && 'publish' === get_post_status( $published ) ) {
         echo '<div class="notice notice-success"><p>Published: <a href="' . esc_url( get_permalink( $published ) ) . '">' . esc_html( get_the_title( $published ) ) . '</a></p></div>';
     }
+    if ( $number( 'originals' ) ) {
+        echo '<div class="notice notice-success"><p>' . esc_html( sprintf( '%d original reports are now live.', $number( 'originals' ) ) ) . '</p></div>';
+    }
     if ( $id && in_array( $id, $ids, true ) ) {
         ewb_review_queue_article( get_post( $id ), $ids );
     } elseif ( $ids ) {
+        ewb_original_reports_form();
         echo '<p>' . esc_html( sprintf( '%d waiting. Published articles leave this list, so you can stop and come back at any time.', count( $ids ) ) ) . '</p>';
         echo '<table class="widefat striped"><thead><tr><th scope="col">Article</th><th scope="col">Category</th><th scope="col">Look out for</th></tr></thead><tbody>';
         foreach ( $ids as $item ) {

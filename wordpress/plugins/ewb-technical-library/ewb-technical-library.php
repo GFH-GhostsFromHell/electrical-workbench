@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Electrical Workbench Technical Library
  * Description: Editorial content types and explicitly approved Google Drive document previews.
- * Version: 0.7.1
+ * Version: 0.8.0
  * Requires at least: 6.4
  * Requires PHP: 8.0
  * Text Domain: ewb-library
@@ -18,6 +18,7 @@ require_once __DIR__ . '/includes/article-format.php';
 require_once __DIR__ . '/includes/article-review.php';
 require_once __DIR__ . '/includes/paper.php';
 require_once __DIR__ . '/includes/review-queue.php';
+require_once __DIR__ . '/includes/original-report.php';
 require_once __DIR__ . '/includes/docx-import.php';
 require_once __DIR__ . '/includes/blog-setup.php';
 

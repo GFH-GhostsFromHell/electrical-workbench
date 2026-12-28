@@ -165,6 +165,18 @@ remove_filter( 'pre_http_request', $paper_reply );
 ewb_check( is_int( $paper ) && 'application/pdf' === get_post_mime_type( $paper ) && is_wp_error( $refused ), 'Only a real PDF is stored' );
 $shown = do_shortcode( '[ewb_paper id="' . $paper . '"]' );
 ewb_check( false !== strpos( $shown, 'class="ewb-paper"' ) && false === strpos( $shown, 'google' ) && false === strpos( $shown, '<iframe' ), 'The paper is part of the page' );
+// Original reports: published as unreviewed, only when the entry is a paper and at most a short note.
+$original = ewb_fixture( 'post', 'Original report', 'draft', array( 'post_content' => '<!-- wp:shortcode -->[ewb_paper id="' . $paper . '"]<!-- /wp:shortcode -->' ) );
+$written = ewb_fixture( 'post', 'Written article', 'draft', array( 'post_content' => str_repeat( 'Technical claims. ', 60 ) . '[ewb_paper id="' . $paper . '"]' ) );
+wp_update_post( array( 'ID' => $original, 'post_status' => 'publish' ) );
+ewb_check( 'draft' === get_post_status( $original ), 'An original report is not published by itself' );
+wp_set_current_user( 0 );
+ewb_check( array() === ewb_publish_original_reports() && 'draft' === get_post_status( $original ), 'Visitors cannot release reports' );
+wp_set_current_user( $admin->ID );
+ewb_check( array( $original ) === ewb_publish_original_reports() && 'draft' === get_post_status( $written ), 'Only the original report is released' );
+ewb_check( null === ewb_latest_review( $original ), 'Releasing a report never records a review' );
+wp_delete_post( $original, true );
+wp_delete_post( $written, true );
 ewb_check( '' === do_shortcode( '[ewb_paper id="999999"]' ), 'A missing paper shows nothing' );
 wp_set_current_user( 0 );
 $request = new WP_REST_Request( 'POST', '/ewb/v1/paper' );
