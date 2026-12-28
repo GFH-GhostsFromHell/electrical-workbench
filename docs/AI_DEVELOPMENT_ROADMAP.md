@@ -31,6 +31,12 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Questionable results reach the developers (2026-12-27, draft)
+
+- [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
+- [ ] Owner to choose how long tickets are kept, then add the cleanup and include tickets in account deletion.
+- [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
+
 ## Priority checklist and acceptance gates
 
 ### P1 — drawing intelligence (AI owner; Revit PDF intake dependency)
@@ -253,7 +259,8 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
 - [ ] Register the remaining calculators as modules.
 - [x] AI Assist reads a circuit in plain words, asks for what has no safe default, previews the answer on a copy and fills it in after a yes. Rules only, no model.
-- [ ] Share the engine with the one-line drawing. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
+- [x] A finished circuit goes onto the one-line drawing, worked out again there by the same engine.
+- [ ] Open a circuit already on the drawing in Complete Circuit. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
 - [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
 
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
@@ -294,7 +301,13 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 ### 2026-12-27: Windows 0.8.36 candidate
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
-- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) was not in it.
+- 0.8.36 was published from `5cac190b`, without #249 or #254.
+
+### 2026-12-27: Windows 0.8.37 published
+- [x] Published from `13d05951` (run 52220104355) with the owner's approval: 0.8.36 plus #249, #251 and #254. It does not have the usage statistics (#243).
+- [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
+- Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
 ### 2026-12-27: usage statistics and search engines
 

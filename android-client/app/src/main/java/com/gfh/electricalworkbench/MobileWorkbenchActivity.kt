@@ -1129,6 +1129,10 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                         mobileMainThread { runCatching { worksheet.evaluateJavascript(script, null) } }
                                     }, "EWBAccount")
                             }
+                            if (packaged || offlineBender || engineering) {
+                                val page = this
+                                addJavascriptInterface(TicketBridge { raw -> CalculationTickets.file(context, raw, session) { answer -> page.evaluateJavascript(ticketAnswerScript(raw, answer), null) } }, "EWBTickets")
+                            }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
                                 private fun worksheetAsset(file: String): android.webkit.WebResourceResponse? {
@@ -1209,6 +1213,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                     view?.let(::applyMobileWebStyle)
                                     if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
                                         .onSuccess { view?.evaluateJavascript(if (BuildConfig.PLAY_DISTRIBUTION) worksheetPagesScript() + it else it, null) }
+                                    // This page arrives without its script files, so the report button is added from the app.
+                                    if (engineering) runCatching { context.assets.open("calculation-flag.js").bufferedReader().use { it.readText() } }
+                                        .onSuccess { view?.evaluateJavascript("window.EWBFlagPage='/engineering-power.html';$it", null) }
                                     // The report also lists records saved in the app's own screens. They go to this packaged page only.
                                     if ((packaged || offlineBender) && Uri.parse(url.orEmpty()).path == REPORT_PATH) {
                                         val store = MobileWorkspaceStore(context, session.username)

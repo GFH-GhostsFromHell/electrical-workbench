@@ -183,6 +183,11 @@ private fun TransformerSizingScreen() {
                     it.fields == transformerPictureFields(phase, primary, secondary, spare) && picturedLoads == rows.toList()
                 })
                 SelectionContainer { Text(WorkedResult(latest, worked).shown(listOf<Any?>(phase, primary, secondary, spare, rows.toList())), style = MaterialTheme.typography.bodyMedium) }
+                // Load descriptions can name a customer or room, so rows are numbered and the breakdown is left out.
+                if (picture != null && WorkedResult(latest, worked).current(listOf<Any?>(phase, primary, secondary, spare, rows.toList()))) FlagResult("native-transformer-loads", "Transformer size selector",
+                    listOf("Phase" to phase, "Primary line voltage (V)" to primary, "Secondary line voltage (V)" to secondary, "Spare (%)" to spare) +
+                        picturedLoads.mapIndexed { i, l -> "Load ${i + 1} · ${l.type}" to "${l.quantity} × ${l.amount} ${l.unit}, PF ${l.pf}, demand ${l.demand}%" + if (l.continuous) ", continuous" else "" },
+                    latest.substringBefore("\nLOAD BREAKDOWN"))
             }
         }
         Text("Planning worksheet only. Verify the actual CEC/OESC service-demand calculation, transformer selection, voltage, primary and secondary protection, grounding/bonding, ampacity, manufacturer data and applicable installation rules.",
