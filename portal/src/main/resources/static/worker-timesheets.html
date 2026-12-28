@@ -159,4 +159,4 @@ function enableClock(){$('clockSection').hidden=false;clockRefresh();clockTimer=
 findAccount();
 if(onlyHere)$('status').textContent='Works without a connection. Weeks you save stay on this device.';
 else request('/api/profile/timesheets/status').then(s=>{config=s;$('scan').disabled=$('save').disabled=$('audit').disabled=!s.storageAvailable;if(s.storageAvailable){for(const x of document.querySelectorAll('[data-cloud]'))x.hidden=false;enableClock();history()}$('status').textContent=s.storageAvailable?'Encrypted storage available. Records are private by default.':'Weeks you save stay on this device. Account storage pilot not enabled.'}).catch(()=>{$('status').textContent='Weeks you save stay on this device. Account storage pilot not enabled.'});
-});</script></body></html>
+});</script><script src="/calculation-flag.js" data-context="none" defer></script></body></html>

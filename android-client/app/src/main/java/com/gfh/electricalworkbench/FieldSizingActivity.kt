@@ -109,6 +109,7 @@ private fun defaultPipes(t:String):List<PipeEntry> = when(t) {
     NumberInput("Largest insulated conductor OD in mm (back-wall entry)",od){od=it}
     Button(onClick={results=runCatching{pullBoxMath(entries.toList(),layout,units,NumberEntry.read("Conductor OD",od))}.getOrElse{"Check inputs: "+it.message}},modifier=Modifier.fillMaxWidth()){Text("Calculate box dimensions")}
     Text(results,style=MaterialTheme.typography.bodyMedium)
+    if(results.startsWith("MINIMUM")) FlagResult("native-pull-box","Pull-box dimensions",listOf("Arrangement" to layout,"Conductor OD (mm)" to od)+entries.mapIndexed{i,p->"Entry "+(i+1) to p.wall+" wall, "+p.size+" mm"},results)
     Text("Nearest-edge spacing between entries containing the SAME conductor: at least 6 × the larger conduit trade size. Confirm fitting room, bend radius, access and splice volume independently.",color=EWColors.warning)
 }
 private fun mmString(x:Double,unit:String):String {
@@ -392,6 +393,8 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             }
         }
     }
+    if(shown.startsWith("10 FT EMT")) FlagResult("native-bender","Conduit bender · "+bend,listOf("Units" to units,"Angle (°)" to angle,"Rise" to rise,"Roll" to roll,"Distance" to distance,"Stub" to stub,
+        "Deduct" to takeup,"Width" to width,"Centre" to centre,"Minimum shoe gap" to minimumShoeGap,"First 90° mark" to firstNinety,"Second 90° mark" to secondNinety,"Saddle method" to saddleMethod,"Reference" to offsetReference,"Rounding" to precision),result)
     OutlinedButton(onClick = { showOrientationDetails = !showOrientationDetails },modifier=Modifier.fillMaxWidth()) {
         Text(if(showOrientationDetails) "Hide hook-facing guide ▲" else "Show hook facing for each bend ▼")
     }

@@ -63,4 +63,4 @@ function lists(){const day=x=>String(x||'').slice(0,10),rev=b=>D.list(b).slice()
  D.table($('qList'),[['Saved',r=>day(r.createdAt)],['Prompt',r=>r.prompt],['',r=>D.button('Open',()=>view('Practice draft',r.workedSolution||''))],['',D.removeButton('practiceDrafts','draft',lists)]],rev('practiceDrafts'),'No drafts saved.')}
 lists();D.tabs();D.sync(['guidedSolutions','practiceDrafts','customPresets'],lists);
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" defer></script></body></html>

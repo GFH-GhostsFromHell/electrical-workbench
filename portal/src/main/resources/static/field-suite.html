@@ -421,4 +421,4 @@ if(onDevice&&!(window.EWAccountSync&&EWAccountSync.inApp)){
 // The Android app packs these pages itself. A website copy would answer in their place, so none is kept there.
 if('serviceWorker' in navigator&&location.protocol==='https:'){(/; wv\)/.test(navigator.userAgent)?navigator.serviceWorker.getRegistrations().then(function(all){all.forEach(function(r){r.unregister()})}):navigator.serviceWorker.register('/field-tools-sw.js')).catch(function(){})}
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" data-context="none" defer></script></body></html>

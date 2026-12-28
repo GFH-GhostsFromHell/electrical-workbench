@@ -36,7 +36,7 @@ public static class OnlinePolicy
         return PreviewPolicy.DesktopPages.Contains(name) || path.Any(c => c is < '!' or > '~') ? null : path;
     }
 
-    public enum Api { Refused, Public, Profile, Calculator, Sync, Place, Weather }
+    public enum Api { Refused, Public, Profile, Calculator, Sync, Place, Weather, Ticket }
     // The only portal services a packaged worksheet can reach, and only with these methods.
     public static Api Classify(string method, string? raw)
     {
@@ -46,6 +46,8 @@ public static class OnlinePolicy
         if (path is "/api/public/news/electrical" or "/api/public/build-info") return get ? Api.Public : Api.Refused;
         // Not a portal route: the app itself asks a fixed public map service.
         if (path.StartsWith("/api/desktop/", StringComparison.Ordinal)) return !get ? Api.Refused : PlaceUrl(path) is not null ? Api.Place : WeatherUrl(path) is not null ? Api.Weather : Api.Refused;
+        // A report of a questionable result, which the person has read and chosen to send.
+        if (path == "/api/profile/calculation-tickets") return post ? Api.Ticket : Api.Refused;
         if (path == "/api/profile") return get ? Api.Profile : Api.Refused;
         const string calc = "/api/calculators/", sync = "/api/sync/";
         if (path.StartsWith(calc, StringComparison.Ordinal))
