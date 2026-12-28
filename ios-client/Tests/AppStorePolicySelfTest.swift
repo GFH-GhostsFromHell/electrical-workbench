@@ -28,10 +28,10 @@ import Foundation
         for link in ["https://example.com/start.html","https://example.com/portal.html","file:///bend-calcs.html","file:///account.html"] {
             precondition(!AppStorePolicy.opensToolList(URL(string: link)!))
         }
-        for site in ["https://esasafe.com/role/oesc/","https://www.ontario.ca/laws/regulation/910213","https://data.kleintools.com/a/ConduitBenderGuide.pdf#page=10"] {
+        for site in ["https://www.google.com/search?q=EATON%20BR230","https://chatgpt.com/?q=What%20is%20this","https://esasafe.com/role/oesc/","https://www.ontario.ca/laws/regulation/910213","https://data.kleintools.com/a/ConduitBenderGuide.pdf#page=10"] {
             precondition(AppStorePolicy.referenceSite(site) != nil)
         }
-        for bad in ["http://esasafe.com/","https://esasafe.com.evil.invalid/","https://evil.invalid/?esasafe.com","https://evil.invalid@esasafe.com/","https://esasafe.com:8443/","https://remote-javafx-portal.onrender.com/portal.html","https://checkout.stripe.com/","javascript:alert(1)",""] {
+        for bad in ["http://www.google.com/search?q=x","https://google.com.evil.example/","https://user@chatgpt.com/","https://accounts.google.com/","http://esasafe.com/","https://esasafe.com.evil.invalid/","https://evil.invalid/?esasafe.com","https://evil.invalid@esasafe.com/","https://esasafe.com:8443/","https://remote-javafx-portal.onrender.com/portal.html","https://checkout.stripe.com/","javascript:alert(1)",""] {
             precondition(AppStorePolicy.referenceSite(bad) == nil)
         }
         precondition(AppStorePolicy.worksheetPagesScript.hasPrefix("window.EWBPages=[\"/") && AppStorePolicy.worksheetPagesScript.hasSuffix("\"];"))

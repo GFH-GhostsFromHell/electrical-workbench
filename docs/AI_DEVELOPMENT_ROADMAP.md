@@ -267,5 +267,5 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - [x] Complete Circuit (#236) is packed too, with its engine files, and checked from the packed files.
 - [x] The packed-page test now also checks that a 60 A + 130 A load on a 100 A main breaker is reported.
 - [x] The CEC audit corrections reach the iPhone app: its own formulas and the packed pages, with what was checked shown beside each result.
-- Find a Part is left out. It opens Google and ChatGPT, which needs the owner's approval for the App Store edition.
+- [x] Find a Part is packed, reading photos on the phone. The owner approved www.google.com and chatgpt.com for the iPhone app on 2026-12-27. Packaging and photo test from #228.
 - Open: no physical iPhone or iPad was used, and nothing was sent to TestFlight. #226 and #228 (save, print and team screens) are not included and need their own approval.
