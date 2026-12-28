@@ -17,7 +17,7 @@ import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal const val MAX_ASSIST_TEXT = 20_000
-private val ASSIST_OPERATIONS = setOf("status", "enable", "download", "device", "external")
+private val ASSIST_OPERATIONS = setOf("status", "enable", "disable", "download", "device", "external")
 
 /** One known operation, a sensible number, and text only where text belongs. */
 internal fun isAssistRequest(id: Int, operation: String, text: String): Boolean =
@@ -46,7 +46,7 @@ internal class AssistBridge(private val web: WebView, private val username: Stri
         scope.launch {
             // The address is read here, on the main thread, so a page that is not a packaged worksheet gets nothing.
             if (!mayUse(web.url)) return@launch
-            val slow = operation != "status" && operation != "enable"
+            val slow = operation !in setOf("status", "enable", "disable")
             if (slow && !answering.compareAndSet(false, true)) { reply(id, false, message("The last question is still being answered. Try again in a moment.")); return@launch }
             try {
                 reply(id, true, run(operation, text))
@@ -60,8 +60,9 @@ internal class AssistBridge(private val web: WebView, private val username: Stri
 
     private suspend fun run(operation: String, text: String): JSONObject = when (operation) {
         "status" -> JSONObject().put("device", deviceState()).put("name", "this phone").put("blocked", !chatAllowed)
-            .put("external", chatAllowed && chatGptConnected(context, username)).put("connect", chatAllowed)
+            .put("external", chatAllowed && chatGptConnected(context, username)).put("connect", chatAllowed).put("on", isOn())
         "enable" -> { choice.edit().putBoolean(ENABLED, true).apply(); JSONObject() }
+        "disable" -> { choice.edit().putBoolean(ENABLED, false).apply(); release(); JSONObject() }
         "download" -> {
             check(isOn())
             phoneModel().download().collect { if (it is DownloadStatus.DownloadFailed) throw it.e }
@@ -99,6 +100,10 @@ internal class AssistBridge(private val web: WebView, private val username: Stri
     /** Called before the page is destroyed. A late answer then has nowhere to go. */
     fun close() {
         scope.cancel()
+        release()
+    }
+
+    private fun release() {
         runCatching { model?.close() }
         model = null
     }

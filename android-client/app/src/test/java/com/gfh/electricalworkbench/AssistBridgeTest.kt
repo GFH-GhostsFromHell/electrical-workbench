@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class AssistBridgeTest {
     @Test fun onlyKnownRequestsAreTaken() {
-        for (name in listOf("status", "enable", "download")) {
+        for (name in listOf("status", "enable", "disable", "download")) {
             assertTrue(isAssistRequest(1, name, ""))
             assertFalse(isAssistRequest(1, name, "text"))
         }
