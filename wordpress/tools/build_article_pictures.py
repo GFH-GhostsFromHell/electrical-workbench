@@ -1187,6 +1187,312 @@ def _():
     return o
 
 
+def bell(z):
+    return exp(-z * z / 2)
+
+
+def robot(a=-58, b=62, c=70, tone=("#ffb04a", "#b85c14"), tool=""):
+    """Six-axis robot arm, origin at the bottom centre. Angles are degrees from level, for each link in turn."""
+    g = grad((0, tone[0]), (1, tone[1]))
+    o = shadow(210) + rr(-120, -46, 240, 46, 8, grad((0, "#5d6d78"), (1, "#1c2933"))) + poly([(-86, -46), (86, -46), (62, -170), (-62, -170)], g)
+    x, y, ang = 0, -190, a
+    parts, joints = "", ""
+    for ln, w in ((270, 74), (230, 58), (92, 40)):
+        parts += put(rr(-w / 2, -w / 2, ln + w, w, w / 2, g) + rect(30, -w * .3, ln - 60, w * .16, "#fff", 'opacity=".3"'), x, y, 1, ang)
+        joints += circ(x, y, w * .62, "#26343f") + circ(x, y, w * .4, "#8fa1ac") + circ(x, y, w * .16, "#26343f")
+        x, y, ang = x + ln * cos(ang * pi / 180), y + ln * sin(ang * pi / 180), ang + (b if ln == 270 else c)
+    return o + parts + joints + put(rr(-26, -10, 52, 44, 6, "#33434f") + tool, x, y)
+
+
+GRIP = rect(-34, 32, 68, 14, "#8fa1ac") + rect(-34, 44, 12, 54, "#c3ced4") + rect(22, 44, 12, 54, "#c3ced4")
+
+
+@picture("wireless-code-survey-design")
+def _():
+    o = dusk(101, "rose", 930)
+    m = "".join(line([(1440 + s * (24 + 86 * t), 210 + 720 * t), (1440 - s * (24 + 86 * min(1, t + .1)), 210 + 720 * min(1, t + .1))], "#101c2a", 6) for t in [k / 10 for k in range(10)] for s in (-1, 1))
+    m += line([(1416, 210), (1330, 930)], "#101c2a", 13) + line([(1464, 210), (1550, 930)], "#101c2a", 13) + rect(1434, 110, 12, 110, "#101c2a")
+    m += "".join(rr(x, y, 26, 116, 6, grad((0, "#e2e8ea"), (1, "#74858f"))) for x, y in ((1362, 220), (1400, 208), (1454, 208), (1492, 220))) + glow(1440, 108, 60, RED, .9) + circ(1440, 108, 9, "#ffb0a6")
+    m += "".join(d(f"M{1440 + s * r * .7:.0f} {170 - r * .5:.0f}A{r} {r} 0 0 {1 if s > 0 else 0} {1440 + s * r * .7:.0f} {170 + r * .5:.0f}", BLUE, 9, f'opacity="{.85 - r / 420:.2f}"') for r in (110, 180, 250) for s in (-1, 1))
+    q = rr(14, 20, 470, 860, 56, "#02070c", 'opacity=".5"') + rr(0, 0, 470, 860, 56, grad((0, "#51636f"), (1, "#0d161d"))) + rr(16, 16, 438, 828, 42, "#f6f8f7") + rr(170, 30, 130, 22, 11, "#0d161d") + rr(16, 74, 438, 84, 0, "#1f5d86") + text(235, 130, "SURVEY", 38, "#fff")
+    for i in range(5):
+        y = 196 + i * 112
+        q += rr(44, y, 50, 50, 8, "#fff", 'stroke="#33434f" stroke-width="5"') + rect(120, y + 6, 280 - (i % 3) * 44, 12, "#33434f") + rect(120, y + 32, 210 - (i % 2) * 50, 10, "#a5b1b7")
+        if i in (0, 1, 3):
+            q += d(f"M54 {y + 24}l14 16l30 -42", "#2f9a5c", 10)
+    q += rr(112, 768, 246, 52, 26, "#2f9a5c") + text(235, 804, "NEXT", 28, "#fff")
+    return o + m + put(q, 650, 120, .96, -5)
+
+
+@picture("one-variable-and-bivariate-data")
+def _():
+    """The dots are the minutes played and points scored in the paper's own table; the line is their least-squares fit."""
+    pts = [(23, 16), (11, 7), (19, 15), (14, 3), (28, 18), (26, 20), (8, 4), (10, 4), (5, 2)]
+    n, mx, my = len(pts), sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    k = sum((x - mx) * (y - my) for x, y in pts) / sum((x - mx) ** 2 for x, _ in pts)
+    def s(w, h):
+        X, Y = lambda v: 70 + v / 31 * (w - 120), lambda v: h - 70 - v / 23 * (h - 120)
+        o = axes(w, h, 70) + trace(f"M{f(X(4))} {f(Y(my + k * (4 - mx)))}L{f(X(30))} {f(Y(my + k * (30 - mx)))}", AMBER, 6)
+        return o + "".join(glow(X(x), Y(y), 34, BLUE, .8) + circ(X(x), Y(y), 11, "#d8f0ff") for x, y in pts) + text(w / 2, h - 22, "MINUTES PLAYED", 24) + f'<g transform="translate(36 {h / 2}) rotate(-90)">{text(0, 0, "POINTS", 24)}</g>'
+    r = 120
+    ball = shadow(120) + put(circ(0, 0, r, grad((0, "#ffb266"), (.5, "#d9702a"), (1, "#7c3210"))) + d(f"M0 {-r}V{r}M{-r} 0H{r}M{-r * .72:.0f} {-r * .69:.0f}Q{-r * .12:.0f} 0 {-r * .72:.0f} {r * .69:.0f}M{r * .72:.0f} {-r * .69:.0f}Q{r * .12:.0f} 0 {r * .72:.0f} {r * .69:.0f}", "#2a1208", 6) + ell(-38, -56, 34, 20, "#fff", 'opacity=".28"'), 0, -r, 1, 18)
+    return bench("violet", "bokeh", 102, put(monitor(s, 940, 560), 1060, B), put(ball, 1690, B + 10))
+
+
+@picture("binomial-and-normal-distributions")
+def _():
+    from math import comb
+    def s(w, h):
+        o, N = axes(w, h, 60), 24
+        pk = comb(N, N // 2)
+        for i in range(2, N - 1):
+            v = comb(N, i) / pk * (h - 170)
+            x = 76 + (i - 2) * (w - 150) / (N - 3)
+            o += rr(x, h - 62 - v, (w - 150) / (N - 3) - 7, v, 4, grad((0, "#7cc6ea"), (1, "#1f5d86")))
+        c = 76 + (N / 2 - 2 + .43) * (w - 150) / (N - 3)
+        sd = (N / 4) ** .5 * (w - 150) / (N - 3)
+        return o + trace("M" + "L".join(f"{f(x)} {f(h - 62 - (h - 170) * bell((x - c) / sd))}" for x in range(70, w - 40, 6)), AMBER, 7)
+    dice = lambda n: rr(-60, -120, 120, 120, 20, grad((0, "#fffdf4"), (1, "#c3ced4"))) + "".join(circ(x, y, 11, "#1a2630") for x, y in {2: ((-28, -88), (28, -32)), 5: ((-28, -88), (28, -88), (0, -60), (-28, -32), (28, -32))}[n])
+    return bench("blue", "window", 103, put(monitor(s, 1000, 580), 1080, B), put(shadow(80) + dice(5), 1720, B + 12), put(dice(2), 1690, B - 108, .92, -8))
+
+
+@picture("confidence-intervals-and-hypothesis-testing")
+def _():
+    def s(w, h):
+        Y, X = lambda z: h - 90 - (h - 190) * bell(z), lambda z: w / 2 + z * w / 8.2
+        def area(a, b, c, op):
+            zs = [a + (b - a) * i / 40 for i in range(41)]
+            return poly([(X(a), h - 90)] + [(X(z), Y(z)) for z in zs] + [(X(b), h - 90)], c, f'opacity="{op}"')
+        o = area(-1.96, 1.96, BLUE, .35) + area(-3.7, -1.96, RED, .9) + area(1.96, 3.7, RED, .9) + line([(50, h - 90), (w - 50, h - 90)], "#cfe6f2", 4)
+        o += trace("M" + "L".join(f"{f(X(-3.7 + 7.4 * i / 150))} {f(Y(-3.7 + 7.4 * i / 150))}" for i in range(151)), "#e8f6ff", 6)
+        o += "".join(line([(X(z), h - 90), (X(z), h * .3)], AMBER, 4, 'stroke-dasharray="14 10"') for z in (-1.96, 1.96)) + text(w / 2, h * .62, "95%", 60, "#fff")
+        return o + d(f"M{f(X(-1.96))} {h - 46}H{f(X(1.96))}M{f(X(-1.96))} {h - 62}V{h - 30}M{f(X(1.96))} {h - 62}V{h - 30}", AMBER, 6) + circ(w / 2, h - 46, 11, AMBER)
+    sw = shadow(120) + rect(-16, -352, 32, 50, "#8fa1ac") + rr(-32, -376, 64, 34, 8, grad((0, "#ff8a6e"), (1, "#a62c22"))) + put(rr(-12, -20, 24, 40, 5, "#8fa1ac"), 104, -266, 1, 42) + circ(0, -150, 154, grad((0, "#dfe7ea"), (1, "#51636f"))) + circ(0, -150, 128, "#fbfaf2")
+    sw += "".join(line([(116 * cos(t * pi / 30), -150 + 116 * sin(t * pi / 30)), ((94 if t % 5 == 0 else 106) * cos(t * pi / 30), -150 + (94 if t % 5 == 0 else 106) * sin(t * pi / 30))], "#1a2630", 5 if t % 5 == 0 else 2) for t in range(60)) + line([(0, -150), (70, -212)], "#cf3f35", 7) + circ(0, -150, 11, "#1a2630")
+    return bench("teal", "shelf", 104, put(monitor(s, 960, 560), 1040, B), put(sw, 1700, B + 10))
+
+
+@picture("hypothesis-tests-z-t-chi-squared-and-f")
+def _():
+    t = lambda x: (1 + x * x / 3) ** -2
+    def pane(name, fn, a, b, crit, c, two):
+        def s(w, h):
+            pk = max(fn(a + (b - a) * i / 200) for i in range(1, 201))
+            X, Y = lambda v: 30 + (v - a) / (b - a) * (w - 60), lambda v: h - 40 - fn(v) / pk * (h - 110)
+            def tail(p, q):
+                return poly([(X(p), h - 40)] + [(X(p + (q - p) * i / 30), Y(p + (q - p) * i / 30)) for i in range(31)] + [(X(q), h - 40)], RED, 'opacity=".85"')
+            o = rr(6, 6, w - 12, h - 12, 10, "#0c2536", 'stroke="#2f5870" stroke-width="3"') + tail(crit, b) + (tail(a, -crit) if two else "") + line([(24, h - 40), (w - 24, h - 40)], "#cfe6f2", 4)
+            return o + trace("M" + "L".join(f"{f(X(a + (b - a) * (i + .5) / 161))} {f(Y(a + (b - a) * (i + .5) / 161))}" for i in range(160)), c, 5) + text(w - 58, 68, name, 46, c)
+        return s
+    ps = [pane("Z", bell, -3.6, 3.6, 1.65, BLUE, True), pane("t", t, -4.4, 4.4, 2.35, AMBER, True), pane("χ²", lambda x: x ** 1.5 * exp(-x / 2) if x > 0 else 0, 0, 15, 11.07, GREEN, False), pane("F", lambda x: x / (1 + .5 * x) ** 5.5 if x > 0 else 0, 0, 6, 4, "#ff9d6b", False)]
+    def s(w, h):
+        return "".join(put(p(w / 2, h / 2), (i % 2) * w / 2, (i // 2) * h / 2) for i, p in enumerate(ps))
+    return bench("slate", "window", 105, put(monitor(s, 1180, 620), 1090, B))
+
+
+@picture("avr-machine-language-and-assembly")
+def _():
+    rng = random.Random(106)
+    o = rect(0, 0, W, H, grad((0, "#0e4a3c"), (1, "#062a24"))) + glow(1100, 420, 1000, "#3fae86", .5, 700)
+    for i in range(34):
+        x, y = rng.choice((rng.uniform(0, 500), rng.uniform(1560, 1900))), 40 + i * 31
+        o += d(f"M{f(x)} {y}h{f(rng.uniform(60, 180))}l30 30h{f(rng.uniform(40, 160))}", "#49a583", 7, 'opacity=".5"') + circ(x, y, 9, "#d9b36a")
+    pin = grad((0, "#f1f5f6"), (.5, "#a5b4bc"), (1, "#5d6d78"))
+    o += "".join(rect(520 + i * 86, 250, 34, 84, pin) + rect(520 + i * 86, 770, 34, 84, pin) + d(f"M{537 + i * 86} 250V{120 - (i % 3) * 30}M{537 + i * 86} 854V{960 + (i % 3) * 30}", "#49a583", 9) for i in range(13))
+    o += rr(486, 344, 1130, 460, 16, "#02070c", 'opacity=".55"') + rr(470, 324, 1130, 460, 16, grad((0, "#3a4550"), (.12, "#1f2830"), (1, "#0d1319"))) + circ(470, 554, 34, "#0a1016") + circ(530, 726, 14, "#0a1016")
+    o += rr(570, 392, 940, 320, 10, "#08222e", 'stroke="#2f5870" stroke-width="4"')
+    rows = (("LDI", "1110 KKKK dddd KKKK"), ("ADC", "0001 11rd dddd rrrr"), ("NEG", "1001 010d dddd 0001"), ("CP", "0001 01rd dddd rrrr"))
+    for i, (a, b) in enumerate(rows):
+        y = 456 + i * 72
+        o += text(610, y, a, 42, AMBER, "start", 700)
+        for j, ch in enumerate(b):
+            if ch != " ":
+                o += text(780 + j * 37, y, ch, 38, GREEN if ch in "01" else BLUE)
+    return o
+
+
+@picture("estimating-k-factor-loads")
+def _():
+    dist = lambda x: sin(x) - .36 * sin(3 * x) + .22 * sin(5 * x) - .12 * sin(7 * x)
+    def bars(w, h):
+        o = axes(w, h, 54)
+        for i, (n, v) in enumerate(((1, 1), (3, .62), (5, .44), (7, .28), (9, .19), (11, .13), (13, .09))):
+            bh, x = v * (h - 150), 82 + i * (w - 140) / 7
+            o += rr(x, h - 56 - bh, (w - 140) / 7 - 20, bh, 5, grad((0, "#ffd08a" if i else "#9fe0ff"), (1, "#c4502f" if i else "#1f5d86"))) + text(x + ((w - 140) / 7 - 20) / 2, h - 18, str(n), 26)
+        return o
+    return bench("ember", "racks", 107, put(ctrafo(s1="K-13"), 570, B, 1.12), put(scope(lambda w, h: trace(wave(w, h, 2, .3, shape=dist), AMBER, 6)), 1035, B, .78), put(monitor(bars, 500, 330), 1580, B))
+
+
+@picture("instrumentation-and-measurement-terms")
+def _():
+    X, Y = 1290, 420
+    o = room("teal", "leads", 108)
+    t = circ(X + 10, Y + 14, 306, "#02070c", 'opacity=".45"') + "".join(circ(X, Y, r, c) for r, c in ((300, "#e8eef0"), (240, "#1f5d86"), (180, "#7cc6ea"), (120, "#cf3f35"), (60, "#ffd27a"))) + d(f"M{X - 320} {Y}H{X + 320}M{X} {Y - 320}V{Y + 320}", "#0d161d", 3, 'opacity=".45"')
+    t += "".join(circ(X + a + 3, Y + b + 4, 15, "#02070c", 'opacity=".5"') + circ(X + a, Y + b, 14, "#0d161d") + circ(X + a - 4, Y + b - 4, 4, "#dfe7ea") for a, b in ((-20, -14), (14, -24), (22, 16), (-10, 22), (2, -2)))
+    ruler = rr(0, 0, 720, 82, 6, grad((0, "#ffdf94"), (1, "#c99a3c"))) + "".join(line([(20 + i * 17, 0), (20 + i * 17, 44 if i % 10 == 0 else 32 if i % 5 == 0 else 20)], "#3a2a10", 3) for i in range(41)) + "".join(text(20 + i * 170, 70, str(i * 5), 24, "#3a2a10") for i in range(5))
+    return o + t + on_bench(put(meter("V", reading="100.0", s2="AC"), 700, B, 1.45) + put(gauge("%", 0, 92, "−1", "+1", True), 1740, B - 105)) + wire("M650 780C560 960 900 1000 1000 930", RED, 11) + wire("M700 780C680 1010 1100 1040 1230 960", "#1b252d", 11) + put(ruler, 1010, 900, 1, -2)
+
+
+@picture("per-unit-calculations")
+def _():
+    """The paper's first circuit: 300 V, 600 V and 240 V zones, all 1.0 per unit."""
+    def s(w, h):
+        o, y, k = grid(w, h, 24, 12), h * .5, "#e6f4fc"
+        for i, (v, c) in enumerate((("300 V", BLUE), ("600 V", AMBER), ("240 V", GREEN))):
+            x = i * w / 3
+            o += rect(x + 8, 10, w / 3 - 16, h - 20, c, 'opacity=".12"') + text(x + w / 6, 84, f"ZONE {i + 1}", 30, c) + text(x + w / 6, h - 104, v, 46, c, weight=700) + text(x + w / 6, h - 44, "1.0 pu", 38, "#fff")
+        o += d(f"M90 {y}H{w - 90}", k, 7) + put(circ(0, 0, 56, "#0c2536", f'stroke="{BLUE}" stroke-width="7"') + d("M-30 0C-16 -44 -6 -28 0 0S16 44 30 0", BLUE, 7), 100, y)
+        for x in (w / 3, 2 * w / 3):
+            o += circ(x - 24, y, 50, "#0c2536", f'stroke="{k}" stroke-width="8"') + circ(x + 24, y, 50, "none", f'stroke="{k}" stroke-width="8"')
+        o += rect(w / 2 - 80, y - 32, 160, 64, "#0c2536") + d(f"M{w / 2 - 80} {y}" + "a20 24 0 0 1 40 0" * 4, AMBER, 9)
+        x = w * .9
+        return o + rr(x - 36, y - 70, 72, 140, 8, "#0c2536", f'stroke="{GREEN}" stroke-width="7"') + text(x, y + 14, "Z", 44, GREEN)
+    return bench("blue", "racks", 109, put(monitor(s, 1240, 610), 1090, B))
+
+
+@picture("symmetrical-components")
+def _():
+    def s(w, h):
+        o = ""
+        for i, (name, vs) in enumerate((("+", ((90, .9, RED), (-30, .9, "#f2f6f7"), (210, .9, BLUE))), ("−", ((60, .72, RED), (180, .72, "#f2f6f7"), (-60, .72, BLUE))), ("0", ((40, .6, RED), (40, .6, "#f2f6f7"), (40, .6, BLUE))))):
+            cw, cx, cy, R = w / 3, w / 3 * (i + .5), h * .5, w / 6 - 34
+            o += rr(i * cw + 10, 12, cw - 20, h - 24, 12, "#0c2536", 'stroke="#2f5870" stroke-width="3"') + circ(cx, cy, R, "none", 'stroke="#8fd0e8" stroke-width="2" opacity=".35"') + circ(cx, cy, R * .5, "none", 'stroke="#8fd0e8" stroke-width="2" opacity=".3"')
+            for j, (deg, ln, c) in enumerate(vs):
+                a, off = -deg * pi / 180, (j - 1) * 32 if name == "0" else 0
+                sx, sy = cx - (R * .3 if name == "0" else 0) + off * sin(-a), cy + (R * .2 if name == "0" else 0) + off * cos(a)
+                x, y = sx + R * ln * cos(a), sy + R * ln * sin(a)
+                o += trace(f"M{f(sx)} {f(sy)}L{f(x)} {f(y)}", c, 8) + poly([(x + 18 * cos(a), y + 18 * sin(a)), (x + 20 * cos(a + 2.4), y + 20 * sin(a + 2.4)), (x + 20 * cos(a - 2.4), y + 20 * sin(a - 2.4))], c)
+            o += text(cx, h - 40, name, 60, AMBER, weight=700)
+        return o
+    return bench("violet", "bokeh", 110, put(monitor(s, 1260, 600), 1090, B))
+
+
+@picture("sequence-networks-and-ground-faults")
+def _():
+    """A single line to ground fault: the three sequence networks joined in series, beside the fault itself."""
+    o = dusk(111, "storm", 900)
+    cx = 1610
+    o += rect(cx - 15, 170, 30, 740, grad((0, "#2a1d16"), (.35, "#7a5a42"), (1, "#2a1d16"), x=1, y=0)) + rect(cx - 210, 236, 420, 24, "#5a4030")
+    for x in (-180, 0, 180):
+        o += "".join(ell(cx + x, 232 - j * 10, 19 - j * 2, 7, "#8d5a44") for j in range(3))
+    o += d(f"M1230 250C1300 236 1380 222 {cx - 180} 200M1230 230C1380 214 1500 206 {cx} 200M1230 210C1450 200 1660 196 {cx + 180} 200M{cx} 200C1720 210 1820 220 1940 214M{cx + 180} 200C1840 206 1880 206 1940 204", "#0a141c", 6)
+    o += wire(f"M{cx - 180} 200C{cx - 190} 420 {cx - 250} 640 {cx - 262} 898", "#33434f", 8) + glow(cx - 262, 890, 230, "#9fd8ff", 1) + "".join(d(f"M{cx - 262} 896l{a} {b}l{c} {e}", "#e8f8ff", 7) for a, b, c, e in ((-60, -46, -36, 10), (54, -58, 40, 8), (-20, -84, 24, -34), (90, -14, 30, -26), (-96, -8, -30, -30)))
+    def net(y, name, c, src):
+        n = rr(0, y, 700, 190, 12, "#0c2536", f'stroke="{c}" stroke-width="5" opacity=".95"') + text(64, y + 112, name, 60, c, weight=700)
+        n += d(f"M150 {y + 60}H700M150 {y + 140}H700", "#e6f4fc", 6) + (put(circ(0, 0, 36, "#0c2536", f'stroke="{c}" stroke-width="6"') + d("M-20 0C-10 -28 -4 -18 0 0S10 28 20 0", c, 5), 150, y + 100) if src else d(f"M150 {y + 60}V{y + 140}", "#e6f4fc", 6))
+        return n + "".join(rect(x, y + 34, 120, 44, "#0c2536") + d(f"M{x} {y + 60}" + "a15 20 0 0 1 30 0" * 4, c, 7) for x in (240, 440))
+    p = net(0, "+", BLUE, True) + net(226, "−", AMBER, False) + net(452, "0", GREEN, False)
+    p += d("M700 140H742V286H700M700 366H742V512H700M700 60H790V592H700", RED, 9)
+    return o + put(rr(-26, -26, 850, 694, 18, "#07121a", 'opacity=".72"') + p, 440, 190, 1.0)
+
+
+@picture("transformer-reflected-impedance-calculations")
+def _():
+    lbl = lambda s, c: rr(-96, -36, 192, 62, 10, "#0c2536", f'stroke="{c}" stroke-width="5"') + text(0, 10, s, 34, c)
+    things = [put(psu("27.6", False), 480, B, .95), put(ctrafo("#7cc6ea", "#c65a34", "A", "B"), 850, B, 1.02), put(ctrafo("#c65a34", "#5fc48a", "B", "C"), 1290, B, 1.02), put(shadow(120) + rr(-90, -230, 180, 230, 12, grad((0, "#5b6e7c"), (1, "#17222b"))) + put(resistor(150, 54), 0, -160) + text(0, -60, "Z", 60, GREEN), 1690, B)]
+    o = room("ember", "window", 112) + on_bench("".join(things))
+    for a, b, c, h in ((560, 750, RED, 500), (950, 1190, AMBER, 470), (1390, 1640, GREEN, 480)):
+        o += wire(f"M{a} {h + 40 if a > 600 else 780}C{a + 20} {h - 60 if a > 600 else 640} {b - 20} {h - 60} {b} {h + 4 if b < 1500 else 616}", c, 10)
+    arc = lambda x1, x2, y, c: d(f"M{x1} {y}C{x1 - 20} {y - 190} {x2 + 20} {y - 190} {x2} {y}", c, 10, 'stroke-dasharray="26 16"') + poly([(x2, y + 24), (x2 - 20, y - 12), (x2 + 22, y - 10)], c)
+    return o + arc(1690, 1290, 310, GREEN) + arc(1270, 850, 310, AMBER) + put(lbl("a² × Z", GREEN), 1490, 166) + put(lbl("a² × Z", AMBER), 1060, 166)
+
+
+@picture("transmission-line-models")
+def _():
+    """Towers at dusk with the medium-length (pi) line model drawn under them."""
+    o = dusk(113, "gold", 700, True)
+    xs = ((250, 560, .62), (760, 640, .8), (1420, 760, 1.0), (2140, 880, 1.1))
+    c = "#0f1c2a"
+    tw = lambda h: "".join(line(p, c, 7) for p in ([(-h * .13, 0), (-h * .03, -h * .62), (-h * .03, -h)], [(h * .13, 0), (h * .03, -h * .62), (h * .03, -h)])) + "".join(line([(s * h * (.13 - .1 * t), -h * .62 * t), (-s * h * (.13 - .1 * (t + .2)), -h * .62 * (t + .2))], c, 4) for t in (0, .2, .4, .6, .8) for s in (-1, 1)) + "".join(line([(-h * a, -h * y), (h * a, -h * y)], c, 8) + line([(-h * a, -h * y), (0, -h * y - h * .05), (h * a, -h * y)], c, 4) for a, y in ((.2, .66), (.24, .79), (.17, .92))) + poly([(-h * .03, -h), (h * .03, -h), (0, -h * 1.07)], c)
+    for (x1, h1, _a), (x2, h2, _b) in zip(xs, xs[1:]):
+        for a, y in ((.2, .66), (.24, .79), (.17, .92)):
+            for s in (-1, 1):
+                p, q = (x1 + s * h1 * a, 700 - h1 * y + 22), (x2 + s * h2 * a, 700 - h2 * y + 22)
+                o += d(f"M{f(p[0])} {f(p[1])}Q{f((p[0] + q[0]) / 2)} {f((p[1] + q[1]) / 2 + 96)} {f(q[0])} {f(q[1])}", c, 4)
+    o += "".join(put(tw(h), x, 706) for x, h, _s in xs)
+    k = "#e6f4fc"
+    m = rr(480, 752, 1240, 296, 18, "#07121a", 'opacity=".88"') + d("M560 820H1640M560 1000H1640", k, 7) + rect(900, 790, 170, 60, "#0b1822") + d("M900 820l14 -26l28 52l28 -52l28 52l28 -52l28 52l16 -26", AMBER, 8) + rect(1110, 780, 180, 66, "#0b1822") + d("M1110 820" + "a22 26 0 0 1 44 0" * 4, AMBER, 9)
+    for x in (770, 1420):
+        m += d(f"M{x} 820V894M{x} 924V1000", k, 7) + d(f"M{x - 46} 894H{x + 46}M{x - 46} 924H{x + 46}", BLUE, 10) + text(x + 92, 922, "Y/2", 34, BLUE)
+    return o + m + text(1096, 900, "R + jX", 34, AMBER) + "".join(circ(x, y, 13, "#e2c06f") for x in (560, 1640) for y in (820, 1000)) + text(604, 924, "Vs", 40, k) + text(1602, 924, "Vr", 40, k)
+
+
+@picture("relay-metering")
+def _():
+    o = room("slate", "racks", 114)
+    v = [(1, .95, RED, "Vr"), (-118, .95, "#f2f6f7", "Vw"), (120, .95, BLUE, "Vb"), (-22, .56, "#ffa49a", "Ir"), (-142, .56, "#b9c6cc", "Iw"), (97, .56, "#9fd8ff", "Ib")]
+    cts = "".join(put(ct(92, c), 640 + i * 230, B - 100) for i, c in enumerate((RED, "#e8eef0", BLUE)))
+    return o + put(relay_front(message=("FEEDER", "METERING")), 440, 150, .98) + on_bench(put(monitor(phasors(*v, r=.42), 520, 520), 1570, B) + cts) + "".join(wire(f"M{622 + i * 230} 640C{622 + i * 230} 560 {560 + i * 130} 560 {560 + i * 130} 446", c, 8) for i, c in enumerate((RED, "#dfe7ea", BLUE)))
+
+
+@picture("protection-coordination-study")
+def _():
+    def s(w, h):
+        o = "".join(line([(70 + (w - 100) * (n + k) / 4, 24), (70 + (w - 100) * (n + k) / 4, h - 64)], "#8fd0e8", 1.6, f'opacity="{.42 if k == 0 else .17}"') for n in range(4) for k in (0, .301, .477, .602, .699, .778, .845, .903, .954))
+        o += "".join(line([(70, 24 + (h - 88) * (n + 1 - k) / 4), (w - 30, 24 + (h - 88) * (n + 1 - k) / 4)], "#8fd0e8", 1.6, f'opacity="{.42 if k == 0 else .17}"') for n in range(4) for k in (0, .301, .477, .602, .699, .778, .845, .903, .954))
+        for i, (c, x0) in enumerate(((GREEN, .09), (BLUE, .27), (AMBER, .45), (RED, .63))):
+            pts = []
+            for j in range(1, 120):
+                u = x0 + j / 120 * (.985 - x0)
+                m = 10 ** ((u - x0) * 4)
+                y = .16 + i * .13 + .2 * (1 / max(.02, m ** .5 - 1)) ** .62
+                if y < 1:
+                    pts.append((70 + u * (w - 100), h - 64 - y * (h - 88)))
+            o += trace("M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts), c, 6)
+        return o + text(w / 2 + 20, h - 20, "CURRENT", 24) + f'<g transform="translate(40 {h / 2}) rotate(-90)">{text(0, 0, "TIME", 24)}</g>'
+    return bench("teal", "racks", 115, put(monitor(s, 860, 610), 920, B), put(relay_front(message=("51 PICKUP", "TRIPPED"), trip=True), 1400, B - 610, .62), put(can(250), 1640, B, 1.1))
+
+
+@picture("robot-cell-safety-and-guarding")
+def _():
+    o = room("blue", "window", 116, 900)
+    o += poly([(470, 900), (1700, 900), (1880, 1060), (330, 1060)], "#33434f") + "".join(poly([(350 + i * 152, 1040), (420 + i * 152, 1040), (396 + i * 152, 1064), (326 + i * 152, 1064)], "#ffcf3a") for i in range(11))
+    o += put(robot(-66, 74, 66, tool=GRIP), 1010, 960, 1.12)
+    mesh = "".join(line([(x, 300), (x, 930)], "#c3ced4", 2.4, 'opacity=".62"') for x in range(450, 760, 26)) + "".join(line([(450, y), (752, y)], "#c3ced4", 2.4, 'opacity=".62"') for y in range(300, 930, 26))
+    mesh += "".join(rect(x, 270, 24, 690, "#ffcf3a") for x in (434, 742)) + rect(434, 270, 332, 22, "#ffcf3a") + rect(434, 926, 332, 22, "#ffcf3a")
+    o += mesh
+    for x in (1450, 1770):
+        o += rr(x - 22, 330, 44, 630, 8, grad((0, "#ffdf6a"), (1, "#c98a1c"))) + rr(x - 9, 350, 18, 590, 4, "#0d161d")
+    o += "".join(line([(1472, 376 + i * 36), (1748, 376 + i * 36)], RED, 12, 'opacity=".22"') + line([(1472, 376 + i * 36), (1748, 376 + i * 36)], "#ffb0a6", 3) for i in range(16))
+    sign = poly([(0, -110), (118, 92), (-118, 92)], "#ffcf3a", 'stroke="#14202a" stroke-width="12" stroke-linejoin="round"') + rr(-10, -50, 20, 84, 8, "#14202a") + circ(0, 62, 13, "#14202a")
+    return o + put(sign, 600, 560, .92) + put(station((("mush", RED, "STOP"), ("push", GREEN, "RESET")), 150), 800, 330, .8)
+
+
+@picture("robot-cell-economics-flexible-and-fixed-automation")
+def _():
+    bin_ = lambda: poly([(-64, -150), (64, -150), (48, 0), (-48, 0)], grad((0, "#5fb8e8"), (.4, "#2f7fb0"), (1, "#123f5c"), x=1, y=0)) + "".join(line([(x, -140), (x * .76, -8)], "#9fdcff", 3, 'opacity=".5"') for x in (-40, -14, 14, 40)) + rr(-74, -164, 148, 20, 8, "#7cc6ea")
+    press = shadow(260) + rr(-250, -400, 500, 400, 14, grad((0, "#c3ced4"), (1, "#51636f"))) + rr(-214, -346, 300, 220, 8, "#0d161d") + rr(-196, -330, 70, 188, 6, "#8fa1ac") + rr(-2, -330, 70, 188, 6, "#8fa1ac") + put(bin_(), -62, -158, .92) + rr(116, -340, 104, 130, 8, "#0a141b") + "".join(rect(130, -322 + i * 26, 76 - i * 12, 9, GREEN if i == 0 else BLUE) for i in range(4)) + poly([(-150, -400), (-60, -400), (-80, -480), (-130, -480)], "#8fa1ac") + rr(-190, -540, 170, 66, 8, "#51636f")
+    belt = rr(-300, -70, 600, 46, 23, "#0d161d") + "".join(circ(-272 + i * 109, -47, 17, "#7f909b") for i in range(6)) + "".join(rect(x, -26, 22, 26, "#33434f") for x in (-230, 210)) + "".join(put(bin_(), -200 + i * 190, -70, .92) for i in range(3))
+    def s(w, h):
+        o = axes(w, h, 46)
+        return o + rr(86, h - 48 - (h - 140) * .862, 90, (h - 140) * .862, 6, AMBER) + rr(230, h - 48 - (h - 140), 90, h - 140, 6, GREEN) + text(131, h - 12, "MANUAL", 22) + text(275, h - 12, "ROBOT", 22)
+    return room("slate", "window", 117) + on_bench(put(press, 640, B, .98) + put(robot(-70, 66, 74, tool=GRIP), 1090, B, .98) + put(belt, 1560, B)) + put(monitor(s, 380, 260), 1640, 520, .92)
+
+
+@picture("pick-and-place-robot-plc-program")
+def _():
+    cyl = lambda ln, rod: rr(0, -34, ln, 68, 10, grad((0, "#f1f5f6"), (.35, "#93a4ae"), (1, "#3d505d"))) + rr(-14, -42, 34, 84, 6, "#33434f") + rr(ln - 20, -42, 34, 84, 6, "#33434f") + rect(ln + 14, -9, rod, 18, "#e8eef0") + "".join(rr(x, -52, 40, 20, 4, "#0d161d") + circ(x + 30, -42, 5, c) for x, c in ((44, GREEN), (ln - 96, RED)))
+    o = room("green", "shelf", 118)
+    fr = rect(900, 180, 30, 660, "#8fa1ac") + rect(1780, 180, 30, 660, "#8fa1ac") + rect(880, 150, 950, 36, grad((0, "#dfe7ea"), (1, "#74858f")))
+    fr += put(cyl(500, 180), 930, 260) + rr(1590, 200, 96, 130, 8, "#33434f") + put(put(cyl(190, 90), 0, 0, 1, 90), 1638, 330)
+    fr += put(rr(-52, 0, 104, 40, 6, "#33434f") + rect(-50, 40, 16, 74, "#c3ced4") + rect(34, 40, 16, 74, "#c3ced4") + rr(-34, 56, 68, 68, 5, grad((0, "#ff9d6b"), (1, "#a62c22"))), 1638, 634)
+    fr += rr(980, 620, 110, 222, 6, "none", 'stroke="#c3ced4" stroke-width="10"') + "".join(rr(1000, 764 - i * 72, 70, 66, 5, grad((0, "#ff9d6b"), (1, "#a62c22"))) for i in range(3)) + rect(1540, 806, 200, 36, "#33434f")
+    o += on_bench(fr + put(plc(3, 7), 440, B - 336, .98))
+    return o + "".join(wire(p, c, 9) for p, c in (("M640 520C640 380 880 120 980 206", BLUE), ("M700 520C700 420 1200 80 1340 206", BLUE), ("M590 520C590 300 900 60 1600 120C1720 130 1720 300 1692 380", "#3f7fd0")))
+
+
+@picture("hydro-codes-industrial-service-sizing")
+def _():
+    """Utility, transformer, 600 V main switch, conduit and the motors it feeds."""
+    o = room("ember", "window", 119)
+    tx = shadow(200) + rr(-170, -330, 340, 330, 10, grad((0, "#7fae96"), (1, "#24453a"))) + "".join(rr(-140, -296 + i * 24, 280, 10, 4, "#14302a") for i in range(6)) + rr(-90, -130, 180, 74, 5, "#e8eef0") + text(0, -82, "750 kVA", 34, "#1a2630")
+    sb = shadow(260) + rr(-230, -560, 460, 560, 10, grad((0, "#c3ced4"), (1, "#66788a"))) + rr(-206, -536, 412, 210, 8, "#33434f") + rr(-40, -510, 80, 150, 8, "#0d161d") + rr(-24, -500, 48, 78, 6, RED) + text(-120, -420, "800 A", 40, AMBER) + text(120, -420, "600 V", 40, AMBER)
+    sb += "".join(rr(-206 + i * 142, -300, 128, 270, 6, "#33434f") + rr(-166 + i * 142, -270, 48, 84, 6, "#0d161d") + rr(-158 + i * 142, -262, 32, 44, 4, RED) + text(-142 + i * 142, -60, t, 30, "#dfe7ea") for i, t in enumerate(("300", "200", "175")))
+    cd = "".join(d(p, "#06121d", 34, 'opacity=".5"') + d(p, "#a5b4bc", 28) + d(p, "#fff", 6, 'opacity=".55" transform="translate(0 -6)"') for p in ("M460 520V190H740V290", f"M900 290V120H1687V{B - 180}", f"M840 290V190H1347V{B - 300}"))
+    o += cd + on_bench(put(tx, 460, B) + put(sb, 850, B) + put(motor(), 1350, B, .85) + put(motor(("#c08a6a", "#6d3f35", "#2a1720")), 1690, B + 40, .62))
+    return o
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
