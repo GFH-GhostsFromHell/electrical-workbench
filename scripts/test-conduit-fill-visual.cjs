@@ -13,7 +13,7 @@ function element(id=''){
   set innerHTML(v){this.fields=Object.fromEntries(['.wire','.qty','.wireArea','button'].map(k=>[k,element()]));},
   querySelector(k){return this.fields[k];},addEventListener(k,f){(this.handlers[k]??=[]).push(f);},
   dispatchEvent(e){for(const f of this.handlers[e.type]??[])f(e);this['on'+e.type]?.(e);},
-  setAttribute(k,v){this.attrs[k]=v;},getContext(){return ctx;},getBoundingClientRect(){return {left:0,top:0,width:600,height:360};},focus(){this.focused=true;}
+  setAttribute(k,v){this.attrs[k]=v;},removeAttribute(){},getContext(){return ctx;},getBoundingClientRect(){return {left:0,top:0,width:600,height:360};},focus(){this.focused=true;}
  };return n;
 }
 function get(id){if(!nodes.has(id))nodes.set(id,element(id));return nodes.get(id);}

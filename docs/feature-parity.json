@@ -1,0 +1,608 @@
+{
+ "about": "Hand-written part of the feature matrix. scripts/parity-matrix.cjs adds what it can read from the source and refuses a row whose proof is gone. 'proof' is [file, text that must be in it].",
+ "features": [
+  {
+   "name": "Panel Designer and One-Line Drawing",
+   "pages": [
+    "one-line.html"
+   ],
+   "plan": "Any",
+   "tests": [
+    "portal/src/test/js/panel-designer.test.cjs",
+    "portal/src/test/js/one-line.test.cjs",
+    "scripts/test-panel-designer-browser.cjs",
+    "scripts/test-one-line-edit-browser.cjs"
+   ],
+   "gaps": [
+    "Feeder demand factors are not applied."
+   ],
+   "saves": "Drawing and panels",
+   "output": "Print, PDF, CSV"
+  },
+  {
+   "name": "Branch circuit whiteboard",
+   "pages": [
+    "one-line.html"
+   ],
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/one-line.html",
+     "one-line-branch.js"
+    ]
+   ],
+   "gaps": [
+    "Switch legs and travellers are drawn, not counted in the material list."
+   ],
+   "saves": "With the drawing",
+   "output": "Print, PDF",
+   "tests": [
+    "portal/src/test/js/panel-designer.test.cjs",
+    "scripts/test-panel-designer-browser.cjs"
+   ]
+  },
+  {
+   "name": "AI Assist (guided answers, no outside AI service)",
+   "scripts": [
+    "ai-assist.js",
+    "ai-assist-engine.js",
+    "ai-assist-tools.js"
+   ],
+   "plan": "Any",
+   "gaps": [
+    "The iPhone part of connected calculations is in #227."
+   ],
+   "saves": "Uses the worksheet it fills",
+   "output": "Uses the worksheet it fills",
+   "tests": [
+    "portal/src/test/js/ai-assist.test.cjs",
+    "scripts/test-ai-assist-browser.cjs",
+    "scripts/test-ai-assist-review-browser.cjs"
+   ]
+  },
+  {
+   "name": "Transformer calculators",
+   "pages": [
+    "transformer-loads.html",
+    "guided-calculators.html",
+    "transformer-taps.html",
+    "transformer-connections.html"
+   ],
+   "plan": "Any",
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/TransformerSizingActivity.kt",
+      "class TransformerSizingActivity"
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/OfflinePowerCalculatorsView.swift",
+      "Entries changed. Calculate again."
+     ]
+    ]
+   },
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/transformer-loads.test.cjs",
+    "portal/src/test/js/offline-calculators.test.cjs",
+    "portal/src/test/js/utility-math.test.cjs",
+    "scripts/test-saved-tools-browser.cjs",
+    "scripts/test-worksheet-keep-browser.cjs"
+   ]
+  },
+  {
+   "name": "Motor calculators",
+   "pages": [
+    "calculators.html",
+    "motor-starter-selector.html"
+   ],
+   "plan": "Any",
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/IndustrialFieldActivity.kt",
+      "WorkedResult"
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/IndustrialFieldView.swift",
+      "Entries changed. Calculate again."
+     ]
+    ]
+   },
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/offline-calculators.test.cjs",
+    "portal/src/test/js/service-demand.test.cjs",
+    "scripts/validate-motor-drive-selector.cjs",
+    "portal/src/test/java/com/example/remoteportal/web/OfflineCalculatorParityTest.java"
+   ]
+  },
+  {
+   "name": "Feeder, circuit and voltage drop",
+   "pages": [
+    "circuit-sizing.html",
+    "power-design.html"
+   ],
+   "plan": "Any",
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/CircuitSizingActivity.kt",
+      "class CircuitSizingActivity"
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/UnifiedCircuitSizingView.swift",
+      "Entries changed. Calculate again."
+     ]
+    ]
+   },
+   "gaps": [
+    "The phones use their own circuit screen. The same test cases run against each copy of the arithmetic."
+   ],
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/power-design.test.cjs",
+    "portal/src/test/js/circuit-review-math.test.cjs",
+    "scripts/validate-circuit-sizing.cjs",
+    "android-client/app/src/test/java/com/gfh/electricalworkbench/CircuitReviewMathTest.kt"
+   ]
+  },
+  {
+   "name": "Service calculators",
+   "pages": [
+    "guided-calculators.html",
+    "power-design.html"
+   ],
+   "plan": "Any",
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/service-demand.test.cjs",
+    "portal/src/test/js/power-design.test.cjs",
+    "scripts/test-service-demand-browser.cjs",
+    "portal/src/test/java/com/example/remoteportal/service/ServiceCalculationServiceTest.java"
+   ]
+  },
+  {
+   "name": "Conduit bending, 3D view and calibration",
+   "pages": [
+    "bend-calcs.html",
+    "bender-calibration.html"
+   ],
+   "plan": "Any",
+   "saves": "Yes",
+   "output": "Print or PDF",
+   "tests": [
+    "scripts/test-bender-phone-browser.cjs",
+    "scripts/test-bender-gooseneck-browser.cjs",
+    "scripts/test-bender-star-arrow-browser.cjs",
+    "scripts/test-print-browser.cjs"
+   ]
+  },
+  {
+   "name": "Pull box and box fill",
+   "pages": [
+    "pull-box-calcs.html",
+    "box-fill.html"
+   ],
+   "plan": "Any",
+   "native": {
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/PullBoxSizingView.swift",
+      "struct PullBoxSizingView"
+     ]
+    ]
+   },
+   "saves": "Yes",
+   "output": "Print or PDF with the picture",
+   "tests": [
+    "scripts/test-worksheet-keep-browser.cjs",
+    "scripts/test-pull-box-visual.cjs",
+    "scripts/test-box-fill-field.js",
+    "scripts/test-box-fill-visual.cjs"
+   ]
+  },
+  {
+   "name": "Cable tray, rack and burial pictures (2D and 3D)",
+   "pages": [
+    "cable-tray-planner.html",
+    "strut-rack-builder.html",
+    "burial-depth.html"
+   ],
+   "plan": "Any",
+   "saves": "Yes",
+   "output": "Print, PDF; CSV for rack and burial",
+   "tests": [
+    "portal/src/test/js/cable-tray-planner.test.cjs",
+    "portal/src/test/js/strut-rack-math.test.cjs",
+    "portal/src/test/js/burial-depth.test.cjs",
+    "scripts/test-worksheet-keep-browser.cjs",
+    "scripts/test-panel-service-browser.cjs"
+   ]
+  },
+  {
+   "name": "Working at heights",
+   "pages": [
+    "health-safety.html"
+   ],
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/health-safety.js",
+     "calculatorsReleased=false"
+    ]
+   ],
+   "gaps": [
+    "Calculators are switched off in every app until a qualified safety person reviews them. Guidance, inspection notes and rescue plans work."
+   ],
+   "saves": "As a file only; nothing is kept in the app, by design",
+   "output": "Print, PDF, file",
+   "tests": [
+    "scripts/test-health-safety.js",
+    "scripts/test-health-safety-browser.cjs"
+   ]
+  },
+  {
+   "name": "Harness, lanyard and lifeline inspection",
+   "pages": [
+    "equipment-checks.html"
+   ],
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/equipment-checks.js",
+     "harness"
+    ]
+   ],
+   "gaps": [
+    "New lists. A qualified safety person has not reviewed them. The maker's instructions come first."
+   ],
+   "saves": "Yes, with a history",
+   "output": "Print, PDF, CSV",
+   "tests": [
+    "portal/src/test/js/equipment-checks.test.cjs",
+    "scripts/test-equipment-checks-browser.cjs"
+   ]
+  },
+  {
+   "name": "Lanyard clearance calculation",
+   "pages": [
+    "health-safety.html"
+   ],
+   "off": true,
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/health-safety.js",
+     "calculatorsReleased=false"
+    ]
+   ],
+   "gaps": [
+    "Written but switched off in every app, for the same reason."
+   ],
+   "saves": "Off",
+   "output": "Off",
+   "tests": [
+    "scripts/test-health-safety.js"
+   ]
+  },
+  {
+   "name": "Demand meter reading",
+   "pages": [
+    "existing-service-capacity.html"
+   ],
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/existing-service-capacity.html",
+     "meterDemand"
+    ]
+   ],
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/meter-panel.test.cjs",
+    "scripts/test-selected-workbench-browser.cjs"
+   ]
+  },
+  {
+   "name": "Phase and load balancing",
+   "pages": [
+    "panel-load-balancing.html",
+    "one-line.html"
+   ],
+   "plan": "Any",
+   "gaps": [
+    "The balancing page is 120/240 V only. Three-phase balancing is in Panel Designer."
+   ],
+   "saves": "Yes",
+   "output": "Print or PDF through the calculation report",
+   "tests": [
+    "portal/src/test/js/meter-panel.test.cjs",
+    "portal/src/test/js/panel-designer.test.cjs",
+    "scripts/test-panel-service-browser.cjs"
+   ]
+  },
+  {
+   "name": "Timesheets",
+   "pages": [
+    "worker-timesheets.html"
+   ],
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/resources/static/worker-timesheets.html",
+     "printEmployer"
+    ]
+   ],
+   "gaps": [
+    "Saved on the device only. Account storage, photo reading and the time clock are off until a privacy review."
+   ],
+   "saves": "Yes, on the device",
+   "output": "Print, PDF, CSV, file",
+   "tests": [
+    "portal/src/test/js/worker-timesheet.test.cjs",
+    "scripts/test-timesheet-weeks-browser.cjs",
+    "portal/src/test/java/com/example/remoteportal/web/WorkerTimesheetResourceTest.java"
+   ]
+  },
+  {
+   "name": "Drawing takeoff",
+   "pages": [
+    "plan-takeoff.html",
+    "field-suite.html"
+   ],
+   "plan": "Any",
+   "gaps": [
+    "Routes with risers, 3D and PDF are in #223, not merged here."
+   ],
+   "saves": "Yes",
+   "output": "CSV, marked plan",
+   "tests": [
+    "portal/src/test/js/plan-takeoff.test.cjs",
+    "portal/src/test/js/plan-takeoff-review.test.cjs",
+    "portal/src/test/js/drawing-read.test.cjs",
+    "scripts/test-plan-takeoff-browser.cjs",
+    "scripts/test-saved-work-browser.cjs"
+   ]
+  },
+  {
+   "name": "Conduit route planner",
+   "plan": "Business",
+   "proof": [
+    [
+     "portal/src/main/java/com/example/remoteportal/web/RevitRouteDraftController.java",
+     "Tier 4 Business / Enterprise required."
+    ]
+   ],
+   "cells": {
+    "web": "Online, checked by the server",
+    "android": "Opens after a plan check",
+    "ios": "Packed, opens after a plan check",
+    "windows": "Online window"
+   },
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/ConduitPlannerWebPolicy.kt",
+      "installation-route"
+     ]
+    ]
+   },
+   "gaps": [
+    "Routing needs the server, so it does not work offline."
+   ],
+   "saves": "No",
+   "output": "PDF, CSV",
+   "tests": [
+    "portal/src/test/js/installation-route-pdf.test.cjs",
+    "portal/src/test/js/installation-route-run.test.cjs",
+    "portal/src/test/java/com/example/remoteportal/web/RevitRouteDraftControllerTest.java",
+    "portal/src/test/java/com/example/remoteportal/service/InstallationRoutePlannerTest.java"
+   ]
+  },
+  {
+   "name": "Projects, quotes and saved work",
+   "pages": [
+    "field-suite.html",
+    "calculation-report.html"
+   ],
+   "plan": "Any",
+   "saves": "Yes",
+   "output": "Print, PDF, CSV, JSON",
+   "tests": [
+    "scripts/test-saved-work-browser.cjs",
+    "scripts/test-saved-tools-browser.cjs",
+    "scripts/validate-project-calculation-records.cjs",
+    "portal/src/test/java/com/example/remoteportal/web/ProjectCalculationRecordTest.java"
+   ]
+  },
+  {
+   "name": "Account and team",
+   "plan": "Any; team tools need Business",
+   "proof": [
+    [
+     "portal/src/main/java/com/example/remoteportal/web/EnterpriseResource.java",
+     "/membership/leave"
+    ]
+   ],
+   "cells": {
+    "web": "Account and team pages",
+    "android": "Profile screen: account, join, decline and leave a team",
+    "ios": "Account screen: account, join, decline and leave a team",
+    "windows": "Account pages in the online window"
+   },
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/EnterpriseMobile.kt",
+      "BusinessMembershipCard"
+     ],
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt",
+      "BusinessMembershipCard("
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/EnterpriseTeamView.swift",
+      "TeamQuestion"
+     ]
+    ],
+    "windows": [
+     [
+      "windows-client-preview/MainWindow.Account.cs",
+      "MainWindow"
+     ]
+    ]
+   },
+   "tests": [
+    "android-client/app/src/test/java/com/gfh/electricalworkbench/BusinessTeamTest.kt",
+    "portal/src/test/js/account-management.test.cjs",
+    "portal/src/test/java/com/example/remoteportal/service/TeamInvitationTest.java"
+   ],
+   "gaps": [
+    "The store phone apps show a team summary. Adding people and changing seats is done on the website."
+   ],
+   "saves": "On the server",
+   "output": "No"
+  },
+  {
+   "name": "Subscriptions",
+   "plan": "Any",
+   "proof": [
+    [
+     "portal/src/main/java/com/example/remoteportal/web/PublicAccountResource.java",
+     "/api/public/checkout/{tier}"
+    ]
+   ],
+   "cells": {
+    "web": "Card checkout",
+    "android": "Not sold in the app. A test build uses Google Play test billing",
+    "ios": "Not sold in the app. A test build uses Apple test billing",
+    "windows": "Website checkout in the online window"
+   },
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/playRelease/java/com/gfh/electricalworkbench/PlayBillingPanel.kt",
+      "BillingClient"
+     ],
+     [
+      "android-client/app/build.gradle.kts",
+      "\"PLAY_BILLING_SANDBOX\", \"false\""
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/AppleStoreBillingSection.swift",
+      "billingSandbox"
+     ]
+    ],
+    "windows": [
+     [
+      "windows-client-preview/OnlinePolicy.cs",
+      "/portal.html"
+     ]
+    ]
+   },
+   "tests": [
+    "portal/src/test/java/com/example/remoteportal/service/PlayUnifiedEntitlementTest.java",
+    "portal/src/test/java/com/example/remoteportal/service/ApplePurchasePolicyTest.java",
+    "portal/src/test/java/com/example/remoteportal/service/TierCheckoutServiceTest.java"
+   ],
+   "gaps": [
+    "Store billing is written and tested with test accounts only. Neither store app sells a plan yet."
+   ],
+   "saves": "On the server",
+   "output": "No"
+  },
+  {
+   "name": "Saved work sync",
+   "plan": "Any, signed in",
+   "proof": [
+    [
+     "portal/src/main/resources/static/account-sync.js",
+     "/api/sync/"
+    ]
+   ],
+   "cells": {
+    "web": "Yes",
+    "android": "Yes: app screens and packed pages",
+    "ios": "App screens yes; packed pages from the next iPhone build",
+    "windows": "Yes, after agreeing"
+   },
+   "native": {
+    "android": [
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/MobileAccountSync.kt",
+      "/api/sync/"
+     ],
+     [
+      "android-client/app/src/main/java/com/gfh/electricalworkbench/WorksheetAccount.kt",
+      "WORKSHEET_SYNC_BUCKETS"
+     ]
+    ],
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/AccountRecordSync.swift",
+      "sync"
+     ]
+    ],
+    "windows": [
+     [
+      "windows-client-preview/MainWindow.Online.cs",
+      "Sync the records saved on this PC"
+     ]
+    ]
+   },
+   "tests": [
+    "scripts/validate-account-sync.cjs",
+    "scripts/validate-circuit-sync-restore.cjs",
+    "portal/src/test/java/com/example/remoteportal/web/AccountSyncAndRegistrationValidationTest.java",
+    "scripts/test-phone-account-sync-browser.cjs",
+    "android-client/app/src/test/java/com/gfh/electricalworkbench/WorksheetAccountTest.kt"
+   ],
+   "gaps": [
+    "Packed phone pages sync saved worksheets, calculations, equipment checks, projects and bender calibrations. Timesheets, lightning stand-downs and home circuits stay on the phone. Not tried with two real phones."
+   ],
+   "saves": "On the server",
+   "output": "No"
+  },
+  {
+   "name": "Field operations and system designer",
+   "plan": "Business",
+   "proof": [
+    [
+     "portal/src/main/java/com/example/remoteportal/web/FieldOperationsResource.java",
+     "/enterprise-system-designer.html"
+    ]
+   ],
+   "cells": {
+    "web": "Online, checked by the server",
+    "android": "Direct download: online page. Google Play: not offered",
+    "ios": "Not offered",
+    "windows": "Online window"
+   },
+   "tests": [
+    "portal/src/test/java/com/example/remoteportal/service/FieldOperationsServiceTest.java",
+    "scripts/qa-enterprise-field.cjs"
+   ],
+   "gaps": [
+    "The store phone apps have no field operations screens."
+   ],
+   "saves": "On the server",
+   "output": "Reports"
+  }
+ ]
+}

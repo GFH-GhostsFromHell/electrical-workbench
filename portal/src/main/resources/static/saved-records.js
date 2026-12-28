@@ -12,6 +12,8 @@
     if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t)) return null;
     const v = Number(t); return Number.isFinite(v) ? v : null;
   }
+  /** What a packed worksheet may keep in the account. The Android and iPhone apps hold the same list and refuse anything else. */
+  const APP_SYNC = new Set(['designReports', 'equipmentChecks', 'projects', 'benderProfiles']);
   const two = n => String(n).padStart(2, '0');
   // Local time. An ISO date would show tomorrow for work saved in the evening.
   const stamp = (x = new Date()) => `${x.getFullYear()}-${two(x.getMonth() + 1)}-${two(x.getDate())}T${two(x.getHours())}:${two(x.getMinutes())}:${two(x.getSeconds())}`;
@@ -39,7 +41,7 @@
   /** Records kept inside the phone app's own screens, given to the page by the app. */
   const device = bucket => { const rows = root.EWBDeviceRecords && root.EWBDeviceRecords[bucket]; return Array.isArray(rows) ? rows : []; };
 
-  const api = { KEY, PROJECTS, number, stamp, merge, describe, projectRows, device };
+  const api = { APP_SYNC, KEY, PROJECTS, number, stamp, merge, describe, projectRows, device };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   const ls = root.localStorage, host = root.location.hostname;
@@ -56,10 +58,10 @@
   const keyFor = (bucket, user) => KEY + bucket + (user ? '.' + encodeURIComponent(user) : '');
   /** A list this page can add to. `changed` runs when another device's records arrive. */
   function open(bucket, changed, status) {
-    let user = ''; const key = () => keyFor(bucket, user), sync = () => { if (root.EWAccountSync && !packaged) root.EWAccountSync.run(); };
+    let user = ''; const key = () => keyFor(bucket, user), app = packaged && root.EWAccountSync && root.EWAccountSync.inApp, sync = () => { if (root.EWAccountSync && (!packaged || app)) root.EWAccountSync.run(); };
     const write = rows => { ls.setItem(key(), JSON.stringify(rows)); sync(); };
     (async () => {
-      if (packaged || !root.EWAccountSync) return; user = await account(); if (!user && !windowsApp) return;
+      if ((packaged && !app) || !root.EWAccountSync) return; user = await account(); if (!user && !windowsApp && !app) return; // each account has its own page storage in the phone apps
       root.EWAccountSync.onStatus(m => status('Saved on this device. ' + m)); root.EWAccountSync.register(bucket, key(), changed); changed();
     })();
     return {
@@ -71,6 +73,7 @@
   /** Everything saved under one heading: this device, the app's own screens and, when signed in, the account. Reads only. */
   async function all(bucket, user) {
     const local = merge(user ? quietly(keyFor(bucket, user)) : [], quietly(bucket === 'projects' ? PROJECTS : keyFor(bucket)), device(bucket)); let cloud = [];
+    if (packaged && root.EWAccountSync && root.EWAccountSync.inApp && APP_SYNC.has(bucket)) try { cloud = (await root.EWAccountSync.list(bucket)).filter(x => !x.deleted && x.data).map(x => ({ ...x.data, _syncId: x.id })); } catch (e) { /* offline: what is on the phone is enough */ }
     if (user || windowsApp) try { const r = await root.fetch('/api/sync/' + encodeURIComponent(bucket), { credentials: 'same-origin', cache: 'no-store' }); if (r.ok && !r.redirected) cloud = (await r.json()).filter(x => !x.deleted && x.data).map(x => ({ ...x.data, _syncId: x.id })); } catch (e) { /* offline: what is on the device is enough */ }
     return merge(local, cloud);
   }
