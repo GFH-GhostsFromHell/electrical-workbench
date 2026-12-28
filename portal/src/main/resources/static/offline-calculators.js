@@ -31,6 +31,7 @@ const phase = p => { if (p !== 1 && p !== 3) bad('Phases must be 1 or 3'); };
 const factor = (v, name) => { if (v <= 0 || v > 5) bad(name + ' invalid'); };
 const checked = (v, name) => fin(v) && v > 0 ? v : bad(name + ' is outside the supported finite worksheet range');
 const notAbove = a => RATINGS.reduce((best, v) => v <= a ? v : best, RATINGS[0]);
+const within = a => a < RATINGS[0] ? null : notAbove(a); // null when even 15 A is over the limit
 const nextUp = a => RATINGS.find(v => v >= a) ?? Math.ceil(a);
 const disconnectFor = a => DISCONNECTS.find(v => v >= a) ?? Math.ceil(a);
 const next = a => { if (!fin(a) || a <= 0) bad('OCPD demand must be positive and finite.'); return RATINGS.find(v => v >= a) ?? bad('OCPD exceeds available worksheet standard-rating dataset; verify a supported device independently.'); };
@@ -163,10 +164,15 @@ const routes = {
       total += flc; if (cont) { continuous += flc; largest = Math.max(largest, flc); } else partial += flc * duty;
       return { motor: i + 1, motorType: m.motorType ?? null, deviceType: m.deviceType ?? null, flcA: rd(flc), duty: cont ? 'Continuous' : 'Non-continuous', dutyFactor: rd(duty), branchOcpdCalculatedA: rd(calc), branchOcpdStandardMaxA: standard };
     });
-    const feeder = (largest > 0 ? continuous + .25 * largest : 0) + partial, others = at >= 0 ? total - n0(list[at].flc) : total, protection = highest + others + Math.max(0, start);
-    return Object.assign(out, { motorCount: list.length, motors: items, splitterSupplyAmpacityA: rd(feeder), minimumSplitterSupplyConductor: cond(feeder, r.conductorMaterial), highestPermittedMotorBranchOcpdA: rd(highest), feederOcpdCalculatedMaximumA: rd(protection), feederOcpdStandardMaximumA: notAbove(protection), simultaneousStartExtraA: rd(Math.max(0, start)),
+    const feeder = (largest > 0 ? continuous + .25 * largest : 0) + partial, others = at >= 0 ? total - n0(list[at].flc) : total, normal = highest + others, cap = 3 * feeder, extra = Math.max(0, start);
+    // Rule 28-204(2) holds any starting increase to 300% of the feeder wire ampacity.
+    const protection = extra > 0 ? Math.min(normal + extra, Math.max(normal, cap)) : normal;
+    // Motors that start together count as one motor of their total current. Of different device limits, the lowest is used.
+    const group = list.filter(m => yes(m.startsTogether)), together = group.length > 1, startSum = group.reduce((a, m) => a + n0(m.flc), 0), startFactor = Math.min(...group.map(m => dv(m.branchOcpdFactor, 1.75)));
+    const startLimit = together ? Math.min(Math.max(normal, Math.max(15, startSum * startFactor) + total - startSum), Math.max(normal, cap)) : 0;
+    return Object.assign(out, { motorCount: list.length, motors: items, splitterSupplyAmpacityA: rd(feeder), minimumSplitterSupplyConductor: cond(feeder, r.conductorMaterial), highestPermittedMotorBranchOcpdA: rd(highest), feederOcpdCalculatedMaximumA: rd(protection), feederOcpdStandardMaximumA: notAbove(protection), simultaneousStartExtraA: rd(extra), simultaneousStartMotorCount: together ? group.length : 0, simultaneousStartCalculatedMaximumA: together ? rd(startLimit) : null, simultaneousStartStandardMaximumA: together ? notAbove(startLimit) : null,
       reference: 'CEC 2024 Rules 28-108 and 28-204; non-continuous motor conductor contributions use the selected Table 27 duty factor',
-      note: 'Splitter supply conductor sizing uses 125% of the largest continuous-duty motor plus the other continuous-duty motor FLCs, with Table 27 calculated contributions for non-continuous motors. Feeder OCPD adds the FLC of the other motors in operation to the highest calculated branch limit, before that limit is rounded to a standard size.' });
+      note: 'Splitter supply conductor sizing uses 125% of the largest continuous-duty motor plus the other continuous-duty motor FLCs, with Table 27 calculated contributions for non-continuous motors. Feeder OCPD adds the FLC of the other motors in operation to the highest calculated branch limit, before that limit is rounded to a standard size. The start-together maximum applies only when the normal device will not let those motors start; it is held to 300% of the feeder ampacity.' });
   },
   'motor-splitter-tap'(r) {
     const flc = n0(r.motorFlc), cont = yes(r.continuous), duty = dv(r.dutyFactor, 1.25), feeder = n0(r.feederAmpacity), len = dv(r.tapLengthM, 0), out = base('MOTOR_SPLITTER_TAP', r);
@@ -184,7 +190,7 @@ const routes = {
     const kw = n0(r.kw), p1 = n0(r.existingPf), p2 = n0(r.targetPf), v = n0(r.voltage), ph = whole(r.phases, 3), cf = dv(r.conductorFactor, 1.35), oc = dv(r.ocpdFactor, 2.5), out = base('CAPACITOR_BANK', r);
     pos(kw, 'kW'); pos(v, 'Voltage'); phase(ph); if (p1 <= 0 || p1 > 1 || p2 <= p1 || p2 > 1) bad('Power factors are invalid');
     const kvar = kw * (Math.tan(Math.acos(p1)) - Math.tan(Math.acos(p2))), a = amps(kvar * 1000, v, ph);
-    return Object.assign(out, { formula: 'kvar = kW × [tan(cos⁻¹ PF1) − tan(cos⁻¹ PF2)]', requiredKvar: rd(kvar), capacitorCurrentA: rd(a), requiredConductorAmpacityA: rd(a * cf), starterConductor: cond(a * cf), capacitorOcpdCalculatedA: rd(a * oc), capacitorOcpdStandardA: notAbove(a * oc), capacitorOcpdFactor: rd(oc),
+    return Object.assign(out, { formula: 'kvar = kW × [tan(cos⁻¹ PF1) − tan(cos⁻¹ PF2)]', requiredKvar: rd(kvar), capacitorCurrentA: rd(a), requiredConductorAmpacityA: rd(a * cf), starterConductor: cond(a * cf), capacitorOcpdCalculatedA: rd(a * oc), capacitorOcpdStandardA: within(a * oc), capacitorOcpdFactor: rd(oc),
       reference: 'CEC 2024 capacitor installation/protection rules and applicable conductor/OCPD requirements', note: 'Check manufacturer requirements, inrush/switching and harmonics before final selection.' });
   },
   'welder'(r) {
@@ -255,22 +261,22 @@ const routes = {
   'transformer-dry-worksheet'(r) {
     const kva = n0(r.kva), pv = n0(r.primaryVoltage), sv = n0(r.secondaryVoltage), ph = whole(r.phases, 3); positive(kva, 'kVA'); positive(pv, 'Primary voltage'); positive(sv, 'Secondary voltage'); phase(ph);
     const ip = amps(kva * 1000, pv, ph), is = amps(kva * 1000, sv, ph), p125 = ip * 1.25, s125 = is * 1.25, max = nextUp(p125);
-    return Object.assign(sheet('DRY_TYPE_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primary125A: rd(p125), primaryMaximumCommonOcpdA: max, primaryAlternateCommonOcpdA: notAbove(p125), primaryConductorAmpacityMaxMethodA: rd(max), primaryConductorAmpacityAlternateMethodA: rd(p125),
-      secondaryCurrentA: rd(is), secondaryConductorAmpacityMaxMethodA: rd(max * (pv / sv)), secondaryConductorAmpacityAlternateMethodA: rd(s125), secondary125A: rd(s125), secondaryCommonOcpdA: notAbove(s125), ratio: rd(pv / sv),
+    return Object.assign(sheet('DRY_TYPE_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primary125A: rd(p125), primaryMaximumCommonOcpdA: max, primaryAlternateCommonOcpdA: within(p125), primaryConductorAmpacityMaxMethodA: rd(max), primaryConductorAmpacityAlternateMethodA: rd(p125),
+      secondaryCurrentA: rd(is), secondaryConductorAmpacityMaxMethodA: rd(max * (pv / sv)), secondaryConductorAmpacityAlternateMethodA: rd(s125), secondary125A: rd(s125), secondaryCommonOcpdA: within(s125), ratio: rd(pv / sv),
       reference: 'CEC 2024 Rules 26-254 and 26-256; Table 13 common sizes.', note: 'Reports required ampacities rather than inventing conductor/raceway sizes where the validated table dataset is not yet loaded.' });
   },
   'transformer-hv-worksheet'(r) {
     const mva = n0(r.mva), pv = n0(r.primaryKv), sv = n0(r.secondaryKv), fuse = (text(r.protection) || 'BREAKER').toUpperCase() === 'FUSE', limit = fuse ? 1.5 : 3, pf = dv(r.protectionFactor, limit); positive(mva, 'MVA'); positive(pv, 'Primary kV'); positive(sv, 'Secondary kV'); factor(pf, 'Protection factor');
-    const ip = mva * 1e6 / (pv * 1000 * SQRT3), is = mva * 1e6 / (sv * 1000 * SQRT3), calc = ip * pf, prot = fuse ? nextUp(calc) : notAbove(calc), p125 = ip * 1.25, s125 = is * 1.25, ratio = prot * (pv / sv);
+    const ip = mva * 1e6 / (pv * 1000 * SQRT3), is = mva * 1e6 / (sv * 1000 * SQRT3), calc = ip * pf, prot = fuse ? nextUp(calc) : within(calc), set = prot ?? calc, p125 = ip * 1.25, s125 = is * 1.25, ratio = set * (pv / sv);
     const v = (text(r.voltageClass) || '').toUpperCase(), m = (text(r.material) || '').toUpperCase(), w = (text(r.wiringMethod) || '').toUpperCase();
-    return Object.assign(sheet('HV_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primaryProtectionCalculatedA: rd(calc), primaryProtectionCommonA: prot, protectionLimitFactor: limit, protectionFactorWithinLimit: pf <= limit + 1e-9, primary125AmpacityA: rd(p125), primaryRequiredAmpacityAfterOcpdCheckA: rd(Math.max(p125, prot)), secondaryCurrentA: rd(is), secondary125AmpacityA: rd(s125), secondaryOcpdRatioMinimumA: rd(ratio), secondaryRequiredAmpacityA: rd(Math.max(s125, ratio)), voltageRatio: rd(pv / sv),
+    return Object.assign(sheet('HV_TRANSFORMER_WORKSHEET'), { primaryCurrentA: rd(ip), primaryProtectionCalculatedA: rd(calc), primaryProtectionCommonA: prot, protectionLimitFactor: limit, protectionFactorWithinLimit: pf <= limit + 1e-9, primary125AmpacityA: rd(p125), primaryRequiredAmpacityAfterOcpdCheckA: rd(Math.max(p125, set)), secondaryCurrentA: rd(is), secondary125AmpacityA: rd(s125), secondaryOcpdRatioMinimumA: rd(ratio), secondaryRequiredAmpacityA: rd(Math.max(s125, ratio)), voltageRatio: rd(pv / sv),
       tableFamilyHint: v.includes('25-46') && m.includes('COPPER') && w.includes('BURIED') ? 'Table D17G' : v.includes('5-15') && m.includes('ALUMINUM') && w.includes('OUTDOOR') ? 'Table D17N' : 'Select applicable CEC D17 table',
       reference: 'CEC 2024 Rules 26-250 and 26-256, including 26-256(4), plus the applicable D17 cable table.', note: 'General Rule 26-250 limits used here: 150% for a fuse, next standard size allowed, and 300% for a breaker. They come from published guidance, so confirm them and the protection arrangement in the Code.' });
   },
   'capacitor-worksheet'(r) {
     const kvar = n0(r.kvar), v = n0(r.voltage), ph = whole(r.phases, 3); positive(kvar, 'kVAR'); positive(v, 'Voltage'); phase(ph);
     const a = amps(kvar * 1000, v, ph);
-    return Object.assign(sheet('CAPACITOR_WORKSHEET'), { flaA: rd(a), conductorAmpacityA: rd(a * 1.35), ocpdCalculatedA: rd(a * 2.5), maximumCommonOcpdA: notAbove(a * 2.5), disconnectCalculatedA: rd(a * 1.35), minimumCommonNonFusedDisconnectA: disconnectFor(a * 1.35), minimumCommonFusibleDisconnectA: disconnectFor(Math.max(a * 1.35, notAbove(a * 2.5))),
+    return Object.assign(sheet('CAPACITOR_WORKSHEET'), { flaA: rd(a), conductorAmpacityA: rd(a * 1.35), ocpdCalculatedA: rd(a * 2.5), maximumCommonOcpdA: within(a * 2.5), disconnectCalculatedA: rd(a * 1.35), minimumCommonNonFusedDisconnectA: disconnectFor(a * 1.35), minimumCommonFusibleDisconnectA: disconnectFor(Math.max(a * 1.35, within(a * 2.5) ?? a * 2.5)),
       reference: 'CEC 2024 Rules 26-208(1), 26-210 and 26-214; Table 13 common sizes.', note: 'If the disconnect is fusible, its physical rating must accommodate the selected fuses.' });
   },
   'refrigeration-worksheet'(r) {
@@ -352,12 +358,80 @@ function mixedSuites(r) {
     reference: 'Ontario Rule 8-202(3)', note: 'Leave heating, air conditioning and EV charging out of each suite and enter them as building totals, after their own rules.' });
 }
 
+/* ---- Shared rules used by more than one page. Each is a plain function: no page code, no Code table text. ---- */
+
+/** Smallest to largest device for one circuit. The Code sets the upper limits; the smallest is only the first listed size that carries the load. */
+function deviceRange(load, normal, maximum) {
+  const least = RATINGS.find(v => v + 1e-9 >= load) ?? null, usable = v => v && least !== null && v >= least ? v : null;
+  const top = usable(maximum) ?? usable(normal), usual = usable(normal);
+  return { minimumA: top === null ? null : least, recommendedA: usual, maximumA: top };
+}
+
+/**
+ * Neutral size, Rule 4-018. The load is the largest load from the neutral to any ONE line, because the other lines can be off.
+ * The part over 200 A may be taken at 70%, except discharge lighting and non-linear load, which get no reduction.
+ * operatingNeutralA is what would flow with every line loaded as entered. It is information, never the size.
+ */
+function neutral(r) {
+  const three = whole(r.phases, 3) === 3, loads = [r.lineA, r.lineB].concat(three ? [r.lineC] : []).map(n0), nonLinear = n0(r.nonLinearA), chosen = num(r.selectedAmpacityA);
+  if (loads.some(v => !fin(v) || v < 0) || !loads.some(v => v > 0)) bad('Enter the load from each line to the neutral. At least one must be more than zero.');
+  const largest = Math.max(...loads); if (!fin(nonLinear) || nonLinear < 0 || nonLinear > largest) bad('The non-linear part cannot be more than the largest line load.');
+  const linear = largest - nonLinear, reduced = yes(r.reduceOver200) ? Math.max(0, linear - 200) * .3 : 0, required = checked(largest - reduced, 'Neutral load'), [a, b, c = 0] = loads;
+  const flowing = three ? Math.sqrt(Math.max(0, a * a + b * b + c * c - a * b - b * c - c * a)) : Math.abs(a - b);
+  return { calculator: 'NEUTRAL', edition: EDITION, largestLineToNeutralLoadA: rd(largest), nonLinearA: rd(nonLinear), reductionA: rd(reduced), requiredNeutralAmpacityA: rd(required), operatingNeutralA: rd(flowing),
+    selectedAmpacityA: chosen === null ? null : rd(chosen), passes: chosen === null ? null : chosen + 1e-9 >= required, neutralCarriesHarmonics: nonLinear > 0,
+    reference: 'CEC 2024 Rule 4-018. The neutral must also be at least the size Rule 10-210 requires for a service.' };
+}
+
+/** Fire pump supply wire, Rule 32-200: 125% of the pump, jockey pump and auxiliary loads added together. */
+function firePump(r) {
+  const pump = n0(r.pumpA), jockey = n0(r.jockeyA), other = n0(r.auxiliaryA); pos(pump, 'Fire pump current'); if (!(jockey >= 0) || !(other >= 0)) bad('Jockey pump and auxiliary loads cannot be negative');
+  return { calculator: 'FIRE_PUMP', edition: EDITION, totalCurrentA: rd(pump + jockey + other), requiredConductorAmpacityA: rd(checked((pump + jockey + other) * 1.25, 'Fire pump supply')), reference: 'CEC 2024 Rule 32-200' };
+}
+
+/** Hotel, motel and dormitory, Rule 8-208, up to 900 m². Larger buildings are refused: the factor for the extra area has not been confirmed. */
+function hotel(r) {
+  const area = n0(r.totalArea), v = dv(r.voltage, 208), ph = whole(r.phases, 3); positive(area, 'Total area'); phase(ph); positive(v, 'Voltage');
+  if (area > 900) bad('This tool covers hotels up to 900 m². For a larger building, choose "My own demand factors" and enter the factors from Rule 8-208.');
+  const basic = area * 20, d = areaDemand(r, basic, area, .8, .8);
+  return serviceResult('HOTEL', d.demand, amps(d.demand, v, ph), v, ph, amps(d.demand, v, ph) * 1.25, { basicAreaLoadW: rd(basic), heatingDemandW: rd(d.heat), airConditioningW: rd(d.ac),
+    reference: 'CEC 2024 Rule 8-208', note: '20 W/m² plus the other loads, all at 80% up to 900 m². Electric space heating is taken at 75%, outside the 80%. Enter ballroom and other special lighting with the other loads. Units with cooking may need the apartment rule instead.' });
+}
+
+/**
+ * Smallest, suggested and largest transformer fuse or breaker.
+ *  Over 750 V (26-250): fuse 150%, next size up allowed. Breaker 300%, not above.
+ *  750 V or less, dry type (26-254): 125%, next size up allowed.
+ *  750 V or less, liquid-filled (26-252): 150%, next size up allowed; under 9 A 167% and under 2 A 300%, not above.
+ *  750 V or less with secondary protection at 125%: primary up to 300%, not above.
+ * The Code gives no smallest size. minimumA is the first listed size that carries full load; inrush decides whether it holds.
+ * recommendedA is the largest listed size within 125%, because wire sized at 125% is then protected with no further check.
+ */
+function transformerProtection(r) {
+  const kva = n0(r.kva), pv = n0(r.primaryVoltage), sv = n0(r.secondaryVoltage), ph = whole(r.phases, 3), liquid = r.type === 'liquid', fuse = r.device === 'fuse', both = yes(r.secondaryProtected); pos(kva, 'kVA'); pos(pv, 'Primary voltage'); pos(sv, 'Secondary voltage'); phase(ph);
+  const high = pv > 750, ip = checked(amps(kva * 1000, pv, ph), 'Primary current'), is = checked(amps(kva * 1000, sv, ph), 'Secondary current');
+  if (high && both) bad('Over 750 V with secondary protection uses Table 50 and the transformer impedance. This tool does not hold Table 50. Untick secondary protection for the general limit.');
+  let factor, up = false, rule;
+  if (high) { factor = fuse ? 1.5 : 3; up = fuse; rule = '26-250'; }
+  else if (both) { factor = 3; rule = liquid ? '26-252' : '26-254'; }
+  else if (!liquid) { factor = 1.25; up = true; rule = '26-254'; }
+  else { factor = ip < 2 ? 3 : ip < 9 ? 1.67 : 1.5; up = ip >= 9; rule = '26-252'; }
+  const limit = ip * factor, within = a => a + 1e-9 < RATINGS[0] ? null : notAbove(a + 1e-9), largest = up ? RATINGS.find(v => v + 1e-9 >= limit) ?? null : within(limit), range = deviceRange(ip, within(ip * 1.25), largest);
+  // Secondary device: 125%, not above. Liquid-filled secondaries of 9 A or more may go up a size; under 9 A it is 167%.
+  const sLimit = is * (liquid && is < 9 ? 1.67 : 1.25), sUp = liquid && is >= 9, sMost = sv > 750 ? null : sUp ? RATINGS.find(v => v + 1e-9 >= sLimit) ?? null : within(sLimit), ratio = pv / sv;
+  // A primary device over 125% must still protect the wire, through the voltage ratio when it is the only device.
+  const wire = d => ({ primaryA: rd(Math.max(ip * 1.25, d ?? 0)), secondaryA: rd(both ? is * 1.25 : Math.max(is * 1.25, (d ?? 0) * ratio)) });
+  return { calculator: 'TRANSFORMER_PROTECTION', edition: EDITION, rule, highVoltage: high, primaryCurrentA: rd(ip), secondaryCurrentA: rd(is), limitFactor: factor, nextSizeUpAllowed: up, primaryLimitA: rd(limit), minimumA: range.minimumA, recommendedA: range.recommendedA, maximumA: range.maximumA, noListedSize: range.maximumA === null,
+    secondaryRequired: both, secondaryMaximumA: both ? deviceRange(is, sMost, sMost).maximumA : null, wireWithRecommended: range.recommendedA === null ? null : wire(range.recommendedA), wireWithMaximum: range.maximumA === null ? null : wire(range.maximumA),
+    inrushAtTenthSecondA: rd(ip * 12), inrushAtHundredthSecondA: rd(ip * 25), reference: 'CEC 2024 Rule ' + rule + ' for the device and 26-256 for the wire' };
+}
+
 /** Works out one worksheet. Throws RangeError with a readable message when an entry is not usable. */
 function calculate(route, request) {
   if (!Object.prototype.hasOwnProperty.call(routes, route)) bad('This calculator is not available offline.');
   return routes[route](request && typeof request === 'object' ? request : {});
 }
-const api = Object.freeze({ calculate, suiteTiers, mixedSuites, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
+const api = Object.freeze({ calculate, suiteTiers, mixedSuites, deviceRange, neutral, firePump, hotel, transformerProtection, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
 if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 root.EWBOfflineCalculators = api;
 if (typeof root.fetch !== 'function' || root.fetch.ewbOffline) return;

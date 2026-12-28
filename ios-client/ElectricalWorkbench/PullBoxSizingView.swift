@@ -141,6 +141,9 @@ struct PullBoxSizingView: View {
                 }
                 .pullCard()
 
+                Text(CheckStatus.note("pull-box"))
+                    .font(.footnote.bold())
+
                 Text("“Not determined” does not mean zero; add all actual raceways and verify bending space, splice volume, wall clearances and nearest-edge separations.")
                     .font(.footnote).foregroundStyle(WorkbenchStyle.muted)
 
@@ -177,73 +180,15 @@ struct PullBoxSizingView: View {
 
     private var result: PullResult {
         guard !conduit.isEmpty else { return .invalid("Add at least one raceway.") }
-        func entries(_ wall: PullWall) -> [Double] {
-            conduit.filter { $0.wall == wall }.map { Double($0.trade) }
+        let hasBack = conduit.contains { $0.wall == .back }
+        if arrangement == .back && !hasBack { return .invalid("Add a raceway on the back wall.") }
+        let diameter = NumberEntry.parse(conductorOD)
+        if hasBack && !((diameter ?? 0) > 0) { return .invalid("Enter the largest insulated conductor diameter for back-wall depth.") }
+        guard let r = PullBoxMath.size(conduit.map { (wall: $0.wall.rawValue, trade: Double($0.trade)) },
+                                       type: arrangement.rawValue, conductorOdMm: diameter) else {
+            return .invalid("Check the raceways and conductor diameter.")
         }
-        var x: Double? = nil
-        var y: Double? = nil
-        var z: Double? = nil
-        var notes: [String] = []
-
-        func maximum(_ previous: Double?, _ candidate: Double) -> Double {
-            max(previous ?? 0, candidate)
-        }
-
-        if arrangement == .straight || arrangement == .mixed {
-            let horizontal = entries(.left) + entries(.right)
-            if !entries(.left).isEmpty && !entries(.right).isEmpty,
-               let largest = horizontal.max() {
-                x = maximum(x, 8 * largest)
-                notes.append("Straight left/right: 8 × \(Int(largest)) mm.")
-            }
-            let vertical = entries(.top) + entries(.bottom)
-            if !entries(.top).isEmpty && !entries(.bottom).isEmpty,
-               let largest = vertical.max() {
-                y = maximum(y, 8 * largest)
-                notes.append("Straight top/bottom: 8 × \(Int(largest)) mm.")
-            }
-        }
-        if [.angle, .u, .mixed].contains(arrangement) {
-            for wall in [PullWall.left, .right, .top, .bottom] {
-                let sizes = entries(wall)
-                guard let largest = sizes.max() else { continue }
-                let other = sizes.reduce(0, +) - largest
-                let dimension = 6 * largest + other
-                if wall == .left || wall == .right {
-                    x = maximum(x, dimension)
-                } else {
-                    y = maximum(y, dimension)
-                }
-                notes.append("\(wall.rawValue) wall: 6 × \(Int(largest)) + \(Int(other)) mm.")
-            }
-            if arrangement == .u {
-                for wall in [PullWall.left, .right, .top, .bottom] {
-                    let sizes = entries(wall)
-                    if sizes.count >= 2 {
-                        let openingSpan = sizes[0] + sizes[1] + 6 * max(sizes[0], sizes[1])
-                        if wall == .top || wall == .bottom {
-                            x = maximum(x, openingSpan)
-                        } else {
-                            y = maximum(y, openingSpan)
-                        }
-                        notes.append("U-pull nearest-edge opening span applied for \(wall.rawValue).")
-                        break
-                    }
-                }
-            }
-            notes.append("Entries carrying the same conductor also require nearest-edge spacing checks.")
-        }
-        if arrangement == .back || !entries(.back).isEmpty {
-            guard let largest = entries(.back).max() else {
-                return .invalid("Add a raceway on the back wall.")
-            }
-            guard let diameter = NumberEntry.parse(conductorOD), diameter > 0, diameter.isFinite else {
-                return .invalid("Measure the insulated conductor OD in mm for back-wall clearance.")
-            }
-            z = largest + 6 * diameter
-            notes.append("Back-to-cover: largest conduit + 6 × insulated conductor OD.")
-        }
-        return .ready(x: x, y: y, z: z, details: notes)
+        return .ready(x: r.x, y: r.y, z: r.z, details: r.notes)
     }
 }
 

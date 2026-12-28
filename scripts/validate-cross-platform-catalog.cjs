@@ -95,13 +95,16 @@ function validate({iosOnly = false, requireStore = false} = {}) {
     assert.ok(pattern, 'Missing App Store worksheet route pattern');
     worksheetRoute = new RegExp(JSON.parse(pattern[1]));
   }
-  let iosCount = 0;
+  // Left out of the App Store edition on purpose. Find a Part opens www.google.com and chatgpt.com, which the owner has not approved for this app. The app hides tools that are not on its list.
+  const notInStore = new Set(['part-finder']);
+  let iosCount = 0, leftOut = 0;
   for (const tool of catalog) {
     const id = aliases.get(tool.id) || tool.id;
     const destination = exactOrException(tool, entries.get(id) || tool.path, exceptions, 'iOS');
     if (destination.startsWith('native:') || destination === '/account-records.html') {
       assert.ok(finder.includes('case "' + id + '":'), 'Missing iOS native handler: ' + id);
     }
+    if (store && notInStore.has(tool.id)) { assert.ok(!bundled.has(tool.path) && !nativeIDs.has(id), 'Left out of the App Store edition but listed: ' + tool.id); leftOut++; continue; }
     if (store) {
       if (destination.startsWith('native:') || destination === '/account-records.html') {
         assert.ok(nativeIDs.has(id), 'Native tool is hidden by App Store policy: ' + id);
@@ -116,7 +119,7 @@ function validate({iosOnly = false, requireStore = false} = {}) {
     }
     iosCount++;
   }
-  console.log('iOS: ' + iosCount + '/' + total + ' routes' + (store ? ' checked against App Store route and resource policy.' : ' mapped (main/development; App Store release branch must be checked separately).'));
+  console.log('iOS: ' + iosCount + '/' + total + ' routes' + (store ? ' checked against App Store route and resource policy' + (leftOut ? ', ' + leftOut + ' left out on purpose.' : '.') : ' mapped (main/development; App Store release branch must be checked separately).'));
 }
 module.exports = {validate};
 if (require.main === module) validate({iosOnly: process.argv.includes('--ios-only'), requireStore: process.argv.includes('--require-store')});

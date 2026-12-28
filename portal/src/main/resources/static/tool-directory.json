@@ -208,6 +208,19 @@
     ]
   },
   {
+    "id": "part-finder",
+    "name": "Find a Part",
+    "description": "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual",
+    "category": "installation",
+    "keywords": "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai box the manual. measure loose washers.",
+    "path": "/part-finder.html",
+    "steps": [
+      "Take a photo of the barcode, label or cable, type the number, or measure the hardware.",
+      "Check the part number and ratings that were read.",
+      "Open the maker's page or manual, then save the part."
+    ]
+  },
+  {
     "id": "receptacle-selector",
     "name": "Pick a Receptacle",
     "description": "Which receptacle fits the job, with a picture of every slot shape, plug and special type",
