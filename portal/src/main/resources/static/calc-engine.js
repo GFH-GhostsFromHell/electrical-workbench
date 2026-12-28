@@ -129,7 +129,10 @@ function solve(job, values, previous) {
   }
   const list = order.map(id => steps[id]), live = list.filter(r => r.status !== 'skipped'), errors = [...new Set([...Object.values(bad), ...live.filter(r => r.error).map(r => r.error)])];
   const notes = list.flatMap(r => r.notes.map(n => ({ ...n, step: r.id }))).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
-  return { job: job.id, version: job.version, order, steps, entered, missing: [...missing.values()], errors, notes, assumed, ran, reused, complete: live.every(r => r.status === 'done'), status: errors.length ? 'error' : live.every(r => r.status === 'done') ? 'done' : 'needs', unverified: [...new Set(live.filter(r => !r.verified).map(r => r.module))], codeComplianceVerified: false };
+  // Invalid entered values may belong only to a skipped step. They still block
+  // completion and export; the completion flag must agree with the job status.
+  const complete = errors.length === 0 && live.every(r => r.status === 'done');
+  return { job: job.id, version: job.version, order, steps, entered, missing: [...missing.values()], errors, notes, assumed, ran, reused, complete, status: errors.length ? 'error' : complete ? 'done' : 'needs', unverified: [...new Set(live.filter(r => !r.verified).map(r => r.module))], codeComplianceVerified: false };
 }
 
 const jobs = new Map();
