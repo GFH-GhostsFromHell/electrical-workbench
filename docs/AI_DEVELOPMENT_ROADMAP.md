@@ -254,3 +254,9 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Reproduced on the live page code before merging: a 1 A neutral passed for 100 A on three phases; a 16 A load on a 100 A breaker was given No. 8 copper or No. 12 aluminum; the two fire pump pages disagreed (151.25 A and 156.25 A).
 - [x] Added here: the Panel Designer compared a panel's neutral rating with the balanced current. It now uses the largest load on any one phase.
 - Open: nothing is compared with a licensed Code. 25 calculators are checked against published text, 33 are unverified and say so. The neutral of 120/240 V equipment on a two-pole breaker is not known, so it is not counted.
+
+### 2026-12-27: Find a Part
+
+New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
+
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
