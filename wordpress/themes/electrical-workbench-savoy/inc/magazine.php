@@ -27,7 +27,7 @@ function ewb_scene_name( $post ) {
 }
 
 function ewb_format_scenes() {
-    return array( 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
+    return array( 'lab-report' => 'dam', 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
 }
 
 function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {
@@ -163,3 +163,41 @@ function ewb_with_contents( $html ) {
     }, $html );
     return array( $html, $items );
 }
+
+/** Courses are the post categories that have published work. */
+function ewb_courses() {
+    $terms = get_terms( array( 'taxonomy' => 'category', 'hide_empty' => true, 'orderby' => 'name', 'exclude' => array( (int) get_option( 'default_category' ) ) ) );
+    return is_array( $terms ) ? $terms : array();
+}
+
+// A course page lists its work by name, on one page where possible.
+add_action( 'pre_get_posts', function ( $query ) {
+    if ( ! is_admin() && $query->is_main_query() && $query->is_category() ) {
+        $query->set( 'posts_per_page', 48 );
+        $query->set( 'orderby', 'title' );
+        $query->set( 'order', 'ASC' );
+    }
+} );
+
+// The Courses menu item always lists the courses that have published work.
+add_filter( 'wp_nav_menu_objects', function ( $items ) {
+    foreach ( $items as $item ) {
+        if ( ! in_array( 'ewb-course-menu', (array) $item->classes, true ) ) {
+            continue;
+        }
+        $item->classes[] = 'menu-item-has-children';
+        $order = count( $items );
+        foreach ( ewb_courses() as $course ) {
+            $id = 1000000000 + $course->term_id;
+            $child = (object) array(
+                'ID' => $id, 'db_id' => $id, 'menu_item_parent' => (string) $item->ID, 'object_id' => (string) $course->term_id, 'object' => 'category',
+                'type' => 'taxonomy', 'type_label' => 'Course', 'title' => $course->name, 'url' => get_term_link( $course ), 'target' => '', 'attr_title' => '',
+                'description' => '', 'classes' => array( 'menu-item' ), 'xfn' => '', 'current' => is_category( $course->term_id ), 'current_item_ancestor' => false,
+                'current_item_parent' => false, 'menu_order' => ++$order, 'post_parent' => 0, 'post_title' => $course->name, 'post_type' => 'nav_menu_item', 'post_status' => 'publish',
+            );
+            $items[] = $child;
+        }
+        break;
+    }
+    return $items;
+} );

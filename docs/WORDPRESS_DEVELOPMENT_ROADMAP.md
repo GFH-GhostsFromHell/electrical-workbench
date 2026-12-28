@@ -2,7 +2,7 @@
 
 Hosting, publishing, backup and update instructions are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Where this history differs, that file is current.
 
-Target: https://electricalworkbench.ca/blog (not yet live; do not change DNS or production without owner approval).
+Target: https://electricalworkbench.ca/blog (live redirect to the separate blog origin; do not change DNS or production without owner approval).
 Authoritative app repository: this repository. Keep WordPress sources under `wordpress/` and release commercial dependencies privately.
 
 ## Baseline audit — 2026-12-27
@@ -57,7 +57,11 @@ The companion plugin 0.4.0 introduces explicit keep/approve/reconfirm/revoke edi
 
 ## Google document review follow-up (2026-12-28)
 
-The 0.6.1 companion plugin adds an optional administrator-observed revision/date label on explicit Google link approval or reconfirmation. The latest label and the historic labels are private protected metadata, never returned in the public REST response. Normal saves preserve the existing label and review timestamp. Link changes and revocations clear the current label without deleting prior review events. The Technical Documents list and edit screen display a review reminder after 90 days (or on missing/invalid review dates). This is an advisory local record; it does not fetch Drive contents, identify actual Google revision IDs, check permissions automatically, or unpublish anything. Published or scheduled entries must still be returned to draft to change or revoke their review. No remote sharing changes are made.
+The 0.9.1 companion plugin adds an optional administrator-observed revision/date label on explicit Google link approval or reconfirmation. The latest label and the historic labels are private protected metadata, never returned in the public REST response. Normal saves preserve the existing label and review timestamp. Link changes and revocations clear the current label without deleting prior review events. The Technical Documents list and edit screen display a review reminder after 90 days (or on missing/invalid review dates). This is an advisory local record; it does not fetch Drive contents, identify actual Google revision IDs, check permissions automatically, or unpublish anything. Published or scheduled entries must still be returned to draft to change or revoke their review. No remote sharing changes are made.
+
+- Reconciled PR #266 against Claude’s deployed 0.9.0 editorial commit `ae0e039ea3aa18a348f04b7366d5f93ed994e46b`. The only overlapping conflict was the plugin version; the 0.9.1 candidate retains the report formats, PDF/slide support, review queue and course navigation. Combined CI is required before release.
+- Current main audit: `d1940d119be51851db5f20a15ee1aacf8662f33b` still uses the apex production endpoint in Android, iOS and Windows with legacy compatibility. Android build, Play candidate and Field Edition jobs passed. No additional app releases requested. See [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md) for the distinction between published Windows/Android and pending iOS release-branch migration.
+- Remaining security acceptance: the Blog Operations guide documents that uploaded media has a directly accessible address even while its paper is a draft. Verify and design access controls for attached draft reports without altering currently approved public documents; never import private source material into the public media library.
 
 ## Milestone checklist
 
@@ -81,6 +85,7 @@ The 0.6.1 companion plugin adds an optional administrator-observed revision/date
 - [x] Add admin-only, opt-in draft import for one manually selected Google share link at a time. Store a canonical link and private import attribution. Existing publication review still applies.
 - [x] Add a private administrator-only local source event history (import, source add/change/removal, explicit review/reconfirmation and revocation). Preserve previous review time on ordinary saves and record link fingerprints instead of historical URLs.
 - [x] Record manually observed revision labels upon explicit source review, retain past labels privately, and flag reviews due after 90 days in the admin list (advisory, not an expiration policy).
+- [ ] Review and protect attached draft report files (not just the draft post); maintain authorized public viewer access.
 - [ ] Add Google Picker/API selected-file metadata (least privilege), snapshots, broken embed detection and Drive revision tracking. The link importer does not connect to Google or change sharing.
 - [x] Implement editorial pattern linking eight existing calculator-section routes (source validation in CI).
 - [ ] Verify signed-in navigation and sign-in return behavior for these links on staging.

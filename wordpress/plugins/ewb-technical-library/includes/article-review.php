@@ -3,7 +3,8 @@
  * Technical review for articles and field stories.
  *
  * An administrator records a review of the saved draft. Publishing or scheduling is refused
- * unless that review matches the exact text being published. This is a record of what a person
+ * unless that review matches the exact text being published. The one exception is an original paper
+ * released as unreviewed (original-report.php), which readers are told about. This is a record of what a person
  * confirmed. It does not check electrical correctness, code compliance or copyright by itself.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -164,7 +165,8 @@ add_filter( 'wp_insert_post_data', function ( $data, $postarr ) {
     }
     $review = $id ? ewb_latest_review( $id ) : null;
     $fingerprint = ewb_article_fingerprint( wp_unslash( $data['post_title'] ), wp_unslash( $data['post_content'] ), wp_unslash( $data['post_excerpt'] ) );
-    if ( ! $review || ! hash_equals( $review['fingerprint'], $fingerprint ) ) {
+    if ( ( ! $review || ! hash_equals( $review['fingerprint'], $fingerprint ) ) &&
+        ! ewb_is_released_report( $id, $fingerprint, wp_unslash( $data['post_content'] ) ) ) {
         $data['post_status'] = 'draft';
     }
     return $data;
@@ -180,7 +182,7 @@ foreach ( array( 'post', 'ewb_field_story' ) as $ewb_type ) {
         }
         $review = ewb_latest_review( $id );
         $match = $review && hash_equals( $review['fingerprint'], ewb_post_fingerprint( get_post( $id ) ) );
-        echo esc_html( $match ? 'Current, ' . substr( $review['at'], 0, 10 ) : ( $review ? 'Changed since review' : 'Not reviewed' ) );
+        echo esc_html( $match ? 'Current, ' . substr( $review['at'], 0, 10 ) : ( $review ? 'Changed since review' : ( get_post_meta( $id, '_ewb_original_release', true ) ? 'Original report, not reviewed' : 'Not reviewed' ) ) );
     }, 10, 2 );
 }
 unset( $ewb_type );

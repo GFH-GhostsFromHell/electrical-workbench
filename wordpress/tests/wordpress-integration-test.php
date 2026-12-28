@@ -137,8 +137,54 @@ ewb_check( 'draft' === get_post_status( $later ) && ! in_array( $queued, ewb_rev
 wp_set_current_user( 0 );
 ewb_check( is_wp_error( ewb_review_and_publish( $later, $form ) ), 'Visitors cannot use the review page' );
 wp_set_current_user( $admin->ID );
+// An attached document is shown to the reviewer, and unfiltered markup still is not.
+add_shortcode( 'embeddoc', static function () { return '<iframe title="attached"></iframe>'; } );
+wp_update_post( array( 'ID' => $later, 'post_content' => 'Text [embeddoc url="https://drive.google.com/file/d/SyntheticAttached123/preview"]<iframe title="raw"></iframe>' ) );
+$_GET = array( 'article' => (string) $later );
+ob_start();
+ewb_review_queue_page();
+$queue_html = ob_get_clean();
+$_GET = array();
+remove_shortcode( 'embeddoc' );
+ewb_check( false !== strpos( $queue_html, 'title="attached"' ) && false === strpos( $queue_html, 'title="raw"' ) && false !== strpos( $queue_html, 'read all of its pages' ), 'Review page shows the attached document' );
 wp_delete_post( $queued, true );
 wp_delete_post( $later, true );
+
+// Papers inside an article: only stored PDFs, only shared Google links, only administrators.
+ewb_check( 'https://docs.google.com/document/d/SyntheticPaper123456/export?format=pdf' === ewb_paper_download_url( 'https://docs.google.com/document/d/SyntheticPaper123456/edit' ), 'A Google document is fetched as a PDF' );
+ewb_check( 'https://docs.google.com/presentation/d/SyntheticPaper123456/export/pdf' === ewb_paper_download_url( 'https://docs.google.com/presentation/d/SyntheticPaper123456/edit' ), 'A slide deck is fetched as a PDF' );
+ewb_check( null === ewb_paper_download_url( 'https://example.invalid/file/d/SyntheticPaper123456/view' ) && null === ewb_paper_download_url( 'http://127.0.0.1/' ), 'Other addresses are refused' );
+$paper_body = '%PDF-1.4 synthetic';
+$paper_reply = static function () use ( &$paper_body ) {
+    return array( 'response' => array( 'code' => 200 ), 'headers' => array(), 'cookies' => array(), 'filename' => null, 'body' => $paper_body );
+};
+add_filter( 'pre_http_request', $paper_reply );
+$paper = ewb_store_paper( 'https://drive.google.com/file/d/SyntheticPaper123456/view', "Owner's paper" );
+$paper_body = '<html>Sign in</html>';
+$refused = ewb_store_paper( 'https://drive.google.com/file/d/SyntheticPaper123456/view', 'Sign-in page' );
+remove_filter( 'pre_http_request', $paper_reply );
+ewb_check( is_int( $paper ) && 'application/pdf' === get_post_mime_type( $paper ) && is_wp_error( $refused ), 'Only a real PDF is stored' );
+$shown = do_shortcode( '[ewb_paper id="' . $paper . '"]' );
+ewb_check( false !== strpos( $shown, 'class="ewb-paper"' ) && false === strpos( $shown, 'google' ) && false === strpos( $shown, '<iframe' ), 'The paper is part of the page' );
+// Original reports: published as unreviewed, only when the entry is a paper and at most a short note.
+$original = ewb_fixture( 'post', 'Original report', 'draft', array( 'post_content' => '<!-- wp:shortcode -->[ewb_paper id="' . $paper . '"]<!-- /wp:shortcode -->' ) );
+$written = ewb_fixture( 'post', 'Written article', 'draft', array( 'post_content' => str_repeat( 'Technical claims. ', 60 ) . '[ewb_paper id="' . $paper . '"]' ) );
+wp_update_post( array( 'ID' => $original, 'post_status' => 'publish' ) );
+ewb_check( 'draft' === get_post_status( $original ), 'An original report is not published by itself' );
+wp_set_current_user( 0 );
+ewb_check( array() === ewb_publish_original_reports() && 'draft' === get_post_status( $original ), 'Visitors cannot release reports' );
+wp_set_current_user( $admin->ID );
+ewb_check( array( $original ) === ewb_publish_original_reports() && 'draft' === get_post_status( $written ), 'Only the original report is released' );
+ewb_check( null === ewb_latest_review( $original ), 'Releasing a report never records a review' );
+wp_delete_post( $original, true );
+wp_delete_post( $written, true );
+ewb_check( '' === do_shortcode( '[ewb_paper id="999999"]' ), 'A missing paper shows nothing' );
+wp_set_current_user( 0 );
+$request = new WP_REST_Request( 'POST', '/ewb/v1/paper' );
+$request->set_body_params( array( 'source' => 'https://drive.google.com/file/d/SyntheticPaper123456/view', 'title' => 'x' ) );
+ewb_check( 401 === rest_do_request( $request )->get_status(), 'Visitors cannot store papers' );
+wp_set_current_user( $admin->ID );
+wp_delete_attachment( $paper, true );
 
 // Word import: original synthetic document, with hostile and unsupported parts.
 function ewb_docx_fixture( $body, $doctype = '' ) {
@@ -192,8 +238,8 @@ unlink( $styled );
 
 // Setup can run twice without duplicates.
 ewb_check( ! is_wp_error( ewb_run_blog_setup() ) && ! is_wp_error( ewb_run_blog_setup() ), 'Setup must run' );
-ewb_check( 4 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Four article formats' );
-ewb_check( 5 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
+ewb_check( 5 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Five article formats' );
+ewb_check( 6 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
 
 // Menu links follow the blog to its own address, and unrelated links stay as they are.
 $items = wp_get_nav_menu_items( 'Electrical Workbench' );

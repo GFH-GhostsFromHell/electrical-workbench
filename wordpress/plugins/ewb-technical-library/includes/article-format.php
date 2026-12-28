@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function ewb_article_formats() {
     return array(
+        'lab-report'            => 'Lab report',
         'calculation-explained' => 'Calculation explained',
         'worked-example'        => 'Worked example',
         'installation-method'   => 'Installation method',

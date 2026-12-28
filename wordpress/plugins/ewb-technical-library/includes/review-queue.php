@@ -3,6 +3,7 @@
  * Review page: read one waiting draft at a time, confirm the statements, publish it, move to the next.
  *
  * Every article needs its own confirmation. There is deliberately no way to approve several at once.
+ * Original reports can be published together, but only as unreviewed (original-report.php).
  */
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
@@ -92,9 +93,13 @@ function ewb_review_queue_page() {
     if ( $published && 'publish' === get_post_status( $published ) ) {
         echo '<div class="notice notice-success"><p>Published: <a href="' . esc_url( get_permalink( $published ) ) . '">' . esc_html( get_the_title( $published ) ) . '</a></p></div>';
     }
+    if ( $number( 'originals' ) ) {
+        echo '<div class="notice notice-success"><p>' . esc_html( sprintf( '%d original reports are now live.', $number( 'originals' ) ) ) . '</p></div>';
+    }
     if ( $id && in_array( $id, $ids, true ) ) {
         ewb_review_queue_article( get_post( $id ), $ids );
     } elseif ( $ids ) {
+        ewb_original_reports_form();
         echo '<p>' . esc_html( sprintf( '%d waiting. Published articles leave this list, so you can stop and come back at any time.', count( $ids ) ) ) . '</p>';
         echo '<table class="widefat striped"><thead><tr><th scope="col">Article</th><th scope="col">Category</th><th scope="col">Look out for</th></tr></thead><tbody>';
         foreach ( $ids as $item ) {
@@ -113,12 +118,15 @@ function ewb_review_queue_page() {
 /** Simple prompts for the reviewer. An empty list does not mean the article is correct. */
 function ewb_review_queue_flags( $post ) {
     $flags = array();
-    $text = wp_strip_all_tags( $post->post_content );
+    $text = wp_strip_all_tags( $post->post_content . ' ' . $post->post_excerpt );
     if ( ewb_find_code_references( $post->post_content ) || preg_match( '~electrical code~i', $text ) ) {
         $flags[] = 'Mentions the code';
     }
     if ( preg_match( '~\bwith (?:a|two|three) (?:classmates?|lab partners?)\b~i', $text ) ) {
         $flags[] = 'Written with a classmate: check they agree';
+    }
+    if ( has_shortcode( $post->post_content, 'ewb_paper' ) || has_shortcode( $post->post_content, 'embeddoc' ) ) {
+        $flags[] = 'Original paper: read all of its pages';
     }
     if ( ewb_longest_table( $post->post_content ) > 8 ) {
         $flags[] = 'Long table: confirm it is your own';
@@ -134,7 +142,8 @@ function ewb_review_queue_article( $post, $ids ) {
     if ( $post->post_excerpt ) {
         echo '<p class="ewb-queue-summary">' . esc_html( $post->post_excerpt ) . '</p>';
     }
-    echo wp_kses_post( do_blocks( $post->post_content ) ) . '</article>';
+    // Expand shortcodes after filtering, so an attached document appears as readers will see it.
+    echo do_shortcode( wp_kses_post( do_blocks( $post->post_content ) ) ) . '</article>';
     echo '<form class="ewb-queue-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
     wp_nonce_field( 'ewb_review_queue_' . $id, 'ewb_queue_nonce' );
     echo '<input type="hidden" name="action" value="ewb_review_publish"><input type="hidden" name="article" value="' . esc_attr( (string) $id ) . '">';
@@ -167,7 +176,7 @@ function ewb_review_queue_styles() {
 .ewb-queue-text{font-size:16px;line-height:1.6}.ewb-queue-text>*{max-width:46rem}.ewb-queue-text p,.ewb-queue-text li{font-size:16px;line-height:1.6}
 .ewb-queue-text h2{font-size:22px;line-height:1.3;margin:1.4em 0 .5em}.ewb-queue-text>h2:first-child{font-size:28px;margin-top:0}.ewb-queue-text h3{font-size:18px}
 .ewb-queue-text ul{list-style:disc;margin-left:1.5em}.ewb-queue-text ol{margin-left:1.8em}.ewb-queue-summary{color:#50575e}
-.ewb-queue-text figure{margin:1em 0;overflow-x:auto}.ewb-queue-text table{border-collapse:collapse}.ewb-queue-text th,.ewb-queue-text td{border:1px solid #c3c4c7;padding:6px 12px;text-align:left}
+.ewb-queue-text>.ewb-paper{max-width:none}.ewb-queue-text iframe{width:100%;max-width:100%}.ewb-queue-text figure{margin:1em 0;overflow-x:auto}.ewb-queue-text table{border-collapse:collapse}.ewb-queue-text th,.ewb-queue-text td{border:1px solid #c3c4c7;padding:6px 12px;text-align:left}
 .ewb-queue-form{position:sticky;top:48px;padding:16px 20px}.ewb-queue-form h2{margin-top:0}.ewb-queue-check{display:flex;gap:8px;align-items:flex-start}.ewb-queue-check input{margin-top:2px;flex:none}
 .ewb-queue-flags{background:#fcf9e8;border:1px solid #dba617;padding:8px 8px 8px 28px;list-style:disc}.ewb-queue-skip{margin-left:16px}
 @media(max-width:1100px){.ewb-queue-grid{grid-template-columns:minmax(0,1fr)}.ewb-queue-form{position:static}.ewb-queue-text{padding:16px}}</style>';
