@@ -46,7 +46,7 @@
   const FEED = ['main', 'metres', 'run'], PAGES = [
     { at: 'ac_flc', host: '.pane', ask: FEED, read: acMotor },
     { at: 'dc_flc', host: '.pane', ask: FEED, read: dcMotor },
-    { at: 'mm_extra', host: '.pane', many: 'motors', read: motorGroup },
+    { at: 'mm_mat', host: '.pane', many: 'motors', read: motorGroup },
     { at: 'rn_rla', host: '.pane', ask: [...FEED, 'protect'], read: oneCompressor },
     { at: 'rg_other', host: '.pane', many: 'compressors', read: compressorGroup },
     { at: 'w_kva', host: '.pane', ask: [...FEED, 'disc'], read: welder },

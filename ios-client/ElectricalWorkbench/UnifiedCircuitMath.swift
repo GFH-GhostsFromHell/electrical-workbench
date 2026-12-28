@@ -59,11 +59,11 @@ enum UnifiedCircuitMath {
         let breakerNeed = input.loadA * input.designMultiplier
         let loading = input.freeAir ? (input.designMultiplier == 1.25 ? 0.7 : 0.85) : 1 / input.designMultiplier
         let design = input.freeAir ? input.loadA / loading : breakerNeed
-        let metresToFeet = 3.280839895013123
+        let metresToFeet = OfflineElectricalMath.metresToFeet
         let feet = input.oneWayLengthM * metresToFeet
         let phaseFactor = input.phases == 3 ? sqrt(3.0) : 2.0
-        let drop = phaseFactor * input.kOhmCircularMilPerFoot * input.loadA
-                   * feet / input.circularMils
+        guard let drop = OfflineElectricalMath.voltageDrop(amps: input.loadA, oneWayMetres: input.oneWayLengthM,
+                k: input.kOhmCircularMilPerFoot, circularMils: input.circularMils, phases: input.phases) else { return nil }
         let limit = input.voltageV * input.maxVoltageDropPercent / 100
         let minArea = phaseFactor * input.kOhmCircularMilPerFoot * input.loadA
                       * feet / limit
