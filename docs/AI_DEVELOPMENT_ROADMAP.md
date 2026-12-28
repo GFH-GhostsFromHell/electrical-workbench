@@ -255,3 +255,9 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: Find a Part
+
+New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
+
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
