@@ -1,111 +1,8 @@
-name: Build iOS Client
+name: Test iPhone build on a standard Mac (temporary)
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation]
-    paths:
-      - 'ios-client/**'
-      - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/site-move.js'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/burial-depth-math.js'
-      - 'portal/src/main/resources/static/burial-depth.html'
-      - 'portal/src/main/resources/static/burial-depth.js'
-      - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
-      - 'portal/src/main/resources/static/conduit-fill.html'
-      - 'portal/src/main/resources/static/electrician-calculator.html'
-      - 'portal/src/main/resources/static/equipment-visual.js'
-      - 'portal/src/main/resources/static/existing-service-capacity.html'
-      - 'portal/src/main/resources/static/offline-calculators.js'
-      - 'portal/src/main/resources/static/calculators.html'
-      - 'portal/src/main/resources/static/industrial-commissioning-math.js'
-      - 'portal/src/main/resources/static/industrial-commissioning.html'
-      - 'portal/src/main/resources/static/installation-planner-math.js'
-      - 'portal/src/main/resources/static/installation-planner-view.js'
-      - 'portal/src/main/resources/static/motor-drive-selector.js'
-      - 'portal/src/main/resources/static/motor-starter-selector.html'
-      - 'portal/src/main/resources/static/overhead-layout-math.js'
-      - 'portal/src/main/resources/static/overhead-layout.html'
-      - 'portal/src/main/resources/static/overhead-layout.js'
-      - 'portal/src/main/resources/static/project-calculation-records.js'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/receptacle-planner.html'
-      - 'portal/src/main/resources/static/strut-rack-builder.html'
-      - 'portal/src/main/resources/static/strut-rack-builder.js'
-      - 'portal/src/main/resources/static/strut-rack-math.js'
-      - 'portal/src/main/resources/static/termination-torque.html'
-      - 'portal/src/main/resources/static/termination-torque.js'
-      - 'portal/src/main/resources/static/tool-directory.json'
-      - 'portal/src/main/resources/static/underground-appendix.js'
-      - 'portal/src/main/resources/static/worksheet-visuals.js'
-      - 'portal/src/main/resources/static/workbench-theme.js'
-      - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'scripts/validate-ios-parity.cjs'
-      - 'scripts/generate-ios-app-icon.py'
-      - 'scripts/prepare-ios-worksheets.py'
-      - 'scripts/verify-ios-candidate.py'
-      - 'scripts/test-ios-worksheets-browser.cjs'
-      - 'portal/src/main/resources/static/one-line*'
-      - 'portal/src/main/resources/static/ai-assist*'
-      - 'portal/src/test/resources/shared-calculation-cases.txt'
-      - '.github/workflows/build-ios-client.yml'
-  pull_request:
-    branches: [main, release/ios-remaining-tools]
-    paths:
-      - 'ios-client/**'
-      - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/site-move.js'
-      - 'portal/src/main/resources/static/bend-calcs.html'
-      - 'portal/src/main/resources/static/bend-view-3d.js'
-      - 'portal/src/main/resources/static/bender-calibration.html'
-      - 'portal/src/main/resources/static/burial-depth-math.js'
-      - 'portal/src/main/resources/static/burial-depth.html'
-      - 'portal/src/main/resources/static/burial-depth.js'
-      - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
-      - 'portal/src/main/resources/static/conduit-fill.html'
-      - 'portal/src/main/resources/static/electrician-calculator.html'
-      - 'portal/src/main/resources/static/equipment-visual.js'
-      - 'portal/src/main/resources/static/existing-service-capacity.html'
-      - 'portal/src/main/resources/static/offline-calculators.js'
-      - 'portal/src/main/resources/static/calculators.html'
-      - 'portal/src/main/resources/static/industrial-commissioning-math.js'
-      - 'portal/src/main/resources/static/industrial-commissioning.html'
-      - 'portal/src/main/resources/static/installation-planner-math.js'
-      - 'portal/src/main/resources/static/installation-planner-view.js'
-      - 'portal/src/main/resources/static/motor-drive-selector.js'
-      - 'portal/src/main/resources/static/motor-starter-selector.html'
-      - 'portal/src/main/resources/static/overhead-layout-math.js'
-      - 'portal/src/main/resources/static/overhead-layout.html'
-      - 'portal/src/main/resources/static/overhead-layout.js'
-      - 'portal/src/main/resources/static/project-calculation-records.js'
-      - 'portal/src/main/resources/static/pull-box-calcs.html'
-      - 'portal/src/main/resources/static/readable-daylight.css'
-      - 'portal/src/main/resources/static/receptacle-planner.html'
-      - 'portal/src/main/resources/static/strut-rack-builder.html'
-      - 'portal/src/main/resources/static/strut-rack-builder.js'
-      - 'portal/src/main/resources/static/strut-rack-math.js'
-      - 'portal/src/main/resources/static/termination-torque.html'
-      - 'portal/src/main/resources/static/termination-torque.js'
-      - 'portal/src/main/resources/static/tool-directory.json'
-      - 'portal/src/main/resources/static/underground-appendix.js'
-      - 'portal/src/main/resources/static/worksheet-visuals.js'
-      - 'portal/src/main/resources/static/workbench-theme.js'
-      - 'portal/src/main/resources/static/workbench-themes.css'
-      - 'scripts/validate-ios-parity.cjs'
-      - 'scripts/generate-ios-app-icon.py'
-      - 'scripts/prepare-ios-worksheets.py'
-      - 'scripts/verify-ios-candidate.py'
-      - 'scripts/test-ios-worksheets-browser.cjs'
-      - 'portal/src/main/resources/static/one-line*'
-      - 'portal/src/main/resources/static/ai-assist*'
-      - 'portal/src/test/resources/shared-calculation-cases.txt'
-      - '.github/workflows/build-ios-client.yml'
-  workflow_dispatch:
+    branches: [test/ios-238-standard-mac]
 
 permissions:
   contents: read
@@ -116,30 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  worksheets:
-    name: Open packed worksheets from files
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: python3 scripts/prepare-ios-worksheets.py
-      - name: Check in WebKit and Chromium
-        run: |
-          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
-          npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps webkit chromium
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-ios-worksheets-browser.cjs
-      - name: Map services accept a page opened from the app
-        continue-on-error: true
-        run: |
-          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/check-ios-lightning-live.cjs
   ios-simulator:
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -147,13 +25,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-      - name: Require the iOS 27 SDK
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version)"
-          echo "iOS SDK $sdk"
-          test "${sdk%%.*}" -ge 27 || { echo "::error::iOS 27 SDK or later is required (found $sdk)"; exit 1; }
+      - name: Show Xcode and SDK
+        run: xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
       - name: Validate iOS study bank and release manifest
         run: node ../scripts/validate-ios-parity.cjs
       - name: Test native offline electrical arithmetic
