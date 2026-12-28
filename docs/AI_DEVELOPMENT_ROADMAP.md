@@ -253,6 +253,7 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 ### 2026-12-27: Burial depth rules and picture, motor page length
 - [x] Burial depth: 75 mm sand above and below direct-buried cable, marker tape depth, protection above with its 150 mm reduction, 300 mm gas spacing, conduit picked by trade size, millimetres or inches, and a cutaway drawn to scale. Sources and limits: `CEC2024_CALCULATOR_VERIFICATION_REGISTER.md`.
 - [x] CEC motor pages on a phone: the picture, the fuse or breaker and the splitter tap take turns, 4.5 screens down to about 3.1. Wide screens and printouts still show all three.
+- [x] Heating, lighting, welder, transformer and capacitor pages on a phone: the same turns, and short fields in pairs on the specialist worksheets. Heating 4.9 screens to 2.5, single welder 3.9 to 2.1. The Section 14 splitter page keeps every panel open, because there the tap panel is the form. No calculation changed.
 - Open: check the new burial rules against the licensed 2024 Code and Ontario amendments; no physical device was used.
 - [x] The same turns on circuit sizing (4.6 to 3.6 screens), transformer from connected loads (3.9 to 3.1) and the motor starter (3.4 to 2.7). Shared: put `data-turns` on the element that holds the panels and load `visual-choice.js`.
 - Next: heating, lighting and welder pages have the same stacked panels.

@@ -44,7 +44,7 @@
   }
   /* The picture, the fuse or breaker and the splitter tap take turns on a phone instead of stacking up. data-turns names the
      containers inside it, or is empty for the element itself. A button says when its panel holds something to check or fix. */
-  const KINDS = [['picture', '.ewb-visual', 'Picture'], ['device', '.device-panel', 'Fuse'], ['tap', '.tap-panel', 'Splitter tap']];
+  const KINDS = [['picture', '.ewb-visual', 'Picture'], ['device', '.device-panel:has(h3)', 'Fuse'], ['tap', '.tap-panel', 'Splitter tap']];
   function turns(pane) {
     const bar = document.createElement('div'); bar.className = 'take-turns no-print'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show');
     const buttons = KINDS.map(([id]) => { const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', () => { pane.dataset.turn = id; picked = true; draw(); }); bar.append(b); return b; });

@@ -64,6 +64,15 @@ const APPS = { Android: /val css = """([\s\S]*?)"""/.exec(kotlin)[1], iPhone: /s
     for (const [at, first, all] of [['circuit-sizing.html', '.ewb-visual', ['.ewb-visual', '.device-panel']], ['transformer-loads.html', '.device-panel', ['.device-panel', '.tap-panel']], ['motor-starter-selector.html', '.device-panel', ['.device-panel', '.tap-panel']]]) {
       p = await open(at); await p.locator('.take-turns:visible').waitFor(); const seen = async () => { const out = []; for (const x of all) if (await p.locator('[data-turn] ' + x).first().isVisible()) out.push(x); return out; }; assert.deepEqual(await seen(), [first], at); await p.locator('.take-turns button:visible').nth(1).focus(); await p.keyboard.press('Enter'); assert.deepEqual(await seen(), [all[1]], at + ' by keyboard'); await p.emulateMedia({ media: 'print' }); assert.deepEqual(await seen(), all, at + ' on paper'); await done(p);
     }
+    // Heating, lighting, welders and transformers: the panels take turns, and the fields to fill in are never one of them.
+    for (const [at, box, most] of [['advanced-calculations.html#hvac', '#hvac .card', 3], ['advanced-calculations.html#lighting', '#lighting .card', 3.1], ['calculators.html?section=s42&tab=0', '#s42 .pane.active', 2.4], ['calculators.html?section=s42&tab=1', '#s42 .pane.active', 3.8], ['calculators.html?section=s26&tab=0', '#s26 .pane.active', 3.1]]) {
+      p = await open(at); await p.waitForTimeout(700); const card = p.locator(box).first(), buttons = card.locator('.take-turns button:visible'), count = await buttons.count(); assert.ok(count > 1, at);
+      const tall = await p.evaluate(() => document.documentElement.scrollHeight / innerHeight); assert.ok(tall < most, at + ' ' + tall.toFixed(1));
+      for (let i = 0; i < count; i++) { await buttons.nth(i).click(); await p.waitForTimeout(60); assert.equal(await card.evaluate(e => [...e.querySelectorAll('.ewb-visual,.device-panel,.tap-panel')].filter(x => x.offsetHeight).length), 1, at + ' ' + i); assert.ok(await card.locator('input:visible').count() > 1, at + ' fields'); }
+      await done(p);
+    }
+    p = await open('calculators.html?section=s14&tab=0'); await p.waitForTimeout(700); assert.ok(await p.locator('#s14 input:visible').count() > 2, 'the splitter fields stay in view'); await done(p);
+    p = await open('calculators.html?section=s26&tab=2'); await p.waitForTimeout(700); assert.ok(await p.locator('#s26 .pane.active').getByText('These pictures cover devices up to 600 V').isVisible()); await done(p);
     p = await open('calculators.html?section=s28&tab=0', [1024, 768]); await p.waitForTimeout(500); assert.equal(await p.locator('.take-turns:visible').count(), 0); assert.ok(await p.locator('#s28 .pane.active .tap-panel').isVisible()); await done(p);
 
     // Motor: what is closed says what it holds, opens when something in it is wrong, and gives the same answer.
