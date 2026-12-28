@@ -66,7 +66,7 @@
     const tiles = failed ? [] : [m && motor(state) && ['Overload, at most', f(m.overloadA) + ' A'], m && motor(state) && ['Disconnect, at least', f(m.disconnectA) + ' A'], b && ['Longest run on this wire', len(b.longestM)], k && k.totalDropPct > 0 && ['Total voltage drop', f(k.totalDropPct) + '%', k.totalDropPct > 5 ? 'bad' : 'ok'], k && motor(state) && ['Dip while starting', f(k.startDipPct) + '%', k.startDipPct > 15 ? 'warn' : 'ok'], o('protection') && o('protection').primaryDeviceA && ['Primary protection, at most', f(o('protection').primaryDeviceA) + ' A']].filter(Boolean);
     $('tiles').innerHTML = tiles.map(([a, v, c]) => `<div class="${c || ''}"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('');
     const WORD = { bad: 'Fix: ', warn: 'Check: ', info: '' }; $('alerts').innerHTML = failed ? '' : r.notes.map(n => `<li class="${n.level}">${WORD[n.level]}${esc(n.text)}</li>`).join('');
-    $('proof').innerHTML = proof(r); $('copy').disabled = !r.complete;
+    $('proof').innerHTML = proof(r); $('copy').disabled = $('toDrawing').disabled = !r.complete;
     text = !r.complete ? '' : [title + ' · ' + X.job(MODES[state.mode]).name, head + '. ' + sub, '', 'Entered:', ...FIELDS.filter(q => shown(q) && state[q[0]] !== '').map(q => '  ' + nameOf(q) + ': ' + (q[2] ? q[2].find(z => z[0] === state[q[0]])[1] : state[q[0]])), '', ...r.order.map(id => r.steps[id]).filter(s => s.status === 'done').flatMap(s => [s.name, ...Object.entries(X.module(s.module).outputs).filter(([q]) => s.outputs[q] !== null).map(([q, d]) => '  ' + d.label + ': ' + show(s.outputs[q], d)), ...s.assumed.map(a => '  Assumed ' + a.label.toLowerCase() + ': ' + show(a.value, a))]), '', ...r.notes.map(n => WORD[n.level] + n.text), '', 'Planning help. Not checked against the licensed Code.'].join('\n');
     try { root.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* keep working without saved inputs */ }
   }
@@ -111,5 +111,8 @@
   $('example').addEventListener('click', () => { state = { ...fresh(), mode: state.mode, ...EXAMPLE[state.mode] }; both(); });
   $('reset').addEventListener('click', () => { state = { ...fresh(), mode: state.mode }; both(); });
   $('copy').addEventListener('click', async () => { const b = $('copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); b.textContent = ok ? 'Copied' : 'Copy did not work'; } setTimeout(() => { b.textContent = 'Copy result'; }, 1600); });
+  // The drawing gets what was entered and works the job out again with the same engine.
+  $('toDrawing').hidden = Array.isArray(root.EWBPages) && !root.EWBPages.includes('/one-line.html');
+  $('toDrawing').addEventListener('click', () => { const raw = X.drawing.pack(last), b = $('toDrawing'); try { if (!raw) return; root.sessionStorage.setItem(X.drawing.key, raw); } catch (e) { b.textContent = 'This device could not carry it over'; return; } const a = document.createElement('a'); a.href = '/one-line.html'; a.hidden = true; document.body.append(a); a.click(); a.remove(); });
   both();
 })(window);
