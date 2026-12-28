@@ -21,6 +21,7 @@ on:
       - 'scripts/test-ai-assist-browser.cjs'
       - 'scripts/test-ai-assist-review-browser.cjs'
       - 'scripts/test-ai-assist-workflows-browser.cjs'
+      - 'scripts/test-ai-assist-sources-browser.cjs'
       - 'scripts/test-circuit-words-browser.cjs'
       - 'portal/src/test/js/circuit-request.test.cjs'
       - 'portal/src/main/resources/static/complete-circuit.*'
@@ -86,6 +87,7 @@ jobs:
           node --test portal/src/test/js/ai-assist.test.cjs portal/src/test/js/ai-assist-workflows.test.cjs portal/src/test/js/circuit-request.test.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-ai-assist-review-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-workflows-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-sources-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-circuit-words-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-button-words-browser.cjs
