@@ -39,14 +39,17 @@ Linked feeders, the wiring board, the panel schedule, the Panel Designer entry a
 
 | Platform | Delivery |
 | --- | --- |
-| Web | `/hardware-lookup.html`, also cached for offline use (cache v71) |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v73) |
 | Android (both editions) | Bundled, opens offline |
 | iPhone | Packed in the App Store edition on this branch, opens offline |
-| Windows C# | Bundled, 88 local routes |
+| Windows C# | Bundled, 90 local routes |
 | JavaFX | Retired. No change |
 
 Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
 Linked feeders, the wiring board, the Panel Designer entry and the main breaker fix (#219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
+## Find a Part (2026-12-27)
+
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
 
 ## Pick a Receptacle (2026-12-26)
 
@@ -229,3 +232,6 @@ One page, `/fire-alarm.html`, that works without a connection: web (cached offli
 ## Reading drawings from photos and PDFs (2026-12-26)
 
 One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+## Complete Circuit (2026-12-27)
+
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.

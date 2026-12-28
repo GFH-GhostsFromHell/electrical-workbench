@@ -4,7 +4,7 @@
 
 For an electrician or apprentice who was asked for a part by a name they do not know. Type the name and see the part, its other names, what to look for, what it gets mixed up with, and what to ask before grabbing it.
 
-Not the same as **Find a Part** (`part-finder`, #240), which starts from a part in your hand and reads its barcode or label. This one starts from a name. It links to the scanner by itself once that tool is in the catalogue.
+Not the same as **Find a Part** (`part-finder`, #240), which starts from a part in your hand and reads its barcode or label. This one starts from a name. Each page links to the other.
 
 ## What it holds
 - 160 parts in 13 groups, from boxes and fittings to panels and controls. Every part has a drawing with numbered points.

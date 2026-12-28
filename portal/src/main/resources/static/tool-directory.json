@@ -208,6 +208,19 @@
     ]
   },
   {
+    "id": "part-finder",
+    "name": "Find a Part",
+    "description": "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual",
+    "category": "installation",
+    "keywords": "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai box the manual. measure loose washers.",
+    "path": "/part-finder.html",
+    "steps": [
+      "Take a photo of the barcode, label or cable, type the number, or measure the hardware.",
+      "Check the part number and ratings that were read.",
+      "Open the maker's page or manual, then save the part."
+    ]
+  },
+  {
     "id": "hardware-lookup",
     "name": "Part Names & Pictures",
     "description": "Type what the boss called it and see what the part looks like",
@@ -491,6 +504,19 @@
       "Identify the symptom and safe isolation procedure.",
       "Follow a documented fault-finding path.",
       "Record findings in a work order."
+    ]
+  },
+  {
+    "id": "complete-circuit",
+    "name": "Complete Circuit",
+    "description": "Size everything for one load or motor, from the panel to the end",
+    "category": "installation",
+    "keywords": "whole complete load motor circuit conduit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
+    "path": "/complete-circuit.html",
+    "steps": [
+      "Choose load, motor, or motor and transformer.",
+      "Enter the current, voltage and run.",
+      "Clear anything marked Fix, then open How each number was found."
     ]
   },
   {

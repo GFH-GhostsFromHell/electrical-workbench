@@ -1,0 +1,29 @@
+name: Retry iPhone build when no Mac was free
+
+# GitHub drops a job after about 20 minutes when it cannot find a Mac. This asks again, twice at most.
+# It always runs the script from main, never code from a pull request.
+on:
+  workflow_run:
+    workflows: ['Build iOS Client']
+    types: [completed]
+
+permissions:
+  contents: read
+  checks: read
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Retry only if no Mac was found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/retry-ios-no-mac.cjs

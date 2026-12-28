@@ -186,6 +186,22 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.js
         buildPhase: resources
+      - path: GeneratedWorksheets/complete-circuit.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/calc-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calc-modules.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/complete-circuit.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/barcode-reader-core.js
+        buildPhase: resources
       - path: GeneratedWorksheets/lightning.html
         buildPhase: resources
       - path: GeneratedWorksheets/lightning.js
