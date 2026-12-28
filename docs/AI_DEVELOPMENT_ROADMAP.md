@@ -309,11 +309,12 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
 - Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
-### 2026-12-28: Windows 0.8.38 candidate
+### 2026-12-28: Windows 0.8.38 published
 - `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
 - Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
 - It is the first Windows release with the usage statistics (#243), off until the person agrees.
-- Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
+- [x] Published from `4de9147b` (run 52234327460) with the owner's approval.
+- [x] The iPhone release line has the same work (`b381cbdc`).
 
 ### 2026-12-27: usage statistics and search engines
 
