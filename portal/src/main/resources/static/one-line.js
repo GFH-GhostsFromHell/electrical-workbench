@@ -663,11 +663,11 @@ use(first || E.blank('My one-line'), true); new ResizeObserver(() => { if (drag 
 // ---- lighting control panels ----
 /** The same editor as the tool page. Everything changed in it is one step for Undo. */
 function openLighting(i) {
-  const dlg = $('lcDialog'), kept = JSON.stringify(i.lcp || null), x = r.items[i.id], start = i.lcp || LC.blank(); if (!i.lcp && x?.live) { const k = Object.keys(LC.SUPPLIES).find(q => LC.SUPPLIES[q].p === x.p && near(LC.SUPPLIES[q].v, x.v)); if (k) start.supply = k; }
+  const dlg = document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'lcDialog' })), kept = JSON.stringify(i.lcp || null), x = r.items[i.id], start = i.lcp || LC.blank(); if (!i.lcp && x?.live) { const k = Object.keys(LC.SUPPLIES).find(q => LC.SUPPLIES[q].p === x.p && near(LC.SUPPLIES[q].v, x.v)); if (k) start.supply = k; }
   dlg.innerHTML = `<div class="lc-top"><h2>${esc(E.tag(i))}</h2><button type="button" class="ol-main" data-done>Done</button></div><div></div>`; const editor = window.EWBLightingPanel.mount(dlg.lastElementChild, { value: start, metric: d.unit === 'm' }), own = i.id;
   dlg.querySelector('[data-done]').onclick = () => dlg.close();
-  dlg.onclose = () => { const at = find(own), v = editor.value(); dlg.innerHTML = ''; if (!at || JSON.stringify(v) === kept) return; if (kept === 'null' && !editor.result().used) return; at.lcp = v; at.kind = 'lcp'; E.syncLoad(at); changed(); toast(E.tag(at) + ' now draws ' + f(r.items[own].amps) + ' A.'); };
-  dlg.showModal();
+  dlg.onclose = () => { const at = find(own), v = editor.value(); dlg.remove(); if (!at || JSON.stringify(v) === kept) return; if (kept === 'null' && !editor.result().used) return; at.lcp = v; at.kind = 'lcp'; E.syncLoad(at); changed(); toast(E.tag(at) + ' now draws ' + f(r.items[own].amps) + ' A.'); };
+  dlg.setAttribute('aria-label', 'Lighting control panel'); dlg.showModal();
 }
 /** A panel sent from the lighting control page. */
 function receiveLighting(box) {
