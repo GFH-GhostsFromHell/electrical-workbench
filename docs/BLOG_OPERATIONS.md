@@ -1,8 +1,8 @@
 # Technical blog: hosting, publishing, backup and updates
 
-Status on 2026-12-27: **not live**. `https://electricalworkbench.ca/blog` returns the app's sign-in page.
+Status on 2026-12-27: **live**. `https://blog.electricalworkbench.ca` is open to everyone, and `https://electricalworkbench.ca/blog` redirects to it (#232, merged as `eccfb8ea`). It has no articles yet. Search engines may still be asked not to list it: check Settings, Reading in WordPress after the first article is published.
 
-The private site at `https://ewb-editorial-mptg.onrender.com` runs commit `8cc9b48a` with WordPress 7.2, Savoy 3.2.5, the Workbench child theme, Technical Library 0.5.0 and Embed Any Document Plus. Steps 1 to 5 below are done. `ewb-backup` was run there and produced a complete archive; a restore was tested in CI only. The site has no articles yet.
+`ewb-backup` was run on the server and produced a complete archive. A restore was tested in CI only.
 
 ## Hosting
 
@@ -43,10 +43,10 @@ Each step needs the owner. Stop if one fails.
 8. `EWB_PUBLIC_ORIGIN` is set in the Blueprint. WordPress uses the blog address, and menu links follow it. Check the site while it still asks for the staging password.
 9. `EWB_BLOG_PUBLIC` is `yes` in the Blueprint, at the owner's request on 2026-12-27. Readers no longer need a password. Sign-in and administration still ask for the maintenance password first, on its own page at `/ewb-gate/`. That session lasts eight hours. Changing `EWB_STAGE_PASSWORD` ends every session.
 10. In WordPress, Settings, Reading: allow search engines.
-11. On the app service set `EWB_BLOG_URL=https://blog.electricalworkbench.ca`.
+11. The app sends `/blog` to the blog by default. Set `EWB_BLOG_URL` to an empty value on the app service to switch that off.
 12. Open `https://electricalworkbench.ca/blog` signed out, on a phone and a computer. Only then describe the blog as live.
 
-To close the blog again, remove `EWB_BLOG_URL` from the app, then set `EWB_BLOG_PUBLIC=no`.
+To close the blog again, set `EWB_BLOG_URL` to an empty value on the app service, then set `EWB_BLOG_PUBLIC` to `"no"` in the Blueprint and sync.
 
 ## Publish an article
 

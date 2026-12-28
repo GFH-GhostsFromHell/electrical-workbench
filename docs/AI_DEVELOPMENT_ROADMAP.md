@@ -6,7 +6,7 @@ installation guidance. No claim of competitor parity, automatic engineering
 approval, commercial data licensing, or production readiness. Do not duplicate
 competitor assets/interfaces or modify unrelated calculator arithmetic.
 
-**Related workstream, technical blog:** separate from AI takeoff. Status, hosting, publishing and backup are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). As of 2026-12-27 it runs on a private site only and is not live at `/blog`.
+**Related workstream, technical blog:** separate from AI takeoff. Status, hosting, publishing and backup are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Live since 2026-12-27 at `blog.electricalworkbench.ca` and `/blog`. Next: the first article.
 
 ## Ownership and integration boundaries
 
