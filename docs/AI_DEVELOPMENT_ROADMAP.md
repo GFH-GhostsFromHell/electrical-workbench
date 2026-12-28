@@ -324,6 +324,12 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - It is the first Windows release with the usage statistics (#243), off until the person agrees.
 - Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
 
+### 2026-12-28: iPhone line brought level with main
+- `fix/ios-main-sync-20261228` merges main up to #254 into the iPhone line: usage statistics, circuit to one-line, calculation tickets and every small welder fix.
+- [x] `calculation-flag.js` is packed, so a questionable result can be reported from the packed pages. The page restrictions are unchanged.
+- [x] `PrivacyInfo.xcprivacy` declares the opt-in usage counts: product interaction and device ID, analytics, not linked, no tracking.
+- Open: the owner's App Privacy answers in App Store Connect must match (`USAGE_ANALYTICS.md`). No TestFlight upload was made and no physical device was used.
+
 ### 2026-12-27: usage statistics and search engines
 
 Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
