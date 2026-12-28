@@ -435,14 +435,16 @@ const server = http.createServer((q,r)=>{
     assert.equal(await more(local).locator('button.main').count(),0);
     assert.equal(await local.locator('#secondary').inputValue(),'208');
     await local.locator('#ewb-assist #explain').click();
-    await button(local,'Copy for ChatGPT').click();
+    assert.equal(await button(local,'Copy for an AI').count(),0,'Internal is the default and offers nothing to share');
+    await local.locator('#ewb-assist [value=external]').check();await local.locator('#ewb-assist #explain').click();
+    await button(local,'Copy for an AI').first().click();
     assert.match(await more(local).locator('pre').innerText(),/Ambient temperature/);
     assert.doesNotMatch(await more(local).locator('pre').innerText(),/PRIVATE-/);
     assert.equal(sent.length,0);assert.deepEqual(local.errors,[]);await local.context().close();
 
     sharing=true;
     const remote=await open('/review-fixture.html');
-    await ask(remote,'Why is this temperature shown?');await remote.locator('#ewb-assist #explain').click();
+    await ask(remote,'Why is this temperature shown?');await remote.locator('#ewb-assist [value=external]').check();await remote.locator('#ewb-assist #explain').click();
     await button(remote,'Ask ChatGPT to explain').click();
     const preview=await more(remote).locator('pre').innerText();assert.match(preview,/Why is this temperature shown/);
     assert.doesNotMatch(preview,/PRIVATE-/);assert.equal(sent.length,0);
