@@ -66,6 +66,8 @@ To close the blog again, set `EWB_BLOG_URL` to an empty value on the app service
 3. Open Meta Boxes, complete **Technical review before publishing**, and save the draft again.
 4. Publish.
 
+**Many drafts waiting:** open **Posts > Review articles**. It shows one saved draft at a time beside the same four statements, and **Approve and publish** publishes only that article and opens the next. Published articles leave the list. There is no bulk approval, on purpose.
+
 A draft cannot be published or scheduled unless an administrator's review matches its exact text. An edit to a live article stays online, and readers see "Edited since that review" until it is reviewed again. The review records what a person confirmed. It does not prove that a calculation or code reference is right.
 
 **CSA copyright.** Give the document, edition and rule number, and describe the requirement in your own words. Do not paste code text or a complete table without written permission. The review form lists the references it finds and warns about long tables. It cannot recognise copied text.

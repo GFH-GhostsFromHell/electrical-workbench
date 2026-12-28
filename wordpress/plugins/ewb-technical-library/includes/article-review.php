@@ -36,6 +36,25 @@ function ewb_latest_review( $id ) {
     return is_array( $review ) && ! empty( $review['fingerprint'] ) && ! empty( $review['at'] ) ? $review : null;
 }
 
+function ewb_all_statements_confirmed( $confirm ) {
+    foreach ( array_keys( ewb_review_statements() ) as $key ) {
+        if ( ! is_array( $confirm ) || '1' !== ( $confirm[ $key ] ?? null ) ) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Callers must first confirm the user is allowed to review and ticked every statement. */
+function ewb_record_article_review( $post, $note ) {
+    $review = array(
+        'at' => gmdate( 'Y-m-d H:i' ), 'actor' => get_current_user_id(),
+        'fingerprint' => ewb_post_fingerprint( $post ), 'note' => $note,
+    );
+    update_post_meta( $post->ID, '_ewb_article_review', wp_slash( $review ) );
+    add_post_meta( $post->ID, '_ewb_article_event', wp_slash( $review ) );
+}
+
 /** List what a reviewer has to look up. Finding a reference here does not mean it is correct. */
 function ewb_find_code_references( $content ) {
     $text = html_entity_decode( wp_strip_all_tags( $content ), ENT_QUOTES, 'UTF-8' );
@@ -127,18 +146,9 @@ add_action( 'save_post', function ( $id, $post ) {
     if ( isset( $_POST['ewb_edition'] ) ) {
         update_post_meta( $id, '_ewb_edition', wp_slash( $text( 'ewb_edition', 160 ) ) );
     }
-    $confirm = isset( $_POST['ewb_confirm'] ) && is_array( $_POST['ewb_confirm'] ) ? $_POST['ewb_confirm'] : array();
-    foreach ( array_keys( ewb_review_statements() ) as $key ) {
-        if ( '1' !== ( $confirm[ $key ] ?? null ) ) {
-            return;
-        }
+    if ( ewb_all_statements_confirmed( $_POST['ewb_confirm'] ?? null ) ) {
+        ewb_record_article_review( $post, $text( 'ewb_revision_note', 300 ) );
     }
-    $review = array(
-        'at' => gmdate( 'Y-m-d H:i' ), 'actor' => get_current_user_id(),
-        'fingerprint' => ewb_post_fingerprint( $post ), 'note' => $text( 'ewb_revision_note', 300 ),
-    );
-    update_post_meta( $id, '_ewb_article_review', wp_slash( $review ) );
-    add_post_meta( $id, '_ewb_article_event', wp_slash( $review ) );
 }, 10, 2 );
 
 // First publication and scheduling need a matching review, through every route that saves a post.

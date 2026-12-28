@@ -11,7 +11,7 @@ PACKAGES = (
     } | {f"scenes/{name}{size}.webp" for size in ("", "-960") for name in
          ("line", "substation", "storm", "aurora", "city", "construction", "dam")}),
     (ROOT / "plugins" / "ewb-technical-library", {
-        "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php",
+        "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php", "includes/review-queue.php",
         "includes/drive-draft-import.php", "includes/source-history.php",
         "includes/article-format.php", "includes/article-review.php", "includes/docx-import.php",
         "includes/blog-setup.php"

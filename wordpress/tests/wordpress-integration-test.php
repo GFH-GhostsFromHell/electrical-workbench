@@ -110,6 +110,36 @@ wp_delete_post( $quoted, true );
 ewb_check( array( 'Rule 8-104', 'Table 2', 'Rule 14-100(b)' ) === ewb_find_code_references( '<p>Rule 8-104, <b>Table 2</b> and Rule 14-100(b). The table is round.</p>' ), 'Code references are listed for the reviewer' );
 ewb_check( 3 === ewb_longest_table( '<table><tr><td>1</td></tr></table><table><tr></tr><tr></tr><tr></tr></table>' ), 'The longest table is measured' );
 
+// Review page: one article, one confirmation, and only for the text that was shown.
+$queued = ewb_fixture( 'post', "Queue's \\\\ article", 'draft', array( 'post_content' => "It's \\\\ \"queued\" with a classmate" ) );
+$later = ewb_fixture( 'post', 'Queue later', 'draft' );
+$form = array(
+    'ewb_queue_nonce' => wp_create_nonce( 'ewb_review_queue_' . $queued ), 'fingerprint' => ewb_post_fingerprint( get_post( $queued ) ),
+    'ewb_confirm' => array_fill_keys( array_keys( ewb_review_statements() ), '1' ),
+);
+foreach ( array(
+    'forbidden' => array( 'ewb_queue_nonce' => wp_create_nonce( 'ewb_review_queue_' . $later ) ),
+    'changed' => array( 'fingerprint' => str_repeat( '0', 64 ) ), 'unconfirmed' => array( 'ewb_confirm' => array( 'numbers' => '1' ) ),
+) as $code => $bad ) {
+    $result = ewb_review_and_publish( $queued, array_replace( $form, $bad ) );
+    ewb_check( is_wp_error( $result ) && $code === $result->get_error_code() && 'draft' === get_post_status( $queued ) && null === ewb_latest_review( $queued ), "Review page must refuse: $code" );
+}
+$_GET = array( 'article' => (string) $queued );
+ob_start();
+ewb_review_queue_page();
+$queue_html = ob_get_clean();
+$_GET = array();
+ewb_check( 4 === substr_count( $queue_html, 'type="checkbox" required' ) && ! preg_match( '~<input[^>]* checked~', $queue_html ) && false !== strpos( $queue_html, 'check they agree' ), 'Review page shows four unticked statements and the co-author prompt' );
+ewb_check( $later === ewb_review_queue_next( $queued ) && $later !== ewb_review_queue_next( $later ), 'Skip moves to another waiting article' );
+ewb_check( true === ewb_review_and_publish( $queued, $form ) && 'publish' === get_post_status( $queued ), 'A confirmed article publishes' );
+ewb_check( hash_equals( ewb_latest_review( $queued )['fingerprint'], ewb_post_fingerprint( get_post( $queued ) ) ) && 1 === count( get_post_meta( $queued, '_ewb_article_event', false ) ), 'Publishing keeps the reviewed text and records one review' );
+ewb_check( 'draft' === get_post_status( $later ) && ! in_array( $queued, ewb_review_queue_ids(), true ) && is_wp_error( ewb_review_and_publish( $queued, $form ) ), 'Only that article publishes, once' );
+wp_set_current_user( 0 );
+ewb_check( is_wp_error( ewb_review_and_publish( $later, $form ) ), 'Visitors cannot use the review page' );
+wp_set_current_user( $admin->ID );
+wp_delete_post( $queued, true );
+wp_delete_post( $later, true );
+
 // Word import: original synthetic document, with hostile and unsupported parts.
 function ewb_docx_fixture( $body, $doctype = '' ) {
     $path = tempnam( sys_get_temp_dir(), 'ewb' );
