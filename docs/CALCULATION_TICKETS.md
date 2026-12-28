@@ -31,7 +31,7 @@ Tickets are not posted to GitHub: the repository is public, and a ticket has an 
 
 ## Not covered
 - The Electrician's Calculator page allows no other script, so it links to the support page, which opens the same form without inputs.
-- The lightning tracker, equipment checks, news, troubleshooting and the saved-work report calculate nothing to question.
+- The lightning tracker, equipment checks, news, Find a Part, troubleshooting and the saved-work report calculate nothing to question.
 - The retired JavaFX app.
 - The person is not told when a ticket is closed.
 - No retention period is set. Tickets are not removed automatically, and account deletion needs them handled by hand.

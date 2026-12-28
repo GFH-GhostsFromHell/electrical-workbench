@@ -30,7 +30,7 @@ test('only a stored ticket counts as sent', async () => {
   for (const r of [reply(401), reply(403), reply(429), reply(503), reply(0, null, 'opaqueredirect'), async () => { throw Error('offline'); }]) assert.equal((await F.send(T('1'), r)).state, 'later');
 });
 /* Pages in the catalogue where there is no calculated result to question. */
-const WITHOUT = { 'calculation-report.html': 'it only gathers saved work', 'lightning.html': 'a live map and timer', 'equipment-checks.html': 'an inspection checklist', 'news.html': 'nothing calculated', 'troubleshooting-kb.html': 'reading only' };
+const WITHOUT = { 'calculation-report.html': 'it only gathers saved work', 'lightning.html': 'a live map and timer', 'equipment-checks.html': 'an inspection checklist', 'news.html': 'nothing calculated', 'part-finder.html': 'it identifies a part and calculates nothing', 'troubleshooting-kb.html': 'reading only' };
 test('every calculation module can report a result, and each app carries the file', () => {
   for (const f of new Set(JSON.parse(page('tool-directory.json')).map(t => t.path.split(/[?#]/)[0].slice(1)))) {
     if (!fs.existsSync(path.join(dir, f))) continue; const has = /src="\/ai-assist\.js"|src="\/calculation-flag\.js"|support\.html\?calculation=/.test(page(f));
