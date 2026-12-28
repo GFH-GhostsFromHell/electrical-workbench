@@ -124,6 +124,8 @@ concurrency:
 
 jobs:
   worksheets:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     name: Open packed worksheets from files
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -299,7 +299,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 - [#244](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/244) web, Windows and the packaged pages: an **AI to use** choice, Internal by default, and a check that lists amounts a model made up. [#245](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/245) Android and [#246](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/246) iPhone (stacked on #238) connect it to the phone's own model and the connected ChatGPT account.
 - Extend the one bridge described in `docs/AI_ASSIST.md`. Do not add another chat screen or provider path. On-device models explain only and never suggest an input.
-- Before #245 merges, the owner must decide on ML Kit's usage reporting to Google and update the Play Data safety form and `privacy.html`.
+- #244 is live. #246 is on `release/ios-remaining-tools`. The owner approved ML Kit's usage reporting and the `privacy.html` wording for #245 on 2026-12-28. Only the owner can update the Play Data safety form, which is still to do.
 - Not tested: a real on-device model, live ChatGPT answers, or an installed app on a phone.
 
 ### 2026-12-27: corrections on main, Windows 0.8.35 candidate
@@ -328,6 +328,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - `fix/ios-main-sync-20261228` merges main up to #254 into the iPhone line: usage statistics, circuit to one-line, calculation tickets and every small welder fix.
 - [x] `calculation-flag.js` is packed, so a questionable result can be reported from the packed pages. The page restrictions are unchanged.
 - [x] `PrivacyInfo.xcprivacy` declares the opt-in usage counts: product interaction and device ID, analytics, not linked, no tracking.
+- [x] Main up to #245 is merged in as well, and the packed worksheet check follows the draft rule in `AGENTS.md`.
 - Open: the owner's App Privacy answers in App Store Connect must match (`USAGE_ANALYTICS.md`). No TestFlight upload was made and no physical device was used.
 
 ### 2026-12-27: usage statistics and search engines
