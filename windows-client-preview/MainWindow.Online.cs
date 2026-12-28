@@ -40,6 +40,7 @@ public partial class MainWindow
         web.Settings.AreHostObjectsAllowed = false; web.Settings.IsWebMessageEnabled = false; web.Settings.AreDevToolsEnabled = false;
         // Sign-in is remembered by SavedSignIn, not by the browser.
         web.Settings.IsPasswordAutosaveEnabled = false; web.Settings.IsGeneralAutofillEnabled = false;
+        web.Settings.UserAgent += " EWBWindows/1"; // the website leaves usage statistics to this app's own setting
         web.NavigationStarting += (_, e) =>
         {
             if (OnlinePolicy.PageAllowed(e.Uri)) { OnlineAddress = "Loading " + OnlinePolicy.AddressHost(e.Uri) + "… The first page can take up to a minute."; return; }

@@ -279,4 +279,16 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
 - Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) was not in it.
 - 0.8.36 was published from `5cac190b`, without #249 or #254.
-- `fix/windows-release-candidate-0.8.37` is main with #249, plus #254. Open: merging and publishing each need the owner's approval.
+
+### 2026-12-27: Windows 0.8.37 published
+- [x] Published from `13d05951` (run 52220104355) with the owner's approval: 0.8.36 plus #249, #251 and #254. It does not have the usage statistics (#243).
+- [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
+- Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
+
+### 2026-12-27: usage statistics and search engines
+
+Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+The domain, blog included, is verified in Google Search Console by a DNS record.
+
+Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.

@@ -102,6 +102,10 @@ adb("shell", "input", "keyevent", "4")
 time.sleep(1)
 # The submit label is distinct from the page heading and must already be visible.
 tap(find("Sign in to Workbench"))
+# Asked once, after the first sign-in. Every later launch below must go straight to the home screen.
+find("Share which tools you use?")
+capture("00-usage-question")
+tap(find("No"))
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("AI Assist"))

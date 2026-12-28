@@ -16,6 +16,9 @@ public sealed class LocalPreferences
     // The one portal account this PC's local records sync with. Null until the person agrees.
     public string? SyncAccount { get; set; }
     public bool SyncPaused { get; set; }
+    // Usage statistics: null until the person answers. The identifier is random and exists only after a yes.
+    public bool? ShareUsage { get; set; }
+    public string? UsageId { get; set; }
     public static LocalPreferences Load(string file)
     {
         try {
