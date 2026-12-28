@@ -1,0 +1,25 @@
+name: Verify build rules
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'scripts/*retry-ios-no-mac.cjs'
+      - 'portal/src/test/js/workflow-queue.test.cjs'
+
+permissions:
+  contents: read
+
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: node --test scripts/test-retry-ios-no-mac.cjs portal/src/test/js/workflow-queue.test.cjs
