@@ -22,7 +22,6 @@ on:
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'ios-client/**'
@@ -42,6 +41,7 @@ on:
       - 'scripts/validate-ios-parity.cjs'
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:

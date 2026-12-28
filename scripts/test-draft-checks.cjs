@@ -8,7 +8,8 @@ const read = f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\
 
 test('marking a draft ready starts every held check', () => {
   for (const name of held) {
-    const s = read(name + '.yml'); assert.match(s, /^  pull_request:\n    types: \[opened, synchronize, reopened, ready_for_review\]$/m, name);
+    const s = read(name + '.yml'); const trigger = /^  pull_request:\n(?:    .*\n|\n)+/m.exec(s)[0];
+    assert.match(trigger, /^    types: \[opened, synchronize, reopened, ready_for_review\]$/m, name); assert.match(s, /^  workflow_dispatch:/m, name);
     const jobs = s.split('\njobs:\n')[1].split(/^(?=  [\w-]+:\s*$)/m).filter(j => /^  [\w-]+:/.test(j)); assert.ok(jobs.length, name);
     for (const j of jobs) assert.ok(/^    needs:/m.test(j) || j.includes('\n' + RULE + '\n'), `${name}: ${j.split('\n')[0].trim()}`);
   }
