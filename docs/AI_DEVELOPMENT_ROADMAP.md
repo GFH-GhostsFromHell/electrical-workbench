@@ -276,4 +276,5 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 ### 2026-12-27: Windows 0.8.36 candidate
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
-- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) was not in it.
+- `fix/windows-0.8.36-calculator-fixes` is that candidate with #249 and #254 merged in. Publish this build, not the earlier one.
