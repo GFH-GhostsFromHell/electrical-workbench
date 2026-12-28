@@ -6,7 +6,7 @@ installation guidance. No claim of competitor parity, automatic engineering
 approval, commercial data licensing, or production readiness. Do not duplicate
 competitor assets/interfaces or modify unrelated calculator arithmetic.
 
-**Related workstream, technical blog:** separate from AI takeoff. Status, hosting, publishing and backup are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Live since 2026-12-27 at `blog.electricalworkbench.ca` and `/blog`. Magazine layout live since 2026-12-27. 48 article drafts are waiting. Next: the owner reviews and publishes them at Posts > Review articles (Technical Library 0.8.0, original papers shown in the page).
+**Related workstream, technical blog:** separate from AI takeoff. Status, hosting, publishing and backup are in [BLOG_OPERATIONS.md](BLOG_OPERATIONS.md). Live since 2026-12-27 at `blog.electricalworkbench.ca` and `/blog`. Magazine layout live since 2026-12-27. The owner's original college reports are published by course (Technical Library 0.9.0, theme 0.6.0). Next: the owner reviews the 10 written drafts at Posts > Review articles.
 
 ## Ownership and integration boundaries
 

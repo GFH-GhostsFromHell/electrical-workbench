@@ -77,5 +77,5 @@ add_filter( 'the_content', function ( $content ) {
         ! ewb_is_original_report( $post->post_content ) || ewb_latest_review( $post->ID ) ) {
         return $content;
     }
-    return '<p class="ewb-original-notice"><strong>Original college report, published as written.</strong> It has not been technically reviewed and may contain mistakes.</p>' . $content;
+    return '<p class="ewb-original-notice"><strong>Original college work, published as written.</strong> It has not been technically reviewed and may contain mistakes.</p>' . $content;
 }, 14 );

@@ -49,6 +49,15 @@ get_header();
   </div>
 </section>
 <?php endif; ?>
+<?php $courses = $filtered ? array() : ewb_courses(); if ( $courses ) : ?>
+<section id="ewb-courses" class="ewb-wrap ewb-courses" aria-labelledby="ewb-courses-title">
+  <h2 id="ewb-courses-title">Browse by course</h2>
+  <ul><?php foreach ( $courses as $course ) : ?>
+    <li><a href="<?php echo esc_url( get_term_link( $course ) ); ?>"><?php echo esc_html( $course->name ); ?></a>
+      <span><?php echo esc_html( ( $course->description ? wp_strip_all_tags( $course->description ) . ', ' : '' ) . sprintf( _n( '%d document', '%d documents', $course->count, 'ewb-savoy' ), $course->count ) ); ?></span></li>
+  <?php endforeach; ?></ul>
+</section>
+<?php endif; ?>
 <?php if ( ! $filtered ) : ?>
 <section class="ewb-formats" aria-labelledby="ewb-formats">
   <h2 id="ewb-formats" class="ewb-wrap">What you will find here</h2>

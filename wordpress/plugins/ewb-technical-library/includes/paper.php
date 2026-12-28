@@ -40,7 +40,7 @@ function ewb_paper_shortcode( $atts ) {
         '<noscript><p>Turn on JavaScript to read this paper here, or <a href="' . esc_url( $url ) . '">open the PDF</a>.</p></noscript></section>';
 }
 
-/** Where to fetch a shared Drive file or Google document as a PDF. Null for anything else. */
+/** Where to fetch a shared Drive file, Google document or slide deck as a PDF. Null for anything else. */
 function ewb_paper_download_url( $source ) {
     $canonical = ewb_drive_source( $source );
     if ( $canonical && preg_match( '~^https://drive\.google\.com/file/d/([\w-]+)/~', $canonical, $m ) ) {
@@ -48,6 +48,9 @@ function ewb_paper_download_url( $source ) {
     }
     if ( $canonical && preg_match( '~^https://docs\.google\.com/document/d/([\w-]+)/~', $canonical, $m ) ) {
         return 'https://docs.google.com/document/d/' . $m[1] . '/export?format=pdf';
+    }
+    if ( $canonical && preg_match( '~^https://docs\.google\.com/presentation/d/([\w-]+)/~', $canonical, $m ) ) {
+        return 'https://docs.google.com/presentation/d/' . $m[1] . '/export/pdf';
     }
     return null;
 }
@@ -59,14 +62,14 @@ function ewb_store_paper( $source, $title, $parent = 0 ) {
     if ( ! $url || ! $title ) {
         return new WP_Error( 'ewb_paper_invalid', 'Give a title and a shared Google Drive or Google Docs link.', array( 'status' => 400 ) );
     }
-    $limit = 20 * MB_IN_BYTES;
-    $response = wp_safe_remote_get( $url, array( 'timeout' => 60, 'limit_response_size' => $limit + 1 ) );
+    $limit = 40 * MB_IN_BYTES;
+    $response = wp_safe_remote_get( $url, array( 'timeout' => 90, 'limit_response_size' => $limit + 1 ) );
     if ( is_wp_error( $response ) ) {
         return $response;
     }
     $body = wp_remote_retrieve_body( $response );
     if ( 200 !== wp_remote_retrieve_response_code( $response ) || 0 !== strpos( $body, '%PDF-' ) || strlen( $body ) > $limit ) {
-        return new WP_Error( 'ewb_paper_unreadable', 'That link did not return a PDF under 20 MB. Check that anyone with the link can view it.', array( 'status' => 422 ) );
+        return new WP_Error( 'ewb_paper_unreadable', 'That link did not return a PDF under 40 MB. Check that anyone with the link can view it.', array( 'status' => 422 ) );
     }
     $file = wp_upload_bits( sanitize_file_name( $title . '.pdf' ), null, $body );
     if ( ! empty( $file['error'] ) ) {

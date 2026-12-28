@@ -72,6 +72,8 @@ To close the blog again, set `EWB_BLOG_URL` to an empty value on the app service
 
 A draft cannot be published or scheduled unless an administrator's review matches its exact text. There is one exception: an entry that is only an original paper, with at most a short note, can be released from Posts > Review articles with **Publish original reports**. That records no review, and readers see a notice above the paper saying it is published as written and has not been technically reviewed. The notice goes away after a normal review. An edit to a live article stays online, and readers see "Edited since that review" until it is reviewed again. The review records what a person confirmed. It does not prove that a calculation or code reference is right.
 
+**Courses.** Each post category is a college course, and the course code goes in the category description. The menu item with the CSS class `ewb-course-menu` lists every course that has published work, and the homepage lists them under Browse by course. Give a new report its course category and it appears in both.
+
 **CSA copyright.** Give the document, edition and rule number, and describe the requirement in your own words. Do not paste code text or a complete table without written permission. The review form lists the references it finds and warns about long tables. It cannot recognise copied text.
 
 **Google Drive.** Two routes exist, and neither gives the site access to a Google account:
