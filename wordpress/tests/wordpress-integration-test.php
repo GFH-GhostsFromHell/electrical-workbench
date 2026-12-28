@@ -206,6 +206,51 @@ wp_update_post( array( 'ID' => $original, 'post_password' => '', 'post_status' =
 wp_set_current_user( 0 );
 ewb_check( ! ewb_paper_can_read( $paper ), 'Unpublishing denies an old viewer URL' );
 wp_set_current_user( $admin->ID );
+
+// Read-only media privacy inventory: no download URL, no file mutation, no false promise of privacy.
+$legacy_upload = wp_upload_bits( 'synthetic-legacy-audit.pdf', null, '%PDF-1.4 legacy audit fixture' );
+ewb_check( empty( $legacy_upload['error'] ), 'Create synthetic public upload for audit' );
+$legacy = wp_insert_attachment( array( 'post_title' => 'Legacy draft paper', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit' ), $legacy_upload['file'], $original, true );
+$public_legacy = wp_insert_attachment( array( 'post_title' => 'Legacy public paper', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit' ), '', $already_public, true );
+$image_record = wp_insert_attachment( array( 'post_title' => 'Unattached image fixture', 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ), '', 0, true );
+ewb_check( is_int( $legacy ) && is_int( $public_legacy ) && is_int( $image_record ), 'Create synthetic attachment inventory records' );
+ewb_check( 'ordinary_review' === ewb_media_audit_row( $legacy )['state'] && 'ordinary_public_parent' === ewb_media_audit_row( $public_legacy )['state'], 'Ordinary media distinguishes recorded parent status, not file permissions' );
+ewb_check( 'ordinary_review' === ewb_media_audit_row( $image_record )['state'] && 'Unattached' === ewb_media_audit_row( $image_record )['parent_status'], 'Unattached media is identified' );
+ewb_check( 'protected_record' === ewb_media_audit_row( $paper )['state'], 'Protected record has a consistent file and parent' );
+update_post_meta( $paper, '_ewb_private_paper_parent', $already_public );
+ewb_check( 'protected_attention' === ewb_media_audit_row( $paper )['state'], 'Mismatched protected parent is flagged' );
+update_post_meta( $paper, '_ewb_private_paper_parent', $original );
+putenv( 'EWB_PROTECTED_PAPER_STORAGE' );
+ewb_check( 'protected_attention' === ewb_media_audit_row( $paper )['state'], 'Disabled protection marker is flagged' );
+putenv( 'EWB_PROTECTED_PAPER_STORAGE=1' );
+$legacy_hash = hash_file( 'sha256', $legacy_upload['file'] );
+$protected_hash = hash_file( 'sha256', $protected_path );
+ob_start();
+ewb_media_audit_page();
+$audit_html = ob_get_clean();
+ewb_check( false !== strpos( $audit_html, 'Legacy draft paper' ) && false !== strpos( $audit_html, 'Review promptly' ) &&
+    false === strpos( $audit_html, 'Unattached image fixture' ) && false === strpos( $audit_html, $legacy_upload['url'] ) &&
+    false === strpos( $audit_html, basename( $protected_path ) ), 'PDF audit lists status without direct file URLs or disk paths' );
+ewb_check( in_array( $image_record, array_column( ewb_media_audit_data( 'all' )['rows'], 'id' ), true ), 'All-media view includes images' );
+ewb_check( 'pdf' === ewb_media_audit_data( array(), array() )['scope'] && 1 === ewb_media_audit_data( 'pdf', array() )['page'], 'Malformed audit filters fall back' );
+$pagination_records = array();
+for ( $index = 0; $index < 31; $index++ ) {
+    $record = wp_insert_attachment( array( 'post_title' => 'Synthetic pagination PDF', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit' ), '', 0, true );
+    ewb_check( is_int( $record ), 'Create pagination fixture' );
+    $pagination_records[] = $record;
+}
+$page1 = ewb_media_audit_data( 'pdf', 1 );
+$page2 = ewb_media_audit_data( 'pdf', 2 );
+ewb_check( 30 === count( $page1['rows'] ) && 2 <= $page1['pages'] && ! array_intersect( array_column( $page1['rows'], 'id' ), array_column( $page2['rows'], 'id' ) ), 'Audit is paginated with distinct records' );
+wp_set_current_user( 0 );
+ewb_check( is_wp_error( ewb_media_audit_data() ) && null === ewb_media_audit_row( $legacy ), 'Anonymous visitors cannot query the inventory' );
+wp_set_current_user( $admin->ID );
+ewb_check( $legacy_hash === hash_file( 'sha256', $legacy_upload['file'] ) && $protected_hash === hash_file( 'sha256', $protected_path ) &&
+    $original === (int) get_post_field( 'post_parent', $legacy ), 'Inventory never modifies existing files or attachment relationships' );
+foreach ( array_merge( $pagination_records, array( $legacy, $public_legacy, $image_record ) ) as $record ) {
+    wp_delete_attachment( $record, true );
+}
+
 wp_delete_attachment( $paper, true );
 ewb_check( ! file_exists( $protected_path ), 'Deleting an attachment removes the protected file' );
 wp_delete_post( $already_public, true );
@@ -334,6 +379,7 @@ ewb_check( false !== strpos( $history_html, 'Publication review reconfirmed' ) &
 $editor_id = wp_insert_user( array( 'user_login' => 'ewb-fixture-editor', 'user_pass' => wp_generate_password(), 'role' => 'editor' ) );
 ewb_check( ! is_wp_error( $editor_id ), 'Fixture editor created' );
 wp_set_current_user( $editor_id );
+ewb_check( is_wp_error( ewb_media_audit_data() ), 'An editor cannot query the media privacy inventory' );
 ob_start();
 ewb_render_source_history( get_post( $doc ) );
 ewb_check( '' === ob_get_clean(), 'Non-administrator cannot render history' );
