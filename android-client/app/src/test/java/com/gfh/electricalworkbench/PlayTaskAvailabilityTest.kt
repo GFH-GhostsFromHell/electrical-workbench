@@ -62,6 +62,7 @@ class PlayTaskAvailabilityTest {
     @Test fun equipmentChecksOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/equipment-checks.html", play)); assertTrue(isPlayTaskAvailable("/equipment-checks.html")) }
     @Test fun timesheetsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/worker-timesheets.html", play)); assertTrue(isPlayTaskAvailable("/worker-timesheets.html")) }
     @Test fun harmonicsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/power-quality.html", play)); assertTrue(isPlayTaskAvailable("/power-quality.html")) }
+    @Test fun completeCircuitOpensOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/complete-circuit.html", play)); assertTrue(isPlayTaskAvailable("/complete-circuit.html")) }
     @Test fun unitConversionsOpenOffline() { for (play in listOf(true, false)) assertTrue(opensOffline("/unit-conversions.html", play)); assertTrue(isPlayTaskAvailable("/unit-conversions.html")) }
     @Test fun assistantOnlyAllowsExactKnownToolDestinations(){
         assertEquals("/box-fill.html",mobileAssistantTarget("calc-box-fill","/box-fill.html")?.destination)

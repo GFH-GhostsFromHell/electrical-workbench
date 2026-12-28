@@ -218,3 +218,6 @@ One page, `/fire-alarm.html`, that works without a connection: web (cached offli
 ## Reading drawings from photos and PDFs (2026-12-26)
 
 One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+## Complete Circuit (2026-12-27)
+
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
