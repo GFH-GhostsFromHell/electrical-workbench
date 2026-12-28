@@ -291,7 +291,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 - [#244](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/244) web, Windows and the packaged pages: an **AI to use** choice, Internal by default, and a check that lists amounts a model made up. [#245](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/245) Android and [#246](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/246) iPhone (stacked on #238) connect it to the phone's own model and the connected ChatGPT account.
 - Extend the one bridge described in `docs/AI_ASSIST.md`. Do not add another chat screen or provider path. On-device models explain only and never suggest an input.
-- Before #245 merges, the owner must decide on ML Kit's usage reporting to Google and update the Play Data safety form and `privacy.html`.
+- #244 is live. #246 is on `release/ios-remaining-tools`. The owner approved ML Kit's usage reporting and the `privacy.html` wording for #245 on 2026-12-28. Only the owner can update the Play Data safety form, which is still to do.
 - Not tested: a real on-device model, live ChatGPT answers, or an installed app on a phone.
 
 ### 2026-12-27: corrections on main, Windows 0.8.35 candidate
