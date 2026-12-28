@@ -67,6 +67,7 @@ private val drawingByTool = mapOf(
     "transformer-from-loads" to "transformer",
     "complete-circuit" to "bolt",
     "home-circuits" to "bolt",
+    "lighting-control" to "panel",
     "splitter-planner" to "bolt",
     "calculation-report" to "quote",
     "relay" to "meter",

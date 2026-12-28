@@ -36,6 +36,9 @@ class UsageAndSearchTest {
     web.perform(get("/google9a69fff20bf05fc6.html")).andExpect(status().isOk()).andExpect(content().string("google-site-verification: google9a69fff20bf05fc6.html"));
     web.perform(get("/fbb3bdf0a578e932fd3f2475a05a8cbb.txt")).andExpect(status().isOk()).andExpect(content().string("fbb3bdf0a578e932fd3f2475a05a8cbb"));
     web.perform(get("/")).andExpect(content().string(containsString("msvalidate.01")));
+    for (String page : PublicSite.PAGES.stream().filter(p -> p.startsWith("/tools/")).toList()) web.perform(get(page + ".html")).andExpect(status().isOk());
+    web.perform(get("/tools/box-fill.webp")).andExpect(status().isOk());
+    web.perform(get("/tools/nothing-here")).andExpect(status().isNotFound());
     web.perform(get("/usage.js")).andExpect(status().isOk());
     web.perform(get("/box-fill.html").accept(MediaType.TEXT_HTML)).andExpect(status().is3xxRedirection()).andExpect(header().doesNotExist("Link"));
   }

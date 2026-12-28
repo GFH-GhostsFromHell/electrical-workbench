@@ -35,7 +35,7 @@ test('a yes counts the page, without the query, hash or full referrer, and with 
   assert.equal(config.allow_google_signals, false); assert.deepEqual([consent[0], consent[2].ad_storage, consent[2].ad_user_data], ['consent', 'denied', 'denied']);
 });
 test('a calculator is never covered by the question, but is counted after a yes elsewhere', async () => {
-  const quiet = page(HOME + 'box-fill.html'); await wait(); assert.ok(!quiet.found.has('ewb-usage-ask')); assert.deepEqual(quiet.scripts, []);
+  const quiet = page(HOME + 'box-fill.html'), landing = page(HOME + 'tools/box-fill-calculator'); await wait(); assert.ok(landing.found.has('ewb-usage-ask')); assert.ok(!quiet.found.has('ewb-usage-ask')); assert.deepEqual(quiet.scripts, []);
   const agreed = page(HOME + 'box-fill.html', { saved: { 'ewb.usage.v1': 'yes' } }); await wait(); assert.equal(agreed.scripts.length, 1);
 });
 test('the apps and an unset server stay silent', async () => {

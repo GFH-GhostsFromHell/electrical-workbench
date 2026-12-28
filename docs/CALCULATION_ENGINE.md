@@ -60,5 +60,14 @@ All eleven are marked unverified against the licensed Code. The other calculator
 - Other motors are drawn without the wires and protection, because the job does not work those out. The drawing suggests them.
 - The hand-off lasts five minutes in the same tab.
 
+**Open in Complete Circuit** on a motor or load goes the other way (`drawing.read()` and `drawing.update()`).
+
+- Only what is on the drawing is filled in. The page lists what is missing or estimated, such as amps worked out from horsepower. The circuit that was on the page can be put back.
+- **Update … on the drawing** returns to that drawing, even if another is open, and lists every value now and new. Nothing changes before **Update the drawing**, and Undo puts it back.
+- Only that motor or load, its breaker or fuses and the wires after them change. A motor with no protection drawn gets it.
+- A switch or starter after the protection counts as part of the run. Its own wire length stays.
+- Below a transformer, the starting dip and the fault current at the motor can differ a little between the two (17.7% and 19.2% in the example). The page takes the panel as one fault current; the drawing knows the transformer. The fault current at the breaker is the same.
+- Refused, with the reason: drives, welders, motors not marked continuous, two protective devices in a row, anything not live, and a circuit whose voltage or phase no longer matches the drawing.
+
 ## Not covered
-Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. AI Assist fills and previews the jobs from plain words (see [AI Assist](AI_ASSIST.md)). The drawing takes finished jobs. Opening a circuit already on a drawing in Complete Circuit is not built. Results are copied, not saved to a project.
+Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. AI Assist fills and previews the jobs from plain words (see [AI Assist](AI_ASSIST.md)). The one-line drawing sends circuits to the jobs and takes them back. Its own automatic sizes still come from `one-line-engine.js`, which calls the same calculators. Results are copied, not saved to a project.

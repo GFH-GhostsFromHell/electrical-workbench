@@ -21,6 +21,17 @@
   const asked = root.location.hash.slice(1); if (Object.hasOwn(MODES, asked)) state.mode = asked;
   const nameOf = q => typeof q[1] === 'function' ? q[1](state) : q[1], shown = q => !q[3] || q[3](state), sayOf = (q, v) => q[2] ? q[2].find(z => z[0] === v)?.[1] ?? v : v;
 
+  /* A circuit opened from a drawing. What the page held before is kept, so it can be put back. */
+  const ORIGIN = 'ewb.circuit.origin.v1', session = { get(k) { try { return JSON.parse(root.sessionStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { v ? root.sessionStorage.setItem(k, JSON.stringify(v)) : root.sessionStorage.removeItem(k); } catch (e) { /* It then lasts for this page only. */ } } };
+  const word = (t, n) => typeof t === 'string' && t.length > 0 && t.length <= n, sound = o => o && Object.hasOwn(MODES, o.mode) && o.from && word(o.from.drawing, 60) && word(o.from.item, 60) && word(o.from.tag, 60) && typeof o.from.name === 'string' && o.from.name.length <= 120 && Array.isArray(o.gaps) && o.gaps.length < 12 && o.gaps.every(g => word(g, 300));
+  let origin = session.get(ORIGIN); if (!sound(origin)) origin = null;
+  { const box = session.get(X.drawing.openKey); session.set(X.drawing.openKey, null);
+    if (box && box.v === 1 && box.until > Date.now() && box.until <= Date.now() + 300000 && sound(box) && box.values && typeof box.values === 'object') {
+      const next = { ...fresh(), mode: box.mode, unit: box.unit === 'ft' ? 'ft' : 'm' }; for (const [k, v] of Object.entries(box.values)) { const q = FIELDS.find(z => z[0] === k); if (!q || k === 'unit') continue; const t = typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'number' && Number.isFinite(v) ? String(q[5] === 'length' && next.unit === 'ft' ? Number((v / FT).toFixed(3)) : v) : typeof v === 'string' ? v : ''; if (q[2] ? q[2].some(z => z[0] === t) : t.length < 40) next[k] = t; }
+      const empty = fresh(), used = Object.keys(empty).some(k => k !== 'mode' && state[k] !== empty[k]); origin = { mode: box.mode, from: box.from, gaps: box.gaps, earlier: used ? state : origin && origin.earlier || null }; state = next; session.set(ORIGIN, origin); } }
+  function showOrigin() { $('origin').hidden = !origin; if (!origin) return; $('originText').textContent = `From ${origin.from.tag} on “${origin.from.name}”. The drawing changes only when you send it back and agree there.`; $('originGaps').replaceChildren(...origin.gaps.map(g => { const li = document.createElement('li'); li.textContent = g; return li; })); $('toOrigin').textContent = 'Update ' + origin.from.tag + ' on the drawing'; $('earlier').hidden = !origin.earlier; }
+  function leave() { origin = null; session.set(ORIGIN, null); showOrigin(); }
+
   /** What was typed, as the job's inputs. Something that is not a number stays wrong, so the engine says so. */
   function values() {
     const v = motor(state) ? { supply: tx(state) ? 'transformer' : 'panel' } : {};
@@ -66,7 +77,7 @@
     const tiles = failed ? [] : [m && motor(state) && ['Overload, at most', f(m.overloadA) + ' A'], m && motor(state) && ['Disconnect, at least', f(m.disconnectA) + ' A'], b && ['Longest run on this wire', len(b.longestM)], k && k.totalDropPct > 0 && ['Total voltage drop', f(k.totalDropPct) + '%', k.totalDropPct > 5 ? 'bad' : 'ok'], k && motor(state) && ['Dip while starting', f(k.startDipPct) + '%', k.startDipPct > 15 ? 'warn' : 'ok'], o('protection') && o('protection').primaryDeviceA && ['Primary protection, at most', f(o('protection').primaryDeviceA) + ' A']].filter(Boolean);
     $('tiles').innerHTML = tiles.map(([a, v, c]) => `<div class="${c || ''}"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('');
     const WORD = { bad: 'Fix: ', warn: 'Check: ', info: '' }; $('alerts').innerHTML = failed ? '' : r.notes.map(n => `<li class="${n.level}">${WORD[n.level]}${esc(n.text)}</li>`).join('');
-    $('proof').innerHTML = proof(r); $('copy').disabled = $('toDrawing').disabled = !r.complete;
+    $('proof').innerHTML = proof(r); $('copy').disabled = $('toDrawing').disabled = $('toOrigin').disabled = !r.complete; $('toOrigin').hidden = !origin || origin.mode !== state.mode;
     text = !r.complete ? '' : [title + ' · ' + X.job(MODES[state.mode]).name, head + '. ' + sub, '', 'Entered:', ...FIELDS.filter(q => shown(q) && state[q[0]] !== '').map(q => '  ' + nameOf(q) + ': ' + (q[2] ? q[2].find(z => z[0] === state[q[0]])[1] : state[q[0]])), '', ...r.order.map(id => r.steps[id]).filter(s => s.status === 'done').flatMap(s => [s.name, ...Object.entries(X.module(s.module).outputs).filter(([q]) => s.outputs[q] !== null).map(([q, d]) => '  ' + d.label + ': ' + show(s.outputs[q], d)), ...s.assumed.map(a => '  Assumed ' + a.label.toLowerCase() + ': ' + show(a.value, a))]), '', ...r.notes.map(n => WORD[n.level] + n.text), '', 'Planning help. Not checked against the licensed Code.'].join('\n');
     try { root.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* keep working without saved inputs */ }
   }
@@ -108,11 +119,13 @@
   }
   document.addEventListener('input', edit); document.addEventListener('change', edit);
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; both(); }));
-  $('example').addEventListener('click', () => { state = { ...fresh(), mode: state.mode, ...EXAMPLE[state.mode] }; both(); });
-  $('reset').addEventListener('click', () => { state = { ...fresh(), mode: state.mode }; both(); });
+  $('example').addEventListener('click', () => { leave(); state = { ...fresh(), mode: state.mode, ...EXAMPLE[state.mode] }; both(); });
+  $('reset').addEventListener('click', () => { leave(); state = { ...fresh(), mode: state.mode }; both(); });
   $('copy').addEventListener('click', async () => { const b = $('copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); b.textContent = ok ? 'Copied' : 'Copy did not work'; } setTimeout(() => { b.textContent = 'Copy result'; }, 1600); });
   // The drawing gets what was entered and works the job out again with the same engine.
   $('toDrawing').hidden = Array.isArray(root.EWBPages) && !root.EWBPages.includes('/one-line.html');
-  $('toDrawing').addEventListener('click', () => { const raw = X.drawing.pack(last), b = $('toDrawing'); try { if (!raw) return; root.sessionStorage.setItem(X.drawing.key, raw); } catch (e) { b.textContent = 'This device could not carry it over'; return; } const a = document.createElement('a'); a.href = '/one-line.html'; a.hidden = true; document.body.append(a); a.click(); a.remove(); });
-  both();
+  const send = (b, target) => { const raw = X.drawing.pack(last, Date.now(), target); try { if (!raw) return; root.sessionStorage.setItem(X.drawing.key, raw); } catch (e) { b.textContent = 'This device could not carry it over'; return; } const a = document.createElement('a'); a.href = '/one-line.html'; a.hidden = true; document.body.append(a); a.click(); a.remove(); };
+  $('toDrawing').addEventListener('click', () => send($('toDrawing'), null)); $('toOrigin').addEventListener('click', () => { const from = origin && origin.from; if (from) send($('toOrigin'), { drawing: from.drawing, item: from.item }); });
+  $('earlier').addEventListener('click', () => { const old = origin && origin.earlier; if (!old) return; const ok = fresh(); for (const k of Object.keys(ok)) if (typeof old[k] === 'string' && old[k].length < 80) { const pick = FIELDS.find(q => q[0] === k)?.[2]; if (k === 'mode' ? Object.hasOwn(MODES, old[k]) : !pick || pick.some(q => q[0] === old[k])) ok[k] = old[k]; } leave(); state = ok; both(); });
+  showOrigin(); both();
 })(window);

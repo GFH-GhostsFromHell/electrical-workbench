@@ -17,6 +17,13 @@ Account name, calculator, page, app and version, the person's words, AI reasonin
 
 Tickets are not posted to GitHub: the repository is public, and a ticket has an account name in it.
 
+## How long tickets are kept
+The owner chose six months (2026-12-28). `CalculationTicketRetention` runs daily at 04:15 UTC:
+- It deletes a ticket six months after it was closed as Fixed or Not a defect. Editing a closed ticket keeps the date; reopening it clears the date. Open tickets stay, whatever their age.
+- It deletes the tickets of an account that no longer exists, usually within a day.
+- The administrator list shows the date each closed ticket goes.
+- The emailed notice in the support mailbox is a separate copy. Nothing removes it automatically, so include it when handling a deletion request.
+
 ## Where the code is
 | Part | File |
 | --- | --- |
@@ -37,4 +44,3 @@ The App Store edition is built from its own branch, which packs the worksheets w
 - The lightning tracker, equipment checks, news, Find a Part, troubleshooting and the saved-work report calculate nothing to question.
 - The retired JavaFX app.
 - The person is not told when a ticket is closed.
-- No retention period is set. Tickets are not removed automatically, and account deletion needs them handled by hand.

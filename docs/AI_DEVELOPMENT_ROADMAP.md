@@ -31,10 +31,11 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
-## Questionable results reach the developers (2026-12-27, draft)
+## Questionable results reach the developers (2026-12-27, live on the website)
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
-- [ ] Owner to choose how long tickets are kept, then add the cleanup and include tickets in account deletion.
+- [x] Tickets are deleted six months after they are closed, or when the account is deleted (owner's decision, 2026-12-28).
+- [ ] Merge main into the App Store branch and pack `calculation-flag.js` there; include tickets in the next Windows release.
 - [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
 
 ## Priority checklist and acceptance gates
@@ -260,7 +261,8 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Register the remaining calculators as modules.
 - [x] AI Assist reads a circuit in plain words, asks for what has no safe default, previews the answer on a copy and fills it in after a yes. Rules only, no model.
 - [x] A finished circuit goes onto the one-line drawing, worked out again there by the same engine.
-- [ ] Open a circuit already on the drawing in Complete Circuit. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
+- [x] A motor or load on the drawing opens in Complete Circuit and goes back with every change listed first.
+- [ ] Size every circuit on a drawing at once, with one list of what does not fit. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
 - [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
 
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
@@ -318,11 +320,12 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 - [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
 - Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
-### 2026-12-28: Windows 0.8.38 candidate
+### 2026-12-28: Windows 0.8.38 published
 - `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
 - Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
 - It is the first Windows release with the usage statistics (#243), off until the person agrees.
-- Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
+- [x] Published from `4de9147b` (run 52234327460) with the owner's approval.
+- [x] The iPhone release line has the same work (`b381cbdc`).
 
 ### 2026-12-28: iPhone line brought level with main
 - `fix/ios-main-sync-20261228` merges main up to #254 into the iPhone line: usage statistics, circuit to one-line, calculation tickets and every small welder fix.
@@ -338,3 +341,17 @@ Anonymous usage statistics for the website, Android, iPhone and Windows, off unt
 The domain, blog included, is verified in Google Search Console by a DNS record.
 
 Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.
+
+### 2026-12-28: public calculator pages
+
+`/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
+
+### 2026-12-28: turning an Android phone keeps your place
+
+- Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
+- Android only: iPhone, Windows and the website do not rebuild their screen this way. No calculation changed.
+- Open: a check on a real phone, then the owner's approval to merge, which can publish to Google Play internal testing.
+
+### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
+- [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
+- Not merged. Next: check the Douglas wire chart against a clean sheet, pack the files on the iPhone release branch, then two-pole relays and a check of the panel's short-circuit rating.
