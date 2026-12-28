@@ -61,6 +61,7 @@ enum CloudError: LocalizedError {
     case disabled
     case unexpectedResponse
     case serviceUnavailable
+    case refused
     case api(String)
 
     var errorDescription: String? {
@@ -69,6 +70,7 @@ enum CloudError: LocalizedError {
         case .disabled: "This Electrical Workbench account is disabled."
         case .unexpectedResponse: "The portal returned an unexpected response. Please try again."
         case .serviceUnavailable: "The cloud portal is unavailable. Try again with a connection."
+        case .refused: "The portal did not accept this."
         case .api(let detail): detail
         }
     }
@@ -76,6 +78,7 @@ enum CloudError: LocalizedError {
 
 enum PortalAPI {
     static let base = PortalEndpoint.root
+    static let ticketPath = "/api/profile/calculation-tickets"
 
     static func request(
         path: String,
@@ -105,6 +108,7 @@ enum PortalAPI {
             if http.statusCode == 401 || http.statusCode == 403 {
                 throw CloudError.invalidCredentials
             }
+            if [400, 409, 413].contains(http.statusCode) && path == ticketPath { throw CloudError.refused }
             guard (200..<300).contains(http.statusCode) else {
                 throw CloudError.api("Portal request failed (HTTP \(http.statusCode)).")
             }
@@ -224,6 +228,7 @@ final class CloudAccountSession: ObservableObject {
             guard generation == token, identity?.username == name else { return }
             guard verified.username == name else { throw CloudError.unexpectedResponse }
             let reconnecting = isOffline
+            defer { Task { await CalculationTickets.flush(self) } }
             identity = verified
             isOffline = false
             remembered = IOSSessionVault.save(RememberedIOSSession(identity: verified, password: password))
@@ -278,6 +283,13 @@ final class CloudAccountSession: ObservableObject {
         }
         return try await PortalAPI.request(path: path, username: identity.username,
                                            password: password, method: method, json: json)
+    }
+
+    /// Any signed-in account may report a questionable result, whatever its plan.
+    func sendTicket(_ json: Data) async throws -> Data {
+        guard let identity, let password else { throw CloudError.serviceUnavailable }
+        return try await PortalAPI.request(path: PortalAPI.ticketPath, username: identity.username,
+                                           password: password, method: "POST", json: json)
     }
 
     private func establishWebSession(username: String, password: String) async throws {

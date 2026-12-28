@@ -31,6 +31,12 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Questionable results reach the developers (2026-12-27, draft)
+
+- [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
+- [ ] Owner to choose how long tickets are kept, then add the cleanup and include tickets in account deletion.
+- [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
+
 ## Priority checklist and acceptance gates
 
 ### P1 — drawing intelligence (AI owner; Revit PDF intake dependency)
