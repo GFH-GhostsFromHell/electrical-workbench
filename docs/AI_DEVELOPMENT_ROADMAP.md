@@ -244,6 +244,13 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - Open: no physical device was used; the iPhone app gets most of these pages from the website, so they change there when it deploys.
 - Next: shorten the CEC motor circuit page (about 4.5 phone screens).
 
+### 2026-12-27: Calculation engine, first two jobs
+- [x] `calc-engine.js` and `calc-modules.js`: eleven modules over existing calculations, run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
+- [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
+- [ ] Register the remaining calculators as modules.
+- [ ] Let AI Assist (#225, merged) pick and run a job, then share the engine with the one-line drawing.
+- [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
+
 ### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
 - The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
