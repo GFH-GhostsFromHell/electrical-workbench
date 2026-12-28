@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * Sends /blog to the technical blog, which runs on its own address so that WordPress
- * never shares an origin with signed-in accounts. Without EWB_BLOG_URL, /blog leads to the
- * home page as it did before the blog existed.
+ * never shares an origin with signed-in accounts. While the blog is switched off, /blog leads
+ * to the home page.
  */
 @Controller
 public class BlogRedirectController {

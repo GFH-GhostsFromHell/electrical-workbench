@@ -36,7 +36,7 @@ class BlogRedirectTest {
     try (var context = new AnnotationConfigWebApplicationContext()) {
       context.setServletContext(new MockServletContext());
       // The same name the Render environment uses.
-      context.getEnvironment().getPropertySources()
+      if (setting != null) context.getEnvironment().getPropertySources()
           .addFirst(new MapPropertySource("blog", Map.of("EWB_BLOG_URL", setting)));
       context.register(App.class, BlogAddress.class, BlogRedirectController.class, LoginPageController.class);
       context.refresh();
@@ -67,6 +67,11 @@ class BlogRedirectTest {
     String link = "<a href=\"/blog\">Blog</a>";
     with(BLOG, mvc -> mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString(link))));
     with("", mvc -> mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(not(containsString(link)))));
+  }
+
+  @Test void theBlogIsOnUnlessItIsSwitchedOff() throws Exception {
+    with(null, mvc -> mvc.perform(get("/blog")).andExpect(status().isFound())
+        .andExpect(header().string("Location", BLOG + "/")));
   }
 
   @Test void nothingElseBecomesPublic() throws Exception {

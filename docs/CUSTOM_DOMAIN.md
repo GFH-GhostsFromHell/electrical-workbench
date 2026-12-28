@@ -77,7 +77,7 @@ Never disable or redirect the Render address while apps from before the change a
 
 ## Blog address
 
-`/blog` and everything under it redirects to `https://blog.electricalworkbench.ca` when the app's `EWB_BLOG_URL` is set to that address. Leave it unset until that site is live: `/blog` then leads to the home page. The sign-in page shows a Blog link only while it is set. Any other value is ignored and logged.
+`/blog` and everything under it redirects to `https://blog.electricalworkbench.ca`, which has been public since 2026-12-27. The sign-in page links to it. To switch both off, set `EWB_BLOG_URL` to an empty value in the app's Render environment: `/blog` then leads to the home page. A mistyped value also switches them off and is logged.
 
 ## Email (later)
 

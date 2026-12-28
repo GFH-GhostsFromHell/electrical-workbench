@@ -6,13 +6,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.regex.Pattern;
 
-/** Where the technical blog is, or empty while it is switched off. Set EWB_BLOG_URL to switch it on. */
+/** Where the technical blog is. Set EWB_BLOG_URL to an empty value to switch the /blog address and link off. */
 @Component
 public class BlogAddress {
   private static final Pattern BLOG = Pattern.compile("https://blog\\.electricalworkbench\\.ca/?");
   private final String origin;
 
-  public BlogAddress(@Value("${EWB_BLOG_URL:}") String configured) {
+  public BlogAddress(@Value("${EWB_BLOG_URL:https://blog.electricalworkbench.ca}") String configured) {
     String value = configured == null ? "" : configured.trim();
     // A mistyped setting turns the blog off. It must not stop the whole app from starting.
     if (!value.isEmpty() && !BLOG.matcher(value).matches()) {
