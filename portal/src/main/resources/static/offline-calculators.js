@@ -196,8 +196,8 @@ const routes = {
   'welder'(r) {
     const a = n0(r.ratedInputA), duty = dv(r.dutyCycleFactor, 1), cf = dv(r.conductorFactor, 1), oc = dv(r.ocpdFactor, 2), units = whole(r.units, 1), group = dv(r.groupDemandFactor, 1), out = base('WELDER', r);
     pos(a, 'Input current'); if (units < 1) bad('Welder count must be at least 1');
-    const each = a * duty * cf, total = each * units * group;
-    return Object.assign(out, { effectiveConductorLoadEachA: rd(each), groupConductorLoadA: rd(total), starterGroupConductor: cond(total), singleWelderOcpdCalculatedA: rd(a * oc), singleWelderOcpdStandardA: next(a * oc),
+    const each = a * duty * cf, total = each * units * group, limit = a * oc; next(limit); // refuses a limit that is not positive or is past the list
+    return Object.assign(out, { effectiveConductorLoadEachA: rd(each), groupConductorLoadA: rd(total), starterGroupConductor: cond(total), singleWelderOcpdCalculatedA: rd(a * oc), singleWelderOcpdStandardA: within(limit),
       reference: 'CEC 2024 welder rules and duty-cycle/demand tables as applicable', note: 'Enter validated CEC duty-cycle/group-demand factors; they are not hard-coded in this starter dataset.' });
   },
   'tap'(r) {

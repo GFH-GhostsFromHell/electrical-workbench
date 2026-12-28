@@ -13,7 +13,7 @@ internal object CheckStatus {
         "busbar" to "Unverified. The arithmetic is tested, but the rule or table (4-036) was not confirmed. Densities, the 1200 A limit and the thickness all need a licensed copy. Check your Code book.",
         "capacitor" to "Unverified. The arithmetic is tested, but the rule or table (26-208, 26-210, 26-214) was not confirmed. Capacitors on the load side of a motor starter are not covered. Check your Code book.",
         "power-factor" to "Checked arithmetic. No Code rule is applied.",
-        "welder" to "Unverified. The arithmetic is tested, but the rule or table (42-006, 42-008, 42-014, 42-016) was not confirmed. Tables 42A to 42C need a licensed copy. Under 7.5 A input, the 15 A shown is over 200%. Check your Code book.",
+        "welder" to "Unverified. The arithmetic is tested, but the rule or table (42-006, 42-008, 42-014, 42-016) was not confirmed. Tables 42A to 42C need a licensed copy. The device list starts at 15 A, so under 7.5 A input for arc, or 5 A for resistance, none is shown. Check your Code book.",
         "compressor" to "Unverified. The arithmetic is tested, but the rule or table (28-704 to 28-710) was not confirmed. Rule text needs a licensed copy. Check your Code book.",
         "pull-box" to "Unverified. The arithmetic is tested, but the rule or table (12-3036) was not confirmed. Rule text needs a licensed copy. Check your Code book."
     )

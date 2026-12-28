@@ -556,7 +556,7 @@ Sources, fixes and open questions: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC20
 | Actual | wireA 39, largestA 100 |
 | Rule checked against | Course keys: Owner’s typed course keys |
 | Platforms | Web, Android, Windows (same page); iPhone (hosted page) |
-| Still open | Tables 42A to 42C need a licensed copy. Under 7.5 A input, the 15 A shown is over 200% |
+| Still open | Tables 42A to 42C need a licensed copy. The device list starts at 15 A, so under 7.5 A input for arc, or 5 A for resistance, none is shown |
 
 ### Several arc welders — UNVERIFIED
 
