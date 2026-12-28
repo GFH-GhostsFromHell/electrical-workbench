@@ -66,7 +66,10 @@ function drawTrench(r){
  notes.sort((a,b)=>a.y-b.y);let last=G-38;for(const n of notes){n.row=Math.max(last+26,n.y);last=n.row;}let limit=276;for(const n of [...notes].reverse()){n.row=Math.min(n.row,limit);limit=n.row-26;}
  for(const n of notes)art.push(`<path class="lead-line" d="M${f(n.from)} ${f(n.y)}L${f(Math.max(n.from,272))} ${f(n.y)}L288 ${f(n.row)}"/>`);for(const n of notes)art.push(tag({at:288,wide:109,...n}));
  art.push(`<text x="12" y="24" class="big">Finished grade</text><path d="M66 30L78 ${G+DY+18}" class="lead-line"/>`);
- const svg=$('diagram');svg.innerHTML=art.join('');svg.setAttribute('aria-label',`Trench cutaway. ${own?'Your cover is '+entered(cover)+'; ':''}${format(r.referenceCoverMm)} of cover is needed from finished grade to the top. Marker tape at about ${format(r.markerTapeMm)}. Dig to ${format(dig)}.`);
+ const svg=$('diagram');svg.innerHTML=art.join('');
+ // Fonts differ between devices: a label too wide for its box is set smaller, never cut off.
+ svg.querySelectorAll('.tag').forEach(t=>{const room=t.querySelector('rect').width.baseVal.value-8;t.querySelectorAll('text').forEach(e=>{const wide=e.getBBox().width;if(wide>room)e.style.fontSize=Math.floor(parseFloat(getComputedStyle(e).fontSize)*room/wide*10)/10+'px';});});
+ svg.setAttribute('aria-label',`Trench cutaway. ${own?'Your cover is '+entered(cover)+'; ':''}${format(r.referenceCoverMm)} of cover is needed from finished grade to the top. Marker tape at about ${format(r.markerTapeMm)}. Dig to ${format(dig)}.`);
  $('scaleSay').textContent=['Depths',tiny?'':(direct?'cable':'conduit')+' size',direct?'sand':'',gas?'gas spacing':''].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')+' are to scale.'+(tiny?' The '+(direct?'cable':'conduit')+' is drawn larger so it can be seen.':'')+' Trench width and surface layers are for illustration. Tap a measurement to change it.';
 }
 $('diagram').addEventListener('click',e=>goTo(e.target.closest('[data-go]')));
