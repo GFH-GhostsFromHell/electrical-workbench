@@ -1,8 +1,25 @@
 # Cross-platform parity
 
+The current state of each priority feature is in [FEATURE_PARITY_MATRIX.md](FEATURE_PARITY_MATRIX.md), which is made from the source and checked by a test. This page keeps the notes made when each tool was added.
+
 "Bundled" means the page ships inside the app and works offline after sign-in. "Hosted" means the app opens the same page from the portal and needs internet. A row says how a tool is delivered, not that it was tested on a device.
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
+
+## Audit of all four apps (2026-12-27)
+
+| Found | Change |
+| --- | --- |
+| 18 worksheets could not be saved or printed | One shared "Save or print" panel, `worksheet-keep.js`, in every app |
+| Worksheets that send a calculation to an account project saved nothing in the phone apps | They now save on the phone and appear in the calculation report |
+| The website kept 91 files for offline use and missed pages opened with a `?` in the address | It keeps every file its 73 offline tools need, stored by page |
+| Android team invitations were on a screen nothing opened | Join, decline and leave are on the Profile screen. iPhone has the same |
+| Android and iPhone screens left an old answer beside changed entries | The old answer is replaced by "Entries changed. Calculate again." |
+| Android's takeoff button did nothing in the Google Play edition | It opens the packed page |
+| No checklist for a harness, lanyard or lifeline | Three lists in equipment checks. Not yet reviewed by a qualified safety person |
+| Timesheets could not be printed | A sheet with hours only, no pay, that prints or saves as PDF |
+
+Not checked: physical phones, installed Windows app, store releases, live purchases.
 
 ## Panel and branch circuit designer (2026-12-27)
 
@@ -20,7 +37,7 @@ Linked feeders, the wiring board, the panel schedule, the Panel Designer entry a
 
 ## Find a Part (2026-12-27)
 
-Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone lists it and opens the website page; the App Store branch still has to package it. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
 
 ## Pick a Receptacle (2026-12-26)
 
@@ -117,7 +134,7 @@ The separate tool is no longer listed. `device-viewer.js` draws the fuse or brea
 | Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `calc-fuse-type` working from links. |
 | JavaFX | Retired. No change. |
 
-Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch needs `fuse-math.js` and `device-viewer.js` added to its packed pages when it next takes these files.
+Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch packs `device-viewer.js` with its worksheets, and now also holds Pick a Receptacle and the harmonics and voltage tool, so all 75 listed tools pass its store check.
 
 ## EV charger and hot tub circuits (2026-12-25)
 
@@ -198,11 +215,11 @@ Not covered by the route gate: formula equivalence for native adapters, live mod
 
 ## Fire alarm and security circuits (2026-12-26)
 
-One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
+One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
 
 ## Reading drawings from photos and PDFs (2026-12-26)
 
-One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
 
 ## Calculation audit (2026-12-27)
 
@@ -210,4 +227,4 @@ One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin 
 
 ## Complete Circuit (2026-12-27)
 
-One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.

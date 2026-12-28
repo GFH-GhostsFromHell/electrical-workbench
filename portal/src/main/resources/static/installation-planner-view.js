@@ -34,16 +34,16 @@ if($('mast')){
  if(v.guys>0||mastRecord.result.guy==='required'){c.line([0,0,v.attachment],[-.95,0,v.roof],'#a66c13',3,'5 4');c.text([-.8,0,v.roof+.2],'Guy concept',-10,-12)}
  c.text([-1,0,0],'Finished grade',0,18);
  }
- f.addEventListener('input',()=>{mastRecord=null;$('mast-visual').hidden=true;out.textContent='Recalculate after changing inputs.'});
+ f.addEventListener('input',()=>{mastRecord=null;$('mast-visual').hidden=true;out.setAttribute('data-no-answer','');out.textContent='Recalculate after changing inputs.'});
  f.addEventListener('submit',e=>{e.preventDefault();try{
  const d=new FormData(f),v={};for(const k of ['roof','upper','middle','lower','attachment','head','meter','span','offset','amps','supports','guys'])v[k]=numeric(d,k);v.tension=d.get('tension')===''?null:numeric(d,'tension');v.utility=String(d.get('utility')||'');v.substrate=d.get('substrate');v.job=d.get('job');
  const r=M.mast(v);
  if(v.substrate==='Fascia')r.findings.push(v.job==='new'?'New fascia attachment not permitted under ESA Bulletin 6-9-4.':'Existing fascia retention requires structural condition and utility acceptance review.');if(['Brick veneer','Unknown'].includes(v.substrate))r.findings.push('Attachment substrate not verified as structural.');if(!v.utility.trim())r.findings.push('Utility-approved service layout reference missing.');
  const rows=[['Service mast / raceway','1 route, '+r.raceway.toFixed(3)+' m geometric vertical length','Approved assembly; actual cut, hubs and allowances TBD'],['Weatherhead / service head','1','Approved for service mast'],['Roof flashing / seal','1','Roof and mast compatibility'],['Attachment assembly','1','Approved clevis / spool / grip system'],['Support assemblies',v.supports,'Entered from layout; fastening and backing TBD'],['Guy assemblies',v.guys,'Entered quantity; confirm requirement and structural anchorage'],['Meter base',1,v.amps+' A entered; confirm approved utility model'],['Consumer service conductors','TBD','Sizing, tails, routing and termination allowances'],['Grounding / bonding and fittings','TBD','Review Section 10 and approved service equipment']];
  mastRecord={schema:'ewb.mast-plan.v1',status:'PLANNING_ONLY',inputs:v,result:r,materials:rows,source:'Ontario 2024 amendments 6-112, 6-116, 6-118, Specification 28; ESA 6-9-4'};
- out.textContent=['Guying check: '+r.guy,'Upper clamp to attachment: '+r.clamp+' m','Head emergence above attachment: '+r.headRise+' m','Head above roof: '+r.exposed+' m','Vertical raceway route estimate: '+r.raceway+' m',...r.findings,'Utility and structural review required in all cases.'].join('\n');
+ out.removeAttribute('data-no-answer');out.textContent=['Guying check: '+r.guy,'Upper clamp to attachment: '+r.clamp+' m','Head emergence above attachment: '+r.headRise+' m','Head above roof: '+r.exposed+' m','Vertical raceway route estimate: '+r.raceway+' m',...r.findings,'Utility and structural review required in all cases.'].join('\n');
  table($('mast-materials'),['Item','Quantity / length','Review'],rows);$('mast-visual').hidden=false;drawMast();
- }catch(err){mastRecord=null;$('mast-visual').hidden=true;out.textContent=err.message}});
+ }catch(err){mastRecord=null;$('mast-visual').hidden=true;out.setAttribute('data-no-answer','');out.textContent=err.message}});
  $('mast-view').onchange=drawMast;$('mast-rotation').oninput=drawMast;$('mast-export').onclick=()=>{if(mastRecord)download('mast-planning-record.json',mastRecord)};$('mast-print').onclick=print;
 }
 let roomRecord=null,photoUrl=null,photoMarks=[];

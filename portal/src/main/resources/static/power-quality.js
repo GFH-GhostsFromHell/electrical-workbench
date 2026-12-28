@@ -262,7 +262,7 @@
   }
   function render() {
     let d = state[state.mode], r; try { d = values(); r = { harmonics, current: highCurrent, voltage: lowVoltage }[state.mode](d); } catch (e) { r = { error: e.message }; }
-    const good = !r.error && !r.need, box = $('answer'), head = `<strong>${esc(r.error || r.need || r.head)}</strong>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}`; box.className = 'answer say' + (r.error ? ' error' : ''); if (good) box.dataset.level = r.level; else delete box.dataset.level; if (box.innerHTML !== head) box.innerHTML = head;
+    const good = !r.error && !r.need, box = $('answer'), head = `<strong>${esc(r.error || r.need || r.head)}</strong>${r.sub ? `<span>${esc(r.sub)}</span>` : ''}`; box.className = 'answer say' + (r.error ? ' error' : ''); box.toggleAttribute('data-no-answer', !good); if (good) box.dataset.level = r.level; else delete box.dataset.level; if (box.innerHTML !== head) box.innerHTML = head;
     $('picture').innerHTML = !good ? '' : r.path ? path(r) : (r.bars.length ? bars(r.bars, r.unit || '%') : '') + (r.spectrum ? spectrum(r.spectrum) : '');
     $('tiles').innerHTML = (r.tiles || []).map(([k, v, c]) => `<div class="${c || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     $('alerts').innerHTML = (r.findings || []).map(q => `<li class="${q.level}"><b>${esc(q.head)}</b>${esc(q.text)}</li>`).join('');
