@@ -12,6 +12,17 @@ class SiteMoveTest {
             assertFalse("$url", isOnOrigin(origin, url))
     }
 
+    @Test fun aSlowCopyIsTriedOnceMoreWithMoreTime() {
+        fun run(worksOn: Int): Pair<List<Long>, List<Boolean>> {
+            val tried = mutableListOf<Long>(); val answers = mutableListOf<Boolean>()
+            SiteMove.inTurn(SiteMove.WAITS_MS, { wait, answer -> tried += wait; answer(tried.size == worksOn) }) { answers += it }
+            return tried to answers
+        }
+        assertEquals(listOf(6_000L) to listOf(true), run(1))
+        assertEquals(listOf(6_000L, 15_000L) to listOf(true), run(2))
+        assertEquals(listOf(6_000L, 15_000L) to listOf(false), run(0))
+    }
+
     @Test fun newAddressIsUsedAndTheFormerOneIsOnlyRead() {
         assertEquals(origin, BuildConfig.PORTAL_ORIGIN)
         assertEquals("https://remote-javafx-portal.onrender.com", BuildConfig.FORMER_PORTAL_ORIGIN)

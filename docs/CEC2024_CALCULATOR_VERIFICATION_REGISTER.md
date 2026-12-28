@@ -323,8 +323,14 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 | Load below a feeder, by phase | Single-phase load placed on the phases its breaker lands on, then the existing vector sum | Two-leg and one-leg cases worked by hand |
 | Voltage drop on a two-pole or one-pole feeder | Out and back at the feeder's own voltage | Hand-worked at 208, 120 (wye) and 120 V (split); quick estimate and load flow agree |
 | Fault at a panel on fewer poles | Line to line = three-phase × √3 / 2. One phase of a wye = three-phase value. One leg of 120/240 V = 1.5 × line to line | Arithmetic tested. The last two are planning values on the high side, not a line-to-ground study |
+| Main breaker and bus with downstream equipment  | Busiest-phase current of the one-line at the panel, compared with the entered main and bus. Continuous part ÷ 0.8 plus the rest for the 80% check | 60 A + 130 A = 190 A on a 100 A main, three-phase and 120/240 V; limits at 189, 190, 225 and 250 A. Arithmetic only: Rule 8-104 is still **unverified** against the licensed Code |
+| Neutral with downstream panels | Neutral currents added as amps, so never low | 60 A + 60 A = 120 A against 100 and 125 A ratings |
 | Rule 14-606 check | Breaker ahead against bus rating; through a transformer, by the voltage ratio | **Unverified.** Compared with a Manitoba inspection notice and IAEI Magazine, not the licensed Code. The exception for panels that mostly feed motors or feeders is not applied |
 | Rule 2-100 note | Marks circuits with no clear description | **Unverified.** Compared with Electrical Business Magazine and ESA. The app says this rule alone does not set everything a schedule needs |
 | Rule 32-200 check | No switch ahead of a smoke alarm | As for the fire alarm tool above |
 
 **Open:** feeder demand factors are not applied; loads below a feeder are added in full. Smoke alarm and control unit loads (0.1 A and 2 A) are planning values the user can change.
+
+### Complete Circuit (2026-12-27)
+
+`complete-circuit.html` adds no Code value, factor or table. `calc-modules.js` calls the motor, motor feeder, transformer, wire, circuit voltage-drop and one-line calculations. 468 combinations are compared with those calculators, and three circuits are worked by hand. The load job adds 864 combinations against the splitter and conduit fill code. New choices, all **unverified**: the feeder device is the lower of the motor feeder and transformer secondary limits, the feeder wire also meets the transformer secondary conductor minimum, and the transformer is sized from the feeder ampacity. Full-voltage starting and continuous duty only. No family status changes.

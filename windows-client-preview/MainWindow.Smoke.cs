@@ -190,7 +190,9 @@ public partial class MainWindow
         await OpenOnlineAsync("/project-calculations.html", null);
         await UntilAsync(() => Online.CoreWebView2?.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal) == true && OnlineAddress == OnlinePolicy.Host, "online page");
         Check((await Online.CoreWebView2!.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "online session");
-        Check(await Online.CoreWebView2.ExecuteScriptAsync("localStorage.getItem('ewb.smoke.v1')") == "\"kept\"" && File.Exists(Path.Combine(_data, "site-move.done")), "work saved under the former address");
+        var kept = await Online.CoreWebView2.ExecuteScriptAsync("localStorage.getItem('ewb.smoke.v1')"); bool moved = File.Exists(Path.Combine(_data, "site-move.done"));
+        // The first try is given no time here, so this also proves that a slow PC gets a second one before the page opens.
+        Check(kept == "\"kept\"" && moved && SiteMove.Tries == 2, "work saved under the former address (marked as copied: " + moved + ", found: " + kept + ", tries: " + SiteMove.Tries + ", last error: " + SiteMove.LastProblem + ")");
         var before = portal.Session; Online.CoreWebView2.Navigate(OnlinePolicy.Origin + "/");
         await UntilAsync(() => portal.Session != before && Online.CoreWebView2.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal), "online session renewal");
         Check((await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "renewed online session");

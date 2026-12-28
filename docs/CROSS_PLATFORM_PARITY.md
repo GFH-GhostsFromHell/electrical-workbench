@@ -12,8 +12,10 @@ Part of the one-line drawing page, so every app runs the same files and the same
 | --- | --- | --- |
 | Web | `/one-line.html`, or `/one-line.html?panel=new`; cached for offline use | Production check after release |
 | Android (both editions) | Bundled in the next build | Physical device |
-| Windows C# | Bundled in the next build. Version not raised here | Installed-app check |
+| Windows C# | Bundled in 0.8.34 | Physical device |
 | iPhone | Hosted page once merged. Bundled on `feature/panel-designer-ios`, made from the App Store branch | iOS build, physical device |
+
+Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
 ## Pick a Receptacle (2026-12-26)
@@ -197,3 +199,7 @@ One page, `/fire-alarm.html`, that works without a connection: web (cached offli
 ## Reading drawings from photos and PDFs (2026-12-26)
 
 One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+
+## Complete Circuit (2026-12-27)
+
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
