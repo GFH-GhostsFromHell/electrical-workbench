@@ -4,15 +4,15 @@ Made by `node scripts/parity-matrix.cjs`. Do not edit by hand: change `docs/feat
 
 It shows what each app's source packs or codes. It does not show that a build was released or tried on a real phone or PC. The JavaFX app is retired and left out. iPhone means the App Store edition on its release branch.
 
-## The 78 listed tools
+## The 79 listed tools
 
 | App | Tools whose page is packed |
 | --- | --- |
-| Web, no connection | 75 of 78 |
-| Android, direct download | 74 of 78 |
-| Android, Google Play | 74 of 78 |
-| iPhone | 77 of 78 |
-| Windows | 76 of 78 |
+| Web, no connection | 76 of 79 |
+| Android, direct download | 75 of 79 |
+| Android, Google Play | 75 of 79 |
+| iPhone | 78 of 79 |
+| Windows | 77 of 79 |
 
 A tool that is not packed opens from an app screen or the website instead.
 
