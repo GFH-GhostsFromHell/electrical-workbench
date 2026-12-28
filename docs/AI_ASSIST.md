@@ -56,6 +56,16 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 ## Panel designer
 `panelRequest()` in `ai-assist-engine.js` reads requests such as "three 15 A receptacle circuits sharing a neutral". It returns only what was asked for. The panel engine makes the change on a copy, runs its checks and shows the result; nothing is applied until **Add them** is pressed, and not if the panel changed in between. Answers about loading, neutrals, feeders, transformers and materials come from the same engine. No model is called.
 
+## A whole circuit in words
+On Complete Circuit, "32 A load, 208 V, 35 m away" or "27 A motor, 600 V 3 phase, 40 m, 18 kA, EMT" becomes a load, motor, or motor-and-transformer job. Any calculator offers to carry such a sentence there.
+
+- `circuitRequest()` in `ai-assist-engine.js` only reads. It returns what was written, what could mean two things, and what was left out with the reason. `EWBCompleteCircuit` in `complete-circuit.js` works the job out on a copy with the calculation engine.
+- The page changes only on **Fill in**. Undo and Fill in are refused if the page changed in between.
+- The phase and whether a load is continuous are asked when not said. The device type, wire metal and drop limits are shown under "Not said, so set to".
+- Horsepower, kW and kVA are never turned into amps. A breaker, wire, conduit or transformer size in the words is not used, because the job works it out.
+- Fire pumps, welders, cooling equipment, capacitors, DC and several motors at once are sent to their own calculators.
+- It is a set of language rules. No model is called and nothing is sent.
+
 ## Not covered
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.

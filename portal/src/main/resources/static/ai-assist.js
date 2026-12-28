@@ -133,7 +133,26 @@ const nameOf = f => f.label + (f.group ? ' · ' + f.group : ''), now = f => f.ki
 /** Shows what the words would change. Nothing on the page changes here. */
 async function read(words) {
   if (busy) return; const token = ++interaction; asked = words.trim(); if (!asked) { say('Type what you know, such as volts, amps, distance or material.', true); $('ask').focus(); return; } try { await ready(); } catch (e) { say(e.message, true); return; }
-  if (token !== interaction) return; const c = context(), list = c.fields, r = engine.understand(asked, list); offer(r.changes, r.questions, r.unused, list, r.same, engine.snapshot(c));
+  if (token !== interaction) return; const circuit = engine.circuitRequest(asked); if (circuit && w.EWBCompleteCircuit) return circuitCard(circuit);
+  const c = context(), list = c.fields, r = engine.understand(asked, list); offer(r.changes, r.questions, r.unused, list, r.same, engine.snapshot(c)); if (engine.wholeCircuit(circuit)) circuitOffer();
+}
+/** On another calculator: the same words can work out the whole circuit. The words are kept as for any other tool. */
+function circuitOffer() {
+  const t = toolFor('complete-circuit'); if (!t || !available(t.path)) return;
+  $('more').append(make('div', { className: 'tools', id: 'whole' }, make('h3', {}, 'This describes a whole circuit'), make('button', { type: 'button', onclick: () => carry(t) }, 'Work it all out together', make('small', {}, 'Breaker, wire, voltage drop, conduit and fault current in ' + t.name))));
+}
+/** On the Complete Circuit page: what was read, what is asked, and the answer it would give. The page changes only on Fill in. */
+function circuitCard(req) {
+  const page = w.EWBCompleteCircuit, before = page.state(), p = page.propose(req); if (p.stop) { say(p.stop); more(tools('A better fit may be')); return; }
+  const answer = (key, a, v) => { const set = { ...req.set }, next = { ...req, set, asks: req.asks.filter(x => x !== a) }; if (key === 'mode') { next.mode = v; next.known = true; } else if (key === 'ka') set[v] = a.value; else set[key] = v; circuitCard(next); };
+  const part = (name, rows) => rows.length ? [make('h3', {}, name), rowsOf(rows)] : [], asks = p.asks.map(a => make('div', {}, make('h3', {}, a.text), btns(...a.options.map(([v, label]) => press(label, () => answer(a.key, a, v))))));
+  const go = () => {
+    if (busy) return; if (page.state() !== before) { say('The page changed. Find the inputs again before filling them in.', true); more(); return; } const old = JSON.parse(before); page.use(p.next); const filled = page.state(); say('Filled in. The answer is at the top of the page.');
+    more(btns(press('Undo', () => { if (page.state() !== filled) { say('The page changed after filling. Undo would overwrite newer work, so it was skipped.', true); return; } page.use(old); say('Put back as it was.'); more(); })), report());
+  };
+  say(p.asks.length ? 'Answer the question' + (p.asks.length > 1 ? 's' : '') + ' first. Nothing on the page has changed.' : p.failed ? 'One value cannot be used. Nothing on the page has changed.' : 'Check these before anything changes.', p.failed);
+  more(p.name ? make('h3', {}, p.name) : null, p.rows.length ? rowsOf(p.rows) : null, ...asks, ...part('Already on the page', p.kept), ...part('Not said, so set to', p.assumed), ...part('Not used', p.refused.map(x => [x.why, x.text])),
+    p.asks.length || !p.head ? p.asks.length ? null : note(p.sub) : make('div', {}, make('h3', {}, p.failed ? 'Cannot work it out' : 'This would give'), make('p', { className: p.failed ? 'bad' : '' }, make('b', {}, p.head)), note(p.sub), ...p.fix.map(x => make('p', { className: 'bad' }, x))), p.asks.length || p.failed ? null : btns(press('Fill in', go, true)));
 }
 /** Shows proposed inputs. `flow` is set for values carried from another calculator: they are filled but nothing is calculated. */
 function offer(found, questions, unused, list, same = [], state = engine.snapshot(context()), flow = null) {
@@ -679,9 +698,10 @@ async function send(button, draft) {
 function go(path) { const a = make('a', { href: path, hidden: true }); d.body.append(a); a.click(); a.remove(); }
 /** Other tools for these words. The words are kept on this device for a few minutes so the next page can read them. */
 const available = path => { const here = HERE + w.location.search + w.location.hash, held = Array.isArray(w.EWBPages) ? w.EWBPages : null; return path !== here && (!held || held.includes(path.split(/[?#]/)[0])); };
+function carry(t) { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } go(t.path); }
 function tools(heading) {
   const here = engineTool(), list = engine.findTools(heading ? asked : title(), w.EWBAssistTools || [], here?.id).filter(t => t.path.split(/[?#]/)[0] !== HERE && available(t.path)).slice(0, 3); if (!list.length) return null;
-  return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } go(t.path); } }, t.name, make('small', {}, t.description))));
+  return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => carry(t) }, t.name, make('small', {}, t.description))));
 }
 /** What a ticket carries: the same private labels and results are left out as when text is shared. */
 function reported() { const c = shareable(context()); return { id: c.id, name: c.name, inputs: c.fields.filter(f => f.value !== '').map(f => ({ label: nameOf(f), value: now(f) })), results: c.results }; }
