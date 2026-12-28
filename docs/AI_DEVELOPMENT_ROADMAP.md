@@ -329,3 +329,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 ### 2026-12-28: public calculator pages
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
+
+### 2026-12-28: turning an Android phone keeps your place
+
+- Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
+- Android only: iPhone, Windows and the website do not rebuild their screen this way. No calculation changed.
+- Open: a check on a real phone, then the owner's approval to merge, which can publish to Google Play internal testing.
