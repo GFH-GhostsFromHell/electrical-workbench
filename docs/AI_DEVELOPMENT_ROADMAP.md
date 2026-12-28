@@ -259,4 +259,4 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
 
-Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice) and a paid barcode product database. The owner approved `www.google.com` and `chatgpt.com` for the Google Play and iPhone editions on 2026-12-27. Next: test on real labels and phones, then package it on the iPhone branch (#228).
