@@ -280,6 +280,13 @@ New tool: scan a barcode or photograph a label, cable, reel or hardware box, or 
 
 Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
 
+## 2026-12-27 — AI Assist: Internal or External AI
+
+- [#244](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/244) web, Windows and the packaged pages: an **AI to use** choice, Internal by default, and a check that lists amounts a model made up. [#245](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/245) Android and [#246](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/246) iPhone (stacked on #238) connect it to the phone's own model and the connected ChatGPT account.
+- Extend the one bridge described in `docs/AI_ASSIST.md`. Do not add another chat screen or provider path. On-device models explain only and never suggest an input.
+- Before #245 merges, the owner must decide on ML Kit's usage reporting to Google and update the Play Data safety form and `privacy.html`.
+- Not tested: a real on-device model, live ChatGPT answers, or an installed app on a phone.
+
 ### 2026-12-27: corrections on main, Windows 0.8.35 candidate
 - `fix/cec-audit-corrections` went onto main as `2c4902a7` with the owner's approval, without a pull request because the integration may not open one. The website runs it.
 - [x] `fix/windows-release-candidate-0.8.35` prepares the Windows release that carries the same corrections. 0.8.34 and earlier still give the wrong answers.
@@ -288,7 +295,13 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 ### 2026-12-27: Windows 0.8.36 candidate
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
-- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) was not in it.
+- 0.8.36 was published from `5cac190b`, without #249 or #254.
+
+### 2026-12-27: Windows 0.8.37 published
+- [x] Published from `13d05951` (run 52220104355) with the owner's approval: 0.8.36 plus #249, #251 and #254. It does not have the usage statistics (#243).
+- [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
+- Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
 
 ### 2026-12-27: usage statistics and search engines
 

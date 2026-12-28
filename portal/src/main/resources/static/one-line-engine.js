@@ -275,8 +275,8 @@ function calculate(d) {
       return { need: u.fullSecondary * 1.25, why: '125% of ' + tag(up.item) + ' rated secondary current (' + f(u.fullSecondary) + ' A)', ocpd: high(u.outV) ? null : one.secondaryOcpdStandardA, ocpdWhy: high(u.outV) ? 'Above 750 V, so size it from Rule 26-250' : '125% of rated secondary current, standard size at or below' + (group(end) ? '. The motor group alone allows up to ' + group(end).feederOcpdStandardMaximumA + ' A' : '') };
     }
     if (welder(i) && splitter && pos(i.rated) && !high(r.v)) {
-      const w = end.wire, e = splitter.equipment({ type: 'welder', name: tag(i), amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle, branch: w?.size && !(pos(w.sets) > 1) ? w.size : '' }, 0, { volts: r.v, phases: r.p, metal: w?.material === 'aluminum' ? 'aluminum' : 'copper', factor: Math.min(1, pos(w?.factor) || 1) });
-      return { need: e.need, why: f(pos(i.rated)) + ' A rated × duty cycle', ocpd: e.max, ocpdWhy: e.why + ', standard size at or below' };
+      const w = end.wire, e = splitter.equipment({ type: 'welder', name: tag(i), amps: pos(i.rated), kind: i.kind, dutyCycle: i.cycle, branch: w?.size && !(pos(w.sets) > 1) ? w.size : '' }, 0, { volts: r.v, phases: r.p, metal: w?.material === 'aluminum' ? 'aluminum' : 'copper', factor: Math.min(1, pos(w?.factor) || 1), allowUnlistedProtection: true });
+      return { need: e.need, why: f(pos(i.rated)) + ' A rated × duty cycle', ocpd: e.max, unlistedProtection: e.unlistedProtection === true, ocpdWhy: e.unlistedProtection ? e.why : e.why + ', standard size at or below' };
     }
     const mix = i.type === 'splitter' && tapGroup(end);
     if (mix) return { mix, need: mix.supply, why: 'splitter load: ' + mix.parts.map(p => p[0].toLowerCase() + ' ' + f(p[1]) + ' A').join(' + '), ocpd: mix.main, ocpdWhy: mix.ceiling ? 'up to ' + mix.ceiling + ' A is allowed: the largest motor or welder device plus the other loads' : 'next standard size at or above the load and the largest tap' };
@@ -342,6 +342,7 @@ function calculate(d) {
         }
       }
       if (b) Object.assign(wr, { need: b.need, why: b.why });
+      if (b?.unlistedProtection && welder(i)) issue('bad', i.id, b.ocpdWhy);
       const aluminum = w.material === 'aluminum', chosen = w.size ? { size: w.size, sets: pos(w.sets) || 1 } : b && !high(wr.v) && conductor(b.need, w.material, w.sets, feeds.type !== 'motor' && !b.mix?.starters && (wr.tap ? wr.tapDevice : !welder(feeds)), w.factor);
       if (chosen) {
         const row = calc.tables[aluminum ? 'aluminum' : 'copper'].find(x => x[0] === chosen.size);
