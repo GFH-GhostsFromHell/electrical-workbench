@@ -4,7 +4,15 @@ const at = new Date(2026, 11, 25, 22, 5), form = { asset: ' FL-7 ', operator: 'T
 
 test('every requested machine has a list with no repeated or empty items', () => {
   for (const id of ['forklift', 'skid-steer', 'scissor-lift', 'boom-lift', 'telehandler']) assert.ok(E.machine(id), id);
-  for (const m of E.MACHINES) { const items = E.itemsOf(m.id); assert.ok(items.length >= 14, m.id); assert.equal(new Set(items).size, items.length); assert.ok(items.every(Boolean)); assert.ok(items.some(i => /power lines/i.test(i)), m.id); }
+  for (const m of E.MACHINES.filter(m => !m.gear)) { const items = E.itemsOf(m.id); assert.ok(items.length >= 14, m.id); assert.equal(new Set(items).size, items.length); assert.ok(items.every(Boolean)); assert.ok(items.some(i => /power lines/i.test(i)), m.id); }
+});
+test('a harness, a lanyard and a lifeline each have their own list', () => {
+  const gear = E.MACHINES.filter(m => m.gear); assert.deepEqual(gear.map(m => m.id), ['harness', 'lanyard', 'srl']);
+  for (const m of gear) { const items = E.itemsOf(m.id), text = items.join(' '); assert.ok(items.length >= 10, m.id); assert.equal(new Set(items).size, items.length); assert.match(text, /never stopped a fall/); assert.match(text, /serial number/); assert.match(text, /cuts/); assert.match(text, /burns/); assert.match(text, /lock/); assert.ok(E.isGear(m.id)); }
+  assert.match(E.itemsOf('lanyard').join(' '), /Pack closed/); assert.equal(E.isGear('forklift'), false); assert.equal(E.isGear('nothing'), false);
+  const r = E.build('harness', form, all('harness'), at, 'w'); assert.equal(r.equipment, 'Full-body harness'); assert.equal(r.status, 'NO DEFECTS'); assert.throws(() => E.build('harness', form, [], at, 'w'), e => e.at === 0);
+  // These lists look at the gear. They never state a clearance, a length or a strength.
+  assert.doesNotMatch(gear.map(m => E.itemsOf(m.id).join(' ')).join(' '), /\d\s?(?:ft|m|mm|kN|lb|kg)\b/);
 });
 test('the date is the local day, even in the evening', () => { const r = E.build('forklift', form, all('forklift'), at, 'w1'); assert.equal(r.date, '2026-12-25'); assert.equal(r.time, '22:05'); assert.equal(r.completedAt, at.toISOString()); assert.equal(r.asset, 'FL-7'); assert.equal(r.status, 'NO DEFECTS'); });
 test('an unfinished check is refused and points at the first open item', () => { const a = all('forklift'); a[3] = {}; assert.throws(() => E.build('forklift', form, a, at, 'w1'), e => e.at === 3 && /1 item is not checked/.test(e.message)); assert.throws(() => E.build('forklift', form, [], at, 'w1'), e => e.at === 0); });

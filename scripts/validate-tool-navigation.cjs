@@ -53,7 +53,7 @@ includes(ios, '.searchable(text: $searchText', 'Native iOS tool search');
 includes(ios, 'toggleFavourite(tool.id)', 'Native iOS favourites');
 includes(desktop, 'Search by job:', 'Windows task search');
 assert.ok(!desktop.includes('Conduit Bends + 3D Preview'), 'Experimental bender is no longer a separate Windows tool');
-includes(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MainActivity.kt'), 'onOpenWeb("/bend-calcs.html")', 'Android opens the stable web bender');
+includes(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), 'onOpenWeb("/bend-calcs.html")', 'Android opens the stable web bender');
 includes(desktop, 'toolPreferenceKey(', 'Windows account-scoped favourites');
 const vm = require('node:vm');
 for (const file of ['tool-catalog.js','tool-state.js','dashboard-tools.js','worksheet-actions.js']) {
@@ -98,9 +98,11 @@ includes(start, '/calculator-topics.js', 'Shared calculator topic directory load
 includes(read(root+'calculator-center.html'), "window.location.replace('/start.html?'", 'Old calculator link redirects to the unified finder');
 includes(dashboard, '/workbench-flow.css', 'Readable shared UI styles');
 includes(start, '/workbench-flow.css', 'Readable styles are shared with task finder');
-const androidHome = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MainActivity.kt');
+// The manifest sends .MainActivity to another screen, so a screen written there is never seen. These checks once read that file.
+assert.ok(!read('android-client/app/src/main/java/com/gfh/electricalworkbench/MainActivity.kt').includes('@Composable'), 'MainActivity.kt cannot be reached. Put Android screens in MobileWorkbenchActivity.kt');
+const androidHome = read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt');
 const iosHome = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift');
-for (const token of ['Find a tool for this job','COMMON WORKFLOWS','Resume saved work']) includes(androidHome, token, 'Android home workflow');
+for (const token of ['Find any electrical tool','"Your work"','"Bend conduit"','BusinessMembershipCard(session.username']) includes(androidHome, token, 'Android home workflow');
 includes(iosHome, 'title: "Search all tools"', 'iOS home uses the canonical task finder');
 includes(iosHome, 'WorkbenchTools()', 'iOS home links to the searchable directory');
 includes(iosHome, 'LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize)', 'iOS home uses the shared shortcut columns');
