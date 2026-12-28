@@ -35,6 +35,17 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
+## Part Names & Pictures (2026-12-27)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v76) |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
+| Windows C# | Bundled, 90 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
 ## Find a Part (2026-12-27)
 
 Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
