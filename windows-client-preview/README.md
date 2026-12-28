@@ -4,6 +4,7 @@
 >
 > - 85 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
+> - 0.8.35 adds Save or print to 18 worksheets, and harness, lanyard and lifeline lists to Equipment pre-use checks (safety content not reviewed).
 > - 0.8.34 adds Panel Designer to the tools list: feeders between panels, a wiring board and a printable panel schedule. The main breaker, bus, 80% and neutral checks count the equipment a panel feeds (electrical content unverified). The draft copy that 0.8.33 added now tries a second time, with longer, before an online page opens.
 > - 0.8.33 brings drafts that online pages saved under the former web address to electricalworkbench.ca, once and on this PC.
 > - 0.8.31 shows the splitter supply conductors before each tap, and the one-line works them out again when a load is added. Taps and disconnects is now Splitter and disconnects. Tools that size a fuse or breaker now show its type and picture, in place of the separate fuse and breaker type tool (electrical content unverified).

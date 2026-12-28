@@ -65,7 +65,7 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 Inspect the actual tree and build configuration before changing anything; these are orientation pointers, not a complete inventory.
 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
-- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists.
+- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
 - Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Every calculation module, web or native, offers Report a questionable result (docs/CALCULATION_TICKETS.md). AI Assist may write the reasoning; the person sends it.
@@ -125,6 +125,8 @@ For UI work, run real browser/device checks at small widths (320, 360, 390, 430 
 In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
 
 Do not weaken assertions, disable checks or fabricate test evidence to get a green build. Update stale expectations only when the intended behavior changes, and preserve coverage of the actual requirement. Add regression tests for every fixed defect. Separate pre-existing failures from new regressions.
+
+In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
 
 ## 8. Git, deployment and store release controls
 

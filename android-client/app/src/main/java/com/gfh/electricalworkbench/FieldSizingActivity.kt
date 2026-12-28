@@ -290,6 +290,10 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     var showOrientationDetails by remember { mutableStateOf(false) }
     var showResultSteps by remember { mutableStateOf(false) }
     var showMeasureHelp by remember { mutableStateOf(false) }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    // Tape marks belong to these entries only. After any change they are taken down until worked out again.
+    val entries=listOf<Any?>(bend,units,angle,rise,roll,distance,stub,takeup,width,centre,minimumShoeGap,offsetReference,saddleMethod,precision,firstNinety,secondNinety)
+    val shown=WorkedResult(result,worked).shown(entries)
     Text("Measure → Mark → Bend",fontSize=19.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
     FieldDropdown("Bend",bend,bends){bend=it}
     FieldDropdown("Input units",units,listOf("mm","in")){next->
@@ -324,6 +328,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
         BendMeasureField("Your shoe deduct ("+units+")","Read from the shoe or measure with a scrap 90; do not assume a default.",takeup){takeup=it}
          OutlinedButton(onClick={
              val saved=LocalBenderCalibration.measured(context,"deduct",units)
+             worked=null
              if(saved==null) result="No saved shoe deduct. Open Bender Calibration, measure a 90° test stub and save it."
              else {takeup=bendEntry(saved,units=="in");result="Loaded "+LocalBenderCalibration.description(context)+". Confirm this is the same physical bender and conduit."}
          },modifier=Modifier.fillMaxWidth()) { Text("Use saved bender calibration") }
@@ -356,6 +361,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             Text("Typical examples are 1/2 EMT 5 in, 3/4 EMT 6 in and 1 EMT 8 in. Use the deduct stamped or measured on YOUR shoe.",style=MaterialTheme.typography.bodySmall)
     }
     Button(onClick={
+        worked=entries
         result=runCatching{
             val gap=if(minimumShoeGap.isBlank())null
                     else bendLength(minimumShoeGap,units=="in")?:error("Enter a valid shoe gap, or leave blank.")
@@ -369,25 +375,25 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     OutlinedCard(modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Text("TAPE MARKS",style=MaterialTheme.typography.labelLarge,color=EWColors.primary)
-            val important=result.lines().filter { line ->
+            val important=shown.lines().filter { line ->
                 listOf("A near mark:","B far mark:","First arrow mark:","A / B / C:",
                        "First star mark:","A/B/C/D:","MARK A","MARK B","KICK MARK:","Back of first 90",
                        "Side spacing:","Spacing:","Center ","True offset:").any { line.startsWith(it) }
             }
-            val summary=if(result.startsWith("10 FT EMT")&&important.isNotEmpty())
+            val summary=if(shown.startsWith("10 FT EMT")&&important.isNotEmpty())
                 important.take(7).joinToString("\n")
-                else result.lineSequence().take(3).joinToString("\n")
+                else shown.lineSequence().take(3).joinToString("\n")
             Text(summary,color=EWColors.text,fontSize=15.sp,lineHeight=22.sp)
-            if(result.startsWith("10 FT EMT")) {
+            if(shown.startsWith("10 FT EMT")) {
                 OutlinedButton(onClick={showResultSteps=!showResultSteps},
                     modifier=Modifier.fillMaxWidth()) {
                     Text(if(showResultSteps)"Hide bending instructions" else "How to bend this · steps and shoe directions")
                 }
-                if(showResultSteps) Text(result,color=EWColors.text,fontSize=13.sp,lineHeight=19.sp)
+                if(showResultSteps) Text(shown,color=EWColors.text,fontSize=13.sp,lineHeight=19.sp)
             }
         }
     }
-    if(result.startsWith("10 FT EMT")) FlagResult("native-bender","Conduit bender · "+bend,listOf("Units" to units,"Angle (°)" to angle,"Rise" to rise,"Roll" to roll,"Distance" to distance,"Stub" to stub,
+    if(shown.startsWith("10 FT EMT")) FlagResult("native-bender","Conduit bender · "+bend,listOf("Units" to units,"Angle (°)" to angle,"Rise" to rise,"Roll" to roll,"Distance" to distance,"Stub" to stub,
         "Deduct" to takeup,"Width" to width,"Centre" to centre,"Minimum shoe gap" to minimumShoeGap,"First 90° mark" to firstNinety,"Second 90° mark" to secondNinety,"Saddle method" to saddleMethod,"Reference" to offsetReference,"Rounding" to precision),result)
     OutlinedButton(onClick = { showOrientationDetails = !showOrientationDetails },modifier=Modifier.fillMaxWidth()) {
         Text(if(showOrientationDetails) "Hide hook-facing guide ▲" else "Show hook facing for each bend ▼")

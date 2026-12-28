@@ -249,7 +249,7 @@
     const note = $('conductorNote'); if (note) note.textContent = conductor()?.note || 'Use the manufacturer’s weight.';
     let r; const held = document.activeElement?.closest?.('[data-tap],[data-bush],[data-set]'), again = held && (held.dataset.tap !== undefined ? `[data-tap="${held.dataset.tap}"]` : held.dataset.bush ? `[data-bush="${held.dataset.bush}"]` : `[data-set="${held.dataset.set}"]`);
     try { r = tool.run(values(), state); } catch (e) { r = { error: e.message }; }
-    $('answer').className = 'answer' + (r.error || r.bad ? ' error' : ''); const head = r.error ? `<strong>${esc(r.error)}</strong>` : `<strong>${esc(r.head[0])}</strong><span>${esc(r.head[1])}</span>`; if ($('answer').innerHTML !== head) $('answer').innerHTML = head;
+    $('answer').className = 'answer' + (r.error || r.bad ? ' error' : ''); $('answer').toggleAttribute('data-no-answer', !!r.error); const head = r.error ? `<strong>${esc(r.error)}</strong>` : `<strong>${esc(r.head[0])}</strong><span>${esc(r.head[1])}</span>`; if ($('answer').innerHTML !== head) $('answer').innerHTML = head;
     $('picture').innerHTML = r.pic || ''; $('tiles').innerHTML = (r.tiles || []).map(([k, v, c]) => `<div class="${c || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
     const open = [...$('extra').querySelectorAll('details')].map(d => d.open); $('extra').innerHTML = r.html || ''; [...$('extra').querySelectorAll('details')].forEach((d, i) => { d.open = !!open[i]; });
     $('alerts').innerHTML = (r.notes || []).map(s => `<li>${esc(s)}</li>`).join(''); $('math').innerHTML = (r.math || []).map(s => `<p>${esc(s)}</p>`).join('');
