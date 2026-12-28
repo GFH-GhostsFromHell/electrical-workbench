@@ -230,12 +230,16 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
 
-### 2026-12-27: Feature parity audit (#226 merged as #252; iPhone #228 is not)
+### 2026-12-27: Phone worksheets reach the account
+- [x] Work saved in packed Google Play worksheets syncs through the app: saved worksheets, calculations, equipment checks, projects and bender calibrations. See `CROSS_PLATFORM_ACCOUNT_SYNC.md`. The iPhone part is #258.
+- Open: two real phones on one account; a screen for settling conflicts.
+
+### 2026-12-27: Feature parity audit (#226 merged as #252; iPhone #228 merged to `release/ios-remaining-tools`, with #238)
 - [x] `docs/FEATURE_PARITY_MATRIX.md` is made by `scripts/parity-matrix.cjs` from each app's package list. Change a feature, then run it; a test and `feature-parity.yml` fail when it is stale. On the iPhone branch run it with `--ios` when the packed files change.
 - [x] Save and print for 18 worksheets (`worksheet-keep.js`), saving from packed pages on phones, 73 of 76 tools offline on the website, team invitations on the phones, gear checklists, printable timesheet hours.
-- Open: work saved in a packed page on a store phone app does not reach the account; field operations are not in the store phone apps; working-at-heights and lanyard calculators, and timesheet cloud storage, wait for the owner's reviews; no physical device was used.
+- Open: field operations are not in the store phone apps; working-at-heights and lanyard calculators, and timesheet cloud storage, wait for the owner's reviews; no physical device was used.
 - iPhone: `docs/ios-packed-files.json` here is the list the shared pages need. The iPhone branch must also pack `ai-assist-workflows.js`, `calc-engine.js`, `calc-modules.js`, `complete-circuit.html`, `complete-circuit.js`, the Find a Part files and `calculation-status.js`; `parity-matrix.cjs` fails there until it does.
-- #252 is on main (`35dcc0d3`), the website, and Google Play internal testing. Next: the iPhone branch, where #228 and #238 overlap, then #223, which touches the same packed-file lists.
+- #252 is on main (`35dcc0d3`), the website, and Google Play internal testing. Next: #223, which touches the same packed-file lists.
 
 ### 2026-12-27: Panel Designer (#229, then the rest of #219)
 - [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
@@ -257,6 +261,12 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
 - Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
 
+### 2026-12-27: Part Names & Pictures
+- [x] New tool: type what a part is called on site and see a drawing, its other names, its measured size, the parts it gets mixed up with and what to ask first. 160 parts. Shared files for web, Android and Windows; hosted on iPhone.
+- Decision: kept apart from Find a Part (#240), which scans a part in the hand. This page links to it once it is installed.
+- Decision: our own drawings instead of maker photographs, because of copyright and offline use. No Code rules, part numbers or prices.
+- Open: an electrician should read the site names and notes through; regional names; the App Store branch needs the four files; no physical device was used.
+- Next: let a company add its own names and photos of the parts it stocks. Later, tick parts into a pick list.
 ### 2026-12-27: calculation audit corrections (`fix/cec-audit-corrections`)
 - `audit/cec2024-calculation-verification` held fixes for confirmed errors but never had a pull request, so the errors were still live. This branch is that work with current main merged in. [Audit](CEC2024_CALCULATION_AUDIT_20261227.md).
 - Reproduced on the live page code before merging: a 1 A neutral passed for 100 A on three phases; a 16 A load on a 100 A breaker was given No. 8 copper or No. 12 aluminum; the two fire pump pages disagreed (151.25 A and 156.25 A).
@@ -285,3 +295,11 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 ### 2026-12-27: Windows 0.8.36 candidate
 - `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
 - Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) is not in it.
+
+### 2026-12-27: usage statistics and search engines
+
+Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+The domain, blog included, is verified in Google Search Console by a DNS record.
+
+Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.

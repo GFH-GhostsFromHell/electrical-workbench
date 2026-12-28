@@ -35,6 +35,17 @@ Part of the one-line drawing page, so every app runs the same files and the same
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
+## Part Names & Pictures (2026-12-27)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v76) |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
+| Windows C# | Bundled, 90 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
 ## Find a Part (2026-12-27)
 
 Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
@@ -68,7 +79,7 @@ All five use the same `utility-math.js`, so there is one set of formulas and tes
 | Platform | Delivery | Account sync | Not done |
 | --- | --- | --- | --- |
 | Web | Portal, cached by the field-tools service worker | Yes | Production check after release |
-| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: this phone only | Physical device |
+| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: yes, through the app | Physical device |
 | iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
 | Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
 

@@ -110,7 +110,7 @@ internal fun localWorksheetPage(path: String) = path.substringBefore('#').substr
 private const val PACKAGED_SIGN_IN_WAIT_MS = 4_000L
 private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.scheme == it.scheme && uri.host == it.host && uri.port == it.port }
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
-    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/receptacle-selector.html", "/part-finder.html",
+    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/hardware-lookup.html", "/receptacle-selector.html", "/part-finder.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
     "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
@@ -363,6 +363,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     val active = session!!
+    UsageQuestion()
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
@@ -890,6 +891,7 @@ private fun MobileProfile(
             }
             if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
+        UsageCard()
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
             Spacer(Modifier.width(8.dp))
@@ -1121,6 +1123,11 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                 }
                                 addJavascriptInterface(assist, "EWBAssistNative")
                                 tag = assist
+                                // Only the Google Play edition gives each account its own page storage.
+                                if (BuildConfig.PLAY_DISTRIBUTION && offlineBender) addJavascriptInterface(
+                                    WorksheetAccount(session.username, onSaved = { MobileAccountSync.schedule(context) }) { script ->
+                                        mobileMainThread { runCatching { worksheet.evaluateJavascript(script, null) } }
+                                    }, "EWBAccount")
                             }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
