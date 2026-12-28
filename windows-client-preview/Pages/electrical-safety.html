@@ -81,4 +81,4 @@ function refresh(){dash();storm();const del=(b,l)=>['',D.removeButton(b,l,refres
  D.table($('mList'),[['Asset',r=>r.assetId],['Equipment',r=>r.type],['Condition',r=>r.condition],['Next due',r=>r.nextDue],['Status',r=>D.due(r.nextDue)],del('safetyMaintenance','maintenance record')],D.list('safetyMaintenance'),'No equipment recorded.');}
 refresh();D.tabs();D.sync(['safetyAssessments','unsafeConditions','rubberGloves','safetyMaintenance','stormStandDowns'],refresh);
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" data-context="none" defer></script></body></html>

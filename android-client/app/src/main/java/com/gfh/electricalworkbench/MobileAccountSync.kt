@@ -69,6 +69,7 @@ internal object MobileAccountSync {
         val user = username ?: return
         val secret = password ?: return
         val prefs = context.getSharedPreferences("electrical_workbench_" + user.replace(Regex("[^A-Za-z0-9._-]"), "_"), Context.MODE_PRIVATE)
+        runCatching { CalculationTickets.flush(context, user, secret) }
         var count = 0
         for (bucket in buckets) {
             if (username != user || password != secret) return

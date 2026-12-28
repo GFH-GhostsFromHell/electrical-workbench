@@ -125,6 +125,7 @@ private fun IndustrialFieldScreen() {
                 Text(status,color=EWColors.warning)
                 CalculationPicture(picture?.takeIf{it.fields==fields.mapValues{e->NumberEntry.plain(e.value)}+("mode" to selected.id)})
                 SelectionContainer {Text(output,style=MaterialTheme.typography.bodyMedium)}
+                if(picture!=null) FlagResult("native-"+selected.id,"Industrial field · "+selected.title,selected.fields.map{it.label to fields[it.id].orEmpty()},output)
             }
         }
         Text("Safety: These ideal arithmetic methods are not protective-relay coordination, available fault-current analysis, arc-flash verification, or installation approval.",

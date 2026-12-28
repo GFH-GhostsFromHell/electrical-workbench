@@ -189,6 +189,10 @@ struct OfflinePowerCalculatorsView: View {
                             .font(.subheadline.monospacedDigit())
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
+                        if let picture, picture.fields == values {
+                            FlagResultButton(toolId: "native-\(kind)", toolName: kind.rawValue,
+                                             inputs: kind.inputs.map { ($0.label, values[$0.id] ?? "") }, result: output)
+                        }
                         ShareLink(item: kind.rawValue + "\n" + output + "\n" + kind.referenceNote) {
                             Label("Share result", systemImage: "square.and.arrow.up")
                         }

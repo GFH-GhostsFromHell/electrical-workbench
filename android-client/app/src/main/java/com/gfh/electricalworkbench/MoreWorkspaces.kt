@@ -418,6 +418,7 @@ private fun BlueprintTool(onOpenWeb: (String)->Unit = {}) {
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate actual length") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            FlagResult("native-blueprint-scale", "Drawing scale", listOf("Drawing length (mm)" to drawing, "Scale drawing units" to scaleDrawing, "Scale actual units" to scaleActual, "Allowance (%)" to allowance), result)
         }
     }
 }
@@ -454,6 +455,7 @@ private fun FaultCurrentTool() {
             }, modifier = Modifier.fillMaxWidth()) { Text("Estimate fault current") }
             CalculationPicture(picture?.takeIf { it.fields == pictured })
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            FlagResult("native-fault", "Transformer fault current", listOf("Transformer kVA" to kva, "Secondary voltage" to voltage, "Phases" to phases, "Impedance (%)" to impedance, "Upstream fault current (A)" to upstream), result)
         }
     }
 }
@@ -574,6 +576,7 @@ private fun CablePlanner() {
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate voltage drop") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            FlagResult("native-voltage-drop", "Cable planner voltage drop", listOf("Load current (A)" to current, "One-way length (m)" to length, "K factor" to kFactor, "Circular mil area" to circularMils, "Phases" to phases, "System voltage" to voltage), result)
         }
     }
 }
@@ -672,6 +675,8 @@ private fun WageCalculator() {
                 }.getOrElse { it.message ?: "Check inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate") }
             if (result.isNotBlank()) Text(result, color = MWText, fontFamily = FontFamily.Monospace)
+            // Pay stays on the phone.
+            FlagResult("native-wage", "Wage calculator", emptyList(), if (result.isBlank()) "" else "Pay figures are not included.")
         }
     }
 }

@@ -214,6 +214,9 @@ internal fun ConduitFabricationMobile() {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("Conduit fabrication", result))
     }, enabled = result.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Copy measurements") }
+    if (listOf("STRAIGHT", "Measured gain", "Adjacent stagger").any(result::startsWith)) FlagResult("native-fabrication", "Conduit fabrication · $mode",
+        listOf("Units" to units, "Rounding" to precision) + if (mode == "Gain & cut length") listOf("Bends" to arrangement, "First leg" to first, "Second leg" to second, "Between backs" to span, "Gain per 90°" to gain,
+            "Scrap length" to stock, "Scrap leg 1" to testA, "Scrap leg 2" to testB) else listOf("Angle (°)" to angle, "Spacing" to spacing, "First mark" to datum, "Pipes" to count, "Direction" to direction), result)
     Text("STOCK CHECK: 10 ft EMT = 3,048 mm / 120 in. Calculated cut lengths and rack reference marks beyond one stick are rejected. FIELD CHECK: verify shoe clearance, second offset marks, radius, gain, deduct, springback and code before fabrication.",
         style = MaterialTheme.typography.bodySmall)
 }

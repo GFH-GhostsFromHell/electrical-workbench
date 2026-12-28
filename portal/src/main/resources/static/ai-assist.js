@@ -6,6 +6,7 @@
  *
  * It works on the device, offline, and sends nothing. It proposes inputs from the person's own words, waits for them to agree, fills the
  * page's real inputs and presses its real button. It never works out a result. ai-assist-engine.js holds the language part.
+ * calculation-flag.js sends a questionable result to the developers. AI Assist only writes the reasoning: the person reads it and sends it.
  * A live model is used only on the website, only through the person's own connected ChatGPT account, and only when they press that button.
  */
 (function (w) {
@@ -77,7 +78,7 @@ const wait = ms => new Promise(r => w.setTimeout(r, ms));
 const THEMES = { daylight: ['#ffffff', '#10273a', '#4a6072', '#c3d3df', '#eef5fa', '#14557b', '#ffffff', '#8a2b00'], midnight: ['#15283b', '#f4f8ff', '#c3d5e4', '#56738b', '#1d3850', '#86c8e4', '#06202c', '#ffcf8a'], workshop: ['#fffaf2', '#392b20', '#64503e', '#cdb99c', '#f6ead9', '#74411e', '#ffffff', '#8a2b00'], contrast: ['#050505', '#ffffff', '#ffffff', '#ffe15c', '#111111', '#ffe15c', '#000000', '#ffe15c'] };
 const CSS = `:host{all:initial;display:block;grid-column:1/-1;align-self:stretch;min-width:0;width:100%;max-width:100%;box-sizing:border-box;margin:14px 0;font:16px/1.45 Inter,system-ui,sans-serif;color:var(--t)}*{box-sizing:border-box}[hidden]{display:none!important}
 button,textarea{font:inherit;color:inherit}button{min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:10px;background:var(--s);font-weight:650;cursor:pointer}button.main{background:var(--a);color:var(--o);border-color:var(--a)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #c77700;outline-offset:2px}
-#shell{background:var(--b);border:1px solid var(--l);border-radius:12px;overflow:hidden}#expand{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:0;background:var(--s);padding:12px 16px}#expand small{font-weight:400;color:var(--m);flex:1}#expand span:last-child{font-size:20px;color:var(--a)}#panel{position:static;width:100%;display:flex;flex-direction:column;background:var(--b);border-top:1px solid var(--l)}
+#shell{background:var(--b);border:1px solid var(--l);border-radius:12px;overflow:hidden}#expand{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:0;background:var(--s);padding:12px 16px}#expand small{font-weight:400;color:var(--m);flex:1}#expand span:last-child{font-size:20px;color:var(--a)}#expand.odd small{color:var(--w);font-weight:650}#flag{display:block;width:100%;border:0;border-top:1px solid var(--l);border-radius:0;background:var(--b);color:var(--a);text-align:left;padding:8px 16px;font-size:14px}#panel{position:static;width:100%;display:flex;flex-direction:column;background:var(--b);border-top:1px solid var(--l)}
 header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--l)}h2{font-size:17px;margin:0;flex:1}h2 small{display:block;font-weight:500;font-size:13px;color:var(--m)}h3{font-size:15px;margin:18px 0 6px}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:650}#body{padding:14px 16px 20px;min-width:0}#actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px}#actions button{text-align:left;overflow-wrap:anywhere}#actions button:first-child{background:var(--a);color:var(--o);border-color:var(--a)}
 .handoff-entry{display:block;width:100%;min-height:44px;padding:8px 10px;font:inherit;color:inherit;border:1px solid var(--l);border-radius:10px;background:var(--b);margin:4px 0 10px}textarea{display:block;width:100%;min-height:76px;padding:10px;border:1px solid var(--l);border-radius:10px;background:var(--b);font-size:16px;resize:vertical}label.big{font-weight:650;display:block;margin-bottom:6px}#askbox{border-top:1px solid var(--l);margin-top:14px;padding-top:12px}#say:empty+#more:empty+#askbox{border-top:0;margin-top:0;padding-top:0}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}p{margin:8px 0}.dim{color:var(--m);font-size:14px}.bad{color:var(--w);font-weight:650}
 button:disabled{opacity:.6;cursor:not-allowed}ul{list-style:none;margin:0;padding:0}.pick{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--l);min-height:44px}.pick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--a);flex:none}.pick b{display:block}.pick span{flex:1;overflow-wrap:anywhere}.out li{padding:5px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}.tools button{display:block;width:100%;text-align:left;margin-top:8px}.flow{border:1px solid var(--l);border-radius:10px;padding:0 12px;margin:0 0 10px}.flow ol{list-style:none;margin:0;padding:0}.flow li{margin:0 0 6px}.flow li button{width:100%;text-align:left;font-weight:500}.flow li span{display:block;padding:8px 0;font-weight:650}.tools small{display:block;font-weight:400;color:var(--m)}pre{white-space:pre-wrap;font:inherit;background:var(--s);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:8px 0}
@@ -86,18 +87,20 @@ const make = (tag, set = {}, ...kids) => { const e = d.createElement(tag); for (
 function paint() { let t = w.EWBTheme?.current?.() || d.documentElement.dataset.ewbTheme; if (!t) try { t = w.localStorage.getItem('ewb.theme.v1'); } catch (e) { t = ''; } const c = THEMES[t] || THEMES.daylight; for (const h of [host, ...d.querySelectorAll('.ewb-assist-spot')]) ['b', 't', 'm', 'l', 's', 'a', 'o', 'w'].forEach((k, i) => h.style.setProperty('--' + k, c[i])); }
 function mount() {
   host = make('div', { id: 'ewb-assist', className: 'no-print' }); ui = host.attachShadow({ mode: 'open' });
-  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button><button id="project" type="button" hidden>Save to a project</button></div><div id="say" role="status"></div><div id="more"></div><div id="askbox"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p></div></div></section></div>`;
+  ui.innerHTML = `<style>${CSS}</style><div id="shell"><button id="expand" type="button" aria-controls="panel" aria-expanded="false"><strong>AI Assist</strong><small>Next steps · Code · Review</small><span id="indicator" aria-hidden="true">+</span></button><button id="flag" type="button">Report a questionable result</button><section id="panel" role="region" aria-label="AI Assist actions" hidden><header><h2><span id="where"></span></h2><button id="shut" type="button">Close</button></header><div id="body"><div id="actions"><button id="next" type="button">Next calculation</button><button id="explain" type="button">Review inputs &amp; results</button><button id="code" type="button">CEC 2024 references</button><button id="drawing" type="button" hidden>Single-line drawing</button><button id="project" type="button" hidden>Save to a project</button></div><div id="say" role="status"></div><div id="more"></div><div id="askbox"><label class="big" for="ask">Describe the job or the change you want</label><textarea id="ask" maxlength="600" placeholder="e.g. 40 A load, 600 V three-phase, 150 ft away, aluminum"></textarea><div class="row"><button id="go" type="button" class="main">Find the inputs</button></div><p class="dim">Works on this device. Nothing is sent unless you choose to share.</p></div></div></section></div>`;
   const main=d.querySelector('main'), layout=main&&w.getComputedStyle(main);
   if(main&&!(layout.display.includes('flex')&&layout.flexDirection.startsWith('row')))main.append(host);
   else if(main)main.after(host);else d.body.append(host);
   place(); paint(); w.addEventListener('ewb-theme-change', paint);
   openers.forEach(b => { b.onclick = () => { lastFocus = b; show(true); }; });
   $('expand').onclick=()=>{lastFocus=$('expand');show($('panel').hidden);};
+  $('flag').onclick=()=>flag(oddities());
   $('shut').onclick = () => show(false); $('go').onclick = () => read($('ask').value);
   const action = fn => async () => { if (busy) return; const token = ++interaction; asked = $('ask').value; try { await ready(); if (token === interaction) { say(); more(fn()); } } catch(e) { say(e.message,true); } };
   $('explain').onclick=action(report); $('next').onclick=action(nextReport); $('code').onclick=action(codeReport); $('drawing').onclick=action(drawingReport); $('project').onclick=action(projectReport);
   $('ask').oninput = () => { ++interaction; if ($('more').childElementCount) { say('Question changed. Find inputs or review again.'); more(); } };
   $('ask').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); read($('ask').value); } }; ui.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') show(false); });
+  loadFlag().then(watch, () => { $('flag').hidden = true; });
   w.addEventListener('hashchange', receiveFlow); // Two worksheets on one page: only the end of the address changes.
   if (!receiveTransformerHandoff() && !receiveCircuitHandoff() && !receiveServicePanelHandoff() && !receiveFlow()) try { const k = JSON.parse(w.localStorage.getItem(KEEP) || 'null'); if (k) { if (k.path === HERE || k.expires < Date.now()) w.localStorage.removeItem(KEEP); if (k.path === HERE && k.expires > Date.now() && typeof k.text === 'string') w.setTimeout(() => show(true).then(() => { $('ask').value = k.text.slice(0, 600); read($('ask').value); }), 350); } } catch (e) { /* A blocked store only means nothing is carried over. */ }
 }
@@ -112,6 +115,7 @@ function row() {
   const theme = () => { const t = d.getElementById('ewb-theme-host'); if (t && t.parentElement !== bar) { t.classList.remove('ewb-theme-floating'); bar.append(t); } }; theme(); w.setTimeout(theme, 0); return bar;
 }
 const load = src => new Promise((ok, no) => d.head.append(make('script', { src, onload: ok, onerror: () => no(Error('AI Assist could not load. Reload the page and try again.')) })));
+const loadFlag = () => w.EWBFlag ? Promise.resolve() : new Promise((ok, no) => { const s = make('script', { src: BESIDE + 'calculation-flag.js', onload: ok, onerror: no }); s.dataset.assist = ''; d.head.append(s); });
 async function ready() { if (!readyPromise) readyPromise = (async()=>{ if (!w.EWBAssistTools) await load(BESIDE + 'ai-assist-tools.js'); if (!w.EWBAssist) await load(BESIDE + 'ai-assist-engine.js'); if (!w.EWBFlow) await load(BESIDE + 'ai-assist-workflows.js'); engine = w.EWBAssist; })().catch(e=>{readyPromise=null;throw e;}); await readyPromise; }
 async function show(on) {
   const wasHidden=$('panel').hidden;
@@ -591,6 +595,15 @@ function drawingReport() {
     make('div',{className:'tools'},make('button',{type:'button',onclick:()=>go(x.drawing.path)},'Open one-line drawing'))];
 }
 
+/** What does not add up here: results that cannot be right, and once the panel has been opened, disagreements between the calculators. */
+function oddities() { const c = context(), more = F() ? F().check(c.id, values(c.id), trail()) : []; return [...new Set([...(w.EWBFlag ? w.EWBFlag.problems(shareable(c).results) : []), ...more])]; }
+const flag = (findings, source = 'AI_ASSIST') => w.EWBFlag.open({ source, findings });
+/** Looks at the results after each change, so a failed calculation is pointed out without opening the panel. Nothing is sent. */
+function watch() {
+  let timer; const look = () => { const odd = oddities().length > 0; $('expand').classList.toggle('odd', odd); $('expand').querySelector('small').textContent = odd ? 'Something does not add up. Open Review.' : 'Next steps · Code · Review'; };
+  const soon = () => { w.clearTimeout(timer); timer = w.setTimeout(look, 900); }; for (const e of ['input', 'change', 'click']) d.addEventListener(e, soon, true); soon();
+}
+
 /** Review what the calculator has, not what the Code requires. Never declares a pass. */
 function report() {
   const c = context(), r = engine.reviewContext(c, w.EWBAssistTools || []);
@@ -607,8 +620,8 @@ function report() {
   ];
   const linked = relatedTools(c,r);
   const button = make('button', { type: 'button', onclick: () => preview() }, chat ? 'Ask ChatGPT to explain' : 'Copy for ChatGPT');
-  const f = values(c.id), plain = F().explain(c.id, f), odd = F().check(c.id, f, trail());
-  return [plain.length ? make('h3', {}, 'In plain words') : null, plain.length ? bullet(plain) : null, odd.length ? make('h3', {}, 'Does not add up') : null, ...odd.map(t => make('p', { className: 'bad' }, t)), waiting(c), sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, ...(plain.length ? [make('details', {}, make('summary', {}, 'Everything the calculator reported (' + c.results.length + ')'), resultRows(c.results))] : [make('h3', {}, 'What this calculator reported'), out]),
+  const f = values(c.id), plain = F().explain(c.id, f), odd = oddities();
+  return [plain.length ? make('h3', {}, 'In plain words') : null, plain.length ? bullet(plain) : null, odd.length ? make('h3', {}, 'Does not add up') : null, ...odd.map(t => make('p', { className: 'bad' }, t)), odd.length && w.EWBFlag ? make('div', {}, note('Check your inputs first. If they are right, the calculator may be wrong.'), btns(press('Report this to the developers', () => flag(odd)))) : null, waiting(c), sourceHandoff(c), make('h3', {}, 'Input review'), ...issues, ...(plain.length ? [make('details', {}, make('summary', {}, 'Everything the calculator reported (' + c.results.length + ')'), resultRows(c.results))] : [make('h3', {}, 'What this calculator reported'), out]),
     make('p', { className: 'dim' }, 'Taken from this page: not an independent recalculation or verified Code review.'),
     make('h3', {}, 'What to check next'), bullet(r.checks), linked,
     make('div', { className: 'row' }, button),
@@ -658,6 +671,7 @@ async function send(button, draft) {
     }
     const found = engine.suggested(answer, c.fields);
     if (found.length) offer(found, [], [], c.fields, [], engine.snapshot(c)); else more(report());
+    if (w.EWBFlag) body.append(note('If this reply questions the result, you can send it to the developers.'), btns(press('Report with this reply', () => flag([answer], 'AI_MODEL'))));
     say('ChatGPT can be wrong. Review any proposed input and use the calculator’s own results.'); $('more').prepend(body);
   } catch (e) { if (draft.token === interaction) say(e.message, true); } finally { button.disabled = false; }
 }
@@ -669,6 +683,8 @@ function tools(heading) {
   const here = engineTool(), list = engine.findTools(heading ? asked : title(), w.EWBAssistTools || [], here?.id).filter(t => t.path.split(/[?#]/)[0] !== HERE && available(t.path)).slice(0, 3); if (!list.length) return null;
   return make('div', { className: 'tools' }, make('h3', {}, heading || 'Related tools'), ...list.map(t => make('button', { type: 'button', onclick: () => { try { if (asked) w.localStorage.setItem(KEEP, JSON.stringify({ text: asked, path: t.path.split(/[?#]/)[0], expires: Date.now() + MINUTES * 60000 })); } catch (e) { /* The tool still opens. */ } go(t.path); } }, t.name, make('small', {}, t.description))));
 }
-w.EWBAssistPage = { context, open: () => show(true) };
+/** What a ticket carries: the same private labels and results are left out as when text is shared. */
+function reported() { const c = shareable(context()); return { id: c.id, name: c.name, inputs: c.fields.filter(f => f.value !== '').map(f => ({ label: nameOf(f), value: now(f) })), results: c.results }; }
+w.EWBAssistPage = { context, reported, open: () => show(true) };
 if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount); else mount();
 })(window);

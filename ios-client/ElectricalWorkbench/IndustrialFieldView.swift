@@ -68,6 +68,10 @@ struct IndustrialFieldView: View {
                     Text(output).font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal:false,vertical:true)
                         .textSelection(.enabled)
+                    if let picture,picture.fields==pictureFields {
+                        FlagResultButton(toolId:"native-"+selected.rawValue,toolName:"Industrial field · "+selected.title,
+                                         inputs:selected.fields.map{($0.label,entries[$0.id] ?? "")},result:output)
+                    }
                     ShareLink(item:"Electrical Workbench · Industrial Field Review\n"+output){
                         Label("Share arithmetic worksheet",systemImage:"square.and.arrow.up")
                     }.font(.subheadline)

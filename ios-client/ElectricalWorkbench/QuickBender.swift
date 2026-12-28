@@ -114,6 +114,22 @@ struct QuickBenderView: View {
 
     @FocusState private var focusedInput: String?
 
+    private func reportLines(_ plan: BendPlan) -> String {
+        var lines: [String] = []
+        for mark in plan.marks { lines.append("Mark \(mark.id) (\(mark.shoeReference)): " + mark.distance.measurement(units)) }
+        if let spacing = plan.spacing { lines.append("Between A and B: " + spacing.measurement(units)) }
+        if let shrink = plan.shrink { lines.append("Shrink: " + shrink.measurement(units)) }
+        lines.append(plan.detail)
+        return lines.joined(separator: "\n")
+    }
+
+    private var reportInputs: [(String, String)] {
+        [("Units", units.rawValue), ("Angle (°)", "\(angle)"), ("Rise", rise), ("Roll", roll), ("Distance", distance), ("Stub", finishedStub),
+         ("Deduct", deduct), ("Width", width), ("Riser", riser), ("Gain", gain), ("Centre", centre), ("Minimum gap", minimumGap),
+         ("First 90° mark", firstNinety.rawValue), ("Second 90° mark", secondNinety.rawValue), ("Saddle method", saddleMethod),
+         ("Critical bend", farCritical ? "Far" : "Near")]
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 9) {
@@ -259,6 +275,8 @@ struct QuickBenderView: View {
                             .font(.caption)
                             .foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
+                        FlagResultButton(toolId: "native-bender", toolName: "Quick bender · " + mode.rawValue, inputs: reportInputs,
+                                         result: reportLines(plan))
                     }
                 }
 

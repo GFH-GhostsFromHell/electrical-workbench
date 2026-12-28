@@ -4,6 +4,8 @@ Inputs inside a closed `<details>` are skipped, unless it has `data-assist`. The
 
 One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-engine.js` (language, no page code), `ai-assist-workflows.js` (connected calculations, no page code) and `ai-assist-tools.js` (tool list made by `scripts/generate-tool-directory.cjs`).
 
+A result that looks wrong can be reported to the developers from the panel. See [Calculation tickets](CALCULATION_TICKETS.md).
+
 ## Connected calculations
 `ai-assist-workflows.js` holds one table of links. Each says which reported value goes in which input of the next calculator, what the person still has to enter, and what to watch for. **To add a link, add a row there.** Do not write another pair of handoff functions; the three older ones stay because they check more than a row can.
 
@@ -49,7 +51,7 @@ The embedded AI Assist card starts collapsed in the calculator's content, with a
 - Known private labels and result lines are excluded from the generated sharing text, and other free-text fields are not collected. This is a conservative filter, not a guarantee that arbitrary results or a manually typed question contain no private data. Read the preview and never share confidential job/customer details.
 
 ## Adding a calculator
-Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the four files in every app.
+Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the four files and `calculation-flag.js` in every app.
 
 ## Panel designer
 `panelRequest()` in `ai-assist-engine.js` reads requests such as "three 15 A receptacle circuits sharing a neutral". It returns only what was asked for. The panel engine makes the change on a copy, runs its checks and shows the result; nothing is applied until **Add them** is pressed, and not if the panel changed in between. Answers about loading, neutrals, feeders, transformers and materials come from the same engine. No model is called.

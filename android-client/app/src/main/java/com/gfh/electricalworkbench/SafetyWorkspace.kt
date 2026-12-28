@@ -320,6 +320,7 @@ private fun ApproachPlanner() {
                 }.getOrElse { it.message ?: "Enter a valid voltage." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Calculate Ontario overhead minimum") }
             if (overheadResult.isNotBlank()) Text(overheadResult, color = MWText)
+            FlagResult("native-overhead-distance", "Overhead conductor distance", listOf("Nominal voltage (V)" to voltage), overheadResult)
         }
 
         MWCard("Authorized shock / arc-flash boundary checker") {
@@ -342,6 +343,7 @@ private fun ApproachPlanner() {
                 }.getOrElse { it.message ?: "Check boundary inputs." }
             }, modifier = Modifier.fillMaxWidth()) { Text("Check planned working distance") }
             if (boundaryResult.isNotBlank()) Text(boundaryResult, color = MWText)
+            FlagResult("native-approach-boundary", "Approach boundary check", listOf("Limited boundary (m)" to limited, "Restricted boundary (m)" to restricted, "Arc-flash boundary (m)" to arc, "Planned distance (m)" to planned), boundaryResult.lines().filterNot { it.startsWith("Source:") }.joinToString("\n"))
         }
     }
 }
