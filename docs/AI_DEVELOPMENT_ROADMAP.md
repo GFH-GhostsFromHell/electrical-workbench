@@ -311,7 +311,7 @@ Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly
 
 ### 2026-12-28: Windows 0.8.38 candidate
 - `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
-- Decision: offline copies move to v79. #260 and #254 each used v78, so a browser holding #260's copy would not have refreshed the welder pages.
+- Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
 - It is the first Windows release with the usage statistics (#243), off until the person agrees.
 - Open: merging and publishing each need the owner's approval. The same code is on `fix/ios-main-sync-20261228` for the iPhone line.
 
