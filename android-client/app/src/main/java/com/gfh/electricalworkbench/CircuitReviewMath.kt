@@ -61,13 +61,13 @@ internal object CircuitReviewMath {
         val breakerNeed=v.loadA*v.designMultiplier
         val loading=if(!v.freeAir)1/v.designMultiplier else if(v.designMultiplier==1.25).7 else .85
         val design=if(v.freeAir)v.loadA/loading else breakerNeed
-        val feet=v.oneWayLengthM*3.280839895013123
+        val feet=v.oneWayLengthM*OfflineElectricalMath.METRES_TO_FEET
         val phaseFactor=if (v.phases == 3) sqrt(3.0) else 2.0
-        val drop=phaseFactor*v.kOhmCircularMilPerFoot*v.loadA*feet/v.circularMils
+        val drop=OfflineElectricalMath.voltageDrop(v.loadA,v.oneWayLengthM,v.kOhmCircularMilPerFoot,v.circularMils,v.phases)
         val maxDrop=v.voltageV*v.maxVoltageDropPercent/100.0
         val minimumArea=phaseFactor*v.kOhmCircularMilPerFoot*v.loadA*feet/maxDrop
         val maximumLengthFt=maxDrop*v.circularMils/(phaseFactor*v.kOhmCircularMilPerFoot*v.loadA)
-        val maxLengthM=maximumLengthFt/3.280839895013123
+        val maxLengthM=maximumLengthFt/OfflineElectricalMath.METRES_TO_FEET
         require(listOf(design,ampacity,drop,maxDrop,minimumArea,maxLengthM).all {
             it.isFinite() && it > 0
         }) { "Calculation is outside the supported range; check input magnitudes." }

@@ -83,6 +83,26 @@ private extension OfflineCalculation {
         }
     }
 
+    /// The check register's name for this worksheet. nil: plain arithmetic with no register entry.
+    var checkID: String? {
+        switch self {
+        case .transformer: "transformer-current"
+        case .motor: "motor-branch"
+        case .conductorAmpacity: "ampacity-correction"
+        case .voltageDrop: "voltage-drop"
+        case .busbar: "busbar"
+        case .capacitor: "capacitor"
+        case .powerFactor: "power-factor"
+        case .fault: "transformer-fault"
+        case .welder: "welder"
+        case .refrigerant: "compressor"
+        case .phasePower, .analog, .expansion: nil
+        }
+    }
+
+    /// The worksheet's own caution, then what was checked.
+    var fullNote: String { checkID.map { referenceNote + "\n\n" + CheckStatus.note($0) } ?? referenceNote }
+
     var referenceNote: String {
         switch self {
         case .transformer: "Use applicable CEC 2024 transformer protection rules/tables, actual device and transformer ratings. Percent fields are user-provided calculation assumptions, not code limits."
@@ -187,7 +207,7 @@ struct OfflinePowerCalculatorsView: View {
                             .font(.subheadline.monospacedDigit())
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
-                        ShareLink(item: kind.rawValue + "\n" + output + "\n" + kind.referenceNote) {
+                        ShareLink(item: kind.rawValue + "\n" + output + "\n" + kind.fullNote) {
                             Label("Share result", systemImage: "square.and.arrow.up")
                         }
                         .font(.subheadline)
@@ -200,7 +220,7 @@ struct OfflinePowerCalculatorsView: View {
                     Label("VERIFICATION", systemImage: "exclamationmark.shield")
                         .font(.caption.bold())
                         .foregroundStyle(.orange)
-                    Text(kind.referenceNote)
+                    Text(kind.fullNote)
                         .font(.subheadline)
                         .foregroundStyle(WorkbenchStyle.muted)
                     NavigationLink {
@@ -299,13 +319,17 @@ struct OfflinePowerCalculatorsView: View {
             Verify actual equipment marking, appropriate Table 1–4 column, Table 5A/5C, neutral count, wiring method, Ontario amendments and OCPD. Values are user-entered and not independently verified.
             """
         case .voltageDrop:
-            let factor = try phase() == 1 ? 2 : sqrt(3)
-            let ft = try n("length") * 3.28084
-            let drop = factor * (try n("k")) * (try n("amps")) * ft / (try n("cm"))
-            return "Voltage drop: \(format(drop, unit: "V"))\nSystem drop: \(format(drop / (try n("system")) * 100, unit: "%"))\nFormula: \(format(factor)) × K × I × one-way ft / circular mils."
+            let phases = try phase() == 1 ? 1 : 3
+            guard let drop = OfflineElectricalMath.voltageDrop(amps: try n("amps"), oneWayMetres: try n("length"), k: try n("k"),
+                                                               circularMils: try n("cm"), phases: phases) else {
+                throw CalculationError.bad("Voltage-drop inputs exceed the supported range.")
+            }
+            return "Voltage drop: \(format(drop, unit: "V"))\nSystem drop: \(format(drop / (try n("system")) * 100, unit: "%"))\nFormula: \(phases == 3 ? "√3" : "2") × K × I × one-way ft / circular mils."
         case .busbar:
             let amps = try n("current"),w = try n("width"),t = try n("thickness"),k = try n("k")
-            let per = (w * t / 645.16) * k
+            guard let per = OfflineElectricalMath.flatBarAmpacity(widthMm: w, thicknessMm: t, ampsPerSquareInch: k) else {
+                throw CalculationError.bad("This method covers flat bars up to 6.35 mm thick. Use the manufacturer's rating for a thicker bar.")
+            }
             return "Bar area: \(format(w * t, unit: "mm²"))\nIllustrative single bar capacity: \(format(per, unit: "A"))\nParallel straps required (rounded UP): \(Int(ceil(amps / per)))\nUse engineered de-rating, cooling, material and approvals."
         case .capacitor:
             let factor = try phase()
@@ -322,11 +346,13 @@ struct OfflinePowerCalculatorsView: View {
         case .fault:
             let kva = try n("kva"), volts = try n("voltage"), z = try n("impedance") / 100
             let scale = try phase()
-            let fla = kva * 1000 / (scale * volts)
-            let limited = fla / z
-            let upstream = try n("upstream", positive: false)
+            let phases = scale == 1 ? 1 : 3, upstream = try n("upstream", positive: false)
             guard upstream >= 0 else { throw CalculationError.bad("Upstream current cannot be negative.") }
-            let combined = upstream > 0 ? 1 / (1 / limited + 1 / upstream) : limited
+            guard let fla = OfflineElectricalMath.transformerCurrent(kva: kva, voltage: volts, phases: phases),
+                  let limited = OfflineElectricalMath.transformerFault(kva: kva, voltage: volts, phases: phases, impedancePercent: z * 100, upstreamA: 0),
+                  let combined = OfflineElectricalMath.transformerFault(kva: kva, voltage: volts, phases: phases, impedancePercent: z * 100, upstreamA: upstream) else {
+                throw CalculationError.bad("Fault-current inputs exceed the supported range.")
+            }
             return "Transformer FLA: \(format(fla, unit: "A"))\nTransformer-limited fault: \(format(limited, unit: "A"))\nEstimated combined source/transformer fault: \(format(combined, unit: "A"))."
         case .phasePower:
             let v = try n("voltage"), amps = try n("amps"), pf = try n("pf")

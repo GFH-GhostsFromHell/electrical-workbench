@@ -126,6 +126,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/calculation-results.js
         buildPhase: resources
+      - path: GeneratedWorksheets/calculation-status.js
+        buildPhase: resources
       - path: GeneratedWorksheets/worksheet-actions.js
         buildPhase: resources
       - path: GeneratedWorksheets/electrical-assistant-transformer-apply.js

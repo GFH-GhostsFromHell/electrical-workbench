@@ -2,6 +2,8 @@
 
 Started 2026-12-25. Arithmetic is tested. **Nothing here is a claim of CEC or OESC compliance.** The licensed Code text was not available to the reviewer. Rule limits come from published guidance and are marked "confirm".
 
+Later audit: [CEC2024_CALCULATION_AUDIT_20261227.md](CEC2024_CALCULATION_AUDIT_20261227.md).
+
 ## Fixed
 
 | Calculator | Before | After | Basis | Platforms |
@@ -51,15 +53,13 @@ Checked by hand and left out because the printed answer does not follow from its
 | --- | --- |
 | Group of welders | The key uses 126 A for the largest welder although its own device is held to 70 A. The app matches the key |
 | Free-air table values | The app holds only the conduit and cable sizes, so its suggested free-air size can be larger than needed. Table 1 or 3 values can be typed in |
-| Hotels and motels | The sheet applies 80% to the whole non-heating load under Rule 8-208. There is no tool for it. The other-occupancy tool does not do this |
 | Simple welder route | Rounds up. The welder worksheet rounds down. No page uses the simple route |
 | Taps other than one-third, 7.5 m | Not evaluated. The tool says so |
-| Fire pump | Applies 125% to the jockey pump as well as the fire pump |
 | 2024 rule numbers and limits | Several keys follow earlier editions. Confirm in a licensed copy |
 
 ## Not started
 
-- Heater circuit tool (Rule 62-114), hotel and motel service, motor full-load current lookup, capacitor on a motor circuit.
+- Heater circuit tool (Rule 62-114), hotels over 900 m², motor full-load current lookup, capacitor on a motor circuit.
 - Transformer-to-panel workflow, fire alarm segment loads and temperature, neutral, and AI Assist on every calculator.
 - Shared engine for every platform. The server and offline engines are still two copies held together by `calculator-parity.json`.
 
