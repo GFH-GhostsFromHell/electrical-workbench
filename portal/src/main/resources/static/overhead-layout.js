@@ -5,9 +5,11 @@ function onCalculate(id, calculate) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
+    output.removeAttribute('data-no-answer');
     try {
       output.textContent = calculate(name => Number(data.get(name)), data);
     } catch (error) {
+      output.setAttribute('data-no-answer', '');
       output.textContent = error.message;
     }
   });

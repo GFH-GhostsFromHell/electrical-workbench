@@ -25,6 +25,9 @@ Only generic draft inspection prompts, hazard notes and local exports are access
 ## 2026-12-25 equipment pre-use checks
 `equipment-checks.html` and `equipment-checks.js`: forklift, skid steer, scissor lift, boom lift, telehandler and "other machine". Each saved check keeps its date and time, unit, operator, hour meter, site, every answer and any defect.
 
+Fall-protection gear (added 2026-12-27): full-body harness, lanyard with energy absorber, and self-retracting lifeline. The questions are general prompts drawn from the inspection notes already on the Health & Safety page. **Not reviewed** by a qualified safety person or against any maker's manual. No rating, clearance or pass is given; a defect says to take the gear out of service.
+
+
 - **Lists:** general prompts in our own words, compared with CCOHS forklift daily checks, a University of Washington telehandler form and the Australian Federal Safety Commissioner's skid steer pre-start guide. Not manufacturer lists, and not yet reviewed by a competent safety person. The scissor and boom lift lists need the same review.
 - **Ontario:** O. Reg. 117/26 s. 4(3) requires a daily inspection before use of an elevating work platform by a trained worker, following the manufacturer's instructions. The Ontario page gives January 1, 2027 as its start date; the Construction Projects regulation carries the similar rule until then. The app does not claim compliance.
 - **Rules in the code:** no "mark all OK" button; an unfinished check cannot be saved unless it found a defect; a defect needs a description; the date cannot be edited; an earlier defect on the same unit is shown to the next person.
