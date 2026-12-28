@@ -1,0 +1,42 @@
+name: Verify Find a Part
+on:
+  pull_request:
+    paths: &paths
+      - 'portal/src/main/resources/static/part-finder*'
+      - 'portal/src/main/resources/static/barcode-reader-core.js'
+      - 'portal/src/main/resources/static/text-reader*'
+      - 'portal/src/main/resources/static/saved-records.*'
+      - 'portal/src/main/resources/static/utility-tools.css'
+      - 'portal/src/main/resources/static/workbench-themes.css'
+      - 'portal/src/test/js/part-finder.test.cjs'
+      - 'scripts/test-part-finder-browser.cjs'
+      - '.github/workflows/verify-part-finder.yml'
+  push:
+    branches: [main]
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test portal/src/test/js/part-finder.test.cjs portal/src/test/js/tool-search-words.test.cjs portal/src/test/js/app-output.test.cjs
+      - name: Browser check
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-part-finder-browser.cjs "$RUNNER_TEMP/screens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-finder-screens
+          path: ${{ runner.temp }}/screens
