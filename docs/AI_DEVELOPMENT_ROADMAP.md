@@ -338,4 +338,6 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
 - [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
-- Not merged. Next: check the Douglas wire chart against a clean sheet, pack the files on the iPhone release branch, then two-pole relays and a check of the panel's short-circuit rating.
+- [x] On main as `f42613de` with the owner's approval, live on the website and in Google Play internal testing.
+- [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
+- Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
