@@ -6,6 +6,8 @@ Status on 2026-12-27: **live**. `https://blog.electricalworkbench.ca` is open to
 
 ## Layout and pictures
 
+Deployed 2026-12-27 from commit `28017e7b`. The Blueprint sync reports "already up to date" when only code changed; use **Manual Deploy, Deploy latest commit** on the web service instead.
+
 Child theme 0.5.0 has a magazine layout. Its pictures are original drawings made by `wordpress/tools/build_scenes.py`, so they need no photo licence.
 
 - **Words on the homepage picture:** edit the main heading and first paragraph of the Library page in WordPress. Blocks after them appear lower down.
