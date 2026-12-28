@@ -27,7 +27,7 @@ function ewb_scene_name( $post ) {
 }
 
 function ewb_format_scenes() {
-    return array( 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
+    return array( 'lab-report' => 'dam', 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
 }
 
 function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {

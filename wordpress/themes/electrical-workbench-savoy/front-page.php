@@ -55,6 +55,7 @@ get_header();
   <ul>
   <?php
   $about = array(
+      'lab-report' => 'Original college reports, shown in full.',
       'calculation-explained' => 'The formula, what goes into it and where it stops working.',
       'worked-example' => 'One real problem, solved step by step with units.',
       'installation-method' => 'Tools, steps, tests and common mistakes on site.',

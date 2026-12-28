@@ -2,7 +2,7 @@
 Theme Name: Electrical Workbench — Savoy Child
 Description: Technical articles, practical electrical field work, and educational documents.
 Template: savoy
-Version: 0.5.0
+Version: 0.5.1
 Text Domain: ewb-savoy
 */
 :root {
@@ -207,8 +207,8 @@ body { background-color: var(--ewb-soft); }
 .ewb-formats { background: var(--ewb-night); padding-top: 56px; }
 .ewb-formats > h2.ewb-wrap { color: #fff; margin-inline: auto; }
 .ewb-formats ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-@media (min-width: 560px) { .ewb-formats ul { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 1000px) { .ewb-formats ul { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 560px) { .ewb-formats ul { grid-template-columns: 1fr 1fr; } .ewb-format:first-child { grid-column: 1 / -1; } }
+@media (min-width: 1000px) { .ewb-formats ul { grid-template-columns: repeat(5, 1fr); } .ewb-format:first-child { grid-column: auto; } }
 .ewb-format { position: relative; min-height: 400px; margin: 0; display: flex; align-items: flex-end; isolation: isolate; overflow: hidden; }
 .ewb-format .ewb-scene-img { position: absolute; inset: 0 0 auto; height: 72%; z-index: -2; }
 .ewb-format::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0b2033 28%, rgba(11, 32, 51, .6) 42%, rgba(11, 32, 51, 0) 60%); }

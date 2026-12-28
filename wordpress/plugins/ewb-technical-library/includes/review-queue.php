@@ -113,7 +113,7 @@ function ewb_review_queue_page() {
 /** Simple prompts for the reviewer. An empty list does not mean the article is correct. */
 function ewb_review_queue_flags( $post ) {
     $flags = array();
-    $text = wp_strip_all_tags( $post->post_content );
+    $text = wp_strip_all_tags( $post->post_content . ' ' . $post->post_excerpt );
     if ( ewb_find_code_references( $post->post_content ) || preg_match( '~electrical code~i', $text ) ) {
         $flags[] = 'Mentions the code';
     }
@@ -121,7 +121,7 @@ function ewb_review_queue_flags( $post ) {
         $flags[] = 'Written with a classmate: check they agree';
     }
     if ( has_shortcode( $post->post_content, 'ewb_paper' ) || has_shortcode( $post->post_content, 'embeddoc' ) ) {
-        $flags[] = 'Attached document: read it too';
+        $flags[] = 'Original paper: read all of its pages';
     }
     if ( ewb_longest_table( $post->post_content ) > 8 ) {
         $flags[] = 'Long table: confirm it is your own';

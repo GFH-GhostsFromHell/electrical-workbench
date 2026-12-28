@@ -146,7 +146,7 @@ ewb_review_queue_page();
 $queue_html = ob_get_clean();
 $_GET = array();
 remove_shortcode( 'embeddoc' );
-ewb_check( false !== strpos( $queue_html, 'title="attached"' ) && false === strpos( $queue_html, 'title="raw"' ) && false !== strpos( $queue_html, 'read it too' ), 'Review page shows the attached document' );
+ewb_check( false !== strpos( $queue_html, 'title="attached"' ) && false === strpos( $queue_html, 'title="raw"' ) && false !== strpos( $queue_html, 'read all of its pages' ), 'Review page shows the attached document' );
 wp_delete_post( $queued, true );
 wp_delete_post( $later, true );
 
@@ -225,8 +225,8 @@ unlink( $styled );
 
 // Setup can run twice without duplicates.
 ewb_check( ! is_wp_error( ewb_run_blog_setup() ) && ! is_wp_error( ewb_run_blog_setup() ), 'Setup must run' );
-ewb_check( 4 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Four article formats' );
-ewb_check( 5 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
+ewb_check( 5 === (int) wp_count_terms( array( 'taxonomy' => 'ewb_format', 'hide_empty' => false ) ), 'Five article formats' );
+ewb_check( 6 === count( wp_get_nav_menu_items( 'Electrical Workbench' ) ) && 'page' === get_option( 'show_on_front' ), 'One menu and a homepage' );
 
 // Menu links follow the blog to its own address, and unrelated links stay as they are.
 $items = wp_get_nav_menu_items( 'Electrical Workbench' );

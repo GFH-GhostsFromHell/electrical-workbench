@@ -44,6 +44,7 @@ function ewb_run_blog_setup() {
         }
         $links = array( 'All articles' => home_url( '/' ) );
         $plurals = array(
+            'lab-report' => 'Lab reports',
             'calculation-explained' => 'Calculations explained', 'worked-example' => 'Worked examples',
             'installation-method' => 'Installation methods', 'workbench-tutorial' => 'Workbench tutorials',
         );
