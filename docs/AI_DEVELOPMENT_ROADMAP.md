@@ -229,3 +229,50 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [ ] Validate fresh CI, mobile/tablet/theme access, saved legacy plans and installed WebView handoff. The scope preview is not proof that every page, room or symbol was inspected; no circuit association, route geometry or price inference was added, and the existing destination does not persist per-mark IDs into quote records. A source drawing hash/revision-aware import, reviewed panel schedule association and independently verified sizing/route/material work remain open. No CEC formulas, licensed standards, external provider, release or entitlement changes.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
+
+### 2026-12-27: Feature parity audit (#226, iPhone #228). Not merged or released.
+- [x] `docs/FEATURE_PARITY_MATRIX.md` is made by `scripts/parity-matrix.cjs` from each app's package list. Change a feature, then run it; a test and `feature-parity.yml` fail when it is stale. On the iPhone branch run it with `--ios` when the packed files change.
+- [x] Save and print for 18 worksheets (`worksheet-keep.js`), saving from packed pages on phones, 73 of 76 tools offline on the website, team invitations on the phones, gear checklists, printable timesheet hours.
+- Open: work saved in a packed page on a store phone app does not reach the account; field operations are not in the store phone apps; working-at-heights and lanyard calculators, and timesheet cloud storage, wait for the owner's reviews; no physical device was used.
+- iPhone: `docs/ios-packed-files.json` here is the list the shared pages need. The iPhone branch must also pack `ai-assist-workflows.js`, `calc-engine.js`, `calc-modules.js`, `complete-circuit.html`, `complete-circuit.js`, the Find a Part files and `calculation-status.js`; `parity-matrix.cjs` fails there until it does.
+- Next: merge #226, then #228, then rebase #225 and #223, which touch the same packed-file lists.
+
+### 2026-12-27: Panel Designer (#229, then the rest of #219)
+- [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
+- [x] From #219: the main breaker and 80% checks, Load and Assist count what a panel feeds. The Panel Designer link opens offline on the website (cache v67). Escape cancels a connection. The neutral check now counts the panels below.
+- Decision: load is counted once, from the one-line. A feeder row only holds spaces.
+- Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
+- The iPhone part is in #228.
+
+### 2026-12-27: Calculation engine, first two jobs
+- [x] `calc-engine.js` and `calc-modules.js`: eleven modules over existing calculations, run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
+- [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
+- [ ] Register the remaining calculators as modules.
+- [ ] Let AI Assist (#225, merged) pick and run a job, then share the engine with the one-line drawing.
+- [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
+
+### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
+- The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
+- [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
+- Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: calculation audit corrections (`fix/cec-audit-corrections`)
+- `audit/cec2024-calculation-verification` held fixes for confirmed errors but never had a pull request, so the errors were still live. This branch is that work with current main merged in. [Audit](CEC2024_CALCULATION_AUDIT_20261227.md).
+- Reproduced on the live page code before merging: a 1 A neutral passed for 100 A on three phases; a 16 A load on a 100 A breaker was given No. 8 copper or No. 12 aluminum; the two fire pump pages disagreed (151.25 A and 156.25 A).
+- [x] Added here: the Panel Designer compared a panel's neutral rating with the balanced current. It now uses the largest load on any one phase.
+- Open: nothing is compared with a licensed Code. 25 calculators are checked against published text, 33 are unverified and say so. The neutral of 120/240 V equipment on a two-pole breaker is not known, so it is not counted.
+
+### 2026-12-27: Find a Part
+
+New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
+
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+
+### 2026-12-27: iPhone release line brought level with main
+- [x] `main` up to #225 and #237 merged into the iPhone line: Panel Designer with feeders, wiring board and schedule (#229), the main breaker, 80% and neutral checks (#233), the second try for saved drafts, and AI Assist connected calculations (#225).
+- [x] Packed for offline use: `one-line-schedule.js` and `ai-assist-workflows.js`. The App Store route rule allows `/one-line.html?panel=new`. Packaging and tests come from `fix/panel-overload-ios`, `feature/panel-designer-ios`, #227 and #228.
+- [x] Complete Circuit (#236) is packed too, with its engine files, and checked from the packed files.
+- [x] The packed-page test now also checks that a 60 A + 130 A load on a 100 A main breaker is reported.
+- [x] The CEC audit corrections reach the iPhone app: its own formulas and the packed pages, with what was checked shown beside each result.
+- [x] Find a Part is packed, reading photos on the phone. The owner approved www.google.com and chatgpt.com for the iPhone app on 2026-12-27. Packaging and photo test from #228.
+- Open: no physical iPhone or iPad was used, and nothing was sent to TestFlight. #226 and #228 (save, print and team screens) are not included and need their own approval.

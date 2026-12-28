@@ -126,6 +126,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/calculation-results.js
         buildPhase: resources
+      - path: GeneratedWorksheets/calculation-status.js
+        buildPhase: resources
       - path: GeneratedWorksheets/worksheet-actions.js
         buildPhase: resources
       - path: GeneratedWorksheets/electrical-assistant-transformer-apply.js
@@ -186,6 +188,22 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.js
         buildPhase: resources
+      - path: GeneratedWorksheets/complete-circuit.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/calc-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/calc-modules.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/complete-circuit.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/part-finder-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/barcode-reader-core.js
+        buildPhase: resources
       - path: GeneratedWorksheets/lightning.html
         buildPhase: resources
       - path: GeneratedWorksheets/lightning.js
@@ -233,6 +251,8 @@ targets:
       - path: GeneratedWorksheets/calculation-report.js
         buildPhase: resources
       - path: GeneratedWorksheets/saved-records.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/worksheet-keep.js
         buildPhase: resources
       - path: ../portal/src/main/resources/static/site-move.js
         buildPhase: resources
@@ -296,6 +316,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-rules.js
         buildPhase: resources
+      - path: GeneratedWorksheets/one-line-schedule.js
+        buildPhase: resources
       - path: GeneratedWorksheets/one-line-model.js
         buildPhase: resources
       - path: GeneratedWorksheets/one-line-panel-designer.js
@@ -307,6 +329,8 @@ targets:
       - path: GeneratedWorksheets/ai-assist-engine.js
         buildPhase: resources
       - path: GeneratedWorksheets/ai-assist-tools.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/ai-assist-workflows.js
         buildPhase: resources
       - path: GeneratedWorksheets/utility-math.js
         buildPhase: resources

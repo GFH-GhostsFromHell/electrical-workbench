@@ -2,11 +2,13 @@ name: Build iOS Client
 
 on:
   push:
-    branches: [main, development/functionality, release/apple-app-store-preparation]
+    branches: [main, development/functionality, release/apple-app-store-preparation, feature/panel-designer-ios, fix/ios-panel-designer-packaged-qa]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/site-move.js'
+      - 'portal/src/main/resources/static/equipment-checks.js'
+      - 'portal/src/main/resources/static/worksheet-keep.js'
+      - 'portal/src/main/resources/static/saved-records.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'
@@ -14,8 +16,9 @@ on:
       - 'portal/src/main/resources/static/burial-depth.html'
       - 'portal/src/main/resources/static/burial-depth.js'
       - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/electrician-calculator.html'
       - 'portal/src/main/resources/static/equipment-visual.js'
       - 'portal/src/main/resources/static/existing-service-capacity.html'
@@ -48,13 +51,19 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main, release/ios-remaining-tools]
     paths:
       - 'ios-client/**'
       - 'portal/src/main/resources/static/account-sync.js'
-      - 'portal/src/main/resources/static/site-move.js'
+      - 'portal/src/main/resources/static/equipment-checks.js'
+      - 'portal/src/main/resources/static/worksheet-keep.js'
+      - 'portal/src/main/resources/static/saved-records.js'
       - 'portal/src/main/resources/static/bend-calcs.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'portal/src/main/resources/static/bender-calibration.html'
@@ -62,8 +71,9 @@ on:
       - 'portal/src/main/resources/static/burial-depth.html'
       - 'portal/src/main/resources/static/burial-depth.js'
       - 'portal/src/main/resources/static/calculation-results.css'
-      - 'portal/src/main/resources/static/circuit-visual.html'
+      - 'portal/src/main/resources/static/site-move.js'
       - 'portal/src/main/resources/static/conduit-fill.html'
+      - 'portal/src/main/resources/static/circuit-visual.html'
       - 'portal/src/main/resources/static/electrician-calculator.html'
       - 'portal/src/main/resources/static/equipment-visual.js'
       - 'portal/src/main/resources/static/existing-service-capacity.html'
@@ -96,11 +106,20 @@ on:
       - 'scripts/generate-ios-app-icon.py'
       - 'scripts/prepare-ios-worksheets.py'
       - 'scripts/verify-ios-candidate.py'
+      - 'scripts/test-ios-worksheets-browser.cjs'
+      - 'portal/src/main/resources/static/one-line*'
+      - 'portal/src/main/resources/static/ai-assist*'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   worksheets:
@@ -147,6 +166,10 @@ jobs:
         run: |
           swiftc ElectricalWorkbench/OfflineElectricalMath.swift Tests/OfflineElectricalMathSelfTest.swift -o "$RUNNER_TEMP/offline-electrical-tests"
           "$RUNNER_TEMP/offline-electrical-tests"
+      - name: Test iPhone formulas against the cases every platform shares
+        run: |
+          swiftc ElectricalWorkbench/OfflineElectricalMath.swift ElectricalWorkbench/UnifiedCircuitMath.swift ElectricalWorkbench/PullBoxMath.swift Tests/SharedCalculationCasesSelfTest.swift -o "$RUNNER_TEMP/shared-calculation-tests"
+          "$RUNNER_TEMP/shared-calculation-tests" ../portal/src/test/resources/shared-calculation-cases.txt
       - name: Test iOS unified circuit sizing against cross-platform worked examples
         run: |
           swiftc ElectricalWorkbench/OfflineElectricalMath.swift ElectricalWorkbench/UnifiedCircuitMath.swift Tests/UnifiedCircuitMathSelfTest.swift -o "$RUNNER_TEMP/unified-circuit-tests"

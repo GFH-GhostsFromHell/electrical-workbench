@@ -49,7 +49,7 @@ function one(c, v, L, wireOhms, panel) {
   const amps = drawn ? drawn.amps : c.unit === 'A' ? amount : amount * (c.unit === 'kW' ? 1000 : 1) / pf / (w * volts), va = drawn ? drawn.va : w * volts * amps, notes = [], third = drawn ? drawn.third : pos(c.third) || 0, row = { c, poles, volts, amps, va, watts: va * pf, pf, notes, third, drawn };
   const contA = drawn ? (c.kind === 'motor' ? amps : drawn.cont) : c.cont ? amps : 0; row.contAmps = contA;
   if (Number(c.poles) > L.np) notes.push('This panel has no ' + (Number(c.poles) === 3 ? 'three' : 'second') + ' phase connection, so it is worked out as ' + poles + '-pole.');
-  row.breaker = pos(c.breaker); if (!amps) return row; // a breaker with nothing on it yet keeps its own size
+  row.breaker = pos(c.breaker); if (c.feeder) { row.amps = row.va = row.watts = row.contAmps = 0; row.drawn = null; return row; } if (!amps) return row; // a breaker with nothing on it yet keeps its own size
   let need = contA / .8 + amps - contA, wireNeed = need, why = contA > amps - .005 ? f(amps) + ' A continuous ÷ 0.8' : contA ? f(contA) + ' A continuous ÷ 0.8 + ' + f(amps - contA) + ' A' : f(amps) + ' A', breaker;
   if (c.kind === 'range' && c.unit !== 'A' && !drawn) { const kw = amount * (c.unit === 'kW' ? 1 : .001), d = 8 + Math.max(0, kw - 12) * .4; if (kw > d) { need = wireNeed = d * 1000 / (w * volts); why = 'range counted as ' + f(d) + ' kW for its own circuit (Rule 8-300)'; } }
   if (c.kind === 'motor') { const m = calc.calculate('motor', { flc: amps, conductorFactor: 1.25, ocpdFactor: 2.5 }); wireNeed = m.requiredConductorAmpacityA ?? amps * 1.25; breaker = m.branchOcpdStandardA; why = f(amps) + ' A motor: wire at 125%, breaker up to 250%'; }
@@ -72,7 +72,8 @@ function work(panel, v, p, wireOhms) {
   const L = wired(panel, v, p), list = panel.circuits || [], out = { ...L, v, p, rows: [], phase: Array(L.np).fill(0), connected: 0, watts: 0, notes: [], s3: 0, pairs: [0, 0, 0], single: [0, 0, 0] };
   const taken = new Set();
   for (const c of list) { const row = one(c, v, L, wireOhms, panel), mine = c.slot ? cells(c, row.poles) : []; row.slots = c.slot ? [...new Set(mine.map(x => parseInt(x, 10)))] : []; row.clash = !c.slot || mine.some(s => taken.has(s)); if (row.clash) row.notes.push(c.slot ? 'Two circuits share a space. Use Balance phases.' : 'No free space was left for this circuit.'); mine.forEach(s => taken.add(s)); row.on = row.slots.length ? row.slots.map(s => phaseAt(s, L)) : Array.from({ length: row.poles }, (_, k) => k); row.demandVa = row.va * Math.min(100, Math.max(0, Number(c.demand ?? 100))) / 100; out.rows.push(row); out.connected += row.va; out.watts += row.watts; }
-  let real = out.rows.reduce((s, q) => s + q.demandVa * q.pf, 0), scale = 1; out.method = panel.method === 'dwelling' ? 'dwelling' : 'circuits';
+  let real = out.rows.reduce((s, q) => s + q.demandVa * q.pf, 0), scale = 1; out.method = panel.method === 'dwelling' && list.some(c => !c.feeder) ? 'dwelling' : 'circuits';
+  const drafts = (panel.points || []).filter(p => p.draft).length; if (drafts) out.notes.push(drafts + ' unconnected board device(s) are excluded from load calculations.');
   if (out.method === 'dwelling') {
     const kw = kinds => out.rows.filter(q => kinds.includes(q.c.kind)).reduce((s, q) => s + q.watts, 0) / 1000, area = pos(panel.area);
     if (!area) out.notes.push('Enter the living area to use the dwelling method. The circuits are added up for now.');
@@ -104,7 +105,9 @@ function flows(panel, w, ohms) {
     else if (q.poles === 2) pair(q, base, q.pf, put); else for (const leg of q.on) put(leg, B.polar(base, A[leg] - B.lag(q.pf)), B.polar(0, 0));
   }
   function pair(q, amps, pf, put) { const [a, b] = q.on, V = B.add(B.polar(1, A[a]), B.polar(1, A[b] + 180)), at = Math.atan2(V.im, V.re) * 180 / Math.PI - B.lag(pf); put(a, B.polar(amps, at), B.polar(0, 0)); put(b, B.polar(amps, at + 180), B.polar(0, 0)); }
-  w.neutral = B.neutral(feed); w.line = line.map(B.rms); if (w.flat) w.line = [...w.amps]; w.topLine = Math.max(0, ...w.line); w.lines = feed;
+  // What the neutral carries when only one phase is on. Rule 4-018 sizes it for that, not for the balanced current, which can be nothing.
+  const alone = new Map(); for (const q of feed) alone.set(q.angle, (alone.get(q.angle) || 0) + q.amps);
+  w.neutral = { ...B.neutral(feed), most: Math.max(0, ...alone.values()) }; w.line = line.map(B.rms); if (w.flat) w.line = [...w.amps]; w.topLine = Math.max(0, ...w.line); w.lines = feed;
   if (panel.points?.length) w.flow = B.solve(panel, wiring(w, ohms));
 }
 
@@ -156,10 +159,18 @@ function check(panel, w) {
     if (/^3/.test(String(panel.wires)) && w.p === 3 && q.poles === 1 && c.kind !== 'spare' || /^2/.test(String(panel.wires)) && w.np === 2 && q.poles === 1 && c.kind !== 'spare') say('bad', 'This panel has no neutral, so it cannot feed a one-pole circuit.', q, 'neutral');
   }
   if (w.p === 3 && Math.abs(w.v - 240) < 8 && w.rows.some(q => q.poles === 1 && q.amps)) say('warn', 'A 240 V three-phase panel often has no 120 V neutral, or one phase at about 208 V to neutral. One-pole loads here are worked out as if it were a wye. Measure before you connect one.', null, 'neutral');
+  for (const p of points) { const why = !p.draft && B.wrong(panel, p, p.from); if (why) say('bad', (p.name || B.typeOf(p).name) + ': ' + why, w.rows.find(q => p.on.includes(q.c.id)), B.typeOf(p).field ? 'fire' : null); }
+  for (const q of w.rows) if (q.drawn?.list.some(p => /^smoke/.test(p.type))) { if (BREAKERS[q.c.type]?.sense) say('info', q.c.name + ' feeds a smoke alarm through a ' + BREAKERS[q.c.type].name + ' breaker. Use an alarm with its own battery, so a trip does not silence it.', q, 'smoke'); if (q.drawn.list.every(p => /^smoke/.test(p.type) || B.typeOf(p).pass)) say('info', q.c.name + ' feeds only smoke alarms. They usually go on a lighting circuit, or lights and receptacles mixed, where a trip is noticed.', q, 'smoke'); }
+  for (const p of points) if (!p.draft) { const s = B.controls(panel, p), n = k => s.filter(q => q.type === k).length, q = w.rows.find(z => p.on.includes(z.c.id)); if (!s.length || !q) continue; const name = p.name || B.typeOf(p).name;
+    if (B.typeOf(p).alarm) say('bad', name + ' is switched. An alarm needs power at all times, so take its hot ahead of the switch.', q, 'smoke'); else if (n('switch3') === 1 || n('switch3') > 2) say('warn', name + ' is controlled by ' + (n('switch3') === 1 ? 'one three-way switch. It needs two, or a single-pole switch.' : n('switch3') + ' three-way switches. Use two, with four-way switches between them.'), q); }
   const poles = w.rows.reduce((s, q) => s + q.poles, 0); if (pos(panel.maxCircuits) && poles > panel.maxCircuits) say('bad', poles + ' poles are used, over the ' + panel.maxCircuits + ' circuits this panel is made for.', null, 'listing');
   if (panel.mainType === 'breaker' && pos(panel.mainA)) { if (w.topLine > panel.mainA + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.mainA) + ' A main breaker.'); if (pos(panel.rating) && panel.mainA > panel.rating) say('bad', 'The ' + f(panel.mainA) + ' A main breaker is larger than the ' + f(panel.rating) + ' A bus.'); }
   if (pos(panel.rating) && w.topLine > panel.rating + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.rating) + ' A bus.');
   if (pos(panel.neutralA) && w.neutral.amps > panel.neutralA + .05) say('bad', 'The panel neutral carries ' + f(w.neutral.amps) + ' A, over its ' + f(panel.neutralA) + ' A rating.', null, 'neutral');
+  else if (pos(panel.neutralA) && w.neutral.most > panel.neutralA + .05) {
+    const most = w.neutral.most, less = 200 + .7 * (most - 200), may = most > 200 && less <= panel.neutralA + .05; // 70% over 200 A is allowed on linear load only, and the app cannot tell which load is linear
+    say(may ? 'warn' : 'bad', 'With the other phases off, the panel neutral would carry ' + f(most) + ' A, over its ' + f(panel.neutralA) + ' A rating. Size it for the largest phase' + (may ? ', unless all of that load is linear and the part over 200 A may be taken at 70%.' : '.'), null, 'neutral');
+  }
   const once = new Set(), key = q => q.id + q.text; return out.filter(q => !once.has(key(q)) && once.add(key(q))).sort((a, b) => ['bad', 'warn', 'info'].indexOf(a.level) - ['bad', 'warn', 'info'].indexOf(b.level));
 }
 
@@ -170,7 +181,7 @@ const taken = (list, skip, L) => new Set(list.filter(q => !skip.includes(q) && q
 function place(list, c, L, load, rows, most) {
   const skip = Array.isArray(c) ? c : [c], poles = rows || polesOf(c, L.np), used = taken(list, skip, L), look = end => { let best = null, score = Infinity;
     for (let s = 1; s <= end - 2 * (poles - 1); s++) { const mine = slotsOf(s, poles); if (mine.some(x => used.has(x + 'a') || used.has(x + 'b'))) continue; const heavy = mine.reduce((t, x) => t + load[phaseAt(x, L)], 0) + s * 40 /* close to even, without leaving gaps */; if (heavy < score - 1e-9) { score = heavy; best = s; } } return best; };
-  return (pos(most) && look(Math.min(MAX, most))) || look(MAX);
+  return (pos(most) && look(Math.min(MAX, most))) || (c.feeder && pos(most) ? null : look(MAX));
 }
 const loads = (panel, v, p, ohms, skip) => { const L = wired(panel, v, p), t = Array(L.np).fill(0); for (const c of panel.circuits) if (![].concat(skip).includes(c) && c.slot) { const q = one(c, v, L, ohms, panel); cells(c, q.poles).forEach((s, n, all) => { t[phaseAt(parseInt(s, 10), L)] += q.va / all.length; }); } return t; };
 function add(panel, kind, v, p, ohms, extra) {
@@ -181,7 +192,7 @@ function add(panel, kind, v, p, ohms, extra) {
 function remove(panel, c) { B.dropCircuit(panel, c.id); panel.circuits = panel.circuits.filter(q => q !== c); if (c.group) { const left = panel.circuits.filter(q => q.group === c.group); if (left.length === 1) unshare(panel, left); } if (!panel.circuits.length) delete panel.circuits; }
 /** Puts one-pole circuits on one shared neutral, in spaces one above the other so each lands on its own phase. */
 function share(panel, list, v, p, ohms, tie = 'common') {
-  const L = wired(panel, v, p); if (L.np < 2) throw Error('This panel has one hot leg, so circuits cannot share a neutral.'); if (list.length < 2 || list.length > L.np) throw Error('A shared neutral takes 2' + (L.np > 2 ? ' or 3' : '') + ' circuits here, each on its own phase.'); if (list.some(c => polesOf(c, L.np) > 1)) throw Error('Only one-pole circuits can share a neutral.'); if (list.some(c => c.locked)) throw Error('Unlock these circuits first. They have to move next to each other.');
+  const L = wired(panel, v, p); if (list.some(c => c.feeder)) throw Error('A linked feeder cannot share a branch neutral.'); if (L.np < 2) throw Error('This panel has one hot leg, so circuits cannot share a neutral.'); if (list.length < 2 || list.length > L.np) throw Error('A shared neutral takes 2' + (L.np > 2 ? ' or 3' : '') + ' circuits here, each on its own phase.'); if (list.some(c => polesOf(c, L.np) > 1)) throw Error('Only one-pole circuits can share a neutral.'); if (list.some(c => c.locked)) throw Error('Unlock these circuits first. They have to move next to each other.');
   let n = 1; while (panel.circuits.some(c => c.group === 'N' + n && !list.includes(c))) n++; const old = new Set(list.map(c => c.group).filter(Boolean)); for (const c of list) { c.group = 'N' + n; if (tie) c.tie = tie; else delete c.tie; delete c.half; if (BREAKERS[c.type]?.half) delete c.type; }
   for (const g of old) { const left = panel.circuits.filter(c => c.group === g && !list.includes(c)); if (left.length === 1) unshare(panel, left); }
   const s = place(panel.circuits, list, L, loads(panel, v, p, ohms, list), list.length, panel.spaces); if (!s) throw Error('There are not enough free spaces one above the other.'); list.forEach((c, k) => { c.slot = s + 2 * k; }); return 'N' + n;
@@ -203,10 +214,11 @@ function move(panel, c, slot, v, p) {
 }
 /**
  * New spaces for every breaker so the phases come out close to even, without changing the panel. Largest first.
- * Locked circuits, tandems and quads stay put. Circuits on a shared neutral move as one block, so they stay on different phases.
+ * Locked circuits, tandems, quads and feeders stay put. `base` is the volt-amperes that feeders already put on each phase; see feederLoad.
+ * Circuits on a shared neutral move as one block, so they stay on different phases.
  */
-function plan(panel, v, p, ohms) {
-  const L = wired(panel, v, p), t = Array(L.np).fill(0), q = panel.circuits.map(c => [c, one(c, v, L, ohms, panel)]), row = new Map(q), fixed = c => c.slot && (c.locked || c.half || (c.group && panel.circuits.some(z => z.group === c.group && z.locked))), copy = panel.circuits.map(c => ({ ...c, slot: fixed(c) ? c.slot : null })), of = new Map(copy.map((c, n) => [c, row.get(panel.circuits[n])])), units = [], seen = new Set();
+function plan(panel, v, p, ohms, base) {
+  const L = wired(panel, v, p), t = Array.from({ length: L.np }, (_, k) => base?.[k] || 0), q = panel.circuits.map(c => [c, one(c, v, L, ohms, panel)]), row = new Map(q), fixed = c => c.slot && (c.locked || c.half || c.feeder || (c.group && panel.circuits.some(z => z.group === c.group && z.locked))), copy = panel.circuits.map(c => ({ ...c, slot: fixed(c) ? c.slot : null })), of = new Map(copy.map((c, n) => [c, row.get(panel.circuits[n])])), units = [], seen = new Set();
   const land = (c, s) => { c.slot = s; if (s) cells(c, of.get(c).poles).forEach((x, n, all) => { t[phaseAt(parseInt(x, 10), L)] += of.get(c).va / all.length; }); };
   for (const c of copy) { if (c.slot) { land(c, c.slot); continue; } if (seen.has(c)) continue; const team = c.group ? copy.filter(z => z.group === c.group && !z.slot && of.get(z).poles === 1) : [c]; if (!team.includes(c)) team.push(c); team.forEach(z => seen.add(z)); units.push({ team, poles: team.length > 1 ? team.length : of.get(c).poles, va: team.reduce((s, z) => s + of.get(z).va, 0) }); }
   units.sort((a, b) => b.poles - a.poles || b.va - a.va);
@@ -215,10 +227,13 @@ function plan(panel, v, p, ohms) {
     const s = place(copy, g.team, L, t, g.team.length, panel.spaces); if (!s) continue; const big = [...g.team].sort((a, b) => of.get(b).va - of.get(a).va), spots = slotsOf(s, g.team.length).sort((a, b) => t[phaseAt(a, L)] - t[phaseAt(b, L)]); big.forEach((c, n) => { land(c, spots[n]); });
   }
   const before = work(panel, v, p, ohms), after = work({ ...panel, circuits: copy }, v, p, ohms);
+  if (base?.some(Boolean)) for (const w of [before, after]) { const legs = w.phase.map((x, k) => x + (base[k] || 0)), mean = legs.reduce((a, b) => a + b, 0) / legs.length; w.unbalance = mean ? (Math.max(...legs) / mean - 1) * 100 : 0; }
   return { slots: copy.map(c => c.slot), moves: copy.flatMap((c, n) => c.slot !== panel.circuits[n].slot ? [{ name: c.name, from: panel.circuits[n].slot, to: c.slot, phases: [before.rows[n].on.map(x => L.names[x]).join(''), after.rows[n].on.map(x => L.names[x]).join('')] }] : []), before, after };
 }
+/** Load that feeders put on each phase, from rows the drawing engine has filled in. */
+const feederLoad = w => { const t = Array(w.np).fill(0); for (const q of w.rows) if (q.feed) q.on.forEach((k, n) => { t[k] += (q.feed.legs[n] || 0) * w.ln; }); return t; };
 /** Gives every circuit its new space from the plan. */
-function balance(panel, v, p, ohms) { const got = plan(panel, v, p, ohms); panel.circuits.forEach((c, n) => { c.slot = got.slots[n]; }); return got; }
+function balance(panel, v, p, ohms, base) { const got = plan(panel, v, p, ohms, base); panel.circuits.forEach((c, n) => { c.slot = got.slots[n]; }); return got; }
 /** Copies the drawn load into the plain load fields, for the Excel workbook and older versions of the app. The drawing stays the source. */
 function sync(panel, v, p) {
   const L = wired(panel, v, p); for (const c of panel.circuits || []) { const poles = polesOf(c, L.np), at = c.slot ? slotsOf(c.slot, poles).map(s => phaseAt(s, L)) : Array.from({ length: poles }, (_, n) => n), q = B.load(panel, c, L, poles, at); if (!q) continue; const n = q.outlets || 1; c.qty = n; c.each = Math.round(q.amps / n * 1e4) / 1e4; c.unit = 'A'; c.cont = q.cont > 0; c.pf = Math.round(q.pf * 1e4) / 1e4; const far = B.worst(panel, c, L, at, () => null, '', '').far; c.lenM = pos(far); }
@@ -226,7 +241,7 @@ function sync(panel, v, p) {
 /** Lengths of branch wire to buy: conductors in each run, by size. A shared neutral is counted once. Bonds are listed as "plus bond". */
 function runs(panel, w) {
   const out = [], name = q => q.c.name, done = new Set();
-  for (const p of panel.points || []) { const o = w.flow?.get(p.id), rows = w.rows.filter(q => o?.on.has(q.c.id) && q.breaker); if (!rows.length) continue; const size = p.size || rows.map(q => q.size).filter(Boolean).sort((a, b) => order(b) - order(a))[0], hots = rows.reduce((s, q) => s + q.poles, 0), nets = neutrals(rows, w).size; out.push({ point: p.id, wires: hots + nets, hots, neutrals: nets, size, metal: rows[0].c.material, m: pos(p.lenM), names: rows.map(name) }); }
+  for (const p of panel.points || []) { if (B.typeOf(p).field) continue; /* fire alarm wiring is not branch wiring */ const o = w.flow?.get(p.id), rows = w.rows.filter(q => o?.on.has(q.c.id) && q.breaker); if (!rows.length) continue; const size = p.size || rows.map(q => q.size).filter(Boolean).sort((a, b) => order(b) - order(a))[0], hots = rows.reduce((s, q) => s + q.poles, 0), nets = neutrals(rows, w).size; out.push({ point: p.id, wires: hots + nets, hots, neutrals: nets, size, metal: rows[0].c.material, m: pos(p.lenM), names: rows.map(name) }); }
   const boxed = id => (panel.points || []).some(p => p.on.includes(id)); for (const q of w.rows) { if (q.drawn || boxed(q.c.id) || !q.breaker || !q.size || done.has(q)) continue; const team = q.c.group ? w.rows.filter(z => z.c.group === q.c.group && !z.drawn && !boxed(z.c.id) && z.breaker && z.size) : [q]; team.forEach(z => done.add(z)); const m = team.map(z => pos(z.c.lenM)), hots = team.reduce((s, z) => s + z.poles, 0), nets = q.poles === 1 ? 1 : 0; out.push({ point: null, wires: hots + nets, hots, neutrals: nets, size: team.map(z => z.size).sort((a, b) => order(b) - order(a))[0], metal: q.c.material, m: m.every(Boolean) ? Math.max(...m) : null, names: team.map(name) }); }
   return out;
 }
@@ -243,7 +258,7 @@ function clean(list) {
 function extras(c) {
   const o = {}, text = (k, n) => { if ((typeof c[k] === 'string' || typeof c[k] === 'number') && String(c[k]).trim()) o[k] = String(c[k]).trim().slice(0, n); }, amount = (k, top) => { if (pos(c[k])) o[k] = Math.min(top, Number(c[k])); };
   if (c.type !== 'std' && Object.hasOwn(BREAKERS, c.type)) o.type = c.type; if (Object.hasOwn(HALVES, c.half)) o.half = c.half; if (c.tie && Object.hasOwn(TIES, c.tie)) o.tie = c.tie; if (c.locked === true) o.locked = true;
-  text('group', 12); text('maker', 40); text('model', 40); text('volts', 12); text('trip', 60); amount('pf', 1); amount('third', 300); amount('kaic', 200); amount('trim', 6000); if (calc.tables.copper.concat(calc.tables.aluminum).some(t => t[0] === c.lug)) o.lug = c.lug; return o;
+  text('feeder', 60); if (Number.isFinite(c.x) && Number.isFinite(c.y)) { o.x = Math.max(-10000, Math.min(10000, c.x)); o.y = Math.max(-10000, Math.min(10000, c.y)); } text('group', 12); text('maker', 40); text('model', 40); text('volts', 12); text('trip', 60); amount('pf', 1); amount('third', 300); amount('kaic', 200); amount('trim', 6000); if (calc.tables.copper.concat(calc.tables.aluminum).some(t => t[0] === c.lug)) o.lug = c.lug; return o;
 }
 
 // ---- pictures and tables, as text --------------------------------------------------------------------------------
@@ -261,8 +276,8 @@ function face(w, title, main, picked) {
 }
 const wire = q => q.size ? '#' + q.size.replace(' AWG', '') + (q.c.material === 'aluminum' ? ' Al' : '') : '—';
 /** The schedule as rows, in space order. */
-const schedule = (w, unit) => [...w.rows].sort((a, b) => (a.slots[0] || 999) - (b.slots[0] || 999)).map(q => [(q.slots.join(', ') || '—') + (q.c.half ? { a: ' upper', b: ' lower', in: ' inner', out: ' outer' }[q.c.half] : ''), q.c.name + (q.c.group ? ' (neutral ' + q.c.group + ')' : ''), q.on.map(x => w.names[x]).join(' '), num(q.amps), num(q.va), Math.round(q.c.demand ?? 100) + '%', q.breaker ? num(q.breaker) + ' A / ' + q.poles + 'P' + (BREAKERS[q.c.type]?.short ? ' ' + BREAKERS[q.c.type].short : '') + (q.c.breaker ? '' : ' *') : '—', wire(q) + (q.sized ? ' *' : ''), pos(q.c.lenM) ? num(unit === 'm' ? q.c.lenM : q.c.lenM / .3048) + ' ' + unit : '—', q.drop ? num(q.drop) + '%' : '—']);
+const schedule = (w, unit) => [...w.rows].sort((a, b) => (a.slots[0] || 999) - (b.slots[0] || 999)).map(q => [(q.slots.join(', ') || '—') + (q.c.half ? { a: ' upper', b: ' lower', in: ' inner', out: ' outer' }[q.c.half] : ''), q.c.name + (q.c.group ? ' (neutral ' + q.c.group + ')' : ''), q.on.map(x => w.names[x]).join(' '), q.c.feeder ? (q.feed ? num(q.feed.amps) : 'See one-line') : num(q.amps), q.c.feeder ? (q.feed ? num(q.feed.va) : 'See one-line') : num(q.va), q.c.feeder ? '—' : Math.round(q.c.demand ?? 100) + '%', q.breaker ? num(q.breaker) + ' A / ' + q.poles + 'P' + (BREAKERS[q.c.type]?.short ? ' ' + BREAKERS[q.c.type].short : '') + (q.c.breaker ? '' : ' *') : '—', q.feed ? (q.feed.size ? (q.feed.sets > 1 ? q.feed.sets + ' × ' : '') + '#' + q.feed.size.replace(' AWG', '') + (q.feed.sized ? ' *' : '') : '—') : wire(q) + (q.sized ? ' *' : ''), pos(q.c.lenM) ? num(unit === 'm' ? q.c.lenM : q.c.lenM / .3048) + ' ' + unit : '—', q.drop ? num(q.drop) + '%' : '—']);
 const HEAD = ['Space', 'Circuit', 'Phase', 'Load A', 'VA', 'Demand', 'Breaker', 'Wire', 'Length', 'Drop'];
-const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, share, unshare, remove, replace, move, plan, balance, clean, face, schedule, HEAD, wire, runs, sync, wiring, branch: B };
+const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, branch: B };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBPanels = api;
 })(typeof globalThis === 'object' ? globalThis : this);

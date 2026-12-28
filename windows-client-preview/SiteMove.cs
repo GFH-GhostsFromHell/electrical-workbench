@@ -11,14 +11,32 @@ namespace Workbench.WindowsPreview;
 internal static class SiteMove
 {
     private const string Page = "/site-move";
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(6);
+    /// Why the last copy did not complete. Read by the self-test.
+    internal static string LastProblem { get; private set; } = "none";
+    /// How many tries the last copy took. Read by the self-test.
+    internal static int Tries { get; private set; }
+    // The longest wait for each step. A slow PC gets a second, longer try with a fresh page before any online page can open.
+    private static readonly TimeSpan First = TimeSpan.FromSeconds(6), Second = TimeSpan.FromSeconds(15);
     private static readonly string Script = new StreamReader(typeof(SiteMove).Assembly.GetManifestResourceStream("site-move.js")!).ReadToEnd();
 
-    /// A copy that does not complete is tried again next time. It never stops the online workspace from opening.
-    internal static async Task RunAsync(CoreWebView2Environment environment, IntPtr window, string data, string before = "")
+    /// A copy that does not complete is tried once more, then again next time. It never stops the online workspace from opening.
+    /// The self-test sets `first` to zero, so its first try always runs out of time.
+    internal static async Task RunAsync(CoreWebView2Environment environment, IntPtr window, string data, string before = "", TimeSpan? first = null)
     {
         var done = Path.Combine(data, "site-move.done");
         if (File.Exists(done)) return;
+        Tries = 0;
+        foreach (var limit in new[] { first ?? First, Second })
+        {
+            Tries++;
+            if (!await CopyAsync(environment, window, before, limit)) continue;
+            try { await File.WriteAllTextAsync(done, DateTime.UtcNow.ToString("O")); } catch (Exception ex) { LastProblem = ex.GetType().Name + ": " + ex.Message; ErrorLog.Write(ex); }
+            return;
+        }
+    }
+
+    private static async Task<bool> CopyAsync(CoreWebView2Environment environment, IntPtr window, string before, TimeSpan limit)
+    {
         CoreWebView2Controller? controller = null;
         try
         {
@@ -36,15 +54,15 @@ internal static class SiteMove
                 var arrived = new TaskCompletionSource<bool>();
                 void Arrived(object? _, CoreWebView2NavigationCompletedEventArgs e) => arrived.TrySetResult(e.IsSuccess);
                 web.NavigationCompleted += Arrived;
-                try { web.Navigate(origin + Page); return await arrived.Task.WaitAsync(Limit) ? await web.ExecuteScriptAsync(Script + "\n;" + expression).WaitAsync(Limit) : "null"; }
+                try { web.Navigate(origin + Page); return await arrived.Task.WaitAsync(limit) ? await web.ExecuteScriptAsync(Script + "\n;" + expression).WaitAsync(limit) : "null"; }
                 finally { web.NavigationCompleted -= Arrived; }
             }
             var items = await AskAsync(OnlinePolicy.FormerOrigin, before + "EWBSiteMove.collect(localStorage)");
-            if (!items.StartsWith('{')) return;
-            if (items != "{}" && await AskAsync(OnlinePolicy.Origin, "EWBSiteMove.merge(localStorage," + items + ").failed") != "0") return;
-            await File.WriteAllTextAsync(done, DateTime.UtcNow.ToString("O"));
+            if (!items.StartsWith('{')) { LastProblem = "the former address could not be read: " + items; return false; }
+            if (items != "{}" && await AskAsync(OnlinePolicy.Origin, "EWBSiteMove.merge(localStorage," + items + ").failed") != "0") { LastProblem = "the new address did not take everything"; return false; }
+            return true;
         }
-        catch (Exception ex) { ErrorLog.Write(ex); }
+        catch (Exception ex) { LastProblem = ex.GetType().Name + ": " + ex.Message; ErrorLog.Write(ex); return false; }
         finally { try { controller?.Close(); } catch (Exception ex) { ErrorLog.Write(ex); } }
     }
 }

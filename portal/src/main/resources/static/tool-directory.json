@@ -106,9 +106,9 @@
   {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
-    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "description": "Check a harness, lanyard, lifeline, forklift, skid steer or lift before use, and keep the date",
     "category": "safety",
-    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "keywords": "harness lanyard srl self-retracting lifeline fall protection fall arrest working at heights gear inspection forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for harnesses lanyards lifelines forklifts steers lifts saved with date.",
     "path": "/equipment-checks.html",
     "steps": [
       "Choose the machine and enter its unit number.",
@@ -205,6 +205,19 @@
       "Tap a gauge and conductor type for each wire.",
       "Review candidate combinations and voltage.",
       "Verify the actual connector markings and manufacturer instructions; testing preview only."
+    ]
+  },
+  {
+    "id": "part-finder",
+    "name": "Find a Part",
+    "description": "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual",
+    "category": "installation",
+    "keywords": "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai box the manual. measure loose washers.",
+    "path": "/part-finder.html",
+    "steps": [
+      "Take a photo of the barcode, label or cable, type the number, or measure the hardware.",
+      "Check the part number and ratings that were read.",
+      "Open the maker's page or manual, then save the part."
     ]
   },
   {
@@ -481,6 +494,19 @@
     ]
   },
   {
+    "id": "complete-circuit",
+    "name": "Complete Circuit",
+    "description": "Size everything for one load or motor, from the panel to the end",
+    "category": "installation",
+    "keywords": "whole complete load motor circuit conduit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
+    "path": "/complete-circuit.html",
+    "steps": [
+      "Choose load, motor, or motor and transformer.",
+      "Enter the current, voltage and run.",
+      "Clear anything marked Fix, then open How each number was found."
+    ]
+  },
+  {
     "id": "home-circuits",
     "name": "EV Charger & Hot Tub Circuits",
     "description": "Wire a car charger or hot tub at a house, start to finish",
@@ -595,6 +621,19 @@
       "Choose the equipment or project.",
       "Enter and verify the required information.",
       "Review the result or save the record."
+    ]
+  },
+  {
+    "id": "panel-designer",
+    "name": "Panel Designer",
+    "description": "Lay out breakers, feed other panels, draw the wiring and print the panel schedule",
+    "category": "engineering",
+    "keywords": "panel board panelboard breaker slots branch wiring receptacles lights switches three-way smoke alarm fire alarm subpanel sub panel feeder main lug schedule directory pdf balance",
+    "path": "/one-line.html?panel=new",
+    "steps": [
+      "Choose the panel system and spaces, or open a panel you saved.",
+      "Place breakers, feed other panels and draw the wiring.",
+      "Save the schedule as a PDF, or open the one-line for studies."
     ]
   },
   {

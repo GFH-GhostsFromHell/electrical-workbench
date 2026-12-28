@@ -1,7 +1,7 @@
 'use strict';
 // Panel and branch circuit designer: arithmetic worked by hand, checks, saving and exchange. Numbers in the brief are the issue numbers in docs/PANEL_BRANCH_CIRCUIT_DESIGNER_ROADMAP.md.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const dir = path.join(__dirname, '../../main/resources/static'), at = f => require(path.join(dir, f)), E = at('one-line-engine.js'), X = at('one-line-exchange.js'), S = at('one-line-studies.js'), K = at('one-line-takeoff.js'), M = at('one-line-model.js'), RULES = at('one-line-rules.js'), A = at('ai-assist-engine.js'), etap = at('one-line-etap.js'), P = E.panels, B = P.branch;
+const dir = path.join(__dirname, '../../main/resources/static'), at = f => require(path.join(dir, f)), C = at('one-line-schedule.js'), E = at('one-line-engine.js'), X = at('one-line-exchange.js'), S = at('one-line-studies.js'), K = at('one-line-takeoff.js'), M = at('one-line-model.js'), RULES = at('one-line-rules.js'), A = at('ai-assist-engine.js'), etap = at('one-line-etap.js'), P = E.panels, B = P.branch;
 const near = (a, b, t = .01, m) => assert.ok(Math.abs(a - b) <= t, (m || '') + ' ' + a + ' is not ' + b), wye = [208, 3, E.wireOhms], split = [240, 1, E.wireOhms], work = (i, v) => P.work(i, ...v), said = (w, re, level) => w.checks.some(q => re.test(q.text) && (!level || q.level === level));
 const make = (v, list, extra) => { const i = { rating: 225, spaces: 42, ...extra }; for (const [kind, props] of list) P.add(i, kind, ...v, props); return i; };
 const load = (amps, more) => ['other', { poles: 1, qty: 1, each: amps, unit: 'A', cont: false, ...more }];
@@ -140,4 +140,194 @@ test('material list counts a shared neutral once and the devices drawn', () => {
 test('plain requests are read, and never guessed', () => {
   const q = A.panelRequest; assert.deepEqual(q('Create three 15 A receptacle circuits sharing a neutral.'), { do: 'add', kind: 'recept', count: 3, breaker: 15, poles: null, shared: true, ambiguous: false }); assert.deepEqual([q('add 6 lighting circuits').count, q('add a 40 amp two-pole range circuit').poles, q('add a 40 amp two-pole range circuit').breaker, q('add a 40 amp two-pole range circuit').count], [6, 2, 40, 1]);
   for (const [t, k] of [['Balance this panel.', 'balance'], ['Determine whether this panel is overloaded.', 'loading'], ['Explain why these circuits share a neutral.', 'explain'], ['Explain why this breaker configuration is invalid.', 'checks'], ['Show which CEC rules apply.', 'rules'], ['Generate a preliminary material list.', 'materials'], ['Size the feeder supplying this panel.', 'feeder'], ['Select an appropriate transformer.', 'transformer'], ['Recommend the next calculation.', 'next'], ['Add this panel to my single-line diagram.', 'oneline']]) assert.equal(q(t)?.do, k, t); assert.equal(q('sing me a song'), null); assert.equal(q(''), null); assert.equal(q('add 500 lights'), null);
+});
+
+test('linked three-pole feeder reserves three slots but the downstream load is counted only once', () => {
+  const d=E.blank('Feeders'), src=E.item(d,'utility',0,0,{volts:208,phase:3}), a=E.item(d,'panel',0,100,{spaces:12}), cb=E.item(d,'breaker',0,200,{rating:60}), b=E.item(d,'panel',0,300,{spaces:12,tag:'Subpanel'});
+  E.wire(d,src.id,a.id); E.wire(d,a.id,cb.id); E.wire(d,cb.id,b.id);
+  P.add(b,'other',...wye,{poles:3,qty:1,each:20,unit:'A',cont:false});
+  const original=E.calculate(d).items[src.id].kva;
+  E.syncPanelFeeders(d); const row=a.circuits[0]; assert.equal(row.feeder,cb.id); assert.equal(row.breaker,60); assert.equal(row.poles,3); assert.ok(row.slot);
+  const results=E.calculate(d); assert.equal(results.items[a.id].panel.used,3); near(results.items[src.id].kva,original); near(results.items[cb.id].amps,20);
+  E.syncPanelFeeders(d); assert.equal(a.circuits.length,1); assert.equal(a.circuits[0].id,row.id);
+  cb.rating=70; b.tag='Renamed'; E.syncPanelFeeders(d); assert.equal(row.breaker,70); assert.equal(row.name,'Feed Renamed');
+  const reloaded=E.clean(d); const again=reloaded.items.find(i=>i.id===a.id).circuits[0]; assert.equal(again.feeder,cb.id); assert.equal(again.slot,row.slot);
+  const model=M.build(d,E.calculate(d)); assert.equal(model.branchBreakers.find(x=>x.linkedProtectionDevice===cb.id).spaces.length,3); assert.equal(model.protectionDevices.filter(x=>x.id===cb.id).length,1);
+  d.wires=d.wires.filter(w=>w.from!==cb.id); E.syncPanelFeeders(d); assert.ok(!a.circuits?.length);
+});
+
+test('split-phase feeder reserves two spaces; full panel does not silently grow', () => {
+  const d=E.blank('Full'), src=E.item(d,'utility',0,0,{volts:240,phase:1}), a=E.item(d,'panel',0,100,{spaces:4,amps:10}), cb=E.item(d,'breaker',0,200), b=E.item(d,'panel',0,300);
+  E.wire(d,src.id,a.id); E.wire(d,a.id,cb.id); E.wire(d,cb.id,b.id);
+  const before=E.calculate(d).items[a.id].amps; E.syncPanelFeeders(d); near(E.calculate(d).items[a.id].amps,before);
+  assert.equal(a.circuits[0].poles,2);
+  P.remove(a,a.circuits[0]); for(let i=1;i<=4;i++) P.add(a,'other',...split,{poles:1,slot:i,each:0});
+  E.syncPanelFeeders(d); const row=a.circuits.find(c=>c.feeder); assert.equal(row.slot,null);
+  const work=P.work(a,...split); assert.equal(work.used,4); assert.equal(work.spaces,4); assert.ok(work.rows.find(r=>r.c===row).clash);
+  P.remove(a,a.circuits.find(c=>c.slot===1)); P.remove(a,a.circuits.find(c=>c.slot===3)); E.syncPanelFeeders(d); assert.equal(row.slot,1);
+});
+
+test('whiteboard drafts, four receptacles, connection validation and saved positions', () => {
+  const d=E.blank('Board'), i=E.item(d,'panel',0,0,{spaces:12}), c=P.add(i,'other',...wye,{poles:1,qty:0,each:0}), c2=P.add(i,'other',...wye,{poles:1,qty:0,each:0});
+  const pts=Array.from({length:4},(_,j)=>B.addPoint(i,'recept',{draft:true,on:[],x:350+j*150,y:200,each:1}));
+  assert.equal(P.work(i,...wye).va,0); assert.equal(P.work(i,...wye).flow.size,0);
+  const draftCopy=E.clean(d).items[0]; assert.equal(draftCopy.points.length,4); assert.equal(draftCopy.points[2].x,650); assert.equal(draftCopy.points[0].draft,true);
+  for(let j=0;j<4;j++) B.connectBoard(i,pts[j].id,j?{pt:pts[j-1].id}:{ckt:c.id});
+  assert.deepEqual(pts.map(p=>p.from),[null,...pts.slice(0,3).map(p=>p.id)]);
+  const w=P.work(i,...wye); near(w.rows[0].amps,4); near(w.rows[1].amps,0);
+  assert.throws(()=>B.connectBoard(i,pts[0].id,{pt:pts[3].id}),/loops/);
+  assert.throws(()=>B.connectBoard(i,pts[0].id,{ckt:c2.id}),/independent/);
+  const round=E.clean(d).items[0]; assert.deepEqual(round.points.map(p=>[p.from,p.x,p.y]),pts.map(p=>[p.from,p.x,p.y]));
+  assert.equal(M.read(M.build(d,E.calculate(d))).items[0].points.length,4);
+  const unconnected=B.addPoint(i,'light',{draft:true,on:[],x:500,y:700}); const exportModel=M.build(d,E.calculate(d));
+  assert.ok(!exportModel.branchConnections.some(w=>w.to.endsWith('/'+unconnected.id))); assert.equal(M.read(exportModel).items[0].points.at(-1).draft,true);
+});
+
+test('draw devices first, then attach the entire unassigned chain to a breaker', () => {
+  const d=E.blank('Draft chain'), i=E.item(d,'panel',0,0,{spaces:12}), c=P.add(i,'other',...wye,{poles:1,qty:0,each:0});
+  const pts=Array.from({length:4},(_,j)=>B.addPoint(i,'recept',{draft:true,on:[],x:350+j*150,y:200,each:1}));
+  for(let j=1;j<4;j++) B.connectBoard(i,pts[j].id,{pt:pts[j-1].id});
+  assert.equal(P.work(i,...wye).va,0); assert.throws(()=>B.connectBoard(i,pts[0].id,{pt:pts[3].id}),/loops/);
+  const saved=M.read(M.build(d,E.calculate(d))).items[0]; assert.deepEqual(saved.points.map(p=>p.from),pts.map(p=>p.from)); assert.ok(saved.points.every(p=>p.draft));
+  B.connectBoard(i,pts[0].id,{ckt:c.id}); assert.ok(pts.every(p=>!p.draft && p.on[0]===c.id)); near(P.work(i,...wye).rows[0].amps,4);
+});
+
+// ---- parent and downstream panels ----
+const SQ3 = Math.sqrt(3), fed = (volts, phase, more = {}, sub = {}) => { const d = E.blank('Fed'), u = E.item(d, 'utility', 0, 0, { volts, phase, faultKA: 10, xr: 1e6 }), m = E.item(d, 'breaker', 0, 100, { rating: 200 }), a = E.item(d, 'panel', 0, 200, { spaces: 24, rating: 200, tag: 'A', ...more }); E.wire(d, u.id, m.id); E.wire(d, m.id, a.id); const got = E.addFeeder(d, a, { to: 'panel', rating: 100, breaker: 60, ...sub }); return { d, u, m, a, ...got }; };
+test('a downstream panel takes 1, 2 or 3 spaces, on the phases it is fed from', () => {
+  for (const [volts, phase, poles, spaces, v, p] of [[208, 3, '', 3, 208, 3], [208, 3, 2, 2, 208, 1], [208, 3, 1, 1, 120, 1], [240, 1, '', 2, 240, 1], [240, 1, 1, 1, 120, 1], [600, 3, '', 3, 600, 3], [120, 1, '', 1, 120, 1]]) {
+    const q = fed(volts, phase, {}, { poles, slot: 5 }), r = S.apply(q.d), x = r.items[q.panel.id]; assert.equal(q.circuit.slot, 5); assert.equal(q.circuit.poles, spaces, volts + '/' + phase + '/' + poles); near(x.v, v, .1); assert.equal(x.p, p); assert.equal(r.items[q.a.id].panel.used, spaces); assert.equal(r.items[q.a.id].panel.rows[0].breaker, 60);
+    assert.equal(q.d.items.filter(i => i.type === 'breaker').length, 2, 'One main and one feeder, no second breaker'); assert.equal(E.clean(clone(q.d)).items.find(i => i.id === q.a.id).circuits[0].slot, 5);
+  }
+  // A supply without a 120 V leg keeps every pole and says so.
+  const z = fed(600, 3, {}, { poles: 1 }); assert.equal(z.circuit.poles, 3); assert.ok(E.calculate(z.d).issues.some(q => /has no 120 V leg/.test(q.text)));
+});
+test('load below a feeder reaches the parent once, on the right phases', () => {
+  // Two legs of a wye from space 3, so B and C. 12 A to neutral on the first leg, and 10 A at 208 V across both, all at unity.
+  const q = fed(208, 3, {}, { poles: 2, slot: 3 }); P.add(q.panel, 'other', 208, 1, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: 12, unit: 'A', pf: 1 }); P.add(q.panel, 'other', 208, 1, E.wireOhms, { slot: 5, poles: 2, qty: 1, each: 10, unit: 'A', pf: 1 });
+  const r = E.calculate(q.d), top = Math.sqrt((12 + 10 * SQ3 / 2) ** 2 + 5 ** 2), a = r.items[q.a.id]; near(a.phases[0], 0, .01); near(a.phases[1], top, .02); near(a.phases[2], 10, .02); near(a.kva, (12 * 208 / SQ3 + 10 * 208) / 1000, .003); near(r.items[q.u.id].kva, a.kva, 1e-9); near(a.total.legs[0], 0); near(a.total.legs[1], r.items[q.panel.id].total.legs[0]); near(a.panel.va, 0); near(a.panel.rows[0].feed.va, a.kva * 1000, .01);
+  // One leg of a 120/240 V panel: 20 A at 120 V is 20 A on that leg, not 10.
+  const s = fed(240, 1, {}, { poles: 1, slot: 2 }); P.add(s.panel, 'other', 120, 1, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: 20, unit: 'A' }); const y = E.calculate(s.d).items; near(y[s.panel.id].amps, 20, .01); near(y[s.a.id].amps, 20, .01); near(y[s.a.id].kva, 2.4, .001); assert.deepEqual(y[s.a.id].total.legs.map(Math.round), [20, 0]); near(S.apply(s.d).items[s.a.id].amps, 20, .05);
+});
+test('fault and voltage drop follow the loop a feeder really has', () => {
+  // 10 kA three-phase at the bus: line to line is 10 × √3 / 2, one phase to neutral is 10. One leg of 240 V allows for 1.5 times.
+  for (const [volts, phase, poles, ka] of [[208, 3, 2, 10 * SQ3 / 2], [208, 3, 1, 10], [240, 1, 1, 15], [208, 3, '', 10]]) { const q = fed(volts, phase, {}, { poles }); near(S.apply(q.d).items[q.panel.id].faultKA, ka, .02); }
+  for (const [volts, phase, poles, base] of [[208, 3, 2, 208], [208, 3, 1, 208 / SQ3], [240, 1, 1, 120]]) {
+    const q = fed(volts, phase, {}, { poles }), w = q.d.wires.find(z => z.to === q.panel.id); w.lenM = 30; w.size = '6 AWG'; q.panel.amps = 40; q.panel.pf = 1; q.u.faultKA = null; const ohms = 12.9 * 30 / .3048 / 26240, want = 2 * 40 * ohms / base * 100; near(E.calculate(q.d).wires[w.id].drop, want, .01); near(S.apply(q.d).wires[w.id].drop, want, .12); near(S.apply(q.d).items[q.panel.id].amps, 40, .3);
+  }
+});
+test('transformers, motors and loads fed from a panel hold their spaces too', () => {
+  const q = fed(600, 3), at = (type, props) => { const b = E.item(q.d, 'breaker', 0, 0, { rating: 30 }), z = E.item(q.d, type, 0, 0, props); E.wire(q.d, q.a.id, b.id); E.wire(q.d, b.id, z.id); return b.id; }, one = at('transformer', { volts: 240, phase: 1 }), three = at('motor', { fla: 10 }), pair = at('load', { amps: 5, phase: 1 }); E.syncPanelFeeders(q.d); const of = id => q.a.circuits.find(c => c.feeder === id); assert.deepEqual([of(one), of(three), of(pair)].map(c => c.poles), [2, 3, 2]); assert.equal(E.calculate(q.d).items[q.a.id].panel.used, 10);
+  const t = E.blank('T'), u = E.item(t, 'utility', 0, 0, { volts: 600, phase: 3 }), a = E.item(t, 'panel', 0, 0, { spaces: 12 }); E.wire(t, u.id, a.id); const g = E.addFeeder(t, a, { to: 'transformer', volts: 208, phase: 3 }); assert.equal(g.circuit.poles, 3); assert.equal(E.calculate(t).items[g.panel.id].v, 208); assert.equal(t.items.length, 6);
+  // A disconnect between the breaker and the panel does not hide the feeder.
+  const w = t.wires.find(z => z.from === g.breaker.id); t.wires = t.wires.filter(z => z !== w); const sw = E.item(t, 'switch', 0, 0, { rating: 60 }); E.wire(t, g.breaker.id, sw.id); E.wire(t, sw.id, g.transformer.id); E.syncPanelFeeders(t); assert.equal(a.circuits.length, 1); assert.equal(a.circuits[0].feeder, g.breaker.id);
+});
+test('a full panel refuses a feeder and is left as it was', () => {
+  const q = fed(208, 3, { spaces: 6 }, {}), was = clone(q.d); assert.throws(() => { E.addFeeder(q.d, q.a, { to: 'panel' }); E.addFeeder(q.d, q.a, { to: 'panel' }); }, /no room.*3 free spaces/i); assert.equal(q.d.items.length, was.items.length + 2, 'The one that fitted stayed, the one that did not left nothing'); assert.equal(q.a.circuits, q.a.circuits); const spaces = E.calculate(q.d).items[q.d.items.find(i => i.tag === 'A').id].panel; assert.equal(spaces.used, 6); assert.ok(spaces.rows.every(z => !z.clash));
+});
+test('main breaker, main lugs and the breaker ahead are checked against each other', () => {
+  const say = (sub, more) => { const q = fed(208, 3, {}, sub); more?.(q); return E.calculate(q.d).issues.filter(z => z.id === q.panel.id || z.id === q.a.id).map(z => z.level + ' ' + z.text).join('\n'); };
+  assert.match(say({ breaker: 125, rating: 100, mainType: 'lugs' }), /bad .*100 A bus but .* is 125 A\. Main lugs only/); assert.match(say({ breaker: 125, rating: 100 }), /warn .*main breaker of 100 A or less/); assert.doesNotMatch(say({ breaker: 125, rating: 100, mainType: 'breaker', mainA: 100 }), /A bus but/); assert.doesNotMatch(say({ breaker: 100, rating: 100, mainType: 'lugs' }), /A bus but/);
+  assert.match(say({}, q => { q.a.mainType = 'breaker'; q.a.mainA = 100; q.m.rating = 300; q.panel.amps = 120; }), /bad A carries 120 A with the equipment it feeds, over its 100 A main/);
+  // Through a transformer the primary breaker is compared by the voltage ratio: 40 A at 600 V is 115 A at 208 V.
+  const lone = (primary, bus) => { const d = E.build('T', [['U', null, 'utility', { volts: 600 }], ['CB', 'U', 'breaker', { rating: primary }], ['T', 'CB', 'transformer', { volts: 208, kva: 30 }], ['P', 'T', 'panel', { rating: bus, mainType: 'lugs' }]]); return E.calculate(d).issues.some(q => /A bus but CB/.test(q.text)); }; assert.ok(lone(40, 100)); assert.ok(!lone(40, 125));
+  const bare = E.build('B', [['U', null, 'utility', { volts: 208 }], ['P', 'U', 'panel', { rating: 100, mainType: 'lugs' }]]); assert.ok(E.calculate(bare).issues.some(q => /nothing ahead of it/.test(q.text)));
+  const direct = E.build('D', [['U', null, 'utility', { volts: 208 }], ['P', 'U', 'panel', {}], ['Q', 'P', 'panel', {}]]), of = () => E.calculate(direct).issues.some(q => /no breaker between them/.test(q.text)); assert.ok(of()); direct.items.find(i => i.tag === 'P').feedThru = true; assert.ok(!of());
+});
+test('three panels in a row, saved, copied, sent to Excel and the model', async () => {
+  const q = fed(208, 3), second = E.addFeeder(q.d, q.panel, { to: 'panel', poles: 2, slot: 7, breaker: 40, name: 'C' }); P.add(second.panel, 'light', 208, 1, E.wireOhms); P.add(q.panel, 'motor', 208, 3, E.wireOhms); E.syncPanelFeeders(q.d);
+  const kva = d => { const r = S.apply(d); return r.items[d.items.find(i => i.type === 'utility').id].kva; }, was = kva(q.d), own = second.circuit; own.x = 400; own.y = 90; q.panel.serial = 'SN 1';
+  const back = [E.clean(clone(q.d)), M.read(clone(M.build(q.d, S.apply(q.d)))), (await X.open(X.toWorkbook(q.d), 'a.xlsx')).drawing];
+  for (const d of back) { near(kva(d), was, .01); const b = d.items.find(i => i.tag === q.panel.tag), c = b.circuits.find(z => z.feeder), cb = d.items.find(i => i.id === c.feeder); assert.equal(c.slot, 7); assert.equal(c.poles, 2); assert.deepEqual([c.x, c.y], [400, 90]); assert.equal(cb.rating, 40); assert.equal(b.serial, 'SN 1'); assert.equal(String(d.items.find(i => i.tag === 'C').feedPoles), '2'); assert.equal(b.circuits.length, 2); }
+  const n = E.put(q.d, E.pick(q.d, [q.panel.id, second.breaker.id, second.panel.id]), 500, 0); E.syncPanelFeeders(q.d); const copy = n.get(q.panel.id); assert.equal(copy.circuits.filter(c => c.feeder).length, 1); assert.equal(copy.circuits.find(c => c.feeder).feeder, n.get(second.breaker.id).id);
+  const e = etap.toXml(q.d); assert.ok(e.text.length > 500);
+});
+
+// ---- wiring board: alarms, switching and how circuits work ----
+test('a switched light is found from its wiring, and receptacles are never in line', () => {
+  const i = E.item(E.blank('S'), 'panel', 0, 0, { spaces: 12 }), c = P.add(i, 'light', ...wye, { poles: 1, slot: 1 }), pt = (type, from, more) => B.addPoint(i, type, { from: from?.id || null, on: [c.id], ...more }), a = pt('switch3'), b = pt('switch4', a), e = pt('switch3', b), box = pt('jbox', e), l1 = pt('light', box), l2 = pt('light', l1), r1 = pt('recept', a), r2 = pt('recept', r1), l3 = pt('light', r2);
+  assert.deepEqual(B.controls(i, l1), [a, b, e]); assert.deepEqual(B.controls(i, l2), [a, b, e]); assert.deepEqual(B.controls(i, r1), []); assert.deepEqual(B.controls(i, l3), [], 'Power on through a receptacle is not switched');
+  const [g] = B.electrical(i, work(i, wye)); assert.equal(g.rungs.length, 5); assert.deepEqual(g.rungs.find(q => q.p === l1).sw, [a, b, e]); assert.ok(g.rungs.filter(q => q.p.type === 'recept').every(q => !q.sw.length && q.neutral)); near(work(i, wye).rows[0].amps, 5);
+  r2.sw = [a.id]; assert.deepEqual(B.controls(i, r2), [a]); assert.ok(work(i, wye).checks.some(q => /one three-way switch/.test(q.text))); l1.sw = []; assert.deepEqual(B.controls(i, l1), []);
+  const again = B.clean(clone(i.points), i.circuits); assert.deepEqual(again.find(p => p.id === r2.id).sw, [a.id]); assert.deepEqual(again.find(p => p.id === l1.id).sw, []); B.removePoint(i, a.id); assert.deepEqual(r2.sw, []);
+});
+test('smoke alarms are a small load on house wiring; fire alarm devices stay on their control unit', () => {
+  const d = E.blank('F'), i = E.item(d, 'panel', 0, 0, { spaces: 12, tag: 'LP' }), c = P.add(i, 'other', ...wye, { poles: 1, slot: 1, qty: 0 }), sm = B.addPoint(i, 'smoke', { on: [c.id] }); near(work(i, wye).rows[0].amps, .1); const sw = B.addPoint(i, 'switch1', { on: [c.id] }); sm.sw = [sw.id]; assert.ok(work(i, wye).checks.some(q => q.level === 'bad' && /alarm needs power at all times/.test(q.text))); delete sm.sw;
+  const c2 = P.add(i, 'other', ...wye, { poles: 1, slot: 2, qty: 0 }), u = B.addPoint(i, 'faunit', { draft: true, on: [] }), det = B.addPoint(i, 'fadet', { draft: true, on: [], lenM: 9 }); assert.throws(() => B.connectBoard(i, det.id, { ckt: c2.id }), /control unit/); assert.throws(() => B.connectBoard(i, det.id, { pt: sm.id }), /control unit/); B.connectBoard(i, u.id, { ckt: c2.id }); B.connectBoard(i, det.id, { pt: u.id }); det.lenM = 9; const horn = B.addPoint(i, 'fahorn', { draft: true, on: [] }); B.connectBoard(i, horn.id, { pt: det.id });
+  const lamp = B.addPoint(i, 'light', { draft: true, on: [] }); assert.throws(() => B.connectBoard(i, lamp.id, { pt: horn.id }), /Only fire alarm devices/); assert.equal(B.rewire(i, sm.id, det.id), false); near(work(i, wye).rows.find(q => q.c === c2).amps, 2); assert.ok(!P.runs(i, work(i, wye)).some(q => q.point === det.id || q.point === horn.id)); assert.ok(!work(i, wye).checks.some(q => q.level === 'bad'));
+  B.disconnect(i, u.id); assert.ok([u, det, horn].every(p => p.draft && !p.on.length)); assert.equal(det.from, u.id); near(work(i, wye).rows.find(q => q.c === c2).amps, 0); det.draft = false; det.on = [c.id]; det.from = null; assert.ok(work(i, wye).checks.some(q => q.level === 'bad' && /control unit, not from a branch circuit/.test(q.text)));
+});
+test('balancing leaves feeders where they are and counts what they carry', () => {
+  const q = fed(208, 3, {}, { poles: 1, slot: 1 }); P.add(q.panel, 'other', 120, 1, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: 30, unit: 'A', pf: 1 }); for (const slot of [2, 7, 8, 13]) P.add(q.a, 'other', 208, 3, E.wireOhms, { slot, poles: 1, qty: 1, each: 15, unit: 'A', pf: 1 }); E.syncPanelFeeders(q.d);
+  const r = E.calculate(q.d), w = r.items[q.a.id].panel, base = P.feederLoad(w); near(base[0], 30 * 208 / SQ3, .5); near(base[1], 0); const plan = P.balance(q.a, 208, 3, E.wireOhms, base); assert.equal(q.circuit.slot, 1); assert.ok(plan.after.unbalance < 1, String(plan.after.unbalance)); E.calculate(q.d).items[q.a.id].total.legs.forEach(x => near(x, 30, .01));
+});
+
+// ---- schedule ----
+test('the schedule carries every field, with feeders, spares and open spaces', () => {
+  const q = fed(208, 3, { rating: 225, mainType: 'breaker', mainA: 200, maker: 'Maker', place: 'Room 1' }, { poles: 2, slot: 1, name: 'Suite 2' }); P.add(q.panel, 'other', 208, 1, E.wireOhms, { slot: 1, poles: 2, qty: 1, each: 20, unit: 'A', pf: 1 }); P.add(q.a, 'recept', 208, 3, E.wireOhms, { slot: 5, name: 'Kitchen counter', type: 'dual' }); P.add(q.a, 'heat', 208, 3, E.wireOhms, { slot: 2, demand: 50 }); P.add(q.a, 'spare', 208, 3, E.wireOhms, { slot: 7, breaker: 20 }); P.add(q.a, 'light', 208, 3, E.wireOhms, { slot: 9 }); E.syncPanelFeeders(q.d);
+  const s = C.build(q.d, S.apply(q.d), q.a), of = n => s.rows.find(z => z.slots[0] === n); assert.equal(s.system, '120/208 V, three-phase, 4-wire'); assert.deepEqual([s.up.from, s.up.amps, s.bus, s.main], ['UTIL1', 200, 225, 'Main breaker, 200 A']); assert.deepEqual(of(1).slots, [1, 3]); assert.equal(of(1).name, 'Feeder to Suite 2'); assert.equal(of(1).breaker, 60); near(of(1).connected, 4160, 2); assert.equal(of(5).guard, 'AFCI and GFCI'); assert.deepEqual([of(2).poles, of(2).volts, of(2).on.join('')], [3, 208, 'ABC']); near(of(2).calculated, of(2).connected / 2); assert.ok(of(7).spare); assert.equal(of(7).breaker, 20); assert.equal(s.spaces.used, 8); assert.equal(s.free.length, 16);
+  near(s.totals.calculated, s.rows.reduce((t, z) => t + z.calculated, 0), .5); near(s.totals.legs[0], 20 + s.totals.own[0], .1); assert.deepEqual(s.unclear.map(z => z.slots[0]), [2, 9]); assert.ok(s.need.includes('model') && !s.need.includes('maker'));
+  const below = C.build(q.d, S.apply(q.d), q.panel); assert.equal(below.system, '120/208 V, two legs of a wye'); assert.deepEqual([below.up.from, below.up.slots, below.up.poles, below.up.amps], ['A', [1, 3], 2, 60]);
+  const rows = C.rowsForCsv(s), head = rows.find(z => z[0] === 'Space'); for (const h of ['Description', 'Breaker A', 'Poles', 'Protection', 'Volts', 'Phase', 'Connected VA', 'Calculated VA', 'Phase A A', 'Wire']) assert.ok(head.includes(h), h); assert.equal(rows.filter(z => z[2] === 'Open space').length, 16);
+  const text = C.notes(s).join(' '); assert.match(text, /Rule 2-100/); assert.match(text, /Other rules/); assert.match(text, /Not a Code approval/); assert.ok(C.page(s).includes('Kitchen counter')); assert.ok(C.sheet(s).includes('Panel identification'));
+});
+test('schedules for every system, the longest panel and odd names still make a sound PDF', () => {
+  for (const [v, p, name] of [[240, 1, '120/240 V, single-phase, 3-wire'], [208, 1, '120/208 V, two legs of a wye'], [208, 3, '120/208 V, three-phase, 4-wire'], [600, 3, '347/600 V, three-phase, 4-wire'], [480, 3, '277/480 V, three-phase, 4-wire'], [120, 1, '120 V, one leg']]) {
+    const d = E.build('S', [['U', null, 'utility', { volts: v, phase: p }], ['CB', 'U', 'breaker', {}], ['LP (1) \\ “A” é 電', 'CB', 'panel', { spaces: 84 }]]), i = d.items[2]; for (let n = 0; n < 60; n++) P.add(i, ['light', 'recept', 'other'][n % 3], v, p, E.wireOhms, { name: 'Very long description of what this circuit feeds number ' + n, poles: 1 }); const s = C.build(d, S.apply(d), i); assert.equal(s.system, name); assert.equal(s.rows.length + s.free.length, 84);
+    const pdf = Buffer.from(C.pdf(s)).toString('latin1'), table = pdf.slice(pdf.indexOf('\nxref\n') + 1), start = Number(/startxref\n(\d+)/.exec(pdf)[1]); assert.equal(pdf.slice(start, start + 4), 'xref'); [...table.matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, n) => assert.ok(pdf.slice(Number(m[1])).startsWith(n + 1 + ' 0 obj'), 'object ' + (n + 1))); for (const m of pdf.matchAll(/\/Length (\d+) >>\nstream\n/g)) assert.equal(pdf.slice(m.index + m[0].length + Number(m[1]), m.index + m[0].length + Number(m[1]) + 10), '\nendstream'); assert.ok(pdf.includes('Panel schedule: LP \\(1\\) \\\\ \\223A\\224 \\351 ?')); assert.ok((pdf.match(/\/Type \/Page /g) || []).length <= 4);
+  }
+  const bare = E.blank('B'), i = E.item(bare, 'panel', 0, 0, {}), s = C.build(bare, S.apply(bare), i); assert.equal(s.live, false); assert.ok(C.pdf(s).length > 800); assert.match(C.sheet(s), /No circuits yet/);
+});
+
+
+// ---- load a panel passes on to the equipment it feeds ----
+// Hand check: 60 A + 130 A, three-phase, same power factor = 190 A in the main of the first panel.
+const passOn = ({ v = 208, p = 3, poles = 3, own = 60, down = 130, rating = 225, mainA = 100, direct = false, share = {} } = {}) => {
+  const d = E.blank('Fed'), src = E.item(d, 'utility', 0, 0, { volts: v, phase: p }), a = E.item(d, 'panel', 0, 100, { spaces: 24, rating, mainType: mainA ? 'breaker' : 'lugs', mainA, tag: 'MDP', ...share }), b = E.item(d, 'panel', 0, 300, { spaces: 24, rating: 225, tag: 'SUB' });
+  E.wire(d, src.id, a.id); if (direct) E.wire(d, a.id, b.id); else { const cb = E.item(d, 'breaker', 0, 200, { rating: 200 }); E.wire(d, a.id, cb.id); E.wire(d, cb.id, b.id); }
+  if (own) P.add(a, 'other', v, p, E.wireOhms, { poles, qty: 1, each: own, unit: 'A', cont: false }); if (down) P.add(b, 'other', v, p, E.wireOhms, { poles, qty: 1, each: down, unit: 'A', cont: false });
+  E.syncPanelFeeders(d); const r = E.calculate(d); return { a, r, x: r.items[a.id], said: r.issues.filter(q => q.id === a.id) };
+};
+const overMain = q => q.said.filter(z => z.level === 'bad' && /over (its|the) .* main breaker/.test(z.text));
+
+test('a main breaker overloaded by a downstream panel is reported, through a breaker or straight from the lugs', () => {
+  for (const direct of [false, true]) { const q = passOn({ direct }); near(q.x.amps, 190); near(q.x.panel.topLine, 60); assert.equal(q.x.through, true); assert.equal(overMain(q).length, 1); assert.match(overMain(q)[0].text, /MDP carries 190 A with the equipment it feeds, over its 100 A main breaker\./); }
+  const one = passOn({ v: 240, p: 1, poles: 2 }); near(one.x.amps, 190); assert.equal(overMain(one).length, 1);
+  const lump = passOn({ own: 0, down: 0, share: { amps: 190 }, direct: true }); near(lump.x.amps, 190); assert.equal(overMain(lump).length, 1);
+});
+
+test('the main breaker check stays quiet within the rating and never reports the same overload twice', () => {
+  assert.equal(overMain(passOn({ mainA: 190 })).length, 0); assert.equal(overMain(passOn({ mainA: 189 })).length, 1); assert.equal(overMain(passOn({ mainA: null })).length, 0);
+  const both = passOn({ own: 120, down: 20 }); assert.equal(overMain(both).length, 1); assert.doesNotMatch(overMain(both)[0].text, /equipment it feeds/);
+  const alone = passOn({ own: 60, down: 0 }); assert.equal(alone.x.through, false); assert.equal(overMain(alone).length, 0);
+});
+
+test('continuous load passed on to another panel counts toward 80% of the main breaker', () => {
+  const near80 = q => q.said.filter(z => /over 80%/.test(z.text));
+  assert.equal(near80(passOn({ mainA: 225 })).length, 1); // 190 / 0.8 = 237.5 A
+  assert.match(near80(passOn({ mainA: 225 }))[0].text, /With all of it treated as continuous, that is over 80%/); assert.doesNotMatch(near80(passOn({ mainA: 225 }))[0].text, /A of it continuous/); // no circuit here is marked continuous
+  assert.equal(near80(passOn({ mainA: 250, rating: 250 })).length, 0);
+  assert.equal(near80(passOn({ own: 170, down: 10, mainA: 200, rating: 200 })).length, 1); // the panel's own warning is enough
+});
+
+test('the neutral check counts the panels below, and says so when it cannot', () => {
+  const lit = (amps, neutralA, typed) => { const d = E.blank('N'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, neutralA, tag: 'MDP' }); E.wire(d, u.id, a.id); const g = E.addFeeder(d, a, { to: 'panel', rating: 225 }); for (const p of [a, g.panel]) if (p === a || !typed) P.add(p, 'other', 208, 3, E.wireOhms, { slot: 1, poles: 1, qty: 1, each: amps, unit: 'A', pf: 1 }); if (typed) g.panel.amps = 40; E.syncPanelFeeders(d); return E.calculate(d).issues.filter(q => q.id === a.id && /neutral/.test(q.text)).map(q => q.text).join(); };
+  assert.match(lit(60, 100), /up to 120 A on its neutral/); assert.equal(lit(60, 125), ''); assert.match(lit(60, 100, true), /neutral current is not known/);
+});
+
+test('a panel neutral is compared with the largest phase alone, not with the balanced current (Rule 4-018)', () => {
+  // Hand check: 60 A of one-pole load on every phase cancels to nothing when balanced, but any phase alone returns 60 A.
+  const work = (v, p, amps, neutralA, more = {}) => { const i = { type: 'panel', spaces: 24, neutralA, circuits: [] }; amps.forEach((each, k) => P.add(i, 'other', v, p, E.wireOhms, { poles: 1, qty: 1, each, unit: 'A', slot: 1 + 2 * k, ...more })); return P.work(i, v, p, E.wireOhms); };
+  const said = w => w.checks.filter(q => /panel neutral/.test(q.text)).map(q => q.level + ' ' + q.text);
+  for (const [v, p, amps] of [[208, 3, [60, 60, 60]], [240, 1, [60, 60]], [600, 3, [80, 55, 30]]]) { const top = Math.max(...amps), w = work(v, p, amps, 20); near(w.neutral.most, top); assert.equal(said(w).length, 1); assert.match(said(w)[0], new RegExp('^bad .*' + (p === 3 && top === 80 ? '43\\.3' : top) + ' A, over its 20 A rating')); assert.equal(said(work(v, p, amps, top)).length, 0); assert.equal(said(work(v, p, amps, null)).length, 0); }
+  assert.match(said(work(600, 3, [80, 55, 30], 60))[0], /would carry 80 A, over its 60 A/);
+  // 300 A: 200 + 70% of 100 = 270 A, allowed on linear load only, so it is a question and not a pass.
+  assert.match(said(work(600, 3, [300, 300, 300], 270))[0], /^warn .*70%/); assert.match(said(work(600, 3, [300, 300, 300], 269))[0], /^bad /);
+  assert.equal(work(208, 3, [], 20).neutral.most, 0);
+});
+
+test('a panel below counts its largest phase in the neutral above it', () => {
+  const d = E.blank('N'), s = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 100, { spaces: 24, neutralA: 60, tag: 'MDP' }), k = E.item(d, 'breaker', 0, 200, { rating: 100 }), b = E.item(d, 'panel', 0, 300, { spaces: 24, tag: 'SUB' }); E.wire(d, s.id, a.id); E.wire(d, a.id, k.id); E.wire(d, k.id, b.id);
+  for (const slot of [1, 3, 5]) { P.add(a, 'other', ...wye, { poles: 1, qty: 1, each: 30, unit: 'A', slot }); P.add(b, 'other', ...wye, { poles: 1, qty: 1, each: 40, unit: 'A', slot }); } E.syncPanelFeeders(d);
+  assert.ok(E.calculate(d).issues.some(q => q.id === a.id && /up to 70 A on its neutral/.test(q.text)));
 });

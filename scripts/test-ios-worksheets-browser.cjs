@@ -4,6 +4,8 @@
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), { pathToFileURL } = require('node:url');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), dir = path.join(__dirname, '../ios-client/GeneratedWorksheets'), page = f => pathToFileURL(path.join(dir, f.split(/[?#]/)[0])).href + (/[?#].*/.exec(f) || [''])[0];
 const scan = path.join(__dirname, 'fixtures-plan-g4.pdf'), photo = path.join(__dirname, 'fixtures-plan-jp2.pdf'), swift = fs.readFileSync(path.join(__dirname, '../ios-client/ElectricalWorkbench/WorksheetPortalBridge.swift'), 'utf8'), MAPS = ['geo.weather.gc.ca', 'maps-cartes.services.geo.ca', 'tiles.maps.eox.at', 'geolocator.api.geo.ca'];
+// The made-up label the website's Find a Part test draws, so both read the same picture.
+const drawLabel = eval(/const draw = ([\s\S]*?\n\});?\n/.exec(fs.readFileSync(path.join(__dirname, 'test-part-finder-browser.cjs'), 'utf8'))[1]);
 // The very script the app adds, with a stand-in for its answer.
 const paths = [...swift.matchAll(/"(\/api\/[^"]+)": Service/g)].map(m => JSON.stringify(m[1])).sort().join(','), shim = /addUserScript\(WKUserScript\(source: """\n([\s\S]*?)"""/.exec(swift)[1].replace('\\(paths)', paths);
 const answer = { '/api/public/news/electrical': { status: 'ok', polledAt: '2026-12-25T12:00:00Z', items: [{ title: 'Bulletin one', url: 'https://esasafe.com/a', type: 'OESC Bulletin', severity: 'info', severityColor: '#2563eb', dateLabel: 'Dec 1', summary: 'Text' }, { title: 'Bad link', url: 'https://evil.example/a' }] } };
@@ -64,6 +66,54 @@ setTimeout(() => { console.error('Stopped: a page never answered.'); process.exi
       for (const [f, at] of [['receptacle-selector.html', '#utility-tool svg'], ['power-quality.html', '#utility-tool']]) { p = await open(f); await p.locator(at).first().waitFor(); assert.ok((await p.innerText('body')).length > 200, f); await p.close(); }
       // A load page hands its load to the one-line drawing. The app itself turns that link into the packed page.
       p = await open('calculators.html?section=s42&tab=0'); await p.locator('.tap-panel .tp-go').filter({ visible: true }).first().click({ noWaitAfter: true }); await p.waitForTimeout(500); await p.goto(page('one-line.html')); assert.deepEqual(await p.evaluate(() => __ewbOneLine.drawing.items.filter(i => i.type === 'splitter' || /welder/i.test(i.tag + i.kind)).length > 1), true); await p.close();
+      // Save, leave and come back. The phone has no account project, so the calculation is kept here and listed in the report.
+      p = await open('box-fill.html'); await p.click('#ewbKeep > summary'); await p.click('[data-keep=save]'); assert.match(await p.innerText('.keep-say'), /^Saved/); await p.reload(); assert.match(await p.innerText('#ewbKeep > summary'), /1 saved/); await p.close();
+      p = await open('calculators.html?section=s28&tab=0'); const keep = p.getByRole('button', { name: 'Save this calculation' }).first(); if (!await keep.isVisible().catch(() => false)) await p.locator('.section.active button:visible', { hasText: /Calculate/ }).first().click(); await keep.click(); await p.getByRole('button', { name: 'Save on this device' }).click(); await p.getByText('Saved on this device. It can go').waitFor(); await p.close();
+      p = await open('calculation-report.html'); await p.getByText('Saved calculations (1)').waitFor(); await p.getByText('Circuit designs (1)').waitFor(); await p.close();
+      p = await open('equipment-checks.html#harness'); assert.equal(await p.innerText('#formTitle'), 'Full-body harness check'); await p.close();
+      // Find a Part reads the barcode and the words of a photo with both readers started from memory.
+      p = await open('part-finder.html'); const quiet = asked.length, label = await p.evaluate(drawLabel, { rows: [['EATON', 60, 110, 80], ['CIRCUIT BREAKER', 60, 200, 60], ['CAT. NO. BR230', 60, 290, 60], ['120/240V  30A  2 POLE  10KA', 60, 380, 52]], upc: '036000291452' });
+      await p.setInputFiles('#fileIn', { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(label.split(',')[1], 'base64') }); await p.waitForTimeout(50); await p.waitForFunction(() => document.getElementById('busy').hidden);
+      assert.match(await p.innerText('#answer'), /Circuit breaker/); assert.equal(await p.inputValue('#part'), 'BR230'); assert.match(await p.innerText('#tiles'), /036000291452/);
+      // Links are built on the phone. Nothing is sent, and only the two approved sites are offered, until one is pressed.
+      const sites = await p.locator('#finds a, #openAsk').evaluateAll(a => a.map(e => new URL(e.href).host)); assert.ok(sites.includes('www.google.com'), 'No search link'); assert.deepEqual([...new Set(sites)].filter(s => !['www.google.com', 'chatgpt.com'].includes(s)), []);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Find a Part is too wide'); assert.equal(asked.length, quiet, 'Find a Part used the network'); await p.close();
+      // AI Assist carries values from one packed page to the next. The app itself turns that link into the packed page.
+      p = await open('circuit-sizing.html'); const assist = p.locator('#ewb-assist'), more = assist.locator('#more'); for (const [id, v] of Object.entries({ loadA: 20, voltageV: 240, phases: 1, oneWayLengthM: 15, selectedOcpdA: 30 })) await p.locator('#' + id).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, String(v));
+      await assist.locator('#expand').click(); await p.waitForFunction(() => window.EWBFlow && document.querySelector('#ewb-assist').shadowRoot.querySelector('#where').textContent && EWBCircuitReviewDraft()); await assist.locator('#next').click(); await more.getByRole('button', { name: /Bonding Conductor/ }).first().click(); await more.getByRole('button', { name: 'Open and review' }).click({ noWaitAfter: true }); await p.waitForTimeout(500);
+      await p.goto(page('power-design.html#bond')); await more.locator('button.main').waitFor(); assert.equal(await p.locator('#bonding [name=ocpd]').inputValue(), '', 'nothing is filled before a yes'); await more.getByRole('button', { name: 'Use these values' }).click(); await p.waitForFunction(() => document.querySelector('#bonding [name=ocpd]').value === '30'); await p.close();
+      // Panel designer must work from packaged file URLs, not just from the live portal.
+      const requestsBeforePanel = asked.length;
+      p = await open('one-line.html?panel=new');
+      await p.selectOption('#olSys', '1');
+      await p.selectOption('#olSpaces', '24');
+      await p.locator('[data-make]').click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      await p.locator('#pdLib [data-lib="b:n3"]').click();
+      const panelState = () => p.evaluate(() => {
+        const i = window.__ewbOneLine.drawing.items.find(q => q.type === 'panel');
+        return { id: i.id, circuits: i.circuits.map(q => q.id) };
+      });
+      const savedPanel = await panelState();
+      assert.equal(savedPanel.circuits.length, 3, 'Three shared-neutral breakers must be added');
+      // Opened from the tool list, Back returns there. The app turns that address into its own list. Opened again, the saved panel is offered first.
+      assert.match(await p.innerText('#pdRoot .pd-back'), /Tools/); assert.match(await p.locator('a.ol-back').evaluate(a => a.href), /\/start\.html/, 'Back must return to the tool list');
+      await p.locator('#pdRoot .pd-back').click({ noWaitAfter: true });
+      await p.waitForTimeout(300); await p.goto(page('one-line.html?panel=new'));
+      await p.locator('.ol-panels button').first().click();
+      await p.locator('#pdRoot').waitFor({ state: 'visible' });
+      assert.deepEqual(await panelState(), savedPanel, 'Reopening the panel must retain its circuit identities');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Panel designer exceeds phone viewport');
+      assert.equal(asked.length, requestsBeforePanel, 'Packed panel designer used the network');
+      await p.close();
+      // The main breaker check counts the panel below: 60 A + 130 A = 190 A on a 100 A main. The words must reach the packed page.
+      p = await open('one-line.html');
+      assert.match(await p.evaluate(() => { const E = window.EWBOneLine, P = window.EWBPanels, d = E.blank('T'), u = E.item(d, 'utility', 0, 0, { volts: 208, phase: 3 }), a = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, mainType: 'breaker', mainA: 100, tag: 'MDP' }), b = E.item(d, 'panel', 0, 0, { spaces: 24, rating: 225, tag: 'SUB' }), c = E.item(d, 'breaker', 0, 0, { rating: 200 }); E.wire(d, u.id, a.id); E.wire(d, a.id, c.id); E.wire(d, c.id, b.id); for (const [i, each] of [[a, 60], [b, 130]]) P.add(i, 'other', 208, 3, E.wireOhms, { poles: 3, qty: 1, each, unit: 'A', cont: false }); E.syncPanelFeeders(d); return E.calculate(d).issues.map(q => q.level + ' ' + q.text).join('\n'); }), /bad MDP carries 190 A with the equipment it feeds, over its 100 A main breaker/);
+      await p.close();
+      // Complete Circuit: opened on the motor job, worked out and kept without the network.
+      const beforeCircuit = asked.length; p = await open('complete-circuit.html#motor'); await p.waitForSelector('#answer strong'); assert.equal(await p.getAttribute('[data-mode=motor]', 'aria-pressed'), 'true');
+      for (const [k, v] of Object.entries({ flcA: '27', volts: '600', branchM: '40', panelKA: '18' })) await p.fill('#f-' + k, v); assert.match(await p.innerText('#answer'), /45 A fuses, 10 AWG copper[^]*Not Code verified/);
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, 'Complete Circuit is too wide'); await p.reload(); await p.waitForSelector('#answer strong'); assert.match(await p.innerText('#answer'), /45 A fuses/); assert.equal(asked.length, beforeCircuit, 'Packed Complete Circuit used the network'); await p.close();
       assert.deepEqual(problems.filter(x => !/lightning/.test(x) || !/fetch|load|network/i.test(x)), []); console.log(name + ': packed iPhone worksheets passed.');
     } finally { await browser.close(); }
   }

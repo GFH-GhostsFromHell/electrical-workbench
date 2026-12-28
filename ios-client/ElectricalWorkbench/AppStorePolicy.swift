@@ -72,6 +72,8 @@ enum AppStorePolicy {
         "/power-quality.html",
         "/splitter-planner.html",
         "/home-circuits.html",
+        "/complete-circuit.html",
+        "/part-finder.html",
         "/lightning.html",
         "/news.html",
         "/plan-takeoff.html",
@@ -96,7 +98,7 @@ enum AppStorePolicy {
         path == powerPath || allowsWorksheet(path) && (worksheetFile(path) != "/field-suite.html" || projectRoutes.contains(path))
     }
     /// A bundled page, optionally with the reviewed parameters that open one calculator on it.
-    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task|timer|read)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task|timer|read)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
+    private static let route = "^(/[a-z0-9-]+\\.html)(\\?(section|tab|tool|focus|workflow|task|timer|read|panel)=[a-z0-9]+(&(section|tab|tool|focus|workflow|task|timer|read|panel)=[a-z0-9]+)*)?(#([a-z-]+|[a-z]+=[A-Za-z0-9._-]*(&[a-z]+=[A-Za-z0-9._-]*)*))?$"
     static func worksheetFile(_ path: String) -> String? {
         guard path.range(of: route, options: .regularExpression) != nil else { return nil }
         let file = String(path.prefix { $0 != "?" && $0 != "#" })
@@ -120,6 +122,8 @@ enum AppStorePolicy {
         "ontariodigauthority.ca",
         "productinfo.se.com",
         "www.ccohs.ca",
+        "www.google.com",
+        "chatgpt.com",
         "www.greenlee.com",
         "www.manualslib.com",
         "www.nexans.ca",

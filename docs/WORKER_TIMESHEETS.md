@@ -19,3 +19,5 @@ Manual input, local photo preview, pay arithmetic and explicit JSON/CSV download
 
 ## 2026-12-25 weeks kept on the device
 A week can be saved on the device, opened again and added to. One employer and work week is one record; replacing another saved one is asked first. A week with another first day and hours on the same days counts as the same work, so it replaces the saved one after asking and names any hours that would be removed. Nothing is saved until the worker presses Save. The record holds hours, notes and pay settings in the page's local storage, not encrypted by the page, and the screen says who can read it. It is never uploaded. A photo is not saved with the week. Account storage, OCR, clock and sharing are still off by default, and their controls now show only when the service reports them available. `scripts/test-timesheet-weeks-browser.cjs` checks this.
+
+Printed sheet (2026-12-27): `Print or save employer hours as PDF` prints employer, site, dates and hours, with lines for a name and signatures. It holds the same facts as the employer CSV: no pay rate, earnings or notes.

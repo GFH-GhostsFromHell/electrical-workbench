@@ -173,12 +173,10 @@ struct UnifiedCircuitSizingView: View {
                             ], data: ["design": result.designCurrentA, "ampacity": result.adjustedAmpacityA,
                                       "dropV": result.voltageDropV, "dropPercent": result.voltageDropPercent]))
                             if let device = sizedDevice(input, result) { SizedDevicePanel(device: device) }
-                        } else {
-                            Text("Inputs changed. Calculate again to update this result.")
-                                .font(.footnote.bold()).foregroundStyle(.orange)
                         }
                     }
-                    Text(output)
+                    // An answer from before an edit never sits beside the new entries.
+                    Text(lastInput != nil && lastInput != currentInput() ? "Entries changed. Calculate again." : output)
                         .font(.subheadline.monospacedDigit())
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)

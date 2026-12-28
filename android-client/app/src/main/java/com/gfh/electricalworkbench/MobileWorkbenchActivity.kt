@@ -110,12 +110,12 @@ internal fun localWorksheetPage(path: String) = path.substringBefore('#').substr
 private const val PACKAGED_SIGN_IN_WAIT_MS = 4_000L
 private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.scheme == it.scheme && uri.host == it.host && uri.port == it.port }
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
-    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/receptacle-selector.html",
+    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/receptacle-selector.html", "/part-finder.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
-internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 /** The only outside addresses the packaged lightning tracker may read: three fixed public map services and the Natural Resources Canada place lookup, GET only. */
 internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
@@ -805,6 +805,9 @@ private fun MobileProfile(
             Text("Sign-in method: ${session.loginProvider.ifBlank { "LOCAL" }}", color = MWText)
             Text("Cloud features: ${session.featureCount}", color = MWMuted)
         }
+        val opensPage: (String) -> Boolean = { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it) }
+        BusinessMembershipCard(session.username, session.password, session.tier, opensPage, onOpenWeb)
+        if (session.tier == "TIER_4") BusinessTeamSummary(session.username, session.password, opensPage, onOpenWeb)
         MWCard("Account record synchronization") {
             Text("Cloud sync: " + MobileAccountSync.status, color = MWMuted, fontSize = 13.sp)
             Text("Projects, inspections, safety records, hours and bender profiles use the same signed-in account across devices. Offline changes remain on the phone until a successful sync.", color = MWMuted, fontSize = 12.sp)

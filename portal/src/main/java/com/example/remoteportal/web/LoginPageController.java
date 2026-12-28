@@ -22,9 +22,14 @@ public class LoginPageController {
     </div>
     """;
 
-  private final Resource index;
+  private static final String SUPPORT_LINK = "<a href=\"/support.html\">Help";
+  private static final String BLOG_LINK = "<a href=\"/blog\">Blog</a> · ";
 
-  public LoginPageController(ResourceLoader resources) {
+  private final Resource index;
+  private final BlogAddress blog;
+
+  public LoginPageController(ResourceLoader resources, BlogAddress blog) {
+    this.blog = blog;
     this.index = resources.getResource("classpath:/static/index.html");
   }
 
@@ -35,6 +40,7 @@ public class LoginPageController {
     if (!html.contains("/account.html#signup")) {
       html = html.replace("</form>", "</form>\n" + ACCOUNT_LINKS);
     }
-    return html;
+    // The link appears only once the blog is on, so it never leads back to this page.
+    return blog.isOn() ? html.replace(SUPPORT_LINK, BLOG_LINK + SUPPORT_LINK) : html;
   }
 }

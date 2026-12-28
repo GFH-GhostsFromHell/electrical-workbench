@@ -310,6 +310,14 @@ final class CloudAccountSession: ObservableObject {
                                            password: password, method: method, json: json)
     }
 
+    /// Accept, decline or leave a team. The header is one that a form on another website cannot send.
+    func teamAction(_ path: String, json: Data? = nil) async throws {
+        guard path.range(of: "^/api/enterprise/(invitations/[A-Za-z0-9-]{1,64}/(accept|decline)|membership/leave)$", options: .regularExpression) != nil else { throw CloudError.unexpectedResponse }
+        guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }
+        _ = try await PortalAPI.request(path: path, username: identity.username, password: password, method: "POST",
+                                        json: json ?? Data("{}".utf8), headers: ["X-EWB-Invitation-Action": "1"])
+    }
+
     /// The two portal services a packed worksheet uses. Returns the status so the page can show the portal's own wording.
     func worksheetReply(_ path: String, json: Data?) async throws -> (Int, Data) {
         guard let identity, let password, !isOffline else { throw CloudError.serviceUnavailable }

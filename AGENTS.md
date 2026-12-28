@@ -58,14 +58,15 @@ One repository is the source of truth: GFH-GhostsFromHell/electrical-workbench.
 | Windows desktop | windows-client-preview/ — C#/WPF |
 | Retired desktop app | desktop-client/ — JavaFX, retired by the owner on 2026-12-24. Add no features, do not include it in parity work, and do not delete it or its releases: installed copies still need them. |
 | iOS/iPadOS | ios-client/ — SwiftUI |
-| CI/CD | .github/workflows/ |
+| CI/CD | .github/workflows/ — an iPhone build that failed with "not acquired by Runner" found no free Mac; it is not a code fault, and retry-ios-no-mac.yml retries it up to twice. A newer pull request commit cancels its older checks. |
 | Tests and validation | scripts/, portal/src/test/, native test directories |
 | Documentation | docs/ |
 
 Inspect the actual tree and build configuration before changing anything; these are orientation pointers, not a complete inventory.
 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
-- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists.
+- Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
+- Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Update canonical catalog sources and regenerate the shared tool directory when needed (node scripts/generate-tool-directory.cjs). Verify legacy links, aliases, favourite IDs and offline routing.
 - Android Play tools must be present in the allowed local route list, included in the asset build and pass bundle dependency checks; do not assume a web link becomes an Android tool automatically.
@@ -77,6 +78,8 @@ Inspect the actual tree and build configuration before changing anything; these 
 Existing guided checklists are a starting point, not an automatic design system. See [Job-first field UX](docs/JOB_FIRST_FIELD_UX.md) and [Field Edition](docs/FIELD_EDITION_0_5_0.md).
 
 Future workflow examples: circuit installation, conduit runs, cable pulls, services, motor circuits, transformers, tray and support layouts, commissioning. The sequence is advisory and must reflect actual rule applicability and job conditions; it is not a universal design order.
+
+Jobs that need several calculations at once use `calc-engine.js` and `calc-modules.js` ([Calculation engine](docs/CALCULATION_ENGINE.md)). A module calls the existing calculator. Never copy a formula, factor or table into a module or a job.
 
 For future data handoffs:
 - Define typed inputs and outputs with units, equipment identity, source calculator/version, assumptions, jurisdiction, timestamp and verification status.
@@ -118,7 +121,11 @@ Choose checks based on actual changes and current build configuration. Typical r
 
 For UI work, run real browser/device checks at small widths (320, 360, 390, 430 CSS pixels), tablet/desktop sizes, portrait/landscape, keyboard/text scaling and Daylight/Midnight/Workshop/High Contrast themes. Use synthetic or staging accounts. Check readability, overflow, touch targets, direct tool navigation, back navigation, saved state, unit changes, errors and offline operation. Use actual screenshots to assess scrolling, not only source-code assertions.
 
+In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
+
 Do not weaken assertions, disable checks or fabricate test evidence to get a green build. Update stale expectations only when the intended behavior changes, and preserve coverage of the actual requirement. Add regression tests for every fixed defect. Separate pre-existing failures from new regressions.
+
+In a phone-size browser test, compare the page width with the viewport width you set, not `innerWidth`: on a mobile viewport `innerWidth` grows with an overflowing page, so that check always passes. When a tool is added to the shared catalog, update the counts in `windows-client-preview/verify-assets.cjs` and `SmokeTests/Program.cs` in the same change.
 
 ## 8. Git, deployment and store release controls
 

@@ -30,9 +30,13 @@ const server=http.createServer((req,res)=>{
     form:!!document.querySelector('form[action="/login"]'),
     button:document.querySelector('.button').getBoundingClientRect().toJSON(),
     theme:document.documentElement.dataset.ewbTheme,
+    compact:document.querySelector('#appDownloadsCompact').getClientRects().length>0,
+    full:document.querySelector('#getApps').getClientRects().length>0,
    }));
    assert.equal(v.theme,theme);
    assert.equal(v.form,true);assert.ok(v.sw<=width+1,JSON.stringify(v));
+   assert.equal(v.compact,width<=820,JSON.stringify(v));assert.equal(v.full,width>820,JSON.stringify(v));
+   if(width<=600&&height>=800)assert.ok(v.sh<=height+1,JSON.stringify(v));
    if(width<=600){assert.equal(v.bolt,'block');assert.equal(v.image,'none');assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(9, 26, 46)');assert.ok(v.button.bottom<=height,JSON.stringify(v));}
    else {assert.equal(v.bolt,'none');assert.notEqual(v.image,'none');}
    if(screenshots&&theme==='daylight'&&[320,390,1280].includes(width))await page.screenshot({path:path.join(screenshots,'login-'+width+'.png'),fullPage:true});
@@ -54,6 +58,27 @@ const server=http.createServer((req,res)=>{
    }
    assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();
   }
-  console.log('PASS',count,'viewports and failed-login display');
+  // On a 390px phone, normal browser users can reach the actual store/download
+  // destinations. Packaged Android/iPhone pages never expose them.
+  // Google is named only where the server offers it.
+  for(const google of [true,false]){
+   const page=await browser.newPage({viewport:{width:390,height:844}});
+   await page.route('**/api/public/auth-options',r=>r.fulfill({json:{password:true,google}}));
+   await page.goto(origin,{waitUntil:'networkidle'});
+   assert.equal(await page.locator('#googleButton').isVisible(),google);
+   assert.equal((await page.locator('.login>.muted').first().innerText()).trim(),'Use your Electrical Workbench account'+(google?' or Google.':'.'));await page.close();
+  }
+  const publicPage=await browser.newPage({viewport:{width:390,height:844}});
+  await publicPage.goto(origin);await publicPage.locator('#appDownloadsCompact a').click();
+  assert.ok(await publicPage.locator('a[href="/api/public/releases/windows/download"]').isVisible());
+  assert.ok(await publicPage.locator('a[href^="https://play.google.com/store/apps/details?id="]').isVisible());
+  assert.ok(await publicPage.locator('#iphoneApp').isVisible());assert.equal(await publicPage.locator('#iphoneApp a').count(),0);
+  await publicPage.close();
+  for(const userAgent of ['Mozilla/5.0 (Linux; Android 15; wv) Chrome/140 ElectricalWorkbenchApp/Android','Mozilla/5.0 (iPhone) AppleWebKit/605 Mobile/15E148']){
+   const page=await browser.newPage({viewport:{width:390,height:844},userAgent});
+   await page.goto(origin);assert.equal(await page.locator('[data-app-downloads]:visible').count(),0);assert.ok(await page.locator('button[type=submit]').isVisible());
+   await page.goto(origin+'/downloads.html');assert.equal(await page.locator('[data-app-downloads]:visible').count(),0);await page.close();
+  }
+  console.log('PASS',count,'viewports, app-link routing, WebView exclusions and failed-login display');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
