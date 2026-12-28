@@ -335,3 +335,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
 - Android only: iPhone, Windows and the website do not rebuild their screen this way. No calculation changed.
 - Open: a check on a real phone, then the owner's approval to merge, which can publish to Google Play internal testing.
+
+### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
+- [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
+- Not merged. Next: check the Douglas wire chart against a clean sheet, pack the files on the iPhone release branch, then two-pole relays and a check of the panel's short-circuit rating.
