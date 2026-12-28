@@ -105,7 +105,9 @@ function flows(panel, w, ohms) {
     else if (q.poles === 2) pair(q, base, q.pf, put); else for (const leg of q.on) put(leg, B.polar(base, A[leg] - B.lag(q.pf)), B.polar(0, 0));
   }
   function pair(q, amps, pf, put) { const [a, b] = q.on, V = B.add(B.polar(1, A[a]), B.polar(1, A[b] + 180)), at = Math.atan2(V.im, V.re) * 180 / Math.PI - B.lag(pf); put(a, B.polar(amps, at), B.polar(0, 0)); put(b, B.polar(amps, at + 180), B.polar(0, 0)); }
-  w.neutral = B.neutral(feed); w.line = line.map(B.rms); if (w.flat) w.line = [...w.amps]; w.topLine = Math.max(0, ...w.line); w.lines = feed;
+  // What the neutral carries when only one phase is on. Rule 4-018 sizes it for that, not for the balanced current, which can be nothing.
+  const alone = new Map(); for (const q of feed) alone.set(q.angle, (alone.get(q.angle) || 0) + q.amps);
+  w.neutral = { ...B.neutral(feed), most: Math.max(0, ...alone.values()) }; w.line = line.map(B.rms); if (w.flat) w.line = [...w.amps]; w.topLine = Math.max(0, ...w.line); w.lines = feed;
   if (panel.points?.length) w.flow = B.solve(panel, wiring(w, ohms));
 }
 
@@ -165,6 +167,10 @@ function check(panel, w) {
   if (panel.mainType === 'breaker' && pos(panel.mainA)) { if (w.topLine > panel.mainA + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.mainA) + ' A main breaker.'); if (pos(panel.rating) && panel.mainA > panel.rating) say('bad', 'The ' + f(panel.mainA) + ' A main breaker is larger than the ' + f(panel.rating) + ' A bus.'); }
   if (pos(panel.rating) && w.topLine > panel.rating + .05) say('bad', 'The busiest phase carries ' + f(w.topLine) + ' A, over the ' + f(panel.rating) + ' A bus.');
   if (pos(panel.neutralA) && w.neutral.amps > panel.neutralA + .05) say('bad', 'The panel neutral carries ' + f(w.neutral.amps) + ' A, over its ' + f(panel.neutralA) + ' A rating.', null, 'neutral');
+  else if (pos(panel.neutralA) && w.neutral.most > panel.neutralA + .05) {
+    const most = w.neutral.most, less = 200 + .7 * (most - 200), may = most > 200 && less <= panel.neutralA + .05; // 70% over 200 A is allowed on linear load only, and the app cannot tell which load is linear
+    say(may ? 'warn' : 'bad', 'With the other phases off, the panel neutral would carry ' + f(most) + ' A, over its ' + f(panel.neutralA) + ' A rating. Size it for the largest phase' + (may ? ', unless all of that load is linear and the part over 200 A may be taken at 70%.' : '.'), null, 'neutral');
+  }
   const once = new Set(), key = q => q.id + q.text; return out.filter(q => !once.has(key(q)) && once.add(key(q))).sort((a, b) => ['bad', 'warn', 'info'].indexOf(a.level) - ['bad', 'warn', 'info'].indexOf(b.level));
 }
 

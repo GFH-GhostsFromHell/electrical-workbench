@@ -80,7 +80,7 @@ html[data-ewb-theme] #errors{background:var(--ewb-danger-bg,#fff1ed)!important;c
 html[data-ewb-theme] .progress span{background:var(--ewb-raised)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 </style>
-</head><body>
+<script src="/calculation-status.js?v=1" defer></script></head><body>
 <main>
 <a class="back" href="/start.html?category=calculations">← Tools</a><h1>Pick a motor starter or drive</h1>
 <p class="lead">Compares starting methods from the nameplate. It narrows down controller <em>types and ratings to verify</em>, not a certified part number. Need the fuse, breaker or overload? <a href="/calculators.html?section=s28">Motor protection</a>.</p>
@@ -140,7 +140,7 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 </form>
 <section id="result" hidden aria-live="polite">
 <section class="card">
-<h2>Recommended approach</h2>
+<h2>Recommended approach</h2><p data-calculation-check="starter-drive"></p>
 <equipment-visual id="starterVisual" data-kind="starter"></equipment-visual>
 <p><label for="visualController">Panel hardware to illustrate</label> <select id="visualController"><option>Contactor + overload</option><option>VFD</option><option>Soft starter</option><option>DC controller</option></select></p>
 <p id="selectionSummary"></p><div id="recommendations" class="options"></div>

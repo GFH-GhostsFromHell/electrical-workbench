@@ -47,7 +47,7 @@
   function voltagePath(segments) {
     if (!segments.length || segments.some(value => !Number.isFinite(value) || value < 0)) throw new Error('Enter every segment drop as a non-negative percentage.');
     const total = segments.reduce((sum, value) => sum + value, 0);
-    return {total, segmentFits: segments.every(value => value <= 3), pathFits: total <= 5 + 1e-9};
+    return {total, segmentFits: segments.every(value => value <= 3 + 1e-9), pathFits: total <= 5 + 1e-9};
   }
 
   function serviceCapacity(existing, additional, rating, mode, managedLimit) {
