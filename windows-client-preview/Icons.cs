@@ -58,7 +58,7 @@ internal static class Icons
         ["calc-service"] = "panel", ["panel-designer"] = "panel", ["ontario-service-capacity"] = "panel", ["calc-existing-service-capacity"] = "panel", ["calc-grounding"] = "ground", ["substation-grounding"] = "ground", ["bonding-lookup-basis"] = "ground", ["calc-refrigeration"] = "motor", ["calc-firepump"] = "motor",
         ["calc-drives"] = "motor", ["motor-control"] = "motor", ["calc-motors"] = "motor", ["complete-circuit"] = "bolt", ["calc-multi-motor"] = "motor", ["guided-motor-tap"] = "motor", ["fault"] = "meter", ["relay"] = "meter", ["one-line"] = "line", ["power-quality"] = "meter", ["nameplates"] = "meter", ["takeoff"] = "drawing", ["quote"] = "quote",
         ["code-reference"] = "code", ["study-centre"] = "study", ["electrical-safety"] = "shield", ["equipment-checks"] = "check", ["lightning-tracker"] = "shield", ["trade-career"] = "career", ["code-updates"] = "news", ["ask-chatgpt"] = "chat", ["power"] = "power", ["installation-route-planner"] = "bend", ["system-designer"] = "line", ["trade-credentials"] = "shield",
-        ["full-path-voltage-drop"] = "bolt", ["bare-busbar-review"] = "tray", ["wire-connector-selector"] = "conduit"
+        ["full-path-voltage-drop"] = "bolt", ["bare-busbar-review"] = "tray", ["wire-connector-selector"] = "conduit", ["part-finder"] = "box"
     };
     internal static string ForCategory(string category) => category switch
     {
