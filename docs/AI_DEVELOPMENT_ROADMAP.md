@@ -323,3 +323,7 @@ Anonymous usage statistics for the website, Android, iPhone and Windows, off unt
 The domain, blog included, is verified in Google Search Console by a DNS record.
 
 Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.
+
+### 2026-12-28: public calculator pages
+
+`/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.

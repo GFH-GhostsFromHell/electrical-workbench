@@ -66,7 +66,7 @@
     show();
     if (!id) return;
     if (read() === 'yes') start();
-    else if (read() !== 'no' && ASK.includes(w.location.pathname)) ask();
+    else if (read() !== 'no' && (ASK.includes(w.location.pathname) || /^\/tools(\/|$)/.test(w.location.pathname))) ask();
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', begin); else begin();
 })(window);

@@ -33,7 +33,9 @@ These are the owner's declarations. Submit them with the release, not before.
 
 ## Search engines
 
-Tools need a sign-in, so search engines can list only `/`, `/downloads`, `/support`, `/privacy` and `/terms` (`PublicSite.java`). A page about each calculator that anyone can read would bring in far more searches than these five.
+The calculators need a sign-in, so search engines list the pages about them instead: `/tools` and 12 pages under it, with `/`, `/downloads`, `/support`, `/privacy` and `/terms` (`PublicSite.java`).
+
+To change or add one, edit `scripts/generate-public-tool-pages.cjs`, run it, and add the address to `PublicSite.PAGES`. Every number in an example must come from the tool or be arithmetic a reader can repeat; `public-tool-pages.test.cjs` repeats it. Show no Code table, in words or in a picture. After a release, run **Submit public pages to search engines**.
 
 - `/robots.txt` and `/sitemap.xml`: `SearchEngineController`
 - One address per page, also at the Render address: `SearchEngineHeaders`
