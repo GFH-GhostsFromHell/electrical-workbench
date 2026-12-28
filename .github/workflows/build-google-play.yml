@@ -14,6 +14,7 @@ on:
       - 'scripts/capture-play-screens.py'
       - '.github/workflows/build-google-play.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'android-client/**'
@@ -50,6 +51,8 @@ concurrency:
 
 jobs:
   portal-account-tests:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

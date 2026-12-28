@@ -19,7 +19,7 @@
   let state = fresh(), last = null, text = '';
   try { const d = JSON.parse(root.localStorage.getItem(KEY)); if (d) for (const [k, v] of Object.entries(fresh())) if (typeof d[k] === typeof v && d[k].length < 80) { const pick = FIELDS.find(q => q[0] === k)?.[2]; if (k === 'mode' ? Object.hasOwn(MODES, d[k]) : !pick || pick.some(q => q[0] === d[k])) state[k] = d[k]; } } catch (e) { /* start blank */ }
   const asked = root.location.hash.slice(1); if (Object.hasOwn(MODES, asked)) state.mode = asked;
-  const nameOf = q => typeof q[1] === 'function' ? q[1](state) : q[1], shown = q => !q[3] || q[3](state);
+  const nameOf = q => typeof q[1] === 'function' ? q[1](state) : q[1], shown = q => !q[3] || q[3](state), sayOf = (q, v) => q[2] ? q[2].find(z => z[0] === v)?.[1] ?? v : v;
 
   /** What was typed, as the job's inputs. Something that is not a number stays wrong, so the engine says so. */
   function values() {
@@ -52,17 +52,21 @@
   function proof(r) {
     return r.order.map(id => r.steps[id]).filter(s => s.status !== 'skipped').map(s => { const m = X.module(s.module); return `<div class="proof"><b>${esc(s.name)}</b>` + (s.status === 'done' ? Object.entries(m.outputs).filter(([k]) => s.outputs[k] !== null).map(([k, d]) => `<span>${esc(d.label)}: ${esc(show(s.outputs[k], d))}</span>`).join('') : `<span>${esc(STATE[s.status])}${s.error ? ': ' + esc(s.error) : ''}</span>`) + s.assumed.map(a => `<small>Assumed ${esc(a.label.toLowerCase())}: ${esc(show(a.value, a))}. ${esc(a.why)}</small>`).join('') + `<small>${esc(s.reference)}.</small><small>${s.verified ? 'Verified' : 'Not verified'}: ${esc(s.verification)}</small></div>`; }).join('');
   }
-  function render() {
-    const r = last = X.solve(X.job(MODES[state.mode]), values(), last), o = at(r), m = main(r), b = o('branch'), k = o('fault'), amps = motor(state) ? 'flcA' : 'loadA', untouched = !state[amps] && !state.volts;
+  /** The answer in a few words, for the page and for AI Assist. */
+  function sum(r) {
+    const m = main(r), b = at(r)('branch'), amps = motor(state) ? 'flcA' : 'loadA', untouched = !state[amps] && !state.volts;
     const labels = r.missing.map(q => { const d = FIELDS.find(z => z[0] === q.input); return (d ? nameOf(d) : q.label).replace(/ \([^)]*\).*$/, '').toLowerCase(); }), ask = labels.length ? 'Still needed: ' + labels.join(', ') + '.' : '';
     const failed = r.errors.length > 0, fix = r.notes.some(n => n.level === 'bad'), look = r.notes.some(n => n.level === 'warn'), head = failed ? r.errors[0] : m && b ? `${f(m.deviceA)} A ${motor(state) ? DEVICE[state.device] : 'fuse or breaker'}, ${wire(b)}` : untouched ? 'Enter the ' + (motor(state) ? 'motor' : 'load') : 'Keep going';
-    const sub = failed ? '' : ask || (fix ? 'Fix the items below' : look ? 'Look at the check below. Not Code verified' : 'Numbers fit. Not Code verified');
+    return { failed, untouched, head, sub: failed ? '' : ask || (fix ? 'Fix the items below' : look ? 'Look at the check below. Not Code verified' : 'Numbers fit. Not Code verified') };
+  }
+  function render() {
+    const r = last = X.solve(X.job(MODES[state.mode]), values(), last), o = at(r), m = main(r), b = o('branch'), k = o('fault'), { failed, untouched, head, sub } = sum(r);
     const html = `<strong>${esc(head)}</strong>${sub ? `<span>${esc(sub)}</span>` : ''}`; $('answer').className = 'answer' + (failed ? ' error' : ''); if ($('answer').innerHTML !== html) $('answer').innerHTML = html;
     $('picture').innerHTML = failed || untouched ? '' : draw(r);
     const tiles = failed ? [] : [m && motor(state) && ['Overload, at most', f(m.overloadA) + ' A'], m && motor(state) && ['Disconnect, at least', f(m.disconnectA) + ' A'], b && ['Longest run on this wire', len(b.longestM)], k && k.totalDropPct > 0 && ['Total voltage drop', f(k.totalDropPct) + '%', k.totalDropPct > 5 ? 'bad' : 'ok'], k && motor(state) && ['Dip while starting', f(k.startDipPct) + '%', k.startDipPct > 15 ? 'warn' : 'ok'], o('protection') && o('protection').primaryDeviceA && ['Primary protection, at most', f(o('protection').primaryDeviceA) + ' A']].filter(Boolean);
     $('tiles').innerHTML = tiles.map(([a, v, c]) => `<div class="${c || ''}"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('');
     const WORD = { bad: 'Fix: ', warn: 'Check: ', info: '' }; $('alerts').innerHTML = failed ? '' : r.notes.map(n => `<li class="${n.level}">${WORD[n.level]}${esc(n.text)}</li>`).join('');
-    $('proof').innerHTML = proof(r); $('copy').disabled = !r.complete;
+    $('proof').innerHTML = proof(r); $('copy').disabled = $('toDrawing').disabled = !r.complete;
     text = !r.complete ? '' : [title + ' · ' + X.job(MODES[state.mode]).name, head + '. ' + sub, '', 'Entered:', ...FIELDS.filter(q => shown(q) && state[q[0]] !== '').map(q => '  ' + nameOf(q) + ': ' + (q[2] ? q[2].find(z => z[0] === state[q[0]])[1] : state[q[0]])), '', ...r.order.map(id => r.steps[id]).filter(s => s.status === 'done').flatMap(s => [s.name, ...Object.entries(X.module(s.module).outputs).filter(([q]) => s.outputs[q] !== null).map(([q, d]) => '  ' + d.label + ': ' + show(s.outputs[q], d)), ...s.assumed.map(a => '  Assumed ' + a.label.toLowerCase() + ': ' + show(a.value, a))]), '', ...r.notes.map(n => WORD[n.level] + n.text), '', 'Planning help. Not checked against the licensed Code.'].join('\n');
     try { root.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* keep working without saved inputs */ }
   }
@@ -71,10 +75,35 @@
     $('fields').innerHTML = make(false); $('moreFields').innerHTML = make(true); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode))); if (held && held.startsWith('f-') && $(held)) $(held).focus();
   }
   const both = () => { fields(); render(); };
+  function inUnit(s, unit) { const out = { ...s, unit }; if (unit !== s.unit) for (const q of ['branchM', 'feederM']) { const v = number(s[q]); if (v !== null) out[q] = String(Number((unit === 'ft' ? v / FT : v * FT).toFixed(2))); } return out; }
+  /* AI Assist: a circuit in words. The job is worked out on a copy, so the page only changes when the person agrees. */
+  const held = s => JSON.stringify(s), START = fresh();
+  root.EWBCompleteCircuit = {
+    state: () => held(state),
+    /** req comes from circuitRequest() in ai-assist-engine.js, with any answers added to its set. */
+    propose(req) {
+      const blank = Object.keys(START).every(k => k === 'mode' || state[k] === START[k]), asks = [...req.asks], mode = req.mode && req.mode !== state.mode ? req.mode : req.mode === null && blank && !req.known ? null : state.mode;
+      if (req.stop) return { stop: req.stop }; if (!mode) return { asks: [{ key: 'mode', text: 'What does it feed?', options: [['load', 'A load'], ['motor', 'A motor'], ['transformer', 'A motor, with a new transformer']] }], rows: [], kept: [], assumed: [], refused: req.refused };
+      const same = mode === state.mode, unit = req.set.unit || state.unit; let next = same ? inUnit(state, unit) : { ...fresh(), mode, unit }; const set = { ...req.set }, amps = mode === 'load' ? 'loadA' : 'flcA';
+      if ('amps' in set) { set[amps] = set.amps; delete set.amps; } if ('others' in set) { set.othersA = set.others; delete set.others; } const back = state, refused = [...req.refused];
+      try {
+        state = next; const used = new Set();
+        for (const [k, v] of Object.entries(set)) { const q = FIELDS.find(z => z[0] === k); if (!q || (q[3] && !q[3]({ ...next, ...set }))) { if (q && k !== 'unit') refused.push({ text: nameOf(q).replace(/ \([^)]*\).*$/, '') + ' ' + sayOf(q, v), why: 'It is not used in this job.' }); continue; } next[k] = v; if (k !== 'unit') used.add(k); }
+        // Two choices change the answer and have no safe default, so they are asked for when the words and the page do not say.
+        const entered = same && (back[amps] !== '' || back.volts !== ''), waiting = new Set(asks.map(a => a.key));
+        if (!used.has('phases') && !entered) asks.push({ key: 'phases', text: 'Three-phase or single-phase?', options: [['3', 'Three-phase'], ['1', 'Single-phase']] }); if (mode === 'load' && !next.continuous) asks.push({ key: 'continuous', text: 'Is it a continuous load?', options: [['yes', 'Yes, or not sure'], ['no', 'No']] });
+        const row = q => [nameOf(q), sayOf(q, next[q[0]])], live = FIELDS.filter(q => q[0] !== 'unit' && shown(q)), rows = live.filter(q => used.has(q[0])).map(row), kept = live.filter(q => !used.has(q[0]) && !waiting.has(q[0]) && next[q[0]] !== '' && same && next[q[0]] !== START[q[0]]).map(row), pending = new Set(asks.map(a => a.key));
+        const assumed = live.filter(q => !used.has(q[0]) && !pending.has(q[0]) && ['device', 'metal', 'branchLimit', 'feederLimit'].includes(q[0]) && next[q[0]] === START[q[0]]).map(row), r = X.solve(X.job(MODES[mode]), values()), s = sum(r);
+        return { mode, name: X.job(MODES[mode]).name + (mode === 'transformer' ? ' with a new transformer' : ''), next, rows, kept, assumed, asks, refused, head: s.failed || r.steps.branch.status === 'done' ? s.head : '', sub: s.sub, failed: s.failed, fix: r.notes.filter(n => n.level !== 'info').map(n => n.text) };
+      } finally { state = back; }
+    },
+    /** Puts a proposal, or the state before it, on the page. */
+    use(s) { if (!s || !Object.hasOwn(MODES, s.mode)) return false; state = { ...fresh(), ...s }; both(); if (FIELDS.some(q => q[4] && shown(q) && state[q[0]] !== START[q[0]])) $('more').open = true; return true; }
+  };
   // Browsers send both events for a list, so each kind of control listens to one.
   function edit(e) {
     const k = e.target.dataset && e.target.dataset.k; if (!k || (e.target.tagName === 'SELECT') !== (e.type === 'change')) return;
-    if (k === 'unit' && e.target.value !== state.unit) for (const q of ['branchM', 'feederM']) { const v = number(state[q]); if (v !== null) state[q] = String(Number((e.target.value === 'ft' ? v / FT : v * FT).toFixed(2))); }
+    if (k === 'unit') state = inUnit(state, e.target.value);
     state[k] = e.target.value; if (e.type === 'change') fields(); render();
   }
   document.addEventListener('input', edit); document.addEventListener('change', edit);
@@ -82,5 +111,8 @@
   $('example').addEventListener('click', () => { state = { ...fresh(), mode: state.mode, ...EXAMPLE[state.mode] }; both(); });
   $('reset').addEventListener('click', () => { state = { ...fresh(), mode: state.mode }; both(); });
   $('copy').addEventListener('click', async () => { const b = $('copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); b.textContent = ok ? 'Copied' : 'Copy did not work'; } setTimeout(() => { b.textContent = 'Copy result'; }, 1600); });
+  // The drawing gets what was entered and works the job out again with the same engine.
+  $('toDrawing').hidden = Array.isArray(root.EWBPages) && !root.EWBPages.includes('/one-line.html');
+  $('toDrawing').addEventListener('click', () => { const raw = X.drawing.pack(last), b = $('toDrawing'); try { if (!raw) return; root.sessionStorage.setItem(X.drawing.key, raw); } catch (e) { b.textContent = 'This device could not carry it over'; return; } const a = document.createElement('a'); a.href = '/one-line.html'; a.hidden = true; document.body.append(a); a.click(); a.remove(); });
   both();
 })(window);

@@ -50,5 +50,15 @@ All eleven are marked unverified against the licensed Code. The other calculator
 - The feeder wire also meets 125% of the transformer secondary current.
 - The run to the motor uses the circuit page's method (resistance only). Total drop uses the one-line's (power factor, reactance and the transformer), so the parts do not add up exactly to the total.
 
+## On the one-line drawing
+**Put it on a one-line** on Complete Circuit hands over the job and what was entered, never the sizes. The drawing loads the same engine, works the job out again and draws it with `EWBCalcEngine.drawing.draw()`.
+
+- It asks where the circuit is fed from. It offers only bars at the right voltage and phase, or a new drawing with its own supply. A panel takes a breaker, not a fused switch, and needs free spaces.
+- Nothing already on the drawing is changed, and Undo takes the circuit off.
+- Tests hold the drawing's fault current, total drop and starting dip equal to the job's.
+- On an existing drawing the supply is the drawing's. If its fault current at the new device differs by more than 5% from the one entered, a message says so and stays until closed.
+- Other motors are drawn without the wires and protection, because the job does not work those out. The drawing suggests them.
+- The hand-off lasts five minutes in the same tab.
+
 ## Not covered
-Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. The one-line drawing and AI Assist do not call the engine yet. Results are copied, not saved to a project.
+Reduced-voltage starting, wound-rotor and DC motors, drives, non-continuous duty, other loads on the feeder, bonding sizes, conduit derating, coordination and arc flash. Plan a job opens the jobs, but its checklists do not read the answers. AI Assist fills and previews the jobs from plain words (see [AI Assist](AI_ASSIST.md)). The drawing takes finished jobs. Opening a circuit already on a drawing in Complete Circuit is not built. Results are copied, not saved to a project.

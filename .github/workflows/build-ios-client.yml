@@ -111,6 +111,7 @@ on:
       - 'portal/src/main/resources/static/ai-assist*'
       - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -142,6 +143,8 @@ jobs:
         run: |
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/check-ios-lightning-live.cjs
   ios-simulator:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.

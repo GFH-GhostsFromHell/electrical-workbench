@@ -181,5 +181,40 @@ X.defineJob({
     { id: 'fault', name: 'Fault current and total drop', module: 'motor-fault', in: { volts: '@volts', phases: '@phases', supply: '@supply', panelKA: '@panelKA', primaryV: '@primaryV', sourceKA: '@sourceKA', kva: 'transformer.kva', zPct: '@zPct', feederM: '@feederM', feederSize: 'feeder.size', feederSets: 'feeder.sets', branchM: '@branchM', branchSize: 'branch.size', branchSets: 'branch.sets', metal: '@metal', correction: '@correction', flcA: '@flcA', othersA: '@othersA', deviceA: 'motor.deviceA', ratedKA: '@ratedKA' } }
   ]
 });
+/* ---- a finished job on the one-line drawing ---- */
+const FROM = 'From Complete Circuit. Planning values, not verified.';
+/**
+ * Draws a finished job with the sizes it worked out. Without a bar it starts a new drawing with its own supply; with one it hangs the circuit from it.
+ * at(bar) gives the place under a bar. Only entered values and the job's answers are set. Returns { d, device, end, items }, or null for a job that is not finished.
+ */
+function draw(r, d = null, bar = null, at = null) {
+  if (!r || !r.complete || !['load-circuit', 'motor-circuit'].includes(r.job)) return null;
+  const v = r.entered, o = id => r.steps[id].status === 'done' ? r.steps[id].outputs : null, motor = r.job === 'motor-circuit', tx = v.supply === 'transformer', b = o('branch'), factor = v.correction ? v.correction / 100 : 1, items = []; if (!d) { d = E.blank(motor ? 'Motor circuit' : 'Load circuit'); d.unit = 'm'; }
+  let y = 0, x = 0, last = null; if (bar) { const p = at ? at(bar) : { x: bar.x, y: bar.y + 104 }; x = p.x; y = p.y; last = bar; }
+  const add = (type, props, wire) => { const i = E.item(d, type, x, y, { notes: FROM, ...props }); items.push(i); if (last) E.wire(d, last.id, i.id, { tag: '', material: v.metal, ...wire }); y += 104; last = i; return i; };
+  const run = (w, m) => ({ lenM: m, size: part(w), sets: w.sets, ...(factor < 1 ? { factor } : {}) });
+  if (!bar) add('utility', { tag: 'Supply', volts: tx ? v.primaryV : v.volts, phase: v.phases, faultKA: tx ? v.sourceKA : v.panelKA });
+  if (tx) {
+    const p = o('protection'), feeder = o('feeder'); if (p.primaryDeviceA) add(v.device === 'breaker' ? 'breaker' : 'fuse', { rating: p.primaryDeviceA });
+    add('transformer', { volts: v.volts, phase: v.phases, kva: o('transformer').kva, z: v.zPct }); add(v.device === 'breaker' ? 'breaker' : 'fuse', { rating: o('feederDevice').deviceA }, run(feeder, v.feederM));
+  }
+  const panel = bar && !tx ? bar : add('bus', { tag: 'Panel' }), others = tx ? v.othersA || [] : [];
+  const device = add(motor && v.device !== 'breaker' ? 'fuse' : 'breaker', { rating: o(motor ? 'motor' : 'load').deviceA, kaic: v.ratedKA }), wire = { ...run(b, v.branchM), ...(v.raceway && v.raceway !== 'none' ? { raceway: v.raceway } : {}), ...(v.neutral ? { neutral: true } : {}) };
+  const end = motor ? add('motor', { fla: v.flcA, ocf: o('motor').factor }, wire) : add('load', { amps: v.loadA, continuous: v.continuous, phase: v.phases === 1 ? 1 : '' }, wire);
+  others.forEach((fla, n) => { const i = E.item(d, 'motor', x + 150 * (n + 1), device.y, { fla, ocf: o('motor').factor, notes: 'From Complete Circuit. Its own wire and protection were not worked out there.' }); items.push(i); E.wire(d, panel.id, i.id, { tag: '', material: v.metal }); });
+  return { d: bar ? d : E.arrange(d), device, end, items };
+}
+/** Whether a finished job can hang from a bar at this voltage and phase. A panel takes a breaker, not a fused switch. */
+function fits(r, bar, volts, phase) {
+  const v = r.entered, tx = v.supply === 'transformer', want = tx ? v.primaryV : v.volts; if (Math.abs(volts - want) > want * .01) return false; if (phase !== v.phases && !(phase === 3 && (tx || r.job === 'load-circuit'))) return false;
+  return bar.type !== 'panel' || (!tx && (r.job === 'load-circuit' || v.device === 'breaker'));
+}
+/** What the page hands to the drawing: the job and what was entered, for five minutes. The drawing works the job out again, so no size is ever carried as a number to trust. */
+const DRAFT = 'ewb.circuit.drawing.v1', KEPT_MS = 300000;
+const pack = (r, now = Date.now()) => r && r.complete ? JSON.stringify({ v: 1, job: r.job, version: r.version, values: Object.fromEntries(Object.entries(r.entered).filter(([, x]) => x !== null)), until: now + KEPT_MS }) : null;
+function unpack(raw, now = Date.now()) {
+  try { if (typeof raw !== 'string' || raw.length > 2048) return null; const x = JSON.parse(raw), job = X.job(x.job); if (x.v !== 1 || !job || job.version !== x.version || !Number.isSafeInteger(x.until) || x.until <= now || x.until > now + KEPT_MS || !x.values || typeof x.values !== 'object') return null; const r = X.solve(job, x.values); return r.complete ? r : null; } catch (e) { return null; }
+}
+X.drawing = Object.freeze({ key: DRAFT, draw, fits, pack, unpack });
 if (node) module.exports = X;
 })(typeof globalThis === 'object' ? globalThis : this);

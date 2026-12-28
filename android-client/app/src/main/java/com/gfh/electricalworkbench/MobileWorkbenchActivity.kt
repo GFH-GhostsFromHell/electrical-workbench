@@ -362,6 +362,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     val active = session!!
+    UsageQuestion()
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
@@ -889,6 +890,7 @@ private fun MobileProfile(
             }
             if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
+        UsageCard()
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
             Spacer(Modifier.width(8.dp))

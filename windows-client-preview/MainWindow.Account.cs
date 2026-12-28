@@ -52,7 +52,7 @@ public partial class MainWindow
     // After any successful sign-in: offer sync once, then return to whatever the person was opening.
     private async Task SignedInAsync(string name)
     {
-        SetUser(name); _ = LoadAccessAsync(); AskToSync();
+        SetUser(name); _ = LoadAccessAsync(); AskToSync(); AskAboutUsage();
         var tool = _returnTool; var page = _pendingOnline; _returnTool = null;
         if (tool != null) await OpenToolAsync(tool);
         else if (page != null) await OpenOnlineAsync(page, null);
@@ -62,7 +62,7 @@ public partial class MainWindow
     private async Task RestoreSignInAsync()
     {
         _saved = SavedSignIn.Load(SignInFile, Unprotect); if (_saved == null) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); await CheckCloudAsync(); return; }
-        LoginBox.Text = _saved.Login; _profile = _saved.Profile; _state = Link.Connecting; SetUser(_saved.Username); ShowHome(); await RenewSessionAsync();
+        LoginBox.Text = _saved.Login; _profile = _saved.Profile; _state = Link.Connecting; SetUser(_saved.Username); ShowHome(); await RenewSessionAsync(); if (_username != null) AskAboutUsage();
     }
 
     // One renewal at a time. After a failed connection, waits before trying again so background sync cannot hammer the server.

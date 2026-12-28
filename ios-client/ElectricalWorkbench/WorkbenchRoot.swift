@@ -8,7 +8,7 @@ struct WorkbenchRoot: View {
     var body: some View {
         Group {
             if account.signedIn {
-                signedInContent
+                signedInContent.modifier(UsageQuestion())
             } else {
                 CloudSignInView()
             }
