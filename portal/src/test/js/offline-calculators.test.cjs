@@ -43,3 +43,19 @@ test('a missing connection does not send people away from the CEC calculators', 
   assert.doesNotMatch(page, /api\/profile'\)\.catch\(\(\)=>location/);
   assert.ok(page.indexOf('/offline-calculators.js') < page.indexOf('async function api('));
 });
+
+
+test('welder worksheet never rounds a sub-15 A maximum up to 15 A', () => {
+  for (const [type, rated, at] of [['TRANSFORMER_ARC', 7.49, 7.5], ['RESISTANCE', 4.99, 5]]) {
+    for (const selectedConductorAmpacity of [0, 35]) {
+      const calc = a => offline.calculate('welder-worksheet', { kva: a * 600 / 1000, voltage: 600, dutyFactor: .55, type, selectedConductorAmpacity });
+      const low = calc(rated);
+      assert.equal(low.subrule1CommonA, null);
+      assert.equal(low.startingOutcomeA, null);
+      assert.equal(low.nuisanceTripMaximumA, null);
+      assert.equal(calc(at).startingOutcomeA, 15);
+    }
+  }
+  assert.equal(offline.calculate('welder-worksheet', { kva: 30, voltage: 600, dutyFactor: .55, type: 'TRANSFORMER_ARC', selectedConductorAmpacity: 35 }).startingOutcomeA, 70);
+  assert.equal(offline.calculate('welder-worksheet', { ratedPrimaryCurrentA: 5, dutyFactor: .75, type: 'MOTOR_GENERATOR' }).startingOutcomeA, undefined);
+});
