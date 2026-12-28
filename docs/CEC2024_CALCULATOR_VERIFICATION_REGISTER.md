@@ -259,6 +259,10 @@ The owner, a licensed electrician, supplied course answer keys and calculation s
 
 `transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.
 
+### Lighting control panels (2026-12-28)
+
+Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code.
+
 ### EV charger and hot tub circuits (2026-12-25)
 
 `home-circuits.html` adds no table. Service demand uses the existing `service/residential` path, burial cover the existing Table 53 screen, and wire the existing 75 °C planning values. New logic: the breaker (125% of the charging current, 50 A for a 50 A receptacle, or the tub's nameplate), a 3% voltage-drop budget shared over two runs, the utility-peak method, and placement checks.

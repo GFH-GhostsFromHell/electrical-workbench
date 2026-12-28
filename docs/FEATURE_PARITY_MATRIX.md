@@ -4,15 +4,15 @@ Made by `node scripts/parity-matrix.cjs`. Do not edit by hand: change `docs/feat
 
 It shows what each app's source packs or codes. It does not show that a build was released or tried on a real phone or PC. The JavaFX app is retired and left out. iPhone means the App Store edition on its release branch.
 
-## The 79 listed tools
+## The 80 listed tools
 
 | App | Tools whose page is packed |
 | --- | --- |
-| Web, no connection | 76 of 79 |
-| Android, direct download | 75 of 79 |
-| Android, Google Play | 75 of 79 |
-| iPhone | 77 of 79 |
-| Windows | 77 of 79 |
+| Web, no connection | 77 of 80 |
+| Android, direct download | 76 of 80 |
+| Android, Google Play | 76 of 80 |
+| iPhone | 78 of 80 |
+| Windows | 78 of 80 |
 
 A tool that is not packed opens from an app screen or the website instead.
 
@@ -21,6 +21,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Feature | Web | Android | iPhone | Windows | Plan |
 | --- | --- | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
+| Lighting Control Panels | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Branch circuit whiteboard | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | AI Assist (guided answers, no outside AI service) | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Transformer calculators | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
@@ -51,6 +52,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | Feature | Saves | Output | Automated tests |
 | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-one-line-edit-browser.cjs` |
+| Lighting Control Panels | Yes, and inside a one-line drawing | Print or PDF through the calculation report | `lighting-control.test.cjs`, `test-lighting-control-browser.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |
 | Transformer calculators | Yes | Print or PDF through the calculation report | `transformer-loads.test.cjs`, `offline-calculators.test.cjs`, `utility-math.test.cjs`, `test-saved-tools-browser.cjs`, `test-worksheet-keep-browser.cjs` |
@@ -77,6 +79,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 ## What is missing
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
+- **Lighting Control Panels:** Single-pole, line-to-neutral lighting only. The iPhone packing is on feature/lighting-control-panel-ios, not released.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.

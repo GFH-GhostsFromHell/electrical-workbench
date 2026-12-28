@@ -14,6 +14,7 @@
 const calc = typeof module === 'object' && module.exports ? require('./offline-calculators.js') : root.EWBOfflineCalculators;
 const panels = typeof module === 'object' && module.exports ? require('./one-line-panels.js') : root.EWBPanels;
 const splitter = typeof module === 'object' && module.exports ? require('./splitter-planner.js') : root.EWBSplitter; // welders, tap rules and groups on a splitter
+const lighting = typeof module === 'object' && module.exports ? require('./lighting-control-math.js') : root.EWBLightingControl; // relay and dimming panels
 const SQRT3 = Math.sqrt(3), FT = 0.3048;
 const RATINGS = calc.tables.ratings;
 const KVA3 = [3, 6, 9, 15, 30, 45, 75, 112.5, 150, 225, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 3750, 5000, 7500, 10000];
@@ -52,8 +53,11 @@ const turn = (a, deg) => { const r = deg * Math.PI / 180; return C(a.re * Math.c
 const split = (z, xr) => { const r = z / Math.hypot(1, xr); return C(r, r * xr); };
 const PAIRS = ['AB', 'BC', 'CA'], SINGLE = ['A', 'B', 'C'], KEYS = [...PAIRS, ...SINGLE]; // between two phases, or one phase to neutral
 const welder = i => i.type === 'load' && (i.kind === 'arc' || i.kind === 'resistance');
+/** A lighting control panel set up relay by relay. One read from a file that only holds its amps stays an ordinary load. */
+const lcp = i => !!lighting && i.type === 'load' && i.kind === 'lcp' && !!i.lcp;
 /** A welder's load is its rated current times the duty cycle factor. Kept in amps, so every study and file sees the same load. */
 function syncLoad(i) {
+  if (lcp(i)) { const p = lighting.clean(i.lcp); if (!p) { delete i.lcp; return i; } const { amps, pf, continuous } = lighting.load(p); return Object.assign(i, { lcp: p, amps, kva: null, kw: null, pf, continuous, cp: 100, phase: '', pair: '' }); }
   if (!welder(i) || !splitter) return i; const table = splitter.DUTY[i.kind]; if (!Object.hasOwn(table, String(i.cycle))) i.cycle = i.kind === 'arc' ? '60' : '30';
   if (!pos(i.rated)) i.rated = pos(i.amps); i.amps = pos(i.rated) ? Math.round(i.rated * table[i.cycle] * 1000) / 1000 : null; i.kva = i.kw = null; i.continuous = false; return i;
 }
@@ -231,7 +235,11 @@ function calculate(d) {
       if (pos(i.rating) && w.continuous && w.top <= pos(i.rating) && w.top > .8 * pos(i.rating)) issue('warn', i.id, tag(i) + ' carries ' + f(w.top) + ' A, treated as continuous. That is over 80% of its ' + f(pos(i.rating)) + ' A rating. Check Rule 8-104 and the equipment marking.');
     } else if (i.type === 'load' || i.type === 'panel') {
       const a = pos(i.amps) || (pos(i.kva) || pos(i.kw) ? (pos(i.kva) || pos(i.kw) / pf) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v) : null);
-      if (a) { take(a, pf); r.other += 1; if (i.continuous === true) r.cont += (r.p === 3 ? SQRT3 : 1) * r.v * a; } else if (i.type === 'load') issue('warn', i.id, tag(i) + ' needs its amps, kVA or kW.');
+      if (a) { take(a, pf); r.other += 1; if (i.continuous === true) r.cont += (r.p === 3 ? SQRT3 : 1) * r.v * a; } else if (i.type === 'load') issue('warn', i.id, tag(i) + (lcp(i) ? ' has no lights entered yet. Open its relays and switches.' : ' needs its amps, kVA or kW.'));
+      if (lcp(i)) {
+        const w = r.lighting = lighting.calculate(i.lcp), s = w.supply; if (s.p !== r.p || Math.abs(s.v - r.v) > .1 * s.v) issue('bad', i.id, tag(i) + ' is set up for ' + s.name + ' but is fed ' + f(r.v) + ' V, ' + (r.p === 3 ? '3-phase' : 'single-phase') + '. Its amps are wrong until these match.');
+        for (const c of w.checks) if (c.level !== 'info') issue(c.level, i.id, tag(i) + ': ' + c.text);
+      }
     } else if (i.type === 'capacitor' && pos(i.kvar)) take(pos(i.kvar) * 1000 / ((r.p === 3 ? SQRT3 : 1) * r.v), 0, true);
     r.s = s; const sum = total(s); r.kva = abs(sum) / 1000; r.kw = sum.re / 1000; r.pf = r.kva ? r.kw / r.kva : null;
     const current = (v, p) => p === 3 ? lines(s, v) : [abs(sum) / v + r.lean];
@@ -635,7 +643,7 @@ function clean(raw) {
   const d = { ...blank(String(raw.name || 'Imported drawing').slice(0, 120)), unit: raw.unit === 'm' ? 'm' : 'ft', motorFault: raw.motorFault === true }, ids = new Set();
   const value = (v, like) => typeof like === 'boolean' ? v === true : typeof v === 'string' ? v.slice(0, 80) : typeof v === 'number' && Number.isFinite(v) ? v : null;
   for (const i of raw.items) { if (!i || !Object.hasOwn(TYPES, i.type) || typeof i.id !== 'string' || ids.has(i.id)) throw Error('The drawing has equipment this app cannot read.'); ids.add(i.id);
-    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); if (i.type === 'panel' && Array.isArray(i.points)) { const points = panels.branch.clean(i.points, o.circuits); if (points.length) o.points = points; } d.items.push(syncLoad(o)); }
+    const o = { id: i.id, type: i.type, tag: String(i.tag || '').slice(0, 60), x: num(i.x) || 0, y: num(i.y) || 0, notes: String(i.notes || '').slice(0, 500) }; for (const [k, like] of Object.entries(TYPES[i.type].props)) o[k] = k in i ? value(i[k], like) : like; if (i.type === 'panel' && Array.isArray(i.circuits) && i.circuits.length) o.circuits = panels.clean(i.circuits); if (i.type === 'panel' && Array.isArray(i.points)) { const points = panels.branch.clean(i.points, o.circuits); if (points.length) o.points = points; } if (i.type === 'load' && i.kind === 'lcp' && i.lcp) { const p = lighting?.clean(i.lcp); if (p) o.lcp = p; } d.items.push(syncLoad(o)); }
   for (const w of raw.wires) { if (!w || !ids.has(w.from) || !ids.has(w.to)) throw Error('The drawing has a wire with a missing end.'); const made = wire(d, w.from, w.to, { tag: String(w.tag || '').slice(0, 30), lenM: pos(w.lenM), size: area(w.size) ? String(w.size) : '', sets: pos(w.sets), material: w.material === 'aluminum' ? 'aluminum' : 'copper', ampacity: pos(w.ampacity), ...(pos(w.factor) && w.factor < 1 ? { factor: Number(w.factor) } : {}), ...(typeof w.raceway === 'string' && w.raceway ? { raceway: w.raceway.slice(0, 60) } : {}), ...(w.neutral === true ? { neutral: true } : {}), ...(Object.hasOwn(RUNS, w.run) ? { run: w.run } : {}), ...(area(w.bond) ? { bond: String(w.bond) } : {}), ...(pos(w.wireArea) ? { wireArea: Number(w.wireArea) } : {}), ...Object.fromEntries(['tMin', 'tMax'].flatMap(k => num(w[k]) !== null ? [[k, num(w[k])]] : [])), ...(pos(w.jointMm) ? { jointMm: Number(w.jointMm) } : {}) }); if (made && typeof w.id === 'string' && w.id && w.id.length < 61 && !ids.has(w.id)) { made.id = w.id; ids.add(w.id); } } // a wire keeps its id, so exports can be matched up later
   d.study = cleanStudy(raw.study); d.revisions = (Array.isArray(raw.revisions) ? raw.revisions : []).slice(-10).flatMap(v => { try { const c = clean({ schema: raw.schema, name: v.name, items: v.items, wires: v.wires }); return [{ name: c.name, at: num(v.at) || 0, items: c.items, wires: c.wires }]; } catch { return []; } });
   return syncPanelFeeders(d);
@@ -656,6 +664,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); if (i.circuits?.length && i.circuits.every(c => c.feeder) && pos(i.amps)) return { va: (p === 3 ? SQRT3 : 1) * v * pos(i.amps), pf: pos(i.pf) || .95 }; return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, lighting, lcp, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);
