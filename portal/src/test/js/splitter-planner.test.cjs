@@ -48,11 +48,13 @@ test('large feeders use equal sets', () => { const r = plan([{ amps: 700 }]); as
 test('taps along a feeder have no splitter rating', () => { const r = plan([{}], { layout: 'feeder' }); assert.equal(r.rating, null); assert.doesNotMatch(P.report(r), /splitter/i); });
 test('bad entries give no answer', () => { for (const o of [{ amps: NaN }, { amps: 0 }, { metres: NaN }, { metres: -1 }, { device: 55 }, { type: 'motor', protect: 'x' }, { type: 'motor', duty: 0 }, { type: 'welder', dutyCycle: '65' }, { type: 'transformer', kva: NaN }]) assert.throws(() => plan([o]), JSON.stringify(o)); assert.throws(() => plan([])); for (const o of [{ volts: NaN }, { factor: 0 }, { main: 55 }]) assert.throws(() => plan([{}], o)); });
 test('every answer that passes really does, over many mixes', () => {
-  let seed = 7; const rnd = n => (seed = seed * 16807 % 2147483647) % n; let clean = 0;
+  let seed = 7; const rnd = n => (seed = seed * 16807 % 2147483647) % n; let clean = 0, refused = 0;
   for (let k = 0; k < 1500; k++) { const taps = Array.from({ length: 1 + rnd(6) }, () => { const base = { metres: [0, 2, 3, 5, 7.5, 12][rnd(6)], run: ['metal', 'plastic', 'guarded', 'open'][rnd(4)], disc: ['fused', 'breaker'][rnd(2)] }; return [motor(1 + rnd(150), { ...base, protect: ['fuse', 'breaker', 'fast'][rnd(3)] }), welder(5 + rnd(120), [100, 60, 30, 20][rnd(4)], base), { ...base, type: 'transformer', kva: [30, 45, 75, 112.5][rnd(4)] }, { ...base, amps: 1 + rnd(200), continuous: !!rnd(2) }][rnd(4)]; });
-    const r = plan(taps, { metal: ['copper', 'aluminum'][rnd(2)], factor: [100, 80][rnd(2)] }); assert.ok(r.main >= r.supply - 1e-9 || r.bad, JSON.stringify(taps)); assert.ok(r.feeder.ampacity >= r.supply - 1e-9); assert.ok(r.rating >= r.main);
+    const opts = { metal: ['copper', 'aluminum'][rnd(2)], factor: [100, 80][rnd(2)] };
+    if (taps.some(t => t.type === 'welder' && t.amps * 2 < 15)) { assert.throws(() => plan(taps, opts), /No listed fuse or breaker/); refused++; continue; }
+    const r = plan(taps, opts); assert.ok(r.main >= r.supply - 1e-9 || r.bad, JSON.stringify(taps)); assert.ok(r.feeder.ampacity >= r.supply - 1e-9); assert.ok(r.rating >= r.main);
     for (const t of r.taps) { assert.ok(t.tap.wire.ampacity >= t.tap.amps - 1e-9); assert.ok(t.wire.ampacity >= t.need - 1e-9); assert.ok(t.switch >= t.device); if (t.type !== 'motor') assert.ok(t.tap.wire.ampacity >= t.device - 1e-9); if (t.tap.id !== 'full') assert.ok(t.input.metres <= 7.5 && t.input.run !== 'open'); if (t.input.metres > 3 && t.tap.id !== 'full') assert.ok(t.tap.wire.ampacity >= r.feeder.ampacity / 3 - 1e-9); }
-    if (!r.bad) clean++; } assert.ok(clean > 1350, 'only ' + clean + ' of 1500 mixes solved cleanly');
+    if (!r.bad) clean++; } assert.ok(clean > 1350, 'only ' + clean + ' of 1500 mixes solved cleanly'); assert.ok(refused > 0);
 });
 
 // ---- one load on its own page, and the same loads on the one-line ----
@@ -76,14 +78,15 @@ test('lights are shared over circuits and phases without splitting a light', () 
   for (const o of [{ count: 1.5 }, { count: 0 }, { watts: 0 }, { watts: 4000, volts: 120 }, { pf: 2 }]) assert.throws(() => P.lighting({ count: 5, watts: 100, pf: .9, volts: 347, breaker: 15, poles: 3, ...o }), JSON.stringify(o));
 });
 test('the one-line gives a splitter the same sizes as the splitter engine, over many mixes', () => {
-  let seed = 11, seen = 0; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
+  let seed = 11, seen = 0, refused = 0; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
   for (let k = 0; k < 400; k++) {
     const taps = Array.from({ length: 1 + rnd(5) }, (_, n) => { const base = { name: 'T' + n, metres: [1, 3, 5, 7.5, 12][rnd(5)], run: ['metal', 'plastic', 'guarded', 'open'][rnd(4)], disc: ['fused', 'breaker'][rnd(2)] }; return tap([motor(2 + rnd(90), { ...base, protect: ['fuse', 'breaker'][rnd(2)] }), welder(5 + rnd(80), [100, 60, 30, 20][rnd(4)], base), { ...base, type: 'transformer', kva: [30, 45, 75][rnd(3)] }, { ...base, amps: 5 + rnd(100), continuous: rnd(2) === 1 }][rnd(4)]); });
+    if (taps.some(t => t.type === 'welder' && t.amps * 2 < 15)) { assert.throws(() => plan(taps), /No listed fuse or breaker/); refused++; continue; }
     const want = plan(taps); if (want.feeder.sets > 1) continue; // the drawing offers one large wire where the planner offers two sets
     const d = E.splitterDrawing({ volts: 600, phases: 3, taps }), r = E.calculate(d), id = t => d.items.find(i => i.tag === t), at = i => d.wires.find(w => w.to === i.id), s = id('Splitter');
     assert.equal(r.items[id('Main').id].useRating, want.main, 'main ' + JSON.stringify(taps)); assert.equal(r.items[s.id].suggested, want.rating); near(r.wires[at(s).id].need, want.feedNeed, .06); assert.equal((r.wires[at(s).id].sets > 1 ? r.wires[at(s).id].sets + ' × ' : '') + r.wires[at(s).id].size, want.feeder.size);
     for (const t of want.taps) { const end = id(t.name), after = at(end), dev = d.items.find(i => i.id === after.from), x = r.wires[at(dev).id]; assert.equal(dev.type, t.breaker ? 'breaker' : 'fuse'); assert.equal(r.items[dev.id].useRating, t.device, t.name + JSON.stringify(taps)); if (!t.breaker) assert.equal(r.items[dev.id].frame, t.switch); near(x.need, t.tap.amps, .06); assert.equal(x.tap.rule, t.tap.rule); assert.equal(x.size, t.tap.wire.size.replace(/^\d+ × /, ''), 'tap ' + JSON.stringify(t.input) + x.need + ' ' + t.tap.amps); assert.equal(r.wires[after.id].size, t.wire.size.replace(/^\d+ × /, ''), 'after ' + JSON.stringify(t.input) + r.wires[after.id].need + ' ' + t.need); seen++; }
-  } assert.ok(seen > 700);
+  } assert.ok(seen > 700); assert.ok(refused > 0);
 });
 test('a splitter drawing asks for a tap length instead of guessing, and flags what is wrong', () => {
   const d = E.splitterDrawing({ volts: 600, taps: [tap({ name: 'A', amps: 20 }), tap(motor(60, { name: 'B' }))] }), w = d.wires.find(q => q.from === d.items.find(i => i.type === 'splitter').id), read = () => E.calculate(d);
@@ -104,4 +107,22 @@ test('a load that runs at the same time counts on the feeder and the main, but i
   const alone = S.calculate(base), more = S.calculate({ ...base, other: 20 });
   assert.equal(alone.supply, 53); assert.equal(alone.ceiling, 90); assert.deepEqual(alone.taps.map(t => t.device), [80, 50]);
   assert.equal(more.supply, 73); assert.equal(more.ceiling, 110); assert.equal(more.taps.length, 2);
+});
+
+
+test('small welders refuse an impossible listed device, including existing drawings', () => {
+  const small = tap(welder(5, 60, { name: 'Small welder' }));
+  assert.throws(() => plan([small]), /No listed fuse or breaker/);
+  assert.throws(() => plan([{ ...small, device: 15 }]), /No listed fuse or breaker/);
+  assert.throws(() => P.one({ volts: 600, phases: 3, metal: 'copper', main: 30, tap: small }), /No listed fuse or breaker/);
+  assert.ok(E.calculate(E.splitterDrawing({ volts: 600, phases: 3, taps: [small] })).issues.some(i => i.level === 'bad' && /No listed fuse or breaker/.test(i.text)));
+  const d = E.splitterDrawing({ volts: 600, phases: 3, taps: [{ ...small, amps: 10 }] });
+  const w = d.items.find(i => i.tag === 'Small welder'), device = d.items.find(i => i.id === d.wires.find(x => x.to === w.id).from);
+  w.rated = 5; w.amps = 5 * .78;
+  for (const rating of ['', 15]) {
+    device.rating = rating;
+    const r = E.calculate(d);
+    assert.equal(r.items[device.id].suggested, null);
+    assert.ok(r.issues.some(i => i.level === 'bad' && /No listed fuse or breaker/.test(i.text)));
+  }
 });

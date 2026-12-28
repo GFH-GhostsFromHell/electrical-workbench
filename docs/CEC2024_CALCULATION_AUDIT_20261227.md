@@ -54,7 +54,7 @@ Tested and not found: standard sizes missed through rounding.
 | 28-204 with different device types starting together | Lowest factor used. The app’s choice |
 | Compressor groups | Adds to the rounded branch size, so it can come out a size low |
 | Resistance welder groups, magnetic-only breakers, soft starter and drive supply wire, capacitors on a motor circuit, fire pump protection, tray ampacity | Not worked out |
-| Welders under 7.5 A input | 15 A is shown although it is over 200% |
+| Small welder protection | Corrected in worksheet server/offline engines: no listed device below their existing 15 A minimum (arc input under 7.5 A; resistance under 5 A). Splitter refuses, existing one-line flags the load. Rule factors and Table 42 data remain unverified. |
 | `philtech.ca` PDF cited in the older register | Not recognized as an authorized copy, and not used here. Entries that rest on it need another source |
 | Worksheets on the owner’s computer | Not opened in this audit |
 
