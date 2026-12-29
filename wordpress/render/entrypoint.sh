@@ -7,12 +7,12 @@ set -eu
 : "${WORDPRESS_DB_USER:?Missing database user}"
 : "${WORDPRESS_DB_PASSWORD:?Missing database password}"
 
-# Render supplies a 44-character base64 password. Reject weak values and characters
+# Render supplies a 44-character base64 password. The owner may set a shorter one, 16 at least. Reject weak values and characters
 # that could be interpreted as a second line by htpasswd.
 case "$EWB_STAGE_PASSWORD" in
     *[!A-Za-z0-9+/=_-]*) echo 'Invalid staging password format' >&2; exit 1 ;;
 esac
-if [ "${#EWB_STAGE_PASSWORD}" -lt 32 ] || [ "${#EWB_STAGE_PASSWORD}" -gt 72 ]; then
+if [ "${#EWB_STAGE_PASSWORD}" -lt 16 ] || [ "${#EWB_STAGE_PASSWORD}" -gt 72 ]; then
     echo 'Invalid staging password length' >&2
     exit 1
 fi
