@@ -13,6 +13,13 @@ cleanup() {
 }
 trap cleanup EXIT
 docker build --file "$root/render/Dockerfile" --tag "$image" "$root"
+# A misconfigured maintenance secret must fail before WordPress starts, without printing it.
+if invalid_gate="$(docker run --rm --env EWB_STAGE_PASSWORD=fixture-short --env WORDPRESS_DB_PASSWORD=fixture \
+  --env WORDPRESS_DB_HOST=fixture --env WORDPRESS_DB_NAME=fixture --env WORDPRESS_DB_USER=fixture "$image" 2>&1)"; then
+  echo 'An invalid maintenance secret was accepted' >&2; exit 1
+fi
+[[ "$invalid_gate" == *"Invalid staging password length"* ]] || { echo 'Expected maintenance secret length guard' >&2; exit 1; }
+[[ "$invalid_gate" != *"fixture-short"* ]] || { echo 'The maintenance secret must not appear in diagnostics' >&2; exit 1; }
 docker network create "$net"
 export MARIADB_PASSWORD="$(openssl rand -hex 24)"
 export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"

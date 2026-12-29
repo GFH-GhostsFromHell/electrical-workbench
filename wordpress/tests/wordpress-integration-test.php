@@ -259,6 +259,54 @@ ewb_check( false !== strpos( $audit_html, 'Legacy draft paper' ) && false !== st
     false === strpos( $audit_html, basename( $protected_path ) ), 'PDF audit lists status without direct file URLs or disk paths' );
 ewb_check( in_array( $image_record, array_column( ewb_media_audit_data( 'all' )['rows'], 'id' ), true ), 'All-media view includes images' );
 ewb_check( 'pdf' === ewb_media_audit_data( array(), array() )['scope'] && 1 === ewb_media_audit_data( 'pdf', array() )['page'], 'Malformed audit filters fall back' );
+
+// Reference finder includes distinct draft/public/hidden uses; no raw URLs or bodies.
+$ref_public = ewb_fixture( 'post', 'Public PDF reference fixture', 'publish', array(
+    'post_content' => '[ewb_paper id="' . $legacy . '"] and [ewb_paper id=' . $legacy . ']',
+) );
+$ref_draft = ewb_fixture( 'ewb_field_story', 'Draft PDF reference fixture', 'draft', array(
+    'post_content' => '[ewb_paper id="' . $legacy . '"]',
+) );
+$ref_private = ewb_fixture( 'page', 'Private PDF reference fixture', 'private', array(
+    'post_content' => 'Sensitive synthetic body marker [ewb_paper id="' . $legacy . '"]',
+) );
+$ref_escaped = ewb_fixture( 'page', 'Escaped PDF reference fixture', 'draft', array(
+    'post_content' => '[[ewb_paper id="' . $legacy . '"]] [ewb_paper id="' . $legacy . '0"]',
+) );
+$refs = ewb_media_audit_reference_data( $legacy );
+$by_id = array_column( $refs['rows'], null, 'id' );
+ewb_check( ! is_wp_error( $refs ) && 2 === $by_id[$ref_public]['count'] &&
+    'Published (no password)' === $by_id[$ref_public]['status'] && 'draft' === $by_id[$ref_draft]['status'] &&
+    'private' === $by_id[$ref_private]['status'] && ! isset( $by_id[$ref_escaped] ), 'Exact unescaped references are counted across allowed post statuses' );
+ewb_check( is_wp_error( ewb_media_audit_reference_data( $image_record ) ) &&
+    is_wp_error( ewb_media_audit_reference_data( 'invalid' ) ), 'Reference scan requires an accessible PDF' );
+ewb_check( 1 === ewb_media_audit_reference_data( $legacy, array() )['page'], 'Malformed reference page falls back' );
+$_GET = array( 'reference_id' => (string) $legacy );
+ob_start();
+ewb_media_audit_page();
+$ref_html = ob_get_clean();
+$_GET = array();
+ewb_check( false !== strpos( $ref_html, 'Public PDF reference fixture' ) &&
+    false === strpos( $ref_html, 'Sensitive synthetic body marker' ) && false === strpos( $ref_html, $legacy_upload['url'] ) &&
+    false === strpos( $ref_html, 'Escaped PDF reference fixture' ), 'Reference view reveals only editable entries, not bodies or file URLs' );
+ewb_check( false !== strpos( $audit_html, 'Find shortcode references' ), 'PDF audit links to the selected reference scan' );
+$ref_candidates = array();
+for ( $i = 0; $i < 51; $i++ ) {
+    $ref_candidates[] = ewb_fixture( 'page', 'Synthetic unrelated PDF candidate', 'draft', array(
+        'post_content' => '[ewb_paper id="' . $public_legacy . '"]',
+    ) );
+}
+$ref_first = ewb_media_audit_reference_data( $legacy, 1 );
+$ref_second = ewb_media_audit_reference_data( $legacy, 2 );
+ewb_check( 50 === $ref_first['scanned'] && 2 <= $ref_first['pages'] && empty( $ref_first['rows'] ) &&
+    in_array( $ref_public, array_column( $ref_second['rows'], 'id' ), true ), 'Candidate scan is bounded; a blank page does not hide later matches' );
+wp_set_current_user( 0 );
+ewb_check( is_wp_error( ewb_media_audit_reference_data( $legacy ) ), 'Anonymous visitors cannot scan attachment references' );
+wp_set_current_user( $admin->ID );
+foreach ( array_merge( $ref_candidates, array( $ref_public, $ref_draft, $ref_private, $ref_escaped ) ) as $ref_post ) {
+    wp_delete_post( $ref_post, true );
+}
+
 $pagination_records = array();
 for ( $index = 0; $index < 31; $index++ ) {
     $record = wp_insert_attachment( array( 'post_title' => 'Synthetic pagination PDF', 'post_mime_type' => 'application/pdf', 'post_status' => 'inherit' ), '', 0, true );
@@ -405,7 +453,7 @@ ewb_check( false !== strpos( $history_html, 'Publication review reconfirmed' ) &
 $editor_id = wp_insert_user( array( 'user_login' => 'ewb-fixture-editor', 'user_pass' => wp_generate_password(), 'role' => 'editor' ) );
 ewb_check( ! is_wp_error( $editor_id ), 'Fixture editor created' );
 wp_set_current_user( $editor_id );
-ewb_check( is_wp_error( ewb_media_audit_data() ), 'An editor cannot query the media privacy inventory' );
+ewb_check( is_wp_error( ewb_media_audit_data() ) && is_wp_error( ewb_media_audit_reference_data( 1 ) ), 'An editor cannot query the media privacy inventory or reference scan' );
 ob_start();
 ewb_render_source_history( get_post( $doc ) );
 ewb_check( '' === ob_get_clean(), 'Non-administrator cannot render history' );
