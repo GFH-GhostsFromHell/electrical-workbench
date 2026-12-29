@@ -89,6 +89,16 @@ docker exec "$wp" test ! -e /var/www/html/wp-content/plugins/ewb-technical-libra
 docker exec "$wp" test -f /var/www/html/wp-content/plugins/ewb-technical-library/ewb-technical-library.php
 docker exec "$wp" grep -q keep /var/www/html/wp-content/plugins/owner.txt
 
+# A maintenance password that is too short, or has other symbols, stops the start with a clear reason.
+for bad in "$(printf 'a%.0s' $(seq 15)):length" 'four random words!:format'; do
+  if said="$(docker run --rm --env EWB_STAGE_PASSWORD="${bad%:*}" --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" \
+    --env WORDPRESS_DB_NAME=x --env WORDPRESS_DB_USER=x "$image" 2>&1)"; then echo 'A bad maintenance password was accepted' >&2; exit 1; fi
+  grep -q "Invalid staging password ${bad##*:}" <<< "$said"
+done
+# The shortest one allowed works.
+docker run --rm --env EWB_STAGE_PASSWORD=abcd-efgh-ijkl-m --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" \
+  --env WORDPRESS_DB_NAME=x --env WORDPRESS_DB_USER=x "$image" true
+
 # Public mode: readers get in, administration keeps the extra password.
 if docker run --rm --env EWB_STAGE_PASSWORD --env WORDPRESS_DB_PASSWORD --env WORDPRESS_DB_HOST="$db" --env WORDPRESS_DB_NAME=x \
   --env WORDPRESS_DB_USER=x --env EWB_BLOG_PUBLIC=yes "$image" 2>/dev/null; then echo 'Public mode started without its address' >&2; exit 1; fi
