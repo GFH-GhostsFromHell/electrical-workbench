@@ -11,7 +11,7 @@
   /* amps: most one relay or dimmer may switch, by load. volts: line-to-neutral voltages on the maker's sheet.
      unlisted: combinations the sheet does not give, so the app asks for a check in place of a pass. */
   const SYSTEMS = {
-    douglas2: { name: 'Douglas 2-wire (WR-6161 relays)', short: 'Douglas 2-wire', wires: 2, part: 'relay', sizes: [8, 12, 16, 24, 32, 48], volts: [120, 277, 347], amps: any(20, { led: 16 }), unlisted: (k, ln) => k === 'tung' && ln > 120, link: 'douglas' },
+    douglas2: { name: 'Douglas 2-wire (WR-6161 relays)', short: 'Douglas 2-wire', wires: 2, part: 'relay', sizes: [8, 12, 16, 24, 32, 48], volts: [120, 277, 347], amps: any(20, { led: 16 }), unlisted: (k, ln) => k === 'tung' && ln > 120, two: { volts: [208, 240], part: 'WR-6172' }, link: 'douglas' },
     douglasKO: { name: 'Douglas 2-wire, knockout relays (WR-6221)', short: 'Douglas 2-wire', wires: 2, part: 'relay', sizes: [4, 8, 12, 24], volts: [120, 277, 347], amps: any(16), unlisted: () => true, link: 'douglas' },
     ge3: { name: 'GE 3-wire (RR7, RR9 relays)', short: 'GE 3-wire', wires: 3, part: 'relay', sizes: [4, 8, 12, 24, 48], volts: [120, 277, 347], amps: any(20), unlisted: (k, ln) => k === 'led' || (k === 'tung' && ln > 125), link: 'ge' },
     lutronXP: { name: 'Lutron XP switching panel', short: 'Lutron XP', part: 'relay', sizes: [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 42, 48], volts: [120, 277, 347], amps: any(16), unlisted: (k, ln) => k === 'led' && ln > 120, link: 'lutron' },
@@ -19,11 +19,11 @@
     lutronLP: { name: 'Lutron LP or LCP128 dimming panel', short: 'Lutron LP', part: 'dimmer', sizes: [4, 8, 12, 16, 24, 36], volts: [120], amps: any(16), unlisted: k => k === 'led', module: 4, link: 'lutron' },
     homeworks: { name: 'Lutron HomeWorks panel (HWI-PNL)', short: 'Lutron HomeWorks', part: 'output', sizes: [8, 20, 32], volts: [120], amps: any(16), unlisted: k => k === 'led', module: 4, link: 'qs' },
     driver: { name: 'Remote LED driver panel, DALI', short: 'LED driver panel', part: 'driver', sizes: [4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 48], volts: [120, 277], amps: any(null), unlisted: () => false, driver: true, link: 'dali' },
-    contactor: { name: 'Lighting contactor (Square D 8903 L)', short: 'Lighting contactor', part: 'pole', sizes: [2, 3, 4, 6, 8, 10, 12], volts: [120, 277, 347], amps: { led: 30, mag: 30, tung: 20, gen: 20 }, unlisted: (k, ln) => k === 'led' || (k === 'tung' && ln > 277), link: 'coil' },
+    contactor: { name: 'Lighting contactor (Square D 8903 L)', short: 'Lighting contactor', part: 'pole', sizes: [2, 3, 4, 6, 8, 10, 12], volts: [120, 277, 347], amps: { led: 30, mag: 30, tung: 20, gen: 20 }, unlisted: (k, ln) => k === 'led' || (k === 'tung' && ln > 277), two: { volts: [208, 240, 480, 600], takes: 2 }, link: 'coil' },
     wattstopper: { name: 'Wattstopper LMCP relay panel', short: 'Wattstopper LMCP', part: 'relay', sizes: [8, 24, 48], volts: [120, 277, 347], amps: any(20), unlisted: (k, ln) => k === 'led' || (k === 'tung' && ln > 120), link: 'net' },
     greenmax: { name: 'Leviton GreenMAX relay panel', short: 'Leviton GreenMAX', part: 'relay', sizes: [8, 16, 32, 48], volts: [120, 277, 347], amps: any(20), unlisted: k => k === 'led', link: 'net' },
     nlight: { name: 'Acuity nLight ARP relay panel', short: 'nLight ARP', part: 'relay', sizes: [8, 16, 32, 48], volts: [120, 277, 347], amps: any(null), unlisted: () => false, link: 'net' },
-    other: { name: 'Another relay or dimming panel', short: 'Lighting control', part: 'relay', sizes: [4, 8, 12, 16, 24, 32, 48], volts: [120, 277, 347], amps: any(null), unlisted: () => false, link: 'net' }
+    other: { name: 'Another relay or dimming panel', short: 'Lighting control', part: 'relay', sizes: [4, 8, 12, 16, 24, 32, 48], volts: [120, 277, 347], amps: any(null), unlisted: () => false, two: { volts: [208, 240, 480, 600] }, link: 'net' }
   };
   // Longest switch wire in feet, by relays pulsed together.
   const DOUGLAS_FT = { 1: 2000, 2: 1500, 3: 1000, 4: 500, 6: 300, 8: 160 };
@@ -49,14 +49,14 @@
     return [...out].sort((a, b) => a - b);
   }
   const letter = n => (n > 25 ? String.fromCharCode(64 + Math.floor(n / 26)) : '') + String.fromCharCode(65 + n % 26);
-  const blankRelay = n => ({ name: '', load: 'led', va: null, circuit: n, breaker: 15, phase: '', w: null, runM: null, awg: 16 });
-  function blank(system = 'douglas2', supply = '208Y') { const s = SYSTEMS[system], size = s.sizes.includes(12) ? 12 : s.sizes[0]; return { v: 1, system, supply, feed: 'through', size, pf: .95, continuous: true, relayA: null, steady: 0, drvW: null, drvA: null, drvV: null, dali: 1, gauge: GAUGES[s.link][0] || null, linkM: null, relays: Array.from({ length: size }, (_, n) => blankRelay(n + 1)), switches: [] }; }
+  const blankRelay = n => ({ name: '', load: 'led', va: null, circuit: n, breaker: 15, phase: '', w: null, runM: null, awg: 16, poles: 1 });
+  function blank(system = 'douglas2', supply = '208Y') { const s = SYSTEMS[system], size = s.sizes.includes(12) ? 12 : s.sizes[0]; return { v: 1, system, supply, feed: 'through', size, pf: .95, continuous: true, relayA: null, sccr: null, steady: 0, drvW: null, drvA: null, drvV: null, dali: 1, gauge: GAUGES[s.link][0] || null, linkM: null, relays: Array.from({ length: size }, (_, n) => blankRelay(n + 1)), switches: [] }; }
   /** A usable panel from saved or shared data. Unknown fields are dropped. Null when it is not one. */
   function clean(raw) {
     if (!raw || typeof raw !== 'object' || !Object.hasOwn(SYSTEMS, raw.system) || !Object.hasOwn(SUPPLIES, raw.supply) || !Array.isArray(raw.relays)) return null;
-    const s = SYSTEMS[raw.system], size = Math.min(MAX, Math.max(1, Math.round(pos(raw.size) || raw.relays.length || s.sizes[0]))), o = { ...blank(raw.system, raw.supply), size, feed: raw.feed === 'main' ? 'main' : 'through', pf: pos(raw.pf) ? Math.min(1, raw.pf) : .95, continuous: raw.continuous !== false, relayA: pos(raw.relayA), steady: Math.max(0, num(raw.steady) || 0), linkM: pos(raw.linkM), drvW: pos(raw.drvW), drvA: pos(raw.drvA), drvV: pos(raw.drvV), dali: Math.min(64, Math.round(pos(raw.dali) || 1)) || 1 };
+    const s = SYSTEMS[raw.system], size = Math.min(MAX, Math.max(1, Math.round(pos(raw.size) || raw.relays.length || s.sizes[0]))), o = { ...blank(raw.system, raw.supply), size, feed: raw.feed === 'main' ? 'main' : 'through', pf: pos(raw.pf) ? Math.min(1, raw.pf) : .95, continuous: raw.continuous !== false, relayA: pos(raw.relayA), sccr: pos(raw.sccr), steady: Math.max(0, num(raw.steady) || 0), linkM: pos(raw.linkM), drvW: pos(raw.drvW), drvA: pos(raw.drvA), drvV: pos(raw.drvV), dali: Math.min(64, Math.round(pos(raw.dali) || 1)) || 1 };
     if (GAUGES[s.link].includes(raw.gauge)) o.gauge = raw.gauge;
-    o.relays = Array.from({ length: size }, (_, n) => { const q = raw.relays[n]; if (!q || typeof q !== 'object') return blankRelay(n + 1); return { name: text(q.name, 40), load: Object.hasOwn(LOADS, q.load) ? q.load : 'led', va: pos(q.va), circuit: pos(q.circuit) ? Math.min(999, Math.round(q.circuit)) : null, breaker: pos(q.breaker), phase: ['A', 'B', 'C'].slice(0, SUPPLIES[o.supply].np).includes(q.phase) ? q.phase : '', w: pos(q.w), runM: pos(q.runM), awg: Object.hasOwn(OHM, q.awg) ? Number(q.awg) : 16 }; });
+    o.relays = Array.from({ length: size }, (_, n) => { const q = raw.relays[n]; if (!q || typeof q !== 'object') return blankRelay(n + 1); return { name: text(q.name, 40), load: Object.hasOwn(LOADS, q.load) ? q.load : 'led', va: pos(q.va), circuit: pos(q.circuit) ? Math.min(999, Math.round(q.circuit)) : null, breaker: pos(q.breaker), phase: ['A', 'B', 'C'].slice(0, SUPPLIES[o.supply].np).includes(q.phase) ? q.phase : '', w: pos(q.w), runM: pos(q.runM), awg: Object.hasOwn(OHM, q.awg) ? Number(q.awg) : 16, poles: q.poles === 2 && s.two && SUPPLIES[o.supply].np > 1 ? 2 : 1 }; });
     o.switches = (Array.isArray(raw.switches) ? raw.switches : []).slice(0, MAX).filter(q => q && typeof q === 'object').map((q, n) => ({ name: text(q.name, 30) || letter(n), relays: text(q.relays, 80), lenM: pos(q.lenM), rocker: q.rocker === true, master: q.master === true }));
     return o;
   }
@@ -85,7 +85,7 @@
     const circuits = new Map(), unlisted = new Set(), needs = new Set(), empty = [];
     const rows = p.relays.map((q, k) => {
       const n = k + 1; if (drv) q = { ...q, load: 'led', va: (q.w || q.name.trim()) && drv.amps ? drv.amps * U.ln : null };
-      const amps = q.va ? q.va / U.ln : 0, limit = relayAmps(p, q.load), row = { n, ...q, amps, limit, used: !!(q.va || q.w || q.name.trim()), over: false };
+      const V = q.poles === 2 ? U.v : U.ln, amps = q.va ? q.va / V : 0, limit = relayAmps(p, q.load), row = { n, ...q, volts: V, amps, limit, used: !!(q.va || q.w || q.name.trim()), over: false };
       if (!row.used) return row;
       if (drv) {
         if (!q.w) empty.push(n);
@@ -94,19 +94,21 @@
         if (!drv.amps) needs.add(n);
       }
       else if (!q.va) empty.push(n);
-      else { if (!limit) needs.add(n); else if (amps > limit + EPS) { row.over = true; add('bad', `${one(n)} switches ${f(amps)} A. Its limit is ${f(limit)} A for ${kindOf(q.load)}.`, { relay: n }); } if (!p.relayA && s.unlisted(q.load, U.ln)) unlisted.add(kindOf(q.load)); }
-      const key = q.circuit ? String(q.circuit) : 'r' + n, c = circuits.get(key) || { key, circuit: q.circuit, name: q.circuit ? 'Circuit ' + q.circuit : 'The circuit for ' + s.part + ' ' + n, relays: [], va: 0, breaker: null, phase: '' };
+      else { if (!limit) needs.add(n); else if (amps > limit + EPS) { row.over = true; add('bad', `${one(n)} switches ${f(amps)} A. Its limit is ${f(limit)} A for ${kindOf(q.load)}.`, { relay: n }); } if (!p.relayA && s.unlisted(q.load, V)) unlisted.add(kindOf(q.load) + ' at ' + V + ' V');
+        if (q.poles === 2) { if (!s.two.volts.includes(U.v)) add('bad', `${one(n)} is two-pole at ${U.v} V. ${s.two.part ? 'The CSA listing of the ' + s.two.part + ' stops at 347 V.' : 'That is not listed.'}`, { relay: n }); if (s.two.takes === 2 && (n === p.size || p.relays[k + 1].va || p.relays[k + 1].name.trim())) add('bad', n === p.size ? `Pole ${n} is the last one. A two-pole load needs the pole after it too.` : `Pole ${n + 1} is the other half of the two-pole load on pole ${n}. Leave it empty.`, { relay: n }); } }
+      const key = q.circuit ? String(q.circuit) : 'r' + n, c = circuits.get(key) || { key, circuit: q.circuit, name: q.circuit ? 'Circuit ' + q.circuit : 'The circuit for ' + s.part + ' ' + n, relays: [], va: 0, breaker: null, phase: '', poles: q.poles };
       if (!q.circuit) add('warn', `${one(n)} has no circuit number. Its phase is a guess.`, { relay: n });
+      if (q.poles !== c.poles) add('bad', `${c.name} feeds both one-pole and two-pole lights. Give them separate circuit numbers.`, { relay: n });
       if (q.breaker && c.breaker && q.breaker !== c.breaker) add('bad', `${c.name} is entered with both ${f(c.breaker)} A and ${f(q.breaker)} A breakers.`, { relay: n });
       if (q.phase && c.phase && q.phase !== c.phase) add('bad', `${c.name} is entered on both phase ${c.phase} and ${q.phase}.`, { relay: n });
       c.relays.push(n); c.va += q.va || 0; c.breaker = Math.min(c.breaker || Infinity, q.breaker || Infinity); if (!Number.isFinite(c.breaker)) c.breaker = null; c.phase = c.phase || q.phase; circuits.set(key, c); return row;
     });
     if (empty.length) add('warn', `${empty.length > 1 ? s.part[0].toUpperCase() + s.part.slice(1) + 's ' + empty.join(', ') + ' have' : one(empty[0]) + ' has'} no ${drv ? 'LED load entered, so the output is not checked' : 'load entered, so nothing is counted for ' + (empty.length > 1 ? 'them' : 'it')}.`, { relay: empty[0] });
     if (needs.size && drv) add('warn', 'Enter the input amps on the driver’s label. Without it the circuits are not checked.'); else if (needs.size) add('warn', `Enter the ${s.part} limit from the label. Without it, ${s.part} loading is not checked.`);
-    if (unlisted.size) add('warn', `The maker’s sheet does not clearly list ${[...unlisted].join(' or ')} at ${U.ln} V for this ${s.part}. Check the label and the inrush current.`);
+    if (unlisted.size) add('warn', `The maker’s sheet does not clearly list ${[...unlisted].join(' or ')} for this ${s.part}. Check the label and the inrush current.`);
     const legs = names.map(() => 0), share = p.continuous ? .8 : 1;
     for (const c of circuits.values()) {
-      c.leg = c.phase ? names.indexOf(c.phase) : phaseOf(c.circuit || c.relays[0], U.np); c.phase = names[c.leg]; c.amps = c.va / U.ln; legs[c.leg] += c.va;
+      c.leg = c.phase ? names.indexOf(c.phase) : phaseOf(c.circuit || c.relays[0], U.np); c.amps = c.relays.reduce((a, n) => a + rows[n - 1].amps, 0); legs[c.leg] += c.amps; const other = (c.leg + 1) % U.np; if (c.poles === 2) legs[other] += c.amps; c.phase = names[c.leg] + (c.poles === 2 ? names[other] : '');
       if (!c.breaker) add('warn', `${c.name} has no breaker size, so it is not checked.`, { relay: c.relays[0] });
       else { c.percent = c.amps / c.breaker * 100;
         if (c.amps > c.breaker + EPS) add('bad', `${c.name} carries ${f(c.amps)} A on a ${f(c.breaker)} A breaker.`, { relay: c.relays[0] }); else if (c.amps > c.breaker * share + EPS) add('warn', `${c.name} carries ${f(c.amps)} A, over 80% of its ${f(c.breaker)} A breaker. Check Rule 8-104 and the breaker’s marking.`, { relay: c.relays[0] });
@@ -148,11 +150,11 @@
     if (link === 'coil') add('info', `All poles move together. An electrically held contactor drops out when its coil loses power. An 8-pole coil takes about ${COIL.inrush} VA to pull in and ${COIL.hold} VA to hold.`);
     const alone = rows.filter(r => r.used && !sw.some(q => q.on.includes(r.n))); if (sw.length && alone.length && link !== 'coil') add('info', `No switch controls ${s.part} ${alone.map(r => r.n).join(', ')}.`);
 
-    const phases = legs.map(va => va / U.ln), top = Math.max(0, ...phases), va = legs.reduce((a, b) => a + b, 0), need = top * (p.continuous ? 1.25 : 1), main = va ? calc.tables.ratings.find(a => a + EPS >= need) ?? null : null, mean = va / U.ln / U.np;
+    const phases = legs, top = Math.max(0, ...phases), va = [...circuits.values()].reduce((a, c) => a + c.va, 0), need = top * (p.continuous ? 1.25 : 1), main = va ? calc.tables.ratings.find(a => a + EPS >= need) ?? null : null, mean = legs.reduce((a, b) => a + b, 0) / U.np, used2 = s.two?.takes === 2 ? rows.filter(q => q.used && q.poles === 2).length : 0;
     if (U.np > 1 && circuits.size > 2 && mean && (top / mean - 1) > .2) add('info', `The busiest phase is ${f((top / mean - 1) * 100, 0)}% above average. Move a circuit to even it out.`);
     if (p.feed === 'through') add('info', 'Fed through: each circuit comes from its own breaker in a lighting panel. This panel has no main.');
     const order = { bad: 0, warn: 1, info: 2 }; checks.sort((a, b) => order[a.level] - order[b.level]);
-    return { panel: p, system: s, supply: U, names, rows, circuits: [...circuits.values()].sort((a, b) => (a.circuit || 999) - (b.circuit || 999)), switches: sw, transformer, driver: drv, dali, phases, amps: top, va, kva: va / 1000, need, main, used, spare: p.size - used, checks, ok: !checks.some(c => c.level === 'bad') };
+    return { panel: p, system: s, supply: U, names, rows, circuits: [...circuits.values()].sort((a, b) => (a.circuit || 999) - (b.circuit || 999)), switches: sw, transformer, driver: drv, dali, phases, amps: top, va, kva: va / 1000, need, main, used: used + used2, spare: p.size - used - used2, checks, ok: !checks.some(c => c.level === 'bad') };
   }
   /** Relays on after a switch is pressed. `on` is a list of relay numbers. */
   const press = (on, relays, close) => { const s = new Set(on); for (const n of relays) close ? s.add(n) : s.delete(n); return [...s].sort((a, b) => a - b); };
@@ -162,11 +164,11 @@
   function report(r) {
     const p = r.panel, t = [label(r), 'Supply: ' + r.supply.name + (p.feed === 'main' ? ', own main and breakers' : ', fed through from a lighting panel'), `Load: ${f(r.kva, 2)} kVA. Phase amps: ${r.phases.map((a, k) => (r.names.length > 1 ? r.names[k] + ' ' : '') + f(a)).join(', ')} A`];
     if (p.feed === 'main') t.push(`Feeder: ${f(r.amps)} A${p.continuous ? ' × 1.25 for continuous load' : ''} = ${f(r.need)} A. Next standard size ${r.main ? r.main + ' A' : 'not listed'}.`);
-    t.push('', ...r.rows.filter(q => q.used).map(q => `${q.n}. ${q.name || 'No name'}: ${r.driver ? (q.w ? f(q.w) + ' W of LED, ' + f(q.out, 2) + ' A at ' + r.driver.volts + ' V' : 'no LED load entered') + (q.drop ? ', ' + f(q.drop, 2) + ' V lost in ' + f(q.runM) + ' m of No. ' + q.awg : '') : (q.va ? f(q.va, 0) + ' VA, ' + f(q.amps) + ' A' : 'no load entered') + ', ' + kindOf(q.load)}${q.circuit ? ', circuit ' + q.circuit : ''}`), '', ...r.circuits.map(c => `${c.name} (${r.names.length > 1 ? 'phase ' + c.phase + ', ' : ''}${r.system.part}s ${c.relays.join(', ')}): ${f(c.amps)} A${c.breaker ? ' on ' + f(c.breaker) + ' A' : ', no breaker size'}`));
+    t.push('', ...r.rows.filter(q => q.used).map(q => `${q.n}. ${q.name || 'No name'}: ${r.driver ? (q.w ? f(q.w) + ' W of LED, ' + f(q.out, 2) + ' A at ' + r.driver.volts + ' V' : 'no LED load entered') + (q.drop ? ', ' + f(q.drop, 2) + ' V lost in ' + f(q.runM) + ' m of No. ' + q.awg : '') : (q.va ? f(q.va, 0) + ' VA, ' + f(q.amps) + ' A' : 'no load entered') + ', ' + kindOf(q.load)}${q.poles === 2 ? ', two-pole at ' + r.supply.v + ' V' : ''}${q.circuit ? ', circuit ' + q.circuit : ''}`), '', ...r.circuits.map(c => `${c.name} (${r.names.length > 1 ? 'phase ' + c.phase + ', ' : ''}${r.system.part}s ${c.relays.join(', ')}): ${f(c.amps)} A${c.breaker ? ' on ' + f(c.breaker) + ' A' : ', no breaker size'}`));
     if (r.switches.length) t.push('', ...r.switches.map(q => `Switch ${q.name}${q.master ? ' (master)' : ''}: ${r.system.link === 'coil' ? 'all poles' : r.system.part + 's ' + (q.relays || 'none')}${q.lenM ? ', ' + f(q.lenM) + ' m of wire' : ''}`));
     if (r.transformer) t.push('', `24 V transformer (WR-4075): ${f(r.transformer.steady, 0)} mA steady. (${DOUGLAS.pulseMax} − ${f(r.transformer.steady, 0)}) ÷ ${DOUGLAS.pulse} = ${r.transformer.together} relays at once.`);
     if (r.driver) t.push('', `Each driver: ${f(r.driver.watts)} W out, ${r.driver.amps ? f(r.driver.amps, 2) + ' A in from its label' : 'input amps not entered'}. Circuits use the label amps, not the LED load.`, `DALI: ${r.dali.addresses} of 64 addresses, ${r.dali.mA} of 250 mA.`);
-    const mark = { bad: 'FIX', warn: 'CHECK', info: 'NOTE' }; t.push('', 'Amps = VA ÷ ' + r.supply.ln + ' V.', ...r.checks.map(c => mark[c.level] + ': ' + c.text)); return t.join('\n');
+    const mark = { bad: 'FIX', warn: 'CHECK', info: 'NOTE' }; t.push('', 'Amps = VA ÷ ' + r.supply.ln + ' V.' + (r.circuits.some(c => c.poles === 2) ? ` Two-pole loads: VA ÷ ${r.supply.v} V, counted in full on both phases.` : ''), ...(p.sccr ? [`Short-circuit rating on the label: ${f(p.sccr)} kA.`] : []), ...r.checks.map(c => mark[c.level] + ': ' + c.text)); return t.join('\n');
   }
   const api = { LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBLightingControl = api;
