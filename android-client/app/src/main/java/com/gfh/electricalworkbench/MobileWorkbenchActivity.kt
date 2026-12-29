@@ -75,6 +75,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,7 +114,7 @@ internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibrati
     "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/hardware-lookup.html", "/receptacle-selector.html", "/part-finder.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/lighting-control.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
 internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
@@ -202,8 +203,9 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     var loginError by remember { mutableStateOf<String?>(null) }
     var cloudOk by remember { mutableStateOf<Boolean?>(null) }
     var cloudStatus by remember { mutableStateOf("Checking cloud…") }
-    var tab by remember { mutableStateOf(MobileTab.Home) }
-    var webPath by remember { mutableStateOf<String?>(null) }
+    // Saved, so the same place opens again if Android closes the app in the background.
+    var tab by rememberSaveable { mutableStateOf(MobileTab.Home) }
+    var webPath by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateScope = rememberCoroutineScope()
     var availableUpdate by remember { mutableStateOf<AndroidRelease?>(null) }
@@ -349,6 +351,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                         availableUpdate = null
                         dismissedUpdateVersion = null
                         loggingIn = false
+                        webPath = null
                         tab = MobileTab.Home
                     }
                 } catch (ex: Exception) {

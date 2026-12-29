@@ -20,6 +20,23 @@
    "output": "Print, PDF, CSV"
   },
   {
+   "name": "Lighting Control Panels",
+   "pages": [
+    "lighting-control.html"
+   ],
+   "plan": "Any",
+   "tests": [
+    "portal/src/test/js/lighting-control.test.cjs",
+    "scripts/test-lighting-control-browser.cjs"
+   ],
+   "gaps": [
+    "Single-pole, line-to-neutral lighting only.",
+    "The iPhone packing is on feature/lighting-control-panel-ios, not released."
+   ],
+   "saves": "Yes, and inside a one-line drawing",
+   "output": "Print or PDF through the calculation report"
+  },
+  {
    "name": "Branch circuit whiteboard",
    "pages": [
     "one-line.html"

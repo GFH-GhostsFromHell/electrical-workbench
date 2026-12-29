@@ -520,6 +520,19 @@
     ]
   },
   {
+    "id": "lighting-control",
+    "name": "Lighting Control Panels",
+    "description": "Lay out a relay, dimming or LED driver panel, try its switches and check the wiring",
+    "category": "engineering",
+    "keywords": "lighting control panel lcp relay panel low voltage switching douglas 2 wire 3 wire ge rr7 rr9 wr-6161 lutron homeworks grafik xp gp lp keypad palladiom dimming led driver mean well eldoled dali lighting contactor square d 8903 wattstopper greenmax nlight master switch 24 v transformer loads circuits limits ready for one-line.",
+    "path": "/lighting-control.html",
+    "steps": [
+      "Choose the system, supply and size.",
+      "Tap each relay and enter its lights, circuit and breaker.",
+      "Add the switches, clear anything marked Fix, then add it to the one-line."
+    ]
+  },
+  {
     "id": "home-circuits",
     "name": "EV Charger & Hot Tub Circuits",
     "description": "Wire a car charger or hot tub at a house, start to finish",

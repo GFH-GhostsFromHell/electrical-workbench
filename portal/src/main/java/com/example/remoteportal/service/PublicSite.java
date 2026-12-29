@@ -8,11 +8,17 @@ import java.util.Map;
 public final class PublicSite {
   /** The address search engines should show. */
   public static final String ADDRESS = ProductionOrigins.CANONICAL;
-  public static final List<String> PAGES = List.of("/", "/downloads", "/support", "/privacy", "/terms");
+  public static final List<String> PAGES = List.of("/", "/tools",
+      "/tools/conduit-bending-calculator", "/tools/voltage-drop-calculator", "/tools/box-fill-calculator",
+      "/tools/conduit-fill-calculator", "/tools/pull-box-sizing-calculator", "/tools/motor-circuit-calculator",
+      "/tools/transformer-sizing-calculator", "/tools/service-size-calculator", "/tools/ev-charger-circuit-calculator",
+      "/tools/underground-cable-depth-calculator", "/tools/panel-schedule-tool", "/tools/one-line-diagram-tool",
+      "/downloads", "/support", "/privacy", "/terms");
   private static final Map<String, String> SAME_PAGE = new LinkedHashMap<>();
   static {
     PAGES.forEach(page -> SAME_PAGE.put(page, page));
     SAME_PAGE.put("/index.html", "/");
+    SAME_PAGE.put("/tools/index.html", "/tools");
     PAGES.stream().filter(page -> page.length() > 1).forEach(page -> SAME_PAGE.put(page + ".html", page));
   }
 

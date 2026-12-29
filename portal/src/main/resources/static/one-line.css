@@ -38,6 +38,7 @@ body.ol{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;f
 .ol-foot{flex:none;margin:0;padding:4px 10px max(4px,env(safe-area-inset-bottom));font-size:11.5px;color:var(--ewb-muted);background:var(--ewb-raised);border-top:1px solid var(--ewb-border)}
 .ol-dialog{border:1px solid var(--ewb-border);border-radius:14px;padding:16px;width:min(560px,94vw);max-height:88dvh;overflow:auto;background:var(--ewb-surface);color:var(--ewb-text)}.ol-dialog::backdrop{background:#0009}.ol-dialog h2{margin:0 0 10px;font-size:19px}.ol-dialog h3{margin:16px 0 6px;font-size:15px}
 .ol-dialog [data-close]{min-height:44px}
+.ol-table.is-changes{width:100%}.ol-table.is-changes :is(th,td){white-space:normal;overflow-wrap:anywhere;text-align:left;padding-left:0}
 .ol-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.ol .ol-grid button{min-height:52px;height:auto}.ol-grid.is-types{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.ol-grid.is-types button{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.15;padding:6px 4px}.ol-grid.is-types svg{width:38px;height:38px}
 .ol-saved{display:flex;gap:6px;margin:0 0 6px}.ol-saved button:first-child{flex:1;text-align:left}
 .ol-ghost{position:fixed;z-index:20;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none;color:var(--ewb-accent);background:var(--ewb-surface);border:2px solid var(--ewb-accent);border-radius:12px;padding:6px}.ol-ghost svg{width:100%;height:100%}

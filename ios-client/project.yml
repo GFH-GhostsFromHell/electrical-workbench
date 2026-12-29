@@ -184,6 +184,14 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/splitter-link.js
         buildPhase: resources
+      - path: GeneratedWorksheets/lighting-control.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/lighting-control.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/lighting-control-math.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/lighting-control.css
+        buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.html
         buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.js

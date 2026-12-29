@@ -73,6 +73,7 @@ enum AppStorePolicy {
         "/power-quality.html",
         "/splitter-planner.html",
         "/home-circuits.html",
+        "/lighting-control.html",
         "/complete-circuit.html",
         "/part-finder.html",
         "/lightning.html",

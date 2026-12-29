@@ -209,12 +209,56 @@ function fits(r, bar, volts, phase) {
   const v = r.entered, tx = v.supply === 'transformer', want = tx ? v.primaryV : v.volts; if (Math.abs(volts - want) > want * .01) return false; if (phase !== v.phases && !(phase === 3 && (tx || r.job === 'load-circuit'))) return false;
   return bar.type !== 'panel' || (!tx && (r.job === 'load-circuit' || v.device === 'breaker'));
 }
+/* ---- a circuit already on the drawing ---- */
+const tidy = n => Number(n.toPrecision(6)), GUARD = ['breaker', 'fuse'], BETWEEN = ['switch', 'starter'];
+/** The circuit that ends at a motor or load: its bar, its breaker or fuse if drawn, and the wires after it. Throws the reason when the jobs cannot cover it. */
+function branch(d, id) {
+  const end = d.items.find(i => i.id === id); if (!end || !['motor', 'load'].includes(end.type)) throw Error('Pick a motor or a load.'); if (['arc', 'resistance'].includes(end.kind)) throw Error('A welder is sized from its duty cycle. Use the welder calculator.');
+  if (end.type === 'motor' && end.continuous === false) throw Error('Complete Circuit sizes motors for continuous duty. This one is not marked continuous.');
+  const calc = E.calculate(d), t = E.trace(d); let n = t.node.get(id), device = null; const wires = [], after = []; if (!calc.items[id].live || !n || !n.parent) throw Error('This is not connected to a live supply.');
+  for (; n.parent; n = n.parent) {
+    const up = n.parent.item; if (!device) { wires.unshift(n.wire); after.unshift(d.items.find(i => i.id === n.item.id)); } if (E.TYPES[up.type].bar || E.TYPES[up.type].source || up.type === 'transformer') return { end, device, wires, bar: up, calc, after };
+    if (device) throw Error('There is more than one fuse or breaker ahead of it. Open the part you need by hand.'); if (GUARD.includes(up.type)) device = up; else if (!BETWEEN.includes(up.type)) throw Error('Complete Circuit does not cover a ' + E.TYPES[up.type].name.toLowerCase() + ' in this circuit.');
+  }
+  throw Error('This is not connected to a live supply.');
+}
+const lengths = wires => { const known = wires.map(w => E.pos(w.lenM)).filter(Boolean); return known.length ? known.reduce((a, b) => a + b, 0) : null; };
+/** What the drawing says about that circuit, as inputs for a job. Only what is there is returned; gaps say what is not, or what is an estimate. */
+function read(d, id) {
+  const { end, device, wires, bar, calc } = branch(d, id), x = calc.items[id], w = wires.at(-1), motor = end.type === 'motor', gaps = [], values = { volts: tidy(x.v), phases: x.p, metal: w.material === 'aluminum' ? 'aluminum' : 'copper' };
+  if (motor) { if (E.pos(end.fla)) values.flcA = tidy(end.fla); else gaps.push('Enter the motor’s nameplate amps. The drawing only estimates them from horsepower.'); values.device = device ? device.type === 'breaker' ? 'breaker' : end.ocf >= 2.9 ? 'fast' : 'fuse' : 'fuse'; if (E.pos(end.start) && end.start !== 6) gaps.push('The starting dip here uses 6 times full load. The drawing has ' + f(end.start) + '.'); }
+  else { if (x.amps > 0) values.loadA = tidy(x.amps); values.continuous = end.continuous === true; if (values.loadA && !E.pos(end.amps)) gaps.push('The amps are worked out from the kVA or kW on the drawing.'); }
+  const m = lengths(wires); if (m) values.branchM = m; if (E.pos(w.factor) && w.factor < 1) values.correction = tidy(w.factor * 100); if (w.raceway) { if (w.raceway in K.RACEWAY) { values.raceway = w.raceway; values.neutral = w.neutral === true; } else gaps.push('The drawing has ' + w.raceway + ', which is not sized here.'); }
+  // The job adds this motor's own fault current, so it is taken out of the drawing's figure first.
+  const at = calc.items[device ? device.id : bar.id], there = !device && bar.type === 'transformer' ? at.outFaultKA : at.faultKA, own = motor && d.motorFault && x.p === 3 && values.flcA ? 4 * values.flcA / 1000 : 0, ka = there ? there - own : null; if (ka > 0 && ka <= 300) { values.panelKA = tidy(ka); if (!at.faultKnown) gaps.push('The utility’s fault level is not on the drawing, so the fault current is the highest it could be.'); } else gaps.push('The drawing has no fault current here. Enter it if you know it.');
+  if (device && E.pos(device.kaic)) values.ratedKA = tidy(device.kaic); if (!device) gaps.push('No breaker or fuse is drawn for it. Sending it back adds one.'); return { mode: motor ? 'motor' : 'load', values, gaps };
+}
+/**
+ * Puts a finished job's sizes on the circuit it came from, and nothing else: tags, places, other equipment and unlisted values stay.
+ * Changes d. Returns { changes: [name, before, after], end, device }. Throws, before any change, when the job no longer matches the drawing.
+ */
+function update(r, d, id) {
+  const v = r.entered, o = k => r.steps[k].outputs, { end, device: was, wires, bar, calc, after } = branch(d, id), x = calc.items[id], motor = end.type === 'motor'; if (!r.complete || v.supply === 'transformer' || (r.job === 'motor-circuit') !== motor) throw Error('This is now a different kind of circuit. Put it on the drawing as a new one.');
+  if (Math.abs(x.v - v.volts) > x.v * .01 || x.p !== v.phases) throw Error(`The drawing has ${f(x.v)} V, ${x.p}-phase there. The circuit is now ${f(v.volts)} V, ${v.phases}-phase. Change the supply on the drawing first, or put this on it as a new circuit.`);
+  const type = motor ? v.device === 'breaker' ? 'breaker' : 'fuse' : was ? was.type : 'breaker'; if (bar.type === 'panel' && type !== 'breaker') throw Error('A panel takes a breaker, not a fused switch. Choose a breaker first.');
+  const total = lengths(wires), last = wires.at(-1), rest = (total || 0) - (E.pos(last.lenM) || 0), same = total !== null && Math.abs(total - v.branchM) < .005, own = v.branchM - rest; if (!same && own <= 0) throw Error('The new run is shorter than the wire before the switch or starter on the drawing. Change those lengths there.');
+  const changes = [], say = (name, a, b) => { if (String(a) !== String(b)) changes.push([name, a, b]); }, amps = a => E.pos(a) ? f(a) + ' A' : 'blank', kind = t => t === 'breaker' ? 'Breaker' : 'Fuses', wire = w => w.size ? (E.pos(w.sets) > 1 ? w.sets + ' × ' : '') + w.size + ' ' + w.material : 'sized by the drawing', b = o('branch'), size = o(motor ? 'motor' : 'load').deviceA; let device = was;
+  if (!device) { device = E.item(d, type, after[0].x, after[0].y, { rating: null, kaic: null, notes: FROM }); for (const i of after) i.y += 104; const first = wires[0], from = first.from === bar.id ? 'from' : 'to'; first[from] = device.id; E.wire(d, bar.id, device.id, { tag: '', material: v.metal }); changes.push(['Protection', 'not drawn', kind(type)]); }
+  else if (device.type !== type) { changes.push(['Protection', kind(device.type), kind(type)]); device.type = type; for (const [k, y] of Object.entries(E.TYPES[type].props)) if (!(k in device)) device[k] = y; }
+  say(kind(type) + ' size', amps(was && was.rating), amps(size)); device.rating = size; if (v.ratedKA !== null) { say('Interrupting rating', was && E.pos(was.kaic) ? f(was.kaic) + ' kA' : 'blank', f(v.ratedKA) + ' kA'); device.kaic = v.ratedKA; }
+  if (motor) { say('Motor current', amps(end.fla), amps(v.flcA)); end.fla = v.flcA; say('Fuse or breaker factor', end.ocf ?? 'blank', o('motor').factor); end.ocf = o('motor').factor; } else { say('Load current', amps(E.pos(end.amps) || x.amps), amps(v.loadA)); if (Math.abs((E.pos(end.amps) || x.amps) - v.loadA) > .0005 || E.pos(end.amps)) end.amps = v.loadA; say('Continuous', end.continuous ? 'Yes' : 'No', v.continuous ? 'Yes' : 'No'); end.continuous = v.continuous; }
+  if (E.pos(last.ampacity)) changes.push(['Entered wire ampacity', amps(last.ampacity), 'worked out']); const before = wire(last); for (const w of wires) { w.size = part(b); w.sets = b.sets; w.material = v.metal; w.ampacity = null; if (v.correction && v.correction < 100) w.factor = v.correction / 100; else delete w.factor; } say('Wire', before, wire(last));
+  if (!same) { changes.push(['Run', total === null ? 'blank' : f(total) + ' m', f(v.branchM) + ' m']); last.lenM = own; }
+  const pipe = v.raceway && v.raceway !== 'none' ? v.raceway : null; if (pipe || last.raceway in K.RACEWAY) { say('Conduit', last.raceway || 'none', pipe || 'none'); if (pipe) { last.raceway = pipe; if (v.neutral) last.neutral = true; else delete last.neutral; } else delete last.raceway; }
+  return { changes, end, device };
+}
 /** What the page hands to the drawing: the job and what was entered, for five minutes. The drawing works the job out again, so no size is ever carried as a number to trust. */
 const DRAFT = 'ewb.circuit.drawing.v1', KEPT_MS = 300000;
-const pack = (r, now = Date.now()) => r && r.complete ? JSON.stringify({ v: 1, job: r.job, version: r.version, values: Object.fromEntries(Object.entries(r.entered).filter(([, x]) => x !== null)), until: now + KEPT_MS }) : null;
+const ref = t => t && typeof t === 'object' && ['drawing', 'item'].every(k => typeof t[k] === 'string' && t[k] && t[k].length < 61) ? { drawing: t.drawing, item: t.item } : null;
+const pack = (r, now = Date.now(), target = null) => r && r.complete ? JSON.stringify({ v: 1, job: r.job, version: r.version, ...(ref(target) ? { target: ref(target) } : {}), values: Object.fromEntries(Object.entries(r.entered).filter(([, x]) => x !== null)), until: now + KEPT_MS }) : null;
 function unpack(raw, now = Date.now()) {
-  try { if (typeof raw !== 'string' || raw.length > 2048) return null; const x = JSON.parse(raw), job = X.job(x.job); if (x.v !== 1 || !job || job.version !== x.version || !Number.isSafeInteger(x.until) || x.until <= now || x.until > now + KEPT_MS || !x.values || typeof x.values !== 'object') return null; const r = X.solve(job, x.values); return r.complete ? r : null; } catch (e) { return null; }
+  try { if (typeof raw !== 'string' || raw.length > 2048) return null; const x = JSON.parse(raw), job = X.job(x.job); if (x.v !== 1 || !job || job.version !== x.version || !Number.isSafeInteger(x.until) || x.until <= now || x.until > now + KEPT_MS || !x.values || typeof x.values !== 'object') return null; const r = X.solve(job, x.values); return r.complete ? 'target' in x ? ref(x.target) ? { ...r, target: ref(x.target) } : null : r : null; } catch (e) { return null; }
 }
-X.drawing = Object.freeze({ key: DRAFT, draw, fits, pack, unpack });
+X.drawing = Object.freeze({ key: DRAFT, openKey: 'ewb.circuit.open.v1', draw, fits, read, update, pack, unpack });
 if (node) module.exports = X;
 })(typeof globalThis === 'object' ? globalThis : this);
