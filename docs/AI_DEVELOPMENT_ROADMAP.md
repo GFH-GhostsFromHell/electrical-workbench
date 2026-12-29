@@ -35,7 +35,8 @@ portal static assets and the existing route/controller/catalog/calculation code.
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
 - [x] Tickets are deleted six months after they are closed, or when the account is deleted (owner's decision, 2026-12-28).
-- [ ] Merge main into the App Store branch and pack `calculation-flag.js` there; include tickets in the next Windows release.
+- [x] The iPhone line `release/ios-remaining-tools` packs `calculation-flag.js` (#264), TestFlight build 1027 was made from a commit that has it, and Windows 0.8.38 includes tickets.
+- [ ] Send one ticket from a real iPhone and confirm it reaches Account management and the support email.
 - [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
 
 ## Priority checklist and acceptance gates

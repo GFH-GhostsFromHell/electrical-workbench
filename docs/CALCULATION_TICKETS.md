@@ -37,7 +37,7 @@ The owner chose six months (2026-12-28). `CalculationTicketRetention` runs daily
 **Adding a calculator:** a page with AI Assist needs nothing. A page without it adds `<script src="/calculation-flag.js" defer></script>`, with `data-context="none"` if it holds personal or customer records, or `data-button="none"` if it places its own `data-flag-open` button. A native screen adds `FlagResult` or `FlagResultButton`. `calculation-flag.test.cjs` fails until one of these is there.
 
 ## iPhone release branch
-The App Store edition is built from its own branch, which packs the worksheets with `scripts/prepare-ios-worksheets.py`. When main is merged into it, add `calculation-flag.js` to `ASSETS` there. `docs/ios-packed-files.json` already lists it, so the parity check fails on that branch until this is done. Without the file the report button stays hidden and the worksheets still work.
+The App Store edition is built from `release/ios-remaining-tools`, which packs the worksheets with `scripts/prepare-ios-worksheets.py`. `calculation-flag.js` is in its `ASSETS` list since #264. Keep it there when main is merged in: without the file the report button stays hidden, though the worksheets still work.
 
 ## Not covered
 - The Electrician's Calculator page allows no other script, so it links to the support page, which opens the same form without inputs.
