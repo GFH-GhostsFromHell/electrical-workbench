@@ -57,6 +57,18 @@ test('a lighting contactor closes every pole with one switch', () => {
   const c = (q, over) => L.calculate(panel({ system: 'contactor', size: 6, supply: '600Y', ...over }, { 1: { va: 3470, breaker: 15, load: 'mag', ...q } }, [{ name: 'Canopy', relays: '' }])); assert.deepEqual(c().switches[0].on, [1, 2, 3, 4, 5, 6]); assert.ok(c().ok);
   assert.match(texts(c({ va: 3000, breaker: 30, load: 'tung' }, { supply: '208Y' }), 'bad'), /25 A\. Its limit is 20 A for incandescent/); assert.equal(texts(c({ va: 3000, breaker: 30 }, { supply: '208Y' }), 'bad'), '');
 });
+test('two-pole relays: line voltage, both phases, and what may sit beside them', () => {
+  // 2080 VA between A and B at 208 V is 10 A, on both phases. 1200 VA at 120 V on circuit 5 is 10 A on C.
+  const r = L.calculate(panel({ feed: 'main' }, { 1: { va: 2080, circuit: 1, poles: 2 }, 2: { va: 1200, circuit: 5 } })); near(r.rows[0].amps, 10); r.phases.forEach(a => near(a, 10)); near(r.kva, 3.28); assert.equal(r.circuits[0].phase, 'AB'); assert.ok(r.ok);
+  assert.deepEqual(L.calculate(panel({}, { 1: { va: 2080, circuit: 5, poles: 2 } })).phases.map(Math.round), [10, 0, 10]);
+  assert.match(texts(L.calculate(panel({ supply: '600Y' }, { 1: { va: 600, poles: 2 } })), 'bad'), /WR-6172 stops at 347 V/); assert.match(texts(L.calculate(panel({}, { 1: { va: 100, circuit: 1, poles: 2 }, 2: { va: 100, circuit: 1 } })), 'bad'), /both one-pole and two-pole/);
+  const c = q => L.calculate(panel({ system: 'contactor', size: 4, supply: '600Y' }, q)); const ok = c({ 1: { va: 6000, poles: 2, load: 'mag' } }); assert.ok(ok.ok); assert.equal(ok.used, 2); assert.match(texts(c({ 1: { va: 100, poles: 2 }, 2: { va: 100 } }), 'bad'), /Pole 2 is the other half/); assert.match(texts(c({ 4: { va: 100, poles: 2 } }), 'bad'), /Pole 4 is the last one/);
+  assert.equal(L.clean(panel({ system: 'ge3' }, { 1: { poles: 2 } })).relays[0].poles, 1, 'only where the maker lists one'); assert.equal(L.clean(panel({ supply: '120S' }, { 1: { poles: 2 } })).relays[0].poles, 1);
+});
+test('the panel’s short-circuit rating is compared with the fault on the drawing', () => {
+  const at = sccr => { const x = drawing(208, { ...lit(), sccr }); x.d.items[0].faultKA = 22; const r = E.calculate(x.d); return { kA: r.items[x.l.id].faultKA, said: r.issues.filter(q => q.id === x.l.id) }; };
+  const none = at(null); near(none.kA, 120 / (12.9 * 20 / .3048 / 4110) / 1000, .02); /* 20 m of No. 14 from a 22 kA supply: 0.206 ohm, about 0.58 kA */ assert.ok(none.said.some(q => q.level === 'info' && /enter the short-circuit rating/.test(q.text))); assert.ok(at(none.kA / 2).said.some(q => q.level === 'bad' && /but the estimated fault there/.test(q.text))); assert.equal(at(25).said.length, 0);
+});
 test('relay lists', () => { assert.deepEqual(L.list('1-4, 6 9'), [1, 2, 3, 4, 6, 9]); assert.deepEqual(L.list(''), []); for (const s of ['4-1', 'all', '0', '1-', '1.5']) assert.throws(() => L.list(s), /1-4, 6/); assert.deepEqual(L.press([1, 5], [1, 2], true), [1, 2, 5]); assert.deepEqual(L.press([1, 5], [1, 2], false), [5]); assert.match(texts(L.calculate(panel({ size: 12 }, {}, [{ name: 'A', relays: '12-14' }])), 'bad'), /no relay 13, 14/); });
 test('saved data is checked on the way in', () => {
   assert.equal(L.clean(null), null); assert.equal(L.clean({ system: 'toString', supply: '208Y', relays: [] }), null);

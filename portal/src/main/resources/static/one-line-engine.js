@@ -413,6 +413,7 @@ function calculate(d) {
   for (const n of t.order) {
     const i = n.item, r = R(i.id), k = pos(i.kaic), have = r.faultKA;
     if (k && have && have > k + .005) issue('bad', i.id, tag(i) + ' can interrupt ' + f(k) + ' kA, but the estimated fault there is ' + f(have) + ' kA.');
+    if (r.lighting && have) { const most = r.lighting.panel.sccr; if (!most) issue('info', i.id, tag(i) + ': enter the short-circuit rating from its label to compare it with the estimated ' + f(have) + ' kA fault.'); else if (have > most + .005) issue('bad', i.id, tag(i) + ' is rated ' + f(most) + ' kA, but the estimated fault there is ' + f(have) + ' kA.'); }
     if (r.panel && have) for (const q of r.panel.rows) if (pos(q.c.kaic) && have > q.c.kaic + .005) issue('bad', i.id, tag(i) + ', ' + q.c.name + ': its breaker can interrupt ' + f(q.c.kaic) + ' kA, but the estimated fault at the panel is ' + f(have) + ' kA.');
     if (r.panel && r.drop !== null) for (const q of r.panel.rows) if (q.drop > 0 && q.drop <= 3.0001 && r.drop + q.drop > 5) issue('warn', i.id, tag(i) + ', ' + q.c.name + ': about ' + f(r.drop + q.drop) + '% drop from the supply to the end of the circuit, over 5%.');
     if (TYPES[i.type].end && r.drop > 5) issue('warn', i.id, tag(i) + ' sees about ' + f(r.drop) + '% total voltage drop at this load.');

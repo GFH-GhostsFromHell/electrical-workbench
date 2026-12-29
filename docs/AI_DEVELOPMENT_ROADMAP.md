@@ -35,7 +35,8 @@ portal static assets and the existing route/controller/catalog/calculation code.
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
 - [x] Tickets are deleted six months after they are closed, or when the account is deleted (owner's decision, 2026-12-28).
-- [ ] Merge main into the App Store branch and pack `calculation-flag.js` there; include tickets in the next Windows release.
+- [x] The iPhone line `release/ios-remaining-tools` packs `calculation-flag.js` (#264), TestFlight build 1027 was made from a commit that has it, and Windows 0.8.38 includes tickets.
+- [ ] Send one ticket from a real iPhone and confirm it reaches Account management and the support email.
 - [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
 
 ## Priority checklist and acceptance gates
@@ -338,10 +339,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
 - [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
-- Not merged. Next: check the Douglas wire chart against a clean sheet, pack the files on the iPhone release branch, then two-pole relays and a check of the panel's short-circuit rating.
+- [x] On main as `f42613de` with the owner's approval, live on the website and in Google Play internal testing.
+- [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
+- Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
 
 ### 2026-12-28: industrial sizing audit
 
 - `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
-- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v84.
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
 - Open: a merge to main publishes to Google Play internal testing while `PLAY_AUTO_PUBLISH_INTERNAL` is `true`. The owner asked for no store publishing, so it waits for that switch. Next: the licensed 2024 text for the rules listed as not settled.
