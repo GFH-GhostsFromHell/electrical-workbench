@@ -355,6 +355,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-30: fuller search listings (`fix/search-listings`)
+
+- The home page and the 12 calculator pages with their list give search engines a site name, a preview picture, one address each and permission for longer previews. The sitemap says when pages changed. The sign-in page's introduction links to seven calculator pages. Website only; no calculation changed.
+- Search Console's redirect notice was for two addresses that should redirect. Details: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md).
+- Next, after release: run **Submit public pages to search engines**, send the sitemap to Bing again (it had crawled none of the site on 2026-12-30) and ask Google to read the home page again.
+
 ### 2026-12-28: turning an Android phone keeps your place
 
 - Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.

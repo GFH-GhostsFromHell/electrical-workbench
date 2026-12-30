@@ -80,11 +80,16 @@ const PAGES = [
 ];
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const CSS = '*{box-sizing:border-box}body{font:1.05rem/1.6 system-ui,sans-serif;margin:0;background:var(--ewb-bg,#f2f6fb);color:var(--ewb-text,#14283e)}header{background:#132a3c}header>div{max-width:62rem;margin:auto;padding:.5rem 1rem;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between}header a{color:#f4fbff;text-decoration:none;display:inline-flex;align-items:center;gap:10px;min-height:44px}header .home{font-weight:700}header nav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}main{max-width:62rem;margin:auto;padding:1.5rem 1rem 3rem}h1{font-size:clamp(1.7rem,5vw,2.3rem);margin:.3rem 0 .6rem}h1,h2{line-height:1.2}h2{font-size:1.3rem;margin:2rem 0 .5rem}main a{color:var(--ewb-accent,#145a7f)}.lead{font-size:1.2rem;max-width:44rem;margin:0 0 1rem}p,li{max-width:44rem}li{margin:.3rem 0}.go{display:flex;flex-wrap:wrap;gap:12px;margin:1.2rem 0}.go a{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border:1px solid var(--ewb-accent,#145a7f);border-radius:9px;font-weight:700;text-decoration:none}html[data-ewb-theme]:not([data-app]) body main .go a:first-child,.go a:first-child{background:var(--ewb-accent,#145a7f);color:var(--ewb-accent-text,#fff)!important}figure{margin:1.5rem 0}figure img{display:block;width:auto;max-width:100%;max-height:30rem;height:auto;border:1px solid var(--ewb-border,#d0dbe5);border-radius:10px;background:#fff}figcaption,.muted{color:var(--ewb-muted,#4a5d70);font-size:.95rem}.note{border-left:4px solid var(--ewb-accent,#145a7f);padding:.1rem 0 .1rem 1rem}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:14px;padding:0;list-style:none}html[data-ewb-theme]:not([data-app]) body main .list a,.list a{display:block;height:100%;padding:14px 16px;border:1px solid var(--ewb-border,#d0dbe5);border-radius:10px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e)!important;text-decoration:none}html[data-ewb-theme]:not([data-app]) body main .list b,.list b{display:block;color:var(--ewb-accent,#145a7f)!important}a:focus-visible{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:2px}footer{margin-top:2.5rem;display:flex;flex-wrap:wrap;gap:6px 18px}footer a{padding:10px 0}';
-const page = (title, desc, body) => `<!doctype html>
+const SITE = 'https://electricalworkbench.ca';
+/* Where the page sits, for the line above the title in search results. No SoftwareApplication: Google wants ratings with it, and there are none. */
+const trail = steps => JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: steps.map(([name, at], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + at })) });
+const page = (title, desc, at, steps, img, body) => `<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><script src="/workbench-theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} | Electrical Workbench</title>
 <meta name="description" content="${esc(desc)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Electrical Workbench"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Electrical Workbench"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${at}"><meta property="og:image" content="${SITE}/tools/${img}"><meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large"><link rel="canonical" href="${SITE}${at}">
+<script type="application/ld+json">${trail(steps)}</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>${CSS}</style><link rel="stylesheet" href="/workbench-themes.css"></head>
 <body><header><div><a class="home" href="/"><img src="/favicon.svg" alt="" width="32" height="32">Electrical Workbench</a><nav aria-label="Site"><a href="/tools">Calculators</a><a href="/downloads">Apps</a><a href="/">Sign in</a></nav></div></header>
@@ -99,10 +104,10 @@ function render(root) {
   const by = Object.fromEntries(PAGES.map(p => [p.slug, p])), out = {}, card = p => `<li><a href="/tools/${p.slug}"><b>${p.name}</b>${p.lead}</a></li>`;
   for (const p of PAGES) {
     const [w, h] = size(path.join(root, p.img + '.webp'));
-    out[p.slug + '.html'] = page(p.title, p.desc, `
+    out[p.slug + '.html'] = page(p.title, p.desc, '/tools/' + p.slug, [['Electrical Workbench', '/'], ['Calculators', '/tools'], [p.name, '/tools/' + p.slug]], p.img + '.webp', `
 <h1>${p.name}</h1>
 <p class="lead">${p.lead}</p>
-<div class="go"><a href="/account.html#signup">Create a free account</a><a href="${esc(p.tool)}">I have an account: open it</a></div>
+<div class="go"><a href="/account.html#signup">Create a free account</a><a rel="nofollow" href="${esc(p.tool)}">I have an account: open it</a></div>
 <p class="muted">This calculator is included in the free plan. It works in your browser and in the Windows and Android apps.</p>
 <figure><img src="/tools/${p.img}.webp" width="${w}" height="${h}" alt="${esc(p.alt)}"><figcaption>${p.cap || 'From the tool itself, with the numbers in the example below.'}</figcaption></figure>
 <h2>What it works out</h2>
@@ -116,7 +121,7 @@ function render(root) {
 <h2>Related calculators</h2>
 <ul class="list">${p.more.map(s => card(by[s])).join('')}</ul>`);
   }
-  out['index.html'] = page('Electrical calculators for Canadian electricians', 'Electrical calculators built around the 2024 Canadian Electrical Code: conduit bending, box fill, voltage drop, motors, transformers, services, EV chargers and more.', `
+  out['index.html'] = page('Electrical calculators for Canadian electricians', 'Electrical calculators built around the 2024 Canadian Electrical Code: conduit bending, box fill, voltage drop, motors, transformers, services, EV chargers and more.', '/tools', [['Electrical Workbench', '/'], ['Calculators', '/tools']], 'share.png', `
 <h1>Electrical calculators for Canadian electricians</h1>
 <p class="lead">Built around the 2024 Canadian Electrical Code, for the field and the office. Each page explains one calculator and works through an example.</p>
 <div class="go"><a href="/account.html#signup">Create a free account</a><a href="/">Sign in</a></div>
