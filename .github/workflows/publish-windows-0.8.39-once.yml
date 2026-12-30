@@ -1,0 +1,97 @@
+name: Publish approved Windows 0.8.39 installers
+on:
+  push:
+    branches: [release/windows-v0.8.39-publish]
+    paths: [.github/workflows/publish-windows-0.8.39-once.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-windows-v0.8.39
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate approved candidate and publish exact tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = GFH-GhostsFromHell/electrical-workbench
+          tag=windows-v0.8.39
+          run=52667458267
+          head=42a811cc737ac4be2e4eefa45ecb80f40f2559c9
+          corrections=2c4902a7
+          # The candidate must hold everything 0.8.38 was built from and the white sign-in.
+          for c in 4de9147b4d297eb46205bba359fc464e6f9776fc 443f0a2fbd6144ebdd58f8e785e571ccfe167e62; do
+            gh api "repos/$GH_REPO/compare/$c...$head" | jq -e '.status == "ahead"' >/dev/null
+          done
+          gh api "repos/$GH_REPO/compare/$corrections...main" | jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+          gh api "repos/$GH_REPO/compare/$corrections...$head" | jq -e '.status == "ahead"' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg h "$head" '.head_sha == $h and .event == "workflow_dispatch" and .conclusion == "success"' >/dev/null
+          mkdir "$RUNNER_TEMP/windows-publish"
+          cd "$RUNNER_TEMP/windows-publish"
+          download() {
+            local id=$1 name=$2 digest=$3
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg n "$name" --arg d "sha256:$digest" --arg h "$head" --argjson r "$run" '.expired == false and .name == $n and .digest == $d and .workflow_run.id == $r and .workflow_run.head_sha == $h' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > download.bin
+            printf '%s  download.bin\n' "$digest" | sha256sum --check
+            python3 - "$name" <<'PY'
+          import pathlib, sys, zipfile
+          name = sys.argv[1]
+          p = pathlib.Path('download.bin')
+          magic = bytes.fromhex('d0cf11e0a1b11ae1')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  if z.namelist() != [name]: raise SystemExit('Unexpected archive entries')
+                  pathlib.Path(name).write_bytes(z.read(name))
+          else:
+              p.rename(name)
+          with open(name, 'rb') as f:
+              if f.read(8) != magic: raise SystemExit('Not a Windows MSI container')
+          p.unlink(missing_ok=True)
+          PY
+          }
+          download 18207020406 ElectricalWorkbench-0.8.39-x64.msi db5c3ba0682642986158aaeb7d92cb89e93e955e680d8a698ec825d2cec1a6e0
+          download 18207346082 ElectricalWorkbench-0.8.39-arm64.msi ed962bed5b91649ab46d0ead2571869ebfa500f6d581e236f6edc7b33385e5a1
+          sha256sum ElectricalWorkbench-0.8.39-*.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          Native Windows preview. An Electrical Workbench account is required.
+
+          **New in 0.8.39**
+          - White sign-in screen with the EW logo and a daylight transmission line, as on the website, Android and iPhone. High contrast stays black.
+          - Lighting Control Panels: Douglas 2-wire, GE 3-wire, Lutron, LED driver with DALI, and lighting contactor panels, with the control wiring drawn. Also available as a load on the one-line, with two-pole loads and the panel's short-circuit rating.
+          - Open a motor or load on the one-line in Complete Circuit, and send it back.
+
+          The makers' limits and the electrical content of the lighting panels have not had a qualified review.
+
+          **Updating from 0.8.37 or earlier?** Calculate again any small welder protection. From 0.8.34 or earlier, also redo work done with Neutral Sizing, Conductor Ampacity, the panel neutral check, or the fire pump, motor feeder, U-pull, small transformer and capacitor tools.
+
+          Tested x64 and ARM64 installers, including install, update, uninstall and isolated portal integration.
+
+          Most PCs need x64; choose ARM64 only for ARM-based Windows devices.
+          The installers are not code-signed; verify SHA256SUMS.txt. Windows asks permission to install updates.
+          Electrical calculations and drawings are planning aids and require independent CEC/OESC verification.
+          NOTES
+          # Create a draft first. Existing releases are never overwritten.
+          release_id=$(gh api --method POST "repos/$GH_REPO/releases" -f tag_name="$tag" -f target_commitish="$head" -f name='Electrical Workbench Windows 0.8.39' -F draft=true -F prerelease=false -f body="$(cat notes.md)" --jq '.id')
+          gh release upload "$tag" ElectricalWorkbench-0.8.39-x64.msi ElectricalWorkbench-0.8.39-arm64.msi SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/$release_id" > verified.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          data = json.loads(pathlib.Path('verified.json').read_text())
+          assert data['draft'] and data['tag_name'] == 'windows-v0.8.39' and data['target_commitish'] == '42a811cc737ac4be2e4eefa45ecb80f40f2559c9'
+          names = {'ElectricalWorkbench-0.8.39-x64.msi', 'ElectricalWorkbench-0.8.39-arm64.msi', 'SHA256SUMS.txt'}
+          assert {a['name'] for a in data['assets']} == names
+          for a in data['assets']:
+              p = pathlib.Path(a['name'])
+              assert a['state'] == 'uploaded' and a['size'] == p.stat().st_size
+              assert a['digest'] == 'sha256:' + hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false --jq '.html_url'
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false and (.assets | length) == 3' >/dev/null
