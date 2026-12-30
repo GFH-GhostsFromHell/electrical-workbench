@@ -14,6 +14,7 @@ on:
       - 'scripts/test-answers-first-browser.cjs'
       - 'scripts/test-service-demand-browser.cjs'
       - 'scripts/test-one-line-edit-browser.cjs'
+      - 'scripts/test-industrial-sizing-browser.cjs'
       - 'scripts/test-panel-designer-browser.cjs'
       - 'scripts/test-panel-feeders-browser.cjs'
       - '.github/workflows/usability-qa.yml'
@@ -63,6 +64,8 @@ jobs:
         run: NODE_PATH="$PWD/node_modules" node scripts/test-answers-first-browser.cjs
       - name: Test one-line copy, paste and connecting
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-one-line-edit-browser.cjs
+      - name: Industrial sizing on the one-line drawing
+        run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-industrial-sizing-browser.cjs
       - name: Test the panel and branch circuit designer
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-panel-designer-browser.cjs
       - name: Test feeders between panels, the wiring board and the panel schedule

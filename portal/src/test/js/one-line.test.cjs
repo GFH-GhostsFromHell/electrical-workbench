@@ -8,7 +8,7 @@ test('industrial layout gives the hand-worked values', () => {
   const d = E.templates.industrial.make(), { r, item, wire } = run(d);
   assert.deepEqual(['TX1', 'TX2', 'TX3'].map(t => item(t).rating), [750, 150, 75]);
   near(item('TX1').fullPrimary, 27.06); near(item('TX1').fullSecondary, 721.7); near(item('TX2').fullPrimary, 144.3); near(item('TX3').fullPrimary, 125); near(item('TX3').fullSecondary, 312.5);
-  for (const [w, a] of [['i', 65], ['j', 33.75], ['k', 86.8], ['l', 35], ['h', 185.55]]) near(wire(w).need, a, .01);
+  for (const [w, a] of [['i', 65], ['j', 32.4], ['k', 86.8], ['l', 35], ['h', 184.2]]) near(wire(w).need, a, .01);
   assert.deepEqual(['CB-M1', 'CB-M2', 'CB-M3', 'CB-M4'].map(t => item(t).suggested), [150, 40, 100, 70]);
   near(item('TX1').outFaultKA, 28.8675, .001); // same as the System Designer fixture: 721.7 A / 2.5 %
   near(item('TX2').needKva, 146.5); near(item('TX3').needKva, 54.55); // 54.72 when power factor is ignored

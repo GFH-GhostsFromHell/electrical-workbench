@@ -365,3 +365,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `fix/windows-release-candidate-0.8.39` is main at `694a9f20` with the version and notes. New since 0.8.38: the white sign-in with its border and daylight picture, Lighting Control Panels with two-pole loads and short-circuit rating, and a one-line load that opens in Complete Circuit and comes back (#262).
 - Not in it: open pull request #275 (industrial sizing) and #235 (field visuals).
 - Open: merging and publishing each need the owner's approval.
+
+### 2026-12-28: industrial sizing audit
+
+- `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
+- The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.
