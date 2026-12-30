@@ -4,6 +4,7 @@ struct WorkbenchRoot: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var updates = IOSUpdateMonitor()
     @StateObject private var account = CloudAccountSession()
+    @StateObject private var toolSearch = ToolSearch()
 
     var body: some View {
         Group {
@@ -14,6 +15,8 @@ struct WorkbenchRoot: View {
             }
         }
         .environmentObject(account)
+        .environmentObject(toolSearch)
+        .onChange(of: account.username) { _, _ in toolSearch.clear() }
     }
 
     private var signedInContent: some View {
@@ -100,6 +103,52 @@ struct WorkbenchRoot: View {
     }
 }
 
+/// The tool search in progress. The Tools tab and Home's search share it, so leaving a list and coming back
+/// finds the same words, category and list. Held in memory only, and cleared when the account changes.
+final class ToolSearch: ObservableObject {
+    @Published var text = ""
+    @Published var category = "All tools"
+    @Published var showAll = false
+
+    func clear() {
+        text = ""
+        category = "All tools"
+        showAll = false
+    }
+}
+
+/// A section name on a line that ends in a terminal, as on a one-line drawing. The line is decorative.
+struct SectionLine: View {
+    let name: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(name)
+                .font(.headline)
+                .foregroundStyle(WorkbenchStyle.text)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle().fill(WorkbenchStyle.border).frame(height: 1).padding(.leading, 12)
+            Circle().stroke(WorkbenchStyle.cyan, lineWidth: 1.5).frame(width: 7, height: 7)
+        }
+    }
+}
+
+/// An open switch: nothing found. The words beside it say so.
+struct OpenSwitch: View {
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 3, y: 30)); path.addLine(to: CGPoint(x: 12, y: 30))
+            path.addEllipse(in: CGRect(x: 12, y: 28, width: 4, height: 4))
+            path.move(to: CGPoint(x: 15.6, y: 28.6)); path.addLine(to: CGPoint(x: 33, y: 15))
+            path.addEllipse(in: CGRect(x: 32, y: 28, width: 4, height: 4))
+            path.move(to: CGPoint(x: 36, y: 30)); path.addLine(to: CGPoint(x: 45, y: 30))
+        }
+        .stroke(WorkbenchStyle.cyan, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        .frame(width: 48, height: 40)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Two shortcuts share a row until large text would break a word such as "Troubleshoot".
 enum ShortcutColumns {
     static func fitting(_ size: DynamicTypeSize) -> [GridItem] {
@@ -137,9 +186,7 @@ struct WorkbenchHome: View {
                 }
                 .buttonStyle(.plain)
 
-                Text("Common jobs")
-                    .font(.headline)
-                    .foregroundStyle(WorkbenchStyle.text)
+                SectionLine(name: "Common jobs")
                     .padding(.top, 6)
 
                 LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 10) {

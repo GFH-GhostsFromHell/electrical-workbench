@@ -38,7 +38,7 @@ for (const title of ['Find a Tool','Testing &amp; Commissioning','Equipment Trou
   includes(dashboard, '<span class="label">' + title + '</span>', 'Portal navigation');
 }
 includes(android, 'initialMoreArea = area', 'Android direct home links');
-includes(more, 'remember(initialArea)', 'Android direct target selection');
+includes(more, 'rememberSaveable(initialArea)', 'Android direct target selection');
 for (const area of ['LEARN','FIELD','PROJECTS','CAREER']) {
   includes(android, 'onOpenMore(MoreArea.' + area + ')', 'Android section deep link');
 }

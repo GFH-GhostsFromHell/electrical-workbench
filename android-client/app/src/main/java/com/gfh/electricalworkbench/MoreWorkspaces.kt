@@ -1,5 +1,7 @@
 package com.gfh.electricalworkbench
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -37,8 +39,12 @@ import java.time.LocalDate
 enum class MoreArea { HUB, LEARN, FIELD, PROJECTS, CAREER, NAMEPLATE, COMMISSION, INSPECTION, BLUEPRINT, FAULT_CURRENT }
 
 @Composable
-fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB) {
-    var area by remember(initialArea) { mutableStateOf(initialArea) }
+fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialArea: MoreArea = MoreArea.HUB,
+    onReturn: (() -> Unit)? = null) {
+    var area by rememberSaveable(initialArea) { mutableStateOf(initialArea) }
+    // Opened from Home or a search: Back returns there. Otherwise it returns to the list of workspaces.
+    val back: () -> Unit = { if (onReturn != null) onReturn() else area = MoreArea.HUB }
+    BackHandler(enabled = area != MoreArea.HUB, onBack = back)
     if (area == MoreArea.HUB) {
         MWPage("More Tools", "Choose a task to open its tools and records.") {
             MWHubCard("🎓 Red Seal Study", "Daily 25 quiz, CEC navigator, formulas, control trainer and province/code profile") { area = MoreArea.LEARN }
@@ -49,7 +55,7 @@ fun MoreWorkspaceScreen(username: String, onOpenWeb: (String) -> Unit, initialAr
         }
     } else {
         Column(Modifier.fillMaxSize()) {
-            OutlinedButton(onClick = { area = MoreArea.HUB }, modifier = Modifier.padding(10.dp)) { Text("← All workspaces") }
+            OutlinedButton(onClick = back, modifier = Modifier.padding(10.dp)) { Text(if (onReturn != null) "← Back" else "← All workspaces") }
             Box(Modifier.fillMaxSize()) {
                 when (area) {
                     MoreArea.LEARN -> LearnWorkspace(username)
