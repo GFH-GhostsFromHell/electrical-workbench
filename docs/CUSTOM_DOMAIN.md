@@ -46,8 +46,8 @@ The copy only adds. Drawings and record lists from both addresses are joined, th
 | GoDaddy DNS: `A @ 216.24.57.1`, `CNAME www remote-javafx-portal.onrender.com`, no `AAAA` or `CAA` | Done, checked in public DNS |
 | Render custom domain and certificate | Working. `www` and `http` go to the main address |
 | Server accepts the domain for live billing | Live |
-| Android 0.1.759 and later, Windows 0.8.32 use the domain | Published, checked inside the APK and both installers |
-| iPhone | `main` uses the domain. TestFlight builds from `release/ios-remaining-tools` still use the Render address, which works |
+| Android 0.1.759 and later, Windows 0.8.32 and later use the domain | Published, checked inside the APK and both installers |
+| iPhone | `main` and `release/ios-remaining-tools` (#230) use the domain. No TestFlight build has it yet; builds up to 2026-12-27 use the Render address, which works |
 
 ## Settings that need the owner
 
@@ -56,7 +56,7 @@ The copy only adds. Drawings and record lists from both addresses are joined, th
 3. **Stripe:** leave the live webhook on the Render address. The Customer Portal's own links (privacy, terms, default return) are set in the Stripe dashboard and should use the new address.
 4. **Google Play Console, App Store Connect:** website, privacy, support and account-deletion links should use the new address. The old links keep working.
 5. **Google Play purchases** are verified only in the separate sandbox. They are not live, so there is nothing to move. Real-time notifications for the sandbox stay on the sandbox's address.
-6. **iPhone:** merge `main` into the release branch before the next TestFlight build.
+6. **iPhone:** upload a TestFlight build from the release branch when ready.
 
 ## Checks
 
