@@ -172,6 +172,9 @@ public partial class MainWindow
             Heading(main, "Your company records will be deleted on " + gone.ToString("MMMM d, yyyy"));
             var why = Label("Your account is no longer on an active Tier 4 plan. Field jobs and saved system designs are permanently deleted on that date unless you return to Tier 4. Open Online Workspace to see what you can do.", 14); why.Margin = new Thickness(2, 0, 0, 8); main.Children.Add(why);
         }
+        // The last tools opened, one row of them. A new account starts with Quick tools.
+        var last = _prefs.Recent.Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(3, Columns(room))).ToList();
+        if (last.Count > 0) { Heading(main, "Pick up where you left off"); main.Children.Add(Cards(last, Math.Min(3, Columns(room)))); }
         Heading(main, "Quick tools");
         var quick = new UniformGrid { Columns = room < 640 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
         foreach (var (id, shown) in QuickTools)
@@ -180,8 +183,8 @@ public partial class MainWindow
             var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
         main.Children.Add(quick);
-        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 494) / 126));
-        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(last.Count > 0 ? 1 : 2, (int)((Math.Max(560, FullHeight) - (last.Count > 0 ? 646 : 494)) / 126));
+        var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id) && last.All(t => t.Id != id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
         Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.Where(t => _access.Offers(t.Id)).GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));

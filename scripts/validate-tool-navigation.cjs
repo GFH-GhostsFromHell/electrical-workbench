@@ -19,7 +19,8 @@ for (const id of ['dashboardTaskSearch','toolFinderSearch','dashboardFavorites',
 }
 assert.ok(!dashboard.includes('id="toolDirectory"'), 'Dashboard must not duplicate the task catalog');
 includes(dashboard, 'action="/start.html"', 'Dashboard search delegates to canonical task finder');
-includes(dashboard, 'class="card workbench-shortcuts"', 'Personal shortcuts are collapsible');
+includes(dashboard, 'id="dashResume" hidden', 'Recent work shows on Home only when there is some');
+includes(dashboard, 'id="dashboardFavorites" class="field-job-grid"', 'Favourites share the quick tools');
 for (const link of [
   '/bend-calcs.html', '/start.html?category=calculations',
   '/troubleshooting-kb.html', '/field-suite.html#projects'

@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Native task navigation; favourite and recent IDs stay on this device and account. */
-private data class MobileTask(
+internal data class MobileTask(
     val id: String, val title: String, val detail: String,
     val group: String, val search: String, val destination: String,
     val offline: Boolean = false
@@ -101,6 +101,54 @@ private val nativeTasks = listOf(
     MobileTask("code-updates", "Code Updates & Bulletins", "CEC/OESC notices and ESA bulletins", "Projects & Learning", "electrical code ontario news", "/news.html")
 )
 
+/** Opens a tool from Home or the tool list, and puts it first in the recent tools. False when this edition does not offer it. */
+internal fun openMobileTask(context:Context,username:String,task:MobileTask,onOpenWeb:(String)->Unit,
+    onOpenMore:(MoreArea)->Unit,onOpenSafety:()->Unit):Boolean {
+    if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return false
+    noteToolOpened(context,username,task.id)
+    when(task.destination) {
+        "native:pull"->onOpenWeb("/pull-box-calcs.html")
+        "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
+        "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
+        "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
+        "native:power"->if (BuildConfig.PLAY_DISTRIBUTION) onOpenWeb(PLAY_ENGINEERING_PATH) else context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
+        "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
+        "native:field"->onOpenMore(MoreArea.FIELD)
+        "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
+        "native:commission"->onOpenMore(MoreArea.COMMISSION)
+        "native:inspection"->onOpenMore(MoreArea.INSPECTION)
+        "native:blueprint"->onOpenMore(MoreArea.BLUEPRINT)
+        "native:fault-current"->onOpenMore(MoreArea.FAULT_CURRENT)
+        "native:ground-bond"->onOpenWeb("/grounding-bonding.html")
+        "native:projects"->onOpenMore(MoreArea.PROJECTS)
+        "native:learn"->onOpenMore(MoreArea.LEARN)
+        "native:career"->onOpenMore(MoreArea.CAREER)
+        "native:safety"->onOpenSafety()
+        else->onOpenWeb(task.destination)
+    }
+    return true
+}
+
+private fun shortcuts(context:Context,username:String)=
+    context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
+
+internal fun noteToolOpened(context:Context,username:String,id:String) {
+    shortcuts(context,username).edit().putString("recent",(listOf(id)+recentTaskIds(context,username).filter{it!=id}).take(8).joinToString("|")).apply()
+    UsageReports.toolOpened(context,id)
+}
+
+/** Recent tools under their present names; older names still count. */
+internal fun recentTaskIds(context:Context,username:String):List<String> =
+    shortcuts(context,username).getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map(::presentTaskId)?.distinct()?:emptyList()
+
+private fun presentTaskId(id:String)=when(id){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->id}
+
+/** The last tools opened, for Home. Tools this edition does not offer are left out. */
+internal fun recentTasks(context:Context,username:String,count:Int):List<MobileTask> {
+    val all=sharedDirectory(context).filter { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it.destination) }
+    return recentTaskIds(context,username).mapNotNull{id->all.find{it.id==id}}.take(count)
+}
+
 @Composable
 internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     onOpenMore:(MoreArea)->Unit,onOpenSafety:()->Unit) {
@@ -115,38 +163,16 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     var menu by remember{mutableStateOf(false)}
     var showAll by rememberSaveable{mutableStateOf(false)}
     var favourites by remember(username) {
-        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.toSet()?:emptySet())
+        mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map(::presentTaskId)?.toSet()?:emptySet())
     }
     var recent by remember(username) {
-        mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.distinct()?:emptyList())
+        mutableStateOf(recentTaskIds(context,username))
     }
     // Opening a tool must not move it in the list being read, so the order holds until the search changes.
     val listed=rememberSaveable(username,query,group,showAll){recent.joinToString("|")}.split("|")
     fun open(task:MobileTask) {
-        if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
-        recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
-        preferences.edit().putString("recent",recent.joinToString("|")).apply()
-        UsageReports.toolOpened(context,task.id)
-        when(task.destination) {
-            "native:pull"->onOpenWeb("/pull-box-calcs.html")
-            "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
-            "native:transformer"->context.startActivity(Intent(context,TransformerSizingActivity::class.java))
-            "native:relay"->context.startActivity(Intent(context,IndustrialFieldActivity::class.java))
-            "native:power"->if (BuildConfig.PLAY_DISTRIBUTION) onOpenWeb(PLAY_ENGINEERING_PATH) else context.startActivity(Intent(context,EngineeringPowerActivity::class.java))
-            "native:fault"->context.startActivity(Intent(context,FieldSizingActivity::class.java).putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-            "native:field"->onOpenMore(MoreArea.FIELD)
-            "native:nameplate"->onOpenMore(MoreArea.NAMEPLATE)
-            "native:commission"->onOpenMore(MoreArea.COMMISSION)
-            "native:inspection"->onOpenMore(MoreArea.INSPECTION)
-            "native:blueprint"->onOpenMore(MoreArea.BLUEPRINT)
-            "native:fault-current"->onOpenMore(MoreArea.FAULT_CURRENT)
-            "native:ground-bond"->onOpenWeb("/grounding-bonding.html")
-            "native:projects"->onOpenMore(MoreArea.PROJECTS)
-            "native:learn"->onOpenMore(MoreArea.LEARN)
-            "native:career"->onOpenMore(MoreArea.CAREER)
-            "native:safety"->onOpenSafety()
-            else->onOpenWeb(task.destination)
-        }
+        if (!openMobileTask(context,username,task,onOpenWeb,onOpenMore,onOpenSafety)) return
+        recent=recentTaskIds(context,username)
     }
     fun toggleFavourite(task: MobileTask) {
         favourites = if (task.id in favourites) favourites - task.id else favourites + task.id
