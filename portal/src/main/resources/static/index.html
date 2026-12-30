@@ -28,16 +28,20 @@
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
-/* Sign-in matches the Android app at every width: bolt, low-glare navy, one bordered card.
-   It does not follow or change the saved workspace theme. High contrast stays available.
-   The colours are those of WorkbenchSignInTheme in WorkbenchBrand.kt. */
+/* Sign-in is white with the EW logo at every width, in the Daylight colours. It does not follow
+   or change the saved workspace theme. High contrast stays available. */
 html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{
- --ewb-bg:#091a2e;--ewb-hero:#091a2e;--ewb-surface:#102740;--ewb-raised:#15324e;
- --ewb-text:#f5f9ff;--ewb-muted:#bcd0e3;--ewb-border:#718ba5;--ewb-field:#718ba5;
- --ewb-accent:#69d6f1;--ewb-accent-text:#081a2b;--ewb-focus:#9ee9ff;--ewb-bad:#ffb5b0;
- --ewb-danger-bg:#45262e;--ewb-danger-text:#ffb5b0;
- color-scheme:dark
+ --ewb-bg:#f2f6fb;--ewb-hero:#f2f6fb;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;
+ --ewb-text:#14283e;--ewb-muted:#4a5d70;--ewb-border:#d0dbe5;--ewb-field:#7f93a5;
+ --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;--ewb-focus:#bd7600;--ewb-ok:#176534;--ewb-bad:#ab271c;
+ --ewb-danger-bg:#fff1f2;--ewb-danger-text:#ab271c;
+ color-scheme:light
 }
+/* The shared theme writes white on every .hero; this one is light. */
+html[data-ewb-theme] body .shell[class] .hero :is(h1,.brand-name strong){color:var(--ewb-text)!important}
+html[data-ewb-theme] body .shell[class] .hero :is(p,small,.cloud){color:var(--ewb-muted)!important}
+html[data-ewb-theme] body .hero .cloud .ok{color:var(--ewb-ok)!important}
+html[data-ewb-theme] body .hero .cloud .bad{color:var(--ewb-bad)!important}
 body:before,.hero:after{display:none!important}
 html body{min-height:100vh;min-height:100svh;padding:32px;background:var(--ewb-bg)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
 /* [class] outranks the shared theme's panel background. */
@@ -45,20 +49,20 @@ html[data-ewb-theme] body .shell[class]{background:transparent!important}
 html body .shell{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(32px,6vw,88px);align-items:center;border:0!important;border-radius:0;box-shadow:none;overflow:visible}
 html body .shell .hero{padding:0;display:flex;flex-direction:column;background:transparent!important;border:0!important;overflow:visible}
 .brandline{display:flex;align-items:center;gap:10px;margin:0}
-.brand-bolt{width:38px;height:38px;flex:none;fill:var(--ewb-accent)}
+.brand-logo{width:48px;height:48px;flex:none;border-radius:10px}
 .brand-name{display:grid;gap:3px;min-width:0}
 .brandline .brand-name strong{font-size:20px;line-height:1.2;font-weight:650;letter-spacing:0}
 .brandline .brand-name small{font-size:12px;line-height:1.35;letter-spacing:0;font-weight:500;margin:0;color:var(--ewb-muted)!important}
 .hero h1{font-size:clamp(28px,3vw,38px);line-height:1.18;max-width:14em;margin:36px 0 14px}.hero p{max-width:34em}
-.oneline{width:min(100%,400px);margin:28px 0 0;fill:none;stroke:#8fb0c6;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.oneline .bus{stroke:#ffc83d;stroke-width:4}
+.oneline{width:min(100%,400px);margin:28px 0 0;fill:none;stroke:var(--ewb-muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.oneline .bus{stroke:#ffaa00;stroke-width:4}
 .hero .cloud{margin:28px 0 0;padding:0;border:0;background:none;font-size:12px}
 html body .login{padding:24px;border:1px solid var(--ewb-border)!important;border-radius:16px;background:var(--ewb-surface)!important}
 .login h2{font-size:24px;margin:0 0 4px}.login p{font-size:13px;line-height:1.4;margin:0 0 10px}
 .field{margin:10px 0}.field label{font-size:13px;margin-bottom:4px;color:var(--ewb-muted)}
-html[data-ewb-theme] .field input{padding:10px 12px;min-height:44px;border-radius:10px;border-color:var(--ewb-field)!important;background:var(--ewb-raised)!important}
+html[data-ewb-theme] .field input{padding:10px 12px;min-height:44px;border-radius:10px;border-color:var(--ewb-field)!important;background:var(--ewb-surface)!important}
 .button,.google{min-height:44px;padding:10px 12px;font-size:14px;border-radius:10px;box-shadow:none!important}.button{margin-top:6px}
 .divider{margin:8px 0;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}.divider:before,.divider:after{background:var(--ewb-border)}
-.google{margin-top:0;border-color:var(--ewb-field);color:var(--ewb-text)!important;background:var(--ewb-raised)!important}
+.google{margin-top:0;border-color:var(--ewb-field);color:var(--ewb-text)!important;background:var(--ewb-surface)!important}
 .account-links{display:grid;grid-template-columns:1fr 1fr;gap:0 4px;margin-top:6px}
 .account-links a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 2px;border-radius:10px;color:var(--ewb-accent);font-size:13px;font-weight:600;line-height:1.25;text-align:center;text-decoration:none}
 .account-links a:hover{background:var(--ewb-raised)}
@@ -80,7 +84,7 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
 <body>
 <div class="shell">
   <section class="hero">
-    <div class="brandline"><svg class="brand-bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg><div class="brand-name"><strong>Electrical Workbench</strong><small>Built for the Canadian Electrical Code</small></div></div>
+    <div class="brandline"><img class="brand-logo" src="/favicon.svg" alt="" width="48" height="48"><div class="brand-name"><strong>Electrical Workbench</strong><small>Built for the Canadian Electrical Code</small></div></div>
     <h1>Electrical calculations for the field and the office.</h1>
     <p>Size circuits, services, motors and transformers. Lay out bends, boxes and conduit. Keep the record with the job. Built around CEC 2024.</p>
     <svg class="oneline" viewBox="0 0 460 250" aria-hidden="true"><path d="M230 4v26M230 78v28M60 134h340M110 134v26M230 134v26M350 134v26M110 186v18M230 186v18M350 186v18M230 106v28"/><circle cx="230" cy="46" r="16"/><circle cx="230" cy="62" r="16"/><path d="M102 160h16v26h-16zM222 160h16v26h-16zM342 160h16v26h-16z"/><circle cx="110" cy="222" r="18"/><path d="M103 230v-15l7 9 7-9v15M212 204h36v36h-36zM220 214h8m4 0h8M220 222h8m4 0h8M220 230h8m4 0h8M350 204v14M338 218h24M342 225h16M346 232h8"/><path class="bus" d="M60 134h340"/></svg>

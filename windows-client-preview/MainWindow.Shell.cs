@@ -77,7 +77,7 @@ public partial class MainWindow
     private (bool, bool)? _arranged;
     private void Arrange()
     {
-        bool narrow = FullWidth < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
+        bool narrow = FullWidth < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; NarrowBrand.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
         if (_arranged != (Compact, Narrow))
         {
             _arranged = (Compact, Narrow); Sidebar.Width = Compact ? 64 : 244; Brand.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; MenuButton.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;

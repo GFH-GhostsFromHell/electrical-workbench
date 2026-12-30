@@ -51,33 +51,36 @@
     <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,5"><TextBlock x:Name="StatusText" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/></Border>
    </Grid>
   </Grid>
-  <!-- Sign-in: the first screen. -->
-  <Grid x:Name="SignInPane" Grid.Row="1" Background="{DynamicResource BackgroundBrush}">
+  <!-- Sign-in: the first screen. Its colours are in MainWindow.Settings.cs, SignInColours. -->
+  <Grid x:Name="SignInPane" Grid.Row="1" Background="{DynamicResource BackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><Grid>
-     <Grid Background="{DynamicResource SurfaceBrush}" MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.ColumnDefinitions><ColumnDefinition x:Name="HeroColumn" Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border x:Name="Hero" ClipToBounds="True" Background="{DynamicResource HeroBrush}" Padding="72,50" TextElement.Foreground="White"><Grid>
+     <Grid Background="{DynamicResource BackgroundBrush}" MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.ColumnDefinitions><ColumnDefinition x:Name="HeroColumn" Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border x:Name="Hero" ClipToBounds="True" Background="{DynamicResource HeroBrush}" Padding="72,50"><Grid>
         <DockPanel LastChildFill="False" MaxWidth="560">
-         
+         <StackPanel x:Name="WideBrand" Orientation="Horizontal" DockPanel.Dock="Top" HorizontalAlignment="Left"><Image Source="Workbench.ico" Width="50" Height="50" VerticalAlignment="Center"/><StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="Electrical Workbench" FontSize="21" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="{DynamicResource TextBrush}"/><TextBlock Text="Built for the Canadian Electrical Code" FontSize="13" TextWrapping="NoWrap" Foreground="{DynamicResource MutedBrush}"/></StackPanel></StackPanel>
          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"><Ellipse x:Name="GateDot" Width="10" Height="10" Fill="#FFC83D" Margin="0,0,9,0"/><TextBlock x:Name="GateCloud" Text="Checking the cloud…" FontSize="13.5" AutomationProperties.LiveSetting="Polite"/></StackPanel>
          <TextBlock DockPanel.Dock="Top" Text="Electrical calculations for the field and the office." FontSize="38" FontWeight="SemiBold" LineHeight="45" Margin="0,56,0,16" MaxWidth="520" HorizontalAlignment="Left"/>
          <TextBlock DockPanel.Dock="Top" Text="Size circuits, services, motors and transformers. Lay out bends, boxes and conduit. Keep the record with the job. Built around CEC 2024." FontSize="16" LineHeight="25" MaxWidth="480" HorizontalAlignment="Left"/>
          <!-- A small one-line drawing: supply, transformer, bus, then a motor, a panel and ground. -->
          <Viewbox DockPanel.Dock="Top" MaxWidth="440" MaxHeight="240" Margin="0,40,0,24" HorizontalAlignment="Left"><Canvas Width="360" Height="250">
-          <Path Stroke="#8FB0C6" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M180,4 V30 M180,78 V134 M60,134 V160 M180,134 V160 M300,134 V160 M52,160 H68 V186 H52 Z M172,160 H188 V186 H172 Z M292,160 H308 V186 H292 Z M60,186 V204 M180,186 V204 M300,186 V218 M180,30 A16,16 0 1 1 180,62 A16,16 0 1 1 180,30 M180,46 A16,16 0 1 1 180,78 A16,16 0 1 1 180,46 M60,204 A18,18 0 1 1 60,240 A18,18 0 1 1 60,204 M53,230 V215 L60,224 L67,215 V230 M162,204 H198 V240 H162 Z M170,214 H178 M182,214 H190 M170,222 H178 M182,222 H190 M170,230 H178 M182,230 H190 M288,218 H312 M292,225 H308 M296,232 H304"/>
-          <Path Stroke="#FFC83D" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M10,134 H350"/>
+          <Path Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M180,4 V30 M180,78 V134 M60,134 V160 M180,134 V160 M300,134 V160 M52,160 H68 V186 H52 Z M172,160 H188 V186 H172 Z M292,160 H308 V186 H292 Z M60,186 V204 M180,186 V204 M300,186 V218 M180,30 A16,16 0 1 1 180,62 A16,16 0 1 1 180,30 M180,46 A16,16 0 1 1 180,78 A16,16 0 1 1 180,46 M60,204 A18,18 0 1 1 60,240 A18,18 0 1 1 60,204 M53,230 V215 L60,224 L67,215 V230 M162,204 H198 V240 H162 Z M170,214 H178 M182,214 H190 M170,222 H178 M182,222 H190 M170,230 H178 M182,230 H190 M288,218 H312 M292,225 H308 M296,232 H304"/>
+          <Path Stroke="#FFAA00" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M10,134 H350"/>
          </Canvas></Viewbox>
         </DockPanel></Grid></Border>
-      <StackPanel Grid.Column="1" Margin="40,36" MaxWidth="430" VerticalAlignment="Center">
-       <Border Background="#06254B" CornerRadius="12" Padding="10" Margin="0,0,0,18"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="60"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Image Source="Workbench.ico" Width="52" Height="52" VerticalAlignment="Center"/><StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Text="ELECTRICAL" Foreground="#FFFFFF" FontWeight="ExtraBold" FontSize="18" TextWrapping="Wrap"/><TextBlock Text="WORKBENCH" Foreground="#FFAA00" FontWeight="ExtraBold" FontSize="18" TextWrapping="Wrap"/><TextBlock Text="Built for the Canadian Electrical Code" Foreground="#FFFFFF" FontSize="11.5" TextWrapping="Wrap"/></StackPanel></Grid></Border>
+      <StackPanel Grid.Column="1" Margin="24" MaxWidth="460" VerticalAlignment="Center">
+       <!-- Shown when the window is too narrow for the picture side. -->
+       <StackPanel x:Name="NarrowBrand" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,16"><Image Source="Workbench.ico" Width="50" Height="50" VerticalAlignment="Center"/><StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="Electrical Workbench" FontSize="21" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="{DynamicResource TextBrush}"/><TextBlock Text="Built for the Canadian Electrical Code" FontSize="13" TextWrapping="NoWrap" Foreground="{DynamicResource MutedBrush}"/></StackPanel></StackPanel>
+       <Border x:Name="SignInCard" CornerRadius="16" Padding="28,24" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource FieldBrush}" BorderThickness="1"><StackPanel>
        <TextBlock Text="Sign in" FontSize="28" FontWeight="SemiBold" Margin="0,2,0,8" AutomationProperties.HeadingLevel="Level1"/>
        <TextBlock x:Name="SignInReason" Text="Sign in with your Electrical Workbench account." Foreground="{DynamicResource MutedBrush}" FontSize="15.5" Margin="0,0,0,20"/>
        <Label Content="_Username or email" Target="{Binding ElementName=LoginBox}" Foreground="{DynamicResource TextBrush}" FontSize="14" FontWeight="SemiBold" Padding="0,0,0,6"/><TextBox x:Name="LoginBox" Tag="Enter your username or email" MaxLength="255"/>
        <Label Content="_Password" Target="{Binding ElementName=SecretBox}" Foreground="{DynamicResource TextBrush}" FontSize="14" FontWeight="SemiBold" Padding="0,16,0,6"/><PasswordBox x:Name="SecretBox" MaxLength="1024"/>
        <CheckBox x:Name="RememberBox" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,14,0,0" VerticalContentAlignment="Center" ToolTip="Windows encrypts your sign-in for your Windows account. Clear this on a shared PC."><TextBlock Text="Keep me signed in on this PC"/></CheckBox>
        <TextBlock x:Name="SignInMessage" Margin="0,12,0,0" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" AutomationProperties.LiveSetting="Assertive"/>
-       <Button x:Name="SignInButton" Style="{StaticResource Primary}" Click="SignInClicked" IsDefault="True" Margin="0,8,0,10" MinHeight="50" AutomationProperties.Name="Sign in"><TextBlock x:Name="SignInLabel" Text="Sign in"/></Button>
-       <Button Click="WebSignInClicked" Margin="0" MinHeight="48" Content="Use Google, create an account or recover it"/>
+       <Button x:Name="SignInButton" Style="{StaticResource Primary}" Click="SignInClicked" IsDefault="True" Margin="0,8,0,10" MinHeight="50" AutomationProperties.Name="Sign in"><TextBlock x:Name="SignInLabel" Text="Sign in to Workbench"/></Button>
+       <Button Click="WebSignInClicked" BorderBrush="{DynamicResource FieldBrush}" Margin="0" MinHeight="48" Content="Use Google, create an account or recover it"/>
        <TextBlock x:Name="GateNote" Text="Sign in online once. After that, local tools also work without internet." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,16,0,0" TextAlignment="Center"/>
+       </StackPanel></Border>
       </StackPanel>
      </Grid></Grid></ScrollViewer>
   </Grid>

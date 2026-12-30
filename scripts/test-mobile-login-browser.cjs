@@ -29,8 +29,8 @@ const server=http.createServer((req,res)=>{
    const v=await page.evaluate(()=>({
     w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight,
     bg:getComputedStyle(document.body).backgroundColor,
-    bolt:document.querySelector('.brand-bolt').getClientRects().length>0,
-    banner:document.querySelectorAll('.brandline>img,.brandwords').length,
+    logo:document.querySelector('.brand-logo').getBoundingClientRect().width,
+    banner:document.querySelectorAll('.brandwords').length,
     shell:getComputedStyle(document.querySelector('.shell')).backgroundColor,
     card:getComputedStyle(document.querySelector('.login')).backgroundColor,
     links:[...document.querySelectorAll('.account-links a')].map(a=>[a.innerText.trim(),a.getBoundingClientRect().height]),
@@ -44,9 +44,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(v.form,true);assert.ok(v.sw<=width+1,JSON.stringify(v));
    assert.equal(v.compact,width<=820,JSON.stringify(v));assert.equal(v.full,width>820,JSON.stringify(v));
    if(width<=600&&height>=800)assert.ok(v.sh<=height+1,JSON.stringify(v));
-   // The same navy page, card and bolt as the Android app at every width and theme.
-   assert.equal(v.bolt,true);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');
-   assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(9, 26, 46)');assert.equal(v.card,theme==='contrast'?'rgb(8, 8, 8)':'rgb(16, 39, 64)');
+   // White page and card with the EW logo at every width and theme.
+   assert.equal(v.logo,48);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');
+   assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(242, 246, 251)');assert.equal(v.card,theme==='contrast'?'rgb(8, 8, 8)':'rgb(255, 255, 255)');
    assert.deepEqual(v.links.map(x=>x[0]),['Create account','Verify email','Reset password','Find username']);assert.ok(v.links.every(x=>x[1]>=44),JSON.stringify(v));
    if(width<=600||width>820)assert.ok(v.button.bottom<=Math.max(height,600),JSON.stringify(v));
    if(width>=1280)assert.ok(v.sh<=height+1,JSON.stringify(v));

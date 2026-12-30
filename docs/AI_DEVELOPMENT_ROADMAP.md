@@ -346,4 +346,10 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 ### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
 - [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
-- Open: the owner's approval to merge, which deploys the website. The iPhone and Windows sign-in screens still have the orange and white banner.
+- [x] On main as `8be32955` with the owner's approval, and live.
+
+### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
+- The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
+- [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.
+- `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
+- Open: the owner's approval to merge, a Windows release and a TestFlight build, and whether Android changes too.
