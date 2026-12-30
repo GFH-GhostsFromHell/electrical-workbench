@@ -43,3 +43,40 @@ test('a missing connection does not send people away from the CEC calculators', 
   assert.doesNotMatch(page, /api\/profile'\)\.catch\(\(\)=>location/);
   assert.ok(page.indexOf('/offline-calculators.js') < page.indexOf('async function api('));
 });
+
+
+test('welder worksheet never rounds a sub-15 A maximum up to 15 A', () => {
+  for (const [type, rated, at] of [['TRANSFORMER_ARC', 7.49, 7.5], ['RESISTANCE', 4.99, 5]]) {
+    for (const selectedConductorAmpacity of [0, 35]) {
+      const calc = a => offline.calculate('welder-worksheet', { kva: a * 600 / 1000, voltage: 600, dutyFactor: .55, type, selectedConductorAmpacity });
+      const low = calc(rated);
+      assert.equal(low.subrule1CommonA, null);
+      assert.equal(low.startingOutcomeA, null);
+      assert.equal(low.nuisanceTripMaximumA, null);
+      assert.equal(calc(at).startingOutcomeA, 15);
+    }
+  }
+  assert.equal(offline.calculate('welder-worksheet', { kva: 30, voltage: 600, dutyFactor: .55, type: 'TRANSFORMER_ARC', selectedConductorAmpacity: 35 }).startingOutcomeA, 70);
+  assert.equal(offline.calculate('welder-worksheet', { ratedPrimaryCurrentA: 5, dutyFactor: .75, type: 'MOTOR_GENERATOR' }).startingOutcomeA, undefined);
+});
+
+test('a welder limit is never rounded up, on every welder path', () => {
+  for (const [ratedInputA, ocpdFactor, want] of [[5, 2, null], [7.49, 2, null], [7.5, 2, 15], [36, 2, 70], [40, 2, 80], [4.99, 3, null], [5, 3, 15], [37, 3, 110]]) {
+    assert.equal(offline.calculate('welder', { ratedInputA, ocpdFactor }).singleWelderOcpdStandardA, want, ratedInputA + ' A × ' + ocpdFactor);
+  }
+  for (let k = 1; k <= 2000; k++) for (const ocpdFactor of [2, 3]) {
+    const a = k / 10, size = offline.calculate('welder', { ratedInputA: a, ocpdFactor }).singleWelderOcpdStandardA;
+    assert.ok(size === null ? a * ocpdFactor < 15 : size <= a * ocpdFactor, a + ' A × ' + ocpdFactor + ' gave ' + size);
+  }
+  assert.throws(() => offline.calculate('welder', { ratedInputA: 10, ocpdFactor: 0 }), /positive and finite/);
+  assert.throws(() => offline.calculate('welder', { ratedInputA: 100000, ocpdFactor: 3 }), /exceeds available/);
+});
+
+test('a small welder page says what is true and never shows the word null', () => {
+  const { value } = require('../../main/resources/static/calculation-results.js'), root = path.join(__dirname, '../../../..');
+  for (const key of ['startingOutcomeA', 'subrule1CommonA', 'singleWelderOcpdStandardA']) assert.equal(value(null, key), 'None listed');
+  assert.equal(value(null, 'nuisanceTripMaximumA'), '—'); assert.equal(value(15, 'startingOutcomeA'), '15'); assert.equal(value(0, 'subrule2CommonA'), '0');
+  for (const file of ['portal/src/main/resources/static/calculation-status.js', 'android-client/app/src/main/java/com/gfh/electricalworkbench/CheckStatus.kt', 'ios-client/ElectricalWorkbench/CheckStatus.swift']) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8'); assert.doesNotMatch(text, /15 A shown is over/, file); assert.match(text, /If even 15 A is over the limit, no size is shown/, file);
+  }
+});

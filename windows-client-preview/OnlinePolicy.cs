@@ -20,7 +20,7 @@ public static class OnlinePolicy
 
     // Public pages say nothing about whether someone is signed in.
     public static bool IsSignInPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html");
-    public static bool IsPublicPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html" or "/account.html" or "/account-deletion.html" or "/privacy.html" or "/support.html" or "/terms.html" or "/downloads.html" or "/privacy" or "/support" or "/terms" or "/downloads");
+    public static bool IsPublicPage(string? raw) => IsPortal(raw) && new Uri(raw!).AbsolutePath is ("/" or "/index.html" or "/account.html" or "/account-deletion.html" or "/privacy.html" or "/support.html" or "/terms.html" or "/downloads.html" or "/testers.html" or "/privacy" or "/support" or "/terms" or "/downloads" or "/testers");
 
     // Portal sign-in always lands on portal.html. Continue to the page that was asked for, once.
     public static string? AfterSignIn(string? arrived, string? pending) =>
@@ -36,16 +36,18 @@ public static class OnlinePolicy
         return PreviewPolicy.DesktopPages.Contains(name) || path.Any(c => c is < '!' or > '~') ? null : path;
     }
 
-    public enum Api { Refused, Public, Profile, Calculator, Sync, Place, Weather }
+    public enum Api { Refused, Public, Profile, Calculator, Sync, Place, Weather, Ticket }
     // The only portal services a packaged worksheet can reach, and only with these methods.
     public static Api Classify(string method, string? raw)
     {
         if (raw is null || !raw.StartsWith(PreviewPolicy.Origin + "/api/", StringComparison.Ordinal)) return Api.Refused;
         var path = raw[PreviewPolicy.Origin.Length..];
         bool get = method == "GET", post = method == "POST";
-        if (path is "/api/public/news/electrical" or "/api/public/build-info") return get ? Api.Public : Api.Refused;
+        if (path is "/api/public/news/electrical" or "/api/public/build-info" or "/api/public/weather") return get ? Api.Public : Api.Refused;
         // Not a portal route: the app itself asks a fixed public map service.
         if (path.StartsWith("/api/desktop/", StringComparison.Ordinal)) return !get ? Api.Refused : PlaceUrl(path) is not null ? Api.Place : WeatherUrl(path) is not null ? Api.Weather : Api.Refused;
+        // A report of a questionable result, which the person has read and chosen to send.
+        if (path == "/api/profile/calculation-tickets") return post ? Api.Ticket : Api.Refused;
         if (path == "/api/profile") return get ? Api.Profile : Api.Refused;
         const string calc = "/api/calculators/", sync = "/api/sync/";
         if (path.StartsWith(calc, StringComparison.Ordinal))

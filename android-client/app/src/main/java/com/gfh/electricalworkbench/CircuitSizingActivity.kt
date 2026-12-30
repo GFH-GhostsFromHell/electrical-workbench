@@ -342,6 +342,11 @@ private fun CircuitSizingScreen(username:String) {
             OutlinedButton(onClick={showWorked=!showWorked},modifier=Modifier.fillMaxWidth()) {
                 Text(if(showWorked) "Hide worked calculation" else "Show worked calculation")
             }
+            FlagResult("native-circuit","Circuit sizing",listOf("Voltage (V)" to reviewedInput.voltageV.toString(),"Phases" to reviewedInput.phases.toString(),
+                "Load (A)" to reviewedInput.loadA.toString(),"Breaker or fuse (A)" to reviewedInput.selectedOcpdA.toString(),"One-way length (m)" to reviewedInput.oneWayLengthM.toString(),
+                "Area (circular mils)" to reviewedInput.circularMils.toString(),"Insulation (°C)" to reviewedInput.insulationC.toString(),
+                "Voltage-drop limit (%)" to reviewedInput.maxVoltageDropPercent.toString(),"Ampacity reference" to table,"Column ampacity (A)" to reviewedInput.terminalColumnAmpacityA.toString(),"Termination (°C)" to reviewedInput.terminalC.toString(),"Ambient factor" to reviewedInput.ambientFactor.toString(),"Grouping factor" to reviewedInput.groupingFactor.toString(),"Load factor" to reviewedInput.designMultiplier.toString(),"K factor" to reviewedInput.kOhmCircularMilPerFoot.toString()),
+                "Design current: "+reviewedResult.designCurrentA+" A\nAdjusted ampacity: "+reviewedResult.adjustedAmpacityA+" A\nVoltage drop: "+reviewedResult.voltageDropV+" V ("+reviewedResult.voltageDropPercent+"%)")
             if(showWorked) CircuitInputCard("Worked calculation") {
                 SelectionContainer {Text(result,style=MaterialTheme.typography.bodyMedium)}
             }

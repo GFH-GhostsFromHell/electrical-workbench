@@ -75,6 +75,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,12 +112,12 @@ internal fun localWorksheetPage(path: String) = path.substringBefore('#').substr
 private const val PACKAGED_SIGN_IN_WAIT_MS = 4_000L
 private fun isPortalAddress(uri: Uri) = Uri.parse(MOBILE_PORTAL_URL).let { uri.scheme == it.scheme && uri.host == it.host && uri.port == it.port }
 internal val PLAY_LOCAL_WEB_PATHS = setOf("/bend-calcs.html", "/bender-calibration.html", "/conduit-fill.html", "/box-fill.html", "/field-workflows.html", "/pull-box-calcs.html", "/electrician-calculator.html", "/circuit-visual.html",
-    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/receptacle-selector.html",
+    "/burial-depth.html", "/strut-rack-builder.html", "/motor-starter-selector.html", "/receptacle-planner.html", "/hardware-lookup.html", "/receptacle-selector.html", "/part-finder.html",
     "/termination-torque.html", "/existing-service-capacity.html", "/industrial-commissioning.html", "/overhead-layout.html", "/wire-connector-selector.html", "/cable-tray-planner.html",
     "/calculators.html", "/guided-calculators.html", "/advanced-calculations.html", "/power-design.html", "/service-mast-planner.html", "/soil-resistivity.html",
-    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/home-circuits.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
+    "/one-line.html", "/conductor-weight.html", "/sag-tension.html", "/pole-guy.html", "/grounding-bonding.html", "/splitter-planner.html", "/complete-circuit.html", "/home-circuits.html", "/lighting-control.html", "/transformer-loads.html", "/calculation-report.html", "/fire-alarm.html", "/fuse-selector.html", "/transformer-taps.html", "/transformer-connections.html", "/service-voltage.html", "/unit-conversions.html", "/power-quality.html", "/panel-load-balancing.html", "/health-safety.html", "/lightning.html", "/equipment-checks.html", "/circuit-sizing.html", "/field-suite.html", "/worker-timesheets.html", "/plan-takeoff.html")
 /** The tasks on the shared project page that the Google Play edition lists. It has its own screens for the others. */
-internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code")
+internal val PLAY_PROJECT_ROUTES = setOf("/field-suite.html#quote", "/field-suite.html#projects", "/field-suite.html#controls", "/field-suite.html#code", "/field-suite.html#blueprint")
 /** Worksheets packaged in the direct-download edition. They open and calculate without a connection. */
 /** The only outside addresses the packaged lightning tracker may read: three fixed public map services and the Natural Resources Canada place lookup, GET only. */
 internal fun isLightningPicture(url: String, method: String) = method == "GET" &&
@@ -180,7 +182,8 @@ internal data class MobileSession(
     val email: String,
     val tier: String,
     val loginProvider: String,
-    val featureCount: Int
+    val featureCount: Int,
+    val chatGptAllowed: Boolean = true
 )
 
 private enum class MobileTab { Home, Workbench, Safety, Assistant, ChatGPT, More, Profile }
@@ -201,8 +204,11 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     var loginError by remember { mutableStateOf<String?>(null) }
     var cloudOk by remember { mutableStateOf<Boolean?>(null) }
     var cloudStatus by remember { mutableStateOf("Checking cloud…") }
-    var tab by remember { mutableStateOf(MobileTab.Home) }
-    var webPath by remember { mutableStateOf<String?>(null) }
+    // Saved, so the same place opens again if Android closes the app in the background.
+    var tab by rememberSaveable { mutableStateOf(MobileTab.Home) }
+    var webPath by rememberSaveable { mutableStateOf<String?>(null) }
+    // A worksheet replaces the whole workspace. This keeps the workspace's search and scroll position until Back.
+    val workspace = rememberSaveableStateHolder()
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateScope = rememberCoroutineScope()
     var availableUpdate by remember { mutableStateOf<AndroidRelease?>(null) }
@@ -348,6 +354,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                         availableUpdate = null
                         dismissedUpdateVersion = null
                         loggingIn = false
+                        webPath = null
                         tab = MobileTab.Home
                     }
                 } catch (ex: Exception) {
@@ -362,6 +369,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     val active = session!!
+    UsageQuestion()
     if (webPath != null) {
         if (BuildConfig.PLAY_DISTRIBUTION && webPath == PLAY_RECORDS_PATH) PlaySavedRecords(active.username) { webPath = null }
         else if (BuildConfig.PLAY_DISTRIBUTION && webPath == "/news.html") PlayElectricalNews { webPath = null }
@@ -369,7 +377,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
         return
     }
 
-    MobileShell(
+    workspace.SaveableStateProvider("workspace:" + active.username) { MobileShell(
         session = active,
         connectionStatus = connectionStatus,
         remembered = remembered,
@@ -395,6 +403,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
+            workspace.removeState("workspace:" + active.username)
             RememberedMobileSession.clear(context)
             remembered = false
             connectionStatus = "Sign in to use your tools"
@@ -407,7 +416,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             updateStatus = "Automatic update checks start after sign-in."
             tab = MobileTab.Home
         }
-    )
+    ) }
 }
 
 @Composable
@@ -429,7 +438,7 @@ private fun MobileLoginScreen(
     WorkbenchSignInTheme {
         val colors = MaterialTheme.colorScheme
         Box(
-            Modifier.fillMaxSize().background(colors.background)
+            Modifier.fillMaxSize().then(signInScene())
                 .statusBarsPadding().navigationBarsPadding().imePadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
@@ -444,7 +453,7 @@ private fun MobileLoginScreen(
                 WorkbenchBrandHeader()
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    border = BorderStroke(1.dp, colors.outline.copy(alpha = .55f)),
+                    border = BorderStroke(2.dp, colors.primary),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -494,7 +503,13 @@ private fun MobileLoginScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val statusColor = if (cloudOk == true) Color(0xFF9DEABB) else colors.onSurfaceVariant
+                    val statusColor = when {
+                        // Dark enough to read on the picture's trees and water.
+                        cloudOk != true -> colors.onBackground
+                        EWColors.dark -> Color(0xFF9DEABB)
+                        EWColors.selectedTheme == "workshop" -> Color(0xFF0C4526)
+                        else -> Color(0xFF0F4D27)
+                    }
                     Icon(Icons.Default.CloudDone, null, tint = statusColor, modifier = Modifier.size(18.dp))
                     Text(cloudStatus, color = statusColor, fontSize = 12.sp, lineHeight = 16.sp)
                 }
@@ -522,8 +537,8 @@ private fun mobileLoginColors(): androidx.compose.material3.TextFieldColors {
         unfocusedBorderColor = colors.outline,
         focusedLabelColor = colors.primary,
         unfocusedLabelColor = colors.onSurfaceVariant,
-        focusedContainerColor = colors.surfaceVariant,
-        unfocusedContainerColor = colors.surfaceVariant
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface
     )
 }
 
@@ -546,7 +561,15 @@ private fun MobileShell(
     onOpenWeb: (String) -> Unit,
     onLogout: () -> Unit
 ) {
-    var initialMoreArea by remember { mutableStateOf(MoreArea.HUB) }
+    var initialMoreArea by rememberSaveable { mutableStateOf(MoreArea.HUB) }
+    // Home and Tools keep their search and scroll position while another tab is open.
+    val tabs = rememberSaveableStateHolder()
+    // The tab a tool was opened from, so Back returns there. The bottom bar starts afresh.
+    var openedFrom by rememberSaveable { mutableStateOf<MobileTab?>(null) }
+    val open: (MobileTab) -> Unit = { next -> openedFrom = selected; onSelected(next) }
+    val choose: (MobileTab) -> Unit = { next -> openedFrom = null; onSelected(next) }
+    val goBack: () -> Unit = { val from = openedFrom ?: MobileTab.Home; openedFrom = null; onSelected(from) }
+    BackHandler(enabled = selected != MobileTab.Home, onBack = goBack)
     Scaffold(
         containerColor = MobileNavy,
         contentWindowInsets = WindowInsets.navigationBars,
@@ -564,7 +587,7 @@ private fun MobileShell(
                 },
                 actions = {
                     if (selected != MobileTab.Assistant && selected != MobileTab.ChatGPT) {
-                        androidx.compose.material3.TextButton(onClick = { onSelected(MobileTab.Assistant) },
+                        androidx.compose.material3.TextButton(onClick = { open(MobileTab.Assistant) },
                             modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
@@ -573,11 +596,11 @@ private fun MobileShell(
         },
         bottomBar = {
             NavigationBar(containerColor = MobileSteel) {
-                MobileTabItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Home, { choose(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Workbench, { choose(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Safety, { choose(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; choose(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Profile, { choose(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
             }
         }
     ) { padding ->
@@ -590,18 +613,22 @@ private fun MobileShell(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (selected) {
-                    MobileTab.Home -> MobileHome(session, onSelected, onOpenWeb) { area ->
-                        initialMoreArea = area
-                        onSelected(MobileTab.More)
-                    }
-                    MobileTab.Workbench -> MobileWorkbenchPage(
-                        session.username, onOpenWeb,
-                        onOpenMore = { area ->
+                    MobileTab.Home -> tabs.SaveableStateProvider("home") {
+                        MobileHome(session, open, onOpenWeb) { area ->
                             initialMoreArea = area
-                            onSelected(MobileTab.More)
-                        },
-                        onOpenSafety = { onSelected(MobileTab.Safety) }
-                    )
+                            open(MobileTab.More)
+                        }
+                    }
+                    MobileTab.Workbench -> tabs.SaveableStateProvider("tools") {
+                        MobileWorkbenchPage(
+                            session.username, onOpenWeb,
+                            onOpenMore = { area ->
+                                initialMoreArea = area
+                                open(MobileTab.More)
+                            },
+                            onOpenSafety = { open(MobileTab.Safety) }
+                        )
+                    }
                     MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
                         Button(onClick = { onOpenWeb("/lightning.html?timer=app") }, modifier = Modifier.fillMaxWidth()) { Text("Lightning Tracker") }
                         Button(onClick = { onOpenWeb("/equipment-checks.html") }, modifier = Modifier.fillMaxWidth()) { Text("Equipment Pre-Use Checks") }
@@ -615,7 +642,8 @@ private fun MobileShell(
                         BackHandler { onSelected(MobileTab.Assistant) }
                         AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })
                     }
-                    MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
+                    MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea,
+                        if (openedFrom == null) null else goBack)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
                         updateChecking, updateStatus, onCheckUpdates, onReviewUpdate, playUpdates
@@ -714,7 +742,7 @@ private fun MobileHome(
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
-    MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
+    MWPage("Ready for the job?", "Choose a common task, or search all tools.", scene = true) {
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
             onOpenWeb("/bend-calcs.html")
         }
@@ -731,7 +759,7 @@ private fun MobileHome(
             onSelected(MobileTab.Workbench)
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
-        Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+        SectionLine("Your work")
         HomeButtons(
             "Projects" to { onOpenMore(MoreArea.PROJECTS) },
             "Safety" to { onSelected(MobileTab.Safety) },
@@ -805,6 +833,9 @@ private fun MobileProfile(
             Text("Sign-in method: ${session.loginProvider.ifBlank { "LOCAL" }}", color = MWText)
             Text("Cloud features: ${session.featureCount}", color = MWMuted)
         }
+        val opensPage: (String) -> Boolean = { !BuildConfig.PLAY_DISTRIBUTION || isPlayTaskAvailable(it) }
+        BusinessMembershipCard(session.username, session.password, session.tier, opensPage, onOpenWeb)
+        if (session.tier == "TIER_4") BusinessTeamSummary(session.username, session.password, opensPage, onOpenWeb)
         MWCard("Account record synchronization") {
             Text("Cloud sync: " + MobileAccountSync.status, color = MWMuted, fontSize = 13.sp)
             Text("Projects, inspections, safety records, hours and bender profiles use the same signed-in account across devices. Offline changes remain on the phone until a successful sync.", color = MWMuted, fontSize = 12.sp)
@@ -886,6 +917,7 @@ private fun MobileProfile(
             }
             if (deletionStatus.isNotBlank()) Text(deletionStatus, color = MWMuted)
         }
+        UsageCard()
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Logout, null)
             Spacer(Modifier.width(8.dp))
@@ -1110,6 +1142,22 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                         if (runCatching { saveWorksheetFile.launch(name) }.isFailure) worksheetFile = null
                                     }
                                 }, "EWBFiles")
+                                val assist = AssistBridge(worksheet, session.username, session.chatGptAllowed) { address ->
+                                    val page = Uri.parse(address.orEmpty())
+                                    page.scheme == "https" && if (packaged) isPortalAddress(page) && page.path in PACKAGED_PORTAL_PAGES
+                                    else page.host == assetHost && page.port == -1 && page.path in (if (BuildConfig.PLAY_DISTRIBUTION) PLAY_LOCAL_WEB_PATHS else DIRECT_LOCAL_WEB_PATHS)
+                                }
+                                addJavascriptInterface(assist, "EWBAssistNative")
+                                tag = assist
+                                // Only the Google Play edition gives each account its own page storage.
+                                if (BuildConfig.PLAY_DISTRIBUTION && offlineBender) addJavascriptInterface(
+                                    WorksheetAccount(session.username, onSaved = { MobileAccountSync.schedule(context) }) { script ->
+                                        mobileMainThread { runCatching { worksheet.evaluateJavascript(script, null) } }
+                                    }, "EWBAccount")
+                            }
+                            if (packaged || offlineBender || engineering) {
+                                val page = this
+                                addJavascriptInterface(TicketBridge { raw -> CalculationTickets.file(context, raw, session) { answer -> page.evaluateJavascript(ticketAnswerScript(raw, answer), null) } }, "EWBTickets")
                             }
                             webViewClient = object : WebViewClient() {
                                 @Volatile private var packagedPageOpen = false
@@ -1192,6 +1240,9 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                                     view?.let(::applyMobileWebStyle)
                                     if (packaged || offlineBender) runCatching { context.assets.open("app-output.js").bufferedReader().use { it.readText() } }
                                         .onSuccess { view?.evaluateJavascript(if (BuildConfig.PLAY_DISTRIBUTION) worksheetPagesScript() + it else it, null) }
+                                    // This page arrives without its script files, so the report button is added from the app.
+                                    if (engineering) runCatching { context.assets.open("calculation-flag.js").bufferedReader().use { it.readText() } }
+                                        .onSuccess { view?.evaluateJavascript("window.EWBFlagPage='/engineering-power.html';$it", null) }
                                     // The report also lists records saved in the app's own screens. They go to this packaged page only.
                                     if ((packaged || offlineBender) && Uri.parse(url.orEmpty()).path == REPORT_PATH) {
                                         val store = MobileWorkspaceStore(context, session.username)
@@ -1219,7 +1270,7 @@ private fun MobileAuthenticatedWeb(session: MobileSession, path: String, onOpenP
                             CookieManager.getInstance().flush()
                             webView.loadUrl(MOBILE_PORTAL_URL + path + if(conduitPlanner) "?$CONDUIT_PAGE_QUERY" else "")
                         }
-                        onDispose { if(plannerView===webView)plannerView=null;webView.stopLoading(); webView.destroy() }
+                        onDispose { if(plannerView===webView)plannerView=null;(webView.tag as? AssistBridge)?.close();webView.stopLoading(); webView.destroy() }
                     }
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
                 }
@@ -1240,9 +1291,13 @@ private fun parseMobileSession(username: String, password: String, body: String)
         email = user.optString("email", ""),
         tier = user.optString("subscriptionTier", "TIER_1"),
         loginProvider = user.optString("loginProvider", "LOCAL"),
-        featureCount = features?.length() ?: 0
+        featureCount = features?.length() ?: 0,
+        chatGptAllowed = chatGptAllowed(features)
     )
 }
+
+/** The administrator's Ask ChatGPT switch for this person. It is on unless the portal says otherwise. */
+internal fun chatGptAllowed(features: JSONObject?): Boolean = features?.optBoolean("ASK_CHATGPT", true) ?: true
 
 
 internal data class MobileAssistantTarget(val title:String,val sourcePath:String,val destination:String)

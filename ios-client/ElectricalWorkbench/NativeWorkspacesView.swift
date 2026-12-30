@@ -314,6 +314,9 @@ struct NativeFieldToolsView: View {
                         let actual = length * actualUnits / d
                         Text(String(format: "Actual: %.1f mm · %.2f m\nWith allowance: %.1f mm", actual, actual / 1000, actual * (1 + allowance / 100)))
                             .font(.subheadline.monospacedDigit())
+                        FlagResultButton(toolId: "native-blueprint-scale", toolName: "Drawing scale",
+                                         inputs: [("Drawing length (mm)", drawing), ("Scale drawing units", denominator), ("Scale actual units", numerator), ("Allowance (%)", waste)],
+                                         result: String(format: "Actual: %.1f mm\nWith allowance: %.1f mm", actual, actual * (1 + allowance / 100)))
                     }
                 }
                 .workspaceCard()
@@ -333,6 +336,14 @@ struct NativeFieldToolsView: View {
                         Label("Substation grid, fence, switch handle and mat", systemImage: "square.grid.3x3")
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
+                }
+                .workspaceCard()
+
+                NavigationLink {
+                    PortalScreen(title: "Part Names & Pictures", path: "/hardware-lookup.html")
+                } label: {
+                    Label("Look up a part by its site name", systemImage: "magnifyingglass")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 }
                 .workspaceCard()
 
@@ -448,10 +459,11 @@ struct NativeProjectView: View {
                     Toggle("Three-phase", isOn: $phase3).tint(WorkbenchStyle.cyan)
                     if let current = Double(amps), let distance = Double(lengthM),
                        let k = Double(kFactor), let area = Double(cm), let v = Double(voltage),
-                       current > 0, distance > 0, k > 0, area > 0, v > 0 {
-                        let drop = (phase3 ? sqrt(3) : 2) * current * distance * 3.28084 * k / area
+                       v > 0,
+                       let drop = OfflineElectricalMath.voltageDrop(amps: current, oneWayMetres: distance, k: k, circularMils: area, phases: phase3 ? 3 : 1) {
                         Text(String(format: "Estimated drop: %.2f V (%.2f%%). Verify AC impedance and CEC Table D3 notes.", drop, 100 * drop / v))
                             .font(.subheadline.monospacedDigit())
+                        Text(CheckStatus.note("voltage-drop")).font(.footnote)
                     }
                 }
                 .workspaceCard()
@@ -548,6 +560,8 @@ struct NativeCareerView: View {
                         let weekly = pay * (reg + multiplier * ot)
                         Text("Weekly gross: \(weekly, format: .currency(code: "CAD"))\nAnnualized gross: \(weekly * weeks, format: .currency(code: "CAD"))")
                             .font(.subheadline.monospacedDigit())
+                        // Pay stays on the device.
+                        FlagResultButton(toolId: "native-wage", toolName: "Wage estimate", inputs: [], result: "Pay figures are not included.")
                     }
                     Text("Before deductions; statutory/contractual overtime rules vary.")
                         .font(.caption).foregroundStyle(WorkbenchStyle.muted)

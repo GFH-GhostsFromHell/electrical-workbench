@@ -21,6 +21,8 @@ on:
       - 'portal/src/main/resources/static/plan-circuits.js'
       - 'portal/src/main/resources/static/pdf-reader*'
       - 'portal/src/main/resources/static/offline-calculators.js'
+      - 'portal/src/main/resources/static/calculation-status.js'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - 'portal/src/main/resources/static/app-output.js'
       - '.github/workflows/build-android-client.yml'
   pull_request:
@@ -43,12 +45,19 @@ on:
       - 'portal/src/main/resources/static/plan-circuits.js'
       - 'portal/src/main/resources/static/pdf-reader*'
       - 'portal/src/main/resources/static/offline-calculators.js'
+      - 'portal/src/main/resources/static/calculation-status.js'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - 'portal/src/main/resources/static/app-output.js'
       - '.github/workflows/build-android-client.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   android-apk:

@@ -31,6 +31,31 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Home picture after sign-in (2026-12-29, pull request, not live)
+
+- [x] Website Home and Find a tool, Android, iPhone and Windows Home show the theme's sign-in picture once, behind the heading. High Contrast has none. Worksheets stay plain.
+- [x] Website Home: greeting and search sit on the picture with no boxes, and account details move to the bottom of the page.
+- [x] Windows and iPhone Home gain a short heading beside the picture. No tool, link or calculation changed.
+- [x] Back from a tool returns to the same search, category, list and scroll position. On Android, Back from another tab returns to where the tool was opened instead of closing the app.
+- [x] Section names on a line with a terminal, a bar marking the current page, icons that light up under the pointer (website), and an open switch when a search finds nothing.
+- [ ] See it on a real Android phone, iPhone and Windows PC.
+
+## Gooseneck drawing and steps (2026-12-29, pull request, not live)
+
+- [x] 2D hook is drawn to scale from the entered drop, width and riser, with curved 90s; a long riser is cut short with a break.
+- [x] 3D hook has true curved 90s, marks A and B, and the same shortened riser. The curve size is illustrated from the deduct, not a measured shoe radius.
+- [x] One picture for each of the six steps, a measured check after each bend, and the missing "lay the long leg flat" step when bend A uses the STAR. Mark formulas are unchanged.
+- [x] iPhone quick bender: curved sketch, numbered steps, second mark named B.
+- [ ] Bend one hook on scrap from the app's steps, with ARROW then STAR, and confirm the finished drop and width.
+
+## Questionable results reach the developers (2026-12-27, live on the website)
+
+- [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
+- [x] Tickets are deleted six months after they are closed, or when the account is deleted (owner's decision, 2026-12-28).
+- [x] The iPhone line `release/ios-remaining-tools` packs `calculation-flag.js` (#264), TestFlight build 1027 was made from a commit that has it, and Windows 0.8.38 includes tickets.
+- [ ] Send one ticket from a real iPhone and confirm it reaches Account management and the support email.
+- [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
+
 ## Priority checklist and acceptance gates
 
 ### P1 — drawing intelligence (AI owner; Revit PDF intake dependency)
@@ -230,18 +255,182 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 - [Draft PR #205](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/205) · [initial source commit 8122d296](https://github.com/GFH-GhostsFromHell/electrical-workbench/commit/8122d2967f674d96e2d9eac0ac07d6b604077050). Follow-up updates the pre-existing 171-symbol multipage browser test for the intentional review gate: remaining markers on another page block imports; every checked mark permits the existing quote/project flow; legacy payload refused and missing prices/labour prevent totals. Both drawing/plan CI workflows include the new unit suite; follow-up CI pending. Published app unchanged.
 
+### 2026-12-27: Phone worksheets reach the account
+- [x] Work saved in packed Google Play worksheets syncs through the app: saved worksheets, calculations, equipment checks, projects and bender calibrations. See `CROSS_PLATFORM_ACCOUNT_SYNC.md`. The iPhone part is #258.
+- Open: two real phones on one account; a screen for settling conflicts.
+
+### 2026-12-27: Feature parity audit (#226 merged as #252; iPhone #228 merged to `release/ios-remaining-tools`, with #238)
+- [x] `docs/FEATURE_PARITY_MATRIX.md` is made by `scripts/parity-matrix.cjs` from each app's package list. Change a feature, then run it; a test and `feature-parity.yml` fail when it is stale. On the iPhone branch run it with `--ios` when the packed files change.
+- [x] Save and print for 18 worksheets (`worksheet-keep.js`), saving from packed pages on phones, 73 of 76 tools offline on the website, team invitations on the phones, gear checklists, printable timesheet hours.
+- Open: field operations are not in the store phone apps; working-at-heights and lanyard calculators, and timesheet cloud storage, wait for the owner's reviews; no physical device was used.
+- iPhone: `docs/ios-packed-files.json` here is the list the shared pages need. The iPhone branch must also pack `ai-assist-workflows.js`, `calc-engine.js`, `calc-modules.js`, `complete-circuit.html`, `complete-circuit.js`, the Find a Part files and `calculation-status.js`; `parity-matrix.cjs` fails there until it does.
+- #252 is on main (`35dcc0d3`), the website, and Google Play internal testing. Next: #223, which touches the same packed-file lists.
+
 ### 2026-12-27: Panel Designer (#229, then the rest of #219)
 - [x] #229, merged: feeders on 1, 2 or 3 poles, transformer, motor and load feeders, the two-view wiring board, and the editable schedule with a PDF.
 - [x] From #219: the main breaker and 80% checks, Load and Assist count what a panel feeds. The Panel Designer link opens offline on the website (cache v67). Escape cancels a connection. The neutral check now counts the panels below.
 - Decision: load is counted once, from the one-line. A feeder row only holds spaces.
 - Open: no feeder demand factors; the 80% check assumes equipment not marked for 100%; Rules 8-104, 14-606 and 2-100 are not checked against the licensed Code; ETAP gets one lumped load per panel; the App Store branch does not have these files; no physical device was used.
-- Next: bring the same files to the iPhone branch, so the tool, its PDF and printing work there offline.
+- The iPhone part is in #228.
 
-### 2026-12-27 — routes, circuits and tier (draft #223, #224)
+### 2026-12-27: Calculation engine, first two jobs
+- [x] `calc-engine.js` and `calc-modules.js`: eleven modules over existing calculations, run as one job, with typed units, missing-input and assumption reports, and reruns limited to what changed. See [Calculation engine](CALCULATION_ENGINE.md).
+- [x] Complete Circuit page (load, motor, motor and transformer), linked from Plan a job: web, Android and Windows packages. iPhone opens the hosted page.
+- [ ] Register the remaining calculators as modules.
+- [x] AI Assist reads a circuit in plain words, asks for what has no safe default, previews the answer on a copy and fills it in after a yes. Rules only, no model.
+- [x] A finished circuit goes onto the one-line drawing, worked out again there by the same engine.
+- [x] A motor or load on the drawing opens in Complete Circuit and goes back with every change listed first.
+- [ ] Size every circuit on a drawing at once, with one list of what does not fit. Let the Internal and External AI choice (#244 to #246, drafts) explain a job's answer.
+- [ ] Bundle the page on the iPhone branch. Free preview for now; Tier 3 planned, with a server-side check and owner approval.
+
+### 2026-12-27: saved-work copy on slow devices (Windows, Android, iPhone)
+- The copy from the former address (#222, in Windows 0.8.33) stopped after 6 seconds, opened the online pages anyway and tried again at the next launch. Work saved in between is kept, so an older draft under the same name stayed at the former address. The Windows self-test failed on it in 2 of about 20 runs; repeats passed, so slowness is the likely cause, not a proven one.
+- [x] All three apps now try once more with a fresh page and 15 seconds before a page can open. The Windows self-test gives the first try no time, so every run proves the second one. Nothing is deleted, as before.
+- Open: if both tries fail, the next launch still tries again and the newer draft still wins. Reaches people only with the next app releases. Not tried on a physical device.
+
+### 2026-12-27: Part Names & Pictures
+- [x] New tool: type what a part is called on site and see a drawing, its other names, its measured size, the parts it gets mixed up with and what to ask first. 160 parts. Shared files for web, Android and Windows; hosted on iPhone.
+- Decision: kept apart from Find a Part (#240), which scans a part in the hand. This page links to it once it is installed.
+- Decision: our own drawings instead of maker photographs, because of copyright and offline use. No Code rules, part numbers or prices.
+- Open: an electrician should read the site names and notes through; regional names; the App Store branch needs the four files; no physical device was used.
+- Next: let a company add its own names and photos of the parts it stocks. Later, tick parts into a pick list.
+### 2026-12-27: calculation audit corrections (`fix/cec-audit-corrections`)
+- `audit/cec2024-calculation-verification` held fixes for confirmed errors but never had a pull request, so the errors were still live. This branch is that work with current main merged in. [Audit](CEC2024_CALCULATION_AUDIT_20261227.md).
+- Reproduced on the live page code before merging: a 1 A neutral passed for 100 A on three phases; a 16 A load on a 100 A breaker was given No. 8 copper or No. 12 aluminum; the two fire pump pages disagreed (151.25 A and 156.25 A).
+- [x] Added here: the Panel Designer compared a panel's neutral rating with the balanced current. It now uses the largest load on any one phase.
+- Open: nothing is compared with a licensed Code. 25 calculators are checked against published text, 33 are unverified and say so. The neutral of 120/240 V equipment on a two-pole breaker is not known, so it is not counted.
+
+### 2026-12-27: Find a Part
+
+New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
+
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+
+## 2026-12-27 — AI Assist: Internal or External AI
+
+- [#244](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/244) web, Windows and the packaged pages: an **AI to use** choice, Internal by default, and a check that lists amounts a model made up. [#245](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/245) Android and [#246](https://github.com/GFH-GhostsFromHell/electrical-workbench/pull/246) iPhone (stacked on #238) connect it to the phone's own model and the connected ChatGPT account.
+- Extend the one bridge described in `docs/AI_ASSIST.md`. Do not add another chat screen or provider path. On-device models explain only and never suggest an input.
+- #244 is live. #246 is on `release/ios-remaining-tools`. The owner approved ML Kit's usage reporting and the `privacy.html` wording for #245 on 2026-12-28. Only the owner can update the Play Data safety form, which is still to do.
+- Not tested: a real on-device model, live ChatGPT answers, or an installed app on a phone.
+
+### 2026-12-27: corrections on main, Windows 0.8.35 candidate
+- `fix/cec-audit-corrections` went onto main as `2c4902a7` with the owner's approval, without a pull request because the integration may not open one. The website runs it.
+- [x] `fix/windows-release-candidate-0.8.35` prepares the Windows release that carries the same corrections. 0.8.34 and earlier still give the wrong answers.
+- 0.8.35 is published. It was made before #252, so it has no Save or print.
+- Open: The App Store and TestFlight branch needs the corrections. The live calculators need a sign-in, so their answers were checked on the same code, not on the website.
+
+### 2026-12-27: Windows 0.8.36 candidate
+- `fix/windows-release-candidate-0.8.36` is main with #252: Save or print on 18 worksheets, harness, lanyard and lifeline lists, the printable timesheet. The published 0.8.35 commit is merged in, so its notes are kept.
+- Open: merging and publishing each need the owner's approval. The gear lists need a qualified safety person. #254 (small welder protection) was not in it.
+- 0.8.36 was published from `5cac190b`, without #249 or #254.
+
+### 2026-12-27: Windows 0.8.37 published
+- [x] Published from `13d05951` (run 52220104355) with the owner's approval: 0.8.36 plus #249, #251 and #254. It does not have the usage statistics (#243).
+- [x] #254 reached main through `fix/windows-release-candidate-0.8.37`. The welder note in every app now says no size is shown when 15 A is over the limit.
+- Open: the iPhone release branch needs the same fix (`fix/ios-small-welder-protection`). The welder rule is not checked against a licensed Code.
+
+### 2026-12-28: Windows 0.8.38 published
+- `fix/windows-release-candidate-0.8.38` is main with #260, plus the rest of #254: the older welder calculation rounds down, no answer shows the word null, and clearer wording.
+- Decision: offline copies move to v80. #260 and #254 each used v78, and #248 used v79, so a browser holding #260's copy would not have refreshed the welder pages.
+- It is the first Windows release with the usage statistics (#243), off until the person agrees.
+- [x] Published from `4de9147b` (run 52234327460) with the owner's approval.
+- [x] The iPhone release line has the same work (`b381cbdc`).
+
+### 2026-12-27: usage statistics and search engines
+
+Anonymous usage statistics for the website, Android, iPhone and Windows, off until the person agrees, plus `robots.txt`, `sitemap.xml`, one address per public page, Google ownership and IndexNow. Settings, store declarations and the blog: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). JavaFX is retired and unchanged.
+
+The domain, blog included, is verified in Google Search Console by a DNS record.
+
+Next: Render settings and store privacy forms (owner), then a public page for each calculator so search engines have something to list.
+
+### 2026-12-28: public calculator pages
+
+`/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
+
+### 2026-12-28: turning an Android phone keeps your place
+
+- Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
+- Android only: iPhone, Windows and the website do not rebuild their screen this way. No calculation changed.
+- Open: a check on a real phone, then the owner's approval to merge, which can publish to Google Play internal testing.
+
+### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
+- [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
+- [x] On main as `f42613de` with the owner's approval, live on the website and in Google Play internal testing.
+- [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
+- Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
+
+### 2026-12-29: sign up to test the phone apps (`feature/tester-sign-up`)
+- [x] Android and iPhone on the sign-in and Downloads pages now lead to `/testers`, a short form for name, app store email and phone. `POST /api/public/tester-request` emails each request to the support mailbox. The portal stores nothing and never emails the address typed in.
+- The owner adds each person by hand: Google Play Console, Internal testing, Testers; or App Store Connect, TestFlight. Apple's internal testers must belong to the App Store Connect team, so the public needs an external group, whose first build Apple reviews.
+- Website only. The Android and iPhone apps hide app links, and people using them already have the app. Windows treats `/testers` as a public page.
+- Open: the owner's approval to merge, which puts it on the live website.
+
+### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
+- [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
+- `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
+- [x] On main as `8be32955` with the owner's approval, and live.
+
+### 2026-12-29: Toronto weather on sign-in (`feature/sign-in-weather`)
+- [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
+- [x] On main as `29f866cb` (#277) with the owner's approval: live on the website, and Google Play internal testing 1090.
+- Open: a look on real devices in real weather.
+
+### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
+- The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
+- [x] Website, Android, iPhone and Windows: sign-in uses the chosen theme, with a picture of the same transmission line for Daylight, Midnight and Warm Workshop. Sign-in logic and calculations are unchanged.
+- An iPhone where no theme was ever chosen shows Daylight at sign-in, although its workspace starts in Midnight.
+- The browser test now presses each theme on the page itself.
+
+### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
+- [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
+- Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.
+
+### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
+- The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
+- [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.
+- `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
+- [x] On main as `7b57f660` with the owner's approval, and live on the website.
+- [x] Android has the same white sign-in and account entry (`feature/android-white-login`). The app bar keeps the plain bolt. A Google Play build started by hand now checks the phone screens without publishing.
+- [x] Android is on main as `443f0a2f` with the owner's approval: Google Play internal testing 1075 and the public GitHub download `android-v0.1.909`. A merge that changes Android code publishes both.
+- Open: a look at the Android, iPhone and Windows screens on real devices, the Windows release below, and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
+
+### 2026-12-29: Windows 0.8.39 published
+- `fix/windows-release-candidate-0.8.39` is main at `694a9f20` with the version and notes. New since 0.8.38: the white sign-in with its border and daylight picture, Lighting Control Panels with two-pole loads and short-circuit rating, and a one-line load that opens in Complete Circuit and comes back (#262).
+- Not in it: open pull request #275 (industrial sizing) and #235 (field visuals).
+- [x] Published from `42a811cc` (run 52667458267) with the owner's approval; on main as `2910d2db`. The published 0.8.38 updated itself to it on x64 and ARM64 (run 52669150209).
+- [x] The iPhone release line `release/ios-remaining-tools` has the white sign-in, its border and the daylight picture (`36acac9f`). TestFlight build 1028 was uploaded from it (run 52670714576), with the lighting control panels. Not submitted to the App Store.
+- Next: look at the new sign-in on a real Android phone, iPhone and Windows PC. The lighting panels need a qualified review.
+
+- Open: merging and publishing each need the owner's approval.
+
+### 2026-12-28: industrial sizing audit
+
+- `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
+- The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.
+
+### 2026-12-29: Windows 0.8.40 candidate and the iPhone branch
+- `fix/windows-release-candidate-0.8.40` is main at `48ffb67c` with the version and notes. New since 0.8.39: industrial sizing (#275), the gooseneck drawing (#276) and a sign-in that follows the theme.
+- [x] The iPhone release line `release/ios-remaining-tools` has the same main (`1ee5e3bb`, #279) and keeps the App Store account screen. TestFlight build 1029 was uploaded from it with the owner's approval (run 52679594136). Not submitted to the App Store.
+- Not in either: open pull requests #277 (sign-in weather) and #235 (field visuals).
+- [x] Windows 0.8.40 is published (`windows-v0.8.40`).
+- Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
+
+### 2026-12-27: routes, circuits and tier (draft #223, #224)
 
 - [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
 - [x] Checked symbols become circuits in the Panel Designer.
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
-- [ ] App Store branch: add the route files and the Tier 3 check.
+- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
+- [x] 2026-12-30: brought up to date with main. Main had gained **Make panel circuits** (Panel Load Balancing) on the Material tab; **Send runs to the Panel Designer** on the Runs tab stays beside it. The offline checks now prove that no route file is kept in the website's shared offline copy.
+
+
+### 2026-12-29: Windows 0.8.41 and TestFlight 1030
+- `fix/windows-release-candidate-0.8.41` is main at `1bbc2cc3` with the version and notes. New since 0.8.40: Toronto's weather on sign-in (#277). No calculation changed.
+- `feature/sign-in-weather-ios` brings the same main into the iPhone release line `release/ios-remaining-tools`. The owner approved both releases on 2026-12-29.
+- [x] Windows 0.8.41 is published (`windows-v0.8.41`, run 52683820912). The published 0.8.40 updated itself to it on x64 and ARM64 (run 52683992697).
+- [x] TestFlight build 1030 was uploaded from `2c8045ea` (#281, run 52684012118, second try: no Mac was free for the first). Not submitted to the App Store.
+- Next: look at sign-in on a real iPhone, Android phone and Windows PC, and bend one gooseneck on scrap from the app's steps.

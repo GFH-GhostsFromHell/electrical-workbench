@@ -13,11 +13,9 @@ private struct ElectricalTool: Identifiable {
 struct WorkbenchTools: View {
     @EnvironmentObject private var account: CloudAccountSession
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var searchText = ""
-    @State private var category = "All tools"
+    @EnvironmentObject private var search: ToolSearch
     @State private var favourites: Set<String> = []
     @State private var recent: [String] = []
-    @State private var showAll = false
 
     private let categories = ["All tools", "Installation", "Powerline & Utility", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
@@ -48,10 +46,12 @@ struct WorkbenchTools: View {
         .init(id: "power", name: "Power System Analysis", description: "Per-unit and short-circuit studies", category: "Power & Protection", terms: "sequence components faults", icon: "bolt.horizontal.circle", path: "/engineering-power.html"),
         .init(id: "fault", name: "Equipment Troubleshooting", description: "Local fault diagnosis, work orders and detailed references", category: "Troubleshooting", terms: "vfd plc motor mining no start step by step faults", icon: "wrench.and.screwdriver", path: nil),
         .init(id: "jobsite", name: "Testing & Equipment Records", description: "Offline inspections, nameplates and commissioning", category: "Projects", terms: "field inspection", icon: "folder", path: nil),
+        .init(id: "part-finder", name: "Find a Part", description: "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual", category: "Installation", terms: "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai", icon: "barcode.viewfinder", path: "/part-finder.html"),
         .init(id: "symbol-count", name: "Count Symbols on a Plan", description: "Count receptacles, lights and other symbols on a PDF or photo, then plan conduit, BX or tray routes", category: "Projects", terms: "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing route riser cable tray fire alarm 3d", icon: "viewfinder", path: "/plan-takeoff.html"),
         .init(id: "takeoff", name: "Drawing Takeoff", description: "Scale drawings and estimate materials", category: "Projects", terms: "blueprint measurement", icon: "ruler", path: "/field-suite.html#blueprint"),
         .init(id: "motor-control", name: "Motor Control Simulator", description: "Starter logic and interlocks", category: "Power & Protection", terms: "motor controls ladder", icon: "switch.2", path: "/field-suite.html#controls"),
         .init(id: "panel-designer", name: "Panel Designer", description: "Lay out breakers, feed other panels, draw the wiring and print the panel schedule", category: "Power & Protection", terms: "panelboard circuit receptacle breaker subpanel feeder schedule smoke fire alarm", icon: "rectangle.split.2x2", path: "/one-line.html?panel=new"),
+        .init(id: "lighting-control", name: "Lighting Control Panels", description: "Relay, dimming, LED driver and contactor panels, their switches and wiring", category: "Power & Protection", terms: "douglas ge lutron homeworks relay contactor dali low voltage switch keypad dimmer", icon: "lightswitch.on", path: "/lighting-control.html"),
         .init(id: "one-line", name: "One-line Drawing", description: "Drag, drop and connect equipment; splitters, taps, disconnects, sizes and faults", category: "Power & Protection", terms: "sld diagram splitter trough feeder tap disconnect etap excel", icon: "point.3.connected.trianglepath.dotted", path: "/one-line.html"),
         .init(id: "code-reference", name: "Electrical Code Reference", description: "CEC/OESC rule starting points", category: "Study & Safety", terms: "cec rules section", icon: "book", path: "/field-suite.html#code"),
         .init(id: "quote", name: "Build a Job Quote", description: "Materials, labour, taxes and margins", category: "Projects", terms: "estimating contractor", icon: "doc.plaintext", path: "/field-suite.html#quote"),
@@ -81,6 +81,9 @@ struct WorkbenchTools: View {
         return (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
     }
 
+    private var searchText: String { search.text }
+    private var category: String { search.category }
+    private var showAll: Bool { search.showAll }
     private var prefix: String { "ewb.ios.toolShortcuts.v1." + account.username }
     private var matched: [ElectricalTool] {
         let words = searchText.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
@@ -115,7 +118,7 @@ struct WorkbenchTools: View {
     var body: some View {
         List {
             Section {
-                Picker("Tool category", selection: $category) {
+                Picker("Tool category", selection: $search.category) {
                     ForEach(categories, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.menu)
@@ -136,7 +139,7 @@ struct WorkbenchTools: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                    Button("Show all tools") { showAll = true }
+                    Button("Show all tools") { search.showAll = true }
                 }
             }
             if searchText.isEmpty && category == "All tools" {
@@ -148,9 +151,10 @@ struct WorkbenchTools: View {
                         ForEach(compact ? Array(pinned.prefix(3)) : pinned) { taskRow($0) }
                     }
                 }
-                if !recentTools.isEmpty {
+                // Only above the quick tools: in the full list it would push the list down each time a tool is opened.
+                if compact && !recentTools.isEmpty {
                     Section {
-                        ForEach(compact ? Array(recentTools.prefix(1)) : recentTools) { taskRow($0) }
+                        ForEach(Array(recentTools.prefix(1))) { taskRow($0) }
                         Button("Clear recent tools") {
                             recent = []
                             UserDefaults.standard.removeObject(forKey: prefix + ".recent")
@@ -161,12 +165,15 @@ struct WorkbenchTools: View {
             if !compact {
             Section(searchText.isEmpty ? "All available tools" : "Search results") {
                 if matched.isEmpty {
-                    Text("No matching tools. Try another word or select All tools.")
+                    HStack(spacing: 14) {
+                        OpenSwitch()
+                        Text("No matching tools. Try another word or select All tools.")
+                    }
                 } else {
-                    ForEach(matched.filter { tool in !searchText.isEmpty || category != "All tools" || (!favourites.contains(tool.id) && !recentTools.contains(where: { recentTool in recentTool.id == tool.id })) }) { tool in taskRow(tool) }
+                    ForEach(matched.filter { tool in !searchText.isEmpty || category != "All tools" || !favourites.contains(tool.id) }) { tool in taskRow(tool) }
                 }
             }
-            if searchText.isEmpty && category == "All tools" { Button("Show quick tools") { showAll = false } }
+            if searchText.isEmpty && category == "All tools" { Button("Show quick tools") { search.showAll = false } }
             }
             Section {
                 Text("Stars and recent-tool shortcuts are saved on this device for the current account. They do not synchronize project records. Confirm the applicable CEC/OESC and equipment data before field use.")
@@ -174,7 +181,7 @@ struct WorkbenchTools: View {
                     .foregroundStyle(WorkbenchStyle.muted)
             }
         }
-        .searchable(text: $searchText, prompt: "Motor fuse, offset bend, voltage drop")
+        .searchable(text: $search.text, prompt: "Motor fuse, offset bend, voltage drop")
         .scrollContentBackground(.hidden)
         .background(WorkbenchStyle.background)
         .navigationTitle("Tools")
@@ -251,6 +258,7 @@ struct WorkbenchTools: View {
     }
 
     private func markOpened(_ id: String) {
+        UsageReports.toolOpened(id)
         recent = [id] + recent.filter { $0 != id }
         recent = Array(recent.prefix(8))
         UserDefaults.standard.set(recent, forKey: prefix + ".recent")

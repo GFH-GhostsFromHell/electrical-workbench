@@ -330,7 +330,7 @@ html body #toolBody #diagram svg:not(.offset-blueprint) text{font-size:25px!impo
 html body #toolScreen .tooltitle{color:var(--ewb-text,#eaf4ff)!important}html body #toolBody .result small{color:var(--ewb-muted,#9fb2c5)!important}html body #toolBody .shoe-alignment-row :is(p,strong),html body #toolBody .shoe-setup-caption{color:#2f4a5e!important}
 .box-rise-presets summary{min-height:32px;font-size:13px;font-weight:700;cursor:pointer;color:#14263d}
 html body #toolBody #diagram svg .bend-dot{fill:#0f5c7d;stroke:#fff;stroke-width:3}html body #toolBody #diagram svg:not(.offset-blueprint) .bend-letter{fill:#fff!important;stroke:none!important;font-size:24px!important;font-weight:800}
-html body #toolBody .hook-facing-badge{display:inline-block}html body #toolBody .markitem .keep{white-space:nowrap;font:inherit!important;color:inherit!important}#marks .second-strip{--ewb-text:#14263d;--ewb-accent:#155e75;--ewb-accent-text:#fff}.pipe-tape{stroke:#c2571f;stroke-width:2.5}html body .pipe-strip .pipe-note{fill:var(--ewb-text,#14263d)!important;font-size:14px!important;font-weight:650}.second-strip{max-width:360px;margin:4px 0}
+html body #toolBody .hook-facing-badge{display:inline-block}html body #toolBody .markitem .keep{white-space:nowrap;font:inherit!important;color:inherit!important}.second-strip{--ewb-text:#14263d;--ewb-accent:#155e75;--ewb-accent-text:#fff}.pipe-tape{stroke:#c2571f;stroke-width:2.5}html body .pipe-strip .pipe-note{fill:var(--ewb-text,#14263d)!important;font-size:14px!important;font-weight:650}.second-strip{max-width:360px;margin:4px 0}#fieldFocusVisual .second-strip{background:#f4f8fb;border-radius:10px;padding:6px;box-sizing:border-box}.pipe-floor{stroke:#8a7a62;stroke-width:3}.pipe-stripe{stroke:#14263d;stroke-width:2;stroke-dasharray:9 5}html body #toolBody #fieldFocusVisual .step-picture svg{display:block;width:100%;max-width:460px;max-height:none!important;margin:10px auto}html body #toolBody #fieldFocusVisual .shoe-more,html body #toolBody #fieldFocusVisual .shoe-more>summary{background:none!important;border:0;color:#a2f7ec!important}.step-picture .bend-dot{fill:#155e75;stroke:#fff;stroke-width:2.5}html body #toolBody .step-picture .bend-letter{fill:#fff!important;font-size:22px;font-weight:800}.shoe-more{margin:8px 0}.shoe-more summary{min-height:44px;display:flex;align-items:center;font-weight:750;cursor:pointer;color:#a2f7ec}.shoe-more summary::before{content:'＋';margin-right:8px}.shoe-more[open] summary::before{content:'−'}
 .bend-order{list-style:none;margin:6px 0 0;padding:0}.bend-order li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--ewb-border,#9fb4c4)}.bend-order li>div{min-width:0;font-size:15px;line-height:1.35}.bend-order :is(strong,span,em){display:block;color:var(--ewb-text,#14263d)!important}.bend-order strong{font-size:16px}.bend-order em{font-style:normal;font-weight:750}.bend-order .order-turn{font-weight:750}.order-dot{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ewb-accent,#0e7490);color:var(--ewb-accent-text,#fff)!important}
 #flowMarks{display:block;font-size:19px;line-height:1.25}#flowMarks:empty{display:none}#flowMarks.many{font-size:14px}
 @media(max-width:760px){html body #toolBody .results>.result:last-child:nth-child(odd){grid-column:1/-1}
@@ -402,7 +402,7 @@ Exact geometric multiplier = 1 / sin(angle). Exact geometric shrink approximatio
 </section>
 <div class="footer">Geometry is calculated from conduit centerline dimensions. Results are rounded for field layout; rounding can accumulate on multi-bend work. This workspace is a trade-math aid, not a substitute for the bender manufacturer's marks or job-specific layout checks.</div>
 </div>
-<link rel="stylesheet" href="/calculation-results.css?v=6"><script src="/project-calculation-records.js?v=3"></script><script src="bend-view-3d.js"></script>
+<link rel="stylesheet" href="/calculation-results.css?v=7"><script src="/project-calculation-records.js?v=3"></script><script src="bend-view-3d.js"></script>
 <script>
 let boxOffsetMode=false;
 let unit='in',current='offsetFar',angle=30,bendShoeMethod='klein',bendViewMode='2d',multiBendViewMode='2d',multiPreviewData=null;
@@ -615,7 +615,7 @@ function markMeasureStrip(name,distance){
  return '<svg class="mark-measure-strip" viewBox="0 0 300 60" role="img" aria-label="Measure '+distance+' from tape zero to mark '+name+'"><path d="M15 19H285" stroke="#465c6d" stroke-width="12" stroke-linecap="round"/><path d="M15 19H285" stroke="#b9c8d2" stroke-width="8" stroke-linecap="round"/><path d="M15 7V46 M267 7V46" stroke="#a34d26" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M267 6V32" stroke="#155e75" stroke-width="3"/><path d="M15 39H267M21 35L15 39L21 43M261 35L267 39L261 43" stroke="#a34d26" stroke-width="1.5" fill="none"/><text x="15" y="56" font-size="10" fill="#97451f" font-weight="700">ZERO</text><text x="267" y="56" font-size="10" fill="#155e75" text-anchor="end" font-weight="800">MARK '+name+'</text></svg>';
 }
 function result(label,value,cls=''){return `<div class="result ${cls}"><small>${label}</small><strong>${value}</strong></div>`}
-function lineSvg(points,labels='',extra=''){return `<svg viewBox="0 0 700 360" role="img" aria-label="Conduit bend diagram"><defs><linearGradient id="pipeMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f7fbff"/><stop offset="24%" stop-color="#dbe4ea"/><stop offset="55%" stop-color="#9aa9b5"/><stop offset="78%" stop-color="#687985"/><stop offset="100%" stop-color="#4d5e69"/></linearGradient><filter id="pipeShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="8" dy="11" stdDeviation="7" flood-color="#1d2a34" flood-opacity=".30"/></filter></defs><rect width="700" height="360" rx="18" fill="#edf4e6"/><g opacity=".20" stroke="#6f8a81" stroke-width="1"><path d="M0 300L700 300M0 250L700 250M0 200L700 200M0 150L700 150M0 100L700 100"/><path d="M80 360L270 0M210 360L400 0M340 360L530 0M470 360L660 0"/></g><path d="${points}" fill="none" stroke="#43535e" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" filter="url(#pipeShadow)"/><path d="${points}" fill="none" stroke="url(#pipeMetal)" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><path d="${points}" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -4)"/>${extra}${labels}</svg>`}function offsetSvg(o,spacing,shrink,isRoll=false){
+function lineSvg(points,labels='',extra='',{thick=31,cap='round',body='url(#pipeMetal)',shift='-2 -4'}={}){return `<svg viewBox="0 0 700 360" role="img" aria-label="Conduit bend diagram"><defs><linearGradient id="pipeMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f7fbff"/><stop offset="24%" stop-color="#dbe4ea"/><stop offset="55%" stop-color="#9aa9b5"/><stop offset="78%" stop-color="#687985"/><stop offset="100%" stop-color="#4d5e69"/></linearGradient><filter id="pipeShadow" x="-20%" y="-20%" width="150%" height="160%"><feDropShadow dx="8" dy="11" stdDeviation="7" flood-color="#1d2a34" flood-opacity=".30"/></filter></defs><rect width="700" height="360" rx="18" fill="#edf4e6"/><g opacity=".20" stroke="#6f8a81" stroke-width="1"><path d="M0 300L700 300M0 250L700 250M0 200L700 200M0 150L700 150M0 100L700 100"/><path d="M80 360L270 0M210 360L400 0M340 360L530 0M470 360L660 0"/></g><path d="${points}" fill="none" stroke="#43535e" stroke-width="${thick}" stroke-linecap="${cap}" stroke-linejoin="round" filter="url(#pipeShadow)"/><path d="${points}" fill="none" stroke="${body}" stroke-width="${Math.round(thick*.74)}" stroke-linecap="${cap}" stroke-linejoin="round"/><path d="${points}" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="${Math.round(thick*.13)}" stroke-linecap="${cap}" stroke-linejoin="round" transform="translate(${shift})"/>${extra}${labels}</svg>`}function offsetSvg(o,spacing,shrink,isRoll=false){
  const far=current==='offsetFar', a=150, base=170, h=Math.min(104,240*Math.tan(rad(angle))), run=h/Math.tan(rad(angle)), b=a+run, high=base-h, ref=far?b:a;
  const ar=40, ax=a+ar*Math.cos(rad(angle)), ay=base-ar*Math.sin(rad(angle));
  const refY=far?high:base, xEnd=610;
@@ -836,9 +836,48 @@ function calcBack(){
 }
 
 
-function hookSvg(drop,width,riser){
- return lineSvg('M230 190V125Q230 75 280 75H410Q460 75 460 125V330','<text x="345" y="38" text-anchor="middle" fill="#0b6b3e" font-size="25" font-weight="700">Width '+L(width)+'</text><text x="18" y="125" fill="#075bc7" font-size="25" font-weight="700">Drop</text><text x="18" y="155" fill="#075bc7" font-size="25" font-weight="700">'+L(drop)+'</text><text x="555" y="190" fill="#16324a" font-size="25" font-weight="700">Riser</text><text x="555" y="220" fill="#16324a" font-size="25" font-weight="700">'+(riser?L(riser):'not entered')+'</text><text x="230" y="282" text-anchor="middle" fill="#97451f" font-size="20" font-weight="700">OPEN END</text><text x="230" y="307" text-anchor="middle" fill="#97451f" font-size="20" font-weight="700">START END</text>',
-  '<g fill="none" stroke-width="2.5"><path d="M160 60V206M152 60H168M152 206H168" stroke="#075bc7"/><path d="M214 50H476M214 43V57M476 43V57" stroke="#0b6b3e"/><path d="M530 60V346M522 60H538M522 346H538" stroke="#16324a"/><path d="M230 218V252M222 243L230 254L238 243" stroke="#97451f" stroke-width="4"/></g>'+bendLetters([['A',242,88],['B',448,88]]));
+/** SVG path through square corners, each rounded to the same radius. */
+function roundedPath(points,radius){
+ let d='M'+points[0].join(' ');
+ for(let i=1;i<points.length-1;i++){
+  const [p,c,n]=[points[i-1],points[i],points[i+1]],toward=(q,k)=>{const len=Math.hypot(q[0]-c[0],q[1]-c[1])||1;return [c[0]+(q[0]-c[0])*k/len,c[1]+(q[1]-c[1])*k/len];};
+  const turn=(c[0]-p[0])*(n[1]-c[1])-(c[1]-p[1])*(n[0]-c[0]);
+  d+='L'+toward(p,radius).join(' ')+'A'+radius+' '+radius+' 0 0 '+(turn>0?1:0)+' '+toward(n,radius).join(' ');
+ }
+ return d+'L'+points[points.length-1].join(' ');
+}
+/** Hook drawn to scale from the entered sizes. Curve and pipe thickness are illustrated from the deduct; a long riser is cut short with a break. */
+function hookSvg(drop,width,riser,deduct){
+ const shoe=deduct>0?deduct:(unit==='mm'?127:5),top=62,s=Math.min(290/width,185/drop),w=width*s,h=drop*s,tall=riser?riser*s:Infinity,cut=tall>273,long=cut?273:tall;
+ const thick=Math.min(w*.45,Math.max(14,Math.min(34,shoe*.145*s))),half=thick/2,left=345-w/2,right=left+w,r=Math.max(2,Math.min(shoe*.9*s-half,w/2-half,h-half-1,long-half-1));
+ const ax=left+half,bx=right-half,cy=top+half,k=r*.293,narrow=w<100,gap=narrow?24:0,open=top+h,end=top+long,mouth=(x,y)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+(half-1)+'" ry="'+half*.32+'" fill="#26343e" stroke="#43535e" stroke-width="2"/>';
+ const zig=y=>'M'+(bx-half-6)+' '+(y+5)+'L'+(bx-half/3)+' '+(y-5)+'L'+(bx+half/3)+' '+(y+5)+'L'+(bx+half+6)+' '+(y-5),text=(x,y,anchor,color,size,words)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="'+size+'" font-weight="700">'+words+'</text>';
+ const below=narrow?left+thick:ax,anchor=narrow?'end':'middle';
+ return lineSvg(roundedPath([[ax,open],[ax,cy],[bx,cy],[bx,end]],r),
+  text(345,34,'middle','#0b6b3e',25,'Width '+L(width))+text(left-54-gap,top+h/2-4,'end','#075bc7',25,'Drop')+text(left-54-gap,top+h/2+24,'end','#075bc7',25,L(drop))+
+  text(right+48+gap,176,'start','#16324a',25,'Riser')+text(right+48+gap,204,'start','#16324a',25,riser?L(riser):'not entered')+(cut&&riser?text(right+48+gap,230,'start','#16324a',18,'cut short'):'')+
+  text(below,open+58,anchor,'#97451f',20,'OPEN END')+text(below,open+81,anchor,'#97451f',20,'START END'),
+  mouth(ax,open)+(cut?'<path d="'+zig(end-46)+'" fill="none" stroke="#43535e" stroke-width="15"/><path d="'+zig(end-46)+'" fill="none" stroke="#edf4e6" stroke-width="10"/>':'')+mouth(bx,end)+
+  '<g fill="none" stroke-width="2.5"><path d="M'+(left-40-gap)+' '+top+'V'+open+'M'+(left-48-gap)+' '+top+'h16M'+(left-48-gap)+' '+open+'h16" stroke="#075bc7"/><path d="M'+left+' 48H'+right+'M'+left+' 41v14M'+right+' 41v14" stroke="#0b6b3e"/><path d="M'+(right+34+gap)+' '+top+'V'+end+'M'+(right+26+gap)+' '+top+'h16M'+(right+26+gap)+' '+end+'h16" stroke="#16324a"/><path d="M'+ax+' '+(open+10)+'v22m-7 -8l7 9l7 -9" stroke="#97451f" stroke-width="4"/></g>'+
+  bendLetters(narrow?[['A',left-22,top+18],['B',right+22,top+18]]:[['A',ax+k,cy+k],['B',bx-k,cy+k]]),{thick,cap:'butt',body:'#b7c5cf',shift:'-2 -2'});
+}
+/** One small picture for each gooseneck step. Which leg swings up follows the hook direction, so it is shown only for the Klein-style method. */
+function hookStep(step){
+ const star1=usesStar('ninetyMark'),star2=usesStar('secondMark'),klein=bendShoeMethod==='klein',drop=v('stub'),width=v('backdist');
+ if(step===5)return hookSvg(drop,width,v('riser')||null,v('take'));
+ if(step===3)return secondStrip(L(ninetyMark(width,star2,'hook width'))).replace('class="pipe-strip"','class="pipe-strip second-strip"');
+ const pipe=(points,r=18)=>{const d=roundedPath(points,r);return '<path d="'+d+'" class="pipe-edge"/><path d="'+d+'" class="pipe-body"/>';};
+ const note=(x,y,words,anchor='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="pipe-note">'+words+'</text>',size=(x,y,words,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" class="pipe-size">'+words+'</text>';
+ const dot=(n,x,y)=>'<circle cx="'+x+'" cy="'+y+'" r="13" class="pipe-dot"/><text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" class="pipe-letter">'+n+'</text>',tape=d=>'<path d="'+d+'" class="pipe-tape"/>',floor='<path d="M8 134H352" class="pipe-floor"/>';
+ const make=(label,body)=>'<svg class="pipe-strip second-strip" viewBox="0 0 360 150" role="img" aria-label="'+label+'">'+body+'</svg>';
+ if(step===0)return make('Straight pipe. The start end becomes the open end. A pencil stripe runs along the whole pipe.',pipe([[24,74],[336,74]])+'<path d="M24 72H336" class="pipe-stripe"/><path d="M24 54V94" class="pipe-zero"/>'+note(16,40,'START END = open end')+note(344,40,'long leg','end')+note(180,118,'pencil stripe, full length','middle'));
+ if(step===1){const at=L(ninetyMark(drop,star1,'drop of the open end'));return make('Mark A is '+at+' from the start end',pipe([[24,62],[336,62]])+'<path d="M24 40V116" class="pipe-zero"/>'+note(16,24,'START END')+'<path d="M136 44V116" class="pipe-mark"/>'+dot('A',136,28)+tape('M24 104H136M32 99L24 104L32 109M128 99L136 104L128 109')+size(150,110,at,'start'));}
+ if(step===2){
+  if(klein&&star1)return make('After bend A the start end stays on the floor and the long leg points up',floor+pipe([[30,124],[170,124],[170,10]])+dot('A',165,118)+tape('M30 96H178M38 91L30 96L38 101')+size(96,84,L(drop))+note(192,40,'Long leg swings up')+note(16,58,'START END'));
+  return make('After bend A the short leg points up and the long leg is on the floor',floor+pipe([[92,14],[92,124],[340,124]])+dot('A',97,118)+tape('M58 14V132M53 22L58 14L63 22M53 124L58 132L63 124')+size(50,78,L(drop),'end')+note(112,28,klein?'START END swings up':'START END')+note(338,104,'long leg','end'));
+ }
+ if(klein&&!star2)return make('After bend B the short leg has swung up and over, pointing the same way as the long leg',floor+pipe([[196,26],[110,26],[110,124],[340,124]])+dot('A',115,32)+dot('B',115,118)+tape('M76 18V132M71 26L76 18L81 26M71 124L76 132L81 124')+size(68,80,L(width),'end')+note(208,31,'START END')+note(150,68,'Short leg swings up and over')+note(338,104,'long leg','end'));
+ return make('After bend B both legs point up, side by side',floor+pipe([[70,44],[70,124],[220,124],[220,6]])+dot('A',75,118)+dot('B',215,118)+tape('M62 92H228M70 87L62 92L70 97M220 87L228 92L220 97')+size(145,82,L(width))+note(56,30,'START END')+note(240,40,klein?'Long leg':'long leg')+(klein?note(240,58,'swings up'):''));
 }
 // Shepherd's hook: two 90s that turn the same way. Both legs, and the width, are measured to the BACK of the bends.
 function calcHook(){
@@ -854,7 +893,7 @@ function calcHook(){
  if(gain!==null&&(gain<0||2*gain>=width))throw Error('Check the gain per 90. Two gains must be less than the hook width.');
  // Without a measured gain the total is longer than needed, never shorter.
  const total=riser===null?null:drop+width+riser-(gain===null?0:2*gain),deduct=v('take'),tight=least===null&&(!star1||!star2)&&width<2*deduct;
- document.getElementById('diagram').innerHTML=hookSvg(drop,width,riser);
+ document.getElementById('diagram').innerHTML=hookSvg(drop,width,riser,deduct);
  document.getElementById('results').innerHTML=result(star1?'First star mark':'First arrow mark',L(A),'cyan')+result(star2?'Second star mark · from back of first 90':'Second arrow mark · from back of first 90',L(B),'green')+
   (total===null?'':result(gain===null?'Pipe to start with · trim after':'Pipe length from measured gain',L(total),'amber')+result('Open end above riser base',riser>drop?L(riser-drop):'Not above it. Raise the riser or shorten the drop',riser>drop?'':'amber'))+
   (total!==null&&total>stock+1e-6?result('Longer than one 10 ft piece','Bend the hook on one piece and couple the riser below it','amber'):'')+
@@ -1176,12 +1215,13 @@ function renderSteps(){
   put('4 · CHECK','Confirm parallel finished legs, actual spacing and shoe access. A very tight U requires its own manufacturer-supported method.');
  }else if(current==='gooseneck'){
   const star1=usesStar('ninetyMark'),star2=usesStar('secondMark'),B=L(ninetyMark(v('backdist'),star2,'hook width'));
-  put('1 · CHOOSE THE OPEN END','START END is the end that will face DOWN. Draw a pencil stripe along the whole pipe so you can see any twist. Leave the riser longer than you need and trim it last.');
-  put('2 · DRAW PENCIL LINE A','From START END, draw pencil line A at '+mark('A')+'. '+(star1?'That is the full drop, with no deduct.':'That is the drop, less your shoe deduct.'));
-  put('3 · BEND A FIRST',!klein?instructions:star1?'HOOK faces AWAY from START END. Line up the shoe STAR on A and FLOOR-bend to 90°.':'HOOK faces START END. Line up the shoe ARROW on A and FLOOR-bend to 90°.');
-  put('4 · MARK B FROM THE BACK OF THAT 90°','Measure '+B+' from the BACK of that finished 90° toward the long end, and draw pencil line B. Do not measure B from START END.');
-  put('5 · BEND B SECOND','Stand the short leg straight up so the second bend turns the SAME way. Do not roll the pipe between bends. '+(!klein?instructions:star2?'HOOK faces the long FREE END. Line up the shoe STAR on B and FLOOR-bend to 90°. The long leg swings up, so clear the space.':'HOOK faces the FIRST BEND. Line up the shoe ARROW on B and FLOOR-bend to 90°. The short leg swings up toward you, so keep clear.'));
-  put('6 · CHECK AND TRIM','Turn it over so the open end faces down. The two legs must be parallel, with no twist. Check the hook width, then cut the bottom of the riser to height, ream both ends and fit the bushing or fitting the job calls for.');
+  const flat=star1&&klein,fix=v('star')?', and your '+L(v('star'))+' star correction applied':'';
+  put('1 · CHOOSE THE OPEN END','START END is the open end. It will face DOWN when you finish. Draw a pencil stripe along the whole pipe so you can see any twist. Leave the riser longer than you need and trim it last.');
+  put('2 · MARK A','Hook your tape on START END and draw pencil line A at '+mark('A')+'. '+(star1?'That is the full drop, with no deduct'+fix+'.':'That is the '+L(v('stub'))+' drop, less your '+L(v('take'))+' deduct.'));
+  put('3 · BEND A',(!klein?instructions:star1?'HOOK faces AWAY from START END. Line up the shoe STAR on A and FLOOR-bend to 90°. The long leg swings up, so clear the space.':'HOOK faces START END. Line up the shoe ARROW on A and FLOOR-bend to 90°. START END swings up.')+' Check: START END to the back of the bend measures '+L(v('stub'))+'.');
+  put('4 · MARK B',(flat?'Lay the long leg flat on the floor, so the short leg points straight up. ':'Keep the long leg flat on the floor, with the short leg pointing straight up. ')+'Measure '+B+' from the BACK of bend A along the long leg, and draw pencil line B. '+(star2?'That is the full hook width, with no deduct'+fix+'. ':'That is the '+L(v('backdist'))+' hook width, less your '+L(v('take'))+' deduct. ')+'Do not measure B from START END.');
+  put('5 · BEND B','Start with the short leg pointing straight up, so this bend turns the SAME way. Do not roll the pipe. '+(!klein?instructions:star2?'HOOK faces the long FREE END. Line up the shoe STAR on B and FLOOR-bend to 90°. The long leg swings up, so clear the space.':'HOOK faces the FIRST BEND. Line up the shoe ARROW on B and FLOOR-bend to 90°. The short leg swings up toward you, so keep clear.')+' Check: the legs are parallel and measure '+L(v('backdist'))+' from back to back.');
+  put('6 · TURN IT OVER AND TRIM','Turn the hook over so the open end faces down. Sight along the pencil stripe for twist. Cut the bottom of the riser to height. Ream both ends and fit the bushing or fitting the job calls for.');
  }else if(current==='segment90'){
   put('1 · CALIBRATE FIRST','Target centreline radius is '+L(v('radius'))+'. These equal stations are geometric, NOT verified arrow/centre marks for a specific shoe.');
   put('2 · MEASURE STATIONS','Mark every calculated station along the conduit from the same START END only after applying your manufacturer’s bend-centre/station reference.');
@@ -1232,6 +1272,11 @@ function fieldFocusUpdate(){
     const copy=card.cloneNode(true);copy.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));copy.removeAttribute('id');
     visual.append(copy);visual.hidden=false;
    }
+  }
+  if(current==='gooseneck'){
+   visual.querySelector('.second-strip')?.remove();
+   const setup=visual.querySelector('.shoe-setup');if(setup){const more=document.createElement('details'),title=document.createElement('summary');more.className='shoe-more';title.textContent='See the bender up close';setup.before(more);more.append(title,setup);}
+   visual.insertAdjacentHTML('afterbegin','<div class="step-picture">'+hookStep(fieldFocusIndex)+'</div>');visual.hidden=false;
   }
  }
  document.getElementById('fieldFocusPrevious').disabled=fieldFocusIndex===0;

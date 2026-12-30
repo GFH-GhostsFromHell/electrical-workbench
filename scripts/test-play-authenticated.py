@@ -102,6 +102,10 @@ adb("shell", "input", "keyevent", "4")
 time.sleep(1)
 # The submit label is distinct from the page heading and must already be visible.
 tap(find("Sign in to Workbench"))
+# Asked once, after the first sign-in. Every later launch below must go straight to the home screen.
+find("Share which tools you use?")
+capture("00-usage-question")
+tap(find("No"))
 find("Ready for the job?")
 capture("authenticated-home")
 tap(find("AI Assist"))
@@ -134,6 +138,24 @@ assert any(item["toolId"] == "conduit-marks" and item["path"] == "/bend-calcs.ht
 tap(find("Bend conduit"))
 find("What are you bending?")
 capture("conduit-worksheet")
+adb("shell", "input", "keyevent", "4")
+find("Ready for the job?")
+
+# Back from a tool must return to the same search, then to Home.
+tap(find("Tools"))
+find("Quick tools")
+tap(next(n for n in nodes() if n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"))
+adb("shell", "input", "text", "conduit%sfill")
+adb("shell", "input", "keyevent", "4")
+find("Matching tools")
+tap(find("Conduit Fill & Sizing"))
+find("Back")
+capture("tool-from-search")
+adb("shell", "input", "keyevent", "4")
+find("Matching tools")
+if not any(n.get("class") == "android.widget.EditText" and n.get("text") == "conduit fill" for n in nodes()):
+    raise RuntimeError("Back from a tool lost the search")
+capture("back-to-search")
 adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
 

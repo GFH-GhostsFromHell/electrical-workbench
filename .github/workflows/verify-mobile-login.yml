@@ -4,6 +4,7 @@ on:
     paths:
       - 'portal/src/main/resources/static/index.html'
       - 'portal/src/main/resources/static/workbench-theme*'
+      - 'portal/src/main/java/com/example/remoteportal/web/LoginPageController.java'
       - 'scripts/test-mobile-login-browser.cjs'
       - '.github/workflows/verify-mobile-login.yml'
   push:
@@ -11,10 +12,16 @@ on:
     paths:
       - 'portal/src/main/resources/static/index.html'
       - 'portal/src/main/resources/static/workbench-theme*'
+      - 'portal/src/main/java/com/example/remoteportal/web/LoginPageController.java'
       - 'scripts/test-mobile-login-browser.cjs'
       - '.github/workflows/verify-mobile-login.yml'
 permissions:
   contents: read
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   phone-login:
     runs-on: ubuntu-latest

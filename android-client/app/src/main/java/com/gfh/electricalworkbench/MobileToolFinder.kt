@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -83,6 +84,7 @@ private val nativeTasks = listOf(
     MobileTask("nameplates", "Equipment Nameplates", "Capture and verify equipment ratings", "Testing & Commissioning", "field records photo asset", "native:nameplate", true),
     MobileTask("commission", "Testing & Commissioning", "Record test measurements and equipment sign-off", "Testing & Commissioning", "field test records", "native:commission", true),
     MobileTask("inspection", "Inspection Records", "Record field inspection findings", "Testing & Commissioning", "field inspection", "native:inspection", true),
+    MobileTask("part-finder", "Find a Part", "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual", "Installation", "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai", "/part-finder.html"),
     MobileTask("symbol-count", "Count Symbols on a Plan", "Count receptacles, lights and other symbols on a PDF or photo, then plan conduit, BX or tray routes", "Projects & Learning", "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing route riser cable tray fire alarm 3d", "/plan-takeoff.html"),
     MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
     MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
@@ -107,20 +109,24 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     val preferences=remember(username) {
         context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
     }
-    var query by remember(username){mutableStateOf("")}
-    var group by remember(username){mutableStateOf("All")}
+    // Kept while a tool is open, with the scroll position, so Back returns to the same search.
+    var query by rememberSaveable(username){mutableStateOf("")}
+    var group by rememberSaveable(username){mutableStateOf("All")}
     var menu by remember{mutableStateOf(false)}
-    var showAll by remember{mutableStateOf(false)}
+    var showAll by rememberSaveable{mutableStateOf(false)}
     var favourites by remember(username) {
         mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
         mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.distinct()?:emptyList())
     }
+    // Opening a tool must not move it in the list being read, so the order holds until the search changes.
+    val listed=rememberSaveable(username,query,group,showAll){recent.joinToString("|")}.split("|")
     fun open(task:MobileTask) {
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
+        UsageReports.toolOpened(context,task.id)
         when(task.destination) {
             "native:pull"->onOpenWeb("/pull-box-calcs.html")
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))
@@ -156,7 +162,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 word.isBlank()||(task.title+" "+task.detail+" "+task.search).lowercase().contains(word)
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
-        .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
+        .thenBy{val n=listed.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
     val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","box-fill","strut-rack")
     val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)featured.mapNotNull{id->filtered.find{it.id==id && it.id !in favourites}} else filtered
@@ -167,6 +173,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
             label={Text("Search tools by job or calculation")},
             placeholder={Text("Offset, motor fuse, voltage drop")},
+            trailingIcon=if(query.isEmpty()) null else {{
+                IconButton(onClick={query=""},modifier=Modifier.semantics{contentDescription="Clear search"}){Text("✕",color=MWMuted,fontSize=18.sp)}
+            }},
             modifier=Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -182,7 +191,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
         }
         if(pinned.isNotEmpty()){
-            Text("Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            SectionLine("Favourites")
             pinned.forEach { task ->
                 ToolShortcutCard(task, true, true, Modifier.fillMaxWidth(), { open(task) }, { toggleFavourite(task) })
             }
@@ -196,10 +205,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 }
             }
         }
-        Text(if(compact)"Quick tools" else "Matching tools",color=MWText,
-            fontSize=17.sp,fontWeight=FontWeight.SemiBold)
-        if(visibleTasks.isEmpty())MWCard("No results"){
-            Text("Try a shorter search or choose All categories.",color=MWMuted)
+        SectionLine(if(compact)"Quick tools" else "Matching tools")
+        if(visibleTasks.isEmpty())MWCard("No matching tools"){
+            OpenSwitch()
+            Text("Try a shorter search or choose All.",color=MWMuted)
         }
         if(compact){
             BoxWithConstraints(Modifier.fillMaxWidth()) {

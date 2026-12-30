@@ -106,9 +106,9 @@
   {
     "id": "equipment-checks",
     "name": "Equipment Pre-Use Checks",
-    "description": "Check a forklift, skid steer, scissor lift, boom lift or telehandler before use, and keep the date",
+    "description": "Check a harness, lanyard, lifeline, forklift, skid steer or lift before use, and keep the date",
     "category": "safety",
-    "keywords": "forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for forklifts steers lifts telehandlers saved with date.",
+    "keywords": "harness lanyard srl self-retracting lifeline fall protection fall arrest working at heights gear inspection forklift lift truck skid steer skidsteer bobcat scissor lift boom lift zoom boom telehandler aerial genie jlg circle check pre-use pre-shift daily equipment inspection checklist log checklists for harnesses lanyards lifelines forklifts steers lifts saved with date.",
     "path": "/equipment-checks.html",
     "steps": [
       "Choose the machine and enter its unit number.",
@@ -205,6 +205,32 @@
       "Tap a gauge and conductor type for each wire.",
       "Review candidate combinations and voltage.",
       "Verify the actual connector markings and manufacturer instructions; testing preview only."
+    ]
+  },
+  {
+    "id": "part-finder",
+    "name": "Find a Part",
+    "description": "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual",
+    "category": "installation",
+    "keywords": "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai box the manual. measure loose washers.",
+    "path": "/part-finder.html",
+    "steps": [
+      "Take a photo of the barcode, label or cable, type the number, or measure the hardware.",
+      "Check the part number and ratings that were read.",
+      "Open the maker's page or manual, then save the part."
+    ]
+  },
+  {
+    "id": "hardware-lookup",
+    "name": "Part Names & Pictures",
+    "description": "Type what the boss called it and see what the part looks like",
+    "category": "installation",
+    "keywords": "hardware material equipment lookup viewer identify picture what is this name slang apprentice boss parts fitting fittings condulet lb ll lr mud ring plaster ring 4 square 1900 octagon handy device box emt connector coupling set screw compression locknut bushing myers hub minerallac minnie strap strut unistrut spring nut beam clamp threaded rod anchor tapcon wedge toggle marrette bx teck loomex connector lug split bolt acorn ground clamp disconnect splitter contactor overload relay breaker site its other real size gets mixed with.",
+    "path": "/hardware-lookup.html",
+    "steps": [
+      "Type what the boss called it, or look through a group.",
+      "Compare the picture and the parts it gets mixed up with.",
+      "Pick the size and ask the questions listed before you grab it."
     ]
   },
   {
@@ -478,6 +504,32 @@
       "Identify the symptom and safe isolation procedure.",
       "Follow a documented fault-finding path.",
       "Record findings in a work order."
+    ]
+  },
+  {
+    "id": "complete-circuit",
+    "name": "Complete Circuit",
+    "description": "Size everything for one load or motor, from the panel to the end",
+    "category": "installation",
+    "keywords": "whole complete load motor circuit conduit start to finish branch feeder transformer overload disconnect voltage drop short circuit kaic interrupting rating pump fan compressor fuse breaker wire and fault current worked out together.",
+    "path": "/complete-circuit.html",
+    "steps": [
+      "Choose load, motor, or motor and transformer.",
+      "Enter the current, voltage and run.",
+      "Clear anything marked Fix, then open How each number was found."
+    ]
+  },
+  {
+    "id": "lighting-control",
+    "name": "Lighting Control Panels",
+    "description": "Lay out a relay, dimming or LED driver panel, try its switches and check the wiring",
+    "category": "engineering",
+    "keywords": "lighting control panel lcp relay panel low voltage switching douglas 2 wire 3 wire ge rr7 rr9 wr-6161 lutron homeworks grafik xp gp lp keypad palladiom dimming led driver mean well eldoled dali lighting contactor square d 8903 wattstopper greenmax nlight master switch 24 v transformer loads circuits limits ready for one-line.",
+    "path": "/lighting-control.html",
+    "steps": [
+      "Choose the system, supply and size.",
+      "Tap each relay and enter its lights, circuit and breaker.",
+      "Add the switches, clear anything marked Fix, then add it to the one-line."
     ]
   },
   {

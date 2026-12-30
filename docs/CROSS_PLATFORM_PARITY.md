@@ -1,8 +1,25 @@
 # Cross-platform parity
 
+The current state of each priority feature is in [FEATURE_PARITY_MATRIX.md](FEATURE_PARITY_MATRIX.md), which is made from the source and checked by a test. This page keeps the notes made when each tool was added.
+
 "Bundled" means the page ships inside the app and works offline after sign-in. "Hosted" means the app opens the same page from the portal and needs internet. A row says how a tool is delivered, not that it was tested on a device.
 
 The JavaFX app was retired on 2026-12-24. Rows that name it are history; new work does not include it.
+
+## Audit of all four apps (2026-12-27)
+
+| Found | Change |
+| --- | --- |
+| 18 worksheets could not be saved or printed | One shared "Save or print" panel, `worksheet-keep.js`, in every app |
+| Worksheets that send a calculation to an account project saved nothing in the phone apps | They now save on the phone and appear in the calculation report |
+| The website kept 91 files for offline use and missed pages opened with a `?` in the address | It keeps every file its 73 offline tools need, stored by page |
+| Android team invitations were on a screen nothing opened | Join, decline and leave are on the Profile screen. iPhone has the same |
+| Android and iPhone screens left an old answer beside changed entries | The old answer is replaced by "Entries changed. Calculate again." |
+| Android's takeoff button did nothing in the Google Play edition | It opens the packed page |
+| No checklist for a harness, lanyard or lifeline | Three lists in equipment checks. Not yet reviewed by a qualified safety person |
+| Timesheets could not be printed | A sheet with hours only, no pay, that prints or saves as PDF |
+
+Not checked: physical phones, installed Windows app, store releases, live purchases.
 
 ## Panel and branch circuit designer (2026-12-27)
 
@@ -12,11 +29,26 @@ Part of the one-line drawing page, so every app runs the same files and the same
 | --- | --- | --- |
 | Web | `/one-line.html`, or `/one-line.html?panel=new`; cached for offline use | Production check after release |
 | Android (both editions) | Bundled in the next build | Physical device |
-| Windows C# | Bundled in the next build. Version not raised here | Installed-app check |
+| Windows C# | Bundled in 0.8.34 | Physical device |
 | iPhone | Hosted page once merged. Bundled on `feature/panel-designer-ios`, made from the App Store branch | iOS build, physical device |
 
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
+
+## Part Names & Pictures (2026-12-27)
+
+| Platform | Delivery |
+| --- | --- |
+| Web | `/hardware-lookup.html`, also cached for offline use (cache v76) |
+| Android (both editions) | Bundled, opens offline |
+| iPhone | Hosted page, linked from the tools list and the calculators screen. The App Store branch still needs the four files |
+| Windows C# | Bundled, 90 local routes |
+| JavaFX | Retired. No change |
+
+Not checked: physical devices. Notes and sources are in `docs/HARDWARE_LOOKUP.md`.
+## Find a Part (2026-12-27)
+
+Barcode, label, cable and hardware lookup. Web, Android and Windows carry the same files and read pictures offline. iPhone App Store edition: bundled. Not checked: physical devices and real labels. Details: [PART_FINDER.md](PART_FINDER.md).
 
 ## Pick a Receptacle (2026-12-26)
 
@@ -47,7 +79,7 @@ All five use the same `utility-math.js`, so there is one set of formulas and tes
 | Platform | Delivery | Account sync | Not done |
 | --- | --- | --- | --- |
 | Web | Portal, cached by the field-tools service worker | Yes | Production check after release |
-| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: this phone only | Physical device |
+| Android | Bundled; button at the top of the Safety tab | Direct download: yes, when signed in online. Google Play: yes, through the app | Physical device |
 | iOS | Button at the top of the Safety tab; bundled on the App Store branch | This phone only when bundled | Physical device |
 | Windows C# | Bundled; Safety dashboard and tool list | Yes, after agreeing to sync | Installed-app check |
 
@@ -113,7 +145,7 @@ The separate tool is no longer listed. `device-viewer.js` draws the fuse or brea
 | Windows | The same bundled pages. `PreviewPolicy.Folded` keeps `calc-fuse-type` working from links. |
 | JavaFX | Retired. No change. |
 
-Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch needs `fuse-math.js` and `device-viewer.js` added to its packed pages when it next takes these files.
+Kept: the `/fuse-selector.html` address and its remembered inputs. Not checked: physical devices. The iPhone App Store branch packs `device-viewer.js` with its worksheets, and now also holds Pick a Receptacle and the harmonics and voltage tool, so all 75 listed tools pass its store check.
 
 ## EV charger and hot tub circuits (2026-12-25)
 
@@ -194,8 +226,20 @@ Not covered by the route gate: formula equivalence for native adapters, live mod
 
 ## Fire alarm and security circuits (2026-12-26)
 
-One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: hosted, from the shared tool list; bundling is not done. JavaFX unchanged. Not checked: physical devices.
+One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
 
 ## Reading drawings from photos and PDFs (2026-12-26)
 
-One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone: hosted; the bundled copy on the iOS release branch still has to add the files. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+One-line and panel schedule reading, highlighted rooms and photo-first conduit planning. Web, Android both editions and Windows: bundled, except the conduit planner, which stays online. iPhone App Store edition: bundled, including a packed text reader. JavaFX unchanged. Not checked: physical devices. See `DRAWING_PHOTO_READING.md`.
+
+## Calculation audit (2026-12-27)
+
+One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin and Swift: voltage drop, corrected ampacity, transformer current and fault current, circuit sizing, pull box and flat bar. The Windows app runs the web pages plus its own guided page, held by `guided-voltage-drop.test.cjs`. Neutral, fire pump, motor groups, transformer range and hotels are shared pages on every platform; iPhone gets them from the portal, so they appear there after the portal is deployed. The check status shows on the shared worksheets and tools, the Windows guided page and the native Android and iPhone calculators. `CheckStatus.kt` and `CheckStatus.swift` are written by `scripts/calculation-register.cjs`. The iPhone release branch bundles some of these pages; it must add `calculation-status.js` or the note stays blank. JavaFX unchanged. Not checked: physical devices.
+
+## Complete Circuit (2026-12-27)
+
+One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
+
+## Lighting control panels (2026-12-28)
+
+One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: listed on main; the App Store edition packs it once `feature/lighting-control-panel-ios` is merged into the iPhone release branch. Merge that before the release branch next takes main, or its one-line page will miss a file. Not checked: physical devices.

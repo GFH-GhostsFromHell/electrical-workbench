@@ -1,6 +1,7 @@
 name: Verify selected Workbench additions
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'portal/src/main/resources/static/**'
@@ -19,7 +20,16 @@ on:
       - 'scripts/test-accessibility-browser.cjs'
       - 'scripts/test-ai-assist-browser.cjs'
       - 'scripts/test-ai-assist-review-browser.cjs'
+      - 'scripts/test-ai-assist-workflows-browser.cjs'
+      - 'scripts/test-calculation-flag-browser.cjs'
+      - 'portal/src/test/js/calculation-flag.test.cjs'
+      - 'scripts/test-ai-assist-sources-browser.cjs'
+      - 'scripts/test-circuit-words-browser.cjs'
+      - 'portal/src/test/js/circuit-request.test.cjs'
+      - 'portal/src/main/resources/static/complete-circuit.*'
+      - 'portal/src/main/resources/static/calc-*.js'
       - 'portal/src/test/js/ai-assist.test.cjs'
+      - 'portal/src/test/js/ai-assist-workflows.test.cjs'
       - 'scripts/test-signed-in-accessibility-browser.cjs'
       - 'scripts/test-button-words-browser.cjs'
       - 'portal/src/test/js/app-output.test.cjs'
@@ -27,8 +37,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   preview-browser:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -55,6 +72,8 @@ jobs:
       - name: Printed worksheets are dark on white in every theme
         run: PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-print-browser.cjs
   accessibility:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -67,8 +86,13 @@ jobs:
         run: |
           set -e
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
-          node --test portal/src/test/js/ai-assist.test.cjs
+          node --test portal/src/test/js/ai-assist.test.cjs portal/src/test/js/ai-assist-workflows.test.cjs portal/src/test/js/circuit-request.test.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-ai-assist-review-browser.cjs
+          node --test portal/src/test/js/calculation-flag.test.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-calculation-flag-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-workflows-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-sources-browser.cjs
+          PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-circuit-words-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-ai-assist-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" node scripts/test-button-words-browser.cjs
           PLAYWRIGHT_MODULE="$PWD/node_modules/playwright-core" AXE_MODULE="$PWD/node_modules/axe-core/axe.min.js" node scripts/test-accessibility-browser.cjs

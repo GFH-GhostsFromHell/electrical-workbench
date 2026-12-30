@@ -7,6 +7,22 @@ import kotlin.math.sqrt
  * Does not contain licensed CEC table data or approve installation conditions.
  */
 internal object OfflineElectricalMath {
+    const val METRES_TO_FEET = 3.280839895013123
+
+    /** Resistive voltage drop. K is ohm-circular mils per FOOT and the run is entered in METRES, so the length is converted here and nowhere else. */
+    fun voltageDrop(amps: Double, oneWayMetres: Double, k: Double, circularMils: Double, phases: Int): Double {
+        require(listOf(amps, oneWayMetres, k, circularMils).all { it.isFinite() && it > 0 }) { "Enter positive current, length, K and wire area." }
+        require(phases == 1 || phases == 3) { "Select one-phase or three-phase." }
+        return (if (phases == 3) sqrt(3.0) else 2.0) * k * amps * oneWayMetres * METRES_TO_FEET / circularMils
+    }
+
+    /** Bolted fault at the transformer terminals. upstreamA is the fault current ahead of it; 0 means unlimited. */
+    fun transformerFault(kva: Double, voltage: Double, phases: Int, impedancePercent: Double, upstreamA: Double): Double {
+        require(impedancePercent.isFinite() && impedancePercent > 0 && upstreamA.isFinite() && upstreamA >= 0) { "Check the impedance and upstream fault current." }
+        val limited = transformerCurrent(kva, voltage, phases) / (impedancePercent / 100.0)
+        return if (upstreamA > 0) 1.0 / (1.0 / limited + 1.0 / upstreamA) else limited
+    }
+
     fun transformerCurrent(kva: Double, voltage: Double, phases: Int): Double {
         require(kva.isFinite() && kva > 0 && voltage.isFinite() && voltage > 0) {
             "Enter finite positive transformer kVA and voltage."

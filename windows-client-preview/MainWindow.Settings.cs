@@ -40,7 +40,7 @@ public partial class MainWindow
             choice.Margin = new Thickness(0, 0, 22, 0); choice.Tag = t.Id; choice.Checked += async (_, _) => await ChooseThemeAsync(t.Id);
             ThemeChoices.Children.Add(choice);
         }
-        LargeBox.IsChecked = _prefs.LargeTargets;
+        LargeBox.IsChecked = _prefs.LargeTargets; UsageBox.IsChecked = _prefs.ShareUsage == true;
         AboutText.Text = "Electrical Workbench for Windows (C#) " + InstalledPreviewVersion + " (" + PreviewUpdateClient.Architecture + ")\nInstalled separately from the JavaFX app. The calculators are the same worksheets as the web app.\n\nResults are planning and study aids. Check them against the current CEC/OESC, equipment markings and your inspection authority.";
         UserPreferenceChangedEventHandler changed = (_, e) => { if (e.Category == UserPreferenceCategory.General && _prefs.Theme == "system") Dispatcher.BeginInvoke(ApplyTheme); };
         SystemEvents.UserPreferenceChanged += changed; Closed += (_, _) => SystemEvents.UserPreferenceChanged -= changed;
@@ -62,7 +62,15 @@ public partial class MainWindow
         var id = _prefs.Theme == "system" ? SystemParameters.HighContrast ? "contrast" : WindowsIsDark() ? "midnight" : "daylight" : _prefs.Theme;
         var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
         for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
+        // Sign-in follows the theme. Its words sit on that theme's picture, so its left side has no fill. High contrast has no picture.
+        SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
+        var picture = "SignInScene" + id switch { "midnight" => "Midnight", "workshop" => "Workshop", _ => "" } + ".jpg";
+        if (SignInScene.Tag as string != picture) { SignInScene.Tag = picture; SignInScene.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Bottom }; }
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; Sky.Dark = id == "midnight"; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
+        // Home shows the towers from the same picture. Viewbox picks the part from the tower tops to the trees.
+        if (HomePicture.Tag as string != picture) { HomePicture.Tag = picture; HomePicture.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.Fill, Viewbox = new Rect(0, 0.133, 1, 0.63) }; }
+        HomeScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }
     // The Windows title bar follows the theme. Older versions of Windows ignore the parts they do not support.
@@ -96,6 +104,15 @@ public partial class MainWindow
 
     private void ShowSettings() { if (Locked) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); return; } ++_epoch; _active = null; ShowPane(SettingsPane); SetPage("settings", "Profile & Settings", Who()); StatusText.Text = "Settings are saved as you change them."; }
     private async void LargeClicked(object s, RoutedEventArgs e) { _prefs.LargeTargets = LargeBox.IsChecked == true; SavePrefs(); await ApplyAppearanceAsync(); }
+    private void UsageClicked(object s, RoutedEventArgs e) => ShareUsage(UsageBox.IsChecked == true);
+    private void ShareUsage(bool yes) { UsageReports.Choose(_prefs, yes); UsageBox.IsChecked = yes; SavePrefs(); if (!_isSmoke) _ = _usage.AppOpenedAsync(_prefs, InstalledPreviewVersion.ToString()); }
+    // Asks once, after sign-in. The answer can be changed in Profile & Settings.
+    private void AskAboutUsage()
+    {
+        if (_isSmoke) return;
+        if (_prefs.ShareUsage == null) ShareUsage(MessageBox.Show(this, "Share which tools you use? It helps decide what to improve.\n\nOnly the tool name, app version and a random number are sent, through our server to Google Analytics. Your account, calculations and records are not. You can change this in Profile & Settings.", "Usage statistics", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        else _ = _usage.AppOpenedAsync(_prefs, InstalledPreviewVersion.ToString());
+    }
     private async void RecordsClicked(object s, RoutedEventArgs e) => await OpenToolAsync(PreviewPolicy.Tools.Single(t => t.Id == "saved-records"));
     private void FolderClicked(object s, RoutedEventArgs e) { try { Directory.CreateDirectory(_data); using var p = Process.Start(new ProcessStartInfo(_data) { UseShellExecute = true }); } catch (Exception ex) { StatusText.Text = "The folder could not be opened: " + ex.Message; } }
 

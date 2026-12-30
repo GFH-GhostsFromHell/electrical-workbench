@@ -60,6 +60,13 @@ Checks in `one-line.test.cjs`: a looped two-source 345 kV system equals printed 
 
 `one-line.test.cjs` checks a hand-worked 16 kV / 600 V / 240 V layout, an independent point-to-point fault calculation and phase loading.
 
+## Calculation report and next step
+Studies > Calculation report lists every answer with its working and rule number, using nameplate currents. It keeps four things apart: the load, the size picked, what a wire must carry and the most a device may be. Then it lists blanks and assumptions. It prints with the diagram. `EWBTakeoff.design()` builds it from the drawing's own results and sizes nothing again.
+
+Checks opens with what to do next and a question box. The words only choose what to show ([AI_ASSIST.md](AI_ASSIST.md)).
+
+Motors take a service factor, room temperature and Table 37 temperature. Wires take their own area, coldest and warmest temperature and joint travel. Excel files keep all of them. What was checked: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+
 ## ETAP files
 **ETAP 19.0.1 was used to check this on 2026-12-24.** The format is ETAP's own one-line XML (`<PDE>` with `COMPONENTS` and `CONNECTIONS`).
 

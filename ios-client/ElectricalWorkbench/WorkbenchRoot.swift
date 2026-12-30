@@ -4,16 +4,19 @@ struct WorkbenchRoot: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var updates = IOSUpdateMonitor()
     @StateObject private var account = CloudAccountSession()
+    @StateObject private var toolSearch = ToolSearch()
 
     var body: some View {
         Group {
             if account.signedIn {
-                signedInContent
+                signedInContent.modifier(UsageQuestion())
             } else {
                 CloudSignInView()
             }
         }
         .environmentObject(account)
+        .environmentObject(toolSearch)
+        .onChange(of: account.username) { _, _ in toolSearch.clear() }
     }
 
     private var signedInContent: some View {
@@ -100,6 +103,52 @@ struct WorkbenchRoot: View {
     }
 }
 
+/// The tool search in progress. The Tools tab and Home's search share it, so leaving a list and coming back
+/// finds the same words, category and list. Held in memory only, and cleared when the account changes.
+final class ToolSearch: ObservableObject {
+    @Published var text = ""
+    @Published var category = "All tools"
+    @Published var showAll = false
+
+    func clear() {
+        text = ""
+        category = "All tools"
+        showAll = false
+    }
+}
+
+/// A section name on a line that ends in a terminal, as on a one-line drawing. The line is decorative.
+struct SectionLine: View {
+    let name: String
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(name)
+                .font(.headline)
+                .foregroundStyle(WorkbenchStyle.text)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle().fill(WorkbenchStyle.border).frame(height: 1).padding(.leading, 12)
+            Circle().stroke(WorkbenchStyle.cyan, lineWidth: 1.5).frame(width: 7, height: 7)
+        }
+    }
+}
+
+/// An open switch: nothing found. The words beside it say so.
+struct OpenSwitch: View {
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 3, y: 30)); path.addLine(to: CGPoint(x: 12, y: 30))
+            path.addEllipse(in: CGRect(x: 12, y: 28, width: 4, height: 4))
+            path.move(to: CGPoint(x: 15.6, y: 28.6)); path.addLine(to: CGPoint(x: 33, y: 15))
+            path.addEllipse(in: CGRect(x: 32, y: 28, width: 4, height: 4))
+            path.move(to: CGPoint(x: 36, y: 30)); path.addLine(to: CGPoint(x: 45, y: 30))
+        }
+        .stroke(WorkbenchStyle.cyan, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        .frame(width: 48, height: 40)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Two shortcuts share a row until large text would break a word such as "Troubleshoot".
 enum ShortcutColumns {
     static func fitting(_ size: DynamicTypeSize) -> [GridItem] {
@@ -112,9 +161,19 @@ struct WorkbenchHome: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Quick tools")
-                    .font(.title2.bold())
-                    .foregroundStyle(WorkbenchStyle.text)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Ready for the job?")
+                        .font(.title2.bold())
+                        .foregroundStyle(WorkbenchStyle.text)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Choose a common task, or search all tools.")
+                        .font(.subheadline)
+                        .foregroundStyle(WorkbenchStyle.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                // Keeps to the left, so words never run over the tower.
+                .padding(.trailing, 110)
+                .frame(minHeight: 92, alignment: .topLeading)
 
                 NavigationLink {
                     WorkbenchTools()
@@ -127,9 +186,7 @@ struct WorkbenchHome: View {
                 }
                 .buttonStyle(.plain)
 
-                Text("Common jobs")
-                    .font(.headline)
-                    .foregroundStyle(WorkbenchStyle.text)
+                SectionLine(name: "Common jobs")
                     .padding(.top, 6)
 
                 LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 10) {
@@ -178,9 +235,42 @@ struct WorkbenchHome: View {
             .padding(16)
             .frame(maxWidth: 740)
             .frame(maxWidth: .infinity)
+            .background(alignment: .topTrailing) { HomeScene() }
         }
         .background(WorkbenchStyle.background)
         .navigationTitle("Home")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The sign-in picture in the theme's colours, once, behind the heading. It scrolls away with the page and
+/// fades into it. High Contrast has no picture. The website, Android and Windows look the same.
+private struct HomeScene: View {
+    private var picture: String? {
+        switch WorkbenchStyle.selection {
+        case "daylight": return "SignInScene"
+        case "workshop": return "SignInSceneWorkshop"
+        case "contrast": return nil
+        default: return "SignInSceneMidnight"
+        }
+    }
+
+    var body: some View {
+        if let picture {
+            Image(picture)
+                .resizable()
+                .frame(width: 320, height: 180)
+                .offset(y: -20)
+                .frame(width: 320, height: 138, alignment: .top)
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: .black, location: 0.75)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .opacity(0.8)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 

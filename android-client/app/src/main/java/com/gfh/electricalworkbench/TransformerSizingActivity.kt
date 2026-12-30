@@ -94,6 +94,7 @@ private fun TransformerSizingScreen() {
     var secondary by remember { mutableStateOf("208") }
     var spare by remember { mutableStateOf("20") }
     var latest by remember { mutableStateOf("Enter the loads served by the transformer, then calculate.") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
     var showLoadExamples by remember { mutableStateOf(false) }
     var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
     var picturedLoads by remember { mutableStateOf<List<TxLoad>>(emptyList()) }
@@ -150,18 +151,21 @@ private fun TransformerSizingScreen() {
             rows.clear()
             rows.add(TxLoad(idCounter++, "Calculated commercial service demand", txServiceTypes[3],
                 "1", "150", "kVA", "1.00", "100", false))
+            worked = null
             latest = "Service example loaded. Replace 150 kVA with your actual calculated service demand."
         }, modifier = Modifier.fillMaxWidth()) {
             Text("Load service example")
         }
         OutlinedButton(onClick = {
             rows.clear()
+            worked = null
             latest = "No loads. Add equipment loads or a calculated service demand."
         }, modifier = Modifier.fillMaxWidth()) { Text("Clear loads") }
         }
         Button(
             onClick = {
                 picture = null
+                worked = listOf<Any?>(phase, primary, secondary, spare, rows.toList())
                 latest = runCatching {
                     computeTransformer(phase, primary, secondary, spare, rows.toList()).also {
                         picturedLoads = rows.toList()
@@ -178,7 +182,12 @@ private fun TransformerSizingScreen() {
                 CalculationPicture(picture?.takeIf {
                     it.fields == transformerPictureFields(phase, primary, secondary, spare) && picturedLoads == rows.toList()
                 })
-                SelectionContainer { Text(latest, style = MaterialTheme.typography.bodyMedium) }
+                SelectionContainer { Text(WorkedResult(latest, worked).shown(listOf<Any?>(phase, primary, secondary, spare, rows.toList())), style = MaterialTheme.typography.bodyMedium) }
+                // Load descriptions can name a customer or room, so rows are numbered and the breakdown is left out.
+                if (picture != null && WorkedResult(latest, worked).current(listOf<Any?>(phase, primary, secondary, spare, rows.toList()))) FlagResult("native-transformer-loads", "Transformer size selector",
+                    listOf("Phase" to phase, "Primary line voltage (V)" to primary, "Secondary line voltage (V)" to secondary, "Spare (%)" to spare) +
+                        picturedLoads.mapIndexed { i, l -> "Load ${i + 1} · ${l.type}" to "${l.quantity} × ${l.amount} ${l.unit}, PF ${l.pf}, demand ${l.demand}%" + if (l.continuous) ", continuous" else "" },
+                    latest.substringBefore("\nLOAD BREAKDOWN"))
             }
         }
         Text("Planning worksheet only. Verify the actual CEC/OESC service-demand calculation, transformer selection, voltage, primary and secondary protection, grounding/bonding, ampacity, manufacturer data and applicable installation rules.",
@@ -348,5 +357,6 @@ private fun computeTransformer(phase: String, primary: String, secondary: String
     result.append("• Service demand must be calculated separately using the applicable rules; do not enter breaker rating as demand current.\n")
     result.append("• kW and W are converted to kVA using entered power factor. Ampere inputs use secondary voltage and selected phase.\n")
     result.append("• Verify continuous-load treatment, actual standard ratings, transformer OCPD, conductors and installation requirements.\n")
+    result.append("\n").append(CheckStatus.note("transformer-size")).append("\n")
     return result.toString()
 }

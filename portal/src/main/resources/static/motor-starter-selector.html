@@ -79,7 +79,7 @@ html[data-ewb-theme] #errors{background:var(--ewb-danger-bg,#fff1ed)!important;c
 html[data-ewb-theme] .progress span{background:var(--ewb-raised)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!important;color:var(--ewb-text)!important;border-color:var(--ewb-border)!important}
 </style>
-</head><body>
+<script src="/calculation-status.js?v=1" defer></script></head><body>
 <header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Motor Starter & Drive Selector</strong><nav aria-label="Tool navigation"><a href="/start.html">Find a Tool</a><a href="/calculators.html?section=s28">Motor protection</a><a href="/portal.html">Dashboard</a></nav></header>
 <main>
 <h1>Pick the right motor starting method</h1>
@@ -139,7 +139,7 @@ html[data-ewb-theme] .actions button.secondary{background:var(--ewb-surface)!imp
 </form>
 <section id="result" hidden aria-live="polite">
 <section class="card">
-<h2>3. Recommended approach</h2>
+<h2>3. Recommended approach</h2><p data-calculation-check="starter-drive"></p>
 <equipment-visual id="starterVisual" data-kind="starter"></equipment-visual>
 <p><label for="visualController">Panel hardware to illustrate</label> <select id="visualController"><option>Contactor + overload</option><option>VFD</option><option>Soft starter</option><option>DC controller</option></select></p>
 <p id="selectionSummary"></p><div id="recommendations" class="options"></div>
@@ -170,8 +170,19 @@ let latest=null,lastValues=null,assistantActive=false;
 const requiredDraftFields=['family','supply','volts','motorVolts','fla','goal','load','startsHour','startSeconds','installation','motorDuty','deratingPct'];
 function clearResult(){latest=null;lastValues=null;$('result').hidden=true;$('errors').hidden=true;$('saveStatus').textContent='';}
 function blankSelect(id){const e=$(id);if(!Array.from(e.options).some(o=>o.value===''))e.add(new Option('Choose…',''));e.value='';}
+// The shown comparison's own inputs, for AI Assist. Null once anything was edited.
+window.EWBMotorSelection=()=>latest?.valid&&!$('result').hidden&&JSON.stringify(collect())===JSON.stringify(lastValues)?{...lastValues}:null;
+const motorState=()=>JSON.stringify([[...form.elements].filter(e=>e.name).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]),$('motorAssistantConfirmed').checked,$('result').hidden]);
+window.EWBMotorHandoff={
+ capture:motorState,
+ start(d){const ok=v=>Number.isFinite(Number(v))&&Number(v)>0;if(!ok(d.fla)||(d.hp!==undefined&&!ok(d.hp)))return false;return importMotor({family:'ac_induction_3',motorVolts:'',fla:Number(d.fla),hp:d.hp===undefined?null:Number(d.hp)});},
+ // Puts the earlier inputs back, never the earlier answer.
+ restore(before,after){if(motorState()!==after)return false;for(const [name,v] of JSON.parse(before)[0]){const e=form.elements.namedItem(name);if(typeof v==='boolean')e.checked=v;else e.value=v;}refresh();for(const [name,v] of JSON.parse(before)[0]){const e=form.elements.namedItem(name);if(typeof v!=='boolean')e.value=v;}$('motorAssistantConfirmed').checked=false;clearResult();return true;}
+};
 window.EWBApplyMotorAssistantDraft=d=>{
- if(!window.EWBAssistantDrafts?.valid('motor',d))return false;
+ return !!window.EWBAssistantDrafts?.valid('motor',d)&&importMotor(d);
+};
+function importMotor(d){
  // Explicit acceptance replaces the example; no machine or incoming supply values are guessed.
  HTMLFormElement.prototype.reset.call(form);$('family').value=d.family;
  for(const id of ['supply','leads','goal','load','installation','motorDuty'])blankSelect(id);

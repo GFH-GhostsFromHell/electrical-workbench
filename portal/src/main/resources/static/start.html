@@ -55,6 +55,17 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
 .task h3,.task>p,.task>.tag{display:none!important}#catalog.cards{gap:10px}#catalog .task>.secondary{display:block;color:var(--ewb-muted)!important;font-weight:500!important}
 @media(max-width:590px){#catalog .task>.secondary{display:none}}
 .task .open svg{background:var(--ewb-raised)!important;color:var(--ewb-accent)!important}.task .open strong{font-weight:600!important}main{padding-top:28px}.lead{margin:0 0 18px}
+</style><style id="home-scene">
+/* The Home picture (portal.html), quieter, behind the heading. High Contrast has none. */
+main{position:relative;isolation:isolate}
+main::before{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(100%,760px);height:250px;pointer-events:none;
+ background:var(--scene) 100% 36%/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000),linear-gradient(#000 55%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000) intersect,linear-gradient(#000 55%,#0000)}
+html{--scene:url("/sign-in-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/sign-in-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/sign-in-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+main>.lead{max-width:32em}
+@media(max-width:590px){main::before{height:140px;opacity:.7;background-size:auto 210px;background-position:91% 22%}}
+@media print{main::before{display:none}}
+.count-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.count-row [hidden]{display:none}
+#none:not([hidden]){display:flex;align-items:center;gap:14px;border-style:solid!important;border-color:var(--ewb-border)!important;background:var(--ewb-surface)!important}.open-switch{width:56px;height:56px;flex:none;fill:none;stroke:var(--ewb-accent);stroke-width:1.4;stroke-linecap:round}
 </style></head>
 <body>
 <header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench</strong><nav><a href="/portal.html">Dashboard</a><a href="/account-records.html">Saved cloud records</a></nav></header>
@@ -73,14 +84,14 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
 <button type="button" class="filter" data-category="projects" aria-pressed="false">Projects & estimating</button>
 <button type="button" class="filter" data-category="safety" aria-pressed="false">Health &amp; Safety</button><button type="button" class="filter" data-category="reference" aria-pressed="false">Code reference</button><button type="button" class="filter" data-category="testing" aria-pressed="false">Testing & commissioning</button>
 </div>
-<div id="count" class="muted" role="status" aria-live="polite"></div>
+<div class="count-row"><div id="count" class="muted" role="status" aria-live="polite"></div><button type="button" class="secondary" id="clearSearch" hidden>Clear search</button></div>
 </section>
 <details class="panel shortlists" aria-label="Your tools"><summary>Favourites and recent tools</summary><div class="shortlists-inner">
 <div><h2>Favourites</h2><p id="accountStatus" class="muted">Checking your account…</p><ul id="favourites"></ul></div>
 <div><h2>Recently opened</h2><ul id="recent"></ul><button id="clearRecent" class="secondary" type="button">Clear recent tools</button></div>
 </div></details>
 <section id="selectedTask" class="panel selected" hidden aria-live="polite"></section>
-<section aria-label="Available electrical tools"><h2>Quick tools</h2><div id="catalog" class="cards"></div><button class="secondary" id="showAllTools" type="button">Show all tools</button><div id="none" hidden>No matching tools. Try a simpler task name or select All tools.</div></section>
+<section aria-label="Available electrical tools"><h2 class="section-line">Quick tools</h2><div id="catalog" class="cards"></div><button class="secondary" id="showAllTools" type="button">Show all tools</button><div id="none" hidden><svg class="open-switch" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 15H6M8 15A1 1 0 1 1 6 15A1 1 0 1 1 8 15M7.8 14.3L16.5 7.5M18 15A1 1 0 1 1 16 15A1 1 0 1 1 18 15M18 15H22.5"/></svg><span>No matching tools. Try a simpler task name or select All tools.</span></div></section>
 <details class="field-help"><summary>How to use a worksheet</summary><div class="steps" aria-label="Recommended work sequence">
 <div class="step active"><b>1. Find a task</b>Search or choose below</div>
 <div class="step"><b>2. Enter values</b>Only the required measurements</div>
@@ -108,7 +119,25 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
   BY_TOOL={"transformer-from-loads":"transformer","calculation-report":"quote","electrician-calculator":"calculator","conduit-marks":"bend","bender-calibrate":"bend","calc-voltage":"bolt","pull-box":"pullbox","calc-box-fill":"box","calc-conduit-fill":"conduit","cable-tray-planner":"tray","strut-rack":"tray","calc-soil-resistivity":"ground","burial-depth":"trench","service-mast":"pole","overhead-line-layout":"pole","calc-transformer":"transformer","cec-transformer":"transformer","calc-service":"panel","ontario-service-capacity":"panel","calc-existing-service-capacity":"panel","calc-grounding":"ground","substation-grounding":"ground","bonding-lookup-basis":"ground","calc-refrigeration":"motor","calc-firepump":"motor","calc-drives":"motor","motor-control":"motor","calc-motors":"motor","calc-multi-motor":"motor","guided-motor-tap":"motor","fault":"meter","relay":"meter","one-line":"line","panel-designer":"panel","nameplates":"meter","takeoff":"drawing","quote":"quote","code-reference":"code","study-centre":"study","electrical-safety":"shield","trade-career":"career","code-updates":"news","ask-chatgpt":"chat","power":"power","installation-route-planner":"bend","system-designer":"line","trade-credentials":"shield","full-path-voltage-drop":"bolt","bare-busbar-review":"tray","wire-connector-selector":"conduit"},
   BY_KIND={"installation":"bend","utility":"pole","calculations":"calculator","engineering":"line","troubleshooting":"meter","projects":"folder","reference":"code","testing":"check","safety":"shield"};
  function icon(item){var s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[BY_TOOL[item.id]||BY_KIND[item.category]]||ICONS.calculator);s.append(p);return s;}
- function link(item,txt){var a=el('a',null,txt||item.name);a.href=item.path;a.addEventListener('click',function(){store.visit(item.id);});return a;}
+ function link(item,txt){var a=el('a',null,txt||item.name);a.href=item.path;a.addEventListener('click',function(){leaving=true;keep(true);store.visit(item.id);});return a;}
+ /* Where the search was when a tool opened, for this browser tab only. Going back, or a worksheet's own link here,
+    returns to it. A link from Home that names a category or a search still wins. Sign-in clears it. */
+ var KEEP='ewb.finder.v1',held=null,resumeAt=null,leaving=false;
+ function keep(opened){try{sessionStorage.setItem(KEEP,JSON.stringify({q:input.value.slice(0,160),category:category,all:viewAll,y:Math.round(window.scrollY),opened:!!opened}));}catch(e){}}
+ function resume(){
+  try{held=JSON.parse(sessionStorage.getItem(KEEP)||'null');}catch(e){held=null;}
+  if(!held||typeof held.q!=='string')return false;
+  var from='';try{var r=new URL(document.referrer);if(r.origin===location.origin)from=r.pathname;}catch(e){}
+  var nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0],kind=nav&&nav.type;
+  var tool=held.opened&&from&&!['/','/index.html','/portal.html','/start.html'].includes(from);
+  if(!(kind==='back_forward'||kind==='reload'||tool||!location.search))return false;
+  input.value=held.q.slice(0,160);viewAll=held.all===true;
+  category=filters.some(function(b){return b.dataset.category===held.category;})?held.category:'all';
+  resumeAt=Number(held.y)||0;return true;
+ }
+ /* The list is drawn again when favourites arrive, so the position is set after each drawing until the person moves. */
+ function place(){if(resumeAt!==null)window.scrollTo({top:resumeAt,behavior:'instant'});}
+ ['wheel','touchstart','keydown','pointerdown'].forEach(function(n){window.addEventListener(n,function(){resumeAt=null;},{passive:true});});
  function match(item,query){var words=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return words.every(function(word){return (item.name+' '+item.description+' '+item.keywords).toLowerCase().includes(word);});}
  function rows(target,ids){
   target.replaceChildren();
@@ -132,7 +161,7 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
   if(item.alternatives&&item.alternatives.length){
    var related=el('div'),heading=el('h3',null,'Other calculations for this topic');
    related.append(heading);
-   item.alternatives.forEach(function(opt){var a=el('a',null,opt.label);a.href=opt.url;a.style.display='block';a.style.marginBottom='8px';related.append(a);if(opt.purpose)related.append(el('p','muted',opt.purpose));});
+   item.alternatives.forEach(function(opt){var a=el('a',null,opt.label);a.href=opt.url;a.addEventListener('click',function(){leaving=true;keep(true);});a.style.display='block';a.style.marginBottom='8px';related.append(a);if(opt.purpose)related.append(el('p','muted',opt.purpose));});
    box.append(related);
   }
   var go=link(item,'Open '+item.name);go.className='open';box.append(go);
@@ -169,7 +198,7 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
      var details=el('details','calc-options'),summary=el('summary',null,'Different calculations ('+alts.length+')');
      details.append(summary);
      alts.forEach(function(opt){
-      var a=el('a','calc-option',opt.label);a.href=opt.url;
+      var a=el('a','calc-option',opt.label);a.href=opt.url;a.addEventListener('click',function(){leaving=true;keep(true);});
       if(opt.purpose)a.append(el('small',null,opt.purpose));
       details.append(a);
      });
@@ -179,6 +208,7 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
    zone.append(card);
   });
   document.getElementById('none').hidden=shown!==0;
+  document.getElementById('clearSearch').hidden=!q&&category==='all'&&!viewAll;
   document.getElementById('count').textContent=shown+' of '+filtered.length+' tools shown';
   var showAll=document.getElementById('showAllTools');
   showAll.hidden=!!q.trim()||category!=='all';
@@ -186,7 +216,11 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
  }
  filters.forEach(function(btn){btn.addEventListener('click',function(){category=btn.dataset.category;filters.forEach(function(b){b.setAttribute('aria-pressed',String(b===btn));});render();});});
  input.addEventListener('input',render);
- var initialParams=new URLSearchParams(window.location.search);
+ if('scrollRestoration' in history)history.scrollRestoration='manual';
+ window.addEventListener('pagehide',function(){keep(leaving);});window.addEventListener('pageshow',function(e){if(e.persisted)leaving=false;});
+ document.getElementById('clearSearch').addEventListener('click',function(){input.value='';category='all';viewAll=false;resumeAt=null;filters.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.category==='all'));});render();input.focus();});
+ var resumed=resume();
+ var initialParams=resumed?new URLSearchParams():new URLSearchParams(window.location.search);
  var initialCategory=initialParams.get('category');
  if(initialCategory&&filters.some(function(btn){return btn.dataset.category===initialCategory;})){category=initialCategory;}
  var initialQuery=initialParams.get('q');
@@ -200,13 +234,16 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
  document.getElementById('showAllTools').addEventListener('click',function(){viewAll=!viewAll;render();});
  document.getElementById('clearRecent').addEventListener('click',function(){store.clearRecent();renderShortlists();});
  window.addEventListener('ewb-tool-state-change',function(){renderShortlists();render();});
- render();renderShortlists();
+ render();renderShortlists();place();window.addEventListener('load',place);
  fetch('/api/profile',{credentials:'same-origin'}).then(function(res){if(!res.ok)throw Error('Sign in first');return res.json();}).then(function(profile){
   store.init(profile.username);
   document.getElementById('accountStatus').textContent='Saved for '+profile.username+' on this device';
-  renderShortlists();render();
- }).catch(function(){document.getElementById('accountStatus').textContent='Sign in to use favourites and recent tools.';render();});
+  renderShortlists();render();place();
+ }).catch(function(){document.getElementById('accountStatus').textContent=navigator.onLine===false?'No connection. Most tools still open. Favourites come back when you are online.':'Sign in to use favourites and recent tools.';render();});
 })();
+// Keeps the worksheets on this device, so they open without a connection. See field-tools-sw.js.
+// The Android app packs these pages itself. A website copy would answer in their place, so none is kept there.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'))(/; wv\)/.test(navigator.userAgent)?navigator.serviceWorker.getRegistrations().then(function(all){all.forEach(function(r){r.unregister()})}):navigator.serviceWorker.register('/field-tools-sw.js')).catch(function(){});
 </script>
 </body>
 </html>

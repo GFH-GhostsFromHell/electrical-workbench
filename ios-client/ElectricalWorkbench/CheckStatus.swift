@@ -1,0 +1,21 @@
+// Written by scripts/calculation-register.cjs. Do not edit by hand.
+import Foundation
+
+/// What was checked for each native calculator, the same words the web pages show.
+enum CheckStatus {
+    private static let notes: [String: String] = [
+        "voltage-drop": "Checked against published guidance (8-102, 8-104), not a licensed Code book. No reactance, so large wire in steel conduit drops more than shown.",
+        "ampacity-correction": "Unverified. The arithmetic is tested, but the rule or table (4-004, 4-006; Tables 1 to 5C) was not confirmed. No row of Tables 1 to 4, 5A or 5C was compared with a licensed copy. Check your Code book.",
+        "transformer-current": "Checked arithmetic. No Code rule is applied.",
+        "transformer-fault": "Checked arithmetic. No Code rule is applied. Not an interrupting-rating study.",
+        "transformer-size": "Unverified. The arithmetic is tested, but the rule or table (8-104) was not confirmed. Demand percentages are not checked against Section 8. Check your Code book.",
+        "motor-branch": "Unverified. The arithmetic is tested, but the rule or table (28-106, 28-200, Table 29, 28-306) was not confirmed. The 125% wire, normal device and 125% or 115% overload figures come from the course keys. Tables 44 and 45 are not stored, so the current is typed in. Check your Code book.",
+        "busbar": "Unverified. The arithmetic is tested, but the rule or table (4-036) was not confirmed. Densities, the 1200 A limit and the thickness all need a licensed copy. Check your Code book.",
+        "capacitor": "Unverified. The arithmetic is tested, but the rule or table (26-208, 26-210, 26-214) was not confirmed. Capacitors on the load side of a motor starter are not covered. Check your Code book.",
+        "power-factor": "Checked arithmetic. No Code rule is applied.",
+        "welder": "Unverified. The arithmetic is tested, but the rule or table (42-006, 42-008, 42-014, 42-016) was not confirmed. Tables 42A to 42C need a licensed copy. If even 15 A is over the limit, no size is shown. Check your Code book.",
+        "compressor": "Unverified. The arithmetic is tested, but the rule or table (28-704 to 28-710) was not confirmed. Rule text needs a licensed copy. Check your Code book.",
+        "pull-box": "Unverified. The arithmetic is tested, but the rule or table (12-3036) was not confirmed. Rule text needs a licensed copy. Check your Code book."
+    ]
+    static func note(_ id: String) -> String { notes[id] ?? "Unverified. Check your Code book." }
+}
