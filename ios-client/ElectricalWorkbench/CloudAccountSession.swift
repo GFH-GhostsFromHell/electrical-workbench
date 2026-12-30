@@ -61,6 +61,7 @@ enum CloudError: LocalizedError {
     case disabled
     case unexpectedResponse
     case serviceUnavailable
+    case refused
     case api(String)
 
     var errorDescription: String? {
@@ -69,6 +70,7 @@ enum CloudError: LocalizedError {
         case .disabled: "This Electrical Workbench account is disabled."
         case .unexpectedResponse: "The portal returned an unexpected response. Please try again."
         case .serviceUnavailable: "The cloud portal is unavailable. Try again with a connection."
+        case .refused: "The portal did not accept this."
         case .api(let detail): detail
         }
     }
@@ -76,6 +78,7 @@ enum CloudError: LocalizedError {
 
 enum PortalAPI {
     static let base = PortalEndpoint.root
+    static let ticketPath = "/api/profile/calculation-tickets"
 
     static func request(
         path: String,
@@ -105,6 +108,7 @@ enum PortalAPI {
             if http.statusCode == 401 || http.statusCode == 403 {
                 throw CloudError.invalidCredentials
             }
+            if [400, 409, 413].contains(http.statusCode) && path == ticketPath { throw CloudError.refused }
             guard (200..<300).contains(http.statusCode) else {
                 throw CloudError.api("Portal request failed (HTTP \(http.statusCode)).")
             }
@@ -224,6 +228,7 @@ final class CloudAccountSession: ObservableObject {
             guard generation == token, identity?.username == name else { return }
             guard verified.username == name else { throw CloudError.unexpectedResponse }
             let reconnecting = isOffline
+            defer { Task { await CalculationTickets.flush(self) } }
             identity = verified
             isOffline = false
             remembered = IOSSessionVault.save(RememberedIOSSession(identity: verified, password: password))
@@ -280,6 +285,13 @@ final class CloudAccountSession: ObservableObject {
                                            password: password, method: method, json: json)
     }
 
+    /// Any signed-in account may report a questionable result, whatever its plan.
+    func sendTicket(_ json: Data) async throws -> Data {
+        guard let identity, let password else { throw CloudError.serviceUnavailable }
+        return try await PortalAPI.request(path: PortalAPI.ticketPath, username: identity.username,
+                                           password: password, method: "POST", json: json)
+    }
+
     private func establishWebSession(username: String, password: String) async throws {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .always
@@ -311,95 +323,188 @@ final class CloudAccountSession: ObservableObject {
     }
 }
 
+/// Sign-in follows the saved theme, in the colours of the website. It is Daylight until a theme is chosen,
+/// although the workspace itself starts in Midnight.
+private enum SignInStyle {
+    static var theme: String {
+        UserDefaults.standard.string(forKey: "ewb.ios.theme.v1") == nil ? "daylight" : WorkbenchStyle.selection
+    }
+    static var contrast: Bool { theme == "contrast" }
+    static var scheme: ColorScheme { contrast || theme == "midnight" ? .dark : .light }
+    static var picture: String {
+        switch theme {
+        case "midnight": return "SignInSceneMidnight"
+        case "workshop": return "SignInSceneWorkshop"
+        default: return "SignInScene"
+        }
+    }
+    static var background: Color { pick(0xF2F6FB, 0x0A1625, 0xF8F0E6, 0x000000) }
+    static var surface: Color { pick(0xFFFFFF, 0x182C40, 0xFFFAF2, 0x000000) }
+    static var text: Color { pick(0x14283E, 0xF2F7FF, 0x392B20, 0xFFFFFF) }
+    static var muted: Color { pick(0x4A5D70, 0xD0DFEC, 0x604E3C, 0xFFFFFF) }
+    static var accent: Color { pick(0x145A7F, 0x86C8E4, 0x79411C, 0xFFE15C) }
+    static var onAccent: Color { pick(0xFFFFFF, 0x08222E, 0xFFFFFF, 0x000000) }
+    static var outline: Color { pick(0x7F93A5, 0x7690A5, 0x9B8267, 0xFFFFFF) }
+    static var error: Color { pick(0xAB271C, 0xFF9A94, 0xA42720, 0xFFB5B0) }
+
+    private static func pick(_ daylight: UInt32, _ midnight: UInt32, _ workshop: UInt32, _ contrast: UInt32) -> Color {
+        switch theme {
+        case "midnight": return rgb(midnight)
+        case "workshop": return rgb(workshop)
+        case "contrast": return rgb(contrast)
+        default: return rgb(daylight)
+        }
+    }
+
+    private static func rgb(_ hex: UInt32) -> Color {
+        Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+
 struct CloudSignInView: View {
     @EnvironmentObject private var account: CloudAccountSession
     @State private var username = ""
     @State private var password = ""
+    @State private var weather: SignInWeather?
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack(spacing: 10) {
-                            Image("WorkbenchBrand")
-                                .resizable().scaledToFit()
-                                .frame(width: 56, height: 56)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("ELECTRICAL").font(.headline.weight(.heavy)).foregroundStyle(.white)
-                                Text("WORKBENCH").font(.headline.weight(.heavy)).foregroundStyle(Color(red: 1, green: 170.0/255, blue: 0))
-                                Text("Built for the Canadian Electrical Code").font(.caption).foregroundStyle(.white)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(red: 6.0/255, green: 37.0/255, blue: 75.0/255), in: RoundedRectangle(cornerRadius: 12))
-                        Text("Electrical calculations for the field and the office. The same account works on the web, phone and desktop apps.")
-                            .font(.subheadline)
-                            .foregroundStyle(WorkbenchStyle.muted)
+            GeometryReader { screen in
+                // One screen at normal sizes. It scrolls only with the keyboard, large text, landscape or an error.
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        brand
+                        card
                     }
-                    .padding(.top, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    VStack(alignment: .leading, spacing: 14) {
-                        TextField("Username", text: $username)
-                            .textContentType(.username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .submitLabel(.next)
-                            .padding(12)
-                            .background(WorkbenchStyle.background, in: RoundedRectangle(cornerRadius: 10))
-
-                        SecureField("Password", text: $password)
-                            .textContentType(.password)
-                            .submitLabel(.go)
-                            .onSubmit { Task { await account.signIn(username: username, password: password) } }
-                            .padding(12)
-                            .background(WorkbenchStyle.background, in: RoundedRectangle(cornerRadius: 10))
-
-                        if !account.error.isEmpty {
-                            Label(account.error, systemImage: "exclamationmark.circle")
-                                .font(.subheadline)
-                                .foregroundStyle(.orange)
-                        }
-
-                        Button {
-                            Task { await account.signIn(username: username, password: password) }
-                        } label: {
-                            if account.busy {
-                                ProgressView().frame(maxWidth: .infinity, minHeight: 44)
-                            } else {
-                                Label("Sign in", systemImage: "arrow.right.circle")
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                            }
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(WorkbenchStyle.cyan)
-                        .foregroundStyle(WorkbenchStyle.background)
-                        .disabled(account.busy)
-
-                        NavigationLink("Create account, verify email, or reset password") {
-                            PortalScreen(title: "Account recovery", path: "/account.html")
-                        }
-                        .font(.subheadline)
-                    }
-                    .padding(16)
-                    .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 16))
-
-                    Text("Sign in online once. Your sign-in is stored in this device's Keychain for automatic offline access. Cloud features require verification. Sign out on shared devices.")
-                        .font(.footnote)
-                        .foregroundStyle(WorkbenchStyle.muted)
+                    .environment(\.colorScheme, SignInStyle.scheme)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: 440)
+                    .frame(maxWidth: .infinity, minHeight: screen.size.height)
                 }
-                .padding(16)
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .background(WorkbenchStyle.background)
-            .navigationTitle("Account access")
+            .background { scene.ignoresSafeArea() }
+            .task {
+                while !Task.isCancelled {
+                    if let now = await SignInWeather.ask() { weather = now }
+                    try? await Task.sleep(for: .seconds(weather == nil ? 60 : 600))
+                }
+            }
+            // The title names the Back button of the account pages. The card already shows it here.
+            .navigationTitle("Sign in")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+            // Clear over the picture; the bar fills in only when the form scrolls under it.
+            .toolbarBackground(SignInStyle.background, for: .navigationBar)
+            .toolbarColorScheme(SignInStyle.scheme, for: .navigationBar)
         }
+    }
+
+    /// The blog's transmission line in the theme's colours, placed as on the website. High Contrast stays plain.
+    private var scene: some View {
+        GeometryReader { area in
+            let width = max(area.size.width, area.size.height * 16 / 9)
+            let height = width * 9 / 16
+            ZStack(alignment: .topLeading) {
+                SignInStyle.background
+                if !SignInStyle.contrast {
+                    Image(SignInStyle.picture)
+                        .resizable()
+                        .frame(width: width, height: height)
+                        .offset(x: (area.size.width - width) * 0.85, y: area.size.height - height)
+                    if let weather { SignInSky(weather: weather, dark: SignInStyle.theme == "midnight").frame(width: area.size.width, height: area.size.height) }
+                }
+            }
+            .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
+            .clipped()
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var brand: some View {
+        HStack(spacing: 10) {
+            Image("WorkbenchBrand")
+                .resizable().scaledToFit()
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Electrical Workbench").font(.title3.weight(.semibold)).foregroundStyle(SignInStyle.text)
+                // Darker when the weather greys the picture behind it.
+                Text("Built for the Canadian Electrical Code").font(.caption).foregroundStyle(weather == nil ? SignInStyle.muted : SignInStyle.text)
+                if let weather { Text(weather.line).font(.caption).foregroundStyle(SignInStyle.text) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Sign in").font(.title2.weight(.bold)).foregroundStyle(SignInStyle.text)
+                .accessibilityAddTraits(.isHeader)
+
+            field(TextField("Username", text: $username, prompt: Text("Username").foregroundColor(SignInStyle.muted))
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.next))
+
+            field(SecureField("Password", text: $password, prompt: Text("Password").foregroundColor(SignInStyle.muted))
+                .textContentType(.password)
+                .submitLabel(.go)
+                .onSubmit { Task { await account.signIn(username: username, password: password) } })
+
+            if !account.error.isEmpty {
+                Label(account.error, systemImage: "exclamationmark.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(SignInStyle.error)
+            }
+
+            Button {
+                Task { await account.signIn(username: username, password: password) }
+            } label: {
+                Group {
+                    if account.busy { ProgressView().tint(SignInStyle.onAccent) }
+                    else { Text("Sign in to Workbench").fontWeight(.semibold) }
+                }
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(SignInStyle.onAccent)
+                .background(SignInStyle.accent, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .buttonStyle(.plain)
+            .disabled(account.busy)
+
+            NavigationLink {
+                PortalScreen(title: "Account recovery", path: "/account.html")
+            } label: {
+                Text("Create account, verify email, or reset password")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(SignInStyle.accent)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Text("Sign in online once. Your sign-in is stored in this device's Keychain for automatic offline access. Cloud features require verification. Sign out on shared devices.")
+                .font(.caption)
+                .foregroundStyle(SignInStyle.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .background(SignInStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(SignInStyle.accent, lineWidth: 2))
+    }
+
+    private func field(_ input: some View) -> some View {
+        input
+            .foregroundStyle(SignInStyle.text)
+            .tint(SignInStyle.accent)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 50)
+            .background(SignInStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(SignInStyle.outline, lineWidth: 1))
     }
 }

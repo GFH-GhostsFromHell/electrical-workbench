@@ -2,7 +2,34 @@
 
 Inputs inside a closed `<details>` are skipped, unless it has `data-assist`. Then AI Assist can use them, and opens the fold when it fills one.
 
-One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-engine.js` (language, no page code) and `ai-assist-tools.js` (tool list made by `scripts/generate-tool-directory.cjs`).
+One helper, the same in every calculator: `ai-assist.js` (panel), `ai-assist-engine.js` (language, no page code), `ai-assist-workflows.js` (connected calculations, no page code) and `ai-assist-tools.js` (tool list made by `scripts/generate-tool-directory.cjs`).
+
+A result that looks wrong can be reported to the developers from the panel. See [Calculation tickets](CALCULATION_TICKETS.md).
+
+## Connected calculations
+`ai-assist-workflows.js` holds one table of links. Each says which reported value goes in which input of the next calculator, what the person still has to enter, and what to watch for. **To add a link, add a row there.** Do not write another pair of handoff functions; the three older ones stay because they check more than a row can.
+
+| Job | Steps |
+| --- | --- |
+| Transformer | Size → primary and secondary protection → conductors and voltage drop → bonding basis → whole-path voltage drop → single-line |
+| Motor | Overload and branch protection → conductors → starter or drive → motor feeder → single-line |
+| Panel | Demand → schedule and phase balance → feeder conductors, breaker and voltage drop → bonding basis → whole-path drop → single-line |
+| Drawing takeoff | Checked devices and planned runs → panel circuits → feeder → material and quote |
+| Circuit | Conductors → bonding basis → whole-path drop → panel schedule (120 V one-pole, 240 V two-pole) → single-line |
+
+Rules it keeps:
+1. **Values come from the calculator.** A result is read as data (`EWBResults.last`, or the page's own `…Draft` function), never from displayed text, and is refused once any input changes. The only arithmetic in the file is Ω/km from the K factor and area, and comparisons with P = V × I.
+2. **Two agreements.** The person sees the values and what is missing before leaving, and again beside the current inputs before anything is filled. Undo is refused if they typed since.
+3. **No example numbers.** Circuit sizing and the motor starter page open on an example. Accepting carried values there clears every other input and turns on the page's review box. The motor feeder's example motors are cleared.
+4. **No wrong checks.** A motor branch device is not put in the circuit page's breaker check, which is for general circuits. A standard size above the worksheet's own limit is not carried. A count of receptacles never becomes a load.
+5. **What is kept:** numbers and fixed choices, in this tab (`sessionStorage`), for up to 2 hours, for one job. No names, notes or project details. A stored trail with anything else in it is ignored. **Start a new job** clears it.
+6. **A tick in the step list means carried**, not checked or approved. Every step can be opened, skipped or used alone.
+
+**Review inputs & results** also explains the main numbers in plain words and lists what does not add up, such as a wire below the ampacity an earlier step asked for, a voltage that matches neither winding, or a motor current too low for its horsepower.
+
+**Single-line drawing** adds one motor, load, panel or transformer with no wires, after the person ticks that they checked it. The drawing asks again. **Save to a project** opens the page's existing save form after the same tick, so there is one kind of project record.
+
+**CEC 2024 references** come in two lists: rules whose text the verification register records as read for this app, and places to look that the app has not checked. A test keeps the first list equal to the register. If ChatGPT names a rule or table that is not on the tool's list, the panel says so by number.
 
 ## What it does
 1. Reads the inputs, units, limits and results on the open page (`EWBAssistPage.context()`).
@@ -16,17 +43,43 @@ The input and review features work offline and send nothing. It is a set of lang
 
 The embedded AI Assist card starts collapsed in the calculator's content, with a header shortcut (or a marked `data-ai-assist` entry or slim top row). It expands in normal page flow, never over an input. The four actions are Next calculation, Review inputs & results, CEC 2024 references, and Single-line drawing where relevant. Opening the card does not open the mobile keyboard or change inputs.
 
-## Live model
-- **Website:** if the person’s own ChatGPT account is connected with plan use, the user first sees the exact proposed text. Nothing is sent until they separately press **Send to ChatGPT**. The answer is shown as text; nonconflicting, valid `SET:` lines still wait for explicit approval. Changes during preview or reply invalidate suggestions. This needs an OpenAI-issued website client (`OPENAI_CHATGPT_CLIENT_ID`) with plan sharing, which is not set up as of 2026-12-25.
-- **Everywhere else:** preview the exact text and choose **Copy text** to paste into an assistant. No model is invoked by that action.
+## Internal or external AI
+The panel's **AI to use** choice is kept on the device (`ewb.ai.source.v1`). **Internal** is the default. The rules-based helper above works the same with either.
+
+| | Internal | External |
+| --- | --- | --- |
+| Who answers | The device's own model if there is one, or else only the built-in helper | The person's connected ChatGPT account, or any AI they paste the copied text into |
+| Where the text goes | It stays on the device | To OpenAI after the exact text is shown and **Send to ChatGPT** is pressed, or to the clipboard |
+| May suggest an input (`SET:`) | No. Small models only put reported results into words | Yes, and each one still waits for approval |
+| Website | Chrome's `LanguageModel`, where the browser has it | Server route `/api/chatgpt/*`. Needs `OPENAI_CHATGPT_CLIENT_ID`, not set up as of 2026-12-25. Copying always works |
+
+- A model is never downloaded without a press.
+- Every model answer is labelled unverified. `strangers()` lists amounts that were not in the text it was given (the unit must match; a rounded copy is fine), and `unlisted()` lists rules that are not on the tool's list. These catch made-up amounts and rule numbers. They do not catch a wrong sentence that uses the right numbers.
+- An answer for changed inputs says so. **Stop**, closing the panel or changing the choice cancels a browser model.
+- **Apps** answer through one small bridge with the operations `status`, `enable`, `disable`, `download`, `device` and `external`: `webkit.messageHandlers.ewbAssist` on iPhone, `EWBAssistNative.ask` with `EWBAssistReply` on Android. A page without a bridge uses the built-in helper and copying. Windows has no bridge: WebView2 is used only if it offers `LanguageModel`, which cannot be assumed.
+- **Android** uses Google's ML Kit (`genai-prompt`). It is off until the person turns it on, and can be turned off in the same place. The text stays on the phone; Google receives technical usage data (`privacy.html#phone-ai`). The owner approved this and the wording on 2026-12-28. The Play Data safety form must list device or other IDs, diagnostics and app interactions as collected, optional, for analytics.
+- An administrator's **ASK_CHATGPT** switch for a person is enforced on the server for connecting, listing models and asking. It is on for every tier unless turned off. Disconnecting always works. AI Assist itself needs no provider and no paid tier.
 - `OpenAiElectricalAssistantProvider` stays unwired. A paid service needs the owner's budget approval.
 - Known private labels and result lines are excluded from the generated sharing text, and other free-text fields are not collected. This is a conservative filter, not a guarantee that arbitrary results or a manually typed question contain no private data. Read the preview and never share confidential job/customer details.
 
 ## Adding a calculator
-Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the three files in every app.
+Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs labels with units in brackets, and put results in an `<output>` or an element whose id or class says result, answer or summary. `ai-assist.test.cjs` fails until a catalogue page has it or gives a reason not to. Package the four files and `calculation-flag.js` in every app.
 
 ## Panel designer
 `panelRequest()` in `ai-assist-engine.js` reads requests such as "three 15 A receptacle circuits sharing a neutral". It returns only what was asked for. The panel engine makes the change on a copy, runs its checks and shows the result; nothing is applied until **Add them** is pressed, and not if the panel changed in between. Answers about loading, neutrals, feeders, transformers and materials come from the same engine. No model is called.
+
+## A whole circuit in words
+On Complete Circuit, "32 A load, 208 V, 35 m away" or "27 A motor, 600 V 3 phase, 40 m, 18 kA, EMT" becomes a load, motor, or motor-and-transformer job. Any calculator offers to carry such a sentence there.
+
+- `circuitRequest()` in `ai-assist-engine.js` only reads. It returns what was written, what could mean two things, and what was left out with the reason. `EWBCompleteCircuit` in `complete-circuit.js` works the job out on a copy with the calculation engine.
+- The page changes only on **Fill in**. Undo and Fill in are refused if the page changed in between.
+- The phase and whether a load is continuous are asked when not said. The device type, wire metal and drop limits are shown under "Not said, so set to".
+- Horsepower, kW and kVA are never turned into amps. A breaker, wire, conduit or transformer size in the words is not used, because the job works it out.
+- Fire pumps, welders, cooling equipment, capacitors, DC and several motors at once are sent to their own calculators.
+- It is a set of language rules. No model is called and nothing is sent.
+
+## Questions about a drawing
+`drawingQuestion(text)` sorts a question on the one-line drawing into next step, missing, assumptions, motors, transformers, wires, balance, fault, drop or problems, or null. The drawing answers from its own results. It runs on the device, invents no number and changes nothing.
 
 ## Not covered
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
@@ -34,10 +87,13 @@ Add `<script src="/ai-assist.js" defer></script>` before `</body>`. Give inputs 
 - Native Android and iPhone screens that are not web pages, the hosted Engineering Power, system designer and Revit pages, and signed-in pages that only exist online.
 - CEC 2024 references are lookup pointers from the existing catalogue and verification register, not licensed Code text, jurisdictional determinations or a completed compliance audit.
 - The JavaFX app: it is being retired. It carries the files, because it refuses to open a page with a missing one, but the helper stays off.
-- Most multi-calculator jobs still require independent tools. The connected-loads → transformer-protection handoff below is the first typed, reviewed step. Drawing takeoffs stay in [the takeoff roadmap](AI_DEVELOPMENT_ROADMAP.md).
+- Conduit fill and box fill are links only. Their wire groups and boxes are not filled from another tool.
+- Three-phase panels use the panel on the single-line drawing. Carried circuits go only to the 120/240 V panel schedule.
+- A new drawing item is not wired, and a panel's circuits do not go with it.
+- Values are not kept between tabs, devices or accounts, and do not come back after the app closes.
 
 ## Tests
-`portal/src/test/js/ai-assist.test.cjs`, and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
+`portal/src/test/js/ai-assist.test.cjs` and `ai-assist-workflows.test.cjs`, `scripts/test-ai-assist-workflows-browser.cjs` (all four jobs on the real pages, four themes, 320 and 1200 px, and pages opened from a folder as on iPhone), `scripts/test-ai-assist-sources-browser.cjs` (Internal and External with stand-in models; no real model runs in CI), `scripts/test-ai-assist-sign-in.cjs` (the packaged server with throwaway accounts), and `scripts/test-ai-assist-browser.cjs`, which opens every calculator, checks nothing changes before a yes, and compares a filled-in answer with typing by hand. `scripts/test-ai-assist-review-browser.cjs` adds stale-proposal/undo, contextual workflow, signed input, privacy preview and delayed fake-model reply cases to CI.
 
 
 ## 2026-12-26 — contextual field review and draft safety

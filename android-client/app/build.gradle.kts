@@ -52,13 +52,13 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
             "calculation-results.css", "wire-connector-selector.html", "wire-connector-selector.js", "offline-calculators.js", "calculators.html",
             "guided-calculators.html", "advanced-calculations.html", "power-design.html", "power-design.js", "power-design.css",
             "service-mast-planner.html", "soil-resistivity.html", "soil-resistivity.js", "field-suite.html", "circuit-sizing.html",
-            "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "worksheet-actions.js",
+            "circuit-review-math.js", "circuit-project-print.js", "circuit-project-archive.js", "calculation-results.js", "calculation-status.js", "worksheet-actions.js",
             "electrical-assistant-transformer-apply.js",
-            "app-output.js", "ai-assist.js", "ai-assist-engine.js", "ai-assist-tools.js",
+            "app-output.js", "ai-assist.js", "calculation-flag.js", "ai-assist-engine.js", "ai-assist-tools.js", "ai-assist-workflows.js",
             "site-move.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js","one-line-etap.js","one-line-panels.js","one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-schedule.js", "one-line-panel-designer.js", "one-line-panel-designer.css",
             "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "plan-route.js", "plan-route-engine.js", "plan-route-3d.js", "plan-route-pdf.js", "plan-route-sample.js", "plan-circuits.js", "one-line-plan.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
-            "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
-            "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js"
+            "part-finder.html", "part-finder.js", "part-finder-engine.js", "barcode-reader-core.js", "utility-math.js", "utility-tools.js", "utility-tools.css", "conductor-weight.html", "sag-tension.html", "pole-guy.html", "grounding-bonding.html", "grounding-bonding.js", "grounding-math.js", "fire-alarm.html", "fire-alarm.js", "fire-alarm-math.js", "hardware-lookup.html", "hardware-lookup.js", "hardware-data.js", "hardware-art.js", "receptacle-selector.html", "receptacle-selector.js", "receptacle-data.js", "fuse-selector.html", "fuse-selector.js", "fuse-math.js", "device-viewer.js", "transformer-taps.html", "transformer-connections.html", "service-voltage.html", "unit-conversions.html", "unit-conversions.js", "power-quality.html", "power-quality.css", "power-quality.js",
+            "calc-engine.js", "calc-modules.js", "complete-circuit.html", "complete-circuit.js", "splitter-planner.html", "splitter-planner.js", "splitter-link.js", "lighting-control.html", "lighting-control.js", "lighting-control-math.js", "lighting-control.css", "home-circuits.html", "home-circuits.js", "transformer-loads.html", "transformer-loads.js", "calculation-report.html", "calculation-report.js", "saved-records.js", "saved-records.css", "worksheet-keep.js", "panel-load-balancing.html", "health-safety.html", "health-safety.js", "health-safety-math.js", "lightning.html", "lightning.js", "lightning-math.js", "equipment-checks.html", "equipment-checks.js", "worker-timesheets.html", "worker-timesheet.js"
         )
     }
     into(layout.buildDirectory.dir("generated/offlineBenderAssets"))
@@ -194,6 +194,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     debugImplementation("androidx.compose.ui:ui-tooling:1.10.4")
+    // The phone's own AI model for AI Assist. It is not used until the person turns it on.
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
     testImplementation("junit:junit:4.13.2")
     // Real Android text layout in unit tests, for labels that must not break or run off the screen.
     testImplementation("org.robolectric:robolectric:4.16")

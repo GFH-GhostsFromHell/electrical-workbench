@@ -8,14 +8,21 @@ foreach(var path in new[]{"https://ewb-preview.invalid.evil/box-fill.html","http
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/box-fill.html","POST"),"Write request allowed");
 Require(PreviewPolicy.Assets.Count(PreviewPolicy.IsRouteFile)==5,"Route files are not all covered");
 foreach(var (profile,open) in new (string?,bool)[]{(null,false),("",false),("[]",false),("{}",false),("{\"subscriptionTier\":3}",false),("{\"subscriptionTier\":\"TIER_1\"}",false),("{\"subscriptionTier\":\"TIER_2\"}",false),("{\"subscriptionTier\":\"TIER_3\"}",true),("{\"subscriptionTier\":\"TIER_4\"}",true)})Require(PreviewPolicy.RoutesOpen(profile)==open,"Route access is wrong for "+profile);
+{ var usage=new LocalPreferences();
+Require(UsageReports.Body(usage,"tool_open","box-fill","0.8.34",1)==null,"Usage sent before the person agreed");
+UsageReports.Choose(usage,true);var first=usage.UsageId;
+Require(UsageReports.Body(usage,"tool_open","box-fill","0.8.34",1)=="{\"event\":\"tool_open\",\"platform\":\"windows\",\"version\":\"0.8.34\",\"client\":\""+first+"\",\"session\":1,\"tool\":\"box-fill\"}","Usage report holds something unexpected");
+Require(UsageReports.Body(usage,"tool_open","Smith house 12","0.8.34",1)==null,"Typed text accepted as a tool");
+UsageReports.Choose(usage,false);Require(usage.UsageId==null&&UsageReports.Body(usage,"workbench_open",null,"0.8.34",1)==null,"Usage identifier kept after no");
+UsageReports.Choose(usage,true);Require(usage.UsageId!=first,"Old usage identifier came back"); }
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/api/profile","GET"),"Account request allowed");
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/workbench-theme.js"),"JS can be navigated");
 Require(PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/circuit-visual.html#demo"),"Existing circuit visual iframe blocked");
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/box-fill.html"),"Unexpected frame allowed");
 Require(!PreviewPolicy.FrameAllowed("https://example.invalid/circuit-visual.html"),"External frame allowed");
 Require(PreviewPolicy.Columns(480)==1&&PreviewPolicy.Columns(800)==2&&PreviewPolicy.Columns(1200)==3,"Responsive columns");
-Require(PreviewPolicy.Tools.Count==87,"Expected eighty-seven exact worksheet routes");
-Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==87&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==87,"Duplicate tool ID or route");
+Require(PreviewPolicy.Tools.Count==91,"Expected ninety-one exact worksheet routes");
+Require(PreviewPolicy.Tools.Select(t=>t.Id).Distinct().Count()==91&&PreviewPolicy.Tools.Select(t=>t.Route).Distinct().Count()==91,"Duplicate tool ID or route");
 foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.ToolFor(PreviewPolicy.Origin+"/"+tool.Route)==tool,"Route opens a different tool: "+tool.Route);
 foreach(var query in new[]{"","?","?tool=","?tool=XFMR","?tool=motor","?tool=xfmr&tool=service","?tool=xfmr&next=https://example.invalid","?tool=%78fmr","?category=calculations"})Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/guided-calculators.html"+query),"Unregistered query allowed: "+query);
 Require(!PreviewPolicy.NavigationAllowed(PreviewPolicy.Origin+"/box-fill.html?tool=xfmr"),"Query accepted on another worksheet");
@@ -29,7 +36,7 @@ Require(PreviewPolicy.Search("overhead line").First().Id=="overhead-line-layout"
 foreach(var (typed,id) in new[]{("wire size","calc-voltage"),("pipe bending","conduit-marks"),("ground rod","calc-grounding"),("octagon box","calc-box-fill"),("megger","commission")})Require(PreviewPolicy.Search(typed).Any(t=>t.Id==id),"Everyday search words: "+typed);
 Require(PreviewPolicy.SearchWords.Count>50&&PreviewPolicy.Search("").Count()==PreviewPolicy.AllTools.Count,"Shared search words");
 Require(PreviewPolicy.Folded.All(f=>PreviewPolicy.AllTools.All(t=>t.Id!=f.Key)&&PreviewPolicy.AllTools.Any(t=>t.Id==f.Value)&&PreviewPolicy.CanonicalId(f.Key)==f.Value&&PreviewPolicy.Tools.Any(t=>t.Id==f.Key)),"Folded tools open but are not listed twice");
-Require(PreviewPolicy.Search("splitter").Any(t=>t.Id=="one-line")&&PreviewPolicy.Search("splitter").Any(t=>t.Id=="calc-tap")&&PreviewPolicy.Search("disconnect").Any(t=>t.Id=="calc-lighting")&&PreviewPolicy.Search("hospital grade").Any(t=>t.Id=="receptacle-selector"),"Splitter and disconnect search");
+Require(PreviewPolicy.Search("splitter").Any(t=>t.Id=="one-line")&&PreviewPolicy.Search("splitter").Any(t=>t.Id=="calc-tap")&&PreviewPolicy.Search("disconnect").Any(t=>t.Id=="calc-lighting")&&PreviewPolicy.Search("hospital grade").Any(t=>t.Id=="receptacle-selector")&&PreviewPolicy.Search("mud ring").Any(t=>t.Id=="hardware-lookup"),"Splitter and disconnect search");
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/service-mast-planner.html","POST"),"Mast write request allowed");
 Require(!PreviewPolicy.FrameAllowed(PreviewPolicy.Origin+"/overhead-layout.html"),"Unexpected overhead frame allowed");
 Require(!PreviewPolicy.NavigationAllowed("https://esasafe.com/"),"External reference navigation allowed");

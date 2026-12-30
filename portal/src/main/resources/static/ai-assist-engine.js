@@ -241,7 +241,7 @@ const GROUPS = {
   box: ['calc-box-fill','wire-connector-selector','receptacle-installation'],
   fire: ['calc-firealarm','calc-class-circuits'],
   welder: ['calc-welders'], capacitor: ['calc-capacitor'], refrigeration: ['calc-refrigeration'], tap: ['calc-tap'], firepump: ['calc-firepump'],
-  industrial: ['calc-motors','calc-heating','standby-generator','home-circuits'],
+  industrial: ['calc-motors','complete-circuit','calc-heating','standby-generator','home-circuits'],
   field: ['burial-depth','strut-rack','installation-route-planner','service-mast','overhead-line-layout']
 };
 function reviewContext(c, tools = []) {
@@ -305,6 +305,7 @@ const REFERENCE_TOOLS = {
   'calc-heating':['Section 62 — electric heating'],
   'calc-lighting':['Section 30 — lighting equipment'],
   'receptacle-installation':['Section 26 — receptacles'],
+  'complete-circuit':['Rule 8-102 — voltage drop','Section 28 — motors and generators, if it feeds a motor','Section 12 — conduit fill','Section 26 — transformers, if one is used'],
   'home-circuits':['Section 26 — electrical equipment','Section 86 — EV charging, if applicable','Section 68 — pools, tubs and spas, if applicable'],
   'standby-generator':['Section 14 — protection','Section 26 — electrical equipment'],
 };
@@ -514,7 +515,62 @@ function panelRequest(text) {
   const shared = has(/shar\w*[^.]*neutral|neutral[^.]*shar|multi[- ]?wire|common neutral/), n = said.length ? NUMBER[said[0]] || Number(said[0]) : shared ? 2 : 1; if (!(n >= 1 && n <= 42)) return null;
   return { do: 'add', kind: kind[0], count: n, breaker: amps ? Number(amps[1]) : null, poles: poles ? NUMBER[poles[1]] || Number(poles[1]) : null, shared, ambiguous: said.length > 1 };
 }
-const api = { panelRequest, understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
+/** What a question about a one-line drawing is after. It picks what to show and never answers with a number. Null when it is not understood. */
+function drawingQuestion(text) {
+  const t = clean(text), has = re => re.test(t); if (!t) return null;
+  if (has(/\bnext\b|what (?:should|do) i|recommend|where (?:do|should) i start/)) return 'next'; if (has(/missing|blank|still need|need to enter|not entered/)) return 'missing'; if (has(/assum|taken as/)) return 'assumptions';
+  if (has(/balanc|imbalance|uneven|busiest phase|\bphase [abc]\b/)) return 'balance'; if (has(/fault|short[- ]circuit|\bk ?a(?:ic)?\b|interrupting|sccr/)) return 'fault'; if (has(/voltage drop|\bdrop\b|\bdip\b|low voltage/)) return 'drop';
+  if (has(/problem|wrong|error|unsafe|conflict|overload(?:ed)\b|check/)) return 'problems'; if (has(/transformer|\btx ?\d|\bkva\b/)) return 'transformers'; if (has(/motor|overload|service factor|\bm\d\b/)) return 'motors'; if (has(/wire|feeder|conductor|cable|conduit|raceway|ampacity|expansion/)) return 'wires'; return null;
+}
+/* ---- a whole circuit in words ---- */
+/** Conduit names people use, and the engine's name for each. The first match wins. */
+const CONDUITS = [[/non-?metallic liquid-?tight/, 'Non-metallic liquid-tight flexible conduit'], [/liquid-?tight|sealtight/, 'Metallic liquid-tight flexible conduit'], [/\bflex(?:ible)?\b(?: metal)?(?: conduit)?/, 'Flexible metal conduit'], [/\bemt\b|electrical metallic tubing/, 'EMT'], [/\bent\b|electrical non-?metallic tubing/, 'ENT'], [/\b(?:rigid )?pvc\b/, 'Rigid PVC conduit'], [/\b(?:rmc|rigid)\b(?: metal| steel)?(?: conduit)?/, 'Rigid metal conduit']];
+/** Equipment with its own rules. The circuit jobs would size it wrongly, so they do not try. */
+const OTHER_JOBS = [[/\bfire[- ]pumps?\b/, 'A fire pump has its own rules. Use the fire pump calculator.'], [/\bwelders?\b/, 'A welder is sized from its duty cycle. Use the welder calculator.'], [/\b(compressors?|air[- ]condition\w*|chillers?|heat pumps?|refrigerat\w*)\b/, 'Cooling equipment is sized from its own nameplate values. Use the refrigeration calculator.'], [/\bcapacitors?\b/, 'A capacitor bank has its own rules. Use the capacitor calculator.'], [/\bdc\b|direct current/, 'These jobs are for AC circuits. Use the DC motor worksheet for a DC motor.']];
+/**
+ * What a sentence says about one whole circuit: a load, a motor, or a motor with a new transformer.
+ * Returns only what was written. mode is null when the words do not say. set holds inputs as text; amps is the load or motor current.
+ * asks are amounts that could mean two things, refused is what was left out and why, stop means another calculator is the right one. Null when there is nothing for a circuit.
+ */
+function circuitRequest(text) {
+  const t = clean(text).replace(/\bk ?aic\b/g, 'ka rated').replace(/%\s*z\b/g, '% impedance').replace(/\bbreaker panel\b/g, 'panel'), has = re => re.test(t);
+  if (has(/\b(increase|decrease|raise|reduce|double|halve)\b|\b(?:lower|change)\b.*\bby\b/)) return null; // A change to a value already there is read against that value.
+  const stop = OTHER_JOBS.find(([re]) => re.test(t))?.[1] || null, motor = has(/\bmotors?\b|\bpumps?\b|\bhp\b|\bhorsepower\b|\bfl[ac]\b/), changer = has(/\b(?:transformer|xfmr)\b/), mode = changer && motor ? 'transformer' : motor ? 'motor' : has(/\b(load|heater|lighting|lights|receptacles?|appliance|equipment|charger|range|oven|dryer)\b/) ? 'load' : null;
+  const set = {}, asks = [], refused = [], many = {}, put = (k, v) => { (many[k] ||= []).includes(v) || many[k].push(v); }, no = (q, why) => refused.push({ text: q, why }), tx = mode === 'transformer', shown = q => plain({ ...q, said: undefined });
+  const service = /(?:service factor|\bsf)\s*(?:of\s*)?(1(?:\.\d+)?)/.exec(t), list = quantities(t.replace(/\b[13]ph\b/g, 'xxx').replace(/\b[34][- ]wire\b/g, x => ' '.repeat(x.length))) /* the phase is hidden, because reading it again would move every place after it */, group = /\bother motors?\b.*?(?=[,\s]+\d[\d.]*\s*a\w*\s+(?:motor|pump)\b|[;]|\.\s|$)/.exec(t); let feet = null; const metres = [];
+  list.forEach((q, i) => {
+    const before = t.slice(i ? list[i - 1].end : 0, q.at), after = t.slice(q.end, list[i + 1]?.at ?? t.length), left = before.split(/[,;.]|\band\b|\bwith\b/).pop(), right = after.split(/[,;.]|\band\b|\bfrom\b|\bto\b|\bwith\b|\bat\b|\bon\b/)[0], by = left + ' ' + right, near = re => re.test(by);
+    if (service && q.at >= service.index && q.at < service.index + service[0].length) return;
+    if (q.trade) return no(shown(q), 'The conduit size is worked out.'); if (q.wire) return no(shown(q), 'The wire size is worked out.');
+    if (q.unit === 'a') {
+      // "60 A breaker" and "breaker is 60 A" name the breaker. "60 A breaker, motor 27 A" does not make 27 A one.
+      const names = word => !/^[\s-]*(?:load|motor)\b(?!\s+(?:breakers?|fuses?)\b)/.test(right) && (new RegExp('^[\\s-]*(?:[a-z-]+\\s+)?(?:' + word + ')\\b').test(right) || new RegExp('\\b(?:' + word + ')\\s*(?:is|of|at|rated|rating|size|sized|=|:)?\\s*$').test(left));
+      if (names('panel|main|service|bus|splitter')) return no(shown(q), 'The panel or service rating is not used here.'); if (names('breakers?|fuses?|ocpd|overcurrent')) return no(shown(q), 'The fuse or breaker size is worked out.');
+      if (group && q.at >= group.index && q.at < group.index + group[0].length) return tx ? (set.others ||= []).push(String(q.value)) : no(shown(q), 'Other motors only count with a new transformer and feeder.'); return put('amps', String(q.value));
+    }
+    if (q.unit === 'ka') return near(/rated|rating|interrupt/) ? put('ratedKA', String(q.value)) : near(/primary|utility|upstream|source/) ? put('sourceKA', String(q.value)) : tx ? asks.push({ key: 'ka', text: `Where is ${shown(q)}?`, value: String(q.value), options: [['sourceKA', 'Transformer primary'], ['ratedKA', 'Fuse or breaker rating']] }) : put('panelKA', String(q.value));
+    if (q.unit === 'v' || q.unit === 'kv') { const v = String(round(q.unit === 'kv' ? q.value * 1000 : q.value)); if (tx && (near(/primary/) || /\bfrom\s*(?:a\s*)?$/.test(left) || /^\s*(?:to|-)\s*$/.test(after))) return put('primaryV', v); return put('volts', v); }
+    if (UNITS[q.unit]?.[0] === 'L') { if (q.unit === 'in' || q.unit === 'mm') return no(shown(q), 'It is too short for a run, so it was not used.'); if (feet === null) feet = q.unit === 'ft'; metres.push([tx && (near(/\bfeeder\b/) || /\btransformer\b/.test(by)) ? 'feederM' : 'branchM', q]); return; }
+    if (q.unit === '%') return near(/drop|\bvd\b/) ? put(near(/feeder/) && tx ? 'feederLimit' : 'branchLimit', String(q.value)) : near(/impedance/) ? put('zPct', String(q.value)) : near(/spare|growth/) ? put('sparePct', String(q.value)) : near(/correct|derat/) ? put('correction', String(q.value)) : no(shown(q), 'Say what the percentage is for, such as voltage drop.');
+    if (q.unit === 'hp') return no(shown(q), 'Enter the full-load amps from the nameplate. Horsepower alone is not turned into amps here.'); if (q.unit === 'kva' || q.unit === 'va') return no(shown(q), tx ? 'The transformer size is worked out.' : 'Enter the load in amps.'); if (q.unit === 'kw' || q.unit === 'w') return no(shown(q), 'Enter the load in amps. Kilowatts need a power factor.'); if (q.unit === '°c') return no(shown(q), 'Enter the wire correction from your Code table.');
+    if (q.unit) return no(shown(q), 'It is not used in this job.'); if (/\bmotors?\b/.test(right) && q.value > 1) return; no(shown(q), 'It has no unit, such as A, V or m.');
+  });
+  for (const [k, q] of metres) put(k, String(feet ? round(convert(q.value, q.unit, 'ft')) : round(convert(q.value, q.unit, 'm')))); if (metres.length) set.unit = feet ? 'ft' : 'm';
+  const NAME = { amps: 'the current', volts: 'the voltage', primaryV: 'the primary voltage', branchM: 'the run', feederM: 'the feeder run' }, UNIT = { amps: ' A', volts: ' V', primaryV: ' V', branchM: ' ' + set.unit, feederM: ' ' + set.unit };
+  for (const [k, v] of Object.entries(many)) if (v.length === 1) set[k] = v[0]; else asks.push({ key: k, text: `Which is ${NAME[k] || 'right'}?`, options: v.map(x => [x, x + (UNIT[k] || '')]) });
+  if (set.others) set.others = set.others.join(', ');
+  if (has(/\b3ph\b/) !== has(/\b1ph\b/)) set.phases = has(/\b3ph\b/) ? '3' : '1'; const al = has(/\balumin(?:i)?um\b|\bal\b/), cu = has(/\bcopper\b|\bcu\b/); if (al !== cu) set.metal = al ? 'aluminum' : 'copper';
+  if (motor) { const b = has(/\bbreakers?\b/), fast = has(/\bnon-?time-?delay\b|\bfast(?:-acting)? fuses?\b/), fuse = has(/\bfuses?\b/); if (b !== fuse) set.device = b ? 'breaker' : fast ? 'fast' : 'fuse'; if (has(/\btrips? (?:when |while |on )?start|\b(?:won't|will not|does not|doesn't) start\b/)) set.failsToStart = 'yes'; if (service) set.overloadFactor = Number(service[1]) >= 1.15 ? '1.25' : '1.15'; }
+  const off = has(/\bnon-?\s?continuous\b|\bnot continuous\b|\bintermittent\b/); if (off || has(/\bcontinuous(?:ly)?\b/)) { if (!motor) set.continuous = off ? 'no' : 'yes'; else if (off) no('non-continuous', 'Motors are sized for continuous duty here. Use the motor worksheet for other duty.'); }
+  const cable = has(/\b(?:teck\w*|ac-?90|bx|nmd-?90|romex|loomex|cable tray|armou?red cable)\b/), pipe = CONDUITS.find(([re]) => re.test(t)); if (cable) set.raceway = 'none'; else if (has(/\b(?:no|not in|without) conduit\b/)) set.raceway = 'none'; else if (has(/\bhdpe\b/)) asks.push({ key: 'raceway', text: 'Which HDPE conduit?', options: [['HDPE Schedule 40', 'Schedule 40'], ['HDPE Schedule 80', 'Schedule 80']] }); else if (pipe) set.raceway = pipe[1]; else if (has(/\bconduit\b/)) asks.push({ key: 'raceway', text: 'Which conduit?', options: [['EMT', 'EMT'], ['Rigid PVC conduit', 'Rigid PVC'], ['Rigid metal conduit', 'Rigid metal'], ['none', 'Skip conduit']] });
+  if (set.raceway !== 'none' && set.phases !== '1') { if (has(/\b(?:no|without(?: a)?) neutral\b/)) set.neutral = 'no'; else if (has(/\bneutral\b|\b4[- ]wire\b/)) set.neutral = 'yes'; }
+  if (/\b(?:two|three|four|five|six|[2-9]|\d\d)(?!\s*-?\s*(?:a|v|hp|kw|ka|m|ft|amps?|volts?|feet|met(?:er|re)s?)\b)\s+(?:[\w.-]+\s+){0,3}motors\b/.test(t) && !group) return { mode, set: {}, asks: [], refused: [], stop: 'This works out one motor at a time. For several on one feeder, use the motor feeder calculator, or say one motor and then "other motors 12 A, 8 A" with a new transformer.' };
+  return Object.keys(set).length || asks.length || stop && list.length ? { mode, set, asks, refused, stop } : null;
+}
+/** Whether the words describe a whole circuit well enough to offer that job from another calculator. */
+const wholeCircuit = r => !!r && !r.stop && ['amps', 'volts', 'branchM'].every(k => k in r.set || r.asks.some(a => a.key === k));
+
+const api = { circuitRequest, wholeCircuit, panelRequest, drawingQuestion, understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
   ONE_LINE_TRANSFORMER_HANDOFF, makeOneLineTransformerHandoff, validOneLineTransformerHandoff, oneLineTransformerProps,
   CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,

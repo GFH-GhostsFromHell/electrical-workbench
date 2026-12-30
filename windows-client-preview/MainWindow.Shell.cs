@@ -77,7 +77,7 @@ public partial class MainWindow
     private (bool, bool)? _arranged;
     private void Arrange()
     {
-        bool narrow = FullWidth < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
+        bool narrow = FullWidth < 880; Hero.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible; NarrowBrand.Visibility = narrow ? Visibility.Visible : Visibility.Collapsed; HeroColumn.Width = narrow ? new GridLength(0) : new GridLength(1.25, GridUnitType.Star);
         if (_arranged != (Compact, Narrow))
         {
             _arranged = (Compact, Narrow); Sidebar.Width = Compact ? 64 : 244; Brand.Visibility = PersonWords.Visibility = Compact ? Visibility.Collapsed : Visibility.Visible; MenuButton.Visibility = Narrow ? Visibility.Collapsed : Visibility.Visible;
@@ -208,5 +208,21 @@ public partial class MainWindow
         if (!OnlineReady) return;
         GateCloud.Text = "Connecting to the cloud…"; var reply = await Gateway.SendAsync("GET", PreviewPolicy.Origin + "/api/public/build-info", null, null, _stop.Token); if (_stop.IsCancellationRequested) return;
         GateCloud.Text = reply.Status == 200 ? "Cloud connected" : "The cloud is waking up or can’t be reached"; GateDot.Fill = new SolidColorBrush(reply.Status == 200 ? Color.FromRgb(110, 231, 160) : Color.FromRgb(255, 200, 61));
+        await CheckSkyAsync();
+    }
+    // Toronto's weather over the sign-in picture. Asked at most every ten minutes, and only while sign-in is open.
+    private DateTime _skyAsked;
+    private async Task CheckSkyAsync()
+    {
+        if (_isSmoke || SignInPane.Visibility != Visibility.Visible || DateTime.UtcNow - _skyAsked < TimeSpan.FromMinutes(10)) return; _skyAsked = DateTime.UtcNow;
+        var reply = await Gateway.SendAsync("GET", PreviewPolicy.Origin + "/api/public/weather", null, null, _stop.Token); if (_stop.IsCancellationRequested) return;
+        ShowSky(reply.Status == 200 ? SkyReport.Read(reply.Body) : null);
+        if (Sky.Report == null) _skyAsked = DateTime.UtcNow.AddMinutes(-9); // Try again soon after no answer.
+    }
+    private void ShowSky(SkyReport? report)
+    {
+        Sky.Report = report; GateWeather.Text = NarrowWeather.Text = report?.Line ?? ""; GateWeather.Visibility = NarrowWeather.Visibility = report == null ? Visibility.Collapsed : Visibility.Visible;
+        // Darker small print when the weather greys the picture behind it. High contrast has no picture.
+        if (report != null && SignInScene.Visibility == Visibility.Visible) Hero.Resources["MutedBrush"] = SignInPane.FindResource("TextBrush"); else Hero.Resources.Remove("MutedBrush");
     }
 }

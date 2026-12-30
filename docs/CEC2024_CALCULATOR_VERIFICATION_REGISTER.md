@@ -1,5 +1,7 @@
 # CEC 2024 calculator verification register
 
+Current per-calculator results: [CALCULATION_VERIFICATION_REGISTER.md](CALCULATION_VERIFICATION_REGISTER.md). The `philtech.ca` PDF cited below is not a recognized authorized copy, so entries resting on it alone are unverified.
+
 Baseline: GitHub main at 4c182cc. The web calculator directory establishes the initial inventory. Native entry points and their calculation paths still require mapping. See the [numeric table register](CEC2024_TABLE_VERIFICATION_REGISTER.json) for table-specific evidence.
 
 Unverified means source or execution evidence is incomplete. Partial means the specific path listed has evidence, with the remaining conditions recorded below. Arithmetic-only tests establish behavior for supplied inputs. No family has completed every CEC and Ontario check.
@@ -259,6 +261,10 @@ The Route tab of `plan-takeoff.html` estimates routes and parts. It makes no Cod
 
 `transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.
 
+### Lighting control panels (2026-12-28)
+
+Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code.
+
 ### EV charger and hot tub circuits (2026-12-25)
 
 `home-circuits.html` adds no table. Service demand uses the existing `service/residential` path, burial cover the existing Table 53 screen, and wire the existing 75 °C planning values. New logic: the breaker (125% of the charging current, 50 A for a 50 A receptacle, or the tub's nameplate), a 3% voltage-drop budget shared over two runs, the utility-peak method, and placement checks.
@@ -312,6 +318,7 @@ Added harmonics, high current and low voltage troubleshooting (`power-quality.ht
 | Shared neutral current | Vector sum at each phase angle and power factor; third harmonic summed at three times the angle | Hand-worked cases, and the three-phase formula over a grid of loads |
 | Voltage drop by length | Hot and neutral followed separately, only the load past each length. Wire resistance as in the one-line (K = 12.9 and 21.2) | Two-branch case worked by hand |
 | Open neutral voltages | Loads as fixed impedances | 12 A and 4 A on 120/240 V gives 60 V and 180 V |
+| Main breaker and bus with downstream equipment (#219) | Busiest-phase current of the one-line at the panel, compared with the entered main and bus. Continuous part ÷ 0.8 plus the rest for the 80% check | 60 A + 130 A = 190 A on a 100 A main, three-phase and 120/240 V; limits at 189, 190, 225 and 250 A. Arithmetic only: Rule 8-104 is still **unverified** against the licensed Code |
 | Rule 14-010(b), 14-302, 14-600, 4-004, 4-018, 4-022(3), 4-030(4) checks | Published quotations and summaries, listed per rule in `one-line-rules.js` | **Unverified** against the licensed Code and the Ontario amendments |
 
 **Open:** whether the 14-010(b) exception covers a mix of lights and receptacles on one shared neutral (the tool allows it); neutral demand under 4-018(2); how non-linear load is judged for 4-004 (the tool only says to count the neutral). Bond sizes are not given: Table 16 is not stored.
@@ -332,3 +339,15 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 | Rule 32-200 check | No switch ahead of a smoke alarm | As for the fire alarm tool above |
 
 **Open:** feeder demand factors are not applied; loads below a feeder are added in full. Smoke alarm and control unit loads (0.1 A and 2 A) are planning values the user can change.
+
+### Complete Circuit (2026-12-27)
+
+`complete-circuit.html` adds no Code value, factor or table. `calc-modules.js` calls the motor, motor feeder, transformer, wire, circuit voltage-drop and one-line calculations. 468 combinations are compared with those calculators, and three circuits are worked by hand. The load job adds 864 combinations against the splitter and conduit fill code. New choices, all **unverified**: the feeder device is the lower of the motor feeder and transformer secondary limits, the feeder wire also meets the transformer secondary conductor minimum, and the transformer is sized from the feeder ampacity. Full-voltage starting and continuous duty only. No family status changes.
+
+### Complete Circuit status correction (2026-12-27)
+
+A load job with an invalid entered interrupting rating and no entered available fault current could finish every applicable step, report `status: error`, yet return `complete: true`. The page uses `complete` to enable Copy. The shared engine now requires both zero job validation errors and completion of all applicable steps. The regression covers negative, zero, over-range and non-numeric ratings, skipped fault calculation, valid correction and preservation of `codeComplianceVerified: false`. The existing 14 engine tests passed on the fetched main snapshot; the new test failed before the fix and all 15 passed after it. No electrical formula, factor, lookup, code-compliance classification or entitlement changed. Web, Android and Windows use the shared engine; iOS packaging branches need the same fix when integrated. Full native CI and device testing are pending.
+
+## Industrial system, 2026-12-28
+
+Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths have hand-worked regression evidence on one system. Their Code status does not change, because the licensed 2024 text was not available. Corrections and open items: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).

@@ -109,6 +109,7 @@ private fun defaultPipes(t:String):List<PipeEntry> = when(t) {
     NumberInput("Largest insulated conductor OD in mm (back-wall entry)",od){od=it}
     Button(onClick={results=runCatching{pullBoxMath(entries.toList(),layout,units,NumberEntry.read("Conductor OD",od))}.getOrElse{"Check inputs: "+it.message}},modifier=Modifier.fillMaxWidth()){Text("Calculate box dimensions")}
     Text(results,style=MaterialTheme.typography.bodyMedium)
+    if(results.startsWith("MINIMUM")) FlagResult("native-pull-box","Pull-box dimensions",listOf("Arrangement" to layout,"Conductor OD (mm)" to od)+entries.mapIndexed{i,p->"Entry "+(i+1) to p.wall+" wall, "+p.size+" mm"},results)
     Text("Nearest-edge spacing between entries containing the SAME conductor: at least 6 × the larger conduit trade size. Confirm fitting room, bend radius, access and splice volume independently.",color=EWColors.warning)
 }
 private fun mmString(x:Double,unit:String):String {
@@ -117,53 +118,12 @@ private fun mmString(x:Double,unit:String):String {
            else String.format(Locale.CANADA,"%.0f mm (%.2f in)",x,x/25.4)
 }
 private fun pullBoxMath(entries:List<PipeEntry>,type:String,u:String,od:Double):String {
-    require(entries.isNotEmpty()){"Add raceways."}
-    val group=walls.associateWith{key->entries.filter{it.wall==key}.map{it.size}}
-    var x=Double.NaN;var y=Double.NaN;var z=Double.NaN
-    val explanations=mutableListOf<String>()
-    fun greater(old:Double,n:Double):Double=max(if(old.isNaN())0.0 else old,n)
-    if(type=="Straight"||type=="Mixed"){
-        val l=group.getValue("Left");val r=group.getValue("Right")
-        if(l.isNotEmpty()&&r.isNotEmpty()){
-            val biggest=(l+r).max();x=greater(x,8.0*biggest)
-            explanations.add("Left↔right straight: 8 × "+biggest+" = "+mmString(8.0*biggest,u))
-        }
-        val top=group.getValue("Top");val bottom=group.getValue("Bottom")
-        if(top.isNotEmpty()&&bottom.isNotEmpty()){
-            val biggest=(top+bottom).max();y=greater(y,8.0*biggest)
-            explanations.add("Top↔bottom straight: 8 × "+biggest+" = "+mmString(8.0*biggest,u))
-        }
-    }
-    if(type in listOf("Angle","U","Mixed","Splice review")){
-        listOf("Left","Right","Top","Bottom").forEach { wall ->
-            val a=group.getValue(wall)
-            if(a.isNotEmpty()){
-                val largest=a.max();val other=a.sum()-largest;val v=6.0*largest+other
-                if(wall=="Left"||wall=="Right")x=greater(x,v)else y=greater(y,v)
-                explanations.add(wall+" wall: 6 × "+largest+" + "+other+" = "+mmString(v,u))
-            }
-        }
-        if(type=="U"){
-            val pairWall=walls.firstOrNull{group.getValue(it).size>=2 && it!="Back"}
-            if(pairWall!=null){
-                val p=group.getValue(pairWall).take(2)
-                val span=p.sum()+6.0*p.max()
-                if(pairWall=="Top"||pairWall=="Bottom")x=greater(x,span)else y=greater(y,span)
-                explanations.add("U-pair opening span to maintain nearest-edge separation: "+mmString(span,u)+" (before edge/fitting clearance).")
-            }
-        }
-        explanations.add("Same-conductor entry/exit nearest-edge separation: 6 × larger trade size.")
-    }
-    if(type=="Back wall"||group.getValue("Back").isNotEmpty()){
-        require(group.getValue("Back").isNotEmpty()){"Add a Back-wall conduit."}
-        require(od.isFinite()&&od>0){"Specify actual insulated conductor OD."}
-        val big=group.getValue("Back").max();z=big+6*od
-        explanations.add("Back wall → front removable cover: "+big+" + 6 × "+od+" = "+mmString(z,u))
-    }
+    val r=PullBoxMath.size(entries.map{PullBoxMath.Entry(it.wall,it.size)},type,od){mmString(it,u)}
+    val explanations=r.notes.toMutableList()
     if(type=="Splice review")explanations.add("Splices: check Rule 12-3034, usable volume, connectors and conductor bending; this is only a geometry screen.")
-    return "MINIMUM INSIDE DIMENSIONS\nLeft↔right: "+mmString(x,u)+"\nTop↔bottom: "+mmString(y,u)+
-        "\nBack→cover: "+mmString(z,u)+"\n\n"+explanations.joinToString("\n")+
-        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements."
+    return "MINIMUM INSIDE DIMENSIONS\nLeft↔right: "+mmString(r.x,u)+"\nTop↔bottom: "+mmString(r.y,u)+
+        "\nBack→cover: "+mmString(r.z,u)+"\n\n"+explanations.joinToString("\n")+
+        "\n\nNot determined does not mean 0. Verify physical fit and installation requirements.\n\n"+CheckStatus.note("pull-box")
 }
 internal const val NINETY_ARROW="ARROW · subtract deduct"
 internal const val NINETY_STAR="STAR · no deduct"
@@ -330,6 +290,10 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     var showOrientationDetails by remember { mutableStateOf(false) }
     var showResultSteps by remember { mutableStateOf(false) }
     var showMeasureHelp by remember { mutableStateOf(false) }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    // Tape marks belong to these entries only. After any change they are taken down until worked out again.
+    val entries=listOf<Any?>(bend,units,angle,rise,roll,distance,stub,takeup,width,centre,minimumShoeGap,offsetReference,saddleMethod,precision,firstNinety,secondNinety)
+    val shown=WorkedResult(result,worked).shown(entries)
     Text("Measure → Mark → Bend",fontSize=19.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.Bold)
     FieldDropdown("Bend",bend,bends){bend=it}
     FieldDropdown("Input units",units,listOf("mm","in")){next->
@@ -364,6 +328,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
         BendMeasureField("Your shoe deduct ("+units+")","Read from the shoe or measure with a scrap 90; do not assume a default.",takeup){takeup=it}
          OutlinedButton(onClick={
              val saved=LocalBenderCalibration.measured(context,"deduct",units)
+             worked=null
              if(saved==null) result="No saved shoe deduct. Open Bender Calibration, measure a 90° test stub and save it."
              else {takeup=bendEntry(saved,units=="in");result="Loaded "+LocalBenderCalibration.description(context)+". Confirm this is the same physical bender and conduit."}
          },modifier=Modifier.fillMaxWidth()) { Text("Use saved bender calibration") }
@@ -396,6 +361,7 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
             Text("Typical examples are 1/2 EMT 5 in, 3/4 EMT 6 in and 1 EMT 8 in. Use the deduct stamped or measured on YOUR shoe.",style=MaterialTheme.typography.bodySmall)
     }
     Button(onClick={
+        worked=entries
         result=runCatching{
             val gap=if(minimumShoeGap.isBlank())null
                     else bendLength(minimumShoeGap,units=="in")?:error("Enter a valid shoe gap, or leave blank.")
@@ -409,24 +375,26 @@ private val bends=listOf("Offset","Rolling offset","90° stub","Three-point sadd
     OutlinedCard(modifier=Modifier.fillMaxWidth()) {
         Column(Modifier.padding(11.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Text("TAPE MARKS",style=MaterialTheme.typography.labelLarge,color=EWColors.primary)
-            val important=result.lines().filter { line ->
+            val important=shown.lines().filter { line ->
                 listOf("A near mark:","B far mark:","First arrow mark:","A / B / C:",
                        "First star mark:","A/B/C/D:","MARK A","MARK B","KICK MARK:","Back of first 90",
                        "Side spacing:","Spacing:","Center ","True offset:").any { line.startsWith(it) }
             }
-            val summary=if(result.startsWith("10 FT EMT")&&important.isNotEmpty())
+            val summary=if(shown.startsWith("10 FT EMT")&&important.isNotEmpty())
                 important.take(7).joinToString("\n")
-                else result.lineSequence().take(3).joinToString("\n")
+                else shown.lineSequence().take(3).joinToString("\n")
             Text(summary,color=EWColors.text,fontSize=15.sp,lineHeight=22.sp)
-            if(result.startsWith("10 FT EMT")) {
+            if(shown.startsWith("10 FT EMT")) {
                 OutlinedButton(onClick={showResultSteps=!showResultSteps},
                     modifier=Modifier.fillMaxWidth()) {
                     Text(if(showResultSteps)"Hide bending instructions" else "How to bend this · steps and shoe directions")
                 }
-                if(showResultSteps) Text(result,color=EWColors.text,fontSize=13.sp,lineHeight=19.sp)
+                if(showResultSteps) Text(shown,color=EWColors.text,fontSize=13.sp,lineHeight=19.sp)
             }
         }
     }
+    if(shown.startsWith("10 FT EMT")) FlagResult("native-bender","Conduit bender · "+bend,listOf("Units" to units,"Angle (°)" to angle,"Rise" to rise,"Roll" to roll,"Distance" to distance,"Stub" to stub,
+        "Deduct" to takeup,"Width" to width,"Centre" to centre,"Minimum shoe gap" to minimumShoeGap,"First 90° mark" to firstNinety,"Second 90° mark" to secondNinety,"Saddle method" to saddleMethod,"Reference" to offsetReference,"Rounding" to precision),result)
     OutlinedButton(onClick = { showOrientationDetails = !showOrientationDetails },modifier=Modifier.fillMaxWidth()) {
         Text(if(showOrientationDetails) "Hide hook-facing guide ▲" else "Show hook facing for each bend ▼")
     }

@@ -1,0 +1,35 @@
+# Lighting Control Panels
+
+`/lighting-control.html`, catalogue ID `lighting-control`. `lighting-control-math.js` holds the arithmetic and makers' limits, `lighting-control.js` the editor. The one-line drawing opens the same editor.
+
+## What it does
+- Each relay, dimmer output, LED driver or contactor pole has a name, load, circuit and breaker. Relays that share a circuit number are added on that breaker.
+- Phase follows the circuit number (1-2 A, 3-4 B, 5-6 C) unless one is picked.
+- Switches, keypad buttons or a selector show what they turn on, with a wiring picture.
+- A missing load, breaker or label rating is reported. It is never read as zero and passed.
+
+## On the one-line
+A panel is a `load` with `kind: 'lcp'` and its details in `lcp`, handled in `syncLoad` like a welder. It is stored in amps, so load flow, fault, ETAP, Excel and the splitter see an ordinary load. The busiest phase is used on every phase, so kVA reads high for an uneven panel. A supply that does not match the panel is a Fix. JSON files keep the relays; ETAP and Excel keep only the load.
+
+## Makers' limits and sources (read 2026-12-28)
+| System | Used here | Source |
+| --- | --- | --- |
+| Douglas WR-6161 | 20 A ballast, 16 A electronic (277 V value used at every voltage), 2400 W tungsten at 120 V. 350 mA pulse. 4 relays a switch, 8 with WR-8001, 6 switches a relay | Douglas WR-6161/6172 sheet |
+| Douglas WR-6221 | 16 A | Douglas knockout relay sheet; load types and voltage not confirmed |
+| Douglas WR-4075 | 1600 mA steady, 3000 mA pulse, wire chart for No. 18 | Douglas WR-4075 sheet |
+| GE RR7, RR9 | 20 A ballast to 277 V, 347 V in Canada; 20 A tungsten to 125 V; wire chart by size; over 6 relays needs a sequencer | GE low-voltage switching brochure |
+| Lutron XP, GP, LP/LCP128 | 16 A a circuit; 16 A in all for each four-output LP module; GP lists 120 and 277 V, LP 120 V | Lutron 369345, 369401, 369646 |
+| Lutron HomeWorks | 8 modules of 4 in a PNL-8, 5 in a PNL-5; 2000 ft link, 500 ft on No. 18 | Lutron 366963, HomeWorks QS layout. The 16 A module limit is taken from the matching Lutron module sheets |
+| LED drivers | Mean Well HLG-100H-24A: 96 W, 1.2 A at 115 V, 0.5 A at 277 V, 305 V maximum, 8 on a 16 A C-curve breaker at 230 V | Mean Well sheet and the owner's photo of the label |
+| DALI | 64 addresses, 250 mA, 2 V, 300 m | Tridonic DALI guide |
+| Square D 8903 L | 30 A ballast, 20 A tungsten and resistive, 2 to 12 poles | Schneider class 8903 catalogue |
+| Wattstopper LMCP, Leviton GreenMAX | 20 A at 347 V, used at every voltage | Makers' sheets |
+| nLight ARP, others | None. The label value must be typed | |
+
+## Open points
+- The Douglas wire chart was read from a PDF whose columns did not line up. Its own example allows 4 relays at 600 ft; the chart values used here allow 3, the safer reading. Check against a clean copy.
+- Rule 8-104 is applied as 80% of the breaker for continuous lighting. Not compared with a licensed Code.
+- Two-pole loads are offered for Douglas (WR-6172, 208 and 240 V only, since its CSA listing stops at 347 V), contactors and panels entered by label. Their amps are added in full to both phases, which reads slightly high beside other loads.
+- Neutral and harmonic current are not worked out.
+- The LED DC wire uses copper at 20 °C. The 5% warning is a rule of thumb, not a Code limit.
+- The short-circuit rating is typed from the label and compared with the one-line's estimated fault. Makers' ratings depend on voltage and the breaker ahead, so none is filled in.

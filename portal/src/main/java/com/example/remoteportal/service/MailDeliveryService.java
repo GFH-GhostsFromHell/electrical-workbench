@@ -49,6 +49,14 @@ public class MailDeliveryService {
     send("brynflewelling91@gmail.com", "Electrical Workbench support — " + reference, body);
   }
 
+  public void sendCalculationTicket(String reference, String body) {
+    send("brynflewelling91@gmail.com", "Electrical Workbench calculation ticket " + reference, body);
+  }
+
+  public void sendTesterRequest(String app, String body) {
+    send("brynflewelling91@gmail.com", "Electrical Workbench tester request: " + app, body);
+  }
+
   private void send(String to, String subject, String text) {
     if (!configured()) throw new IllegalStateException("Email delivery is not configured yet.");
     SimpleMailMessage message = new SimpleMailMessage();

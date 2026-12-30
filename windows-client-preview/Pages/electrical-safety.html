@@ -6,7 +6,7 @@
 <p id="sync" class="hint" role="status">Saved on this PC.</p>
 <div class="tabs" role="tablist"><button data-tab="dashboard">Dashboard</button><button data-tab="lightning">Lightning</button><button data-tab="ppe">PPE and arc flash</button><button data-tab="approach">Approach distance</button><button data-tab="hazards">Unsafe conditions</button><button data-tab="gloves">Rubber gloves</button><button data-tab="equipment">Equipment</button></div>
 <div data-pane="dashboard" hidden>
-<section class="card"><h2>Equipment pre-use checks</h2><p>Forklift, skid steer, scissor lift, boom lift or telehandler: go through the checklist and save it with the date.</p><p><a href="/equipment-checks.html"><b>Open equipment checks</b></a></p></section>
+<section class="card"><h2>Equipment pre-use checks</h2><p>Harness, lanyard, lifeline, forklift, skid steer or lift: go through the checklist and save it with the date.</p><p><a href="/equipment-checks.html"><b>Open equipment checks</b></a></p></section>
 <section class="card"><h2>Current status</h2><div class="stat" id="stat"></div></section>
 </div>
 <div data-pane="lightning" hidden>
@@ -81,4 +81,4 @@ function refresh(){dash();storm();const del=(b,l)=>['',D.removeButton(b,l,refres
  D.table($('mList'),[['Asset',r=>r.assetId],['Equipment',r=>r.type],['Condition',r=>r.condition],['Next due',r=>r.nextDue],['Status',r=>D.due(r.nextDue)],del('safetyMaintenance','maintenance record')],D.list('safetyMaintenance'),'No equipment recorded.');}
 refresh();D.tabs();D.sync(['safetyAssessments','unsafeConditions','rubberGloves','safetyMaintenance','stormStandDowns'],refresh);
 })();
-</script></body></html>
+</script><script src="/calculation-flag.js" data-context="none" defer></script></body></html>

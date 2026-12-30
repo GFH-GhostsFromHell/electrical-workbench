@@ -1,0 +1,98 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const S = path.join(__dirname, '../../main/resources/static'), root = path.resolve(__dirname, '../../../..'), L = require(path.join(S, 'lighting-control-math.js')), E = require(path.join(S, 'one-line-engine.js'));
+const near = (a, b, tol = .005) => assert.ok(Math.abs(a - b) <= tol, a + ' is not ' + b);
+const panel = (over = {}, loads = {}, switches = []) => { const b = { ...L.blank(over.system, over.supply), ...over }, p = L.resize(b, b.size); for (const [n, q] of Object.entries(loads)) Object.assign(p.relays[n - 1], { name: 'Zone ' + n }, q); p.switches = switches; return p; };
+const texts = (r, level) => r.checks.filter(c => c.level === level).map(c => c.text).join('\n');
+
+test('amps, phases and the feeder match a worked example', () => {
+  // 1200 VA on circuit 1 (A), 1200 on 3 (B), 600 on 5 (C) at 120 V: 10, 10 and 5 A. 10 x 1.25 = 12.5, next size 15.
+  const r = L.calculate(panel({ feed: 'main' }, { 1: { va: 1200, circuit: 1 }, 2: { va: 1200, circuit: 3 }, 3: { va: 600, circuit: 5 } }));
+  r.phases.forEach((a, k) => near(a, [10, 10, 5][k])); near(r.kva, 3); near(r.amps, 10); near(r.need, 12.5); assert.equal(r.main, 15); assert.equal(r.used, 3); assert.equal(r.spare, 9); assert.ok(r.ok);
+  const hi = L.calculate(panel({ supply: '600Y' }, { 1: { va: 3470 } })); near(hi.amps, 10);
+  assert.equal(L.calculate(panel({ feed: 'main' })).main, null, 'an empty panel gets no main');
+});
+test('several relays on one breaker are added before the breaker is checked', () => {
+  const two = va => L.calculate(panel({}, { 1: { va, circuit: 1 }, 2: { va, circuit: 1 } }));
+  assert.equal(texts(two(720), 'warn').includes('Circuit 1 carries'), false); // 12 A is exactly 80% of 15 A
+  assert.match(texts(two(750), 'warn'), /Circuit 1 carries 12\.5 A, over 80% of its 15 A/); assert.match(texts(two(960), 'bad'), /Circuit 1 carries 16 A on a 15 A breaker/);
+  assert.match(texts(L.calculate(panel({}, { 1: { va: 100, circuit: 1, breaker: 15 }, 2: { va: 100, circuit: 1, breaker: 20 } })), 'bad'), /both 15 A and 20 A/);
+});
+test('a missing value is reported and never passed as zero', () => {
+  assert.match(texts(L.calculate(panel({}, { 1: {} })), 'warn'), /Relay 1 has no load entered/); assert.match(texts(L.calculate(panel({}, { 1: { va: 100, breaker: null } })), 'warn'), /no breaker size, so it is not checked/);
+  assert.match(texts(L.calculate(panel({ system: 'other' }, { 1: { va: 100 } })), 'warn'), /Enter the relay limit from the label/); assert.match(texts(L.calculate(panel({ system: 'other', relayA: 10 }, { 1: { va: 1500, breaker: 20 } })), 'bad'), /Its limit is 10 A/);
+});
+test('relay limits and voltages follow the makers’ sheets', () => {
+  assert.match(texts(L.calculate(panel({}, { 1: { va: 2000, breaker: 20 } })), 'bad'), /16\.7 A\. Its limit is 16 A for LED/); assert.equal(texts(L.calculate(panel({}, { 1: { va: 2000, breaker: 30, load: 'mag' } })), 'bad').includes('Its limit'), false);
+  for (const system of ['lutronGP', 'lutronLP']) assert.match(texts(L.calculate(panel({ system, supply: '600Y' }, { 1: { va: 100 } })), 'bad'), /not 347 V/); assert.ok(L.calculate(panel({ system: 'lutronXP', supply: '600Y' }, { 1: { va: 100, load: 'mag' } })).ok);
+  assert.match(texts(L.calculate(panel({ system: 'ge3' }, { 1: { va: 100 } })), 'warn'), /does not clearly list LED/);
+});
+test('Douglas switches: relays each, switches on a relay, wire and transformer', () => {
+  const on = (sw, over) => L.calculate(panel({ size: 12, ...over }, { 1: { va: 100 } }, [].concat(sw)));
+  assert.ok(on({ name: 'A', relays: '1-4' }).ok); assert.match(texts(on({ name: 'A', relays: '1-5' }), 'bad'), /pulses 5 relays\. The limit is 4, or 8/); assert.ok(on({ name: 'A', relays: '1-8', rocker: true }).ok);
+  assert.match(texts(on({ name: 'A', relays: '1-9', rocker: true }), 'bad'), /The limit is 8\./); assert.ok(on({ name: 'M', relays: '1-12', master: true }).ok);
+  assert.ok(on({ name: 'A', relays: '1-4', lenM: 500 * .3048 }).ok); assert.match(texts(on({ name: 'A', relays: '1-4', lenM: 153 }), 'bad'), /too long to pulse 4 relays/);
+  assert.match(texts(on(Array.from({ length: 7 }, (_, n) => ({ name: 'S' + n, relays: '1' }))), 'bad'), /Relay 1 has 7 switches/);
+  // The maker's own example: 700 mA steady leaves 2300 mA, 6 relays at 350 mA.
+  const t = on({ name: 'A', relays: '1-7', rocker: true }, { steady: 700 }); assert.equal(t.transformer.together, 6); assert.match(texts(t, 'bad'), /can pulse 6 relays at once/); assert.match(texts(on([], { steady: 1601 }), 'bad'), /all the time/);
+});
+test('GE and Lutron wire limits use the size of wire', () => {
+  const ge = (relays, lenM, gauge) => L.calculate(panel({ system: 'ge3', gauge }, {}, [{ name: 'A', relays, lenM }]));
+  assert.ok(ge('1-3', 229 - .5, 18).ok); assert.match(texts(ge('1-3', 230, 18), 'bad'), /750 ft/); assert.ok(ge('1-3', 230, 16).ok); assert.match(texts(ge('1-7', 1, 18), 'bad'), /master sequencer/);
+  const lut = (linkM, gauge) => L.calculate(panel({ system: 'lutronXP', linkM, gauge })); assert.ok(lut(600, 12).ok); assert.match(texts(lut(600, 14), 'bad'), /1,400 ft/);
+});
+test('a remote LED driver panel: output, DC wire, circuits and DALI', () => {
+  // 14 drivers with 72 W each at 24 V: 3 A. 10 m of No. 16: 3 x 2 x 13.18 x 10 / 1000 = 0.79 V.
+  const drivers = (n, q = {}, over = {}) => L.calculate(panel({ system: 'driver', size: 48, ...over }, Object.fromEntries(Array.from({ length: n }, (_, k) => [k + 1, { w: 72, circuit: 1 + 2 * Math.floor(k / 7), ...q }]))));
+  const r = drivers(14, { runM: 10 }); near(r.rows[0].out, 3); near(r.rows[0].drop, .7908, .001); near(r.circuits[0].amps, 7 * 1.2); near(r.kva, 14 * 1.2 * .12); assert.equal(r.dali.addresses, 14); assert.ok(r.ok);
+  assert.match(texts(drivers(1, { w: 100 }), 'bad'), /feeds 100 W of LED\. It is rated 96 W/); assert.match(texts(drivers(1, { runM: 40 }), 'warn'), /loses 3\.2 V \(13\.2%\)/);
+  assert.match(texts(drivers(33, { circuit: null }, { dali: 2 }), 'bad'), /66 DALI addresses/); assert.match(texts(drivers(9, { circuit: 1 }), 'warn'), /starts 9 drivers at once/);
+  near(L.daliM(18), 190.9, .1); assert.equal(L.daliM(16), 300); assert.match(texts(drivers(1, {}, { linkM: 200, gauge: 18 }), 'bad'), /limit is 191 m/); assert.match(texts(drivers(1, {}, { supply: '600Y' }), 'bad'), /not 347 V/);
+});
+test('Lutron modules share 16 A between four outputs, and keypad wire follows its size', () => {
+  const four = va => L.calculate(panel({ system: 'homeworks', size: 32 }, Object.fromEntries([1, 2, 3, 4].map(n => [n, { va }])))); assert.ok(four(480).ok); assert.match(texts(four(500), 'bad'), /Module 1 \(outputs 1 to 4\) carries 16\.7 A/);
+  const link = (linkM, gauge) => L.calculate(panel({ system: 'homeworks', size: 32, linkM, gauge })); assert.ok(link(600, 12).ok); assert.match(texts(link(160, 18), 'bad'), /500 ft/);
+});
+test('a lighting contactor closes every pole with one switch', () => {
+  const c = (q, over) => L.calculate(panel({ system: 'contactor', size: 6, supply: '600Y', ...over }, { 1: { va: 3470, breaker: 15, load: 'mag', ...q } }, [{ name: 'Canopy', relays: '' }])); assert.deepEqual(c().switches[0].on, [1, 2, 3, 4, 5, 6]); assert.ok(c().ok);
+  assert.match(texts(c({ va: 3000, breaker: 30, load: 'tung' }, { supply: '208Y' }), 'bad'), /25 A\. Its limit is 20 A for incandescent/); assert.equal(texts(c({ va: 3000, breaker: 30 }, { supply: '208Y' }), 'bad'), '');
+});
+test('two-pole relays: line voltage, both phases, and what may sit beside them', () => {
+  // 2080 VA between A and B at 208 V is 10 A, on both phases. 1200 VA at 120 V on circuit 5 is 10 A on C.
+  const r = L.calculate(panel({ feed: 'main' }, { 1: { va: 2080, circuit: 1, poles: 2 }, 2: { va: 1200, circuit: 5 } })); near(r.rows[0].amps, 10); r.phases.forEach(a => near(a, 10)); near(r.kva, 3.28); assert.equal(r.circuits[0].phase, 'AB'); assert.ok(r.ok);
+  assert.deepEqual(L.calculate(panel({}, { 1: { va: 2080, circuit: 5, poles: 2 } })).phases.map(Math.round), [10, 0, 10]);
+  assert.match(texts(L.calculate(panel({ supply: '600Y' }, { 1: { va: 600, poles: 2 } })), 'bad'), /WR-6172 stops at 347 V/); assert.match(texts(L.calculate(panel({}, { 1: { va: 100, circuit: 1, poles: 2 }, 2: { va: 100, circuit: 1 } })), 'bad'), /both one-pole and two-pole/);
+  const c = q => L.calculate(panel({ system: 'contactor', size: 4, supply: '600Y' }, q)); const ok = c({ 1: { va: 6000, poles: 2, load: 'mag' } }); assert.ok(ok.ok); assert.equal(ok.used, 2); assert.match(texts(c({ 1: { va: 100, poles: 2 }, 2: { va: 100 } }), 'bad'), /Pole 2 is the other half/); assert.match(texts(c({ 4: { va: 100, poles: 2 } }), 'bad'), /Pole 4 is the last one/);
+  assert.equal(L.clean(panel({ system: 'ge3' }, { 1: { poles: 2 } })).relays[0].poles, 1, 'only where the maker lists one'); assert.equal(L.clean(panel({ supply: '120S' }, { 1: { poles: 2 } })).relays[0].poles, 1);
+});
+test('the panel’s short-circuit rating is compared with the fault on the drawing', () => {
+  const at = sccr => { const x = drawing(208, { ...lit(), sccr }); x.d.items[0].faultKA = 22; const r = E.calculate(x.d); return { kA: r.items[x.l.id].faultKA, said: r.issues.filter(q => q.id === x.l.id) }; };
+  const none = at(null); near(none.kA, 120 / (12.9 * 20 / .3048 / 4110) / 1000, .02); /* 20 m of No. 14 from a 22 kA supply: 0.206 ohm, about 0.58 kA */ assert.ok(none.said.some(q => q.level === 'info' && /enter the short-circuit rating/.test(q.text))); assert.ok(at(none.kA / 2).said.some(q => q.level === 'bad' && /but the estimated fault there/.test(q.text))); assert.equal(at(25).said.length, 0);
+});
+test('relay lists', () => { assert.deepEqual(L.list('1-4, 6 9'), [1, 2, 3, 4, 6, 9]); assert.deepEqual(L.list(''), []); for (const s of ['4-1', 'all', '0', '1-', '1.5']) assert.throws(() => L.list(s), /1-4, 6/); assert.deepEqual(L.press([1, 5], [1, 2], true), [1, 2, 5]); assert.deepEqual(L.press([1, 5], [1, 2], false), [5]); assert.match(texts(L.calculate(panel({ size: 12 }, {}, [{ name: 'A', relays: '12-14' }])), 'bad'), /no relay 13, 14/); });
+test('saved data is checked on the way in', () => {
+  assert.equal(L.clean(null), null); assert.equal(L.clean({ system: 'toString', supply: '208Y', relays: [] }), null);
+  const c = L.clean({ system: 'ge3', supply: '120S', size: 1e9, relays: [{ name: 'x'.repeat(99), va: -4, load: '__proto__', phase: 'C' }], switches: [{ relays: 5 }], evil: 1 }); assert.equal(c.size, 48); assert.equal(c.relays[0].name.length, 40); assert.equal(c.relays[0].va, null); assert.equal(c.relays[0].load, 'led'); assert.equal(c.relays[0].phase, ''); assert.equal('evil' in c, false); assert.deepEqual(L.clean(c), c);
+});
+
+const lit = () => panel({ feed: 'main' }, { 1: { va: 1200, circuit: 1 }, 2: { va: 1200, circuit: 3 }, 3: { va: 600, circuit: 5 } });
+const drawing = (volts = 208, lcp = lit()) => { const d = E.blank('t'), u = E.item(d, 'utility', 0, 0, { volts }), b = E.item(d, 'breaker', 0, 100), l = E.syncLoad(E.item(d, 'load', 0, 200, { kind: 'lcp', lcp, tag: 'LCP1' })); E.wire(d, u.id, b.id); E.wire(d, b.id, l.id, { lenM: 20 }); return { d, l, b }; };
+test('on a one-line it is a load: amps, continuous factor and checks', () => {
+  const { d, l, b } = drawing(), r = E.calculate(d); near(r.items[l.id].amps, 10); assert.equal(r.items[b.id].suggested, 15); assert.equal(l.continuous, true);
+  assert.equal(r.issues.filter(q => q.id === l.id && q.level !== 'info').length, 0, JSON.stringify(r.issues));
+  const wrong = drawing(600), w = E.calculate(wrong.d); assert.ok(w.issues.some(q => q.id === wrong.l.id && q.level === 'bad' && /set up for 120\/208 V/.test(q.text)));
+  const over = lit(); over.relays[0].va = 3000; const o = drawing(208, over); assert.ok(E.calculate(o.d).issues.some(q => q.id === o.l.id && /Circuit 1 carries 25 A/.test(q.text)));
+});
+test('it is kept by saved drawings, the exchange file, ETAP, Excel and the material list', () => {
+  const M = require(path.join(S, 'one-line-model.js')), K = require(path.join(S, 'one-line-takeoff.js')), etap = require(path.join(S, 'one-line-etap.js')), X = require(path.join(S, 'one-line-exchange.js')), { d, l } = drawing();
+  const again = E.clean(JSON.parse(JSON.stringify(d))).items.find(i => i.id === l.id); assert.deepEqual(again.lcp, L.clean(l.lcp)); near(again.amps, 10);
+  const back = M.read(JSON.parse(JSON.stringify(M.build(d, E.calculate(d))))).items.find(i => i.id === l.id); assert.deepEqual(back.lcp, L.clean(l.lcp));
+  assert.ok(K.materials(E, d, E.calculate(d)).rows.some(q => /Lighting control panel, Douglas 2-wire, 12 relays, 120\/208 V/.test(q.item)));
+  assert.ok(etap && X); const junk = E.clean({ ...d, items: d.items.map(i => i.id === l.id ? { ...i, lcp: { system: 'x' } } : i) }).items.find(i => i.id === l.id); assert.equal(junk.lcp, undefined); near(junk.amps, 10);
+});
+test('every app packs it and lists it', () => {
+  const read = f => fs.readFileSync(path.join(root, f), 'utf8'), files = ['lighting-control.html', 'lighting-control.js', 'lighting-control-math.js', 'lighting-control.css'];
+  for (const f of ['android-client/app/build.gradle.kts', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'windows-client-preview/PreviewPolicy.cs', 'portal/src/main/resources/static/field-tools-sw.js']) for (const x of files) assert.ok(read(f).includes(x), f + ' ' + x);
+  assert.match(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), /"\/lighting-control\.html"/); assert.match(read('ios-client/ElectricalWorkbench/WorkbenchTools.swift'), /\/lighting-control\.html/);
+  const one = read('portal/src/main/resources/static/one-line.html'); assert.ok(one.indexOf('/lighting-control-math.js') > one.indexOf('/offline-calculators.js') && one.indexOf('/lighting-control-math.js') < one.indexOf('/one-line-engine.js')); assert.match(read('portal/src/main/resources/static/lighting-control.html'), /ai-assist\.js/);
+});

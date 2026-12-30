@@ -83,6 +83,7 @@ private val nativeTasks = listOf(
     MobileTask("nameplates", "Equipment Nameplates", "Capture and verify equipment ratings", "Testing & Commissioning", "field records photo asset", "native:nameplate", true),
     MobileTask("commission", "Testing & Commissioning", "Record test measurements and equipment sign-off", "Testing & Commissioning", "field test records", "native:commission", true),
     MobileTask("inspection", "Inspection Records", "Record field inspection findings", "Testing & Commissioning", "field inspection", "native:inspection", true),
+    MobileTask("part-finder", "Find a Part", "Scan or photograph a part, cable, reel or screw to find what it is, its use and its manual", "Installation", "part finder identify lookup look up scan scanner barcode bar code qr upc ean gtin label photo picture cable reel spool jacket legend part number catalogue catalog model manual data sheet datasheet spec sheet manufacturer screw screws bolt bolts nut nuts washer washers anchor anchors hardware fastener thread threaded rod tapcon robertson grade head marking what is this chatgpt ai", "/part-finder.html"),
     MobileTask("symbol-count", "Count Symbols on a Plan", "Count receptacles, lights and other symbols on a PDF or photo, then plan conduit, BX or tray routes", "Projects & Learning", "symbol recognition detect ai takeoff blueprint pdf photo screenshot legend bx ac90 conduit routing route riser cable tray fire alarm 3d", "/plan-takeoff.html"),
     MobileTask("takeoff", "Drawing Takeoff", "Scale a drawing and calculate material quantities", "Projects & Learning", "blueprint measure", "native:blueprint", true),
     MobileTask("fault-current", "Transformer Fault Current", "Transformer-terminal fault-current estimate", "Power & Protection", "short circuit impedance", "native:fault-current", true),
@@ -121,6 +122,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
         preferences.edit().putString("recent",recent.joinToString("|")).apply()
+        UsageReports.toolOpened(context,task.id)
         when(task.destination) {
             "native:pull"->onOpenWeb("/pull-box-calcs.html")
             "native:circuit"->context.startActivity(Intent(context,CircuitSizingActivity::class.java).putExtra("accountUsername",username))

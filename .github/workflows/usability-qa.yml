@@ -2,6 +2,7 @@ name: Responsive Usability QA
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths:
       - 'portal/src/main/resources/static/**'
@@ -13,6 +14,7 @@ on:
       - 'scripts/test-answers-first-browser.cjs'
       - 'scripts/test-service-demand-browser.cjs'
       - 'scripts/test-one-line-edit-browser.cjs'
+      - 'scripts/test-industrial-sizing-browser.cjs'
       - 'scripts/test-panel-designer-browser.cjs'
       - 'scripts/test-panel-feeders-browser.cjs'
       - '.github/workflows/usability-qa.yml'
@@ -21,8 +23,15 @@ on:
 permissions:
   contents: read
 
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   chromium-workflow-qa:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,6 +64,8 @@ jobs:
         run: NODE_PATH="$PWD/node_modules" node scripts/test-answers-first-browser.cjs
       - name: Test one-line copy, paste and connecting
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-one-line-edit-browser.cjs
+      - name: Industrial sizing on the one-line drawing
+        run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-industrial-sizing-browser.cjs
       - name: Test the panel and branch circuit designer
         run: NODE_PATH="$PWD/node_modules" PLAYWRIGHT_MODULE=playwright-core CHROME_PATH="$CHROME_BIN" node scripts/test-panel-designer-browser.cjs
       - name: Test feeders between panels, the wiring board and the panel schedule

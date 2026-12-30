@@ -92,6 +92,24 @@ public partial class MainWindow
         void Shown(string where, string words) { UpdateLayout(); Check(UpdateBanner.IsVisible && UpdateBanner.ActualHeight > 40 && UpdateNowButton.IsVisible && UpdateBannerText.Text.Contains("9.9.9") && UpdateBannerText.Text.Contains(words), "update notice " + where); }
         _updateBusy = true; ShowSignIn("", null, null); UpdateProgressed(new(new(new Version(9, 9, 9), "", 1, ""), 0)); Shown("on sign-in", "available");
         Check(SignInPane.IsVisible && UpdateProgressBar.IsVisible, "update download on sign-in");
+        // Sign-in follows the theme with that theme's own picture. High contrast has none.
+        var kept = _prefs.Theme; Color On(FrameworkElement e) => ((SolidColorBrush)e.FindResource("BackgroundBrush")).Color;
+        foreach (var id in new[] { "daylight", "midnight", "workshop", "contrast" })
+        {
+            _prefs.Theme = id; ApplyTheme(); var own = (Color)ColorConverter.ConvertFromString(Themes.First(t => t.Id == id).Colours[0]);
+            Check(On(SignInCard) == own && On(Shell) == own, "sign-in colours in " + id);
+            Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)SignInScene.Tag == id switch { "midnight" => "SignInSceneMidnight.jpg", "workshop" => "SignInSceneWorkshop.jpg", _ => "SignInScene.jpg" } && ((ImageBrush)SignInScene.Background).ImageSource.Width > 0, "sign-in picture in " + id);
+        }
+        // The weather shows over the picture and never takes a click from the form. High contrast shows only the words.
+        foreach (var sky in new[] { "clear", "cloudy", "fog", "rain", "snow" })
+        {
+            _prefs.Theme = "daylight"; ApplyTheme(); ShowSky(new(sky, "Toronto: " + sky, false)); UpdateLayout();
+            var bits = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Max(1, Sky.ActualWidth), (int)Math.Max(1, Sky.ActualHeight), 96, 96, PixelFormats.Pbgra32); bits.Render(Sky);
+            var pixels = new byte[bits.PixelWidth * bits.PixelHeight * 4]; bits.CopyPixels(pixels, bits.PixelWidth * 4, 0);
+            Check(Sky.IsVisible && !Sky.IsHitTestVisible && pixels.Any(b => b != 0) && GateWeather.Text.EndsWith(sky), "weather picture: " + sky);
+        }
+        _prefs.Theme = "contrast"; ApplyTheme(); UpdateLayout(); Check(!Sky.IsVisible && GateWeather.Text.Length > 0, "weather in high contrast"); ShowSky(null); Check(GateWeather.Visibility == Visibility.Collapsed, "no weather");
+        _prefs.Theme = kept; ApplyTheme();
         ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");
         UpdateNowClicked(this, new RoutedEventArgs()); Shown("after choosing Update now", "when it is ready"); Check(_installWhenReady && !UpdateNowButton.IsEnabled, "update after download");
         UpdateLaterClicked(this, new RoutedEventArgs()); UpdateLayout(); Check(!UpdateBanner.IsVisible && SideUpdate.IsVisible && !_installWhenReady, "Later must leave a way to update");
@@ -191,7 +209,8 @@ public partial class MainWindow
         await UntilAsync(() => Online.CoreWebView2?.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal) == true && OnlineAddress == OnlinePolicy.Host, "online page");
         Check((await Online.CoreWebView2!.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "online session");
         var kept = await Online.CoreWebView2.ExecuteScriptAsync("localStorage.getItem('ewb.smoke.v1')"); bool moved = File.Exists(Path.Combine(_data, "site-move.done"));
-        Check(kept == "\"kept\"" && moved, "work saved under the former address (marked as copied: " + moved + ", found: " + kept + ", last error: " + SiteMove.LastProblem + ")");
+        // The first try is given no time here, so this also proves that a slow PC gets a second one before the page opens.
+        Check(kept == "\"kept\"" && moved && SiteMove.Tries == 2, "work saved under the former address (marked as copied: " + moved + ", found: " + kept + ", tries: " + SiteMove.Tries + ", last error: " + SiteMove.LastProblem + ")");
         var before = portal.Session; Online.CoreWebView2.Navigate(OnlinePolicy.Origin + "/");
         await UntilAsync(() => portal.Session != before && Online.CoreWebView2.Source.EndsWith("/project-calculations.html", StringComparison.Ordinal), "online session renewal");
         Check((await Online.CoreWebView2.CookieManager.GetCookiesAsync(OnlinePolicy.Origin + "/")).Single(c => c.Name == "JSESSIONID").Value == portal.Session.Split('=')[1], "renewed online session");
@@ -240,7 +259,7 @@ public partial class MainWindow
             _smokeOpen = false; _prefs.Favorites = ["calc-voltage", "strut-rack"]; _prefs.Theme = "midnight"; ApplyTheme();
             // Larger than the build machine's screen, to match a full HD monitor.
             async Task Wide(double w, double h) { Width = 1000; Height = h * 1000 / w; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); _simulated = w / ActualWidth; ((FrameworkElement)Content).LayoutTransform = new ScaleTransform(1 / _simulated, 1 / _simulated); Arrange(); Reflow(); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
-            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in"); ShowUpdate("Version 9.9.9 is available and is downloading. You can keep working.", "Update now", "Later"); UpdateProgressBar.Value = 45; UpdateProgressBar.Visibility = Visibility.Visible; await Shot("1b-sign-in-update"); UpdateProgressBar.Visibility = UpdateBanner.Visibility = Visibility.Collapsed;
+            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in"); foreach (var id in new[] { "daylight", "contrast" }) { _prefs.Theme = id; ApplyTheme(); await Shot("1-sign-in-" + id); } _prefs.Theme = "midnight"; ApplyTheme(); await Wide(700, 800); await Shot("1-sign-in-narrow"); await Wide(1920, 1040); ShowUpdate("Version 9.9.9 is available and is downloading. You can keep working.", "Update now", "Later"); UpdateProgressBar.Value = 45; UpdateProgressBar.Visibility = Visibility.Visible; await Shot("1b-sign-in-update"); UpdateProgressBar.Visibility = UpdateBanner.Visibility = Visibility.Collapsed;
             _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); await Shot("2-home");
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings"); ShowUpdate("Version 9.9.9 is ready. The app closes, updates and opens again.", "Update now", "Later"); ShowHome(); await Shot("4b-update"); UpdateBanner.Visibility = Visibility.Collapsed;
             _prefs.SmallMenu = true; Arrange(); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); await Shot("5-daylight-small-menu"); _prefs.SmallMenu = false; Arrange();

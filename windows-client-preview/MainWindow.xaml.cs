@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private Task? _initialize;
     private Tool? _active;
     private bool _isSmoke;
+    private readonly UsageReports _usage=new();
     private string? _lastBlockedNavigation;
     private readonly HashSet<string> _blockedResourceOrigins = new(StringComparer.Ordinal);
     public MainWindow(bool smoke = false)
@@ -31,7 +32,7 @@ public partial class MainWindow : Window
         _prefsFile=Path.Combine(_data,"shortcuts.json");_prefs=LocalPreferences.Load(_prefsFile);_assets=Path.Combine(AppContext.BaseDirectory,"Assets");
         InitializeComponent();
         _ready=true;InitializeWindow();BuildShell();AccountChanged();
-        Closed += (_,_)=>{_stop.Cancel();Worksheet.Dispose();Online.Dispose();_gateway?.Dispose();};
+        Closed += (_,_)=>{_stop.Cancel();Worksheet.Dispose();Online.Dispose();_gateway?.Dispose();_usage.Dispose();};
         InitializeUpdates();
         if(!smoke)Loaded+=async(_,_)=>await RestoreSignInAsync();
     }
@@ -74,7 +75,8 @@ public partial class MainWindow : Window
         return grid;
     }
     private static bool NeedsSignIn(Tool t)=>PreviewPolicy.OnlineTools.Contains(t);
-    private Task LaunchAsync(Tool tool)=>PreviewPolicy.OnlineTools.Contains(tool)?OpenOnlineAsync("/"+tool.Route,tool):OpenToolAsync(tool);
+    private Task LaunchAsync(Tool tool){if(!_isSmoke&&!Locked)_=_usage.ToolOpenedAsync(_prefs,InstalledPreviewVersion.ToString(),tool.Id);return StartToolAsync(tool);}
+    private Task StartToolAsync(Tool tool)=>PreviewPolicy.OnlineTools.Contains(tool)?OpenOnlineAsync("/"+tool.Route,tool):OpenToolAsync(tool);
     private async Task InitializeWorksheetAsync(){
         if(!Directory.Exists(_assets) || PreviewPolicy.Assets.Any(n=>!File.Exists(Path.Combine(_assets,n))))throw new IOException("A required preview worksheet file is missing.");
         // Fail closed if packaging accidentally adds anything beyond the explicitly reviewed files.

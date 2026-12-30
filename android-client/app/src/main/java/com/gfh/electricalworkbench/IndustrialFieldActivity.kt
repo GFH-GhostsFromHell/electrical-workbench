@@ -37,7 +37,11 @@ private fun IndustrialFieldScreen() {
     var output by remember { mutableStateOf("Choose a calculation and replace the example values with actual nameplate or measured data.") }
     var picture by remember { mutableStateOf<CalculatedPicture?>(null) }
     var status by remember { mutableStateOf("Sample inputs are NOT verified.") }
+    var worked by remember { mutableStateOf<List<Any?>?>(null) }
+    val entries=listOf<Any?>(selected.id)+selected.fields.map { fields[it.id].orEmpty() }
+    val answer=WorkedResult(output,worked)
     LaunchedEffect(selected.id) {
+        worked=null
         fields.clear()
         selected.fields.forEach { fields[it.id]=it.example }
         status="Example values shown — verify against the job."
@@ -90,6 +94,7 @@ private fun IndustrialFieldScreen() {
         }
         Button(onClick={
             picture=null
+            worked=entries
             output=runCatching {
                 val values=selected.fields.associate { field->
                     field.id to NumberEntry.read(field.label,fields[field.id].orEmpty())
@@ -122,9 +127,10 @@ private fun IndustrialFieldScreen() {
             Column(Modifier.fillMaxWidth().padding(13.dp),
                 verticalArrangement=Arrangement.spacedBy(9.dp)){
                 Text("3 · Field result",style=MaterialTheme.typography.titleMedium)
-                Text(status,color=EWColors.warning)
+                Text(if(answer.current(entries)) status else "Not calculated for the entries shown.",color=EWColors.warning)
                 CalculationPicture(picture?.takeIf{it.fields==fields.mapValues{e->NumberEntry.plain(e.value)}+("mode" to selected.id)})
-                SelectionContainer {Text(output,style=MaterialTheme.typography.bodyMedium)}
+                SelectionContainer {Text(answer.shown(entries),style=MaterialTheme.typography.bodyMedium)}
+                if(picture!=null && answer.current(entries)) FlagResult("native-"+selected.id,"Industrial field · "+selected.title,selected.fields.map{it.label to fields[it.id].orEmpty()},output)
             }
         }
         Text("Safety: These ideal arithmetic methods are not protective-relay coordination, available fault-current analysis, arc-flash verification, or installation approval.",

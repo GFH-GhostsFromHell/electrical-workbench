@@ -19,6 +19,7 @@ on:
       - 'portal/src/main/resources/static/bender-calibration.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
   pull_request:
     branches: [main]
@@ -38,14 +39,23 @@ on:
       - 'portal/src/main/resources/static/bender-calibration.html'
       - 'portal/src/main/resources/static/bend-view-3d.js'
       - 'scripts/validate-ios-parity.cjs'
+      - 'portal/src/test/resources/shared-calculation-cases.txt'
       - '.github/workflows/build-ios-client.yml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer commit on a pull request replaces its older run. Runs from main and by hand are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   ios-simulator:
+    # A draft waits for this until it is marked ready. Main, releases and runs by hand always do it.
+    if: github.event.pull_request.draft != true
     name: Compile iPhone and iPad app
     # Apple requires the iOS 27 SDK (Xcode 27+) for App Store Connect uploads from April 2027.
     # macos-latest still defaults to Xcode 26.
@@ -70,6 +80,10 @@ jobs:
         run: |
           swiftc ElectricalWorkbench/OfflineElectricalMath.swift Tests/OfflineElectricalMathSelfTest.swift -o "$RUNNER_TEMP/offline-electrical-tests"
           "$RUNNER_TEMP/offline-electrical-tests"
+      - name: Test iPhone formulas against the cases every platform shares
+        run: |
+          swiftc ElectricalWorkbench/OfflineElectricalMath.swift ElectricalWorkbench/UnifiedCircuitMath.swift ElectricalWorkbench/PullBoxMath.swift Tests/SharedCalculationCasesSelfTest.swift -o "$RUNNER_TEMP/shared-calculation-tests"
+          "$RUNNER_TEMP/shared-calculation-tests" ../portal/src/test/resources/shared-calculation-cases.txt
       - name: Test iOS unified circuit sizing against cross-platform worked examples
         run: |
           swiftc ElectricalWorkbench/OfflineElectricalMath.swift ElectricalWorkbench/UnifiedCircuitMath.swift Tests/UnifiedCircuitMathSelfTest.swift -o "$RUNNER_TEMP/unified-circuit-tests"
@@ -113,6 +127,27 @@ jobs:
           name: ElectricalWorkbench-iOS-Simulator
           path: ios-client/.build/ElectricalWorkbench-iOS-Simulator.zip
           retention-days: 14
+          if-no-files-found: error
+      # Runs started by hand also show the sign-in screen on an ordinary iPhone. A folding one has two displays.
+      - name: Picture the sign-in screen
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p .screens
+          phone=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; print(next(d['udid'] for r,v in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in v if re.fullmatch(r'iPhone \d+( Pro)?', d['name'])))")
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app
+          for theme in midnight daylight workshop contrast; do
+            xcrun simctl launch --terminate-running-process "$phone" ca.gfh.electricalworkbench -ewb.ios.theme.v1 "$theme"
+            sleep 12
+            xcrun simctl io "$phone" screenshot ".screens/iphone-sign-in-$theme.png"
+          done
+      - name: Upload sign-in pictures
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-sign-in-screens
+          path: ios-client/.screens
+          include-hidden-files: true
           if-no-files-found: error
 
 # A simulator artifact is not a signed iPhone IPA.

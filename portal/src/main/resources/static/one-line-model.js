@@ -17,7 +17,7 @@ function build(d, r) {
     project: { id: d.id, name: d.name, displayLength: d.unit, motorFaultContribution: d.motorFault === true, study: copy(d.study || {}) }, voltageLevels: [], ...Object.fromEntries(ALL.map(k => [k, []])), branchCircuits: [], branchBreakers: [], sharedNeutrals: [], branchDevices: [], conductors: [], connections: [], branchConnections: [], results: [], issues: [], layout: [] };
   const levels = new Map();
   for (const i of d.items) {
-    const x = r.items[i.id] || {}, values = {}; for (const k of Object.keys(T[i.type].props)) values[k] = i[k] ?? null; const v = x.live ? x.v : pos(i.volts);
+    const x = r.items[i.id] || {}, values = {}; for (const k of Object.keys(T[i.type].props)) values[k] = i[k] ?? null; if (i.lcp) values.lcp = copy(i.lcp); const v = x.live ? x.v : pos(i.volts);
     out[listOf(i.type)].push({ id: i.id, tag: i.tag, type: i.type, voltage: round(v), phases: x.p || null, energized: x.live === true, notes: i.notes || '', values }); if (x.live) { const k = round(x.v) + '/' + x.p; levels.set(k, { voltage: round(x.v), phases: x.p, equipment: [...(levels.get(k)?.equipment || []), i.id] }); }
     out.layout.push({ id: i.id, x: i.x, y: i.y });
     if (x.live) out.results.push({ id: i.id, loadA: round(x.amps), phaseA: (x.phases || []).map(round), loadKVA: round(x.kva), loadKW: round(x.kw), faultKA: round(x.faultKA), voltageDropPercent: round(x.drop), ratingUsed: round(x.useRating ?? x.rating ?? pos(i.rating)), ratingIsEstimate: x.sized === true });

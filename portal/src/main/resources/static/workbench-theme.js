@@ -88,6 +88,8 @@
   if(query.addEventListener)query.addEventListener('change',()=>{if(selection==='system')apply();});
   else if(query.addListener)query.addListener(()=>{if(selection==='system')apply();});
  }
+ // The public website only. usage.js asks before anything is counted; the apps have their own setting.
+ if(w.location.hostname==='electricalworkbench.ca'&&w.self===w.top&&!w.EWBPages&&!/; wv\)/.test(w.navigator.userAgent)){const s=w.document.createElement('script');s.src='/usage.js';s.async=true;w.document.head.append(s);}
  // A closed section marked data-print-open holds entries that belong on the printout.
  let opened=[];
  w.addEventListener('beforeprint',()=>{const shut=[...w.document.querySelectorAll('details[data-print-open]:not([open])')];shut.forEach(e=>{e.open=true;});opened.push(...shut);});
