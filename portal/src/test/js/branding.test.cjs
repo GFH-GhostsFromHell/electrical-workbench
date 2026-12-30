@@ -46,6 +46,15 @@ test('every sign-in follows the theme, with the EW logo and that theme\'s pictur
         assert.ok(brand.includes('R.drawable.'+droid+'\n') && iphone.includes('"'+name+'"') && project.includes(name+'.jpg'), theme);
     }
 });
+test('every sign-in draws the same five kinds of Toronto weather', () => {
+    const web4 = read(web+'index.html'), android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/SignInWeather.kt'), iphone = read('ios-client/ElectricalWorkbench/SignInWeather.swift'), windows = read('windows-client-preview/SignInSky.cs');
+    for (const [name, code] of Object.entries({ web4, android, iphone, windows })) {
+        for (const sky of ['clear', 'cloudy', 'fog', 'rain', 'snow']) assert.ok(code.includes("'"+sky+"'") || code.includes('"'+sky+'"'), name+' '+sky);
+        for (const number of ['7548777', '6180339', '.0022', '.036']) assert.ok(code.includes(number), name+' '+number);
+        assert.ok(code.includes('Environment Canada'), name+' names the source');
+    }
+    for (const [name, code] of Object.entries({ web4, android, iphone, windows: read('windows-client-preview/MainWindow.Shell.cs') })) assert.ok(code.includes('api/public/weather'), name);
+});
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
     for (const variant of ['main','playRelease','playQa']) {

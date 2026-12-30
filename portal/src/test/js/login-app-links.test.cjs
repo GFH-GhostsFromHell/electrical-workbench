@@ -5,15 +5,15 @@ const packageId = fs.readFileSync(path.join(repo, 'scripts/publish-play-internal
 test('public app links use the actual Play publishing package and preserve Windows installer routes', () => {
   const play = 'https://play.google.com/store/apps/details?id=' + packageId;
   // Google Play answers "not found" to everyone except signed-in testers, so the only
-  // store link sits beside the note that says so. The sign-in page leads there.
+  // store link sits beside the note that says so. The sign-in page leads to the tester form.
   assert.equal(read('downloads.html').split(play + '"').length, 2);
-  assert.match(read('downloads.html'), /id="androidNote"[^>]*>[^<]*internal testing[^<]*not found/);
+  assert.match(read('downloads.html'), /id="androidNote"[^>]*>[^<]*internal testing[^<]*<a id="androidSignUp" href="\/testers\.html#android">[^<]*<\/a>[^<]*not found/);
   assert.ok(!read('index.html').includes('play.google.com'));
-  assert.match(read('index.html'), /href="\/downloads\.html#android"/);
+  assert.match(read('index.html'), /<a href="\/testers\.html#android">/);
   assert.match(read('downloads.html'), /<a id="android" /);
   for (const f of ['index.html', 'downloads.html']) {
     const h = read(f);
-    assert.match(h, /<div id="iphoneApp" class="soon">/);
+    assert.match(h, /<a id="iphoneApp" href="\/testers\.html#iphone">/);
     assert.ok(!/href="https:\/\/apps\.apple\.com/.test(h), f);
     assert.match(h, /data-app-downloads hidden/);
   }

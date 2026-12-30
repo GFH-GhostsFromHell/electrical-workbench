@@ -441,6 +441,7 @@ struct CloudSignInView: View {
     @EnvironmentObject private var account: CloudAccountSession
     @State private var username = ""
     @State private var password = ""
+    @State private var weather: SignInWeather?
 
     var body: some View {
         NavigationStack {
@@ -460,6 +461,12 @@ struct CloudSignInView: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             .background { scene.ignoresSafeArea() }
+            .task {
+                while !Task.isCancelled {
+                    if let now = await SignInWeather.ask() { weather = now }
+                    try? await Task.sleep(for: .seconds(weather == nil ? 60 : 600))
+                }
+            }
             // The title names the Back button of the account pages. The card already shows it here.
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
@@ -482,6 +489,7 @@ struct CloudSignInView: View {
                         .resizable()
                         .frame(width: width, height: height)
                         .offset(x: (area.size.width - width) * 0.85, y: area.size.height - height)
+                    if let weather { SignInSky(weather: weather, dark: SignInStyle.theme == "midnight").frame(width: area.size.width, height: area.size.height) }
                 }
             }
             .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
@@ -499,7 +507,9 @@ struct CloudSignInView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Electrical Workbench").font(.title3.weight(.semibold)).foregroundStyle(SignInStyle.text)
-                Text("Built for the Canadian Electrical Code").font(.caption).foregroundStyle(SignInStyle.muted)
+                // Darker when the weather greys the picture behind it.
+                Text("Built for the Canadian Electrical Code").font(.caption).foregroundStyle(weather == nil ? SignInStyle.muted : SignInStyle.text)
+                if let weather { Text(weather.line).font(.caption).foregroundStyle(SignInStyle.text) }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
