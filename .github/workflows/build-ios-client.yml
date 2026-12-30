@@ -237,6 +237,27 @@ jobs:
           path: ios-client/.build/ElectricalWorkbench-iOS-Simulator.zip
           retention-days: 14
           if-no-files-found: error
+      # Runs started by hand also show the sign-in screen on an ordinary iPhone. A folding one has two displays.
+      - name: Picture the sign-in screen
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          mkdir -p .screens
+          phone=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; print(next(d['udid'] for r,v in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in v if re.fullmatch(r'iPhone \d+( Pro)?', d['name'])))")
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" .build/Build/Products/Release-iphonesimulator/ElectricalWorkbench.app
+          for theme in midnight daylight contrast; do
+            xcrun simctl launch --terminate-running-process "$phone" ca.gfh.electricalworkbench -ewb.ios.theme.v1 "$theme"
+            sleep 12
+            xcrun simctl io "$phone" screenshot ".screens/iphone-sign-in-$theme.png"
+          done
+      - name: Upload sign-in pictures
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-sign-in-screens
+          path: ios-client/.screens
+          include-hidden-files: true
+          if-no-files-found: error
 
 # A simulator artifact is not a signed iPhone IPA.
 # Device/TestFlight distribution requires Apple Developer signing and App Store Connect.
