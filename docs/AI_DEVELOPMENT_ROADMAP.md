@@ -364,7 +364,8 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-29: Toronto weather on sign-in (`feature/sign-in-weather`)
 - [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
-- Open: a look on real devices in real weather, and the owner's approval to merge.
+- [x] On main as `29f866cb` (#277) with the owner's approval: live on the website, and Google Play internal testing 1090.
+- Open: a look on real devices in real weather.
 
 ### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
 - The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
@@ -406,3 +407,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Not in either: open pull requests #277 (sign-in weather) and #235 (field visuals).
 - [x] Windows 0.8.40 is published (`windows-v0.8.40`).
 - Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
+
+### 2026-12-29: Windows 0.8.41 candidate and the iPhone branch
+- `fix/windows-release-candidate-0.8.41` is main at `1bbc2cc3` with the version and notes. New since 0.8.40: Toronto's weather on sign-in (#277). No calculation changed.
+- `feature/sign-in-weather-ios` brings the same main into the iPhone release line `release/ios-remaining-tools`. The owner approved both releases on 2026-12-29.
