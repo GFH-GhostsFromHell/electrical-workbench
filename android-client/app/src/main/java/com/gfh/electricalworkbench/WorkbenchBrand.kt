@@ -49,19 +49,23 @@ internal fun WorkbenchBrandHeader() {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Electrical Workbench", color = colors.onBackground, fontSize = 20.sp,
                 lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-            Text("Built for the Canadian Electrical Code", color = colors.onSurfaceVariant,
+            // Darker when the weather greys the picture behind it.
+            val weather = SignInSky.now
+            Text("Built for the Canadian Electrical Code", color = if (weather == null) colors.onSurfaceVariant else colors.onBackground,
                 fontSize = 12.sp, lineHeight = 16.sp)
+            if (weather != null) Text(weather.line, color = colors.onBackground, fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
 }
 
-/** The blog's transmission line by day, placed as on the website. High Contrast stays plain. */
+/** The blog's transmission line by day, placed as on the website, in Toronto's weather. High Contrast stays plain. */
 @Composable
 internal fun signInScene(): Modifier {
     val plain = Modifier.background(MaterialTheme.colorScheme.background)
+    val sky = signInSky()
     if (EWColors.selectedTheme == "contrast") return plain
     return plain.clipToBounds().paint(painterResource(R.drawable.sign_in_scene), sizeToIntrinsics = false,
-        alignment = BiasAlignment(.7f, 1f), contentScale = ContentScale.Crop)
+        alignment = BiasAlignment(.7f, 1f), contentScale = ContentScale.Crop).then(sky)
 }
 
 /** Sign-in is white, the Daylight colours, as on the website, iPhone and Windows, without changing

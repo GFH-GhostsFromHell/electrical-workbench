@@ -71,7 +71,7 @@ public partial class MainWindow
             for (int i = 0; i < BrushNames.Length; i++) SignInPane.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(SignInColours[i]));
             SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
         }
-        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }

@@ -356,6 +356,10 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
 
+### 2026-12-29: Toronto weather on sign-in (`feature/sign-in-weather`)
+- [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
+- Open: a look on real devices in real weather, and the owner's approval to merge.
+
 ### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
 - [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
 - Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.

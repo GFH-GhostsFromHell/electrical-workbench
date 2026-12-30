@@ -25,6 +25,7 @@ public partial class MainWindow
         ++_epoch; _active = null; _returnTool = tool; _pendingOnline = online; _webSignIn = false;
         SignInReason.Text = reason; SignInMessage.Text = ""; SecretBox.Clear(); ShowPane(SignInPane);
         if (LoginBox.Text.Length == 0) LoginBox.Focus(); else SecretBox.Focus();
+        _ = CheckSkyAsync();
     }
 
     private async void SignInClicked(object s, RoutedEventArgs e) => await SignInFormAsync();
