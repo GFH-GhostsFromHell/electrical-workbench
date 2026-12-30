@@ -389,3 +389,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
 - Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
 - The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.
+
+### 2026-12-29: Windows 0.8.40 candidate and the iPhone branch
+- `fix/windows-release-candidate-0.8.40` is main at `48ffb67c` with the version and notes. New since 0.8.39: industrial sizing (#275), the gooseneck drawing (#276) and a sign-in that follows the theme.
+- `feature/industrial-sizing-ios` brings the same main into the iPhone release line `release/ios-remaining-tools`. It keeps the App Store account screen.
+- Not in either: open pull requests #277 (sign-in weather) and #235 (field visuals).
+- Open: publishing the Windows installers and a TestFlight build each need the owner's approval.
