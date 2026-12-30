@@ -37,32 +37,35 @@ public sealed class SignInSky : FrameworkElement
         _timer.Tick += (_, _) => InvalidateVisual(); IsVisibleChanged += (_, _) => Pace(); Unloaded += (_, _) => _timer.Stop();
     }
     public SkyReport? Report { get => _report; set { _report = value; Pace(); InvalidateVisual(); } }
+    // Midnight is a night picture: a moon in place of the sun, darker haze and paler rain.
+    private bool _dark; public bool Dark { get => _dark; set { _dark = value; InvalidateVisual(); } }
     private static bool Still => !SystemParameters.ClientAreaAnimation;
     private void Pace() { if (IsVisible && !Still && _report?.Sky is "rain" or "snow") _timer.Start(); else _timer.Stop(); }
     private static Color Shade(uint rgb, double alpha) => Color.FromArgb((byte)Math.Round(alpha * 255), (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+    private Color Tint(uint day, double dayAlpha, uint night, double nightAlpha) => Dark ? Shade(night, nightAlpha) : Shade(day, dayAlpha);
     private static double Part(double n) => n - Math.Floor(n);
 
     protected override void OnRender(DrawingContext d)
     {
         double w = ActualWidth, h = ActualHeight; if (_report == null || w < 1 || h < 1) return;
         var all = new Rect(0, 0, w, h); double t = Still ? 0 : _clock.Elapsed.TotalSeconds % 12 / 12;
-        void Veil(params (uint Rgb, double Alpha, double At)[] stops) => d.DrawRectangle(new LinearGradientBrush(new GradientStopCollection(stops.Select(s => new GradientStop(Shade(s.Rgb, s.Alpha), s.At))), new Point(0, 0), new Point(0, 1)), null, all);
+        void Veil(params (Color Colour, double At)[] stops) => d.DrawRectangle(new LinearGradientBrush(new GradientStopCollection(stops.Select(s => new GradientStop(s.Colour, s.At))), new Point(0, 0), new Point(0, 1)), null, all);
         switch (_report.Sky)
         {
-            case "clear" when !_report.Night:
+            case "clear" when Dark || !_report.Night:
                 var sun = w > h ? new Point(w * .54, h * .12) : new Point(w * .86, h * .07); double reach = Math.Max(w, h) * .38, size = Math.Min(w, h) * .045;
                 var glow = new RadialGradientBrush { MappingMode = BrushMappingMode.Absolute, Center = sun, GradientOrigin = sun, RadiusX = reach, RadiusY = reach };
-                glow.GradientStops.Add(new(Shade(0xFFD666, .95), 0)); glow.GradientStops.Add(new(Shade(0xFFE496, .45), .3)); glow.GradientStops.Add(new(Shade(0xFFECB4, 0), 1));
-                d.DrawRectangle(glow, null, all); d.DrawEllipse(new SolidColorBrush(Shade(0xFFCF4D, 1)), null, sun, size, size); break;
-            case "cloudy": Veil((0x8A9CAC, .5, 0), (0x8A9CAC, .12, .75), (0x8A9CAC, .12, 1)); break;
-            case "fog": Veil((0xECF0F3, .55, 0), (0xECF0F3, .88, .55), (0xECF0F3, .8, 1)); break;
+                glow.GradientStops.Add(new(Tint(0xFFD666, .95, 0xBED6F0, .4), 0)); glow.GradientStops.Add(new(Tint(0xFFE496, .45, 0x96B9DC, .12), .3)); glow.GradientStops.Add(new(Tint(0xFFECB4, 0, 0x96B9DC, 0), 1));
+                d.DrawRectangle(glow, null, all); d.DrawEllipse(new SolidColorBrush(Tint(0xFFCF4D, 1, 0xE6EEFA, 1)), null, sun, size, size); break;
+            case "cloudy": Veil((Tint(0x8A9CAC, .5, 0x344658, .6), 0), (Tint(0x8A9CAC, .12, 0x344658, .15), .75), (Tint(0x8A9CAC, .12, 0x344658, .15), 1)); break;
+            case "fog": Veil((Tint(0xECF0F3, .55, 0x4E6276, .35), 0), (Tint(0xECF0F3, .88, 0x4E6276, .7), .55), (Tint(0xECF0F3, .8, 0x4E6276, .6), 1)); break;
             case "rain":
-                Veil((0x74899A, .5, 0), (0x74899A, .25, 1));
-                var pen = new Pen(new SolidColorBrush(Shade(0x3A607E, .5)), 1.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();
+                Veil((Tint(0x74899A, .5, 0x26384A, .5), 0), (Tint(0x74899A, .25, 0x26384A, .25), 1));
+                var pen = new Pen(new SolidColorBrush(Tint(0x3A607E, .5, 0xA8CCE6, .45)), 1.4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();
                 for (int i = 0; i < 90; i++) { double y = Part(i * .7548777 + t * (12 + i % 5)) * 1.1 - .05, x = Part(i * .6180339) * 1.1 - y * .06; d.DrawLine(pen, new Point(x * w, y * h), new Point(x * w - h * .0022, y * h + h * .036)); }
                 break;
             case "snow":
-                Veil((0x8498A9, .55, 0), (0x8498A9, .2, 1)); var white = new SolidColorBrush(Shade(0xFFFFFF, .95)); white.Freeze();
+                Veil((Tint(0x8498A9, .55, 0x2C3E52, .45), 0), (Tint(0x8498A9, .2, 0x2C3E52, .15), 1)); var white = new SolidColorBrush(Shade(0xFFFFFF, .95)); white.Freeze();
                 for (int i = 0; i < 90; i++) { double y = Part(i * .7548777 + t * (1 + i % 2)) * 1.06 - .03, x = Part(i * .6180339) + .012 * Math.Sin(2 * Math.PI * (2 * t + i * .37)), r = 1.4 + i % 4 * .8; d.DrawEllipse(white, null, new Point(x * w, y * h), r, r); }
                 break;
         }

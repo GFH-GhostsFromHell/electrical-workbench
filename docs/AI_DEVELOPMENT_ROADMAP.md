@@ -360,6 +360,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
 - Open: a look on real devices in real weather, and the owner's approval to merge.
 
+### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
+- The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
+- [x] Website, Android, iPhone and Windows: sign-in uses the chosen theme, with a picture of the same transmission line for Daylight, Midnight and Warm Workshop. Sign-in logic and calculations are unchanged.
+- An iPhone where no theme was ever chosen shows Daylight at sign-in, although its workspace starts in Midnight.
+- The browser test now presses each theme on the page itself.
+
 ### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
 - [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
 - Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.
@@ -373,9 +379,13 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Android is on main as `443f0a2f` with the owner's approval: Google Play internal testing 1075 and the public GitHub download `android-v0.1.909`. A merge that changes Android code publishes both.
 - Open: a look at the Android, iPhone and Windows screens on real devices, the Windows release below, and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
 
-### 2026-12-29: Windows 0.8.39 candidate
+### 2026-12-29: Windows 0.8.39 published
 - `fix/windows-release-candidate-0.8.39` is main at `694a9f20` with the version and notes. New since 0.8.38: the white sign-in with its border and daylight picture, Lighting Control Panels with two-pole loads and short-circuit rating, and a one-line load that opens in Complete Circuit and comes back (#262).
 - Not in it: open pull request #275 (industrial sizing) and #235 (field visuals).
+- [x] Published from `42a811cc` (run 52667458267) with the owner's approval; on main as `2910d2db`. The published 0.8.38 updated itself to it on x64 and ARM64 (run 52669150209).
+- [x] The iPhone release line `release/ios-remaining-tools` has the white sign-in, its border and the daylight picture (`36acac9f`). TestFlight build 1028 was uploaded from it (run 52670714576), with the lighting control panels. Not submitted to the App Store.
+- Next: look at the new sign-in on a real Android phone, iPhone and Windows PC. The lighting panels need a qualified review.
+
 - Open: merging and publishing each need the owner's approval.
 
 ### 2026-12-28: industrial sizing audit

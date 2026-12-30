@@ -48,12 +48,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(v.form,true);assert.ok(v.sw<=width+1,JSON.stringify(v));
    assert.equal(v.compact,width<=820,JSON.stringify(v));assert.equal(v.full,width>820,JSON.stringify(v));
    if(width<=600&&height>=800)assert.ok(v.sh<=height+1,JSON.stringify(v));
-   // White page and card with the EW logo at every width and theme.
-   assert.equal(v.logo,48);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');
-   assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(242, 246, 251)');assert.equal(v.card,theme==='contrast'?'rgb(8, 8, 8)':'rgb(255, 255, 255)');
-   // The accent border holds against the shared theme, and High contrast has no picture.
-   assert.equal(v.border,theme==='contrast'?'2px rgb(255, 225, 92)':'2px rgb(20, 90, 127)');
-   if(theme==='contrast')assert.equal(v.scene,'none');else{assert.match(v.scene,/sign-in-scene\.webp/);assert.equal(v.hero,'rgba(0, 0, 0, 0)');}
+   // Sign-in follows the theme at every width: page, card, accent border and picture. High contrast has no picture.
+   const look={daylight:['242, 246, 251','255, 255, 255','20, 90, 127'],midnight:['10, 22, 37','24, 44, 64','134, 200, 228'],workshop:['248, 240, 230','255, 250, 242','121, 65, 28'],contrast:['0, 0, 0','8, 8, 8','255, 225, 92']}[theme];
+   assert.equal(v.logo,48);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');assert.equal(v.hero,'rgba(0, 0, 0, 0)');
+   assert.equal(v.bg,'rgb('+look[0]+')');assert.equal(v.card,'rgb('+look[1]+')');assert.equal(v.border,'2px rgb('+look[2]+')');
+   assert.ok(theme==='contrast'?v.scene==='none':v.scene.includes('/sign-in-scene'+(theme==='daylight'?'':'-'+theme)+'.webp'),v.scene);
    assert.deepEqual(v.links.map(x=>x[0]),['Create account','Verify email','Reset password','Find username']);assert.ok(v.links.every(x=>x[1]>=44),JSON.stringify(v));
    if(width<=600||width>820)assert.ok(v.button.bottom<=Math.max(height,600),JSON.stringify(v));
    if(width>=1280)assert.ok(v.sh<=height+1,JSON.stringify(v));
@@ -63,19 +62,19 @@ const server=http.createServer((req,res)=>{
   }
   // Each kind of weather changes the picture, never covers the form, and an unknown one leaves the picture alone.
   const seen=new Set();
-  for(const [kind,night] of [['clear',false],['clear',true],['cloudy',false],['fog',false],['rain',false],['snow',false],[null,false]])for(const [width,height] of [[390,844],[1280,800]]){
-   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
+  for(const [kind,night] of [['clear',false],['clear',true],['cloudy',false],['fog',false],['rain',false],['snow',false],[null,false]])for(const theme of ['daylight','midnight','workshop'])for(const [width,height] of [[390,844],[1280,800]]){
+   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});await page.addInitScript(t=>localStorage.setItem('ewb.theme.v1',t),theme);
    await page.route('**/api/public/weather',r=>r.fulfill({json:{place:'Toronto',sky:kind,words:kind&&'Words '+kind,celsius:kind?-5:null,night}}));
    await page.goto(origin,{waitUntil:'networkidle'});
    const v=await page.evaluate(()=>{const c=document.getElementById('sky'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let ink=0;for(let i=3;i<d.length;i+=4)ink+=d[i];
     const b=document.querySelector('.button').getBoundingClientRect();return {ink,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).className,line:document.getElementById('weather').textContent,shown:!document.getElementById('weather').hidden,sky:document.documentElement.dataset.sky||null};});
    assert.equal(v.hit,'button',kind+' covers the form');assert.equal(v.sky,kind);assert.equal(v.shown,!!kind);
    if(kind)assert.equal(v.line,'Toronto: Words '+kind+', −5 °C · Environment Canada');
-   if(!kind||night)assert.equal(v.ink,0);else{assert.ok(v.ink>0,kind);seen.add(width+':'+v.ink);}
-   if(screenshots&&!night&&kind)await page.screenshot({path:path.join(screenshots,'sky-'+kind+'-'+width+'.png')});
+   if(!kind||night&&theme!=='midnight')assert.equal(v.ink,0);else{assert.ok(v.ink>0,kind);seen.add([theme,night,width,v.ink].join(':'));}
+   if(screenshots&&!night&&kind)await page.screenshot({path:path.join(screenshots,'sky-'+kind+'-'+theme+'-'+width+'.png')});
    await page.close();
   }
-  assert.equal(seen.size,10,'five different skies at two sizes');
+  assert.equal(seen.size,32,'five different skies in three themes at two sizes, and the moon at night');
   {const page=await browser.newPage({viewport:{width:1280,height:800}});await page.goto(origin,{waitUntil:'networkidle'});
    const shot=()=>page.evaluate(()=>document.getElementById('sky').toDataURL()),a=await shot();await page.waitForTimeout(400);assert.notEqual(a,await shot(),'snow falls');await page.close();}
   {const page=await browser.newPage({viewport:{width:390,height:844}});await page.route('**/api/public/weather',r=>r.abort());await page.goto(origin,{waitUntil:'networkidle'});assert.ok(await page.locator('#weather').isHidden());assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();}
@@ -93,6 +92,15 @@ const server=http.createServer((req,res)=>{
     assert.ok(ratio>=4.5,`Error text contrast: ${theme} ${id} ${ratio}`);
    }
    assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();
+  }
+  // The Theme button on the page itself changes the card and the picture, and the choice is kept.
+  {
+   const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(origin);await page.click('#ewb-theme-button');const seen=new Set();
+   for(const theme of ['midnight','workshop','contrast','daylight','midnight']){
+    await page.check('input[name="ewb-appearance"][value="'+theme+'"]');
+    seen.add(await page.evaluate(()=>getComputedStyle(document.body).backgroundImage+getComputedStyle(document.querySelector('.login')).backgroundColor));
+   }
+   assert.equal(seen.size,4);await page.reload();assert.equal(await page.evaluate(()=>document.documentElement.dataset.ewbTheme),'midnight');await page.close();
   }
   // On a 390px phone, normal browser users can reach the actual store/download
   // destinations. Packaged Android/iPhone pages never expose them.

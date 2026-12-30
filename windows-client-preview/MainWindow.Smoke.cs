@@ -92,13 +92,13 @@ public partial class MainWindow
         void Shown(string where, string words) { UpdateLayout(); Check(UpdateBanner.IsVisible && UpdateBanner.ActualHeight > 40 && UpdateNowButton.IsVisible && UpdateBannerText.Text.Contains("9.9.9") && UpdateBannerText.Text.Contains(words), "update notice " + where); }
         _updateBusy = true; ShowSignIn("", null, null); UpdateProgressed(new(new(new Version(9, 9, 9), "", 1, ""), 0)); Shown("on sign-in", "available");
         Check(SignInPane.IsVisible && UpdateProgressBar.IsVisible, "update download on sign-in");
-        // Sign-in is white in every theme, High contrast stays black, and the workspace keeps the saved theme.
+        // Sign-in follows the theme with that theme's own picture. High contrast has none.
         var kept = _prefs.Theme; Color On(FrameworkElement e) => ((SolidColorBrush)e.FindResource("BackgroundBrush")).Color;
         foreach (var id in new[] { "daylight", "midnight", "workshop", "contrast" })
         {
             _prefs.Theme = id; ApplyTheme(); var own = (Color)ColorConverter.ConvertFromString(Themes.First(t => t.Id == id).Colours[0]);
-            Check(On(SignInCard) == (id == "contrast" ? Colors.Black : Color.FromRgb(242, 246, 251)) && On(Shell) == own, "sign-in colours in " + id);
-            Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast"), "sign-in picture in " + id);
+            Check(On(SignInCard) == own && On(Shell) == own, "sign-in colours in " + id);
+            Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)SignInScene.Tag == id switch { "midnight" => "SignInSceneMidnight.jpg", "workshop" => "SignInSceneWorkshop.jpg", _ => "SignInScene.jpg" } && ((ImageBrush)SignInScene.Background).ImageSource.Width > 0, "sign-in picture in " + id);
         }
         // The weather shows over the picture and never takes a click from the form. High contrast shows only the words.
         foreach (var sky in new[] { "clear", "cloudy", "fog", "rain", "snow" })

@@ -28,19 +28,17 @@
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
-/* Sign-in is white with the EW logo at every width, in the Daylight colours. It does not follow
-   or change the saved workspace theme. High contrast stays available. */
-html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{
- --ewb-bg:#f2f6fb;--ewb-hero:transparent;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;
- --ewb-text:#14283e;--ewb-muted:#4a5d70;--ewb-border:#d0dbe5;--ewb-field:#7f93a5;
- --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;--ewb-focus:#bd7600;--ewb-ok:#0f4d27;--ewb-bad:#8f1d14;
- --ewb-danger-bg:#fff1f2;--ewb-danger-text:#ab271c;
- color-scheme:light
-}
-/* The shared theme writes white on every .hero; this one is light. */
+/* Sign-in follows the saved theme, each with its own picture of the blog's transmission line
+   (scripts/build-sign-in-scene.py). High contrast has no picture. */
+html[data-ewb-theme] body{--ewb-hero:transparent;--scene:url("/sign-in-scene.webp")}
+html[data-ewb-theme="midnight"] body{--scene:url("/sign-in-scene-midnight.webp")}
+html[data-ewb-theme="workshop"] body{--scene:url("/sign-in-scene-workshop.webp")}
+/* Darker in the light themes, because the connection status sits on the trees. */
+html[data-ewb-theme="daylight"] body{--ewb-ok:#0f4d27;--ewb-bad:#8f1d14}
+html[data-ewb-theme="workshop"] body{--ewb-ok:#0c4526;--ewb-bad:#7d1812}
+/* The shared theme writes white on every .hero; this one sits on the picture. */
 html[data-ewb-theme] body .shell[class] .hero :is(h1,.brand-name strong){color:var(--ewb-text)!important}
 html[data-ewb-theme] body .shell[class] .hero :is(p,small){color:var(--ewb-muted)!important}
-/* Darker, because the status sits on the trees. */
 html[data-ewb-theme] body .shell[class] .hero .cloud{color:var(--ewb-text)!important}
 html[data-ewb-theme] body .hero .cloud .ok{color:var(--ewb-ok)!important}
 html[data-ewb-theme] body .hero .cloud .bad{color:var(--ewb-bad)!important}
@@ -48,8 +46,7 @@ body:before,.hero:after{display:none!important}
 html body{min-height:100vh;min-height:100svh;padding:32px;background:var(--ewb-bg)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
 /* [class] outranks the shared theme's panel background. */
 html[data-ewb-theme] body .shell[class]{background:transparent!important}
-/* The blog's transmission line by day (scripts/build-sign-in-scene.py). High contrast stays plain. */
-html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background:var(--ewb-bg) url("/sign-in-scene.webp") 30% 100%/cover no-repeat!important}
+html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background:var(--ewb-bg) var(--scene) 30% 100%/cover no-repeat!important}
 /* Toronto's weather, drawn over the picture and under the form. High contrast shows only the words. */
 #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}html[data-ewb-theme=contrast] #sky{display:none}
 html body .shell,body #ewb-theme-host{position:relative;z-index:1}body #ewb-theme-host.ewb-theme-floating{position:fixed}
@@ -143,19 +140,20 @@ if(qs.has('googleError'))document.getElementById('googleError').style.display='b
   const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1),c=canvas.getContext('2d');if(!c||!now)return;
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
-  const t=still.matches?0:(time%LOOP)/LOOP,sky=now.sky,veil=(...stops)=>{const g=c.createLinearGradient(0,0,0,h);stops.forEach(([at,colour])=>g.addColorStop(at,colour));c.fillStyle=g;c.fillRect(0,0,w,h);};
-  if(sky==='clear'&&!now.night){
+  const t=still.matches?0:(time%LOOP)/LOOP,sky=now.sky,dark=document.documentElement.dataset.ewbTheme==='midnight',tint=(day,night,alpha)=>'rgba('+(dark?night:day)+','+(dark?alpha[1]:alpha[0])+')',veil=(...stops)=>{const g=c.createLinearGradient(0,0,0,h);stops.forEach(([at,colour])=>g.addColorStop(at,colour));c.fillStyle=g;c.fillRect(0,0,w,h);};
+  // Midnight is a night picture: a moon in place of the sun, darker haze and paler rain.
+  if(sky==='clear'&&(dark||!now.night)){
    const x=w*(w>h?.54:.86),y=h*(w>h?.12:.07),r=Math.max(w,h)*.38,g=c.createRadialGradient(x,y,0,x,y,r);
-   g.addColorStop(0,'rgba(255,214,102,.95)');g.addColorStop(.3,'rgba(255,228,150,.45)');g.addColorStop(1,'rgba(255,236,180,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
-   c.fillStyle='#ffcf4d';c.beginPath();c.arc(x,y,Math.min(w,h)*.045,0,Math.PI*2);c.fill();
-  }else if(sky==='cloudy')veil([0,'rgba(138,156,172,.5)'],[.75,'rgba(138,156,172,.12)'],[1,'rgba(138,156,172,.12)']);
-  else if(sky==='fog')veil([0,'rgba(236,240,243,.55)'],[.55,'rgba(236,240,243,.88)'],[1,'rgba(236,240,243,.8)']);
+   g.addColorStop(0,tint('255,214,102','190,214,240',[.95,.4]));g.addColorStop(.3,tint('255,228,150','150,185,220',[.45,.12]));g.addColorStop(1,tint('255,236,180','150,185,220',[0,0]));c.fillStyle=g;c.fillRect(0,0,w,h);
+   c.fillStyle=dark?'#e6eefa':'#ffcf4d';c.beginPath();c.arc(x,y,Math.min(w,h)*.045,0,Math.PI*2);c.fill();
+  }else if(sky==='cloudy')veil([0,tint('138,156,172','52,70,88',[.5,.6])],[.75,tint('138,156,172','52,70,88',[.12,.15])],[1,tint('138,156,172','52,70,88',[.12,.15])]);
+  else if(sky==='fog')veil([0,tint('236,240,243','78,98,118',[.55,.35])],[.55,tint('236,240,243','78,98,118',[.88,.7])],[1,tint('236,240,243','78,98,118',[.8,.6])]);
   else if(sky==='rain'){
-   veil([0,'rgba(116,137,154,.5)'],[1,'rgba(116,137,154,.25)']);c.strokeStyle='rgba(58,96,126,.5)';c.lineWidth=1.4;c.lineCap='round';c.beginPath();
+   veil([0,tint('116,137,154','38,56,74',[.5,.5])],[1,tint('116,137,154','38,56,74',[.25,.25])]);c.strokeStyle=tint('58,96,126','168,204,230',[.5,.45]);c.lineWidth=1.4;c.lineCap='round';c.beginPath();
    for(let i=0;i<90;i++){const y=part(i*.7548777+t*(12+i%5))*1.1-.05,x=part(i*.6180339)*1.1-y*.06;c.moveTo(x*w,y*h);c.lineTo(x*w-h*.0022,y*h+h*.036);}
    c.stroke();
   }else if(sky==='snow'){
-   veil([0,'rgba(132,152,169,.55)'],[1,'rgba(132,152,169,.2)']);c.fillStyle='rgba(255,255,255,.95)';c.beginPath();
+   veil([0,tint('132,152,169','44,62,82',[.55,.45])],[1,tint('132,152,169','44,62,82',[.2,.15])]);c.fillStyle='rgba(255,255,255,.95)';c.beginPath();
    for(let i=0;i<90;i++){const y=part(i*.7548777+t*(1+i%2))*1.06-.03,x=part(i*.6180339)+.012*Math.sin(2*Math.PI*(2*t+i*.37)),r=1.4+i%4*.8;c.moveTo(x*w+r,y*h);c.arc(x*w,y*h,r,0,Math.PI*2);}
    c.fill();
   }

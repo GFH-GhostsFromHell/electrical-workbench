@@ -140,8 +140,8 @@ public class SecurityConfig {
   SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService) throws Exception {
     http.csrf(csrf->csrf.ignoringRequestMatchers(SecurityConfig::legacyApiCsrfExempt, new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/login"), new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/logout")))
       .authorizeHttpRequests(a->a
-        .requestMatchers(org.springframework.http.HttpMethod.GET, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp").permitAll()
-        .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp").permitAll()
+        .requestMatchers(org.springframework.http.HttpMethod.GET, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp", "/sign-in-scene-midnight.webp", "/sign-in-scene-workshop.webp").permitAll()
+        .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp", "/sign-in-scene-midnight.webp", "/sign-in-scene-workshop.webp").permitAll()
         .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/terms.html", "/downloads.html", "/move-work.html", "/site-move.js", "/usage.js", "/robots.txt", "/sitemap.xml", "/google9a69fff20bf05fc6.html", "/fbb3bdf0a578e932fd3f2475a05a8cbb.txt", "/privacy", "/support", "/terms", "/downloads", "/workbench-theme.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/tools", "/tools/*").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/tools", "/tools/*").permitAll()

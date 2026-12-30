@@ -78,35 +78,38 @@ internal fun signInSky(): Modifier {
     val moves = weather.sky in setOf("rain", "snow") && ValueAnimator.areAnimatorsEnabled()
     val time: State<Float>? = if (moves) rememberInfiniteTransition(label = "sky")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "sky") else null
-    return Modifier.drawBehind { drawSky(weather, time?.value ?: 0f) }
+    val dark = EWColors.selectedTheme == "midnight"
+    return Modifier.drawBehind { drawSky(weather, dark, time?.value ?: 0f) }
 }
 
 private fun part(n: Double) = (n - floor(n)).toFloat()
 
-private fun DrawScope.drawSky(weather: SignInWeather, t: Float) {
+/** Midnight is a night picture: a moon in place of the sun, darker haze and paler rain. */
+private fun DrawScope.drawSky(weather: SignInWeather, dark: Boolean, t: Float) {
     val w = size.width
     val h = size.height
     fun veil(vararg stops: Pair<Float, Color>) = drawRect(Brush.verticalGradient(*stops))
+    fun tint(day: Long, night: Long) = Color(if (dark) night else day)
     when (weather.sky) {
-        "clear" -> if (!weather.night) {
+        "clear" -> if (dark || !weather.night) {
             val sun = if (w > h) Offset(w * .54f, h * .12f) else Offset(w * .86f, h * .07f)
-            drawRect(Brush.radialGradient(0f to Color(0xF2FFD666), .3f to Color(0x73FFE496), 1f to Color(0x00FFECB4),
+            drawRect(Brush.radialGradient(0f to tint(0xF2FFD666, 0x66BED6F0), .3f to tint(0x73FFE496, 0x1F96B9DC), 1f to tint(0x00FFECB4, 0x0096B9DC),
                 center = sun, radius = maxOf(w, h) * .38f))
-            drawCircle(Color(0xFFFFCF4D), minOf(w, h) * .045f, sun)
+            drawCircle(tint(0xFFFFCF4D, 0xFFE6EEFA), minOf(w, h) * .045f, sun)
         }
-        "cloudy" -> veil(0f to Color(0x808A9CAC), .75f to Color(0x1F8A9CAC), 1f to Color(0x1F8A9CAC))
-        "fog" -> veil(0f to Color(0x8CECF0F3), .55f to Color(0xE0ECF0F3), 1f to Color(0xCCECF0F3))
+        "cloudy" -> veil(0f to tint(0x808A9CAC, 0x99344658), .75f to tint(0x1F8A9CAC, 0x26344658), 1f to tint(0x1F8A9CAC, 0x26344658))
+        "fog" -> veil(0f to tint(0x8CECF0F3, 0x594E6276), .55f to tint(0xE0ECF0F3, 0xB34E6276), 1f to tint(0xCCECF0F3, 0x994E6276))
         "rain" -> {
-            veil(0f to Color(0x8074899A), 1f to Color(0x4074899A))
+            veil(0f to tint(0x8074899A, 0x8026384A), 1f to tint(0x4074899A, 0x4026384A))
             for (i in 0 until 90) {
                 val y = part(i * .7548777 + t * (12 + i % 5)) * 1.1f - .05f
                 val x = part(i * .6180339) * 1.1f - y * .06f
-                drawLine(Color(0x803A607E), Offset(x * w, y * h), Offset(x * w - h * .0022f, y * h + h * .036f),
+                drawLine(tint(0x803A607E, 0x73A8CCE6), Offset(x * w, y * h), Offset(x * w - h * .0022f, y * h + h * .036f),
                     1.4f * density, StrokeCap.Round)
             }
         }
         "snow" -> {
-            veil(0f to Color(0x8C8498A9), 1f to Color(0x338498A9))
+            veil(0f to tint(0x8C8498A9, 0x732C3E52), 1f to tint(0x338498A9, 0x262C3E52))
             for (i in 0 until 90) {
                 val y = part(i * .7548777 + t * (1 + i % 2)) * 1.06f - .03f
                 val x = part(i * .6180339) + .012f * sin(2 * PI * (2 * t + i * .37)).toFloat()
