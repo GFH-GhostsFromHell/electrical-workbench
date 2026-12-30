@@ -80,7 +80,7 @@ async function account(origin) {
 async function address(origin) {
   const google = expect(await ask(origin, 'GET', '/oauth2/authorization/google'), 302, 'Google'); assert.equal(google.to.host, 'accounts.google.com');
   assert.equal(google.to.searchParams.get('redirect_uri'), origin + '/login/oauth2/code/google');
-  for (const page of ['/', '/account.html', '/account-deletion.html', '/privacy', '/privacy.html', '/support', '/support.html', '/terms', '/terms.html', '/downloads', '/downloads.html', '/move-work.html', '/site-move.js'])
+  for (const page of ['/', '/account.html', '/account-deletion.html', '/privacy', '/privacy.html', '/support', '/support.html', '/terms', '/terms.html', '/downloads', '/downloads.html', '/testers', '/testers.html', '/move-work.html', '/site-move.js'])
     expect(await ask(origin, 'GET', page, { headers: { Accept: 'text/html,*/*' } }), 200, page);
   expect(await ask(origin, 'GET', '/api/profile'), 401, 'profile without sign-in');
   const options = expect(await ask(origin, 'GET', '/api/public/account-options'), 200, 'plans').json; assert.ok(options.stripeConfigured && options.emailConfigured && options.tiers.every(t => t.checkoutConfigured), 'billing is off');

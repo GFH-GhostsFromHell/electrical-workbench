@@ -351,6 +351,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
 - Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
 
+### 2026-12-29: sign up to test the phone apps (`feature/tester-sign-up`)
+- [x] Android and iPhone on the sign-in and Downloads pages now lead to `/testers`, a short form for name, app store email and phone. `POST /api/public/tester-request` emails each request to the support mailbox. The portal stores nothing and never emails the address typed in.
+- The owner adds each person by hand: Google Play Console, Internal testing, Testers; or App Store Connect, TestFlight. Apple's internal testers must belong to the App Store Connect team, so the public needs an external group, whose first build Apple reviews.
+- Website only. The Android and iPhone apps hide app links, and people using them already have the app. Windows treats `/testers` as a public page.
+- Open: the owner's approval to merge, which puts it on the live website.
+
 ### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
 - [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
