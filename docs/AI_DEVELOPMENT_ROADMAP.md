@@ -350,7 +350,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
 - [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
-- Sign-in logic, saved themes and calculations are unchanged. Not merged or released; that needs the owner's approval.
+- Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.
 
 ### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
 - The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
@@ -358,7 +358,13 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
 - [x] On main as `7b57f660` with the owner's approval, and live on the website.
 - [x] Android has the same white sign-in and account entry (`feature/android-white-login`). The app bar keeps the plain bolt. A Google Play build started by hand now checks the phone screens without publishing.
-- Open: the owner's approval to merge Android, which publishes to Google Play internal testing; a Windows release; and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
+- [x] Android is on main as `443f0a2f` with the owner's approval: Google Play internal testing 1075 and the public GitHub download `android-v0.1.909`. A merge that changes Android code publishes both.
+- Open: a look at the Android, iPhone and Windows screens on real devices, the Windows release below, and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
+
+### 2026-12-29: Windows 0.8.39 candidate
+- `fix/windows-release-candidate-0.8.39` is main at `694a9f20` with the version and notes. New since 0.8.38: the white sign-in with its border and daylight picture, Lighting Control Panels with two-pole loads and short-circuit rating, and a one-line load that opens in Complete Circuit and comes back (#262).
+- Not in it: open pull request #275 (industrial sizing) and #235 (field visuals).
+- Open: merging and publishing each need the owner's approval.
 
 ### 2026-12-28: industrial sizing audit
 
