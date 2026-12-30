@@ -141,6 +141,24 @@ capture("conduit-worksheet")
 adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
 
+# Back from a tool must return to the same search, then to Home.
+tap(find("Tools"))
+find("Quick tools")
+tap(next(n for n in nodes() if n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"))
+adb("shell", "input", "text", "conduit%sfill")
+adb("shell", "input", "keyevent", "4")
+find("Matching tools")
+tap(find("Conduit Fill & Sizing"))
+find("Back")
+capture("tool-from-search")
+adb("shell", "input", "keyevent", "4")
+find("Matching tools")
+if not any(n.get("class") == "android.widget.EditText" and n.get("text") == "conduit fill" for n in nodes()):
+    raise RuntimeError("Back from a tool lost the search")
+capture("back-to-search")
+adb("shell", "input", "keyevent", "4")
+find("Ready for the job?")
+
 # Remove the sole route to the disposable server; restart and exercise the
 # locally stored session and worksheet without access to the account API.
 adb("reverse", "--remove", "tcp:18080")

@@ -228,6 +228,20 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/plan-takeoff-engine.js
         buildPhase: resources
+      - path: GeneratedWorksheets/plan-circuits.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/one-line-plan.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-route-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-route-3d.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-route-pdf.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-route-sample.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/plan-route.js
+        buildPhase: resources
       - path: GeneratedWorksheets/pdf-packed.js
         buildPhase: resources
       - path: GeneratedWorksheets/drawing-read.js

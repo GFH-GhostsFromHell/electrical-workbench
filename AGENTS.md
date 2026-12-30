@@ -66,12 +66,16 @@ Inspect the actual tree and build configuration before changing anything; these 
 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
 - Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
+- Routes on a plan (`plan-route*.js`) are Tier 3 and up. Each platform refuses those files below Tier 3; never add them to the shared offline cache (docs/PLAN_ROUTES.md).
 - Lighting control panels are one editor for the tool and the one-line (docs/LIGHTING_CONTROL_PANELS.md). Add a system to `SYSTEMS` in `lighting-control-math.js` with its source.
 - Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Every calculation module, web or native, offers Report a questionable result (docs/CALCULATION_TICKETS.md). AI Assist may write the reasoning; the person sends it.
 - Requests to test the phone apps come from `/testers` and go to the support mailbox only. Never add a tester or send an invitation automatically.
 - Sign-in follows the chosen theme on the website, Android, iPhone and Windows, with the EW logo, a 2 px accent border and that theme's own picture of the blog's transmission line (`scripts/build-sign-in-scene.py`); High Contrast has no picture (owner, 2026-12-29, replacing white in every theme). Until a theme is chosen it is Daylight, or on Windows whatever Windows uses. Toronto's weather is drawn over it from `/api/public/weather` (docs/SIGN_IN_WEATHER.md). Change all four together.
+- Home, once signed in, shows that same picture once, behind the heading, fading into the page (owner asked for a more appealing, uncluttered home, 2026-12-29). Words keep to the left of the towers, High Contrast has no picture, and worksheets stay plain. Change all four together.
+- Going back from a tool returns to the same search, category, list and scroll position in all four apps (owner, 2026-12-29). Opening a tool must not reorder the list being read. Signing out clears it.
+- Small marks shared by all four: a section name sits on a line that ends in a terminal, an amber or accent bar marks the current page, and an open switch means nothing was found. Add no others without a reason.
 - Update canonical catalog sources and regenerate the shared tool directory when needed (node scripts/generate-tool-directory.cjs). Verify legacy links, aliases, favourite IDs and offline routing.
 - Android Play tools must be present in the allowed local route list, included in the asset build and pass bundle dependency checks; do not assume a web link becomes an Android tool automatically.
 - Preserve returning-user offline access after first successful authentication. No network dependency for a tool advertised as offline; do not weaken authentication or entitlement checks to achieve this.

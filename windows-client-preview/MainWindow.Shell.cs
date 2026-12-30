@@ -93,7 +93,9 @@ public partial class MainWindow
         Border Row(string icon, string name, bool on)
         {
             var words = Words(icon, Compact ? "" : name, 20, 13); words.Margin = new Thickness(11, 0, 0, 0); words.VerticalAlignment = VerticalAlignment.Center;
-            var row = new Border { CornerRadius = new CornerRadius(8), MinHeight = 40, BorderThickness = new Thickness(1), Child = words };
+            // The current page has a marker as well as a lighter row.
+            var inside = new Grid(); if (on) inside.Children.Add(new Border { Width = 3, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(Color.FromRgb(255, 170, 0)), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 9, 0, 9) }); inside.Children.Add(words);
+            var row = new Border { CornerRadius = new CornerRadius(8), MinHeight = 40, BorderThickness = new Thickness(1), Child = inside };
             if (on) { row.Background = new SolidColorBrush(Color.FromArgb(34, 255, 255, 255)); if (_prefs.Theme == "contrast" || SystemParameters.HighContrast) row.BorderBrush = Brushes.White; }
             return row;
         }
@@ -135,7 +137,14 @@ public partial class MainWindow
         if (Locked) { ShowSignIn("Sign in to use your tools.", null, null); return; }
         ++_epoch; _active = null; _filter = filter; ShowPane(ToolsPane); if (SearchBox.Text != search) SearchBox.Text = search; SetPage(place, Places.First(p => p.Key == place).Name, "Choose a type of work, or search at the top"); StatusText.Text = Reminder; RenderTools(); ToolScroll.ScrollToTop();
     }
-    private void HomeClicked(object s, RoutedEventArgs e) { if (Locked || _place == "home") ShowHome(); else ShowTools(_filter, SearchBox.Text); }
+    private void HomeClicked(object s, RoutedEventArgs e) { if (Locked || _place == "home") ShowHome(); else ReturnToTools(); }
+    // Back from a tool: the same search, type of work and scroll position as before it opened.
+    private void ReturnToTools()
+    {
+        if (Locked || _place == "home") { ShowTools(); return; }
+        double at = ToolScroll.VerticalOffset; ShowTools(_filter, SearchBox.Text, _place is "testing" or "power" or "projects" ? _place : "tools");
+        UpdateLayout(); ToolScroll.ScrollToVerticalOffset(at);
+    }
     private async void SearchKey(object s, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || Locked || SearchBox.Text.Trim().Length == 0) return; e.Handled = true;
@@ -153,7 +162,11 @@ public partial class MainWindow
         if (TwoColumns) { HomeHost.ColumnDefinitions.Add(new ColumnDefinition()); HomeHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(side + 22) }); Grid.SetColumn(right, 1); }
         else { HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); HomeHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); Grid.SetRow(right, 1); }
         HomeHost.Children.Add(main); HomeHost.Children.Add(right);
-        void Heading(Panel host, string text) { var h = Label(text, 16.5, true); h.Margin = new Thickness(2, host.Children.Count == 0 ? 0 : 14, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); host.Children.Add(h); }
+        void Heading(Panel host, string text) { var h = Label(text, 16.5, true); h.Margin = new Thickness(2, host.Children.Count == 0 ? 0 : 14, 0, 6); AutomationProperties.SetHeadingLevel(h, AutomationHeadingLevel.Level2); if (text.Length > 30) { host.Children.Add(h); return; }
+            // A line that ends in a terminal, as on a one-line drawing.
+            var row = new DockPanel { Margin = h.Margin }; h.Margin = new Thickness(0, 0, 12, 0); row.Children.Add(h);
+            var end = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, StrokeThickness = 1.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 2, 0) }; end.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "AccentBrush"); DockPanel.SetDock(end, Dock.Right); row.Children.Add(end);
+            var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 0, 0) }; line.SetResourceReference(Border.BackgroundProperty, "BorderBrush"); row.Children.Add(line); host.Children.Add(row); }
         if (DateTime.TryParseExact(_access.RecordsDeletedOn, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var gone))
         {
             Heading(main, "Your company records will be deleted on " + gone.ToString("MMMM d, yyyy"));
@@ -167,7 +180,7 @@ public partial class MainWindow
             var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
         main.Children.Add(quick);
-        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 410) / 126));
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(2, (int)((Math.Max(560, FullHeight) - 494) / 126));
         var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));

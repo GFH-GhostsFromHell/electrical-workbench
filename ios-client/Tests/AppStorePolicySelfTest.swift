@@ -36,6 +36,8 @@ import Foundation
         }
         precondition(AppStorePolicy.worksheetPagesScript.hasPrefix("window.EWBPages=[\"/") && AppStorePolicy.worksheetPagesScript.hasSuffix("\"];"))
         precondition(AppStorePolicy.bundledPaths.allSatisfy { AppStorePolicy.worksheetPagesScript.contains("\"" + $0 + "\"") })
+        precondition(AppStorePolicy.planRoutesScript(["PLAN_ROUTES": true]) == "window.EWBRoutesOpen=true;")
+        for closed in [nil, [:], ["PLAN_ROUTES": false], ["DASHBOARD": true]] as [[String: Bool]?] { precondition(AppStorePolicy.planRoutesScript(closed) == "window.EWBRoutesOpen=false;") }
         for bucket in AppStorePolicy.syncBuckets {
             precondition(AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)", hasBody: false) && AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)/batch", hasBody: true))
             precondition(!AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)", hasBody: true) && !AppStorePolicy.allowsWorksheetSync("/api/sync/\(bucket)/batch", hasBody: false))
