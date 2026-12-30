@@ -13,7 +13,7 @@ public final class PublicSite {
       "/tools/conduit-fill-calculator", "/tools/pull-box-sizing-calculator", "/tools/motor-circuit-calculator",
       "/tools/transformer-sizing-calculator", "/tools/service-size-calculator", "/tools/ev-charger-circuit-calculator",
       "/tools/underground-cable-depth-calculator", "/tools/panel-schedule-tool", "/tools/one-line-diagram-tool",
-      "/downloads", "/support", "/privacy", "/terms");
+      "/downloads", "/testers", "/support", "/privacy", "/terms");
   private static final Map<String, String> SAME_PAGE = new LinkedHashMap<>();
   static {
     PAGES.forEach(page -> SAME_PAGE.put(page, page));
