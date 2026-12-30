@@ -46,12 +46,29 @@ const STAR='STAR · no deduct',ARROW='ARROW · subtract deduct';
    await set('riser','6');await has('results','Not above it');await set('riser','60');
    await page.evaluate(()=>setBendView('3d'));
    const model=await page.evaluate(()=>BendView3D.single('gooseneck',30,'in',v).paths[0].points);
-   assert.deepEqual(model.map(p=>p.p),[[0,0,-8],[0,0,0],[12,0,0],[12,0,-60]]);assert.equal(model[0].label,'OPEN END');assert.ok(await page.locator('#bend3dCanvas').isVisible());await shot('hook-3d');
+   assert.deepEqual(model.map(p=>p.p),[[0,0,-8],[0,0,0],[12,0,0],[12,0,-15]]);assert.equal(model[0].label,'OPEN END');assert.deepEqual([model[1].label,model[2].label],['A','B']);
+   const three=await page.evaluate(()=>{const at=(riser)=>BendView3D.single('gooseneck',30,'in',id=>id==='riser'?riser:v(id));const cut=at(60),full=at(16);return {pieces:[cut.paths.length,full.paths.length],end:full.paths[0].points[3].p[2],radius:cut.paths[0].radius,says:[cut.status.includes('riser is shortened'),full.status.includes('riser is shortened')]};});
+   assert.deepEqual(three,{pieces:[2,1],end:-16,radius:4.5,says:[true,false]},'only a long riser is cut short, and the 90s are curved');assert.ok(await page.locator('#bend3dCanvas').isVisible());await shot('hook-3d');
    await page.evaluate(()=>setBendView('2d'));
    await page.evaluate(()=>{localStorage.setItem('ew.benderCalibration.active.v1',JSON.stringify({name:'T',size:'1/2',material:'EMT',units:'in',deduct:4.5,gain:2.5}));applySavedCalibration();});
    await has('results','3 1/2″','measured gain75″');
    await page.evaluate(()=>setShoeMethod('other'));await has('marks','USE MANUFACTURER SHOE PROCEDURE');await lacks('marks','BENDER HOOK TOWARD');await lacks('stepList','HOOK faces');
    await page.evaluate(()=>setShoeMethod('klein'));
+   // The 2D hook follows the entered sizes: at one scale, width and drop keep their real proportion.
+   for(const [drop,wide] of [[8,12],[20,12],[7,40],[30,9]]){
+    await set('stub',String(drop));await set('backdist',String(wide));
+    const size=await page.evaluate(()=>{const lines=[...document.querySelectorAll('#diagram g[stroke-width="2.5"] path')].map(p=>p.getAttribute('d')),n=d=>d.match(/-?[\d.]+/g).map(Number),d=n(lines[0]),w=n(lines[1]),paths=document.querySelector('#diagram svg').innerHTML;return {ratio:(d[2]-d[1])/(w[2]-w[0]),arcs:(document.querySelector('#diagram svg>path').getAttribute('d').match(/A/g)||[]).length,bad:/NaN|Infinity/.test(paths),outside:[...document.querySelectorAll('#diagram text')].some(t=>{const b=t.getBBox();return b.x<0||b.x+b.width>700||b.y<0||b.y+b.height>360;})};});
+    assert.ok(Math.abs(size.ratio-drop/wide)<.01,width+'px '+drop+' x '+wide+' is not to scale: '+size.ratio);assert.equal(size.arcs,2);assert.ok(!size.bad&&!size.outside,width+'px '+drop+' x '+wide+' label leaves the drawing');
+   }
+   await set('stub','8');await set('backdist','12');
+   // Every step has its own picture, and its words stay dark on the light picture in each theme.
+   for(const [first,second,lay,swing] of [[ARROW,STAR,'Keep the long leg flat','Long leg'],[STAR,ARROW,'Lay the long leg flat','Short leg swings up']]){
+    await set('ninetyMark',first);await set('secondMark',second);await has('stepList',lay);
+    const walk=await page.evaluate(()=>{fieldFocusMode=true;fieldFocusIndex=0;const seen=[];for(let i=0;i<6;i++){fieldFocusIndex=i;fieldFocusUpdate();const box=document.getElementById('fieldFocusVisual');seen.push({pictures:box.querySelectorAll('.step-picture svg').length,strips:box.querySelectorAll('.second-strip').length,words:box.textContent,ink:[...document.documentElement.dataset.ewbTheme?['']:['daylight','midnight','workshop','contrast']].map(t=>{const was=document.documentElement.dataset.ewbTheme;if(t)document.documentElement.dataset.ewbTheme=t;const el=box.querySelector('.step-picture .pipe-note,.step-picture .pipe-size'),c=el?getComputedStyle(el).fill:'rgb(20, 38, 61)';if(t){if(was)document.documentElement.dataset.ewbTheme=was;else delete document.documentElement.dataset.ewbTheme;}return c;})});}fieldFocusIndex=0;fieldFocusUpdate();return seen;});
+    walk.forEach((s,i)=>{assert.equal(s.pictures,1,'step '+(i+1)+' picture');assert.ok(s.strips<=1);s.ink.forEach(c=>assert.equal(c,'rgb(20, 38, 61)','step '+(i+1)+' words are unreadable'));});
+    assert.ok(walk[4].words.includes(swing));assert.ok(!walk[3].words.includes('Align:'),'marking B must not show the setup for bend A');
+   }
+   await set('ninetyMark',ARROW);await set('secondMark',STAR);
    if(width<760){await page.evaluate(()=>selectFieldPage('marks'));await fits('marks');await shot('hook-marks');await page.evaluate(()=>selectFieldPage('bend'));await fits('bend');await shot('hook-bend');}
    await page.close();
   }

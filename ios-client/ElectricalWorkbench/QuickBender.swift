@@ -67,6 +67,7 @@ private struct BendPlan {
     let shrink: Double?
     let detail: String
     let warning: String
+    var steps: [String] = []
 }
 
 private enum PlanState {
@@ -119,6 +120,7 @@ struct QuickBenderView: View {
         for mark in plan.marks { lines.append("Mark \(mark.id) (\(mark.shoeReference)): " + mark.distance.measurement(units)) }
         if let spacing = plan.spacing { lines.append("Between A and B: " + spacing.measurement(units)) }
         if let shrink = plan.shrink { lines.append("Shrink: " + shrink.measurement(units)) }
+        for (number, step) in plan.steps.enumerated() { lines.append("\(number + 1). \(step)") }
         lines.append(plan.detail)
         return lines.joined(separator: "\n")
     }
@@ -201,7 +203,7 @@ struct QuickBenderView: View {
                     }
                     if showMeasureHelp {
                         BendSketch(mode: mode)
-                            .frame(height: 108)
+                            .frame(height: mode == .gooseneck ? 150 : 108)
                             .accessibilityLabel(sketchDescription)
                         ForEach(Array(measureSteps.enumerated()), id: \.offset) { number, line in
                             Text("\(number + 1). \(line)")
@@ -267,6 +269,19 @@ struct QuickBenderView: View {
                         }
                         .font(.caption.weight(.bold))
                         if showDetailedPlan {
+                            ForEach(Array(plan.steps.enumerated()), id: \.offset) { number, step in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Text("\(number + 1)")
+                                        .font(.subheadline.bold().monospacedDigit())
+                                        .foregroundStyle(WorkbenchStyle.cyan)
+                                        .frame(minWidth: 16, alignment: .leading)
+                                    Text(step)
+                                        .font(.subheadline)
+                                        .foregroundStyle(WorkbenchStyle.text)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
                             Text(plan.detail)
                                 .font(.caption)
                                 .foregroundStyle(WorkbenchStyle.muted)
@@ -732,15 +747,22 @@ struct QuickBenderView: View {
         if let measuredGain, 2 * measuredGain >= across {
             throw FieldError.invalid("Check the gain per 90. Two gains must be less than the hook width.")
         }
-        let firstHook = firstNinety == .star
-            ? "hook faces AWAY from the open end."
-            : "hook faces the open end."
-        let secondHook = secondNinety == .star
-            ? "Hook faces the long free end; the long leg swings up, so clear the space."
-            : "Hook faces the FIRST BEND; the short leg swings up toward you, so keep clear."
-        var detail = "FIRST 90 · \(firstNinety.rawValue): \(firstHook)"
-        detail += "\nSECOND 90 · \(secondNinety.rawValue): stand the short leg straight up so this bend turns the SAME way, and do not roll the pipe. \(secondHook)"
-        detail += "\nTurn it over so the open end faces down. Check the legs are parallel, then trim the bottom of the riser."
+        let firstStep: String = firstNinety == .star
+            ? "Bend A: hook faces AWAY from the open end. Line up the STAR on A and floor-bend to 90°. The long leg swings up, so clear the space."
+            : "Bend A: hook faces the open end. Line up the ARROW on A and floor-bend to 90°. The open end swings up."
+        let secondStep: String = secondNinety == .star
+            ? "Hook faces the long free end. Line up the STAR on B and floor-bend to 90°. The long leg swings up, so clear the space."
+            : "Hook faces the FIRST BEND. Line up the ARROW on B and floor-bend to 90°. The short leg swings up toward you, so keep clear."
+        let layFlat: String = firstNinety == .star ? "Lay the long leg flat on the floor" : "Keep the long leg flat on the floor"
+        let steps: [String] = [
+            "Tape zero is the open end. It will face DOWN when you finish. Draw a pencil stripe along the whole pipe so you can see any twist.",
+            "Mark A at \(first.measurement(units)) from the open end.",
+            "\(firstStep) Check: open end to the back of the bend measures \(drop.measurement(units)).",
+            "\(layFlat), with the short leg pointing straight up. Mark B at \(second.measurement(units)) from the BACK of bend A, not from the open end.",
+            "Bend B: start with the short leg straight up so this bend turns the SAME way. Do not roll the pipe. \(secondStep) Check: the legs are parallel and measure \(across.measurement(units)) from back to back.",
+            "Turn the hook over so the open end faces down. Trim the bottom of the riser to height, then ream both ends."
+        ]
+        var detail = "Other bending tools: follow the maker's own marks and hook direction."
         if let height {
             // Without a measured gain the total is longer than needed, never shorter.
             let gains: Double = 2 * (measuredGain ?? 0)
@@ -759,8 +781,8 @@ struct QuickBenderView: View {
             warning = "HOOK MAY BE TOO NARROW: it is under twice the deduct. " + warning
         }
         return BendPlan(marks: [PencilMark(id: "A", distance: first, shoeReference: firstNinety.rawValue),
-                                PencilMark(id: "2", distance: second, shoeReference: "\(secondNinety.rawValue) · FROM BACK OF FIRST 90")],
-                        spacing: nil, shrink: nil, detail: detail, warning: warning)
+                                PencilMark(id: "B", distance: second, shoeReference: "\(secondNinety.rawValue) · FROM BACK OF FIRST 90")],
+                        spacing: nil, shrink: nil, detail: detail, warning: warning, steps: steps)
     }
 
     private func validateMarks(_ marks: [Double], stock: Double, applyShoeGap: Bool = true) throws {
@@ -796,10 +818,11 @@ private struct BendSketch: View {
             Canvas { context, _ in
                 var line = Path()
                 if mode == .gooseneck {
-                    line.move(to: CGPoint(x: width * 0.30, y: height * 0.50))
-                    line.addLine(to: CGPoint(x: width * 0.30, y: 14))
-                    line.addLine(to: CGPoint(x: width * 0.60, y: 14))
-                    line.addLine(to: CGPoint(x: width * 0.60, y: height - 10))
+                    let left = width * 0.32, right = left + 104, top: CGFloat = 18, bend: CGFloat = 34
+                    line.move(to: CGPoint(x: left, y: top + 66))
+                    line.addArc(tangent1End: CGPoint(x: left, y: top), tangent2End: CGPoint(x: right, y: top), radius: bend)
+                    line.addArc(tangent1End: CGPoint(x: right, y: top), tangent2End: CGPoint(x: right, y: height), radius: bend)
+                    line.addLine(to: CGPoint(x: right, y: height - 12))
                 } else if mode.startsWithNinety {
                     line.move(to: CGPoint(x: width * 0.27, y: 12))
                     line.addLine(to: CGPoint(x: width * 0.27, y: height * 0.74))
@@ -812,6 +835,14 @@ private struct BendSketch: View {
                 }
                 context.stroke(line, with: .color(WorkbenchStyle.cyan),
                                style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round))
+                if mode == .gooseneck {
+                    let left = width * 0.32
+                    let letters: [(String, CGFloat)] = [("A", left - 6), ("B", left + 110)]
+                    for (letter, x) in letters {
+                        context.draw(Text(letter).font(.subheadline.bold()).foregroundColor(WorkbenchStyle.text),
+                                     at: CGPoint(x: x, y: 18))
+                    }
+                }
             }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
