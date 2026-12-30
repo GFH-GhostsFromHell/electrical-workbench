@@ -84,7 +84,7 @@ One panel item in the drawing holds everything. There is no second copy.
 ## Next
 1. Owner: check the rules in `one-line-rules.js` against the licensed Code book and change their status.
 2. On iPhone the tool opens from the website, so it needs a connection, and Save PDF and Print do nothing in the app until files can be saved there. The App Store branch has both. Build and try the iPhone branch `feature/panel-designer-ios`, which bundles the same files for the App Store app.
-3. Floor plan: assign counted symbols from the plan tool to circuits, by circuit id, then bring measured lengths back to `lenM`.
+3. Floor plan: keep the circuit id on the plan, so a later change on either side can be matched.
 4. ETAP: export one panel from ETAP 19, read its layout, and test an import before writing any.
 5. Switch legs and travellers in the wire count.
 6. Demand factors across several panels. Feeder loads are added in full.

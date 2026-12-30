@@ -99,6 +99,7 @@ class AccountSyncAndRegistrationValidationTest {
             assertEquals(!"TIER_1".equals(tier),result.get("ENGINEERING_POWER_SYSTEMS"));
             assertEquals("TIER_3".equals(tier)||"TIER_4".equals(tier),
                 result.get("ENGINEERING_MODE"));
+            assertEquals("TIER_3".equals(tier)||"TIER_4".equals(tier),result.get("PLAN_ROUTES"));
             assertEquals("TIER_4".equals(tier),
                 result.get("ENTERPRISE_TEAM_MANAGEMENT"));
             assertEquals(false,result.get("ADMIN_TOOLS"));

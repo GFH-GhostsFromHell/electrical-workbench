@@ -68,7 +68,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | Demand meter reading | Yes | Print or PDF through the calculation report | `meter-panel.test.cjs`, `test-selected-workbench-browser.cjs` |
 | Phase and load balancing | Yes | Print or PDF through the calculation report | `meter-panel.test.cjs`, `panel-designer.test.cjs`, `test-panel-service-browser.cjs` |
 | Timesheets | Yes, on the device | Print, PDF, CSV, file | `worker-timesheet.test.cjs`, `test-timesheet-weeks-browser.cjs`, `WorkerTimesheetResourceTest.java` |
-| Drawing takeoff | Yes | CSV, marked plan | `plan-takeoff.test.cjs`, `plan-takeoff-review.test.cjs`, `drawing-read.test.cjs`, `test-plan-takeoff-browser.cjs`, `test-saved-work-browser.cjs` |
+| Drawing takeoff | Yes | CSV, marked plan | `plan-takeoff.test.cjs`, `plan-takeoff-review.test.cjs`, `drawing-read.test.cjs`, `test-plan-takeoff-browser.cjs`, `plan-route.test.cjs`, `test-plan-route-browser.cjs`, `test-saved-work-browser.cjs` |
 | Conduit route planner | No | PDF, CSV | `installation-route-pdf.test.cjs`, `installation-route-run.test.cjs`, `RevitRouteDraftControllerTest.java`, `InstallationRoutePlannerTest.java` |
 | Projects, quotes and saved work | Yes | Print, PDF, CSV, JSON | `test-saved-work-browser.cjs`, `test-saved-tools-browser.cjs`, `validate-project-calculation-records.cjs`, `ProjectCalculationRecordTest.java` |
 | Account and team | On the server | No | `BusinessTeamTest.kt`, `account-management.test.cjs`, `TeamInvitationTest.java` |
@@ -88,7 +88,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 - **Lanyard clearance calculation:** Written but switched off in every app, for the same reason.
 - **Phase and load balancing:** The balancing page is 120/240 V only. Three-phase balancing is in Panel Designer.
 - **Timesheets:** Saved on the device only. Account storage, photo reading and the time clock are off until a privacy review.
-- **Drawing takeoff:** Routes with risers, 3D and PDF are in #223, not merged here.
+- **Drawing takeoff:** Routes with risers, 3D and PDF are Tier 3 and up. The website does not keep them for offline use. Not tried on a real drawing or device.
 - **Conduit route planner:** Routing needs the server, so it does not work offline.
 - **Account and team:** The store phone apps show a team summary. Adding people and changing seats is done on the website.
 - **Subscriptions:** Store billing is written and tested with test accounts only. Neither store app sells a plan yet.

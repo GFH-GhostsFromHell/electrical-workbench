@@ -5,6 +5,8 @@ const root = path.resolve(__dirname, '../portal/src/main/resources/static'), typ
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'tool-directory.json'), 'utf8'));
 // These ask the portal for each answer, or for a plan. Offline they stay closed.
 const ONLINE = ['installation-route-planner', 'power', 'code-updates'];
+// Given by tier, so never kept here. The page that uses them works without them.
+const BY_TIER = fs.readdirSync(root).filter(f => f.startsWith('plan-route')).map(f => '/' + f);
 const asked = [], server = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x'); asked.push(u.pathname); const json = v => { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify(v)); };
   if (u.pathname === '/api/profile') return json({ username: 'worker-a' }); if (u.pathname.startsWith('/api/')) return json(u.pathname.startsWith('/api/sync') ? [] : {});
@@ -20,11 +22,13 @@ const asked = [], server = http.createServer((q, r) => {
     await p.goto(at + '/start.html'); await p.waitForFunction(() => /^No connection/.test(document.getElementById('accountStatus').textContent)); assert.ok(await p.locator('.task').count() > 3);
     const failed = [];
     for (const t of catalog.filter(t => !ONLINE.includes(t.id))) {
-      const missing = []; const note = r => { const u = new URL(r.url()); if (u.origin === at && !u.pathname.startsWith('/api/')) missing.push(u.pathname); }; p.on('requestfailed', note);
+      const missing = []; const note = r => { const u = new URL(r.url()); if (u.origin === at && !u.pathname.startsWith('/api/') && !(t.id === 'symbol-count' && BY_TIER.includes(u.pathname))) missing.push(u.pathname); }; p.on('requestfailed', note);
       try { await p.goto(at + t.path); await p.waitForTimeout(120); const seen = await p.evaluate(() => ({ at: location.pathname, text: document.body.innerText.trim().length })); if (seen.at !== t.path.split(/[?#]/)[0] || seen.text < 150) failed.push(t.id + ' opened ' + JSON.stringify(seen)); } catch (e) { failed.push(t.id + ' ' + e.message.split('\n')[0]); }
       p.off('requestfailed', note); if (missing.length) failed.push(t.id + ' is missing ' + missing.join(', '));
     }
     assert.deepEqual(failed, []); assert.deepEqual(errors, []);
+    await p.goto(at + '/plan-takeoff.html'); await p.click('#ptSample'); await p.waitForFunction(() => document.getElementById('ptBusy').hidden && !document.getElementById('ptSide').hidden); await p.click('#ptTabRoute'); assert.match(await p.innerText('#ptPanel'), /Routes are part of Tier 3[^]*connect to the internet/);
+    assert.deepEqual(await p.evaluate(async () => { const kept = []; for (const n of await caches.keys()) for (const q of await (await caches.open(n)).keys()) kept.push(new URL(q.url).pathname); return kept.filter(x => x.startsWith('/plan-route')); }), []);
     // Answers, not just pages. The motor worksheet normally asks the server.
     await p.goto(at + '/calculators.html?section=s28&tab=0'); await p.locator('.section.active button:visible', { hasText: 'Calculate' }).first().click(); await p.waitForFunction(() => /\d+(\.\d+)? ?A/.test(document.querySelector('.section.active').innerText.split('Calculate').pop())); assert.doesNotMatch(await p.locator('.section.active').innerText(), /Failed to fetch|HTTP \d/);
     await p.goto(at + '/box-fill.html'); assert.match(await p.innerText('#summary'), /147\.6 \/ 344\.1 mL/); await p.click('#ewbKeep > summary'); await p.click('[data-keep=save]'); assert.match(await p.innerText('.keep-say'), /^Saved/); await p.reload(); assert.match(await p.innerText('#ewbKeep > summary'), /1 saved/);
