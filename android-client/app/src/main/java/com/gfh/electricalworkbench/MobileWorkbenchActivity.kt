@@ -434,7 +434,7 @@ private fun MobileLoginScreen(
     WorkbenchSignInTheme {
         val colors = MaterialTheme.colorScheme
         Box(
-            Modifier.fillMaxSize().background(colors.background)
+            Modifier.fillMaxSize().then(signInScene())
                 .statusBarsPadding().navigationBarsPadding().imePadding()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
@@ -449,7 +449,7 @@ private fun MobileLoginScreen(
                 WorkbenchBrandHeader()
                 Card(
                     colors = CardDefaults.cardColors(containerColor = colors.surface),
-                    border = BorderStroke(1.dp, colors.outline.copy(alpha = .55f)),
+                    border = BorderStroke(2.dp, colors.primary),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -500,9 +500,10 @@ private fun MobileLoginScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val statusColor = when {
-                        cloudOk != true -> colors.onSurfaceVariant
+                        // Dark enough to read on the picture's trees and water.
+                        cloudOk != true -> colors.onBackground
                         EWColors.selectedTheme == "contrast" -> Color(0xFF9DEABB)
-                        else -> Color(0xFF176534)
+                        else -> Color(0xFF0F4D27)
                     }
                     Icon(Icons.Default.CloudDone, null, tint = statusColor, modifier = Modifier.size(18.dp))
                     Text(cloudStatus, color = statusColor, fontSize = 12.sp, lineHeight = 16.sp)

@@ -69,8 +69,9 @@ public partial class MainWindow
         if (id != "contrast")
         {
             for (int i = 0; i < BrushNames.Length; i++) SignInPane.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(SignInColours[i]));
-            SignInPane.Resources["HeroBrush"] = new SolidColorBrush(Read(SignInColours[0]));
+            SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
         }
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }
