@@ -39,9 +39,9 @@ Repeat the picture rows with `node scripts/measure-plan-symbols.cjs`. In these t
 ## Runs and material
 - The scale comes from two points and a real distance. It is never guessed from the page size or a printed scale note.
 - Receptacles and junction boxes are joined separately from lights and switches. Data, alarm and equipment symbols are never joined to them.
-- Length = across + along + rise and drop + slack at each end. Runs do not avoid ducts, beams or other trades. For one conduit run around obstacles, the website's conduit planner opens with the panel and device already placed (its own plan level still applies).
+- Length = across + along + rise and drop + slack at each end. Runs do not avoid ducts, beams or other trades; the Route tab does (`PLAN_ROUTES.md`). For one conduit run around obstacles, the website's conduit planner opens with the panel and device already placed (its own plan level still applies).
 - Straps use the same count as the strap calculators and start from the same spacing: 1.5 m, with 0.3 m (BX) or 1 m (EMT) from each box. Heights, slack, waste, wires and devices on a run are starting values the user can change. They are not Code values.
-- Not worked out: boxes, covers, conduit bends, conduit size, voltage drop, circuit loading.
+- Not worked out for runs: boxes, covers, conduit bends, conduit size, voltage drop, circuit loading.
 
 ## Limits
 - A phone takes longer: about 40 seconds for 11 kinds on a processor slowed five times. It can be stopped.

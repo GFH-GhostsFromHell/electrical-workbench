@@ -127,7 +127,7 @@ public static class PreviewPolicy
         "question-bank.js"
     }, StringComparer.Ordinal);
     public static readonly IReadOnlySet<string> Assets = new HashSet<string>(new[] {
-        "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
+        "drawing-read.js", "drawing-read.css", "drawing-read-engine.js", "text-reader.js", "text-reader-core.js", "text-reader-english.js", "plan-takeoff.html", "plan-takeoff.css", "plan-takeoff.js", "plan-takeoff-engine.js", "plan-route.js", "plan-route-engine.js", "plan-route-3d.js", "plan-route-pdf.js", "plan-route-sample.js", "plan-circuits.js", "one-line-plan.js", "pdf-reader.js", "pdf-reader-worker.js", "pdf-reader-jbig2.js", "pdf-reader-jpeg2000.js",
         "offline-calculators.js", "one-line.html", "one-line.css", "one-line.js", "one-line-engine.js", "one-line-studies.js", "one-line-reports.js", "one-line-exchange.js", "one-line-etap.js", "one-line-panels.js", "one-line-takeoff.js", "one-line-branch.js", "one-line-rules.js", "one-line-model.js", "one-line-schedule.js", "one-line-panel-designer.js", "one-line-panel-designer.css", "ai-assist.js", "calculation-flag.js", "ai-assist-engine.js", "ai-assist-tools.js", "ai-assist-workflows.js", "electrician-calculator.html", "bend-calcs.html", "bender-calibration.html", "pull-box-calcs.html", "box-fill.html",
         "conduit-fill.html", "cable-tray-planner.html", "circuit-sizing.html", "wire-connector-selector.html", "circuit-visual.html",
         "workbench-theme.js", "readable-daylight.css", "workbench-themes.css", "calculation-results.css", "project-calculation-records.js",
@@ -158,6 +158,13 @@ public static class PreviewPolicy
         // Flat, exact names only. Refuse encoded traversal, duplicate slashes and other origins.
         if (!Assets.Contains(name) || uri.AbsolutePath != "/" + name) return null;
         return name;
+    }
+    /// <summary>Route files are for Tier 3 and up, as on the website. The profile is the one from the last sign-in, so routes also open offline.</summary>
+    public static bool IsRouteFile(string file) => file.StartsWith("plan-route", StringComparison.Ordinal);
+    public static bool RoutesOpen(string? profile)
+    {
+        try { using var doc = System.Text.Json.JsonDocument.Parse(profile ?? "{}"); return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && doc.RootElement.TryGetProperty("subscriptionTier", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.String && t.GetString() is ("TIER_3" or "TIER_4" or "ADMIN"); }
+        catch (System.Text.Json.JsonException) { return false; }
     }
     public static bool ResourceAllowed(string? raw, string method) => (method is "GET" or "HEAD") && AssetName(raw) is not null;
     // A page opens only with the exact query string registered for one of its tools.

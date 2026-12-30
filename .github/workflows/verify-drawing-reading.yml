@@ -6,6 +6,7 @@ on:
       - 'portal/src/main/resources/static/text-reader*'
       - 'portal/src/main/resources/static/one-line*'
       - 'portal/src/main/resources/static/plan-takeoff*'
+      - 'portal/src/main/resources/static/plan-route*'
       - 'portal/src/main/resources/static/pdf-reader*'
       - 'portal/src/main/resources/static/workbench-themes.css'
       - 'portal/src/test/js/drawing-read.test.cjs'
