@@ -43,7 +43,7 @@ public static class OnlinePolicy
         if (raw is null || !raw.StartsWith(PreviewPolicy.Origin + "/api/", StringComparison.Ordinal)) return Api.Refused;
         var path = raw[PreviewPolicy.Origin.Length..];
         bool get = method == "GET", post = method == "POST";
-        if (path is "/api/public/news/electrical" or "/api/public/build-info") return get ? Api.Public : Api.Refused;
+        if (path is "/api/public/news/electrical" or "/api/public/build-info" or "/api/public/weather") return get ? Api.Public : Api.Refused;
         // Not a portal route: the app itself asks a fixed public map service.
         if (path.StartsWith("/api/desktop/", StringComparison.Ordinal)) return !get ? Api.Refused : PlaceUrl(path) is not null ? Api.Place : WeatherUrl(path) is not null ? Api.Weather : Api.Refused;
         // A report of a questionable result, which the person has read and chosen to send.

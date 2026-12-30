@@ -66,7 +66,7 @@ public partial class MainWindow
         SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
         var picture = "SignInScene" + id switch { "midnight" => "Midnight", "workshop" => "Workshop", _ => "" } + ".jpg";
         if (SignInScene.Tag as string != picture) { SignInScene.Tag = picture; SignInScene.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Bottom }; }
-        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; Sky.Dark = id == "midnight"; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         // Home shows the towers from the same picture. Viewbox picks the part from the tower tops to the trees.
         if (HomePicture.Tag as string != picture) { HomePicture.Tag = picture; HomePicture.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.Fill, Viewbox = new Rect(0, 0.133, 1, 0.63) }; }

@@ -101,6 +101,15 @@ public partial class MainWindow
             Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)SignInScene.Tag == id switch { "midnight" => "SignInSceneMidnight.jpg", "workshop" => "SignInSceneWorkshop.jpg", _ => "SignInScene.jpg" } && ((ImageBrush)SignInScene.Background).ImageSource.Width > 0, "sign-in picture in " + id);
             Check((HomeScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)HomePicture.Tag == (string)SignInScene.Tag && ((ImageBrush)HomePicture.Background).ImageSource.Width > 0, "home picture in " + id);
         }
+        // The weather shows over the picture and never takes a click from the form. High contrast shows only the words.
+        foreach (var sky in new[] { "clear", "cloudy", "fog", "rain", "snow" })
+        {
+            _prefs.Theme = "daylight"; ApplyTheme(); ShowSky(new(sky, "Toronto: " + sky, false)); UpdateLayout();
+            var bits = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Max(1, Sky.ActualWidth), (int)Math.Max(1, Sky.ActualHeight), 96, 96, PixelFormats.Pbgra32); bits.Render(Sky);
+            var pixels = new byte[bits.PixelWidth * bits.PixelHeight * 4]; bits.CopyPixels(pixels, bits.PixelWidth * 4, 0);
+            Check(Sky.IsVisible && !Sky.IsHitTestVisible && pixels.Any(b => b != 0) && GateWeather.Text.EndsWith(sky), "weather picture: " + sky);
+        }
+        _prefs.Theme = "contrast"; ApplyTheme(); UpdateLayout(); Check(!Sky.IsVisible && GateWeather.Text.Length > 0, "weather in high contrast"); ShowSky(null); Check(GateWeather.Visibility == Visibility.Collapsed, "no weather");
         _prefs.Theme = kept; ApplyTheme();
         ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");
         UpdateNowClicked(this, new RoutedEventArgs()); Shown("after choosing Update now", "when it is ready"); Check(_installWhenReady && !UpdateNowButton.IsEnabled, "update after download");

@@ -1,4 +1,4 @@
-<Window x:Class="Workbench.WindowsPreview.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Title="Electrical Workbench" Icon="Workbench.ico" Width="1280" Height="820" MinWidth="480" MinHeight="500" FontFamily="Segoe UI" FontSize="15" Foreground="{DynamicResource TextBrush}" Background="{DynamicResource BackgroundBrush}" SizeChanged="WindowSized" PreviewKeyDown="KeyPressed">
+<Window x:Class="Workbench.WindowsPreview.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Workbench.WindowsPreview" xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf" Title="Electrical Workbench" Icon="Workbench.ico" Width="1280" Height="820" MinWidth="480" MinHeight="500" FontFamily="Segoe UI" FontSize="15" Foreground="{DynamicResource TextBrush}" Background="{DynamicResource BackgroundBrush}" SizeChanged="WindowSized" PreviewKeyDown="KeyPressed">
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <!-- Its own row, because nothing can be drawn over a worksheet. Shown above sign-in and above the workspace. -->
@@ -60,12 +60,13 @@
   <!-- Sign-in: the first screen. It follows the theme. -->
   <Grid x:Name="SignInPane" Grid.Row="1" Background="{DynamicResource BackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
    <!-- The blog's transmission line in the theme's colours, set in ApplyTheme. Hidden in High contrast. -->
-   <Border x:Name="SignInScene" IsHitTestVisible="False"/>
+   <Border x:Name="SignInScene" IsHitTestVisible="False"><local:SignInSky x:Name="Sky"/></Border>
    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><Grid>
      <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.ColumnDefinitions><ColumnDefinition x:Name="HeroColumn" Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border x:Name="Hero" ClipToBounds="True" Background="{DynamicResource HeroBrush}" Padding="72,50"><Grid>
         <DockPanel LastChildFill="False" MaxWidth="560">
          <StackPanel x:Name="WideBrand" Orientation="Horizontal" DockPanel.Dock="Top" HorizontalAlignment="Left"><Image Source="Workbench.ico" Width="50" Height="50" VerticalAlignment="Center"/><StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="Electrical Workbench" FontSize="21" FontWeight="SemiBold" TextWrapping="NoWrap" Foreground="{DynamicResource TextBrush}"/><TextBlock Text="Built for the Canadian Electrical Code" FontSize="13" TextWrapping="NoWrap" Foreground="{DynamicResource MutedBrush}"/></StackPanel></StackPanel>
+         <TextBlock x:Name="GateWeather" DockPanel.Dock="Bottom" FontSize="13.5" Margin="19,6,0,0" Visibility="Collapsed"/>
          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"><Ellipse x:Name="GateDot" Width="10" Height="10" Fill="#FFC83D" Margin="0,0,9,0"/><TextBlock x:Name="GateCloud" Text="Checking the cloud…" FontSize="13.5" AutomationProperties.LiveSetting="Polite"/></StackPanel>
          <TextBlock DockPanel.Dock="Top" Text="Electrical calculations for the field and the office." FontSize="38" FontWeight="SemiBold" LineHeight="45" Margin="0,56,0,16" MaxWidth="520" HorizontalAlignment="Left"/>
          <TextBlock DockPanel.Dock="Top" Text="Size circuits, services, motors and transformers. Lay out bends, boxes and conduit. Keep the record with the job. Built around CEC 2024." FontSize="16" LineHeight="25" MaxWidth="480" HorizontalAlignment="Left"/>
@@ -89,6 +90,7 @@
        <Button Click="WebSignInClicked" BorderBrush="{DynamicResource FieldBrush}" Margin="0" MinHeight="48" Content="Use Google, create an account or recover it"/>
        <TextBlock x:Name="GateNote" Text="Sign in online once. After that, local tools also work without internet." FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,16,0,0" TextAlignment="Center"/>
        </StackPanel></Border>
+       <StackPanel Visibility="{Binding Visibility, ElementName=NarrowBrand}"><TextBlock x:Name="NarrowWeather" FontSize="13" Margin="0,12,0,0" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed"/></StackPanel>
       </StackPanel>
      </Grid></Grid></ScrollViewer>
   </Grid>
