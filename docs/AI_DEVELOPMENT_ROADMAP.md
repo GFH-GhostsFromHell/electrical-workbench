@@ -348,6 +348,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
 
+### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
+- [x] Website, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
+- Sign-in logic, saved themes and calculations are unchanged. Not merged or released; that needs the owner's approval.
+- Next: Android, once the owner decides on `feature/android-white-login`.
+
 ### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
 - The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
 - [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.

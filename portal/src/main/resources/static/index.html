@@ -31,21 +31,25 @@
 /* Sign-in is white with the EW logo at every width, in the Daylight colours. It does not follow
    or change the saved workspace theme. High contrast stays available. */
 html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{
- --ewb-bg:#f2f6fb;--ewb-hero:#f2f6fb;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;
+ --ewb-bg:#f2f6fb;--ewb-hero:transparent;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;
  --ewb-text:#14283e;--ewb-muted:#4a5d70;--ewb-border:#d0dbe5;--ewb-field:#7f93a5;
- --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;--ewb-focus:#bd7600;--ewb-ok:#176534;--ewb-bad:#ab271c;
+ --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;--ewb-focus:#bd7600;--ewb-ok:#0f4d27;--ewb-bad:#8f1d14;
  --ewb-danger-bg:#fff1f2;--ewb-danger-text:#ab271c;
  color-scheme:light
 }
 /* The shared theme writes white on every .hero; this one is light. */
 html[data-ewb-theme] body .shell[class] .hero :is(h1,.brand-name strong){color:var(--ewb-text)!important}
-html[data-ewb-theme] body .shell[class] .hero :is(p,small,.cloud){color:var(--ewb-muted)!important}
+html[data-ewb-theme] body .shell[class] .hero :is(p,small){color:var(--ewb-muted)!important}
+/* Darker, because the status sits on the trees. */
+html[data-ewb-theme] body .shell[class] .hero .cloud{color:var(--ewb-text)!important}
 html[data-ewb-theme] body .hero .cloud .ok{color:var(--ewb-ok)!important}
 html[data-ewb-theme] body .hero .cloud .bad{color:var(--ewb-bad)!important}
 body:before,.hero:after{display:none!important}
 html body{min-height:100vh;min-height:100svh;padding:32px;background:var(--ewb-bg)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
 /* [class] outranks the shared theme's panel background. */
 html[data-ewb-theme] body .shell[class]{background:transparent!important}
+/* The blog's transmission line by day (scripts/build-sign-in-scene.py). High contrast stays plain. */
+html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background:var(--ewb-bg) url("/sign-in-scene.webp") 30% 100%/cover no-repeat!important}
 html body .shell{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(32px,6vw,88px);align-items:center;border:0!important;border-radius:0;box-shadow:none;overflow:visible}
 html body .shell .hero{padding:0;display:flex;flex-direction:column;background:transparent!important;border:0!important;overflow:visible}
 .brandline{display:flex;align-items:center;gap:10px;margin:0}
@@ -56,7 +60,9 @@ html body .shell .hero{padding:0;display:flex;flex-direction:column;background:t
 .hero h1{font-size:clamp(28px,3vw,38px);line-height:1.18;max-width:14em;margin:36px 0 14px}.hero p{max-width:34em}
 .oneline{width:min(100%,400px);margin:28px 0 0;fill:none;stroke:var(--ewb-muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.oneline .bus{stroke:#ffaa00;stroke-width:4}
 .hero .cloud{margin:28px 0 0;padding:0;border:0;background:none;font-size:12px}
-html body .login{padding:24px;border:1px solid var(--ewb-border)!important;border-radius:16px;background:var(--ewb-surface)!important}
+/* The shared theme sets a pale border here, so this needs its specificity. */
+html[data-ewb-theme] body .shell[class] .login{border:2px solid var(--ewb-accent)!important}
+html body .login{padding:24px;border-radius:16px;background:var(--ewb-surface)!important;box-shadow:0 18px 44px rgba(20,40,62,.18)}
 .login h2{font-size:24px;margin:0 0 4px}.login p{font-size:13px;line-height:1.4;margin:0 0 10px}
 .field{margin:10px 0}.field label{font-size:13px;margin-bottom:4px;color:var(--ewb-muted)}
 html[data-ewb-theme] .field input{padding:10px 12px;min-height:44px;border-radius:10px;border-color:var(--ewb-field)!important;background:var(--ewb-surface)!important}
@@ -74,6 +80,7 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
  html body .shell{display:flex;flex-direction:column;align-items:stretch;width:min(100%,440px);gap:10px}
  /* The connection status sits below the card, as in the app. */
  html body .shell .hero{display:contents}
+ html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background-position:85% 100%!important}
  .hero :is(h1,p,.oneline){display:none}
  .brandline{order:1}.login{order:2}.hero .cloud{order:3;margin:0;justify-content:center}
  html body .login{padding:16px}
