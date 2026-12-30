@@ -31,6 +31,14 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Gooseneck drawing and steps (2026-12-29, pull request, not live)
+
+- [x] 2D hook is drawn to scale from the entered drop, width and riser, with curved 90s; a long riser is cut short with a break.
+- [x] 3D hook has true curved 90s, marks A and B, and the same shortened riser. The curve size is illustrated from the deduct, not a measured shoe radius.
+- [x] One picture for each of the six steps, a measured check after each bend, and the missing "lay the long leg flat" step when bend A uses the STAR. Mark formulas are unchanged.
+- [x] iPhone quick bender: curved sketch, numbered steps, second mark named B.
+- [ ] Bend one hook on scrap from the app's steps, with ARROW then STAR, and confirm the finished drop and width.
+
 ## Questionable results reach the developers (2026-12-27, live on the website)
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
