@@ -362,6 +362,10 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
 
+### 2026-12-29: Toronto weather on sign-in (`feature/sign-in-weather`)
+- [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
+- Open: a look on real devices in real weather, and the owner's approval to merge.
+
 ### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
 - The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
 - [x] Website, Android, iPhone and Windows: sign-in uses the chosen theme, with a picture of the same transmission line for Daylight, Midnight and Warm Workshop. Sign-in logic and calculations are unchanged.
@@ -398,6 +402,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-29: Windows 0.8.40 candidate and the iPhone branch
 - `fix/windows-release-candidate-0.8.40` is main at `48ffb67c` with the version and notes. New since 0.8.39: industrial sizing (#275), the gooseneck drawing (#276) and a sign-in that follows the theme.
-- `feature/industrial-sizing-ios` brings the same main into the iPhone release line `release/ios-remaining-tools`. It keeps the App Store account screen.
+- [x] The iPhone release line `release/ios-remaining-tools` has the same main (`1ee5e3bb`, #279) and keeps the App Store account screen. TestFlight build 1029 was uploaded from it with the owner's approval (run 52679594136). Not submitted to the App Store.
 - Not in either: open pull requests #277 (sign-in weather) and #235 (field visuals).
-- Open: publishing the Windows installers and a TestFlight build each need the owner's approval.
+- [x] Windows 0.8.40 is published (`windows-v0.8.40`).
+- Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
