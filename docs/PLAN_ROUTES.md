@@ -57,7 +57,7 @@ A route without a scale, or between floors without heights, **has no length**. I
 Support spacing starts from the same values as the conduit and cable strap calculators, enforced by a unit test, and carries their verification status. These are editable starting values with no Code basis: 0.1 m clearance, 0.3 m from fire alarm to other wiring, four 90° bends between pull boxes, 10% waste, rod length, tray span, and centre-to-centre distance. The starting centre distance comes from the inside area on file plus room for couplings; it is not a maker's dimension.
 
 ## Checked symbols to circuits
-**Send runs to the Panel Designer** on the Runs tab makes each run a circuit. It is refused while any symbol on the runs is unchecked, or if a fire alarm or data symbol is on one. The list can be used once, expires after ten minutes and is checked again on arrival. Lengths go only when the page has a scale. Loads start from the designer's planning values, and the designer sizes the breaker and wire.
+**Send runs to the Panel Designer** on the Runs tab makes each run a circuit. It is the only way from a plan to panel circuits. It is refused while any symbol on the runs is unchecked, or if a fire alarm or data symbol is on one. The list can be used once, expires after ten minutes and is checked again on arrival. Lengths go only when the page has a scale. Loads start from the designer's planning values, and the designer sizes the breaker and wire.
 
 ## Wall photos
 **Straighten from a door or panel** uses four corners of something flat with a known width and height. Only things on that same wall are to scale. A square-on photo can use two points and one known length instead.

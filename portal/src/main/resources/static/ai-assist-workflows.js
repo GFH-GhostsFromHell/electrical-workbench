@@ -21,20 +21,18 @@ const FACTS = {
   feederAmpacityA: num('Feeder conductor ampacity needed', 'A', 1e5), feederOcpdA: num('Feeder fuse or breaker', 'A', 1e4), motorCount: num('Motors on the feeder', '', 100, true),
   loadA: num('Load current', 'A', 1e4), voltageV: num('Circuit voltage', 'V', 1e3), lengthM: num('One-way run', 'm', 1e4), designA: num('Load current for sizing', 'A', 1e5), sizingFactor: { label: 'Load-sizing factor', unit: '', values: [1, 1.25] },
   wireAmpacityA: num('Wire ampacity after corrections', 'A', 1e5), tableAmpacityA: num('Entered table ampacity', 'A', 1e5), circuitOcpdA: num('Circuit fuse or breaker', 'A', 1e4), dropPercent: num('Voltage drop', '%', 100), ohmPerKm: num('Wire resistance, from the K factor and area', 'Ω/km', 1e4),
-  demandA: num('Calculated service current', 'A', 1e4), panelFeederA: num('Panel feeder load current', 'A', 1e4), panelMainA: num('Panel main breaker', 'A', 1e4), panelRatingA: num('Panel rating', 'A', 1e4), panelSpaces: num('Panel spaces', '', 200, true),
-  outRuns: { label: 'Receptacle runs', unit: '', list: true }, lightRuns: { label: 'Lighting runs', unit: '', list: true }
+  demandA: num('Calculated service current', 'A', 1e4), panelFeederA: num('Panel feeder load current', 'A', 1e4), panelMainA: num('Panel main breaker', 'A', 1e4), panelRatingA: num('Panel rating', 'A', 1e4), panelSpaces: num('Panel spaces', '', 200, true)
 };
 /* A step is one real calculator. Several checks can share a page, so the words say which part of the job it covers. */
 const STEPS = {
   'transformer-from-loads': 'Size the transformer', 'calc-transformer': 'Primary and secondary protection', 'calc-voltage': 'Conductors and voltage drop', 'bonding-lookup-basis': 'Bonding basis', 'full-path-voltage-drop': 'Voltage drop, whole path', 'one-line': 'Single-line drawing',
-  'calc-motors': 'Overload and branch protection', 'calc-drives': 'Starter or drive', 'calc-multi-motor': 'Motor feeder', 'calc-service': 'Demand', 'calc-panel-load-balancing': 'Panel schedule and phase balance', 'symbol-count': 'Count and check devices', quote: 'Material and quote'
+  'calc-motors': 'Overload and branch protection', 'calc-drives': 'Starter or drive', 'calc-multi-motor': 'Motor feeder', 'calc-service': 'Demand', 'calc-panel-load-balancing': 'Panel schedule and phase balance'
 };
 const FLOWS = [
   { id: 'circuit', name: 'Circuit', steps: ['calc-voltage', 'bonding-lookup-basis', 'full-path-voltage-drop', 'one-line'] },
   { id: 'transformer', name: 'Transformer', steps: ['transformer-from-loads', 'calc-transformer', 'calc-voltage', 'bonding-lookup-basis', 'full-path-voltage-drop', 'one-line'] },
   { id: 'motor', name: 'Motor', steps: ['calc-motors', 'calc-voltage', 'calc-drives', 'calc-multi-motor', 'one-line'] },
-  { id: 'panel', name: 'Panel', steps: ['calc-service', 'calc-panel-load-balancing', 'calc-voltage', 'bonding-lookup-basis', 'full-path-voltage-drop', 'one-line'] },
-  { id: 'takeoff', name: 'Drawing takeoff', steps: ['symbol-count', 'calc-panel-load-balancing', 'calc-voltage', 'quote'] }
+  { id: 'panel', name: 'Panel', steps: ['calc-service', 'calc-panel-load-balancing', 'calc-voltage', 'bonding-lookup-basis', 'full-path-voltage-drop', 'one-line'] }
 ];
 const flowOf = (id, wanted) => FLOWS.find(f => f.id === wanted && f.steps.includes(id)) || FLOWS.find(f => f.steps.includes(id)) || null;
 
@@ -53,19 +51,17 @@ const LINKS = [
   { from: 'calc-voltage', to: 'full-path-voltage-drop', map: [V('voltageV', '#voltage-path [name=voltage]'), V('phases', '#voltage-path [name=phases]', { how: 'pick' }), V('segment', '#voltage-path [name=segments]', { how: 'line' })], needs: ['the other feeders and branches between the service and the load'], note: 'All runs on the path must be at the same voltage. Start again from the transformer if there is one.' },
   { from: 'calc-voltage', to: 'calc-panel-load-balancing', via: 'circuit', map: [], needs: ['circuit name', 'whether it is continuous'] },
   { from: 'calc-service', to: 'calc-voltage', map: [V('demandA', '#loadA'), V('voltageV', '#voltageV'), V('phases', '#phases', { how: 'pick' })], needs: ['one-way run', 'main breaker', 'wire size', 'load-sizing factor'], note: 'This is a calculated demand. Confirm which conductor and factor rule applies to the service or feeder.' },
-  { from: 'calc-panel-load-balancing', to: 'calc-voltage', map: [V('panelFeederA', '#loadA'), V('voltageV', '#voltageV'), V('phases', '#phases', { how: 'pick' }), V('panelMainA', '#selectedOcpdA')], needs: ['one-way run', 'wire size'], note: 'The load is the calculated demand if one is entered, or else the busier leg of the schedule.' },
-  { from: 'symbol-count', to: 'calc-panel-load-balancing', via: 'takeoff', map: [], needs: ['the load on each circuit', 'each breaker size'], note: 'Each planned run becomes one circuit with a blank load, on the page’s usual 15 A starting breaker. Nothing about the load is guessed from the count.' }
+  { from: 'calc-panel-load-balancing', to: 'calc-voltage', map: [V('panelFeederA', '#loadA'), V('voltageV', '#voltageV'), V('phases', '#phases', { how: 'pick' }), V('panelMainA', '#selectedOcpdA')], needs: ['one-way run', 'wire size'], note: 'The load is the calculated demand if one is entered, or else the busier leg of the schedule.' }
 ];
 const link = (from, to) => LINKS.find(l => l.from === from && l.to === to) || null;
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function okFact(k, v) {
   if (!has(FACTS, k)) return false; const f = FACTS[k];
-  if (f.list) return Array.isArray(v) && v.length > 0 && v.length <= 84 && v.every(n => Number.isInteger(n) && n > 0 && n <= 200);
   return typeof v === 'number' && Number.isFinite(v) && v > 0 && (f.values ? f.values.includes(v) : v <= f.max && (!f.whole || Number.isInteger(v)));
 }
 /** Keeps what is a proper value and drops the rest, so a blank or odd result is never carried as zero. */
-function facts(raw) { const out = {}; for (const [k, v] of Object.entries(raw || {})) { const n = Array.isArray(v) ? v : typeof v === 'string' ? (v.trim() === '' ? NaN : Number(v.replace(/,/g, ''))) : v; if (okFact(k, n)) out[k] = n; } return Object.keys(out).length ? out : null; }
+function facts(raw) { const out = {}; for (const [k, v] of Object.entries(raw || {})) { const n = typeof v === 'string' ? (v.trim() === '' ? NaN : Number(v.replace(/,/g, ''))) : v; if (okFact(k, n)) out[k] = n; } return Object.keys(out).length ? out : null; }
 
 /**
  * Values one calculator has right now. source: { data, input } as the calculator reported them, value(id) for an entered input,
@@ -118,11 +114,10 @@ function lines(l, f, side) {
   } return out;
 }
 const tidy = n => Number(Number(n).toFixed(4)).toLocaleString('en-CA', { maximumFractionDigits: 4 });
-function show(k, v) { if (k === 'segment') return String(v); if (k === 'phases') return v === 3 ? '3-phase' : 'Single-phase'; if (k === 'sizingFactor' || k === 'one') return Math.round(v * 100) + '%'; if (Array.isArray(v)) return v.length + (v.length === 1 ? ' run, ' : ' runs, ') + v.reduce((a, b) => a + b, 0) + ' devices'; if (k === 'dropPercent') return Number(v.toFixed(2)) + '%'; return tidy(v) + (FACTS[k]?.unit ? ' ' + FACTS[k].unit : ''); }
+function show(k, v) { if (k === 'segment') return String(v); if (k === 'phases') return v === 3 ? '3-phase' : 'Single-phase'; if (k === 'sizingFactor' || k === 'one') return Math.round(v * 100) + '%'; if (k === 'dropPercent') return Number(v.toFixed(2)) + '%'; return tidy(v) + (FACTS[k]?.unit ? ' ' + FACTS[k].unit : ''); }
 /** Can this calculator's values go to that one? Returns why not, or ''. */
 function blocked(l, f) {
   if (l.via === 'circuit') return circuitRow(f) ? '' : 'The panel schedule holds 120 V one-pole and 240 V two-pole circuits only. Use the panel on the single-line drawing for other systems.';
-  if (l.via === 'takeoff') return f.outRuns || f.lightRuns ? '' : 'Plan the runs on the drawing first.';
   if (l.from === 'calc-drives' && l.to === 'calc-voltage' && !f.phases) return 'With this supply the drive draws a different current from the motor. Use the drive’s rated input current on the circuit page.';
   if (l.from === 'calc-service' && !(f.demandA && f.voltageV)) return 'Calculate the demand first.';
   if (l.via !== 'winding' && !lines(l, f).length) return 'There is no current result to carry.';
@@ -138,8 +133,6 @@ const progress = (trail, id) => { const f = trail ? FLOWS.find(x => x.id === tra
 
 /** One panel schedule circuit from a reviewed circuit, or null where that panel cannot hold it. Motors and other special loads need their own breaker rule. */
 function circuitRow(f) { if (!f || f.phases !== 1 || ![120, 240].includes(f.voltageV) || !f.loadA || !f.circuitOcpdA) return null; return { type: f.voltageV === 240 ? 'double' : 'single', a: { value: Number((f.loadA * f.voltageV).toFixed(1)), unit: 'VA', rating: f.circuitOcpdA } }; }
-/** One circuit for each planned run. The names come from the kind of device, never from words typed on the plan. */
-const takeoffRows = f => [['outRuns', 'Receptacles'], ['lightRuns', 'Lighting']].flatMap(([k, name]) => (f?.[k] || []).map((n, i) => ({ type: 'single', name: `${name} run ${i + 1} (${n} ${n === 1 ? 'device' : 'devices'})`, a: { value: '', unit: 'VA' } })));
 
 // ---- single-line drawing ----------------------------------------------------------------------------------------------------------
 const DRAW = { key: 'ewb.flow.drawing.v1', route: '/one-line.html' };
@@ -212,6 +205,6 @@ function strangers(answer, given) {
   return out.slice(0, 8);
 }
 
-const api = { INSIDE, brief, strangers, KEY, OFFER_MS, FACTS, STEPS, FLOWS, LINKS, DRAW, REVIEWED, flowOf, link, facts, read, ohmPerKm, validTrail, parse, keep, open, used, same, lines, show, blocked, next, progress, circuitRow, takeoffRows, drawing, validDrawing, drawingRows, check, explain, rulesIn, refStatus, unlisted };
+const api = { INSIDE, brief, strangers, KEY, OFFER_MS, FACTS, STEPS, FLOWS, LINKS, DRAW, REVIEWED, flowOf, link, facts, read, ohmPerKm, validTrail, parse, keep, open, used, same, lines, show, blocked, next, progress, circuitRow, drawing, validDrawing, drawingRows, check, explain, rulesIn, refStatus, unlisted };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFlow = api;
 })(typeof globalThis === 'object' ? globalThis : this);

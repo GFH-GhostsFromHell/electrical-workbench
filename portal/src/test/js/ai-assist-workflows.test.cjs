@@ -55,9 +55,9 @@ test('a link that does not fit says why', () => {
   assert.ok(!W.next('calc-voltage', circuit, 'motor').some(n => n.link.to === 'calc-panel-load-balancing'), 'a motor circuit is not offered as an ordinary panel circuit');
   assert.equal(W.next('calc-motors', motor())[0].link.to, 'calc-voltage');
 });
-test('panel circuits: a load is carried in VA, and a counted run never gets a load', () => {
+test('panel circuits: a load is carried in VA, and a plan has one way to panel circuits', () => {
   assert.deepEqual(W.circuitRow({ voltageV: 240, phases: 1, loadA: 18.75, circuitOcpdA: 30 }), { type: 'double', a: { value: 4500, unit: 'VA', rating: 30 } }); assert.equal(W.circuitRow({ voltageV: 208, phases: 1, loadA: 10, circuitOcpdA: 15 }), null);
-  const rows = W.takeoffRows({ outRuns: [8, 1], lightRuns: [6] }); assert.deepEqual(rows.map(r => r.name), ['Receptacles run 1 (8 devices)', 'Receptacles run 2 (1 device)', 'Lighting run 1 (6 devices)']); assert.ok(rows.every(r => r.a.value === ''));
+  assert.equal(W.link('symbol-count', 'calc-panel-load-balancing'), null, 'counted runs go to the Panel Designer only');
 });
 test('drawing items are strict, short-lived and accepted by the drawing engine', () => {
   const line = require(path.join(dir, 'one-line-engine.js')); for (const [from, f, type] of [['calc-motors', motor(), 'motor'], ['calc-voltage', { ...circuit, phases: 1 }, 'load'], ['calc-panel-load-balancing', { panelMainA: 100, panelRatingA: 125, panelSpaces: 24 }, 'panel'], ['calc-transformer', W.read('calc-transformer', xfmr), 'transformer']]) {

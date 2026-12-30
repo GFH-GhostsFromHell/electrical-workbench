@@ -433,6 +433,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
 - [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
 - [x] 2026-12-30: brought up to date with main. Main had gained **Make panel circuits** (Panel Load Balancing) on the Material tab; **Send runs to the Panel Designer** on the Runs tab stays beside it. The offline checks now prove that no route file is kept in the website's shared offline copy.
+- [x] 2026-12-30, `feature/one-circuit-button`, not merged: **Make panel circuits** is removed, with the AI Assist takeoff link that served only it. It sent device counts with blank loads; the Panel Designer gets each device, its type and any scaled length. The owner left the choice to the assistant. Offline copies move to v87.
 
 
 ### 2026-12-29: Windows 0.8.41 and TestFlight 1030

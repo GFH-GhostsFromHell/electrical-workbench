@@ -237,7 +237,7 @@ function nextSteps(c) {
     ...(f ? wait.map(s => note(linkName(s.link.to) + ': ' + s.why)) : [note(c.id === 'calc-voltage' ? 'Enter your own circuit first. The opening example is not carried.' : 'Calculate first, then these values can go to ' + steps.map(s => linkName(s.link.to)).join(', ') + '.')]));
 }
 const brief = (l, f) => l.via === 'circuit' ? 'Add this circuit to the schedule' : 'Carries ' + F().lines(l, f).map(x => x.shown).slice(0, 3).join(', ');
-function carried(l, f, side) { if (l.via === 'circuit') { const r = F().circuitRow(f); return [['Load', r.a.value + ' VA'], ['Breaker', r.a.rating + ' A, ' + (r.type === 'double' ? 'two-pole 240 V' : 'one-pole 120 V')]]; } if (l.via === 'takeoff') return F().takeoffRows(f).map(r => ['', r.name]); return F().lines(l, f, side).map(x => [x.label, x.shown]); }
+function carried(l, f, side) { if (l.via === 'circuit') { const r = F().circuitRow(f); return [['Load', r.a.value + ' VA'], ['Breaker', r.a.rating + ' A, ' + (r.type === 'double' ? 'two-pole 240 V' : 'one-pole 120 V')]]; } return F().lines(l, f, side).map(x => [x.label, x.shown]); }
 function previewLink(l) {
   if (busy) return; const c = context(), f = values(c.id); if (!f || F().blocked(l, f)) { say('There is no current result to carry. Calculate again first.', true); more(nextReport()); return; }
   const token = ++interaction, k = F().keep(trail(), c.id, f); say('Nothing is sent or filled in yet.');
@@ -259,7 +259,7 @@ function put(e, value) { if (!e?.isConnected || e.disabled || e.readOnly) return
 function offerLink(l) {
   const c = context(), t = trail(), f = t?.steps[l.from]?.facts; if (!f || l.to !== c.id) { say('Those values are no longer kept. Start from the earlier calculator again.', true); more(nextReport()); return; }
   const from = linkName(l.from), done = (on = true) => { const n = trail(); if (n) store(F().used(n, l.from, l.to, on)); };
-  if (l.via === 'circuit' || l.via === 'takeoff') return offerCircuits(l, f, from, done);
+  if (l.via === 'circuit') return offerCircuits(l, f, from, done);
   const own = { 'calc-voltage': w.EWBCircuitHandoff, 'calc-drives': w.EWBMotorHandoff }[c.id]; if (own?.start && l.via !== 'winding') return offerStart(l, f, from, done, own);
   const changes = [], same = [], by = new Map(); for (const x of F().lines(l, f, t.side)) {
     const e = d.querySelector(x.el); if (!e) continue; let value = x.value; if (x.how === 'pick') value = [...e.options].find(o => Number(o.value) === Number(x.value))?.value; if (value === undefined) continue; if (x.how === 'line') value = (e.value.trim() ? e.value.trimEnd() + '\n' : '') + x.value;
@@ -280,8 +280,8 @@ function offerStart(l, f, from, done, own) {
     }, true), press('Not now', () => { ++interaction; say('Nothing was changed.'); more(nextReport()); })));
 }
 function offerCircuits(l, f, from, done) {
-  const P = w.EWBPanelSchedule, rows = l.via === 'circuit' ? [{ name: 'Circuit from ' + F().show('loadA', f.loadA) + ' load', ...F().circuitRow(f) }] : F().takeoffRows(f), before = JSON.stringify(P.capture()), token = ++interaction, n = rows.length + (rows.length === 1 ? ' circuit' : ' circuits');
-  say('Nothing has been added yet.'); more(make('h3', {}, 'Add ' + n + ' from ' + from), rowsOf(rows.map(r => r.name + (r.a.value === '' ? ', load blank' : ', ' + r.a.value + ' VA, ' + r.a.rating + ' A breaker'))), note('They go in the first free spaces. Circuits already in the schedule are not changed.'), note(l.note),
+  const P = w.EWBPanelSchedule, rows = [{ name: 'Circuit from ' + F().show('loadA', f.loadA) + ' load', ...F().circuitRow(f) }], before = JSON.stringify(P.capture()), token = ++interaction, n = rows.length + (rows.length === 1 ? ' circuit' : ' circuits');
+  say('Nothing has been added yet.'); more(make('h3', {}, 'Add ' + n + ' from ' + from), rowsOf(rows.map(r => r.name + ', ' + r.a.value + ' VA, ' + r.a.rating + ' A breaker')), note('They go in the first free spaces. Circuits already in the schedule are not changed.'), note(l.note),
     btns(press('Add ' + n, () => {
       if (busy || token !== interaction) return; if (JSON.stringify(P.capture()) !== before) { say('The schedule changed. Look again before adding.', true); more(nextReport()); return; } const made = P.addCircuits(rows); if (!made) { say('There are not enough free spaces. Nothing was added.', true); return; }
       done(); const after = JSON.stringify(P.capture()); say('Added. Set each name, load and breaker.'); more(btns(press('Undo', () => { if (JSON.stringify(P.capture()) !== after) { say('The schedule changed after this, so Undo was skipped.', true); return; } P.remove(made); done(false); say('Removed the added circuits.'); more(nextReport()); })), nextSteps(context()));

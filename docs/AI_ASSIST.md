@@ -14,7 +14,6 @@ A result that looks wrong can be reported to the developers from the panel. See 
 | Transformer | Size → primary and secondary protection → conductors and voltage drop → bonding basis → whole-path voltage drop → single-line |
 | Motor | Overload and branch protection → conductors → starter or drive → motor feeder → single-line |
 | Panel | Demand → schedule and phase balance → feeder conductors, breaker and voltage drop → bonding basis → whole-path drop → single-line |
-| Drawing takeoff | Checked devices and planned runs → panel circuits → feeder → material and quote |
 | Circuit | Conductors → bonding basis → whole-path drop → panel schedule (120 V one-pole, 240 V two-pole) → single-line |
 
 Rules it keeps:
