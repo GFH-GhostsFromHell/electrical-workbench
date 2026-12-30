@@ -429,11 +429,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
 - [x] Checked symbols become circuits in the Panel Designer.
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
-- [x] 2026-12-30, `feature/teck-walkdown` (#286; iPhone #287): Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. Not merged.
+- [x] 2026-12-30, `feature/teck-walkdown` (#286; iPhone #287): Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. On main as `7914b2e2` with the owner's approval: website live, Google Play internal testing 1110, Android direct download 0.1.938.
 - [ ] Next: try a walkdown on a real job with a laser. Then an iPhone Pro LiDAR scan or a 360 picture, if the owner still wants one.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
-- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
+- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Merged into `release/ios-remaining-tools` (#285, #287).
 - [x] 2026-12-30: brought up to date with main. Main had gained **Make panel circuits** (Panel Load Balancing) on the Material tab; **Send runs to the Panel Designer** on the Runs tab stays beside it. The offline checks now prove that no route file is kept in the website's shared offline copy.
 
 
@@ -443,3 +443,6 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Windows 0.8.41 is published (`windows-v0.8.41`, run 52683820912). The published 0.8.40 updated itself to it on x64 and ARM64 (run 52683992697).
 - [x] TestFlight build 1030 was uploaded from `2c8045ea` (#281, run 52684012118, second try: no Mac was free for the first). Not submitted to the App Store.
 - Next: look at sign-in on a real iPhone, Android phone and Windows PC, and bend one gooseneck on scrap from the app's steps.
+
+### 2026-12-30: Windows 0.8.42 candidate and TestFlight
+- `fix/windows-release-candidate-0.8.42` is main at `7914b2e2` with the version and notes. New since 0.8.41: routes, Teck, heights and walkdowns (#223, #286), the Home picture and today panel (#283, #284, #288). No existing calculation changed. The owner approved this release and a TestFlight upload on 2026-12-30.
