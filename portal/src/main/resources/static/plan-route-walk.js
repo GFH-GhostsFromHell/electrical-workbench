@@ -15,8 +15,8 @@ const db = {
 const newId = k => k + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), M = v => (Math.round(v * 100) / 100).toFixed(2) + ' m';
 const feet = v => { let e = Math.round(v / .0254 * 8), f = Math.floor(e / 96); e -= f * 96; const i = Math.floor(e / 8), q = e % 8, part = q ? ' ' + (q % 4 ? q % 2 ? q + '/8' : q / 2 + '/4' : '1/2') : ''; return f + "' " + i + part + '"'; };
 const show = (v, unit) => unit === 'ft' ? feet(v) : M(v);
-/** At most 1600 px, drawn again, so the file is small and holds nothing but the picture. */
-async function smaller(file) { const url = URL.createObjectURL(file), img = new Image(); try { img.src = url; await img.decode(); const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const b = await new Promise(f => c.toBlob(f, 'image/jpeg', .82)); if (!b) throw Error(); return { blob: b, w: c.width, h: c.height }; } catch (e) { throw Error('That picture could not be opened.'); } finally { URL.revokeObjectURL(url); } }
+/** Kept as bytes, because WebKit refuses to store a picture file in some modes. At most 1600 px, drawn again, so the file is small and holds nothing but the picture. */
+async function smaller(file) { const url = URL.createObjectURL(file), img = new Image(); try { img.src = url; await img.decode(); const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const b = await new Promise(f => c.toBlob(f, 'image/jpeg', .82)); if (!b) throw Error(); return { bytes: await b.arrayBuffer(), w: c.width, h: c.height }; } catch (e) { throw Error('That picture could not be opened.'); } finally { URL.revokeObjectURL(url); } }
 
 /** Seen from above, with the parts numbered. Up and down show as marks where they happen. Parts with no length are drawn at one metre and dashed. */
 function sketch(w, wide = 340, tall = 220, ink = 'currentColor', back = 'var(--ewb-surface)') {
@@ -29,7 +29,7 @@ function sketch(w, wide = 340, tall = 220, ink = 'currentColor', back = 'var(--e
 
 function open(X) {
   document.querySelector('dialog.pw')?.remove(); const { esc } = X, box = document.createElement('dialog'); box.className = 'pt-dialog pw'; box.setAttribute('aria-label', 'Walk a route'); document.body.append(box);
-  let w = null, shots = [], urls = new Map(), form = null, busy = false, note = '', wrong = false; const url = p => urls.get(p.id) || urls.set(p.id, URL.createObjectURL(p.blob)).get(p.id), tidy = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
+  let w = null, shots = [], urls = new Map(), form = null, busy = false, note = '', wrong = false; const url = p => urls.get(p.id) || urls.set(p.id, URL.createObjectURL(new Blob([p.bytes], { type: 'image/jpeg' }))).get(p.id), tidy = () => { urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); };
   const tell = (t, bad) => { note = t || ''; wrong = !!bad; const q = box.querySelector('.pw-say'); if (q) { q.textContent = note; q.hidden = !note; q.classList.toggle('is-bad', wrong); } }, keep = async () => { w.changed = Date.now(); try { await db.save(w); return true; } catch (e) { tell('This could not be saved on the device. It may be out of room.', true); return false; } };
   const blank = () => ({ at: null, turn: R.nextTurns(w.legs)[0], len: '', how: 'laser', note: '', box: false, photos: [] });
   // Photos taken for a part that was never added are removed again.
