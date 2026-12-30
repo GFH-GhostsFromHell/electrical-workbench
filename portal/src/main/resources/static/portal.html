@@ -55,6 +55,27 @@
 .brand small{letter-spacing:0!important;font-size:12px!important;font-weight:400!important}.brand strong{letter-spacing:0!important;font-size:16px!important}
 @media(min-width:1001px){.sidebar .nav{gap:2px}.sidebar .nav :is(a,button){padding:10px 12px;font-weight:500!important;font-size:14.5px}}
 @media(max-width:420px){.field-job{padding:9px 10px!important;gap:10px!important}.field-job span{width:36px;height:36px}.field-job strong{font-size:14px!important}}
+</style><style id="home-scene">
+/* Home: the sign-in picture in the theme's colours, once, behind the greeting and search. It fades into the page.
+   High Contrast has no picture. Worksheets stay plain. The same look is on Android, iPhone and Windows. */
+.wrap:has(#view-dashboard.active){position:relative;isolation:isolate}
+.wrap:has(#view-dashboard.active)::before{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(100%,960px);height:min(52vw,330px);pointer-events:none;
+ background:var(--scene) 100% 40%/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 55%),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 55%) intersect,linear-gradient(#000 62%,#0000)}
+html{--scene:url("/sign-in-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/sign-in-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/sign-in-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+html body #view-dashboard .field-welcome{display:block;margin:14px 0 16px}html body #view-dashboard .field-welcome h2{font-size:clamp(24px,3.4vw,34px);line-height:1.2;letter-spacing:-.01em;max-width:16em}
+#view-dashboard .field-welcome p{margin:6px 0 0;font-size:16px}
+html[data-ewb-theme] body #view-dashboard .tool-finder{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 34px!important;max-width:600px}
+html[data-ewb-theme] body #view-dashboard .tool-finder input{border-color:var(--ewb-field)!important;min-height:50px}
+#view-dashboard .workbench-search-row{flex-direction:row!important}#view-dashboard .workbench-search-row button{width:auto}
+@media(max-width:760px){html body #view-dashboard .field-welcome{margin:4px 0 14px}html[data-ewb-theme] body #view-dashboard .tool-finder{margin-bottom:24px!important}
+ .wrap:has(#view-dashboard.active)::before{width:min(100%,620px);height:240px;background-size:auto 300px;background-position:91% 30%;opacity:.7;-webkit-mask-image:linear-gradient(90deg,#0000 30%,#000 80%),linear-gradient(#000 62%,#0000);mask-image:linear-gradient(90deg,#0000 30%,#000 80%),linear-gradient(#000 62%,#0000)}
+ html body #view-dashboard .field-welcome :is(h2,p){max-width:68%;overflow-wrap:anywhere}}
+@media(max-width:1000px){.shell{grid-template-rows:auto 1fr}}
+@media(min-width:761px) and (max-width:900px),(min-width:1001px) and (max-width:1150px){html body .field-job{gap:8px!important;padding:10px 9px!important}html body .field-job span{width:34px;height:34px}html body .field-job strong{font-size:14px!important}}
+@media(max-width:350px){html body .field-job{gap:7px!important;padding:9px 7px!important}html body .field-job span{width:30px;height:30px}}
+@media print{.wrap::before{display:none!important}}
+/* The current page has a marker as well as a lighter row. */
+.sidebar .nav button.active{position:relative}.sidebar .nav button.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#ffaa00}
 </style></head>
 <body>
 <div class="shell">
@@ -80,13 +101,8 @@
     <main class="wrap">
       <section id="view-dashboard" class="view active">
         <section id="recordsNotice" class="card" style="margin-bottom:18px" hidden aria-labelledby="recordsNoticeTitle"><h2 id="recordsNoticeTitle">Your company records will be deleted on <span id="recordsDeletedOn"></span></h2><p>Your account is no longer on an active Tier 4 plan, so your company's field jobs and saved system designs are kept for six months and then permanently deleted.</p><p>To keep them, return to Tier 4 before that date. If you only need a copy, <a href="/support.html">contact support</a> before then.</p></section>
-        <div class="field-welcome"><h2 id="welcomeTitle">Welcome back</h2></div>
-        <details class="field-account-summary"><summary>Account &amp; available features</summary>
-          <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>
-        </details>
+        <div class="field-welcome"><h2 id="welcomeTitle">Welcome back</h2><p>What are you working on?</p></div>
         <section class="tool-finder" aria-label="Search by task">
-          <h2>What are you working on?</h2>
-          
           <form id="dashboardTaskSearch" action="/start.html" method="get" role="search">
             <label for="toolFinderSearch" class="field-sr-only">Search by job or calculation</label>
             <div class="workbench-search-row">
@@ -95,7 +111,7 @@
             </div>
           </form>
         </section>
-        <h2 class="field-jobs-heading">Quick tools</h2><div class="field-job-grid" aria-label="Common field tools"><a class="field-job" href="/bend-calcs.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V14A10 10 0 0 1 13 4H21M8 21V14A5 5 0 0 1 13 9H21M3 21H8M21 4V9"/></svg></span><strong>Bend conduit</strong></a><a class="field-job" href="/circuit-sizing.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L4.5 13.5H11L9.5 22L19.5 9.5H12.5Z"/></svg></span><strong>Size a circuit</strong></a><a class="field-job" href="/pull-box-calcs.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5ZM1.5 9.5H5M1.5 14.5H5M19 9.5H22.5M19 14.5H22.5M9 9H15V15H9Z"/></svg></span><strong>Size a pull box</strong></a><a class="field-job" href="/conduit-fill.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5A9.5 9.5 0 1 1 12 21.5A9.5 9.5 0 1 1 12 2.5M12 5.5A3 3 0 1 1 12 11.5A3 3 0 1 1 12 5.5M8 12A3 3 0 1 1 8 18A3 3 0 1 1 8 12M16 12A3 3 0 1 1 16 18A3 3 0 1 1 16 12"/></svg></span><strong>Conduit fill</strong></a><a class="field-job" href="/electrician-calculator.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 6H16V9.5H8ZM8.5 13.5H8.6M12 13.5H12.1M15.5 13.5H15.6M8.5 17.5H8.6M12 17.5H12.1M15.5 17.5H15.6"/></svg></span><strong>Electrician’s calculator</strong></a><a class="field-job" href="/existing-service-capacity.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 6.5H11M13 6.5H16M8 10.5H11M13 10.5H16M8 14.5H11M13 14.5H16M12 5V16M9.5 18.8H14.5"/></svg></span><strong>Service capacity</strong></a><a class="field-job" href="/troubleshooting-kb.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 5.5H16V10H8ZM12 12.5A3 3 0 1 1 12 18.5A3 3 0 1 1 12 12.5M12 15.5L13.8 13.7"/></svg></span><strong>Troubleshoot</strong></a><a class="field-job" href="/box-fill.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L20.5 7V17L12 21.5L3.5 17V7ZM3.5 7L12 11.5L20.5 7M12 11.5V21.5"/></svg></span><strong>Box fill</strong></a></div>
+        <h2 class="field-jobs-heading section-line">Quick tools</h2><div class="field-job-grid" aria-label="Common field tools"><a class="field-job" href="/bend-calcs.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V14A10 10 0 0 1 13 4H21M8 21V14A5 5 0 0 1 13 9H21M3 21H8M21 4V9"/></svg></span><strong>Bend conduit</strong></a><a class="field-job" href="/circuit-sizing.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L4.5 13.5H11L9.5 22L19.5 9.5H12.5Z"/></svg></span><strong>Size a circuit</strong></a><a class="field-job" href="/pull-box-calcs.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5ZM1.5 9.5H5M1.5 14.5H5M19 9.5H22.5M19 14.5H22.5M9 9H15V15H9Z"/></svg></span><strong>Size a pull box</strong></a><a class="field-job" href="/conduit-fill.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5A9.5 9.5 0 1 1 12 21.5A9.5 9.5 0 1 1 12 2.5M12 5.5A3 3 0 1 1 12 11.5A3 3 0 1 1 12 5.5M8 12A3 3 0 1 1 8 18A3 3 0 1 1 8 12M16 12A3 3 0 1 1 16 18A3 3 0 1 1 16 12"/></svg></span><strong>Conduit fill</strong></a><a class="field-job" href="/electrician-calculator.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 6H16V9.5H8ZM8.5 13.5H8.6M12 13.5H12.1M15.5 13.5H15.6M8.5 17.5H8.6M12 17.5H12.1M15.5 17.5H15.6"/></svg></span><strong>Electrician’s calculator</strong></a><a class="field-job" href="/existing-service-capacity.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 6.5H11M13 6.5H16M8 10.5H11M13 10.5H16M8 14.5H11M13 14.5H16M12 5V16M9.5 18.8H14.5"/></svg></span><strong>Service capacity</strong></a><a class="field-job" href="/troubleshooting-kb.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5H19V21.5H5ZM8 5.5H16V10H8ZM12 12.5A3 3 0 1 1 12 18.5A3 3 0 1 1 12 12.5M12 15.5L13.8 13.7"/></svg></span><strong>Troubleshoot</strong></a><a class="field-job" href="/box-fill.html"><span aria-hidden="true"><svg class="ewb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L20.5 7V17L12 21.5L3.5 17V7ZM3.5 7L12 11.5L20.5 7M12 11.5V21.5"/></svg></span><strong>Box fill</strong></a></div>
         <a href="/field-workflows.html" class="field-workflow-entry"><strong>Guided workflows (optional)</strong><span>Plan a complete installation with multiple calculators</span></a><details class="field-more"><summary>More tools, design &amp; reference</summary><p><a href="/field-suite.html#projects">Projects &amp; saved work</a></p><div class="workflow-links" aria-label="More jobs">
           <a class="workflow-link" href="/bend-calcs.html"><strong>Bend conduit</strong><span>Measurements, marks, verify shoe orientation</span></a>
           <a class="workflow-link" href="/strut-rack-builder.html"><strong>Build a strut rack</strong><span>Enclosures, 3D frame, cut list and hardware</span></a>
@@ -112,6 +128,9 @@
         </div>
         </details>
         <p class="muted field-caution">Verify the applicable code, equipment ratings and site conditions before using results.</p>
+        <details class="field-account-summary"><summary>Account &amp; available features</summary>
+          <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>
+        </details>
         <details class="card workbench-shortcuts" aria-label="Your personal shortcuts">
           <summary>Favourites and recent tools <span class="muted">Expand when needed</span></summary>
           <div class="grid">

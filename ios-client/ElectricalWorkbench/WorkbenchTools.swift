@@ -13,11 +13,9 @@ private struct ElectricalTool: Identifiable {
 struct WorkbenchTools: View {
     @EnvironmentObject private var account: CloudAccountSession
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var searchText = ""
-    @State private var category = "All tools"
+    @EnvironmentObject private var search: ToolSearch
     @State private var favourites: Set<String> = []
     @State private var recent: [String] = []
-    @State private var showAll = false
 
     private let categories = ["All tools", "Installation", "Powerline & Utility", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
@@ -83,6 +81,9 @@ struct WorkbenchTools: View {
         return (shared+nativeTools).filter { !["guided","advanced-code","cec-sections"].contains($0.id) && seen.insert($0.id).inserted }
     }
 
+    private var searchText: String { search.text }
+    private var category: String { search.category }
+    private var showAll: Bool { search.showAll }
     private var prefix: String { "ewb.ios.toolShortcuts.v1." + account.username }
     private var matched: [ElectricalTool] {
         let words = searchText.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
@@ -117,7 +118,7 @@ struct WorkbenchTools: View {
     var body: some View {
         List {
             Section {
-                Picker("Tool category", selection: $category) {
+                Picker("Tool category", selection: $search.category) {
                     ForEach(categories, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.menu)
@@ -138,7 +139,7 @@ struct WorkbenchTools: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                    Button("Show all tools") { showAll = true }
+                    Button("Show all tools") { search.showAll = true }
                 }
             }
             if searchText.isEmpty && category == "All tools" {
@@ -150,9 +151,10 @@ struct WorkbenchTools: View {
                         ForEach(compact ? Array(pinned.prefix(3)) : pinned) { taskRow($0) }
                     }
                 }
-                if !recentTools.isEmpty {
+                // Only above the quick tools: in the full list it would push the list down each time a tool is opened.
+                if compact && !recentTools.isEmpty {
                     Section {
-                        ForEach(compact ? Array(recentTools.prefix(1)) : recentTools) { taskRow($0) }
+                        ForEach(Array(recentTools.prefix(1))) { taskRow($0) }
                         Button("Clear recent tools") {
                             recent = []
                             UserDefaults.standard.removeObject(forKey: prefix + ".recent")
@@ -163,12 +165,15 @@ struct WorkbenchTools: View {
             if !compact {
             Section(searchText.isEmpty ? "All available tools" : "Search results") {
                 if matched.isEmpty {
-                    Text("No matching tools. Try another word or select All tools.")
+                    HStack(spacing: 14) {
+                        OpenSwitch()
+                        Text("No matching tools. Try another word or select All tools.")
+                    }
                 } else {
-                    ForEach(matched.filter { tool in !searchText.isEmpty || category != "All tools" || (!favourites.contains(tool.id) && !recentTools.contains(where: { recentTool in recentTool.id == tool.id })) }) { tool in taskRow(tool) }
+                    ForEach(matched.filter { tool in !searchText.isEmpty || category != "All tools" || !favourites.contains(tool.id) }) { tool in taskRow(tool) }
                 }
             }
-            if searchText.isEmpty && category == "All tools" { Button("Show quick tools") { showAll = false } }
+            if searchText.isEmpty && category == "All tools" { Button("Show quick tools") { search.showAll = false } }
             }
             Section {
                 Text("Stars and recent-tool shortcuts are saved on this device for the current account. They do not synchronize project records. Confirm the applicable CEC/OESC and equipment data before field use.")
@@ -176,7 +181,7 @@ struct WorkbenchTools: View {
                     .foregroundStyle(WorkbenchStyle.muted)
             }
         }
-        .searchable(text: $searchText, prompt: "Motor fuse, offset bend, voltage drop")
+        .searchable(text: $search.text, prompt: "Motor fuse, offset bend, voltage drop")
         .scrollContentBackground(.hidden)
         .background(WorkbenchStyle.background)
         .navigationTitle("Tools")

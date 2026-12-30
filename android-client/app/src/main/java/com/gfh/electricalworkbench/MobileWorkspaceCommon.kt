@@ -81,11 +81,14 @@ internal class MobileWorkspaceStore(private val context: Context, username: Stri
 }
 
 @Composable
-internal fun MWPage(title: String, subtitle: String, content: @Composable Column.() -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+internal fun MWPage(title: String, subtitle: String, scene: Boolean = false, content: @Composable Column.() -> Unit) {
+    val scrolled = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+    Column((if (scene) scrolled.homeScene() else scrolled)
         .padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Text(title,color=MWText,fontSize=22.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
-        if(subtitle.isNotBlank()) Text(subtitle,color=MWMuted,fontSize=13.sp,lineHeight=18.sp)
+        if (scene) HomeHeading(title, subtitle) else {
+            Text(title,color=MWText,fontSize=22.sp,fontWeight=FontWeight.Bold,lineHeight=27.sp)
+            if(subtitle.isNotBlank()) Text(subtitle,color=MWMuted,fontSize=13.sp,lineHeight=18.sp)
+        }
         content()
         Spacer(Modifier.height(12.dp))
     }

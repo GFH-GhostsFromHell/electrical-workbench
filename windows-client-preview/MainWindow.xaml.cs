@@ -88,7 +88,7 @@ public partial class MainWindow : Window
         // Pages are answered here rather than through SetVirtualHostNameToFolderMapping: a folder mapping handles the
         // whole host itself, so /api/ requests would get "not found" and never reach AnswerAccountRequestAsync.
         var files=PreviewPolicy.Assets.ToDictionary(n=>n,n=>File.ReadAllBytes(Path.Combine(_assets,n)),StringComparer.Ordinal);
-        web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ShowTools();return;}
+        web.NavigationStarting+=(_,e)=>{if(PreviewPolicy.IsLauncherRequest(e.Uri)){e.Cancel=true;ReturnToTools();return;}
             if(OnlinePolicy.OnlinePathFor(e.Uri) is "/portal.html"){e.Cancel=true;ShowHome();return;} // a worksheet's own Home link
             if(OnlineReady&&PreviewPolicy.IsSignInRequest(e.Uri)){e.Cancel=true;var back=_active;if(back==null)return;_active=null; // worksheets can redirect twice for one 401; open sign-in once
                 Dispatcher.BeginInvoke(()=>{if(_username!=null)SetUser(null);ShowSignIn("Sign in to use "+back.Name+".",back,null);});return;}
@@ -226,7 +226,12 @@ public partial class MainWindow : Window
         await Task.Delay(500);if(!_blockedResourceOrigins.Contains("https://example.invalid"))throw new Exception("External resource filter was not exercised: "+blocked);
         await SmokePlanAsync();
         await SmokeOnlineAsync();
-        ShowHome();SearchBox.Text="conduit";if(_shown<2)throw new Exception("Search did not find conduit tools.");SearchBox.Text="";
+        ShowHome();SearchBox.Text="conduit";if(_shown<2)throw new Exception("Search did not find conduit tools.");
+        // Back from a tool returns to the same search, type of work and place in the list.
+        await OpenToolAsync(PreviewPolicy.Tools[0]);HomeClicked(this,new RoutedEventArgs());if(ToolsPane.Visibility!=Visibility.Visible||SearchBox.Text!="conduit"||_shown<2)throw new Exception("Back lost the search.");
+        ShowTools(PreviewPolicy.Tools[0].Category);UpdateLayout();ToolScroll.ScrollToVerticalOffset(60);UpdateLayout();double wasAt=ToolScroll.VerticalOffset;await OpenToolAsync(PreviewPolicy.Tools[0]);ReturnToTools();UpdateLayout();
+        if(_filter!=PreviewPolicy.Tools[0].Category||Math.Abs(ToolScroll.VerticalOffset-wasAt)>1)throw new Exception("Back lost the place in the list.");
+        ShowTools("all","zzzz");UpdateLayout();if(!EmptyMark.IsVisible)throw new Exception("No drawing for an empty search.");ShowHome();SearchBox.Text="";
         if (UpdateStatus.Text != "Update networking disabled during smoke tests.") throw new Exception("Smoke updater was not disabled.");
         return new{passed=true,updaterNetworkDisabled=true,renderer=Worksheet.CoreWebView2.Environment.BrowserVersionString,worksheets=results,arithmetic="48",soilFixture="62.83 ohm-m",strutFixtureCutHardwareCanvas=true,torqueFixture=true,burialGeometryFixture=true,mastGeometryAndInvalidationFixture=true,overheadGeometryAndInvalidationFixture=true,guidedWorksheetFixtures=guidedFixtures.Length,launcherReturnFixture=true,sharedPageFixtures=4,recordsAndCsvFixture=true,studyBankFixture=true,pdfFixture=true,signInSyncAndAccountSeparationFixture=true,designDeskFixture=true,localTools=PreviewPolicy.Tools.Count,onlineTools=PreviewPolicy.OnlineTools.Count,externalNavigationBlocked=true,externalResourceBlocked=true,assetCount=PreviewPolicy.Assets.Count,limits="Windows CI smoke, not physical tablet verification"};
     }
