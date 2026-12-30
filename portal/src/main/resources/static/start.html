@@ -220,7 +220,7 @@ main>.lead{max-width:32em}
  window.addEventListener('pagehide',function(){keep(leaving);});window.addEventListener('pageshow',function(e){if(e.persisted)leaving=false;});
  document.getElementById('clearSearch').addEventListener('click',function(){input.value='';category='all';viewAll=false;resumeAt=null;filters.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.category==='all'));});render();input.focus();});
  var resumed=resume();
- var initialParams=new URLSearchParams(resumed?'':window.location.search);
+ var initialParams=resumed?new URLSearchParams():new URLSearchParams(window.location.search);
  var initialCategory=initialParams.get('category');
  if(initialCategory&&filters.some(function(btn){return btn.dataset.category===initialCategory;})){category=initialCategory;}
  var initialQuery=initialParams.get('q');
