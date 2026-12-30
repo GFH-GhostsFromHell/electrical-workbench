@@ -88,7 +88,7 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
  html body .shell .hero{display:contents}
  html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background-position:85% 100%!important}
  .hero :is(h1,p,.oneline){display:none}
- .brandline{order:1}.login{order:2}.hero .cloud{order:3;margin:0;justify-content:center}.weather{order:4;margin:-7px 0 0;text-align:center}
+ .brandline{order:1}.login{order:2}.hero .cloud{order:3;margin:0;justify-content:center}.weather:not([hidden]){order:4;margin:-7px 0 0;display:flex;justify-content:center;white-space:pre}.weather span{overflow:hidden;text-overflow:ellipsis}.weather a{flex:none}
  html body .login{padding:16px}
  body #ewb-theme-host.ewb-theme-floating{position:static;margin:0!important}
 }
@@ -166,7 +166,7 @@ if(qs.has('googleError'))document.getElementById('googleError').style.display='b
   try{const r=await fetch('/api/public/weather');if(!r.ok)return;const a=await r.json();now=['clear','cloudy','fog','rain','snow'].includes(a.sky)?a:null;}catch(e){return;}
   if(now){document.documentElement.dataset.sky=now.sky;const words='Toronto: '+[now.words||{clear:'Clear',cloudy:'Cloudy',fog:'Fog',rain:'Rain',snow:'Snow'}[now.sky],Number.isFinite(now.celsius)?String(now.celsius).replace('-','−')+' °C':''].filter(Boolean).join(', ');
    const source=document.createElement('a');source.href='https://weather.gc.ca/en/location/index.html?coords=43.65,-79.38';source.target='_blank';source.rel='noopener';source.textContent='Environment Canada';source.title='Data source: Environment and Climate Change Canada';
-   line.replaceChildren(words+' · ',source);line.hidden=false;
+   const said=document.createElement('span');said.textContent=words+' · ';said.title=words;line.replaceChildren(said,source);line.hidden=false;
   }else{delete document.documentElement.dataset.sky;line.hidden=true;canvas.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);}
   again();
  }

@@ -5,8 +5,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class SignInWeatherTest {
     @Test fun readsThePortalAnswer() {
         val snow = signInWeather("""{"place":"Toronto","sky":"snow","words":"Light Snow","celsius":-5,"night":true}""")

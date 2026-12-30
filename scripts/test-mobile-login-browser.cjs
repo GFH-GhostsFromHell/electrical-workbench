@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);
  if(u.pathname==='/api/public/client-health'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({apiVersion:1}));}
  if(u.pathname==='/api/public/auth-options'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({google:u.searchParams.get('google')!=='false'}));}
- if(u.pathname==='/api/public/weather'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({place:'Toronto',sky,words:sky&&'Light Snow Shower',celsius:-5,night:false}));}
+ if(u.pathname==='/api/public/weather'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({place:'Toronto',sky,words:sky&&'Light Freezing Rain Shower and Fog Patches',celsius:-5,night:false}));}
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(fs.readFileSync(file,'utf8').replace('</form>','</form>\n'+links));}
  if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
  res.statusCode=404;res.end();
@@ -68,7 +68,7 @@ const server=http.createServer((req,res)=>{
    await page.route('**/api/public/weather',r=>r.fulfill({json:{place:'Toronto',sky:kind,words:kind&&'Words '+kind,celsius:kind?-5:null,night}}));
    await page.goto(origin,{waitUntil:'networkidle'});
    const v=await page.evaluate(()=>{const c=document.getElementById('sky'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let ink=0;for(let i=3;i<d.length;i+=4)ink+=d[i];
-    const b=document.querySelector('.button').getBoundingClientRect();return {ink,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).className,line:document.getElementById('weather').innerText,shown:!document.getElementById('weather').hidden,sky:document.documentElement.dataset.sky||null};});
+    const b=document.querySelector('.button').getBoundingClientRect();return {ink,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).className,line:document.getElementById('weather').textContent,shown:!document.getElementById('weather').hidden,sky:document.documentElement.dataset.sky||null};});
    assert.equal(v.hit,'button',kind+' covers the form');assert.equal(v.sky,kind);assert.equal(v.shown,!!kind);
    if(kind)assert.equal(v.line,'Toronto: Words '+kind+', −5 °C · Environment Canada');
    if(!kind||night)assert.equal(v.ink,0);else{assert.ok(v.ink>0,kind);seen.add(width+':'+v.ink);}
