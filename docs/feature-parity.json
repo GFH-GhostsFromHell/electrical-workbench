@@ -381,7 +381,7 @@
    ],
    "plan": "Any",
    "gaps": [
-    "Routes with risers, 3D and PDF are Tier 3 and up. The website does not keep them for offline use. Not tried on a real drawing or device."
+    "Routes with risers, 3D, PDF and site walkdowns are Tier 3 and up. Walkdowns and photos stay on one device. The website does not keep them for offline use. Not tried on a real drawing or device."
    ],
    "saves": "Yes",
    "output": "CSV, marked plan",
@@ -392,6 +392,7 @@
     "scripts/test-plan-takeoff-browser.cjs",
     "portal/src/test/js/plan-route.test.cjs",
     "scripts/test-plan-route-browser.cjs",
+    "scripts/test-walkdown-browser.cjs",
     "scripts/test-saved-work-browser.cjs"
    ]
   },

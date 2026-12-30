@@ -93,7 +93,7 @@ test('a wall photo is straightened to scale from one door', () => {
   const find = p => { let u = w.size.w / 2, v = w.size.h / 2; for (let i = 0; i < 60; i++) { const a = at(u, v), b = at(u + 1, v), c = at(u, v + 1), j = [b.x - a.x, c.x - a.x, b.y - a.y, c.y - a.y], k = j[0] * j[3] - j[1] * j[2], dx = p.x - a.x, dy = p.y - a.y; u += (dx * j[3] - j[1] * dy) / k; v += (j[0] * dy - j[2] * dx) / k; } return { x: u, y: v }; }; const s = find(cam(1, .5)), t = find(cam(3, 1.5)); near(Math.hypot(s.x - t.x, s.y - t.y) * w.scale, Math.hypot(2, 1), .01); assert.throws(() => R.wallPlane([q[0], q[2], q[1], q[3]], 1200, 900, .9, 2.1, D), /order/);
 });
 test('the route files are the ones each app and the website keep for Tier 3', () => {
-  const up = path.resolve(root, '../../../../..'), files = fs.readdirSync(root).filter(f => f.startsWith('plan-route')).sort(), named = p => [...new Set(fs.readFileSync(path.join(up, p), 'utf8').match(/plan-route[\w-]*\.js/g))].sort(); assert.equal(files.length, 5); assert.deepEqual(named('portal/src/main/java/com/example/remoteportal/web/PlanRouteFilesController.java'), files); assert.deepEqual(named('android-client/app/src/main/java/com/gfh/electricalworkbench/PlanRouteAccess.kt'), files); assert.doesNotMatch(fs.readFileSync(path.join(root, 'field-tools-sw.js'), 'utf8'), /plan-route/, 'a shared offline copy would skip the check');
+  const up = path.resolve(root, '../../../../..'), files = fs.readdirSync(root).filter(f => f.startsWith('plan-route')).sort(), named = p => [...new Set(fs.readFileSync(path.join(up, p), 'utf8').match(/plan-route[\w-]*\.js/g))].sort(); assert.equal(files.length, 6); assert.deepEqual(named('portal/src/main/java/com/example/remoteportal/web/PlanRouteFilesController.java'), files); assert.deepEqual(named('android-client/app/src/main/java/com/gfh/electricalworkbench/PlanRouteAccess.kt'), files); assert.doesNotMatch(fs.readFileSync(path.join(root, 'field-tools-sw.js'), 'utf8'), /plan-route/, 'a shared offline copy would skip the check');
 });
 module.exports = { route, page, plan };
 test('two feeders side by side do not take the same space', () => {
@@ -101,4 +101,64 @@ test('two feeders side by side do not take the same space', () => {
 });
 test('a riser kept for fire alarm carries nothing else', () => {
   const at = (fire, x) => ({ id: 'q' + x, name: fire ? 'FA1' : 'E1', fire, x, y: 100 }), a = page({ risers: [at(false, 200), at(true, 500)] }), b = page({ risers: [at(false, 200), at(true, 500)], floor: { level: 3 } }), S = plan([a, b]), ends = { a: { page: 0, x: 480, y: 100 }, b: { page: 1, x: 900, y: 100 } }; assert.ok(go(S, route(ends)).options.every(o => o.riser === 'E1'), 'even when it is the shorter way'); assert.ok(go(S, route({ ...ends, id: 'f', system: 'fire' })).options.every(o => o.riser === 'FA1')); a.risers.shift(); assert.throws(() => R.alternatives(S, route(ends)), /only riser these floors share is for fire alarm/);
+});
+
+/* Teck, heights and walkdowns. Worked by hand. */
+test('Teck by hand: length follows the bend, supports and connectors', () => {
+  // 3C 3/0 is 46.9 mm, so the inside bend is 7 x 46.9 = 328.3 mm and the middle of the cable turns at 351.75 mm. One corner saves 0.4292 x 0.35175 = 0.151 m.
+  const S = plan([page()]), r = go(S, route({ method: 'teck', cable: '3/0 AWG', b: { page: 0, x: 500, y: 400 } })), q = R.measure(S, r); near(q.length, 14 - .15097, 1e-4); near(R.bendOf(r, R.setOf(S)), .3283); assert.equal(q.tight, 0);
+  // 13.849 m, 0.3 m at each end, 10 % more: 15.894, so 15.9. Straps: (13.849 - 0.6) / 1.5 = 8.83, so 9 + 1.
+  const m = R.material(S, r); near(row(m, 'Teck90 cable, 3C 3/0 AWG'), 15.9); assert.equal(row(m, 'Teck connectors for 46.9 mm cable'), 2); assert.equal(row(m, 'Teck straps'), 10); r.od = 50; assert.equal(row(R.material(S, r), 'Teck connectors for 50 mm cable'), 2);
+  r.hang = 'rack'; assert.equal(row(R.material(S, r), 'Teck strut clamps'), 10);
+});
+test('Teck corners closer than two bends are reported, and nothing is taken off the length', () => {
+  const S = plan([page()]), pts = [[100, 100], [500, 100], [500, 125], [900, 125]].map(([x, y]) => ({ x, y })), r = route({ method: 'teck', cable: '500 kcmil', hand: true, options: [{ name: 'By hand', legs: [{ page: 0, pts }] }] }); S.routes.push(r); // 0.5 m between corners; 67 mm needs 2 x 0.5025 m
+  const h = R.clashes(S, r).find(q => q.kind === 'tight'); assert.equal(h.count, 1); near(h.radius, .469); near(R.measure(S, r).length, 16.5); assert.match(R.says(h, R.setOf(S)), /469 mm/); r.cable = '12 AWG'; assert.ok(!R.clashes(S, r).some(q => q.kind === 'tight'));
+});
+test('every Teck size is wider than the one before it', () => { const all = Object.values(R.TECK); assert.ok(all.every((v, i) => !i || v > all[i - 1])); });
+const ducted = o => plan([page({ zones: [{ id: 'z', kind: 'hvac', x: 400, y: 0, w: 100, h: 600, ...o }] })]);
+test('a duct with a known underside is passed under, dropped under, or blocks the way', () => {
+  assert.throws(() => R.alternatives(ducted({}), route()), /no way through/, 'no height, no way under');
+  // Run at 2.7 m. 21 mm conduit takes 11.55 mm above its middle, and 0.1 m is kept clear.
+  let S = ducted({ low: 2.9 }), r = go(S, route()); near(R.measure(S, r).length, 16); assert.equal(R.measure(S, r).offsets, 0);
+  // Underside at 2.5 m: the middle drops to 2.5 - 0.1 - 0.01155 = 2.388 m, down 0.312 and up 0.312.
+  S = ducted({ low: 2.5 }); r = go(S, route()); let q = R.measure(S, r); near(q.length, 16.624, 1e-6); assert.equal(q.offsets, 2); assert.equal(q.bends, 0); assert.deepEqual(R.clashes(S, r).filter(c => c.level === 'bad'), []);
+  // Underside at 1.9 m would mean 1.79 m, below the 2.1 m entered. Allowed only when that is lowered.
+  S = ducted({ low: 1.9 }); assert.throws(() => R.alternatives(S, route()), /no way through/); r = route({ options: [{ name: 'By hand', legs: [{ page: 0, pts: [{ x: 100, y: 100 }, { x: 900, y: 100 }] }] }] }); S.routes = [r]; assert.match(R.says(R.clashes(S, r)[0], R.setOf(S)), /1\.79 m above the floor, lower than the 2\.1 m/); S.routeSet.least = 1.5; r = go(S, route()); q = R.measure(S, r); near(q.length, 16 + 2 * (2.7 - 1.788), 1e-6); assert.equal(q.bends, 4, 'a big drop is four square bends'); assert.equal(q.offsets, 0);
+  // Over the top.
+  S = ducted({ low: 1, high: 2.5 }); r = go(S, route()); near(R.measure(S, r).length, 16);
+});
+test('two ducts close together are one drop, and far apart are two', () => {
+  const two = x => { const S = plan([page({ zones: [400, x].map((v, i) => ({ id: 'z' + i, kind: 'hvac', x: v, y: 0, w: 50, h: 600, low: 2.5 })) })]); return R.measure(S, go(S, route())); }; near(two(480).length, 16.624, 1e-6); assert.equal(two(480).offsets, 2); near(two(700).length, 17.248, 1e-6); assert.equal(two(700).offsets, 4);
+});
+test('a route has its own height, and it counts to the panel and in space', () => {
+  const S = ducted({ low: 2.5 }), r = go(S, route({ up: 2.3, a: { page: 0, x: 100, y: 100, up: 1.6 } })); near(R.measure(S, r).length, 16.7); r.up = 2.7; assert.notEqual(r.key, R.basisKey(S, r)); go(S, r); near(R.measure(S, r).length, 16 + 1.1 + .624, 1e-6);
+  const zs = R.space(S).lines[0].pts.map(p => Math.round(p[2] * 1000) / 1000); assert.deepEqual(zs, [1.6, 2.7, 2.7, 2.388, 2.388, 2.7, 2.7]); const m = R.toRevit(S).planModel; assert.equal(m.runs[0].points.length, 7);
+});
+test('changing a height makes the old route out of date', () => { const S = ducted({ low: 2.9 }), r = go(S, route()); S.pages[0].zones[0].low = 2.4; assert.notEqual(r.key, R.basisKey(S, r)); });
+test('fire alarm wiring well above other wiring is apart from it', () => {
+  const S = plan([page()]), p = go(S, route()), f = route({ id: 'f', system: 'fire', up: 3.2, options: [{ name: 'By hand', legs: [{ page: 0, pts: [{ x: 100, y: 100 }, { x: 900, y: 100 }] }] }] }); S.routes.push(f); assert.ok(!R.clashes(S, f).some(c => c.kind === 'apart')); f.up = 2.9; assert.ok(R.clashes(S, f).some(c => c.kind === 'apart')); assert.ok(p);
+});
+test('lengths are read the way people write them', () => {
+  for (const [t, u, v] of [['3.2', 'm', 3.2], ['3,2 m', 'm', 3.2], ['320 cm', 'm', 3.2], ['3200mm', 'ft', 3.2], ['10', 'ft', 3.048], ["10'6\"", 'ft', 3.2004], ["10' 6 1/2\"", 'm', 3.2131], ['10 ft 6 in', 'm', 3.2004], ['10’ 6”', 'm', 3.2004], ['6"', 'm', .1524], ["10'", 'm', 3.048], ['1/2"', 'ft', .0127]]) near(R.lengthM(t, u), v, 1e-9);
+  for (const t of ['', 'abc', '3 4', "10' 14\"", '-3', '3.2.1', '1/0"', '6 1/2']) assert.equal(R.lengthM(t, 'm'), null, t);
+});
+const leg = (turn, len, o) => ({ turn, len, how: 'laser', note: '', photos: [], ...o }), stroll = (legs, o) => ({ method: 'emt', size: '21 (3/4 in)', system: 'power', count: 1, legs, ...o });
+test('a walkdown adds up, finds its end point and counts its bends', () => {
+  // Up 1.1, ahead 6, right 8, down 1.5: 16.6 m and three bends. The end is 8 across, 6 along, 0.4 lower: 10.008 m away.
+  const w = stroll([leg('up', 1.1), leg('ahead', 6), leg('right', 8), leg('down', 1.5)], { check: 10 }), z = R.walk(w); near(z.measure.length, 16.6); assert.equal(z.measure.bends, 3); assert.equal(z.measure.basis, 'measured'); near(z.line, Math.sqrt(100.16)); assert.equal(z.check.ok, true); assert.equal(z.rows[0].basis, 'measured'); near(z.rows[0].qty, 18.3);
+  w.legs[2].turn = 'left'; near(R.walk(w).line, Math.sqrt(100.16)); w.check = 14; assert.equal(R.walk(w).check.ok, false);
+});
+test('straight on is one straight part, not a bend', () => { const z = R.walk(stroll([leg('ahead', 3), leg('ahead', 4), leg('left', 2)])); assert.equal(z.measure.bends, 1); near(z.measure.length, 9); });
+test('one guessed part means the walkdown is not measured, and a missing one means no length', () => {
+  const g = R.walk(stroll([leg('ahead', 3), leg('left', 4, { how: 'guess' })])); assert.equal(g.measure.basis, 'paced'); assert.ok(g.rows.every(q => q.basis !== 'measured')); const n = R.walk(stroll([leg('ahead', 3), leg('left', null)])); assert.equal(n.measure.length, null); assert.ok(n.rows.every(q => q.unit === 'each')); assert.equal(R.walk(stroll([])), null);
+});
+test('a run cannot double back on itself', () => { assert.throws(() => R.walk(stroll([leg('up', 1), leg('down', 1)])), /doubles back/); assert.ok(!R.nextTurns([leg('ahead', 1)]).includes('back')); assert.ok(R.nextTurns([leg('ahead', 1), leg('up', 1)]).includes('back')); });
+test('a box where the run turns takes the place of the bend', () => {
+  const z = R.walk(stroll([leg('ahead', 3, { box: true }), leg('left', 4)])); assert.equal(z.measure.bends, 0); assert.equal(row(z, 'Pull boxes'), 1); assert.equal(row(z, '21 mm EMT connectors'), 4); assert.deepEqual(z.measure.stretch.map(v => Math.round(v * 1000) / 1000), [3, 4]);
+  const t = R.walk(stroll([leg('ahead', 3, { box: true }), leg('ahead', 4)], { method: 'teck', cable: '6 AWG' })); assert.equal(t.measure.bends, 0); near(t.measure.length, 7); assert.equal(row(t, 'Teck connectors for 28 mm cable'), 4); near(row(t, 'Teck90 cable, 3C 6 AWG'), 9.1); // (7 + 4 x 0.3) x 1.1 = 9.02
+});
+test('a walked Teck run is shortened at its bends', () => { const z = R.walk(stroll([leg('ahead', 5), leg('left', 5)], { method: 'teck', od: 50 })); near(z.measure.length, 10 - (2 - Math.PI / 2) * .375, 1e-6); });
+test('a way around a duct keeps clear of it and has no drop', () => {
+  const S = plan([page({ zones: [{ id: 'z', kind: 'hvac', x: 400, y: 60, w: 100, h: 500, low: 2.5 }] })]), r = go(S, route()), all = r.options.map((o, i) => R.measure(S, { ...r, pick: i })); assert.equal(all.length, 2); assert.deepEqual(all.map(q => [q.bends, q.offsets]).sort(), [[0, 2], [2, 0]]);
 });

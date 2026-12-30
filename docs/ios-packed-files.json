@@ -122,6 +122,7 @@
   "plan-route-engine.js",
   "plan-route-pdf.js",
   "plan-route-sample.js",
+  "plan-route-walk.js",
   "plan-route.js",
   "plan-takeoff-engine.js",
   "plan-takeoff.css",
