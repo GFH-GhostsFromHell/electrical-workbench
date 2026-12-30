@@ -240,6 +240,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/plan-route-sample.js
         buildPhase: resources
+      - path: GeneratedWorksheets/plan-route-walk.js
+        buildPhase: resources
       - path: GeneratedWorksheets/plan-route.js
         buildPhase: resources
       - path: GeneratedWorksheets/pdf-packed.js
