@@ -98,6 +98,7 @@ public partial class MainWindow
         {
             _prefs.Theme = id; ApplyTheme(); var own = (Color)ColorConverter.ConvertFromString(Themes.First(t => t.Id == id).Colours[0]);
             Check(On(SignInCard) == (id == "contrast" ? Colors.Black : Color.FromRgb(242, 246, 251)) && On(Shell) == own, "sign-in colours in " + id);
+            Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast"), "sign-in picture in " + id);
         }
         _prefs.Theme = kept; ApplyTheme();
         ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");

@@ -30,6 +30,10 @@ test('every sign-in is white with the EW logo', () => {
     for (const color of ['#F2F6FB', '#FFFFFF', '#14283E', '#4A5D70', '#145A7F', '#7F93A5']) for (const [name, text] of [['web', page], ['windows', daylight], ['iphone', iphone], ['android', android]]) assert.ok(text.toUpperCase().includes(color), name + ' ' + color);
     assert.match(settings, /SignInColours = Themes\.First\(t => t\.Id == "daylight"\)/);
     assert.ok(page.includes('class="brand-logo" src="/favicon.svg"') && gate.includes('Source="Workbench.ico"') && swift.includes('Image("WorkbenchBrand")') && brand.includes('painterResource(R.drawable.ewb_brand_icon)'));
+    // One picture behind all four. The website must serve it before anyone signs in.
+    assert.ok(page.includes('url("/sign-in-scene.webp")') && fs.existsSync(path.join(repo, web+'sign-in-scene.webp')));
+    assert.ok(read('portal/src/main/java/com/example/remoteportal/config/SecurityConfig.java').includes('"/sign-in-scene.webp"'));
+    assert.ok(gate.includes('ImageSource="SignInScene.jpg"') && read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('SignInScene.jpg') && swift.includes('Image("SignInScene")') && brand.includes('painterResource(R.drawable.sign_in_scene)'));
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';

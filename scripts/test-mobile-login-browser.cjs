@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  if(u.pathname==='/api/public/client-health'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({apiVersion:1}));}
  if(u.pathname==='/api/public/auth-options'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({google:u.searchParams.get('google')!=='false'}));}
  if(u.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(fs.readFileSync(file,'utf8').replace('</form>','</form>\n'+links));}
- if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
+ if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
  res.statusCode=404;res.end();
 });
 (async()=>{
@@ -33,6 +33,8 @@ const server=http.createServer((req,res)=>{
     banner:document.querySelectorAll('.brandwords').length,
     shell:getComputedStyle(document.querySelector('.shell')).backgroundColor,
     card:getComputedStyle(document.querySelector('.login')).backgroundColor,
+    scene:getComputedStyle(document.body).backgroundImage,hero:getComputedStyle(document.querySelector('.hero')).backgroundColor,
+    border:(s=>s.borderTopWidth+' '+s.borderTopColor)(getComputedStyle(document.querySelector('.login'))),
     links:[...document.querySelectorAll('.account-links a')].map(a=>[a.innerText.trim(),a.getBoundingClientRect().height]),
     form:!!document.querySelector('form[action="/login"]'),
     button:document.querySelector('.button').getBoundingClientRect().toJSON(),
@@ -47,6 +49,9 @@ const server=http.createServer((req,res)=>{
    // White page and card with the EW logo at every width and theme.
    assert.equal(v.logo,48);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');
    assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(242, 246, 251)');assert.equal(v.card,theme==='contrast'?'rgb(8, 8, 8)':'rgb(255, 255, 255)');
+   // The accent border holds against the shared theme, and High contrast has no picture.
+   assert.equal(v.border,theme==='contrast'?'2px rgb(255, 225, 92)':'2px rgb(20, 90, 127)');
+   if(theme==='contrast')assert.equal(v.scene,'none');else{assert.match(v.scene,/sign-in-scene\.webp/);assert.equal(v.hero,'rgba(0, 0, 0, 0)');}
    assert.deepEqual(v.links.map(x=>x[0]),['Create account','Verify email','Reset password','Find username']);assert.ok(v.links.every(x=>x[1]>=44),JSON.stringify(v));
    if(width<=600||width>820)assert.ok(v.button.bottom<=Math.max(height,600),JSON.stringify(v));
    if(width>=1280)assert.ok(v.sh<=height+1,JSON.stringify(v));

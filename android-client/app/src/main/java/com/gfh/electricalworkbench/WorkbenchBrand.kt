@@ -2,6 +2,7 @@ package com.gfh.electricalworkbench
 
 import android.app.Activity
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ElectricBolt
@@ -13,9 +14,13 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +53,15 @@ internal fun WorkbenchBrandHeader() {
                 fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
+}
+
+/** The blog's transmission line by day, placed as on the website. High Contrast stays plain. */
+@Composable
+internal fun signInScene(): Modifier {
+    val plain = Modifier.background(MaterialTheme.colorScheme.background)
+    if (EWColors.selectedTheme == "contrast") return plain
+    return plain.clipToBounds().paint(painterResource(R.drawable.sign_in_scene), sizeToIntrinsics = false,
+        alignment = BiasAlignment(.7f, 1f), contentScale = ContentScale.Crop)
 }
 
 /** Sign-in is white, the Daylight colours, as on the website, iPhone and Windows, without changing
