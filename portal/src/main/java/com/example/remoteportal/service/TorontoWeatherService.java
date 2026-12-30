@@ -55,7 +55,7 @@ public class TorontoWeatherService {
     private static String download() throws Exception {
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()) {
             HttpResponse<String> reply = http.send(HttpRequest.newBuilder(SOURCE).timeout(Duration.ofSeconds(12))
-                .header("Accept", "application/json").header("User-Agent", "ElectricalWorkbench/1.0 (+https://electricalworkbench.ca)").build(), HttpResponse.BodyHandlers.ofString());
+                .header("Accept", "application/json").header("User-Agent", "ElectricalWorkbench/1.0 (Toronto weather for the sign-in picture)").build(), HttpResponse.BodyHandlers.ofString());
             if (reply.statusCode() != 200) throw new java.io.IOException("Status " + reply.statusCode());
             return reply.body();
         }
