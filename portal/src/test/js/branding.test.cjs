@@ -22,17 +22,18 @@ test('web marks, favicons and approved login wording use the shared identity', (
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
     assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
 });
-test('website, iPhone and Windows sign-in are white with the EW logo', () => {
+test('every sign-in is white with the EW logo', () => {
     const page = read(web+'index.html'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift'), settings = read('windows-client-preview/MainWindow.Settings.cs');
     const xaml = read('windows-client-preview/MainWindow.xaml'), gate = xaml.slice(xaml.indexOf('x:Name="SignInPane"'));
+    const brand = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt'), android = brand.slice(brand.indexOf('val scheme'), brand.indexOf('val window')).replaceAll('0xFF', '#');
     const daylight = settings.match(/\("daylight", .*\n/)[0], iphone = swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct CloudSignInView')).replaceAll('0x', '#');
-    for (const color of ['#F2F6FB', '#FFFFFF', '#14283E', '#4A5D70', '#145A7F', '#7F93A5']) for (const [name, text] of [['web', page], ['windows', daylight], ['iphone', iphone]]) assert.ok(text.toUpperCase().includes(color), name + ' ' + color);
+    for (const color of ['#F2F6FB', '#FFFFFF', '#14283E', '#4A5D70', '#145A7F', '#7F93A5']) for (const [name, text] of [['web', page], ['windows', daylight], ['iphone', iphone], ['android', android]]) assert.ok(text.toUpperCase().includes(color), name + ' ' + color);
     assert.match(settings, /SignInColours = Themes\.First\(t => t\.Id == "daylight"\)/);
-    assert.ok(page.includes('class="brand-logo" src="/favicon.svg"') && gate.includes('Source="Workbench.ico"') && swift.includes('Image("WorkbenchBrand")'));
-    // One picture behind all three. The website must serve it before anyone signs in.
+    assert.ok(page.includes('class="brand-logo" src="/favicon.svg"') && gate.includes('Source="Workbench.ico"') && swift.includes('Image("WorkbenchBrand")') && brand.includes('painterResource(R.drawable.ewb_brand_icon)'));
+    // One picture behind all four. The website must serve it before anyone signs in.
     assert.ok(page.includes('url("/sign-in-scene.webp")') && fs.existsSync(path.join(repo, web+'sign-in-scene.webp')));
     assert.ok(read('portal/src/main/java/com/example/remoteportal/config/SecurityConfig.java').includes('"/sign-in-scene.webp"'));
-    assert.ok(gate.includes('ImageSource="SignInScene.jpg"') && read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('SignInScene.jpg') && swift.includes('Image("SignInScene")'));
+    assert.ok(gate.includes('ImageSource="SignInScene.jpg"') && read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('SignInScene.jpg') && swift.includes('Image("SignInScene")') && brand.includes('painterResource(R.drawable.sign_in_scene)'));
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
