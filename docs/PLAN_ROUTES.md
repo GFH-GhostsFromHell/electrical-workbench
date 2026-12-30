@@ -74,4 +74,8 @@ Support spacing starts from the same values as the conduit and cable strap calcu
 - A riser is not checked for room.
 
 ## Apps
-Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page; the App Store branch `release/ios-remaining-tools` must add the seven new files in `prepare-ios-worksheets.py`, and the same Tier 3 check.
+Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page.
+
+The App Store edition packs them on `feature/plan-routes-ios`, made from `release/ios-remaining-tools`. **Merge that before the release branch next takes `main`**, or its plan and one-line pages will miss files. There the packed page loads the route files only when the app says `PLAN_ROUTES` is on, using the portal's answer from the last sign-in, so routes work offline and a one-account change is followed. With no answer they stay closed.
+
+`scripts/test-platform-packages-browser.cjs` lets the website's shared offline copy, and nothing else, go without the five route files. It fails if that copy ever holds one, or if an app does not pack them.
