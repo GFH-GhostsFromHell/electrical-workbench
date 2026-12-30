@@ -157,6 +157,7 @@ enum ShortcutColumns {
 }
 
 struct WorkbenchHome: View {
+    @EnvironmentObject private var account: CloudAccountSession
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var body: some View {
         ScrollView {
@@ -186,12 +187,14 @@ struct WorkbenchHome: View {
                 }
                 .buttonStyle(.plain)
 
+                WorkbenchTools(lastTools: 2)
+
                 SectionLine(name: "Common jobs")
                     .padding(.top, 6)
 
                 LazyVGrid(columns: ShortcutColumns.fitting(dynamicTypeSize), spacing: 10) {
                 NavigationLink {
-                    PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html")
+                    PortalScreen(title: "Conduit Bender", path: "/bend-calcs.html").onAppear { opened("conduit-marks") }
                 } label: {
                     HomeDestination(icon: "ruler", title: "Bend conduit", detail: "Tape marks, a rotatable 3D preview and full bending instructions")
                 }
@@ -201,20 +204,21 @@ struct WorkbenchHome: View {
                     FeatureGate(feature: "ELECTRICAL_CALCULATORS", title: "Circuit sizing") {
                         UnifiedCircuitSizingView()
                     }
+                    .onAppear { opened("conductor-drop") }
                 } label: {
                     HomeDestination(icon: "bolt.circle", title: "Size an electrical circuit", detail: "Ampacity, voltage drop, assumptions and review")
                 }
                 .buttonStyle(.plain)
 
                 NavigationLink {
-                    TroubleshootingOfflineView()
+                    TroubleshootingOfflineView().onAppear { opened("fault") }
                 } label: {
                     HomeDestination(icon: "wrench.and.screwdriver", title: "Troubleshoot equipment", detail: "Offline motor, VFD, PLC and protection guides")
                 }
                 .buttonStyle(.plain)
 
                 NavigationLink {
-                    PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html")
+                    PortalScreen(title: "Pull Box Dimensions", path: "/pull-box-calcs.html").onAppear { opened("pull-box") }
                 } label: {
                     HomeDestination(icon: "square.dashed", title: "Size a pull box", detail: "Straight, angle, U and back-wall pulls")
                 }
@@ -240,6 +244,10 @@ struct WorkbenchHome: View {
         .background(WorkbenchStyle.background)
         .navigationTitle("Home")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func opened(_ id: String) {
+        WorkbenchTools.noteOpened(id, username: account.username)
     }
 }
 
