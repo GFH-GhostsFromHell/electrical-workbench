@@ -408,6 +408,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Windows 0.8.40 is published (`windows-v0.8.40`).
 - Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
 
-### 2026-12-29: Windows 0.8.41 candidate and the iPhone branch
+### 2026-12-29: Windows 0.8.41 and TestFlight 1030
 - `fix/windows-release-candidate-0.8.41` is main at `1bbc2cc3` with the version and notes. New since 0.8.40: Toronto's weather on sign-in (#277). No calculation changed.
 - `feature/sign-in-weather-ios` brings the same main into the iPhone release line `release/ios-remaining-tools`. The owner approved both releases on 2026-12-29.
+- [x] Windows 0.8.41 is published (`windows-v0.8.41`, run 52683820912). The published 0.8.40 updated itself to it on x64 and ARM64 (run 52683992697).
+- [x] TestFlight build 1030 was uploaded from `2c8045ea` (#281, run 52684012118, second try: no Mac was free for the first). Not submitted to the App Store.
+- Next: look at sign-in on a real iPhone, Android phone and Windows PC, and bend one gooseneck on scrap from the app's steps.
