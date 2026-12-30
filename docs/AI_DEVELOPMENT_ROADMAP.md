@@ -31,11 +31,11 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
-## Home dashboard (2026-12-30, pull request, not live)
+## Home dashboard (2026-12-30; website live and Google Play internal testing 1101; iPhone and Windows await a release)
 
 - [x] All four apps: "Pick up where you left off" shows the last tools of the signed-in account.
 - [x] Website: search as you type, last saved project, favourites among the quick tools, Today panel, browse by type of work. Account details moved to Profile & Settings.
-- [ ] Today panel and last saved project on Android, iPhone and Windows.
+- [x] Today panel and last saved project on Android, iPhone and Windows (pull request, not released). Windows offers the project only while its records sync with this PC.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
 ## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)

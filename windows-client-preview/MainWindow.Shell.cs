@@ -127,7 +127,23 @@ public partial class MainWindow
     private void ShowHome()
     {
         if (Locked) { ShowSignIn("Sign in with your Electrical Workbench account.", null, null); return; }
-        ++_epoch; _active = null; _filter = "all"; ShowPane(HomePane); SearchBox.Text = ""; SetPage("home", Greeting(), Person().Plan); StatusText.Text = Reminder; RenderHome();
+        ++_epoch; _active = null; _filter = "all"; ShowPane(HomePane); SearchBox.Text = ""; SetPage("home", Greeting(), Person().Plan); StatusText.Text = Reminder; RenderHome(); if (!_isSmoke) _ = RefreshTodayAsync();
+    }
+    // Weather, the newest bulletin and the account's last saved project. Asked at most every ten minutes. A part without an answer is left out.
+    private SkyReport? _todaySky; private string? _todayNews; private (string Who, string Name, string Saved)? _lastProject; private (string Who, DateTime At)? _todayAsked;
+    private async Task RefreshTodayAsync()
+    {
+        if (_username is not { } who || _todayAsked is { } asked && asked.Who == who && DateTime.UtcNow - asked.At < TimeSpan.FromMinutes(10)) return; _todayAsked = (who, DateTime.UtcNow);
+        var before = (_todaySky, _todayNews, _lastProject);
+        try
+        {
+            var sky = Gateway.SendAsync("GET", PreviewPolicy.Origin + "/api/public/weather", null, null, _stop.Token); var news = Gateway.SendAsync("GET", PreviewPolicy.Origin + "/api/public/news/electrical", null, null, _stop.Token);
+            // Only records that belong on this PC: the project then opens here too.
+            if (SyncOn) { var saved = await SendSignedInAsync(OnlinePolicy.Api.Sync, "GET", PreviewPolicy.Origin + "/api/sync/projects", null); if (saved.Status == 200) _lastProject = HomeNews.LastProject(saved.Body) is { } p ? (who, p.Name, p.Saved) : null; }
+            var (s, n) = (await sky, await news); _todaySky = s.Status == 200 ? SkyReport.Read(s.Body) : null; if (n.Status == 200) _todayNews = HomeNews.Latest(n.Body) ?? _todayNews;
+        }
+        catch (OperationCanceledException) { return; }
+        if (_username == who && !before.Equals((_todaySky, _todayNews, _lastProject)) && HomePane.Visibility == Visibility.Visible) RenderHome();
     }
     private const string Reminder = "Verify the applicable code, equipment ratings and site conditions before using results. Local tools work offline.";
     private string Greeting() { var name = Person().Name; return name.Length == 0 ? "Welcome" : "Welcome back, " + name; }
@@ -174,6 +190,12 @@ public partial class MainWindow
         }
         // The last tools opened, one row of them. A new account starts with Quick tools.
         var last = _prefs.Recent.Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(3, Columns(room))).ToList();
+        // The last saved project sits beside the last tool.
+        if (SyncOn && _lastProject is { } project && project.Who == _username)
+        {
+            last = last.Where(t => t.Id != "projects").ToList(); last.Insert(Math.Min(1, last.Count), PreviewPolicy.AllTools.Single(t => t.Id == "projects") with { Name = project.Name, Description = project.Saved.Length > 0 ? "Saved " + project.Saved : "Saved project" });
+            last = last.Take(Math.Max(2, Math.Min(3, Columns(room)))).ToList();
+        }
         if (last.Count > 0) { Heading(main, "Pick up where you left off"); main.Children.Add(Cards(last, Math.Min(3, Columns(room)))); }
         Heading(main, "Quick tools");
         var quick = new UniformGrid { Columns = room < 640 ? 2 : 4, Margin = new Thickness(-4, 0, -4, 0) };
@@ -186,7 +208,15 @@ public partial class MainWindow
         var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(last.Count > 0 ? 1 : 2, (int)((Math.Max(560, FullHeight) - (last.Count > 0 ? 646 : 494)) / 126));
         var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id) && last.All(t => t.Id != id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
-        Heading(right, "Every day"); right.Children.Add(List(Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id)))))));
+        var canada = System.Globalization.CultureInfo.GetCultureInfo("en-CA"); Heading(right, DateTime.Now.ToString("dddd, MMMM d", canada));
+        var today = Everyday.Select(x => (x.Icon, x.Name, "", (Action)(async () => await LaunchAsync(PreviewPolicy.Tools.Single(t => t.Id == x.Id))))).ToList();
+        if (_todayNews != null) today.Insert(0, ("news", _todayNews, "", async () => await LaunchAsync(PreviewPolicy.AllTools.Single(t => t.Id == "code-updates"))));
+        var day = List(today); right.Children.Add(day);
+        if (_todaySky is { } weather)
+        {
+            var row = new DockPanel { Margin = new Thickness(10, 8, 12, 8) }; var drawing = Icons.Draw(weather.Sky == "clear" && weather.Night ? "night" : weather.Sky, 20, "AccentBrush"); drawing.Margin = new Thickness(0, 0, 12, 0); row.Children.Add(drawing);
+            var words = new StackPanel(); var parts = weather.Line.Split(" · "); words.Children.Add(Label(parts[0], 14.5, true)); if (parts.Length > 1) words.Children.Add(Label(parts[1], 12.5, false, "MutedBrush")); row.Children.Add(words); ((StackPanel)day.Child).Children.Insert(0, row);
+        }
         Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.Where(t => _access.Offers(t.Id)).GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
     }
     private static Border Chip(string icon, double size, double drawing)

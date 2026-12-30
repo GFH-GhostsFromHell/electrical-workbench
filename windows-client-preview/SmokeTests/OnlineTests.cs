@@ -8,6 +8,12 @@ static class OnlineTests
     const string L = PreviewPolicy.Origin, P = OnlinePolicy.Origin;
     public static void Run(Action<bool, string> require)
     {
+        // Home: the newest bulletin and the last saved project. Anything unexpected is left out.
+        byte[] B(string s) => Encoding.UTF8.GetBytes(s);
+        require(HomeNews.Latest(B("{\"items\":[{\"title\":\" \"},{\"title\":\"Bonding\",\"dateLabel\":\"December 1, 2026\"},{\"title\":\"Old\"}]}")) == "Bonding (December 1, 2026)", "Newest bulletin");
+        foreach (var bad in new[] { "", "<html>", "{}", "[]", "{\"items\":{}}", "{\"items\":[1,{\"title\":2}]}" }) require(HomeNews.Latest(B(bad)) == null, "Bulletin from " + bad);
+        require(HomeNews.LastProject(B("[{\"updatedAt\":\"2026-12-20T17:00:00Z\",\"data\":{\"name\":\"Newest\"}},{\"updatedAt\":\"2026-12-01T17:00:00Z\",\"data\":{\"title\":\"Older\"}},{\"updatedAt\":\"2026-12-28T17:00:00Z\",\"deleted\":true,\"data\":{\"name\":\"Deleted\"}}]")) == ("Newest", "December 20"), "Last project");
+        foreach (var bad in new[] { "", "{}", "[]", "[1,{}]", "[{\"data\":{\"name\":\" \"}}]" }) require(HomeNews.LastProject(B(bad)) == null, "Project from " + bad);
         require(P == "https://electricalworkbench.ca" && OnlinePolicy.Host == "electricalworkbench.ca", "Production endpoint must use the custom domain");
         require(OnlinePolicy.FormerOrigin == "https://remote-javafx-portal.onrender.com" && !OnlinePolicy.PageAllowed(OnlinePolicy.FormerOrigin + "/portal.html") && !OnlinePolicy.IsPortal(OnlinePolicy.FormerOrigin), "Former origin is only accepted for saved sign-in migration, not authenticated navigation");
         foreach (var u in new[] { P + "/", P + "/portal.html", P + "/news.html?x=1#a", "https://accounts.google.com/o/oauth2/auth", "https://auth.openai.com/authorize" }) require(OnlinePolicy.PageAllowed(u), "Online page refused: " + u);
