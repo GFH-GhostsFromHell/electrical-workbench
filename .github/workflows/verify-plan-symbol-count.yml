@@ -14,6 +14,7 @@ on:
       - 'portal/src/main/resources/static/one-line-plan.js'
       - 'portal/src/test/js/plan-route.test.cjs'
       - 'scripts/test-plan-route-browser.cjs'
+      - 'scripts/test-walkdown-browser.cjs'
       - 'scripts/plan-fixtures.cjs'
       - 'scripts/test-plan-takeoff-browser.cjs'
       - '.github/workflows/verify-plan-symbol-count.yml'
@@ -44,6 +45,7 @@ jobs:
           npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-plan-takeoff-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-plan-route-browser.cjs "$RUNNER_TEMP/screens"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-walkdown-browser.cjs "$RUNNER_TEMP/screens"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

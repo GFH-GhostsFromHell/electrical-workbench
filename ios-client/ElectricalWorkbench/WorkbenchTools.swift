@@ -11,6 +11,21 @@ private struct ElectricalTool: Identifiable {
 }
 
 struct WorkbenchTools: View {
+    /// Home shows this many of the last tools instead of the whole list.
+    private let lastTools: Int?
+
+    init(lastTools: Int? = nil) {
+        self.lastTools = lastTools
+    }
+
+    /// Puts a tool first in the account's recent tools, wherever it was opened from.
+    static func noteOpened(_ id: String, username: String) {
+        UsageReports.toolOpened(id)
+        let key = "ewb.ios.toolShortcuts.v1." + username + ".recent"
+        let before = UserDefaults.standard.stringArray(forKey: key) ?? []
+        UserDefaults.standard.set(Array(([id] + before.filter { $0 != id }).prefix(8)), forKey: key)
+    }
+
     @EnvironmentObject private var account: CloudAccountSession
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var search: ToolSearch
@@ -131,6 +146,47 @@ struct WorkbenchTools: View {
     }
 
     var body: some View {
+        if let lastTools {
+            resume(lastTools)
+        } else {
+            directory
+        }
+    }
+
+    @ViewBuilder
+    private func resume(_ count: Int) -> some View {
+        let last = recent.compactMap { id in tools.first { $0.id == id } }.prefix(count)
+        VStack(alignment: .leading, spacing: 10) {
+            if !last.isEmpty {
+                SectionLine(name: "Pick up where you left off")
+                ForEach(Array(last)) { tool in
+                    NavigationLink {
+                        destination(for: tool).onAppear { markOpened(tool.id) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            ToolTile(icon: tool.icon, size: 36)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(tool.name).font(.subheadline.weight(.semibold)).foregroundStyle(WorkbenchStyle.text)
+                                Text(tool.category).font(.caption).foregroundStyle(WorkbenchStyle.muted)
+                            }
+                            .multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(WorkbenchStyle.border, lineWidth: 1))
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .onAppear(perform: loadPreferences)
+        .onChange(of: account.username) { _, _ in loadPreferences() }
+    }
+
+    private var directory: some View {
         List {
             Section {
                 Picker("Tool category", selection: $search.category) {
@@ -273,9 +329,7 @@ struct WorkbenchTools: View {
     }
 
     private func markOpened(_ id: String) {
-        UsageReports.toolOpened(id)
-        recent = [id] + recent.filter { $0 != id }
-        recent = Array(recent.prefix(8))
-        UserDefaults.standard.set(recent, forKey: prefix + ".recent")
+        Self.noteOpened(id, username: account.username)
+        recent = Array(([id] + recent.filter { $0 != id }).prefix(8))
     }
 }

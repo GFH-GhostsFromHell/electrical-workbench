@@ -142,6 +142,9 @@ adb("shell", "input", "keyevent", "4")
 find("Ready for the job?")
 
 # Back from a tool must return to the same search, then to Home.
+# Home offers the tool that was just closed.
+find("Pick up where you left off")
+capture("home-resume")
 tap(find("Tools"))
 find("Quick tools")
 tap(next(n for n in nodes() if n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"))

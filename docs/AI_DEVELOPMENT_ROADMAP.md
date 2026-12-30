@@ -31,7 +31,14 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
-## Home picture after sign-in (2026-12-29, pull request, not live)
+## Home dashboard (2026-12-30, pull request, not live)
+
+- [x] All four apps: "Pick up where you left off" shows the last tools of the signed-in account.
+- [x] Website: search as you type, last saved project, favourites among the quick tools, Today panel, browse by type of work. Account details moved to Profile & Settings.
+- [ ] Today panel and last saved project on Android, iPhone and Windows.
+- [ ] See it on a real Android phone, iPhone and Windows PC.
+
+## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)
 
 - [x] Website Home and Find a tool, Android, iPhone and Windows Home show the theme's sign-in picture once, behind the heading. High Contrast has none. Worksheets stay plain.
 - [x] Website Home: greeting and search sit on the picture with no boxes, and account details move to the bottom of the page.
@@ -438,6 +445,8 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
 - [x] Checked symbols become circuits in the Panel Designer.
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
+- [x] 2026-12-30, `feature/teck-walkdown`, on top of #223: Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. Not merged.
+- [ ] Next: try a walkdown on a real job with a laser. Then an iPhone Pro LiDAR scan or a 360 picture, if the owner still wants one.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
 - [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
