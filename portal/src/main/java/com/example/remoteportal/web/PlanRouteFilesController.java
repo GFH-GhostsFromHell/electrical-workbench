@@ -22,7 +22,7 @@ import java.util.Set;
  */
 @RestController
 public class PlanRouteFilesController {
-  static final Set<String> FILES=Set.of("plan-route.js","plan-route-engine.js","plan-route-3d.js","plan-route-pdf.js","plan-route-sample.js");
+  static final Set<String> FILES=Set.of("plan-route.js","plan-route-engine.js","plan-route-3d.js","plan-route-pdf.js","plan-route-sample.js","plan-route-walk.js");
   private final PortalStore store;
 
   public PlanRouteFilesController(PortalStore store){this.store=store;}
