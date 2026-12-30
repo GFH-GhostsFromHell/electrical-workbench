@@ -24,12 +24,16 @@ test('web marks, favicons and approved login wording use the shared identity', (
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
     assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
 });
-test('the web sign-in keeps the colours of the Android sign-in', () => {
-    const page = read(web+'index.html').toUpperCase(), android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt');
+test('every sign-in keeps the colours and plain bolt of the Android sign-in', () => {
+    const windows = read('windows-client-preview/MainWindow.Settings.cs'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift');
+    const pages = { web: read(web+'index.html'), windows: windows.slice(windows.indexOf('SignInColours')), iphone: swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct WorkbenchBolt')).replaceAll('0x', '#') }, android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt');
     const scheme = android.slice(android.indexOf('darkColorScheme('), android.indexOf('val window'));
     const colors = [...scheme.matchAll(/Color\(0xFF([0-9A-F]{6})\)/g)].map(m => '#' + m[1]).filter(c => c !== '#FFE15C');
     assert.ok(colors.length >= 9);
-    for (const color of colors) assert.ok(page.includes(color), color);
+    for (const [name, page] of Object.entries(pages)) for (const color of colors) assert.ok(page.toUpperCase().includes(color), name + ' ' + color);
+    const xaml = read('windows-client-preview/MainWindow.xaml'), gate = xaml.slice(xaml.indexOf('x:Name="SignInPane"'));
+    assert.ok(gate.includes('M13.5,2 L4.5,13.5') && swift.includes('WorkbenchBolt()'));
+    assert.ok(!/WORKBENCH"|Workbench\.ico|#FFAA00/.test(gate) && !swift.includes('Text("WORKBENCH")'), 'the orange and white banner stays off sign-in');
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
@@ -46,7 +50,6 @@ test('native applications reference the shared branding resources', () => {
     const ios='ios-client/ElectricalWorkbench/Assets.xcassets/';
     assert.ok(read('ios-client/project.yml').includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon'));
     assert.equal(JSON.parse(read(ios+'AppIcon.appiconset/Contents.json')).images[0].filename,'AppIcon.png');
-    assert.ok(read('ios-client/ElectricalWorkbench/CloudAccountSession.swift').includes('Image("WorkbenchBrand")'));
     assert.ok(read('windows-client-preview/MainWindow.xaml').includes('Source="Workbench.ico"'));
 });
 test('store and native files have the correct dimensions and opaque store backgrounds', () => {

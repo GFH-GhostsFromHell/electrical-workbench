@@ -45,7 +45,7 @@ public partial class MainWindow
             }
             await SignedInAsync(reply.Username!);
         }
-        finally { SignInButton.IsEnabled = true; SignInLabel.Text = "Sign in to Electrical Workbench"; }
+        finally { SignInButton.IsEnabled = true; SignInLabel.Text = "Sign in to Workbench"; }
     }
     private async void WebSignInClicked(object s, RoutedEventArgs e) => await OpenOnlineAsync("/", null, true);
 
