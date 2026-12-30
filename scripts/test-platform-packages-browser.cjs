@@ -7,6 +7,8 @@ const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json:
 // There is no server here, so a page that asks for account data gets no answer, as with no signal.
 // The apps never ask for these: they are the website's own, or the app draws the icon itself. The PDF reader for the iPhone is made while packaging.
 const expected = /^\/(?:favicon\.svg|field-tools-sw\.js|google-link\.js|pdf-packed\.js)/;
+// Routes on a plan are Tier 3 and up. The website never keeps them, and the iPhone app has no tier check for them yet (docs/PLAN_ROUTES.md).
+const byTier = (app, at) => ['web', 'ios'].includes(app) && /^\/plan-route[a-z0-9-]*\.js$/.test(at);
 (async () => {
   const held = packs(), browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), problems = []; let opened = 0;
   try {
@@ -18,7 +20,7 @@ const expected = /^\/(?:favicon\.svg|field-tools-sw\.js|google-link\.js|pdf-pack
       for (const tool of tools) {
         if (!file(tool.path.split(/[?#]/)[0].slice(1))) continue;
         const c = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' }), p = await c.newPage(), say = m => problems.push(`${app} ${tool.id}: ${m}`);
-        p.on('pageerror', e => say(e.message)); p.on('response', r => { const at = new URL(r.url()).pathname; if (r.status() >= 400 && !expected.test(at)) say('does not pack ' + at); });
+        p.on('pageerror', e => say(e.message)); p.on('response', r => { const at = new URL(r.url()).pathname; if (r.status() >= 400 && !expected.test(at) && !byTier(app, at)) say('does not pack ' + at); });
         await c.route('**/*', r => /^(?:blob|data):/.test(r.request().url()) || r.request().url().startsWith(base) ? r.continue() : r.abort());
         await p.goto(base + tool.path); await p.waitForTimeout(200);
         const seen = await p.evaluate(() => {

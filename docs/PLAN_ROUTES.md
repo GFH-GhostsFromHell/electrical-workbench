@@ -74,4 +74,7 @@ Support spacing starts from the same values as the conduit and cable strap calcu
 - A riser is not checked for room.
 
 ## Apps
-Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page; the App Store branch `release/ios-remaining-tools` must add the seven new files in `prepare-ios-worksheets.py`, and the same Tier 3 check.
+Web, Android and Windows carry the files. The iPhone app from `main` shows the hosted page; the App Store branch `release/ios-remaining-tools` must do two things when main is merged into it:
+
+1. Add `plan-circuits.js` and `one-line-plan.js` to `ASSETS` in `prepare-ios-worksheets.py`. `docs/ios-packed-files.json` already lists them, so the parity check fails there until this is done. Without them **Send runs to the Panel Designer** cannot work.
+2. Add the five `plan-route*` files only together with a Tier 3 check in the app. Until then the Route tab says routes are part of Tier 3, even on a Tier 3 account.
