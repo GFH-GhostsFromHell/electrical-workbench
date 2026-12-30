@@ -13,6 +13,15 @@ a,button{touch-action:manipulation}
 .task .tag{font-size:12px!important}
 #view-dashboard .tool-finder h2{margin:0 0 5px;font-size:21px}
 #view-dashboard .tool-finder p{margin:0 0 14px;max-width:760px}
+/* A section name on a line that ends in a terminal, as on a one-line drawing. */
+.section-line{display:flex;align-items:center}
+.section-line::before{content:"";order:1;flex:1;height:1px;margin-left:12px;background:var(--ewb-border,#cbdbe8)}
+.section-line::after{content:"";order:2;flex:none;width:7px;height:7px;border:1.5px solid var(--ewb-accent,#145a7f);border-radius:50%}
+/* Pointing at a tool or reaching it with the keyboard energizes its icon. */
+.field-job,.task{transition:border-color .12s}
+@media(hover:hover){html[data-ewb-theme] body :is(.field-job,.task):hover{border-color:var(--ewb-accent)!important}
+ html[data-ewb-theme] body .field-job:hover span,html[data-ewb-theme] body #catalog .task .open:hover svg{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important}}
+html[data-ewb-theme] body .field-job:focus-visible span,html[data-ewb-theme] body #catalog .task .open:focus-visible svg{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important}
 .workbench-search-row{display:flex;gap:10px;align-items:stretch}
 .workbench-search-row input{flex:1;min-width:0}
 .workbench-search-row button{white-space:nowrap;min-height:47px}

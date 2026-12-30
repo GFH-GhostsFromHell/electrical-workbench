@@ -114,6 +114,10 @@ enum AppStorePolicy {
     static var worksheetPagesScript: String {
         "window.EWBPages=[" + bundledPaths.sorted().map { "\"" + $0 + "\"" }.joined(separator: ",") + "];"
     }
+    /// Tells the packed plan page whether to load its route files. Tier 3 and up; the portal's own answer from the last sign-in, so it works offline.
+    static func planRoutesScript(_ features: [String: Bool]?) -> String {
+        "window.EWBRoutesOpen=" + (features?["PLAN_ROUTES"] == true ? "true" : "false") + ";"
+    }
     /// The reference sites the worksheets link to. A worksheet can open no other website.
     static let referenceSites: Set<String> = [
         "data.kleintools.com",

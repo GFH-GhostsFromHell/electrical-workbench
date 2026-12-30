@@ -288,6 +288,8 @@ struct PortalWebView: UIViewRepresentable {
             WorksheetFileSharing.connect(to: config.userContentController)
             WorksheetPortalBridge.connect(to: config.userContentController, account: account)
             AssistBridge.connect(to: config.userContentController, account: account)
+            config.userContentController.addUserScript(WKUserScript(
+                source: AppStorePolicy.planRoutesScript(account.identity?.features), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         // The report also lists records saved in the app's own screens. They are given to this bundled page only.
         if AppStorePolicy.enabled, AppStorePolicy.worksheetFile(path) == "/calculation-report.html" {

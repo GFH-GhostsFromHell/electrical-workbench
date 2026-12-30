@@ -6,6 +6,8 @@ foreach(var tool in PreviewPolicy.Tools)Require(PreviewPolicy.NavigationAllowed(
 foreach(var asset in PreviewPolicy.Assets)Require(PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/"+asset+"?v=2","GET"),"Local resource refused: "+asset);
 foreach(var path in new[]{"https://ewb-preview.invalid.evil/box-fill.html","https://ewb-preview.invalid:444/box-fill.html","https://ewb-preview.invalid@evil.invalid/box-fill.html","https://ewb-preview.invalid/%2e%2e/box-fill.html","https://ewb-preview.invalid/foo/../box-fill.html","https://ewb-preview.invalid//box-fill.html","https://ewb-preview.invalid/portal.html","https://ewb-preview.invalid/api/profile","http://ewb-preview.invalid/box-fill.html","file:///C:/test.html","https://example.invalid/box-fill.html","https://ewb-preview.invalid/box-fill.html?online=true","javascript:alert(1)","about:blank"})Require(!PreviewPolicy.NavigationAllowed(path),"Blocked route allowed: "+path);
 Require(!PreviewPolicy.ResourceAllowed(PreviewPolicy.Origin+"/box-fill.html","POST"),"Write request allowed");
+Require(PreviewPolicy.Assets.Count(PreviewPolicy.IsRouteFile)==5,"Route files are not all covered");
+foreach(var (profile,open) in new (string?,bool)[]{(null,false),("",false),("[]",false),("{}",false),("{\"subscriptionTier\":3}",false),("{\"subscriptionTier\":\"TIER_1\"}",false),("{\"subscriptionTier\":\"TIER_2\"}",false),("{\"subscriptionTier\":\"TIER_3\"}",true),("{\"subscriptionTier\":\"TIER_4\"}",true)})Require(PreviewPolicy.RoutesOpen(profile)==open,"Route access is wrong for "+profile);
 { var usage=new LocalPreferences();
 Require(UsageReports.Body(usage,"tool_open","box-fill","0.8.34",1)==null,"Usage sent before the person agreed");
 UsageReports.Choose(usage,true);var first=usage.UsageId;

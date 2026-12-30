@@ -38,7 +38,7 @@ for (const title of ['Find a Tool','Testing &amp; Commissioning','Equipment Trou
   includes(dashboard, '<span class="label">' + title + '</span>', 'Portal navigation');
 }
 includes(android, 'initialMoreArea = area', 'Android direct home links');
-includes(more, 'remember(initialArea)', 'Android direct target selection');
+includes(more, 'rememberSaveable(initialArea)', 'Android direct target selection');
 for (const area of ['LEARN','FIELD','PROJECTS','CAREER']) {
   includes(android, 'onOpenMore(MoreArea.' + area + ')', 'Android section deep link');
 }
@@ -49,7 +49,7 @@ includes(mobileCatalog, 'Search tools by job or calculation', 'Native Android ta
 includes(mobileCatalog, 'getSharedPreferences("ewb.tool.shortcuts.v1."', 'Account-scoped Android favourites');
 includes(mobileCatalog, 'CircuitSizingActivity::class.java', 'Native circuit shortcut');
 includes(mobileCatalog, 'IndustrialFieldActivity::class.java', 'Native relay shortcut');
-includes(ios, '.searchable(text: $searchText', 'Native iOS tool search');
+includes(ios, '.searchable(text: $search.text', 'Native iOS tool search');
 includes(ios, 'toggleFavourite(tool.id)', 'Native iOS favourites');
 includes(desktop, 'Search by job:', 'Windows task search');
 assert.ok(!desktop.includes('Conduit Bends + 3D Preview'), 'Experimental bender is no longer a separate Windows tool');
