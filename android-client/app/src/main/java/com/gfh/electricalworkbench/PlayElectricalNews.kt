@@ -35,10 +35,10 @@ internal fun isOfficialPlayNewsUrl(value: String): Boolean = runCatching {
         uri.host?.lowercase(Locale.ROOT) in setOf("esasafe.com", "www.esasafe.com")
 }.getOrDefault(false)
 
-private data class PlayNewsItem(val title: String, val type: String, val date: String, val url: String, val summary: String)
-private data class PlayNewsSnapshot(val items: List<PlayNewsItem>, val polledAt: String, val status: String)
+internal data class PlayNewsItem(val title: String, val type: String, val date: String, val url: String, val summary: String)
+internal data class PlayNewsSnapshot(val items: List<PlayNewsItem>, val polledAt: String, val status: String)
 
-private fun loadPlayNews(): PlayNewsSnapshot {
+internal fun loadPlayNews(): PlayNewsSnapshot {
     val connection = URL(BuildConfig.PORTAL_ORIGIN + "/api/public/news/electrical").openConnection() as HttpURLConnection
     connection.instanceFollowRedirects = false
     connection.connectTimeout = 15000

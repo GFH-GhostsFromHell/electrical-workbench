@@ -232,6 +232,8 @@ struct WorkbenchHome: View {
                 .buttonStyle(.plain)
 
                 }
+                HomeToday()
+                    .padding(.top, 6)
                 Text("Code data and manufacturer requirements must be checked. Offline and cloud tools have different sync requirements.")
                     .font(.footnote)
                     .foregroundStyle(WorkbenchStyle.muted)
@@ -304,5 +306,112 @@ private struct HomeDestination: View {
         .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(WorkbenchStyle.border, lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The newest bulletin on the portal's public feed. The request carries nothing about the person.
+private struct LatestBulletin: Decodable {
+    struct Item: Decodable {
+        let title: String?
+        let type: String?
+        let dateLabel: String?
+    }
+    let items: [Item]?
+
+    static func ask() async -> Item? {
+        var request = URLRequest(url: PortalEndpoint.root.appendingPathComponent("api/public/news/electrical"), timeoutInterval: 30)
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpShouldHandleCookies = false
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let feed = try? JSONDecoder().decode(LatestBulletin.self, from: data) else { return nil }
+        return feed.items?.first { !($0.title ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+}
+
+/// Weather, the newest bulletin, the quiz and the lightning tracker, as on the website and the other apps.
+/// The weather stays hidden, and the bulletin keeps its plain link, until there is an answer.
+private struct HomeToday: View {
+    @State private var weather: SignInWeather?
+    @State private var bulletin: LatestBulletin.Item?
+    @State private var asked: Date?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLine(name: Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
+            VStack(spacing: 0) {
+                if let weather {
+                    let parts = weather.line.components(separatedBy: " · ")
+                    row(symbol(weather), parts[0], parts.count > 1 ? parts[1] : "")
+                        .accessibilityElement(children: .combine)
+                    Divider().overlay(WorkbenchStyle.border)
+                }
+                NavigationLink {
+                    PortalScreen(title: "Code Updates", path: "/news.html")
+                } label: {
+                    row("newspaper", bulletin?.title ?? "Code updates", bulletinDetail)
+                }
+                Divider().overlay(WorkbenchStyle.border)
+                NavigationLink {
+                    PracticeQuizView()
+                } label: {
+                    row("checklist", "Daily Red Seal quiz", "25 practice questions")
+                }
+                Divider().overlay(WorkbenchStyle.border)
+                NavigationLink {
+                    PortalScreen(title: "Lightning Tracker", path: "/lightning.html")
+                } label: {
+                    row("cloud.bolt", "Lightning tracker", "Distance to your site and stand-down timer")
+                }
+            }
+            .buttonStyle(.plain)
+            .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(WorkbenchStyle.border, lineWidth: 1))
+        }
+        .task {
+            // Home can appear many times; ask again only after ten minutes.
+            if let asked, Date.now.timeIntervalSince(asked) < 600 { return }
+            asked = .now
+            async let sky = SignInWeather.ask()
+            async let news = LatestBulletin.ask()
+            weather = await sky
+            if let latest = await news { bulletin = latest }
+            if weather == nil && bulletin == nil { asked = nil }
+        }
+    }
+
+    private var bulletinDetail: String {
+        let known = [bulletin?.type, bulletin?.dateLabel].compactMap { $0 }.filter { !$0.isEmpty }
+        return known.isEmpty ? "CEC and Ontario bulletins" : known.joined(separator: ", ")
+    }
+
+    private func symbol(_ weather: SignInWeather) -> String {
+        switch weather.sky {
+        case "clear": return weather.night == true ? "moon.stars" : "sun.max"
+        case "fog": return "cloud.fog"
+        case "rain": return "cloud.rain"
+        case "snow": return "cloud.snow"
+        default: return "cloud"
+        }
+    }
+
+    private func row(_ icon: String, _ title: String, _ detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(WorkbenchStyle.cyan)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(WorkbenchStyle.text).lineLimit(3)
+                if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(WorkbenchStyle.muted) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
     }
 }
