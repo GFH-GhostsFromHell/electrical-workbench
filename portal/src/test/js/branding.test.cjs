@@ -36,7 +36,6 @@ test('native applications reference the shared branding resources', () => {
     const ios='ios-client/ElectricalWorkbench/Assets.xcassets/';
     assert.ok(read('ios-client/project.yml').includes('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon'));
     assert.equal(JSON.parse(read(ios+'AppIcon.appiconset/Contents.json')).images[0].filename,'AppIcon.png');
-    assert.ok(read('ios-client/ElectricalWorkbench/CloudAccountSession.swift').includes('Image("WorkbenchBrand")'));
     assert.ok(read('windows-client-preview/MainWindow.xaml').includes('Source="Workbench.ico"'));
 });
 test('store and native files have the correct dimensions and opaque store backgrounds', () => {
