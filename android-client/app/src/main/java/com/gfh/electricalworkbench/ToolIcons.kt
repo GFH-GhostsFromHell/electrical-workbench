@@ -29,6 +29,7 @@ private val toolDrawings = mapOf(
     "drawing" to "M3 21V3L21 21ZM7.5 16.5V12.5L11.5 16.5Z",
     "folder" to "M2.5 5H9.5L11.5 7.5H21.5V19.5H2.5ZM2.5 11H21.5",
     "ground" to "M12 3V12M4 12H20M7 16H17M10 20H14",
+    "open" to "M1.5 15H6M8 15A1 1 0 1 1 6 15A1 1 0 1 1 8 15M7.8 14.3L16.5 7.5M18 15A1 1 0 1 1 16 15A1 1 0 1 1 18 15M18 15H22.5",
     "line" to "M12 2.5V8M7 8H17M7 8V12.5M17 8V12.5M5 12.5H9V16.5H5ZM15 12.5H19V16.5H15ZM7 16.5V21.5M17 16.5V21.5",
     "meter" to "M5 2.5H19V21.5H5ZM8 5.5H16V10H8ZM12 12.5A3 3 0 1 1 12 18.5A3 3 0 1 1 12 12.5M12 15.5L13.8 13.7",
     "motor" to "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4M8.5 15.5V8.8L12 13L15.5 8.8V15.5M1.5 12H4M20 12H22.5",
@@ -104,6 +105,12 @@ private fun vector(name: String): ImageVector = drawn.getOrPut(name) {
         stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
         strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round
     ).build()
+}
+
+/** An open switch: nothing found. The words beside it say so. */
+@Composable
+internal fun OpenSwitch() {
+    Icon(vector("open"), null, tint = EWColors.primary, modifier = Modifier.size(56.dp))
 }
 
 /** Decorative: the tool's name is always written beside it. */

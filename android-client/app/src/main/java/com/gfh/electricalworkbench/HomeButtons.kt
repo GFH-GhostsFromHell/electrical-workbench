@@ -1,6 +1,9 @@
 package com.gfh.electricalworkbench
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -12,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +59,16 @@ internal fun HomeButtons(vararg buttons: Pair<String, () -> Unit>) {
     }
 }
 
+/** A section name on a line that ends in a terminal, as on a one-line drawing. The line is decorative. */
+@Composable
+internal fun SectionLine(name: String) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, color = EWColors.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.weight(1f).padding(start = 12.dp).height(1.dp).background(EWColors.hairline))
+        Box(Modifier.size(7.dp).border(1.5.dp, EWColors.primary, CircleShape))
+    }
+}
+
 /** One tab of the bottom bar. Every tab takes an equal share, so the last one is never cut off. */
 @Composable
 internal fun RowScope.MobileTabItem(selected: Boolean, onClick: () -> Unit, icon: ImageVector, label: String, active: Color, idle: Color) {
@@ -65,6 +81,6 @@ internal fun RowScope.MobileTabItem(selected: Boolean, onClick: () -> Unit, icon
     ) {
         Icon(icon, null, tint = color)
         Text(label, color = color, fontSize = size.sp, letterSpacing = 0.sp, maxLines = 1, softWrap = false)
-        if (selected) Text("•", color = active, fontSize = 10.sp)
+        if (selected) Box(Modifier.padding(top = 4.dp).size(24.dp, 3.dp).background(active, RoundedCornerShape(2.dp)))
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -108,16 +109,19 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
     val preferences=remember(username) {
         context.getSharedPreferences("ewb.tool.shortcuts.v1."+username,Context.MODE_PRIVATE)
     }
-    var query by remember(username){mutableStateOf("")}
-    var group by remember(username){mutableStateOf("All")}
+    // Kept while a tool is open, with the scroll position, so Back returns to the same search.
+    var query by rememberSaveable(username){mutableStateOf("")}
+    var group by rememberSaveable(username){mutableStateOf("All")}
     var menu by remember{mutableStateOf(false)}
-    var showAll by remember{mutableStateOf(false)}
+    var showAll by rememberSaveable{mutableStateOf(false)}
     var favourites by remember(username) {
         mutableStateOf(preferences.getStringSet("favourites",emptySet())?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.toSet()?:emptySet())
     }
     var recent by remember(username) {
         mutableStateOf(preferences.getString("recent","")?.split("|")?.filter{it.isNotBlank()}?.map { when(it){"fault-offline"->"fault";"jobsite"->"commission";"advanced-code","calculator-center"->"conductor-drop";"saved"->"local-projects";"splitter-planner"->"one-line";"fuse-type"->"motor";else->it} }?.distinct()?:emptyList())
     }
+    // Opening a tool must not move it in the list being read, so the order holds until the search changes.
+    val listed=rememberSaveable(username,query,group,showAll){recent.joinToString("|")}.split("|")
     fun open(task:MobileTask) {
         if (BuildConfig.PLAY_DISTRIBUTION && !isPlayTaskAvailable(task.destination)) return
         recent=(listOf(task.id)+recent.filter{it!=task.id}).take(8)
@@ -158,7 +162,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 word.isBlank()||(task.title+" "+task.detail+" "+task.search).lowercase().contains(word)
             }
     }.sortedWith(compareBy<MobileTask>{if(favourites.contains(it.id))0 else 1}
-        .thenBy{val n=recent.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
+        .thenBy{val n=listed.indexOf(it.id);if(n<0)1000 else n}.thenBy{it.title})
     val featured=listOf("conduit-marks","conductor-drop","pull-box","wire-connector-selector","conduit-fill","box-fill","strut-rack")
     val compact=query.isBlank()&&group=="All"&&!showAll
     val visibleTasks=if(compact)featured.mapNotNull{id->filtered.find{it.id==id && it.id !in favourites}} else filtered
@@ -169,6 +173,9 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
         OutlinedTextField(value=query,onValueChange={query=it},singleLine=true,
             label={Text("Search tools by job or calculation")},
             placeholder={Text("Offset, motor fuse, voltage drop")},
+            trailingIcon=if(query.isEmpty()) null else {{
+                IconButton(onClick={query=""},modifier=Modifier.semantics{contentDescription="Clear search"}){Text("✕",color=MWMuted,fontSize=18.sp)}
+            }},
             modifier=Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -184,7 +191,7 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
             }
         }
         if(pinned.isNotEmpty()){
-            Text("Favourites",color=MWText,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+            SectionLine("Favourites")
             pinned.forEach { task ->
                 ToolShortcutCard(task, true, true, Modifier.fillMaxWidth(), { open(task) }, { toggleFavourite(task) })
             }
@@ -198,10 +205,10 @@ internal fun MobileToolFinder(username:String,onOpenWeb:(String)->Unit,
                 }
             }
         }
-        Text(if(compact)"Quick tools" else "Matching tools",color=MWText,
-            fontSize=17.sp,fontWeight=FontWeight.SemiBold)
-        if(visibleTasks.isEmpty())MWCard("No results"){
-            Text("Try a shorter search or choose All categories.",color=MWMuted)
+        SectionLine(if(compact)"Quick tools" else "Matching tools")
+        if(visibleTasks.isEmpty())MWCard("No matching tools"){
+            OpenSwitch()
+            Text("Try a shorter search or choose All.",color=MWMuted)
         }
         if(compact){
             BoxWithConstraints(Modifier.fillMaxWidth()) {

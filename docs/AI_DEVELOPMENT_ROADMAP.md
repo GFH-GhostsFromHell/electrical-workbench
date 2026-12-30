@@ -31,6 +31,15 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Home picture after sign-in (2026-12-29, pull request, not live)
+
+- [x] Website Home and Find a tool, Android, iPhone and Windows Home show the theme's sign-in picture once, behind the heading. High Contrast has none. Worksheets stay plain.
+- [x] Website Home: greeting and search sit on the picture with no boxes, and account details move to the bottom of the page.
+- [x] Windows and iPhone Home gain a short heading beside the picture. No tool, link or calculation changed.
+- [x] Back from a tool returns to the same search, category, list and scroll position. On Android, Back from another tab returns to where the tool was opened instead of closing the app.
+- [x] Section names on a line with a terminal, a bar marking the current page, icons that light up under the pointer (website), and an open switch when a search finds nothing.
+- [ ] See it on a real Android phone, iPhone and Windows PC.
+
 ## Gooseneck drawing and steps (2026-12-29, pull request, not live)
 
 - [x] 2D hook is drawn to scale from the entered drop, width and riser, with curved 90s; a long riser is cut short with a break.

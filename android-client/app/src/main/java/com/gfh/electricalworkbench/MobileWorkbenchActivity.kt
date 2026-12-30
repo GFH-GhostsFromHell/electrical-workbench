@@ -76,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -206,6 +207,8 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     // Saved, so the same place opens again if Android closes the app in the background.
     var tab by rememberSaveable { mutableStateOf(MobileTab.Home) }
     var webPath by rememberSaveable { mutableStateOf<String?>(null) }
+    // A worksheet replaces the whole workspace. This keeps the workspace's search and scroll position until Back.
+    val workspace = rememberSaveableStateHolder()
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateScope = rememberCoroutineScope()
     var availableUpdate by remember { mutableStateOf<AndroidRelease?>(null) }
@@ -374,7 +377,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
         return
     }
 
-    MobileShell(
+    workspace.SaveableStateProvider("workspace:" + active.username) { MobileShell(
         session = active,
         connectionStatus = connectionStatus,
         remembered = remembered,
@@ -400,6 +403,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             else android.widget.Toast.makeText(context, "This cloud worksheet is not available in this Play test build.", android.widget.Toast.LENGTH_LONG).show()
         },
         onLogout = {
+            workspace.removeState("workspace:" + active.username)
             RememberedMobileSession.clear(context)
             remembered = false
             connectionStatus = "Sign in to use your tools"
@@ -412,7 +416,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
             updateStatus = "Automatic update checks start after sign-in."
             tab = MobileTab.Home
         }
-    )
+    ) }
 }
 
 @Composable
@@ -557,7 +561,15 @@ private fun MobileShell(
     onOpenWeb: (String) -> Unit,
     onLogout: () -> Unit
 ) {
-    var initialMoreArea by remember { mutableStateOf(MoreArea.HUB) }
+    var initialMoreArea by rememberSaveable { mutableStateOf(MoreArea.HUB) }
+    // Home and Tools keep their search and scroll position while another tab is open.
+    val tabs = rememberSaveableStateHolder()
+    // The tab a tool was opened from, so Back returns there. The bottom bar starts afresh.
+    var openedFrom by rememberSaveable { mutableStateOf<MobileTab?>(null) }
+    val open: (MobileTab) -> Unit = { next -> openedFrom = selected; onSelected(next) }
+    val choose: (MobileTab) -> Unit = { next -> openedFrom = null; onSelected(next) }
+    val goBack: () -> Unit = { val from = openedFrom ?: MobileTab.Home; openedFrom = null; onSelected(from) }
+    BackHandler(enabled = selected != MobileTab.Home, onBack = goBack)
     Scaffold(
         containerColor = MobileNavy,
         contentWindowInsets = WindowInsets.navigationBars,
@@ -575,7 +587,7 @@ private fun MobileShell(
                 },
                 actions = {
                     if (selected != MobileTab.Assistant && selected != MobileTab.ChatGPT) {
-                        androidx.compose.material3.TextButton(onClick = { onSelected(MobileTab.Assistant) },
+                        androidx.compose.material3.TextButton(onClick = { open(MobileTab.Assistant) },
                             modifier = Modifier.heightIn(min = 48.dp)) { Text("AI Assist") }
                     }
                 },
@@ -584,11 +596,11 @@ private fun MobileShell(
         },
         bottomBar = {
             NavigationBar(containerColor = MobileSteel) {
-                MobileTabItem(selected == MobileTab.Home, { onSelected(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Workbench, { onSelected(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Safety, { onSelected(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; onSelected(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
-                MobileTabItem(selected == MobileTab.Profile, { onSelected(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Home, { choose(MobileTab.Home) }, Icons.Default.Dashboard, "Home", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Workbench, { choose(MobileTab.Workbench) }, Icons.Default.Calculate, "Tools", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Safety, { choose(MobileTab.Safety) }, Icons.Default.HealthAndSafety, "Safety", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.More, { initialMoreArea = MoreArea.HUB; choose(MobileTab.More) }, Icons.Default.MoreHoriz, "More", MobileCyan, MobileMuted)
+                MobileTabItem(selected == MobileTab.Profile, { choose(MobileTab.Profile) }, Icons.Default.Person, "Profile", MobileCyan, MobileMuted)
             }
         }
     ) { padding ->
@@ -601,18 +613,22 @@ private fun MobileShell(
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (selected) {
-                    MobileTab.Home -> MobileHome(session, onSelected, onOpenWeb) { area ->
-                        initialMoreArea = area
-                        onSelected(MobileTab.More)
-                    }
-                    MobileTab.Workbench -> MobileWorkbenchPage(
-                        session.username, onOpenWeb,
-                        onOpenMore = { area ->
+                    MobileTab.Home -> tabs.SaveableStateProvider("home") {
+                        MobileHome(session, open, onOpenWeb) { area ->
                             initialMoreArea = area
-                            onSelected(MobileTab.More)
-                        },
-                        onOpenSafety = { onSelected(MobileTab.Safety) }
-                    )
+                            open(MobileTab.More)
+                        }
+                    }
+                    MobileTab.Workbench -> tabs.SaveableStateProvider("tools") {
+                        MobileWorkbenchPage(
+                            session.username, onOpenWeb,
+                            onOpenMore = { area ->
+                                initialMoreArea = area
+                                open(MobileTab.More)
+                            },
+                            onOpenSafety = { open(MobileTab.Safety) }
+                        )
+                    }
                     MobileTab.Safety -> Column(Modifier.fillMaxSize()) {
                         Button(onClick = { onOpenWeb("/lightning.html?timer=app") }, modifier = Modifier.fillMaxWidth()) { Text("Lightning Tracker") }
                         Button(onClick = { onOpenWeb("/equipment-checks.html") }, modifier = Modifier.fillMaxWidth()) { Text("Equipment Pre-Use Checks") }
@@ -626,7 +642,8 @@ private fun MobileShell(
                         BackHandler { onSelected(MobileTab.Assistant) }
                         AskChatGptWorkspace(session.username, onClose = { onSelected(MobileTab.Assistant) })
                     }
-                    MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea)
+                    MobileTab.More -> MoreWorkspaceScreen(session.username, onOpenWeb, initialMoreArea,
+                        if (openedFrom == null) null else goBack)
                     MobileTab.Profile -> MobileProfile(
                         session, connectionStatus, remembered, onOpenWeb, onLogout, availableUpdate,
                         updateChecking, updateStatus, onCheckUpdates, onReviewUpdate, playUpdates
@@ -725,7 +742,7 @@ private fun MobileHome(
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
-    MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
+    MWPage("Ready for the job?", "Choose a common task, or search all tools.", scene = true) {
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
             onOpenWeb("/bend-calcs.html")
         }
@@ -742,7 +759,7 @@ private fun MobileHome(
             onSelected(MobileTab.Workbench)
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
-        Text("Your work",color=MobileText,fontSize=17.sp,fontWeight=FontWeight.SemiBold)
+        SectionLine("Your work")
         HomeButtons(
             "Projects" to { onOpenMore(MoreArea.PROJECTS) },
             "Safety" to { onSelected(MobileTab.Safety) },
