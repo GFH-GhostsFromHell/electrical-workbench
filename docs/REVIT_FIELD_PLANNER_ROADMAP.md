@@ -283,4 +283,4 @@ clearance. All sizes and support values are illustrative; no design approval.
 ### 2026-12-27 — routes on the plan itself, several floors
 - [x] The offline plan tool plans EMT, BX and tray around marked obstructions, through hallways and risers, with alternatives, hand editing, 3D and PDF. See `PLAN_ROUTES.md`. This planner and its Tier 4 gate are unchanged.
 - [x] It saves input for the Revit add-in (`planModel`) when every page has a scale and every floor a height. That file is **not** Revit output.
-- [ ] Building `planModel` in Revit needs the native add-in, which is on unmerged branches, and a working Revit or APS session. None was available on 2026-12-27: no Revit folder on the owner's PC and no APS credentials in the session. No APS request was made.
+- [ ] `PlanRoute.cs` builds `planModel` as native conduit and tray. It has not run in Revit. Running it needs a working Revit or APS session. None was available on 2026-12-27: no Revit folder on the owner's PC and no APS credentials in the session. No APS request was made.

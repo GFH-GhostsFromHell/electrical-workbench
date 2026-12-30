@@ -14,5 +14,7 @@ fi
 "${compiler[@]}" -d "$scratch" "$service/InstallationRoutePlanner.java" "$service/BankRouteSearch.java" \
     "$service/RevitRouteDraftPlanner.java" "$test_dir/RevitRouteDraftPlannerSelfTest.java"
 java -cp "$scratch" com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest "$scratch/automatic-hallway-route.json"
+java -cp "$scratch" com.example.remoteportal.service.RevitRouteDraftPlannerSelfTest --native-example "$scratch/native-hallway-route.json"
 cmp "$scratch/automatic-hallway-route.json" "$root/integrations/revit/examples/automatic-hallway-route.json"
-echo "Revit fixture matches regenerated measured-grid output."
+cmp "$scratch/native-hallway-route.json" "$root/integrations/revit/examples/native-hallway-route.json"
+echo "Both Revit fixtures match regenerated measured-grid output."
