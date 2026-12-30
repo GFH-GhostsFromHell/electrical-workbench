@@ -49,7 +49,7 @@ includes(mobileCatalog, 'Search tools by job or calculation', 'Native Android ta
 includes(mobileCatalog, 'getSharedPreferences("ewb.tool.shortcuts.v1."', 'Account-scoped Android favourites');
 includes(mobileCatalog, 'CircuitSizingActivity::class.java', 'Native circuit shortcut');
 includes(mobileCatalog, 'IndustrialFieldActivity::class.java', 'Native relay shortcut');
-includes(ios, '.searchable(text: $searchText', 'Native iOS tool search');
+includes(ios, '.searchable(text: $search.text', 'Native iOS tool search');
 includes(ios, 'toggleFavourite(tool.id)', 'Native iOS favourites');
 includes(desktop, 'Search by job:', 'Windows task search');
 assert.ok(!desktop.includes('Conduit Bends + 3D Preview'), 'Experimental bender is no longer a separate Windows tool');
