@@ -309,7 +309,7 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 
 ### 2026-12-27: AI Assist connected calculations (#225)
 - [x] Transformer, motor, panel, takeoff and circuit jobs carry reviewed values between calculators. Rules and limits: [AI Assist](AI_ASSIST.md).
-- [ ] Takeoff circuits: an earlier note (#239) says the owner chose the Panel Designer route from #223, and to remove **Make panel circuits** (`ptCircuits`, `toPanel` in `plan-takeoff.js`, and its row in `ai-assist-workflows.js`) once #223 merged. #223 merged on 2026-12-30 and kept both buttons. Confirm with the owner before removing one.
+- [ ] Takeoff circuits: the Panel Designer route from #223 is the one to keep. `feature/one-circuit-button` removes **Make panel circuits**; not merged as of 2026-12-30.
 - [ ] Live ChatGPT answers are untested until a website client ID is set up. Not yet tried on installed phones or PCs.
 
 ### 2026-12-27: Find a Part
