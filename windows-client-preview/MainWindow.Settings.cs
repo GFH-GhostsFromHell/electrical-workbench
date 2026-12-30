@@ -66,7 +66,7 @@ public partial class MainWindow
         SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
         var picture = "SignInScene" + id switch { "midnight" => "Midnight", "workshop" => "Workshop", _ => "" } + ".jpg";
         if (SignInScene.Tag as string != picture) { SignInScene.Tag = picture; SignInScene.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Bottom }; }
-        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; Sky.Dark = id == "midnight"; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }

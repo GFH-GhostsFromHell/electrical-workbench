@@ -367,10 +367,20 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
 - Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
 
+### 2026-12-29: sign up to test the phone apps (`feature/tester-sign-up`)
+- [x] Android and iPhone on the sign-in and Downloads pages now lead to `/testers`, a short form for name, app store email and phone. `POST /api/public/tester-request` emails each request to the support mailbox. The portal stores nothing and never emails the address typed in.
+- The owner adds each person by hand: Google Play Console, Internal testing, Testers; or App Store Connect, TestFlight. Apple's internal testers must belong to the App Store Connect team, so the public needs an external group, whose first build Apple reviews.
+- Website only. The Android and iPhone apps hide app links, and people using them already have the app. Windows treats `/testers` as a public page.
+- Open: the owner's approval to merge, which puts it on the live website.
+
 ### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
 - [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
+
+### 2026-12-29: Toronto weather on sign-in (`feature/sign-in-weather`)
+- [x] Website, Android, iPhone and Windows: the picture behind sign-in follows Toronto's weather (sun, cloud, fog, rain, snow), with one line of words. [How it works](SIGN_IN_WEATHER.md).
+- Open: a look on real devices in real weather, and the owner's approval to merge.
 
 ### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
 - The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
@@ -405,3 +415,10 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
 - Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
 - The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.
+
+### 2026-12-29: Windows 0.8.40 candidate and the iPhone branch
+- `fix/windows-release-candidate-0.8.40` is main at `48ffb67c` with the version and notes. New since 0.8.39: industrial sizing (#275), the gooseneck drawing (#276) and a sign-in that follows the theme.
+- [x] The iPhone release line `release/ios-remaining-tools` has the same main (`1ee5e3bb`, #279) and keeps the App Store account screen. TestFlight build 1029 was uploaded from it with the owner's approval (run 52679594136). Not submitted to the App Store.
+- Not in either: open pull requests #277 (sign-in weather) and #235 (field visuals).
+- [x] Windows 0.8.40 is published (`windows-v0.8.40`).
+- Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
