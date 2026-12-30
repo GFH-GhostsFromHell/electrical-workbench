@@ -4,6 +4,7 @@ on:
     paths:
       - 'portal/src/main/resources/static/index.html'
       - 'portal/src/main/resources/static/workbench-theme*'
+      - 'portal/src/main/java/com/example/remoteportal/web/LoginPageController.java'
       - 'scripts/test-mobile-login-browser.cjs'
       - '.github/workflows/verify-mobile-login.yml'
   push:
@@ -11,6 +12,7 @@ on:
     paths:
       - 'portal/src/main/resources/static/index.html'
       - 'portal/src/main/resources/static/workbench-theme*'
+      - 'portal/src/main/java/com/example/remoteportal/web/LoginPageController.java'
       - 'scripts/test-mobile-login-browser.cjs'
       - '.github/workflows/verify-mobile-login.yml'
 permissions:

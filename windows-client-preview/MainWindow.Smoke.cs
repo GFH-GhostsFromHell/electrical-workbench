@@ -92,6 +92,15 @@ public partial class MainWindow
         void Shown(string where, string words) { UpdateLayout(); Check(UpdateBanner.IsVisible && UpdateBanner.ActualHeight > 40 && UpdateNowButton.IsVisible && UpdateBannerText.Text.Contains("9.9.9") && UpdateBannerText.Text.Contains(words), "update notice " + where); }
         _updateBusy = true; ShowSignIn("", null, null); UpdateProgressed(new(new(new Version(9, 9, 9), "", 1, ""), 0)); Shown("on sign-in", "available");
         Check(SignInPane.IsVisible && UpdateProgressBar.IsVisible, "update download on sign-in");
+        // Sign-in is white in every theme, High contrast stays black, and the workspace keeps the saved theme.
+        var kept = _prefs.Theme; Color On(FrameworkElement e) => ((SolidColorBrush)e.FindResource("BackgroundBrush")).Color;
+        foreach (var id in new[] { "daylight", "midnight", "workshop", "contrast" })
+        {
+            _prefs.Theme = id; ApplyTheme(); var own = (Color)ColorConverter.ConvertFromString(Themes.First(t => t.Id == id).Colours[0]);
+            Check(On(SignInCard) == (id == "contrast" ? Colors.Black : Color.FromRgb(242, 246, 251)) && On(Shell) == own, "sign-in colours in " + id);
+            Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast"), "sign-in picture in " + id);
+        }
+        _prefs.Theme = kept; ApplyTheme();
         ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");
         UpdateNowClicked(this, new RoutedEventArgs()); Shown("after choosing Update now", "when it is ready"); Check(_installWhenReady && !UpdateNowButton.IsEnabled, "update after download");
         UpdateLaterClicked(this, new RoutedEventArgs()); UpdateLayout(); Check(!UpdateBanner.IsVisible && SideUpdate.IsVisible && !_installWhenReady, "Later must leave a way to update");
@@ -241,7 +250,7 @@ public partial class MainWindow
             _smokeOpen = false; _prefs.Favorites = ["calc-voltage", "strut-rack"]; _prefs.Theme = "midnight"; ApplyTheme();
             // Larger than the build machine's screen, to match a full HD monitor.
             async Task Wide(double w, double h) { Width = 1000; Height = h * 1000 / w; await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); _simulated = w / ActualWidth; ((FrameworkElement)Content).LayoutTransform = new ScaleTransform(1 / _simulated, 1 / _simulated); Arrange(); Reflow(); await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle); }
-            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in"); ShowUpdate("Version 9.9.9 is available and is downloading. You can keep working.", "Update now", "Later"); UpdateProgressBar.Value = 45; UpdateProgressBar.Visibility = Visibility.Visible; await Shot("1b-sign-in-update"); UpdateProgressBar.Visibility = UpdateBanner.Visibility = Visibility.Collapsed;
+            await Wide(1920, 1040); ShowSignIn("Sign in with your Electrical Workbench account.", null, null); GateCloud.Text = "Cloud connected"; GateDot.Fill = new SolidColorBrush(Color.FromRgb(110, 231, 160)); await Shot("1-sign-in"); foreach (var id in new[] { "daylight", "contrast" }) { _prefs.Theme = id; ApplyTheme(); await Shot("1-sign-in-" + id); } _prefs.Theme = "midnight"; ApplyTheme(); await Wide(700, 800); await Shot("1-sign-in-narrow"); await Wide(1920, 1040); ShowUpdate("Version 9.9.9 is available and is downloading. You can keep working.", "Update now", "Later"); UpdateProgressBar.Value = 45; UpdateProgressBar.Visibility = Visibility.Visible; await Shot("1b-sign-in-update"); UpdateProgressBar.Visibility = UpdateBanner.Visibility = Visibility.Collapsed;
             _profile = "{\"displayName\":\"Bryn\",\"subscriptionTier\":\"TIER_4\"}"; _state = Link.Online; SetUser("bryn"); ShowHome(); await Shot("2-home");
             ShowTools(); await Shot("3-tools"); ShowSettings(); await Shot("4-settings"); ShowUpdate("Version 9.9.9 is ready. The app closes, updates and opens again.", "Update now", "Later"); ShowHome(); await Shot("4b-update"); UpdateBanner.Visibility = Visibility.Collapsed;
             _prefs.SmallMenu = true; Arrange(); _prefs.Theme = "daylight"; ApplyTheme(); ShowHome(); await Shot("5-daylight-small-menu"); _prefs.SmallMenu = false; Arrange();

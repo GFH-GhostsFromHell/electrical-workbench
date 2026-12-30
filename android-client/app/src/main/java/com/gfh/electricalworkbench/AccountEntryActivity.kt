@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,7 +47,7 @@ class AccountEntryActivity : ComponentActivity() {
             val colors = MaterialTheme.colorScheme
             val scroll = rememberScrollState()
             androidx.compose.foundation.layout.Box(
-                Modifier.fillMaxSize().background(colors.background)
+                Modifier.fillMaxSize().then(signInScene())
                     .statusBarsPadding().navigationBarsPadding().padding(20.dp)
             ) {
                 Column(
@@ -60,7 +59,7 @@ class AccountEntryActivity : ComponentActivity() {
                     WorkbenchBrandHeader()
                     Card(
                         colors = CardDefaults.cardColors(containerColor = colors.surface),
-                        border = BorderStroke(1.dp, colors.outline.copy(alpha = .55f)),
+                        border = BorderStroke(2.dp, colors.primary),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {

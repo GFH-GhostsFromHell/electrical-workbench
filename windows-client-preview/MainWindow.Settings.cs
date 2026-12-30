@@ -23,6 +23,8 @@ public partial class MainWindow
         ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F3E8D9", "#392B20", "#604E3C", "#DFCFBA", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B", "#9B8267"], ["#493124", "#493124"]),
         ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF", "#FFE15C"], ["#000000", "#000000"])
     ];
+    // Sign-in is white, the Daylight colours, in every theme except High contrast.
+    private static readonly string[] SignInColours = Themes.First(t => t.Id == "daylight").Colours;
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
     private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
 
@@ -62,6 +64,14 @@ public partial class MainWindow
         var id = _prefs.Theme == "system" ? SystemParameters.HighContrast ? "contrast" : WindowsIsDark() ? "midnight" : "daylight" : _prefs.Theme;
         var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
         for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
+        // Brushes held by the pane win over the application's for everything inside it.
+        SignInPane.Resources.Clear();
+        if (id != "contrast")
+        {
+            for (int i = 0; i < BrushNames.Length; i++) SignInPane.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(SignInColours[i]));
+            SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
+        }
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }

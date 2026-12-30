@@ -29,7 +29,7 @@ class BrowserSignInPopupTest {
     @Bean PublicSitePageController publicSite(){return new PublicSitePageController();}
   }
   @RestController static class Pages {
-    @GetMapping({"/workbench-theme.js","/workbench-themes.css","/favicon.svg","/favicon.ico","/apple-touch-icon.png","/tool-catalog.js","/api/profile","/api/admin/users"})
+    @GetMapping({"/workbench-theme.js","/workbench-themes.css","/favicon.svg","/favicon.ico","/apple-touch-icon.png","/sign-in-scene.webp","/tool-catalog.js","/api/profile","/api/admin/users"})
     String ok(){return "ok";}
   }
 
@@ -51,7 +51,7 @@ class BrowserSignInPopupTest {
   }
 
   @Test void signInPageAssetsArePublic() throws Exception {
-    for(String path:new String[]{"/workbench-theme.js","/workbench-themes.css","/favicon.svg","/favicon.ico","/apple-touch-icon.png"})
+    for(String path:new String[]{"/workbench-theme.js","/workbench-themes.css","/favicon.svg","/favicon.ico","/apple-touch-icon.png","/sign-in-scene.webp"})
       mvc.perform(get(path).header("Accept","*/*")).andExpect(status().isOk());
   }
   @Test void protectedRequestsStayDeniedWithoutBrowserChallenge() throws Exception {
