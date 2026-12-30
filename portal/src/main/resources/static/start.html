@@ -55,6 +55,15 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
 .task h3,.task>p,.task>.tag{display:none!important}#catalog.cards{gap:10px}#catalog .task>.secondary{display:block;color:var(--ewb-muted)!important;font-weight:500!important}
 @media(max-width:590px){#catalog .task>.secondary{display:none}}
 .task .open svg{background:var(--ewb-raised)!important;color:var(--ewb-accent)!important}.task .open strong{font-weight:600!important}main{padding-top:28px}.lead{margin:0 0 18px}
+</style><style id="home-scene">
+/* The Home picture (portal.html), quieter, behind the heading. High Contrast has none. */
+main{position:relative;isolation:isolate}
+main::before{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(100%,760px);height:250px;pointer-events:none;
+ background:var(--scene) 100% 36%/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000),linear-gradient(#000 55%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000) intersect,linear-gradient(#000 55%,#0000)}
+html{--scene:url("/sign-in-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/sign-in-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/sign-in-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+main>.lead{max-width:32em}
+@media(max-width:590px){main::before{height:140px;opacity:.7;background-size:auto 210px;background-position:91% 22%}}
+@media print{main::before{display:none}}
 </style></head>
 <body>
 <header><strong><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Electrical Workbench</strong><nav><a href="/portal.html">Dashboard</a><a href="/account-records.html">Saved cloud records</a></nav></header>

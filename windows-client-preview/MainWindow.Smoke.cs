@@ -99,6 +99,7 @@ public partial class MainWindow
             _prefs.Theme = id; ApplyTheme(); var own = (Color)ColorConverter.ConvertFromString(Themes.First(t => t.Id == id).Colours[0]);
             Check(On(SignInCard) == own && On(Shell) == own, "sign-in colours in " + id);
             Check((SignInScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)SignInScene.Tag == id switch { "midnight" => "SignInSceneMidnight.jpg", "workshop" => "SignInSceneWorkshop.jpg", _ => "SignInScene.jpg" } && ((ImageBrush)SignInScene.Background).ImageSource.Width > 0, "sign-in picture in " + id);
+            Check((HomeScene.Visibility == Visibility.Visible) == (id != "contrast") && (string)HomePicture.Tag == (string)SignInScene.Tag && ((ImageBrush)HomePicture.Background).ImageSource.Width > 0, "home picture in " + id);
         }
         _prefs.Theme = kept; ApplyTheme();
         ShowHome(); Shown("in the workspace", "available"); Check(Shell.IsVisible, "workspace with an update notice");

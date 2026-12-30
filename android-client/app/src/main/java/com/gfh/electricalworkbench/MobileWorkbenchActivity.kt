@@ -725,7 +725,7 @@ private fun MobileHome(
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
-    MWPage("Ready for the job?", "Choose a common task, or search all tools.") {
+    MWPage("Ready for the job?", "Choose a common task, or search all tools.", scene = true) {
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
             onOpenWeb("/bend-calcs.html")
         }

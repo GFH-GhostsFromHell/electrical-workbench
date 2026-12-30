@@ -46,6 +46,21 @@ test('every sign-in follows the theme, with the EW logo and that theme\'s pictur
         assert.ok(brand.includes('R.drawable.'+droid+'\n') && iphone.includes('"'+name+'"') && project.includes(name+'.jpg'), theme);
     }
 });
+test('home shows the theme picture once in all four apps, and High Contrast has none', () => {
+    const web = 'portal/src/main/resources/static/', droid = 'android-client/app/src/main/java/com/gfh/electricalworkbench/';
+    for (const page of ['portal.html','start.html']) {
+        const text = read(web+page), style = text.slice(text.indexOf('<style id="home-scene">')).split('</style>')[0];
+        for (const file of ['sign-in-scene','sign-in-scene-midnight','sign-in-scene-workshop']) assert.equal(style.split('url("/'+file+'.webp")').length, 2, page+' '+file);
+        assert.ok(style.includes('html[data-ewb-theme=contrast]{--scene:none}') && style.includes('@media print'), page);
+    }
+    const android = read(droid+'HomeScene.kt'), swift = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift'), windows = read('windows-client-preview/MainWindow.Settings.cs');
+    for (const theme of ['', 'midnight', 'workshop']) {
+        assert.ok(android.includes('R.drawable.sign_in_scene'+(theme && '_'+theme)+'\n'), theme);
+        assert.ok(swift.includes('"SignInScene'+theme.replace(/^./, c => c.toUpperCase())+'"'), theme);
+    }
+    assert.ok(android.includes('"contrast") return this') && swift.includes('case "contrast": return nil') && windows.includes('HomeScene.Visibility = id == "contrast"'));
+    assert.equal([...read(droid+'MobileWorkbenchActivity.kt').matchAll(/scene = true/g)].length, 1, 'only Home has the picture on Android');
+});
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
     for (const variant of ['main','playRelease','playQa']) {
