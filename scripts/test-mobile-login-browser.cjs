@@ -6,10 +6,14 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../portal/src/main/resources/static');
 const screenshots = process.argv[2];
 if (screenshots) fs.mkdirSync(screenshots, {recursive:true});
+// The account links are added by the server, so the page checked here is the page served.
+const controller=fs.readFileSync(path.resolve(root,'../../java/com/example/remoteportal/web/LoginPageController.java'),'utf8');
+const links=controller.match(/ACCOUNT_LINKS = """\n([\s\S]*?)"""/)[1];
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);
  if(u.pathname==='/api/public/client-health'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({apiVersion:1}));}
  if(u.pathname==='/api/public/auth-options'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({google:u.searchParams.get('google')!=='false'}));}
+ if(u.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(fs.readFileSync(file,'utf8').replace('</form>','</form>\n'+links));}
  if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
  res.statusCode=404;res.end();
 });
@@ -25,8 +29,11 @@ const server=http.createServer((req,res)=>{
    const v=await page.evaluate(()=>({
     w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight,
     bg:getComputedStyle(document.body).backgroundColor,
-    bolt:getComputedStyle(document.querySelector('.mobile-bolt')).display,
-    image:getComputedStyle(document.querySelector('.brandline>img')).display,
+    bolt:document.querySelector('.brand-bolt').getClientRects().length>0,
+    banner:document.querySelectorAll('.brandline>img,.brandwords').length,
+    shell:getComputedStyle(document.querySelector('.shell')).backgroundColor,
+    card:getComputedStyle(document.querySelector('.login')).backgroundColor,
+    links:[...document.querySelectorAll('.account-links a')].map(a=>[a.innerText.trim(),a.getBoundingClientRect().height]),
     form:!!document.querySelector('form[action="/login"]'),
     button:document.querySelector('.button').getBoundingClientRect().toJSON(),
     theme:document.documentElement.dataset.ewbTheme,
@@ -37,9 +44,13 @@ const server=http.createServer((req,res)=>{
    assert.equal(v.form,true);assert.ok(v.sw<=width+1,JSON.stringify(v));
    assert.equal(v.compact,width<=820,JSON.stringify(v));assert.equal(v.full,width>820,JSON.stringify(v));
    if(width<=600&&height>=800)assert.ok(v.sh<=height+1,JSON.stringify(v));
-   if(width<=600){assert.equal(v.bolt,'block');assert.equal(v.image,'none');assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(9, 26, 46)');assert.ok(v.button.bottom<=height,JSON.stringify(v));}
-   else {assert.equal(v.bolt,'none');assert.notEqual(v.image,'none');}
-   if(screenshots&&theme==='daylight'&&[320,390,1280].includes(width))await page.screenshot({path:path.join(screenshots,'login-'+width+'.png'),fullPage:true});
+   // The same navy page, card and bolt as the Android app at every width and theme.
+   assert.equal(v.bolt,true);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');
+   assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(9, 26, 46)');assert.equal(v.card,theme==='contrast'?'rgb(8, 8, 8)':'rgb(16, 39, 64)');
+   assert.deepEqual(v.links.map(x=>x[0]),['Create account','Verify email','Reset password','Find username']);assert.ok(v.links.every(x=>x[1]>=44),JSON.stringify(v));
+   if(width<=600||width>820)assert.ok(v.button.bottom<=Math.max(height,600),JSON.stringify(v));
+   if(width>=1280)assert.ok(v.sh<=height+1,JSON.stringify(v));
+   if(screenshots&&theme==='daylight'&&[320,390,768,1280].includes(width))await page.screenshot({path:path.join(screenshots,'login-'+width+'.png'),fullPage:true});
    console.log(theme,width,height,'height',v.sh,'sign-in bottom',Math.round(v.button.bottom));
    count++;await page.close();
   }
