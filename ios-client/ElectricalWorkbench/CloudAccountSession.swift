@@ -440,15 +440,35 @@ struct CloudSignInView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
-            .background(SignInStyle.background.ignoresSafeArea())
+            .background { scene.ignoresSafeArea() }
             // The title names the Back button of the account pages. The card already shows it here.
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
+            // Clear over the picture; the bar fills in only when the form scrolls under it.
             .toolbarBackground(SignInStyle.background, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(SignInStyle.scheme, for: .navigationBar)
         }
+    }
+
+    /// The blog's transmission line by day, placed as on the website. High Contrast stays plain.
+    private var scene: some View {
+        GeometryReader { area in
+            let width = max(area.size.width, area.size.height * 16 / 9)
+            let height = width * 9 / 16
+            ZStack(alignment: .topLeading) {
+                SignInStyle.background
+                if !SignInStyle.contrast {
+                    Image("SignInScene")
+                        .resizable()
+                        .frame(width: width, height: height)
+                        .offset(x: (area.size.width - width) * 0.85, y: area.size.height - height)
+                }
+            }
+            .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
+            .clipped()
+        }
+        .accessibilityHidden(true)
     }
 
     private var brand: some View {
@@ -523,7 +543,7 @@ struct CloudSignInView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 18)
         .background(SignInStyle.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(SignInStyle.outline.opacity(0.55), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(SignInStyle.accent, lineWidth: 2))
     }
 
     private func field(_ input: some View) -> some View {
