@@ -28,6 +28,13 @@ final class NativeFieldRecordStore: ObservableObject {
             records = []
         }
     }
+    /// The account's newest project, for Home.
+    static func lastProject(_ user: String) -> FieldRecord? {
+        guard let data = UserDefaults.standard.data(forKey: "ewb.ios.workrecords.\(user)"),
+              let saved = try? JSONDecoder().decode([FieldRecord].self, from: data) else { return nil }
+        return saved.filter { $0.category == "projects" && !$0.title.trimmingCharacters(in: .whitespaces).isEmpty }
+            .max { $0.created < $1.created }
+    }
     func add(category: String, title: String, notes: String, amount: Double = 0) {
         records.insert(FieldRecord(id: UUID(), category: category, title: title, notes: notes,
                                    amount: amount, created: Date()), at: 0)
