@@ -323,33 +323,22 @@ final class CloudAccountSession: ObservableObject {
     }
 }
 
-/// The colours of Android's WorkbenchSignInTheme. Sign-in keeps them in every saved theme
-/// except High Contrast, and does not change the saved theme.
+/// White sign-in, the Daylight colours, in every saved theme except High Contrast.
+/// It does not change the saved theme.
 private enum SignInStyle {
     static var contrast: Bool { WorkbenchStyle.selection == "contrast" }
-    static var background: Color { contrast ? .black : rgb(0x091A2E) }
-    static var surface: Color { contrast ? .black : rgb(0x102740) }
-    static var raised: Color { contrast ? .black : rgb(0x15324E) }
-    static var text: Color { rgb(0xF5F9FF) }
-    static var muted: Color { contrast ? .white : rgb(0xBCD0E3) }
-    static var accent: Color { contrast ? rgb(0xFFE15C) : rgb(0x69D6F1) }
-    static var onAccent: Color { rgb(0x081A2B) }
-    static var outline: Color { contrast ? .white : rgb(0x718BA5) }
-    static var error: Color { rgb(0xFFB5B0) }
+    static var scheme: ColorScheme { contrast ? .dark : .light }
+    static var background: Color { contrast ? .black : rgb(0xF2F6FB) }
+    static var surface: Color { contrast ? .black : rgb(0xFFFFFF) }
+    static var text: Color { contrast ? .white : rgb(0x14283E) }
+    static var muted: Color { contrast ? .white : rgb(0x4A5D70) }
+    static var accent: Color { contrast ? rgb(0xFFE15C) : rgb(0x145A7F) }
+    static var onAccent: Color { contrast ? .black : rgb(0xFFFFFF) }
+    static var outline: Color { contrast ? .white : rgb(0x7F93A5) }
+    static var error: Color { contrast ? rgb(0xFFB5B0) : rgb(0xAB271C) }
 
     private static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
-}
-
-/// The plain bolt of the Android and web sign-in, on the same 24 x 24 grid.
-private struct WorkbenchBolt: Shape {
-    func path(in rect: CGRect) -> Path {
-        let points: [(CGFloat, CGFloat)] = [(13.5, 2), (4.5, 13.5), (11, 13.5), (9.5, 22), (19.5, 9.5), (12.5, 9.5)]
-        var path = Path()
-        path.addLines(points.map { CGPoint(x: rect.minX + $0.0 / 24 * rect.width, y: rect.minY + $0.1 / 24 * rect.height) })
-        path.closeSubpath()
-        return path
     }
 }
 
@@ -367,7 +356,7 @@ struct CloudSignInView: View {
                         brand
                         card
                     }
-                    .environment(\.colorScheme, .dark)
+                    .environment(\.colorScheme, SignInStyle.scheme)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                     .frame(maxWidth: 440)
@@ -382,15 +371,16 @@ struct CloudSignInView: View {
             .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
             .toolbarBackground(SignInStyle.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarColorScheme(SignInStyle.scheme, for: .navigationBar)
         }
     }
 
     private var brand: some View {
         HStack(spacing: 10) {
-            WorkbenchBolt()
-                .fill(SignInStyle.accent)
-                .frame(width: 38, height: 38)
+            Image("WorkbenchBrand")
+                .resizable().scaledToFit()
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Electrical Workbench").font(.title3.weight(.semibold)).foregroundStyle(SignInStyle.text)
@@ -465,7 +455,7 @@ struct CloudSignInView: View {
             .tint(SignInStyle.accent)
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
-            .background(SignInStyle.raised, in: RoundedRectangle(cornerRadius: 10))
+            .background(SignInStyle.surface, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(SignInStyle.outline, lineWidth: 1))
     }
 }

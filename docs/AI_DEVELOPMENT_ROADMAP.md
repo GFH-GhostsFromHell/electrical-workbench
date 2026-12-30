@@ -348,7 +348,8 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
 
-### 2026-12-29: iPhone and Windows sign-in match Android (`feature/iphone-windows-login-bolt`)
-- [x] iPhone and Windows sign-in: the orange and white banner is gone; the cyan bolt, navy page and bordered card of Android show in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has the same change on `feature/iphone-login-bolt-release`.
-- `branding.test.cjs` checks all four apps for the same colours. The Windows self-test checks the sign-in colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
-- Open: the owner looks at the pictures and approves merging, a Windows release and a TestFlight build.
+### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
+- The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
+- [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.
+- `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
+- Open: the owner's approval to merge, a Windows release and a TestFlight build, and whether Android changes too.

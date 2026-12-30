@@ -16,24 +16,19 @@ test('web marks, favicons and approved login wording use the shared identity', (
     for (const color of ['#06254B','#FFAA00','#15CDEB','#FFFFFF']) assert.ok(master.includes(color));
     for (const name of ['index.html','account.html','portal.html']) {
         assert.ok(read(web+name).includes('href="/favicon.svg"'), name);
-        // Sign-in uses the plain cyan bolt of the Android app instead of the full mark.
-        if (name !== 'index.html') assert.ok(read(web+name).includes('src="/favicon.svg"'), name);
+        assert.ok(read(web+name).includes('src="/favicon.svg"'), name);
     }
-    assert.ok(read(web+'index.html').includes('class="brand-bolt"'));
     assert.ok(!/brandwords|WORKBENCH</.test(read(web+'index.html')), 'the orange and white banner stays off sign-in');
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
     assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
 });
-test('every sign-in keeps the colours and plain bolt of the Android sign-in', () => {
-    const windows = read('windows-client-preview/MainWindow.Settings.cs'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift');
-    const pages = { web: read(web+'index.html'), windows: windows.slice(windows.indexOf('SignInColours')), iphone: swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct WorkbenchBolt')).replaceAll('0x', '#') }, android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt');
-    const scheme = android.slice(android.indexOf('darkColorScheme('), android.indexOf('val window'));
-    const colors = [...scheme.matchAll(/Color\(0xFF([0-9A-F]{6})\)/g)].map(m => '#' + m[1]).filter(c => c !== '#FFE15C');
-    assert.ok(colors.length >= 9);
-    for (const [name, page] of Object.entries(pages)) for (const color of colors) assert.ok(page.toUpperCase().includes(color), name + ' ' + color);
+test('website, iPhone and Windows sign-in are white with the EW logo', () => {
+    const page = read(web+'index.html'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift'), settings = read('windows-client-preview/MainWindow.Settings.cs');
     const xaml = read('windows-client-preview/MainWindow.xaml'), gate = xaml.slice(xaml.indexOf('x:Name="SignInPane"'));
-    assert.ok(gate.includes('M13.5,2 L4.5,13.5') && swift.includes('WorkbenchBolt()'));
-    assert.ok(!/WORKBENCH"|Workbench\.ico|#FFAA00/.test(gate) && !swift.includes('Text("WORKBENCH")'), 'the orange and white banner stays off sign-in');
+    const daylight = settings.match(/\("daylight", .*\n/)[0], iphone = swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct CloudSignInView')).replaceAll('0x', '#');
+    for (const color of ['#F2F6FB', '#FFFFFF', '#14283E', '#4A5D70', '#145A7F', '#7F93A5']) for (const [name, text] of [['web', page], ['windows', daylight], ['iphone', iphone]]) assert.ok(text.toUpperCase().includes(color), name + ' ' + color);
+    assert.match(settings, /SignInColours = Themes\.First\(t => t\.Id == "daylight"\)/);
+    assert.ok(page.includes('class="brand-logo" src="/favicon.svg"') && gate.includes('Source="Workbench.ico"') && swift.includes('Image("WorkbenchBrand")'));
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';

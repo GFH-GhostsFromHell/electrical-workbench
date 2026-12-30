@@ -23,9 +23,8 @@ public partial class MainWindow
         ("workshop", "Warm workshop", ["#F8F0E6", "#FFFAF2", "#F3E8D9", "#392B20", "#604E3C", "#DFCFBA", "#79411C", "#FFFFFF", "#493124", "#FFF2DF", "#912D1E", "#0B6C9B", "#9B8267"], ["#493124", "#493124"]),
         ("contrast", "High contrast", ["#000000", "#080808", "#161616", "#FFFFFF", "#FFFFFF", "#FFE15C", "#FFE15C", "#000000", "#000000", "#FFFFFF", "#FFB5B5", "#00F5FF", "#FFE15C"], ["#000000", "#000000"])
     ];
-    // Sign-in is the same navy as Android's WorkbenchSignInTheme in every theme except High contrast. In the order of BrushNames.
-    private static readonly string[] SignInColours = ["#091A2E", "#102740", "#15324E", "#F5F9FF", "#BCD0E3", "#718BA5", "#69D6F1", "#081A2B", "#091A2E", "#F5F9FF", "#FFB5B0", "#9EE9FF", "#718BA5"];
-    private string _themeId = "daylight";
+    // Sign-in is white, the Daylight colours, in every theme except High contrast.
+    private static readonly string[] SignInColours = Themes.First(t => t.Id == "daylight").Colours;
     private readonly Dictionary<CoreWebView2, string> _themeScripts = new();
     private static readonly string PageFixes = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("page-fixes.js")!).ReadToEnd();
 
@@ -66,19 +65,14 @@ public partial class MainWindow
         var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
         for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
         // Brushes held by the pane win over the application's for everything inside it.
-        _themeId = id; SignInPane.Resources.Clear();
+        SignInPane.Resources.Clear();
         if (id != "contrast")
         {
             for (int i = 0; i < BrushNames.Length; i++) SignInPane.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(SignInColours[i]));
             SignInPane.Resources["HeroBrush"] = new SolidColorBrush(Read(SignInColours[0]));
         }
-        PaintTitleBar();
+        PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
-    }
-    private void PaintTitleBar()
-    {
-        var colours = _themeId != "contrast" && SignInPane.Visibility == Visibility.Visible ? SignInColours : Themes.First(t => t.Id == _themeId).Colours;
-        PaintTitleBar(colours[8], colours[9]);
     }
     // The Windows title bar follows the theme. Older versions of Windows ignore the parts they do not support.
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);

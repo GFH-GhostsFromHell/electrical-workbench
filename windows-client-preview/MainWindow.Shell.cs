@@ -113,7 +113,7 @@ public partial class MainWindow
     // Panes share one heading bar. Sign-in covers the whole window.
     private void ShowPane(UIElement pane)
     {
-        bool gate = ReferenceEquals(pane, SignInPane); if (gate && _laterUpdate != null) { _laterUpdate = null; AnnounceUpdate(); } SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible; PaintTitleBar();
+        bool gate = ReferenceEquals(pane, SignInPane); if (gate && _laterUpdate != null) { _laterUpdate = null; AnnounceUpdate(); } SignInPane.Visibility = gate ? Visibility.Visible : Visibility.Collapsed; Shell.Visibility = gate ? Visibility.Collapsed : Visibility.Visible;
         foreach (var p in new UIElement[] { HomePane, ToolsPane, WorksheetPane, OnlinePane, SettingsPane }) p.Visibility = ReferenceEquals(p, pane) ? Visibility.Visible : Visibility.Collapsed;
         bool sheet = ReferenceEquals(pane, WorksheetPane), online = ReferenceEquals(pane, OnlinePane);
         WorksheetActions.Visibility = sheet ? Visibility.Visible : Visibility.Collapsed; OnlineActions.Visibility = online ? Visibility.Visible : Visibility.Collapsed; HomeActions.Visibility = sheet || online ? Visibility.Collapsed : Visibility.Visible;
