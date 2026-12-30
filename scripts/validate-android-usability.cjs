@@ -113,39 +113,20 @@ must(web,'flex: 1 1 155px','Reduce mobile web action stacking');
 for(const screen of ['CircuitSizingActivity.kt','TransformerSizingActivity.kt','IndustrialFieldActivity.kt','FieldSizingActivity.kt','UpdateGateActivity.kt']){
   must(read(a+screen),'ElectricalUiTheme','Unify workspace screen palette in '+screen);
 }
-// The owner asked for a white signed-out screen with the EW logo (2026-12-29) regardless of
-// the workspace theme. Both entry points share that same palette and keep
-// High Contrast; do not regress the other screens to fixed colours.
+// The signed-out screen follows the saved theme (owner, 2026-12-29), with the EW logo and
+// that theme's picture. Both entry points share it. The palettes are checked above.
 const entry=read(a+'AccountEntryActivity.kt'), brand=read(a+'WorkbenchBrand.kt');
 for(const screen of [entry,shell]){
   must(screen,'WorkbenchSignInTheme {','Shared signed-out palette');
   must(screen,'.verticalScroll(scroll, enabled = scroll.maxValue > 0)','Only scroll if actual sign-in content overflows');
 }
-must(brand,'EWColors.selectedTheme == "contrast"','Respect explicit high contrast on sign-in');
+must(brand,'EWColors.selectedTheme == "contrast"','No picture behind sign-in in high contrast');
 must(brand,'Icons.Default.ElectricBolt','Restore original in-app bolt');
 must(brand,'R.drawable.ewb_brand_icon','EW logo on sign-in');
-const signInStart=brand.indexOf('val scheme = (if (contrast) darkColorScheme() else lightColorScheme()).copy(');
-assert.ok(signInStart>=0,'Shared white sign-in palette');
-const signInBody=brand.slice(signInStart,brand.indexOf('\n    )',signInStart));
-const signInFields=['background','surface','surfaceVariant','onBackground','onSurface','onSurfaceVariant','primary','onPrimary','outline','error'];
-for(const highContrast of [false,true]){
-  const colors={};
-  for(const field of signInFields){
-    const line=signInBody.split('\n').find(s=>s.trim().startsWith(field+' = '));
-    assert.ok(line,'Missing sign-in colour '+field);
-    const hex=[...line.matchAll(/Color\(0xFF([0-9A-Fa-f]{6})\)|Color\.(White|Black)/g)]
-      .map(m=>m[1]||(m[2]==='White'?'FFFFFF':'000000'));
-    assert.ok(hex.length===1||hex.length===2,'Invalid sign-in palette colour '+field);
-    colors[field]=highContrast?hex[0]:hex[hex.length-1];
-  }
-  for(const [front,back,min] of [
-    ['onBackground','background',7],['onSurface','surface',7],['onSurface','surfaceVariant',7],
-    ['onSurfaceVariant','surface',4.5],['onSurfaceVariant','surfaceVariant',4.5],
-    ['primary','surface',4.5],['primary','surfaceVariant',4.5],['onPrimary','primary',4.5],
-    ['outline','surface',3],['error','surface',4.5]
-  ])assert.ok(contrast(colors[front],colors[back])>=min,
-    'Sign-in '+(highContrast?'high contrast':'white')+': '+front+' on '+back+' fails contrast: '+contrast(colors[front],colors[back]).toFixed(2));
-}
+const signInBody=brand.slice(brand.indexOf('val scheme ='),brand.indexOf('val window'));
+for(const token of ['background = EWColors.background','onBackground = EWColors.text','surface = EWColors.card','onSurface = EWColors.text','surfaceVariant = EWColors.raised','onSurfaceVariant = EWColors.muted','primary = EWColors.primary','onPrimary = EWColors.onPrimary','outline = EWColors.outline','error = EWColors.danger'])
+  must(signInBody,token,'Sign-in follows the saved theme');
+assert.ok(!/Color\(0x/.test(signInBody),'No fixed sign-in colours');
 const remembered=read(a+'RememberedMobileSession.kt');
 for(const token of ['AndroidKeyStore','AES/GCM/NoPadding','setRandomizedEncryptionRequired(true)','noBackupFilesDir','cipher.updateAAD(aad)','deleteEntry(ALIAS)','AtomicFile']){
   must(remembered,token,'Secure remembered session storage');

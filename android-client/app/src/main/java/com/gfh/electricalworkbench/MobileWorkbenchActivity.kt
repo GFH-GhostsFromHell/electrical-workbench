@@ -502,7 +502,8 @@ private fun MobileLoginScreen(
                     val statusColor = when {
                         // Dark enough to read on the picture's trees and water.
                         cloudOk != true -> colors.onBackground
-                        EWColors.selectedTheme == "contrast" -> Color(0xFF9DEABB)
+                        EWColors.dark -> Color(0xFF9DEABB)
+                        EWColors.selectedTheme == "workshop" -> Color(0xFF0C4526)
                         else -> Color(0xFF0F4D27)
                     }
                     Icon(Icons.Default.CloudDone, null, tint = statusColor, modifier = Modifier.size(18.dp))

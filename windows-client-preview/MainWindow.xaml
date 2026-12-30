@@ -51,10 +51,10 @@
     <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="24,5"><TextBlock x:Name="StatusText" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/></Border>
    </Grid>
   </Grid>
-  <!-- Sign-in: the first screen. Its colours are in MainWindow.Settings.cs, SignInColours. -->
+  <!-- Sign-in: the first screen. It follows the theme. -->
   <Grid x:Name="SignInPane" Grid.Row="1" Background="{DynamicResource BackgroundBrush}" TextElement.Foreground="{DynamicResource TextBrush}">
-   <!-- The blog's transmission line by day. Hidden in High contrast. -->
-   <Border x:Name="SignInScene" IsHitTestVisible="False"><Border.Background><ImageBrush ImageSource="SignInScene.jpg" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Bottom"/></Border.Background></Border>
+   <!-- The blog's transmission line in the theme's colours, set in ApplyTheme. Hidden in High contrast. -->
+   <Border x:Name="SignInScene" IsHitTestVisible="False"/>
    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" Focusable="False"><Grid>
      <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.ColumnDefinitions><ColumnDefinition x:Name="HeroColumn" Width="1.25*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border x:Name="Hero" ClipToBounds="True" Background="{DynamicResource HeroBrush}" Padding="72,50"><Grid>

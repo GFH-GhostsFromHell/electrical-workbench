@@ -136,7 +136,7 @@ jobs:
           phone=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; print(next(d['udid'] for r,v in sorted(json.load(sys.stdin)['devices'].items(), reverse=True) if 'iOS' in r for d in v if re.fullmatch(r'iPhone \d+( Pro)?', d['name'])))")
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl install "$phone" .build/Build/Products/Debug-iphonesimulator/ElectricalWorkbench.app
-          for theme in midnight daylight contrast; do
+          for theme in midnight daylight workshop contrast; do
             xcrun simctl launch --terminate-running-process "$phone" ca.gfh.electricalworkbench -ewb.ios.theme.v1 "$theme"
             sleep 12
             xcrun simctl io "$phone" screenshot ".screens/iphone-sign-in-$theme.png"

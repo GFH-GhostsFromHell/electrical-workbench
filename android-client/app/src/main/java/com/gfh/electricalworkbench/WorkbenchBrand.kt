@@ -55,32 +55,32 @@ internal fun WorkbenchBrandHeader() {
     }
 }
 
-/** The blog's transmission line by day, placed as on the website. High Contrast stays plain. */
+/** The blog's transmission line in the theme's colours, placed as on the website. High Contrast stays plain. */
 @Composable
 internal fun signInScene(): Modifier {
     val plain = Modifier.background(MaterialTheme.colorScheme.background)
     if (EWColors.selectedTheme == "contrast") return plain
-    return plain.clipToBounds().paint(painterResource(R.drawable.sign_in_scene), sizeToIntrinsics = false,
+    val picture = when (EWColors.selectedTheme) {
+        "midnight" -> R.drawable.sign_in_scene_midnight
+        "workshop" -> R.drawable.sign_in_scene_workshop
+        else -> R.drawable.sign_in_scene
+    }
+    return plain.clipToBounds().paint(painterResource(picture), sizeToIntrinsics = false,
         alignment = BiasAlignment(.7f, 1f), contentScale = ContentScale.Crop)
 }
 
-/** Sign-in is white, the Daylight colours, as on the website, iPhone and Windows, without changing
- *  the saved workspace theme. Keep the explicit high-contrast preference, including the system-bar icons. */
+/** Sign-in follows the saved workspace theme, as on the website, iPhone and Windows, and sets the
+ *  system bars to match while it is open. */
 @Suppress("DEPRECATION")
 @Composable
 internal fun WorkbenchSignInTheme(content: @Composable () -> Unit) {
-    val contrast = EWColors.selectedTheme == "contrast"
-    val scheme = (if (contrast) darkColorScheme() else lightColorScheme()).copy(
-        background = if (contrast) Color.Black else Color(0xFFF2F6FB),
-        surface = if (contrast) Color.Black else Color(0xFFFFFFFF),
-        surfaceVariant = if (contrast) Color.Black else Color(0xFFEBF1F6),
-        onBackground = if (contrast) Color.White else Color(0xFF14283E),
-        onSurface = if (contrast) Color.White else Color(0xFF14283E),
-        onSurfaceVariant = if (contrast) Color.White else Color(0xFF4A5D70),
-        primary = if (contrast) Color(0xFFFFE15C) else Color(0xFF145A7F),
-        onPrimary = if (contrast) Color.Black else Color(0xFFFFFFFF),
-        outline = if (contrast) Color.White else Color(0xFF7F93A5),
-        error = if (contrast) Color(0xFFFFB5B0) else Color(0xFFAB271C)
+    val dark = EWColors.dark
+    val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        background = EWColors.background, onBackground = EWColors.text,
+        surface = EWColors.card, onSurface = EWColors.text,
+        surfaceVariant = EWColors.raised, onSurfaceVariant = EWColors.muted,
+        primary = EWColors.primary, onPrimary = EWColors.onPrimary,
+        outline = EWColors.outline, error = EWColors.danger
     )
     val window = (LocalContext.current as? Activity)?.window
     DisposableEffect(window, scheme.background) {
@@ -92,8 +92,8 @@ internal fun WorkbenchSignInTheme(content: @Composable () -> Unit) {
             val previousLightNavigation = controller.isAppearanceLightNavigationBars
             val previousStatusColor = window.statusBarColor
             val previousNavigationColor = window.navigationBarColor
-            controller.isAppearanceLightStatusBars = !contrast
-            controller.isAppearanceLightNavigationBars = !contrast
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
             window.statusBarColor = scheme.background.toArgb()
             window.navigationBarColor = scheme.background.toArgb()
             onDispose {

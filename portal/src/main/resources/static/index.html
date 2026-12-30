@@ -28,19 +28,17 @@
 </style>
 <link rel="stylesheet" href="/workbench-themes.css">
 <style>
-/* Sign-in is white with the EW logo at every width, in the Daylight colours. It does not follow
-   or change the saved workspace theme. High contrast stays available. */
-html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{
- --ewb-bg:#f2f6fb;--ewb-hero:transparent;--ewb-surface:#ffffff;--ewb-raised:#ebf1f6;
- --ewb-text:#14283e;--ewb-muted:#4a5d70;--ewb-border:#d0dbe5;--ewb-field:#7f93a5;
- --ewb-accent:#145a7f;--ewb-accent-text:#ffffff;--ewb-focus:#bd7600;--ewb-ok:#0f4d27;--ewb-bad:#8f1d14;
- --ewb-danger-bg:#fff1f2;--ewb-danger-text:#ab271c;
- color-scheme:light
-}
-/* The shared theme writes white on every .hero; this one is light. */
+/* Sign-in follows the saved theme, each with its own picture of the blog's transmission line
+   (scripts/build-sign-in-scene.py). High contrast has no picture. */
+html[data-ewb-theme] body{--ewb-hero:transparent;--scene:url("/sign-in-scene.webp")}
+html[data-ewb-theme="midnight"] body{--scene:url("/sign-in-scene-midnight.webp")}
+html[data-ewb-theme="workshop"] body{--scene:url("/sign-in-scene-workshop.webp")}
+/* Darker in the light themes, because the connection status sits on the trees. */
+html[data-ewb-theme="daylight"] body{--ewb-ok:#0f4d27;--ewb-bad:#8f1d14}
+html[data-ewb-theme="workshop"] body{--ewb-ok:#0c4526;--ewb-bad:#7d1812}
+/* The shared theme writes white on every .hero; this one sits on the picture. */
 html[data-ewb-theme] body .shell[class] .hero :is(h1,.brand-name strong){color:var(--ewb-text)!important}
 html[data-ewb-theme] body .shell[class] .hero :is(p,small){color:var(--ewb-muted)!important}
-/* Darker, because the status sits on the trees. */
 html[data-ewb-theme] body .shell[class] .hero .cloud{color:var(--ewb-text)!important}
 html[data-ewb-theme] body .hero .cloud .ok{color:var(--ewb-ok)!important}
 html[data-ewb-theme] body .hero .cloud .bad{color:var(--ewb-bad)!important}
@@ -48,8 +46,7 @@ body:before,.hero:after{display:none!important}
 html body{min-height:100vh;min-height:100svh;padding:32px;background:var(--ewb-bg)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
 /* [class] outranks the shared theme's panel background. */
 html[data-ewb-theme] body .shell[class]{background:transparent!important}
-/* The blog's transmission line by day (scripts/build-sign-in-scene.py). High contrast stays plain. */
-html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background:var(--ewb-bg) url("/sign-in-scene.webp") 30% 100%/cover no-repeat!important}
+html[data-ewb-theme]:not([data-ewb-theme="contrast"]) body{background:var(--ewb-bg) var(--scene) 30% 100%/cover no-repeat!important}
 html body .shell{width:min(100%,1080px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(32px,6vw,88px);align-items:center;border:0!important;border-radius:0;box-shadow:none;overflow:visible}
 html body .shell .hero{padding:0;display:flex;flex-direction:column;background:transparent!important;border:0!important;overflow:visible}
 .brandline{display:flex;align-items:center;gap:10px;margin:0}
