@@ -31,6 +31,14 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Gooseneck drawing and steps (2026-12-29, pull request, not live)
+
+- [x] 2D hook is drawn to scale from the entered drop, width and riser, with curved 90s; a long riser is cut short with a break.
+- [x] 3D hook has true curved 90s, marks A and B, and the same shortened riser. The curve size is illustrated from the deduct, not a measured shoe radius.
+- [x] One picture for each of the six steps, a measured check after each bend, and the missing "lay the long leg flat" step when bend A uses the STAR. Mark formulas are unchanged.
+- [x] iPhone quick bender: curved sketch, numbered steps, second mark named B.
+- [ ] Bend one hook on scrap from the app's steps, with ARROW then STAR, and confirm the finished drop and width.
+
 ## Questionable results reach the developers (2026-12-27, live on the website)
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
@@ -373,3 +381,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Published from `42a811cc` (run 52667458267) with the owner's approval; on main as `2910d2db`. The published 0.8.38 updated itself to it on x64 and ARM64 (run 52669150209).
 - [x] The iPhone release line `release/ios-remaining-tools` has the white sign-in, its border and the daylight picture (`36acac9f`). TestFlight build 1028 was uploaded from it (run 52670714576), with the lighting control panels. Not submitted to the App Store.
 - Next: look at the new sign-in on a real Android phone, iPhone and Windows PC. The lighting panels need a qualified review.
+
+- Open: merging and publishing each need the owner's approval.
+
+### 2026-12-28: industrial sizing audit
+
+- `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
+- The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.
