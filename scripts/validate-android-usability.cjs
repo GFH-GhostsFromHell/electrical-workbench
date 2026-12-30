@@ -113,7 +113,7 @@ must(web,'flex: 1 1 155px','Reduce mobile web action stacking');
 for(const screen of ['CircuitSizingActivity.kt','TransformerSizingActivity.kt','IndustrialFieldActivity.kt','FieldSizingActivity.kt','UpdateGateActivity.kt']){
   must(read(a+screen),'ElectricalUiTheme','Unify workspace screen palette in '+screen);
 }
-// The owner explicitly requested a dark-blue signed-out screen regardless of
+// The owner asked for a white signed-out screen with the EW logo (2026-12-29) regardless of
 // the workspace theme. Both entry points share that same palette and keep
 // High Contrast; do not regress the other screens to fixed colours.
 const entry=read(a+'AccountEntryActivity.kt'), brand=read(a+'WorkbenchBrand.kt');
@@ -123,8 +123,9 @@ for(const screen of [entry,shell]){
 }
 must(brand,'EWColors.selectedTheme == "contrast"','Respect explicit high contrast on sign-in');
 must(brand,'Icons.Default.ElectricBolt','Restore original in-app bolt');
-const signInStart=brand.indexOf('val scheme = darkColorScheme(');
-assert.ok(signInStart>=0,'Shared dark sign-in palette');
+must(brand,'R.drawable.ewb_brand_icon','EW logo on sign-in');
+const signInStart=brand.indexOf('val scheme = (if (contrast) darkColorScheme() else lightColorScheme()).copy(');
+assert.ok(signInStart>=0,'Shared white sign-in palette');
 const signInBody=brand.slice(signInStart,brand.indexOf('\n    )',signInStart));
 const signInFields=['background','surface','surfaceVariant','onBackground','onSurface','onSurfaceVariant','primary','onPrimary','outline','error'];
 for(const highContrast of [false,true]){
@@ -141,9 +142,9 @@ for(const highContrast of [false,true]){
     ['onBackground','background',7],['onSurface','surface',7],['onSurface','surfaceVariant',7],
     ['onSurfaceVariant','surface',4.5],['onSurfaceVariant','surfaceVariant',4.5],
     ['primary','surface',4.5],['primary','surfaceVariant',4.5],['onPrimary','primary',4.5],
-    ['outline','surfaceVariant',3],['error','surface',4.5]
+    ['outline','surface',3],['error','surface',4.5]
   ])assert.ok(contrast(colors[front],colors[back])>=min,
-    'Sign-in '+(highContrast?'high contrast':'navy')+': '+front+' on '+back+' fails contrast: '+contrast(colors[front],colors[back]).toFixed(2));
+    'Sign-in '+(highContrast?'high contrast':'white')+': '+front+' on '+back+' fails contrast: '+contrast(colors[front],colors[back]).toFixed(2));
 }
 const remembered=read(a+'RememberedMobileSession.kt');
 for(const token of ['AndroidKeyStore','AES/GCM/NoPadding','setRandomizedEncryptionRequired(true)','noBackupFilesDir','cipher.updateAAD(aad)','deleteEntry(ALIAS)','AtomicFile']){

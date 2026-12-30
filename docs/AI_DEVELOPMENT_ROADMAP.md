@@ -352,4 +352,6 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
 - [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.
 - `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
-- Open: the owner's approval to merge, a Windows release and a TestFlight build, and whether Android changes too.
+- [x] On main as `7b57f660` with the owner's approval, and live on the website.
+- [x] Android has the same white sign-in and account entry (`feature/android-white-login`). The app bar keeps the plain bolt. A Google Play build started by hand now checks the phone screens without publishing.
+- Open: the owner's approval to merge Android, which publishes to Google Play internal testing; a Windows release; and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
