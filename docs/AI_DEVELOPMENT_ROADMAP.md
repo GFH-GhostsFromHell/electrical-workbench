@@ -342,3 +342,8 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] On main as `f42613de` with the owner's approval, live on the website and in Google Play internal testing.
 - [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
 - Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
+
+### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
+- [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
+- `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
+- Open: the owner's approval to merge, which deploys the website. The iPhone and Windows sign-in screens still have the orange and white banner.

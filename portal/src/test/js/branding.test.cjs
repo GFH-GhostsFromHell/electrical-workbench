@@ -16,10 +16,20 @@ test('web marks, favicons and approved login wording use the shared identity', (
     for (const color of ['#06254B','#FFAA00','#15CDEB','#FFFFFF']) assert.ok(master.includes(color));
     for (const name of ['index.html','account.html','portal.html']) {
         assert.ok(read(web+name).includes('href="/favicon.svg"'), name);
-        assert.ok(read(web+name).includes('src="/favicon.svg"'), name);
+        // Sign-in uses the plain cyan bolt of the Android app instead of the full mark.
+        if (name !== 'index.html') assert.ok(read(web+name).includes('src="/favicon.svg"'), name);
     }
+    assert.ok(read(web+'index.html').includes('class="brand-bolt"'));
+    assert.ok(!/brandwords|WORKBENCH</.test(read(web+'index.html')), 'the orange and white banner stays off sign-in');
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
     assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
+});
+test('the web sign-in keeps the colours of the Android sign-in', () => {
+    const page = read(web+'index.html').toUpperCase(), android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt');
+    const scheme = android.slice(android.indexOf('darkColorScheme('), android.indexOf('val window'));
+    const colors = [...scheme.matchAll(/Color\(0xFF([0-9A-F]{6})\)/g)].map(m => '#' + m[1]).filter(c => c !== '#FFE15C');
+    assert.ok(colors.length >= 9);
+    for (const color of colors) assert.ok(page.includes(color), color);
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';
