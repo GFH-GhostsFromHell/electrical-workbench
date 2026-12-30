@@ -150,7 +150,8 @@ jobs:
           if-no-files-found: error
   android-screens:
     needs: play-bundle
-    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.publish_internal && !inputs.billing_sandbox)
+    # Runs by hand check the screens too. Publishing still needs main and its own choice below.
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.billing_sandbox)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

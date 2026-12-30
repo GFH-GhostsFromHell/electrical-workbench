@@ -499,7 +499,11 @@ private fun MobileLoginScreen(
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val statusColor = if (cloudOk == true) Color(0xFF9DEABB) else colors.onSurfaceVariant
+                    val statusColor = when {
+                        cloudOk != true -> colors.onSurfaceVariant
+                        EWColors.selectedTheme == "contrast" -> Color(0xFF9DEABB)
+                        else -> Color(0xFF176534)
+                    }
                     Icon(Icons.Default.CloudDone, null, tint = statusColor, modifier = Modifier.size(18.dp))
                     Text(cloudStatus, color = statusColor, fontSize = 12.sp, lineHeight = 16.sp)
                 }
@@ -527,8 +531,8 @@ private fun mobileLoginColors(): androidx.compose.material3.TextFieldColors {
         unfocusedBorderColor = colors.outline,
         focusedLabelColor = colors.primary,
         unfocusedLabelColor = colors.onSurfaceVariant,
-        focusedContainerColor = colors.surfaceVariant,
-        unfocusedContainerColor = colors.surfaceVariant
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface
     )
 }
 
