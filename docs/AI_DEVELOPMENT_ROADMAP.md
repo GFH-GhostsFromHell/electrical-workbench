@@ -31,11 +31,11 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
-## Home dashboard (2026-12-30, pull request, not live)
+## Home dashboard (2026-12-30; website live and Google Play internal testing 1101; iPhone and Windows await a release)
 
 - [x] All four apps: "Pick up where you left off" shows the last tools of the signed-in account.
 - [x] Website: search as you type, last saved project, favourites among the quick tools, Today panel, browse by type of work. Account details moved to Profile & Settings.
-- [ ] Today panel and last saved project on Android, iPhone and Windows.
+- [x] Today panel and last saved project on Android, iPhone and Windows (pull request, not released). Windows offers the project only while its records sync with this PC.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
 ## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)
@@ -440,12 +440,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Windows 0.8.40 is published (`windows-v0.8.40`).
 - Next: the rules listed as not settled in [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md), against the licensed 2024 text.
 
-### 2026-12-27: routes, circuits and tier (draft #223, #224)
+### 2026-12-27: routes, circuits and tier (#223 merged 2026-12-30, draft #224)
 
 - [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
 - [x] Checked symbols become circuits in the Panel Designer.
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
-- [x] 2026-12-30, `feature/teck-walkdown`, on top of #223: Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. Not merged.
+- [x] 2026-12-30, `feature/teck-walkdown` (#286; iPhone #287): Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. Not merged.
 - [ ] Next: try a walkdown on a real job with a laser. Then an iPhone Pro LiDAR scan or a 360 picture, if the owner still wants one.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
