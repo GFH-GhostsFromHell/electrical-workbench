@@ -356,7 +356,8 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - The owner adds each person by hand: Google Play Console, Internal testing, Testers; or App Store Connect, TestFlight. Apple's internal testers must belong to the App Store Connect team, so the public needs an external group, whose first build Apple reviews.
 - Website only. The Android and iPhone apps hide app links, and people using them already have the app. Windows treats `/testers` as a public page.
 - [x] On main as `1bbc2cc3` with the owner's approval. Google Play accepted build 1092 on internal testing.
-- Next: send one request from the live page and check that it reaches the support mailbox.
+- [x] One test request sent from the live page on 2026-12-30: the server's mail service took it.
+- Open: the owner confirms it arrived in the support mailbox, and sets up an external TestFlight group before iPhone requests come in.
 
 ### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
 - [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
