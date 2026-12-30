@@ -22,18 +22,29 @@ test('web marks, favicons and approved login wording use the shared identity', (
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
     assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
 });
-test('every sign-in is white with the EW logo', () => {
+test('every sign-in follows the theme, with the EW logo and that theme\'s picture', () => {
     const page = read(web+'index.html'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift'), settings = read('windows-client-preview/MainWindow.Settings.cs');
-    const xaml = read('windows-client-preview/MainWindow.xaml'), gate = xaml.slice(xaml.indexOf('x:Name="SignInPane"'));
-    const brand = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt'), android = brand.slice(brand.indexOf('val scheme'), brand.indexOf('val window')).replaceAll('0xFF', '#');
-    const daylight = settings.match(/\("daylight", .*\n/)[0], iphone = swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct CloudSignInView')).replaceAll('0x', '#');
-    for (const color of ['#F2F6FB', '#FFFFFF', '#14283E', '#4A5D70', '#145A7F', '#7F93A5']) for (const [name, text] of [['web', page], ['windows', daylight], ['iphone', iphone], ['android', android]]) assert.ok(text.toUpperCase().includes(color), name + ' ' + color);
-    assert.match(settings, /SignInColours = Themes\.First\(t => t\.Id == "daylight"\)/);
+    const xaml = read('windows-client-preview/MainWindow.xaml'), gate = xaml.slice(xaml.indexOf('x:Name="SignInPane"')), project = read('windows-client-preview/Workbench.WindowsPreview.csproj');
+    const brand = read('android-client/app/src/main/java/com/gfh/electricalworkbench/WorkbenchBrand.kt'), security = read('portal/src/main/java/com/example/remoteportal/config/SecurityConfig.java');
+    // The iPhone keeps its own copy of the shared sign-in colours; it must match the website's themes.
+    const themes = read(web+'workbench-themes.css'), iphone = swift.slice(swift.indexOf('enum SignInStyle'), swift.indexOf('struct CloudSignInView'));
+    ['daylight','midnight','workshop'].forEach((theme, i) => {
+        const block = themes.slice(themes.indexOf('[data-ewb-theme='+theme+']{')).split('}')[0];
+        for (const [name, token] of [['background','bg'],['surface','surface'],['text','text'],['muted','muted'],['accent','accent'],['onAccent','accent-text'],['outline','field'],['error','bad']]) {
+            const row = [...iphone.match(new RegExp('var '+name+': Color \\{ pick\\((.*?)\\)'))[1].matchAll(/0x([0-9A-F]{6})/g)].map(m => m[1]);
+            assert.equal('#'+row[i].toLowerCase(), block.match(new RegExp('--ewb-'+token+':(#[0-9a-f]{6})'))[1], theme+' '+name);
+        }
+    });
+    assert.ok(!page.includes('--ewb-surface:') && !settings.includes('SignInColours') && brand.includes('surface = EWColors.card'), 'no fixed sign-in colours');
     assert.ok(page.includes('class="brand-logo" src="/favicon.svg"') && gate.includes('Source="Workbench.ico"') && swift.includes('Image("WorkbenchBrand")') && brand.includes('painterResource(R.drawable.ewb_brand_icon)'));
-    // One picture behind all four. The website must serve it before anyone signs in.
-    assert.ok(page.includes('url("/sign-in-scene.webp")') && fs.existsSync(path.join(repo, web+'sign-in-scene.webp')));
-    assert.ok(read('portal/src/main/java/com/example/remoteportal/config/SecurityConfig.java').includes('"/sign-in-scene.webp"'));
-    assert.ok(gate.includes('ImageSource="SignInScene.jpg"') && read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('SignInScene.jpg') && swift.includes('Image("SignInScene")') && brand.includes('painterResource(R.drawable.sign_in_scene)'));
+    // The same picture in all four apps. The website must serve it before anyone signs in.
+    for (const theme of ['', 'midnight', 'workshop']) {
+        const file = '/sign-in-scene'+(theme && '-'+theme)+'.webp', name = 'SignInScene'+theme.replace(/^./, c => c.toUpperCase()), droid = 'sign_in_scene'+(theme && '_'+theme);
+        assert.ok(page.includes('url("'+file+'")') && security.split('"'+file+'"').length === 3, file);
+        assert.ok(fs.readFileSync(path.join(repo, web+file)).equals(fs.readFileSync(path.join(repo, 'android-client/app/src/main/res/drawable-nodpi/'+droid+'.webp'))), droid);
+        assert.ok(fs.readFileSync(path.join(repo, 'windows-client-preview/'+name+'.jpg')).equals(fs.readFileSync(path.join(repo, 'ios-client/ElectricalWorkbench/Assets.xcassets/'+name+'.imageset/'+name+'.jpg'))), name);
+        assert.ok(brand.includes('R.drawable.'+droid+'\n') && iphone.includes('"'+name+'"') && project.includes(name+'.jpg'), theme);
+    }
 });
 test('native applications reference the shared branding resources', () => {
     const android='android-client/app/src/';

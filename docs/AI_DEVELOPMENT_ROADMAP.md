@@ -348,6 +348,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
 - [x] On main as `8be32955` with the owner's approval, and live.
 
+### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
+- The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
+- [x] Website, Android, iPhone and Windows: sign-in uses the chosen theme, with a picture of the same transmission line for Daylight, Midnight and Warm Workshop. Sign-in logic and calculations are unchanged.
+- An iPhone where no theme was ever chosen shows Daylight at sign-in, although its workspace starts in Midnight.
+- The browser test now presses each theme on the page itself.
+
 ### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
 - [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
 - Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.
