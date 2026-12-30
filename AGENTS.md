@@ -71,6 +71,7 @@ Inspect the actual tree and build configuration before changing anything; these 
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Every calculation module, web or native, offers Report a questionable result (docs/CALCULATION_TICKETS.md). AI Assist may write the reasoning; the person sends it.
 - Sign-in follows the chosen theme on the website, Android, iPhone and Windows, with the EW logo, a 2 px accent border and that theme's own picture of the blog's transmission line (`scripts/build-sign-in-scene.py`); High Contrast has no picture (owner, 2026-12-29, replacing white in every theme). Until a theme is chosen it is Daylight, or on Windows whatever Windows uses. Change all four together.
+- Requests to test the phone apps come from `/testers` and go to the support mailbox only. Never add a tester or send an invitation automatically.
 - Update canonical catalog sources and regenerate the shared tool directory when needed (node scripts/generate-tool-directory.cjs). Verify legacy links, aliases, favourite IDs and offline routing.
 - Android Play tools must be present in the allowed local route list, included in the asset build and pass bundle dependency checks; do not assume a web link becomes an Android tool automatically.
 - Preserve returning-user offline access after first successful authentication. No network dependency for a tool advertised as offline; do not weaken authentication or entitlement checks to achieve this.

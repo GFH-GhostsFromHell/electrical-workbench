@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><script src="/workbench-theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test the phone apps | Electrical Workbench</title>
+<meta name="description" content="Ask to test the Electrical Workbench app for Android or iPhone before it is released.">
+<style>*{box-sizing:border-box}body{font:1.05rem/1.55 system-ui,sans-serif;margin:0;background:var(--ewb-bg,#f2f6fb);color:var(--ewb-text,#14283e)}main{max-width:34rem;margin:auto;padding:1.25rem 1rem 3rem}h1{font-size:1.6rem;line-height:1.2;margin:.5rem 0}p{margin:.6rem 0}a{color:var(--ewb-accent,#145a7f)}.muted{color:var(--ewb-muted,#4a5d70);font-size:.93rem}fieldset{border:0;padding:0;margin:1rem 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}legend,.field label{font-weight:650;padding:0;margin-bottom:6px}.choice{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border:1px solid var(--ewb-field,#94a3b8);border-radius:9px;cursor:pointer}.choice:has(:checked){border-color:var(--ewb-accent,#145a7f);box-shadow:inset 0 0 0 1px var(--ewb-accent,#145a7f);font-weight:650}.choice:focus-within{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:2px}.choice input{width:20px;height:20px;margin:0;accent-color:var(--ewb-accent,#145a7f)}.field{margin:1rem 0}.field label{display:block}.field input{display:block;width:100%;min-height:48px;padding:10px 12px;font:inherit;border:1px solid var(--ewb-field,#94a3b8);border-radius:9px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e)}.extra{position:absolute;left:-9999px}#send{width:100%;min-height:48px;font:inherit;font-weight:700;border:0;border-radius:9px;background:var(--ewb-accent,#145a7f);color:var(--ewb-accent-text,#fff);cursor:pointer}#send:disabled{opacity:.6;cursor:wait}#send:focus-visible,.field input:focus-visible,a:focus-visible{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:2px}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="/workbench-themes.css"></head>
+<body><main><p><a href="/">Electrical Workbench</a></p>
+<h1>Test the phone apps</h1>
+<form id="testerForm">
+<p>The Android and iPhone apps are not public yet. Leave your details and we will review your request.</p>
+<fieldset><legend>Which phone do you have?</legend>
+<label class="choice"><input type="radio" name="platform" value="android" required>Android</label>
+<label class="choice"><input type="radio" name="platform" value="ios">iPhone</label></fieldset>
+<div class="field"><label for="name">Name</label><input id="name" maxlength="80" autocomplete="name" required></div>
+<div class="field"><label for="email" id="emailLabel">Email</label><input id="email" type="email" maxlength="254" autocomplete="email" aria-describedby="emailHint" required>
+<p id="emailHint" class="muted">Use the email your phone's app store is signed in with.</p></div>
+<div class="extra" aria-hidden="true"><label>Website<input id="website" tabindex="-1" autocomplete="off"></label></div>
+<button id="send" type="submit">Ask to test</button>
+<p class="muted">We use your name and email only to set you up as a tester. See the <a href="/privacy.html#testers">privacy policy</a>.</p>
+</form>
+<p id="status" role="status" tabindex="-1"></p>
+<p>Already accepted on Android? <a href="/downloads.html#android">Open the Google Play link</a>.</p>
+</main><script>
+(()=>{'use strict';const $=id=>document.getElementById(id),form=$('testerForm'),status=$('status');
+const words={android:['Google account email','Use the Google account that Google Play uses on your phone. The app opens only for that account.'],ios:['Apple Account email','Use the Apple Account on your iPhone. The app is installed with Apple’s TestFlight app.']};
+const chosen=()=>form.elements.platform.value;
+function show(){const w=words[chosen()];if(w){$('emailLabel').textContent=w[0];$('emailHint').textContent=w[1];}}
+function preselect(){const p={'#android':'android','#iphone':'ios'}[location.hash];if(p)form.elements.platform.value=p;show();}
+form.addEventListener('change',show);addEventListener('hashchange',preselect);preselect();
+form.addEventListener('submit',async e=>{e.preventDefault();$('send').disabled=true;status.textContent='Sending…';let code=0;
+try{const r=await fetch('/api/public/tester-request',{method:'POST',headers:{'Content-Type':'application/json','X-Workbench-Tester':'1'},body:JSON.stringify({platform:chosen(),name:$('name').value.trim(),email:$('email').value.trim(),website:$('website').value})});code=r.status;if(!r.ok)throw 0;
+form.hidden=true;status.textContent='Request sent. If you are accepted, we will email '+$('email').value.trim()+' with how to install the app.';status.focus();}
+catch(err){status.textContent=code===400?'Check your name and email, then try again.':code===429?'Too many requests right now. Try again in an hour.':'Your request was not sent. Try again, or ';
+if(code!==400&&code!==429){const a=document.createElement('a');a.href='mailto:brynflewelling91@gmail.com?subject='+encodeURIComponent('Test the Electrical Workbench app');a.textContent='email us';status.append(a,'.');}}
+finally{$('send').disabled=false;}});
+})();
+</script></body></html>

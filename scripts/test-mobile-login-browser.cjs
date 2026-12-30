@@ -96,8 +96,25 @@ const server=http.createServer((req,res)=>{
   await publicPage.goto(origin);await publicPage.locator('#appDownloadsCompact a').click();
   assert.ok(await publicPage.locator('a[href="/api/public/releases/windows/download"]').isVisible());
   assert.ok(await publicPage.locator('a[href^="https://play.google.com/store/apps/details?id="]').isVisible());
-  assert.ok(await publicPage.locator('#iphoneApp').isVisible());assert.equal(await publicPage.locator('#iphoneApp a').count(),0);
+  assert.ok(await publicPage.locator('#iphoneApp').isVisible());
+  // Each phone app leads to the tester form with that phone chosen.
+  await publicPage.locator('#iphoneApp').click();await publicPage.waitForURL('**/testers.html#iphone');
+  assert.ok(await publicPage.locator('input[value=ios]').isChecked());assert.equal(await publicPage.locator('#emailLabel').innerText(),'Apple Account email');
+  let sent,answer=502;await publicPage.route('**/api/public/tester-request',r=>{sent=r.request();return r.fulfill({status:answer,json:{sent:answer===200}});});
+  await publicPage.fill('#name','Test Person');await publicPage.fill('#email','tester@example.com');await publicPage.click('#send');
+  await publicPage.locator('#status a[href^="mailto:"]').waitFor();assert.ok(await publicPage.locator('#testerForm').isVisible());
+  answer=200;await publicPage.click('#send');await publicPage.getByText('Request sent.').waitFor();assert.ok(!await publicPage.locator('#testerForm').isVisible());
+  assert.deepEqual(sent.postDataJSON(),{platform:'ios',name:'Test Person',email:'tester@example.com',website:''});assert.equal(sent.headers()['x-workbench-tester'],'1');
   await publicPage.close();
+  for(const theme of ['daylight','midnight','workshop','contrast'])for(const width of [320,390,1280]){
+   const page=await browser.newPage({viewport:{width,height:844}});await page.addInitScript(theme=>localStorage.setItem('ewb.theme.v1',theme),theme);
+   await page.goto(origin);
+   if(width>820)await page.locator('#getApps a[href="/testers.html#android"]').click();else await page.goto(origin+'/testers.html#android');
+   assert.ok(await page.locator('input[value=android]').isChecked());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width+1,theme+width);
+   assert.ok((await page.locator('#send').boundingBox()).height>=44);
+   if(screenshots)await page.screenshot({path:path.join(screenshots,'testers-'+theme+'-'+width+'.png'),fullPage:true});await page.close();
+  }
   for(const userAgent of ['Mozilla/5.0 (Linux; Android 15; wv) Chrome/140 ElectricalWorkbenchApp/Android','Mozilla/5.0 (iPhone) AppleWebKit/605 Mobile/15E148']){
    const page=await browser.newPage({viewport:{width:390,height:844},userAgent});
    await page.goto(origin);assert.equal(await page.locator('[data-app-downloads]:visible').count(),0);assert.ok(await page.locator('button[type=submit]').isVisible());

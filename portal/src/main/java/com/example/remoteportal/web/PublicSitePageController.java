@@ -17,6 +17,7 @@ public class PublicSitePageController {
     if (!PublicSite.PAGES.contains("/tools/" + page)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     return "forward:/tools/" + page + ".html";
   }
+  @GetMapping("/testers") public String testers() { return "forward:/testers.html"; }
   @GetMapping("/privacy") public String privacy() { return "forward:/privacy.html"; }
   @GetMapping("/terms") public String terms() { return "forward:/terms.html"; }
   @GetMapping("/support") public String support() { return "forward:/support.html"; }
