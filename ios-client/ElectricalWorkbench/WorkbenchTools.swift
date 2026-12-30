@@ -11,11 +11,27 @@ private struct ElectricalTool: Identifiable {
 }
 
 struct WorkbenchTools: View {
+    /// Home shows this many of the last tools instead of the whole list.
+    private let lastTools: Int?
+
+    init(lastTools: Int? = nil) {
+        self.lastTools = lastTools
+    }
+
+    /// Puts a tool first in the account's recent tools, wherever it was opened from.
+    static func noteOpened(_ id: String, username: String) {
+        UsageReports.toolOpened(id)
+        let key = "ewb.ios.toolShortcuts.v1." + username + ".recent"
+        let before = UserDefaults.standard.stringArray(forKey: key) ?? []
+        UserDefaults.standard.set(Array(([id] + before.filter { $0 != id }).prefix(8)), forKey: key)
+    }
+
     @EnvironmentObject private var account: CloudAccountSession
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var search: ToolSearch
     @State private var favourites: Set<String> = []
     @State private var recent: [String] = []
+    @State private var project: FieldRecord?
 
     private let categories = ["All tools", "Installation", "Powerline & Utility", "Calculations", "Power & Protection", "Troubleshooting", "Projects", "Study & Safety", "Testing & Commissioning", "Code Reference"]
     private let legacyCalculatorViews: Set<String> = ["guided", "advanced-code"]
@@ -116,6 +132,61 @@ struct WorkbenchTools: View {
     }
 
     var body: some View {
+        if let lastTools {
+            resume(lastTools)
+        } else {
+            directory
+        }
+    }
+
+    @ViewBuilder
+    private func resume(_ count: Int) -> some View {
+        let last = recent.compactMap { id in tools.first { $0.id == id } }.prefix(project == nil ? count : count - 1)
+        VStack(alignment: .leading, spacing: 10) {
+            if !last.isEmpty || project != nil {
+                SectionLine(name: "Pick up where you left off")
+                ForEach(Array(last)) { tool in
+                    NavigationLink {
+                        destination(for: tool).onAppear { markOpened(tool.id) }
+                    } label: {
+                        resumeCard(icon: tool.icon, title: tool.name, detail: tool.category)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let project {
+                    NavigationLink {
+                        UnifiedProjectsView()
+                    } label: {
+                        resumeCard(icon: "folder", title: project.title,
+                                   detail: "Project, saved " + project.created.formatted(.dateTime.month(.wide).day()))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .onAppear(perform: loadPreferences)
+        .onChange(of: account.username) { _, _ in loadPreferences() }
+        .onReceive(NotificationCenter.default.publisher(for: .ewbAccountSyncUpdated)) { _ in loadPreferences() }
+    }
+
+    private func resumeCard(icon: String, title: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            ToolTile(icon: icon, size: 36)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(WorkbenchStyle.text)
+                Text(detail).font(.caption).foregroundStyle(WorkbenchStyle.muted)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(WorkbenchStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(WorkbenchStyle.border, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var directory: some View {
         List {
             Section {
                 Picker("Tool category", selection: $search.category) {
@@ -250,6 +321,7 @@ struct WorkbenchTools: View {
         let aliases = ["fault-offline":"fault","guided":"conductor-drop","advanced-code":"conductor-drop","cec-sections":"conductor-drop","splitter-planner":"one-line","fuse-type":"motor","calc-fuse-type":"motor"]
         favourites = Set((UserDefaults.standard.stringArray(forKey: prefix + ".favourites") ?? []).map { aliases[$0] ?? $0 })
         recent = (UserDefaults.standard.stringArray(forKey: prefix + ".recent") ?? []).map { aliases[$0] ?? $0 }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        project = NativeFieldRecordStore.lastProject(account.username)
     }
 
     private func toggleFavourite(_ id: String) {
@@ -258,9 +330,7 @@ struct WorkbenchTools: View {
     }
 
     private func markOpened(_ id: String) {
-        UsageReports.toolOpened(id)
-        recent = [id] + recent.filter { $0 != id }
-        recent = Array(recent.prefix(8))
-        UserDefaults.standard.set(recent, forKey: prefix + ".recent")
+        Self.noteOpened(id, username: account.username)
+        recent = Array(([id] + recent.filter { $0 != id }).prefix(8))
     }
 }

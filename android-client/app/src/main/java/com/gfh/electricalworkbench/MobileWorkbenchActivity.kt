@@ -742,29 +742,54 @@ private fun MobileHome(
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
+    // Read again each time Home comes back to the front, so it holds the tool just closed.
+    var resume by remember(session.username) { mutableStateOf(recentTasks(context,session.username,2)) }
+    fun saved()=lastProject(MobileWorkspaceStore(context,session.username).records("projects"))
+    var project by remember(session.username) { mutableStateOf(saved()) }
+    val owner=LocalLifecycleOwner.current
+    LaunchedEffect(session.username, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { resume=recentTasks(context,session.username,2); project=saved() }
+    }
+    fun noted(id:String)=noteToolOpened(context,session.username,id)
     MWPage("Ready for the job?", "Choose a common task, or search all tools.", scene = true) {
-        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
-            onOpenWeb("/bend-calcs.html")
-        }
-        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review", "bolt") {
-            context.startActivity(Intent(context,CircuitSizingActivity::class.java)
-                .putExtra("accountUsername",session.username))
-        }
-        HomeButtons("Box fill" to { onOpenWeb("/box-fill.html") }, "Conduit fill" to { onOpenWeb("/conduit-fill.html") })
-        MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
-            context.startActivity(Intent(context,FieldSizingActivity::class.java)
-                .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-        }
         MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more", "search") {
             onSelected(MobileTab.Workbench)
         }
+        // Two rows: the last tool and the last project, or two tools.
+        if (resume.isNotEmpty() || project != null) {
+            SectionLine("Pick up where you left off")
+            resume.take(if (project == null) 2 else 1).forEach { task ->
+                MWHubCard(task.title, task.detail, toolDrawing(task.id, task.group)) {
+                    openMobileTask(context, session.username, task, onOpenWeb, onOpenMore) { onSelected(MobileTab.Safety) }
+                }
+            }
+            project?.let { MWHubCard(it.name, it.detail(), "folder") { onOpenMore(MoreArea.PROJECTS) } }
+        }
+        SectionLine("Common jobs")
+        MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
+            noted("conduit-marks")
+            onOpenWeb("/bend-calcs.html")
+        }
+        MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review", "bolt") {
+            noted("conductor-drop")
+            context.startActivity(Intent(context,CircuitSizingActivity::class.java)
+                .putExtra("accountUsername",session.username))
+        }
+        HomeButtons(
+            "Box fill" to { noted("box-fill"); onOpenWeb("/box-fill.html") },
+            "Conduit fill" to { noted("conduit-fill"); onOpenWeb("/conduit-fill.html") }
+        )
+        MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
+            noted("fault")
+            context.startActivity(Intent(context,FieldSizingActivity::class.java)
+                .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
+        }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
+        HomeToday({ onOpenWeb("/news.html") }, { onOpenMore(MoreArea.LEARN) }, { onOpenWeb("/lightning.html") })
         SectionLine("Your work")
         HomeButtons(
             "Projects" to { onOpenMore(MoreArea.PROJECTS) },
             "Safety" to { onSelected(MobileTab.Safety) },
-            "Study" to { onOpenMore(MoreArea.LEARN) },
-            "Code updates" to { onOpenWeb("/news.html") },
             "Testing & commissioning" to { onOpenMore(MoreArea.FIELD) },
             "Trade & career" to { onOpenMore(MoreArea.CAREER) }
         )

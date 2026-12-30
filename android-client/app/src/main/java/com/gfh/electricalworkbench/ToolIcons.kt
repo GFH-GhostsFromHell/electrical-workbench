@@ -30,6 +30,12 @@ private val toolDrawings = mapOf(
     "folder" to "M2.5 5H9.5L11.5 7.5H21.5V19.5H2.5ZM2.5 11H21.5",
     "ground" to "M12 3V12M4 12H20M7 16H17M10 20H14",
     "open" to "M1.5 15H6M8 15A1 1 0 1 1 6 15A1 1 0 1 1 8 15M7.8 14.3L16.5 7.5M18 15A1 1 0 1 1 16 15A1 1 0 1 1 18 15M18 15H22.5",
+    "clear" to "M12 7.5A4.5 4.5 0 1 1 12 16.5A4.5 4.5 0 1 1 12 7.5M12 2V4M12 20V22M2 12H4M20 12H22M4.9 4.9L6.3 6.3M17.7 17.7L19.1 19.1M4.9 19.1L6.3 17.7M17.7 6.3L19.1 4.9",
+    "night" to "M19.5 14.5A8 8 0 0 1 9.5 4.5A8 8 0 1 0 19.5 14.5Z",
+    "cloudy" to "M7 18.5A4.2 4.2 0 0 1 6.6 10.1A5.6 5.6 0 0 1 17.3 9.2A4.7 4.7 0 0 1 17 18.5Z",
+    "fog" to "M7 14.5A4 4 0 0 1 6.6 6.6A5.4 5.4 0 0 1 17 5.7A4.4 4.4 0 0 1 17 14.5ZM4 18H20M7 21.5H17",
+    "rain" to "M7 14.5A4 4 0 0 1 6.6 6.6A5.4 5.4 0 0 1 17 5.7A4.4 4.4 0 0 1 17 14.5ZM8 17.5L7 20.5M12.5 17.5L11.5 20.5M17 17.5L16 20.5",
+    "snow" to "M7 14.5A4 4 0 0 1 6.6 6.6A5.4 5.4 0 0 1 17 5.7A4.4 4.4 0 0 1 17 14.5ZM8 18V18.1M12 20.5V20.6M16 18V18.1M8 21.5V21.6M16 21.5V21.6",
     "line" to "M12 2.5V8M7 8H17M7 8V12.5M17 8V12.5M5 12.5H9V16.5H5ZM15 12.5H19V16.5H15ZM7 16.5V21.5M17 16.5V21.5",
     "meter" to "M5 2.5H19V21.5H5ZM8 5.5H16V10H8ZM12 12.5A3 3 0 1 1 12 18.5A3 3 0 1 1 12 12.5M12 15.5L13.8 13.7",
     "motor" to "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4M8.5 15.5V8.8L12 13L15.5 8.8V15.5M1.5 12H4M20 12H22.5",
@@ -105,6 +111,12 @@ private fun vector(name: String): ImageVector = drawn.getOrPut(name) {
         stroke = SolidColor(Color.Black), strokeLineWidth = 1.7f,
         strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round
     ).build()
+}
+
+/** A drawing on its own, in the theme's colour. Decorative: words are always beside it. */
+@Composable
+internal fun LineIcon(name: String) {
+    Icon(vector(name), null, tint = EWColors.primary, modifier = Modifier.size(24.dp))
 }
 
 /** An open switch: nothing found. The words beside it say so. */

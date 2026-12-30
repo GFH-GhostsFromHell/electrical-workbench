@@ -374,10 +374,6 @@ html[data-ewb-theme] body .shell aside.sidebar nav.nav button[data-view]:hover {
 html[data-ewb-theme] body .shell aside.sidebar nav.nav button[data-view]:hover :is(.label,.icon){
  color:var(--ewb-nav-text)!important;
 }
-html[data-ewb-theme] body #dashboardFavorites span,
-html[data-ewb-theme] body #dashboardRecent span {
- color:var(--ewb-muted)!important;
-}
 /* Troubleshooting categories are actual buttons with nested bold/small text.
    A themed yellow or cyan selection requires dark ink, not inherited white. */
 html[data-ewb-theme] body main #topics button.topic {
