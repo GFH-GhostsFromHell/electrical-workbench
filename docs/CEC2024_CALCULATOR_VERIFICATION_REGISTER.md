@@ -345,3 +345,7 @@ No Code table or value was added. `one-line-engine.js` and `one-line-schedule.js
 ### Complete Circuit status correction (2026-12-27)
 
 A load job with an invalid entered interrupting rating and no entered available fault current could finish every applicable step, report `status: error`, yet return `complete: true`. The page uses `complete` to enable Copy. The shared engine now requires both zero job validation errors and completion of all applicable steps. The regression covers negative, zero, over-range and non-numeric ratings, skipped fault calculation, valid correction and preservation of `codeComplianceVerified: false`. The existing 14 engine tests passed on the fetched main snapshot; the new test failed before the fix and all 15 passed after it. No electrical formula, factor, lookup, code-compliance classification or entitlement changed. Web, Android and Windows use the shared engine; iOS packaging branches need the same fix when integrated. Full native CI and device testing are pending.
+
+## Industrial system, 2026-12-28
+
+Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths have hand-worked regression evidence on one system. Their Code status does not change, because the licensed 2024 text was not available. Corrections and open items: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).

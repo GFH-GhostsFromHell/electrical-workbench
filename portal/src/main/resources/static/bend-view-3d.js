@@ -58,9 +58,12 @@
     'The STAR or ARROW marks are calculated separately; this model does not establish a shoe reference.');
   }
   if(kind==='gooseneck'){
-   const drop=v('stub'),gap=v('backdist'),riser=v('riser')||drop*3;if(drop<=0||gap<=0)return null;
-   return make('Gooseneck / shepherd’s hook',[[0,0,-drop],[0,0,0],[gap,0,0],[gap,0,-riser]],{0:'OPEN END',1:'1',2:'2'},
-    'Finished hook with the open end facing down. Corners are drawn tighter than a real shoe bends them; marks are calculated separately.');
+   const drop=v('stub'),gap=v('backdist'),riser=v('riser');if(drop<=0||gap<=0)return null;
+   // A full-length riser would shrink the hook to a dot, so a long one is cut short with a visible gap.
+   const shown=Math.max(drop*1.5,gap*1.25),cut=!riser||riser>shown*1.25,end=cut?shown:riser,shoe=v('take')||(metric?127:5),look={radius:shoe*.9,od:shoe*.145};
+   const paths=[{...look,points:[{...point([0,0,-drop],'OPEN END'),place:'below'},point([0,0,0],'A'),point([gap,0,0],'B'),point([gap,0,-end])]}];
+   if(cut)paths.push({...look,color:0,points:[point([gap,0,-end*1.08]),point([gap,0,-end*1.25],'RISER')]});
+   return {name:'Gooseneck / shepherd’s hook',paths,view:{yaw:-.42,pitch:.2},status:'Finished hook with the open end facing down. A and B are the two 90s. '+(cut?'The riser is shortened at the gap'+(riser?'':' because no height is entered')+'. ':'')+'The curve size is illustrated from your deduct, not measured from your shoe.'};
   }
   if(kind==='segment90'){
    const r=v('radius'),N=Math.max(3,Math.min(12,Math.round(v('segments')||6)));if(r<=0)return null;
@@ -126,9 +129,30 @@
   const end=add(p,mul(dir,stock-at));points.push(point(end));
   return {name:'Multiple bends on one pipe',paths:[{points}],status:'SCHEMATIC ONLY: events are plotted at straight-stock mark stations as ideal corners. They are NOT verified physical bend centres; this is not a collision, clearance, bend radius or developed-length solver.'};
  }
+ /** Replace each inner corner with a true arc in space. `at` keeps the drawn position of every original point. */
+ function rounded(points,radius){
+  const out=[points[0]],at=[points[0]],last=points.length-1;
+  for(let j=1;j<last;j++){
+   const here=points[j],back=add(points[j-1],mul(here,-1)),next=add(points[j+1],mul(here,-1)),u=norm(back),w=norm(next);
+   const half=Math.acos(clamp(dot(u,w),-1,1))/2;
+   if(half<.01||half>Math.PI/2-.01){out.push(here);at.push(here);continue;}
+   const reach=Math.min(radius/Math.tan(half),Math.hypot(...back)*(j===1?.95:.5),Math.hypot(...next)*(j===last-1?.95:.5)),r=reach*Math.tan(half);
+   const centre=add(here,mul(norm(add(u,w)),r/Math.sin(half))),from=add(add(here,mul(u,reach)),mul(centre,-1)),to=add(add(here,mul(w,reach)),mul(centre,-1)),turn=Math.PI-2*half,arc=[];
+   for(let i=0;i<=16;i++){const f=i/16;arc.push(add(centre,add(mul(from,Math.sin((1-f)*turn)/Math.sin(turn)),mul(to,Math.sin(f*turn)/Math.sin(turn)))));}
+   out.push(...arc);at.push(arc[8]);
+  }
+  out.push(points[last]);at.push(points[last]);return {out,at};
+ }
  function project(p,yaw,pitch){
   const c=Math.cos(yaw),s=Math.sin(yaw),v=p[0]*s+p[1]*c;
   return [p[0]*c-p[1]*s,p[2]*Math.cos(pitch)-v*Math.sin(pitch)];
+ }
+ /** A bend letter in a dot on the pipe, or a word beside it. */
+ function drawTag(ctx,[x,y],label,shift,W,H){
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+(shift?13:14)+'px system-ui,sans-serif';
+  if(!shift){ctx.fillStyle='#082238';ctx.strokeStyle='#7ee5dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.fill();ctx.stroke();}
+  const half=ctx.measureText(label).width/2+6;
+  ctx.fillStyle=shift?'#ffd9a8':'#ecffff';ctx.fillText(label,shift?clamp(x+shift[0],half,W-half):x,(shift?clamp(y+shift[1],12,H-28):y)+1);ctx.restore();
  }
  function draw(state){
   const c=state.canvas;if(!c||!c.isConnected||!state.model)return;
@@ -154,7 +178,7 @@
    drawLine([center[0]-gridSize,o+center[1],min[2]],[center[0]+gridSize,o+center[1],min[2]],'#1a3a4b',1);
    drawLine([o+center[0],center[1]-gridSize,min[2]],[o+center[0],center[1]+gridSize,min[2]],'#1a3a4b',1);
   }
-  const origin=[center[0]-range*.42,center[1]-range*.42,min[2]];
+  const aside=state.model.view?Math.min(.72,W*.43/(range*scale)):.42,origin=[center[0]-range*aside,center[1]-range*.42,min[2]];
   const arrows=[{delta:[range*.33,0,0],color:'#fca5a5',letter:'X · RUN'},
    {delta:[0,range*.33,0],color:'#c4b5fd',letter:'Y · SIDE'},
    {delta:[0,0,range*.33],color:'#5eead4',letter:'Z · UP'}];
@@ -162,10 +186,12 @@
   for(const a of arrows){const tip=add(origin,a.delta);drawLine(origin,tip,a.color,2);const q=toScreen(tip);ctx.fillStyle=a.color;ctx.fillText(a.letter,q[0]+5,q[1]-7);}
   const colors=['#a6bdcb','#a0d8d8','#c2b9db','#b9d3aa','#dad0a4'];
   for(const [index,path] of state.model.paths.entries()){
-   const pix=path.points.map(x=>toScreen(x.p));if(pix.length<2)continue;
+   const curve=path.radius?rounded(path.points.map(x=>x.p),path.radius):null,pix=(curve?curve.at:path.points.map(x=>x.p)).map(toScreen);if(pix.length<2)continue;
+   const thick=path.od?clamp(path.od*scale,10,30):18,tint=colors[(path.color??index)%colors.length];
    // Round each displayed corner smoothly. This is a visual-only fillet, NOT the actual shoe radius.
    const drawPath=()=>{
     ctx.beginPath();ctx.moveTo(...pix[0]);
+    if(curve){for(const q of curve.out.slice(1))ctx.lineTo(...toScreen(q));return;}
     for(let j=1;j<pix.length-1;j++){
      const previous=pix[j-1],here=pix[j],next=pix[j+1];
      const lenIn=Math.hypot(here[0]-previous[0],here[1]-previous[1]);
@@ -178,12 +204,13 @@
     }
     ctx.lineTo(...pix[pix.length-1]);
    };
-   ctx.lineCap='round';ctx.lineJoin='round';
-   drawPath();ctx.shadowColor='#000a';ctx.shadowBlur=14;ctx.shadowOffsetY=6;ctx.strokeStyle='#233a48';ctx.lineWidth=18;ctx.stroke();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-   drawPath();ctx.strokeStyle=colors[index%colors.length];ctx.lineWidth=13;ctx.stroke();
-   drawPath();ctx.strokeStyle='#f2fbff';ctx.globalAlpha=.52;ctx.lineWidth=3;ctx.stroke();ctx.globalAlpha=1;
+   ctx.lineCap=curve?'butt':'round';ctx.lineJoin='round';
+   drawPath();ctx.shadowColor='#000a';ctx.shadowBlur=14;ctx.shadowOffsetY=6;ctx.strokeStyle='#233a48';ctx.lineWidth=thick;ctx.stroke();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+   drawPath();ctx.strokeStyle=tint;ctx.lineWidth=thick*.74;ctx.stroke();
+   drawPath();ctx.strokeStyle='#f2fbff';ctx.globalAlpha=.52;ctx.lineWidth=thick/6;ctx.stroke();ctx.globalAlpha=1;
    for(let j=0;j<path.points.length;j++){
     const label=path.points[j].label;if(!label)continue;
+    if(curve){drawTag(ctx,pix[j],label,path.points[j].place==='below'?[0,thick/2+20]:label.length===1?null:[thick/2+34,0],W,H);continue;}
     const [x,y]=pix[j],tx=clamp(x+12,8,W-110),ty=clamp(y-15,18,H-9);
     ctx.fillStyle='#082238';ctx.strokeStyle='#7ee5dc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle='#ecffff';ctx.font='bold 12px system-ui,sans-serif';ctx.fillText(label,tx,ty);
@@ -209,13 +236,14 @@
     if(!moves[e.key])return;e.preventDefault();state.yaw+=moves[e.key][0];state.pitch=clamp(state.pitch+moves[e.key][1],-1.27,1.27);draw(state);});
    if(typeof ResizeObserver!=='undefined'){const ro=new ResizeObserver(()=>{if(state.canvas.isConnected)draw(state);});ro.observe(canvas);state.observer=ro;}
   }
+  if(model&&model.name!==state.shape){state.shape=model.name;const start=model.view||{yaw:-.68,pitch:.48};state.yaw=start.yaw;state.pitch=start.pitch;state.zoom=1;}
   state.canvas=canvas;state.model=model;
   canvas.setAttribute('aria-label','Rotatable 3D schematic centreline of '+(model?.name||'conduit')+'. Arrow keys rotate. Not a fabrication drawing.');
   if(model){canvas.hidden=false;draw(state);}
   else {canvas.hidden=true;const ctx=canvas.getContext('2d');if(ctx)ctx.clearRect(0,0,canvas.width,canvas.height);}
  }
  function adjust(id,action){const v=views.get(id);if(!v)return;
-  if(action==='reset'){v.yaw=-.68;v.pitch=.48;v.zoom=1;}
+  if(action==='reset'){const start=v.model?.view||{yaw:-.68,pitch:.48};v.yaw=start.yaw;v.pitch=start.pitch;v.zoom=1;}
   else if(action==='left')v.yaw-=.25;
   else if(action==='right')v.yaw+=.25;
   else if(action==='up')v.pitch=clamp(v.pitch-.2,-1.27,1.27);

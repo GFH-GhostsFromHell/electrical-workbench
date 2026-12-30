@@ -29,6 +29,7 @@ A panel is a `load` with `kind: 'lcp'` and its details in `lcp`, handled in `syn
 ## Open points
 - The Douglas wire chart was read from a PDF whose columns did not line up. Its own example allows 4 relays at 600 ft; the chart values used here allow 3, the safer reading. Check against a clean copy.
 - Rule 8-104 is applied as 80% of the breaker for continuous lighting. Not compared with a licensed Code.
-- Single-pole, line-to-neutral lighting only. Two-pole relays, neutral and harmonic current are not worked out.
+- Two-pole loads are offered for Douglas (WR-6172, 208 and 240 V only, since its CSA listing stops at 347 V), contactors and panels entered by label. Their amps are added in full to both phases, which reads slightly high beside other loads.
+- Neutral and harmonic current are not worked out.
 - The LED DC wire uses copper at 20 °C. The 5% warning is a rule of thumb, not a Code limit.
-- Short-circuit rating of the relay panel is not checked against the fault level.
+- The short-circuit rating is typed from the label and compared with the one-line's estimated fault. Makers' ratings depend on voltage and the breaker ahead, so none is filled in.

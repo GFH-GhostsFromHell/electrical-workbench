@@ -515,6 +515,13 @@ function panelRequest(text) {
   const shared = has(/shar\w*[^.]*neutral|neutral[^.]*shar|multi[- ]?wire|common neutral/), n = said.length ? NUMBER[said[0]] || Number(said[0]) : shared ? 2 : 1; if (!(n >= 1 && n <= 42)) return null;
   return { do: 'add', kind: kind[0], count: n, breaker: amps ? Number(amps[1]) : null, poles: poles ? NUMBER[poles[1]] || Number(poles[1]) : null, shared, ambiguous: said.length > 1 };
 }
+/** What a question about a one-line drawing is after. It picks what to show and never answers with a number. Null when it is not understood. */
+function drawingQuestion(text) {
+  const t = clean(text), has = re => re.test(t); if (!t) return null;
+  if (has(/\bnext\b|what (?:should|do) i|recommend|where (?:do|should) i start/)) return 'next'; if (has(/missing|blank|still need|need to enter|not entered/)) return 'missing'; if (has(/assum|taken as/)) return 'assumptions';
+  if (has(/balanc|imbalance|uneven|busiest phase|\bphase [abc]\b/)) return 'balance'; if (has(/fault|short[- ]circuit|\bk ?a(?:ic)?\b|interrupting|sccr/)) return 'fault'; if (has(/voltage drop|\bdrop\b|\bdip\b|low voltage/)) return 'drop';
+  if (has(/problem|wrong|error|unsafe|conflict|overload(?:ed)\b|check/)) return 'problems'; if (has(/transformer|\btx ?\d|\bkva\b/)) return 'transformers'; if (has(/motor|overload|service factor|\bm\d\b/)) return 'motors'; if (has(/wire|feeder|conductor|cable|conduit|raceway|ampacity|expansion/)) return 'wires'; return null;
+}
 /* ---- a whole circuit in words ---- */
 /** Conduit names people use, and the engine's name for each. The first match wins. */
 const CONDUITS = [[/non-?metallic liquid-?tight/, 'Non-metallic liquid-tight flexible conduit'], [/liquid-?tight|sealtight/, 'Metallic liquid-tight flexible conduit'], [/\bflex(?:ible)?\b(?: metal)?(?: conduit)?/, 'Flexible metal conduit'], [/\bemt\b|electrical metallic tubing/, 'EMT'], [/\bent\b|electrical non-?metallic tubing/, 'ENT'], [/\b(?:rigid )?pvc\b/, 'Rigid PVC conduit'], [/\b(?:rmc|rigid)\b(?: metal| steel)?(?: conduit)?/, 'Rigid metal conduit']];
@@ -563,7 +570,7 @@ function circuitRequest(text) {
 /** Whether the words describe a whole circuit well enough to offer that job from another calculator. */
 const wholeCircuit = r => !!r && !r.stop && ['amps', 'volts', 'branchM'].every(k => k in r.set || r.asks.some(a => a.key === k));
 
-const api = { circuitRequest, wholeCircuit, panelRequest, understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
+const api = { circuitRequest, wholeCircuit, panelRequest, drawingQuestion, understand, quantities, findTools, describe, suggested, fieldUnit, words, showUnit: show, snapshot, reviewContext, workflowExtras,
   TRANSFORMER_HANDOFF, makeTransformerHandoff, validTransformerHandoff,
   ONE_LINE_TRANSFORMER_HANDOFF, makeOneLineTransformerHandoff, validOneLineTransformerHandoff, oneLineTransformerProps,
   CIRCUIT_HANDOFF, transformerCircuitBasis, makeCircuitHandoff, validCircuitHandoff,

@@ -62,6 +62,11 @@ public partial class MainWindow
         var id = _prefs.Theme == "system" ? SystemParameters.HighContrast ? "contrast" : WindowsIsDark() ? "midnight" : "daylight" : _prefs.Theme;
         var theme = Themes.First(t => t.Id == id); static Color Read(string c) => (Color)ColorConverter.ConvertFromString(c);
         for (int i = 0; i < BrushNames.Length; i++) Application.Current.Resources[BrushNames[i] + "Brush"] = new SolidColorBrush(Read(theme.Colours[i]));
+        // Sign-in follows the theme. Its words sit on that theme's picture, so its left side has no fill. High contrast has no picture.
+        SignInPane.Resources["HeroBrush"] = Brushes.Transparent;
+        var picture = "SignInScene" + id switch { "midnight" => "Midnight", "workshop" => "Workshop", _ => "" } + ".jpg";
+        if (SignInScene.Tag as string != picture) { SignInScene.Tag = picture; SignInScene.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Bottom }; }
+        SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }

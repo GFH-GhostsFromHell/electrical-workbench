@@ -79,7 +79,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 ## What is missing
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
-- **Lighting Control Panels:** Single-pole, line-to-neutral lighting only. The iPhone packing is on feature/lighting-control-panel-ios, not released.
+- **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.
