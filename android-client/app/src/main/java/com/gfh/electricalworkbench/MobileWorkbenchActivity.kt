@@ -742,21 +742,43 @@ private fun MobileHome(
     onOpenWeb: (String) -> Unit, onOpenMore: (MoreArea) -> Unit
 ) {
     val context=LocalContext.current
+    // Read again each time Home comes back to the front, so it holds the tool just closed.
+    var resume by remember(session.username) { mutableStateOf(recentTasks(context,session.username,2)) }
+    val owner=LocalLifecycleOwner.current
+    LaunchedEffect(session.username, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { resume=recentTasks(context,session.username,2) }
+    }
+    fun noted(id:String)=noteToolOpened(context,session.username,id)
     MWPage("Ready for the job?", "Choose a common task, or search all tools.", scene = true) {
+        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more", "search") {
+            onSelected(MobileTab.Workbench)
+        }
+        if (resume.isNotEmpty()) {
+            SectionLine("Pick up where you left off")
+            resume.forEach { task ->
+                MWHubCard(task.title, task.detail, toolDrawing(task.id, task.group)) {
+                    openMobileTask(context, session.username, task, onOpenWeb, onOpenMore) { onSelected(MobileTab.Safety) }
+                }
+            }
+        }
+        SectionLine("Common jobs")
         MWHubCard("Bend conduit", "Tape marks, rotatable 3D preview and full bending instructions", "bend") {
+            noted("conduit-marks")
             onOpenWeb("/bend-calcs.html")
         }
         MWHubCard("Size a circuit", "Ampacity, voltage drop and conductor review", "bolt") {
+            noted("conductor-drop")
             context.startActivity(Intent(context,CircuitSizingActivity::class.java)
                 .putExtra("accountUsername",session.username))
         }
-        HomeButtons("Box fill" to { onOpenWeb("/box-fill.html") }, "Conduit fill" to { onOpenWeb("/conduit-fill.html") })
+        HomeButtons(
+            "Box fill" to { noted("box-fill"); onOpenWeb("/box-fill.html") },
+            "Conduit fill" to { noted("conduit-fill"); onOpenWeb("/conduit-fill.html") }
+        )
         MWHubCard("Troubleshoot equipment", "Fault checks and work orders", "meter") {
+            noted("fault")
             context.startActivity(Intent(context,FieldSizingActivity::class.java)
                 .putExtra("toolTab","Troubleshooting").putExtra("singleTool",true))
-        }
-        MWHubCard("Find any electrical tool", "Search bending, motors, transformers, relays and more", "search") {
-            onSelected(MobileTab.Workbench)
         }
         OutlinedButton(onClick={onOpenWeb("/field-workflows.html")},modifier=Modifier.fillMaxWidth()){Text("Guided workflows (optional)")}
         SectionLine("Your work")
