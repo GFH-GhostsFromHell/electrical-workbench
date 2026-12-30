@@ -381,7 +381,7 @@
    ],
    "plan": "Any",
    "gaps": [
-    "Routes with risers, 3D and PDF are in #223, not merged here."
+    "Routes with risers, 3D and PDF are Tier 3 and up. The website does not keep them for offline use. Not tried on a real drawing or device."
    ],
    "saves": "Yes",
    "output": "CSV, marked plan",
@@ -390,6 +390,8 @@
     "portal/src/test/js/plan-takeoff-review.test.cjs",
     "portal/src/test/js/drawing-read.test.cjs",
     "scripts/test-plan-takeoff-browser.cjs",
+    "portal/src/test/js/plan-route.test.cjs",
+    "scripts/test-plan-route-browser.cjs",
     "scripts/test-saved-work-browser.cjs"
    ]
   },

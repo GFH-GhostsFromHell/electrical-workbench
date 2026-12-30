@@ -440,7 +440,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
-- [ ] App Store branch: add the route files and the Tier 3 check.
+- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
 - [x] 2026-12-30: brought up to date with main. Main had gained **Make panel circuits** (Panel Load Balancing) on the Material tab; **Send runs to the Panel Designer** on the Runs tab stays beside it. The offline checks now prove that no route file is kept in the website's shared offline copy.
 
 
