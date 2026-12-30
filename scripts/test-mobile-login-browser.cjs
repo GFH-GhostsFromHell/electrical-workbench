@@ -6,11 +6,15 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../portal/src/main/resources/static');
 const screenshots = process.argv[2];
 if (screenshots) fs.mkdirSync(screenshots, {recursive:true});
+// The account links are added by the server, so the page checked here is the page served.
+const controller=fs.readFileSync(path.resolve(root,'../../java/com/example/remoteportal/web/LoginPageController.java'),'utf8');
+const links=controller.match(/ACCOUNT_LINKS = """\n([\s\S]*?)"""/)[1];
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);
  if(u.pathname==='/api/public/client-health'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({apiVersion:1}));}
  if(u.pathname==='/api/public/auth-options'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({google:u.searchParams.get('google')!=='false'}));}
- if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
+ if(u.pathname==='/'){res.setHeader('Content-Type','text/html');return res.end(fs.readFileSync(file,'utf8').replace('</form>','</form>\n'+links));}
+ if(fs.existsSync(file)&&fs.statSync(file).isFile()){res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream');return fs.createReadStream(file).pipe(res);}
  res.statusCode=404;res.end();
 });
 (async()=>{
@@ -25,8 +29,13 @@ const server=http.createServer((req,res)=>{
    const v=await page.evaluate(()=>({
     w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight,
     bg:getComputedStyle(document.body).backgroundColor,
-    bolt:getComputedStyle(document.querySelector('.mobile-bolt')).display,
-    image:getComputedStyle(document.querySelector('.brandline>img')).display,
+    logo:document.querySelector('.brand-logo').getBoundingClientRect().width,
+    banner:document.querySelectorAll('.brandwords').length,
+    shell:getComputedStyle(document.querySelector('.shell')).backgroundColor,
+    card:getComputedStyle(document.querySelector('.login')).backgroundColor,
+    scene:getComputedStyle(document.body).backgroundImage,hero:getComputedStyle(document.querySelector('.hero')).backgroundColor,
+    border:(s=>s.borderTopWidth+' '+s.borderTopColor)(getComputedStyle(document.querySelector('.login'))),
+    links:[...document.querySelectorAll('.account-links a')].map(a=>[a.innerText.trim(),a.getBoundingClientRect().height]),
     form:!!document.querySelector('form[action="/login"]'),
     button:document.querySelector('.button').getBoundingClientRect().toJSON(),
     theme:document.documentElement.dataset.ewbTheme,
@@ -37,9 +46,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(v.form,true);assert.ok(v.sw<=width+1,JSON.stringify(v));
    assert.equal(v.compact,width<=820,JSON.stringify(v));assert.equal(v.full,width>820,JSON.stringify(v));
    if(width<=600&&height>=800)assert.ok(v.sh<=height+1,JSON.stringify(v));
-   if(width<=600){assert.equal(v.bolt,'block');assert.equal(v.image,'none');assert.equal(v.bg,theme==='contrast'?'rgb(0, 0, 0)':'rgb(9, 26, 46)');assert.ok(v.button.bottom<=height,JSON.stringify(v));}
-   else {assert.equal(v.bolt,'none');assert.notEqual(v.image,'none');}
-   if(screenshots&&theme==='daylight'&&[320,390,1280].includes(width))await page.screenshot({path:path.join(screenshots,'login-'+width+'.png'),fullPage:true});
+   // Sign-in follows the theme at every width: page, card, accent border and picture. High contrast has no picture.
+   const look={daylight:['242, 246, 251','255, 255, 255','20, 90, 127'],midnight:['10, 22, 37','24, 44, 64','134, 200, 228'],workshop:['248, 240, 230','255, 250, 242','121, 65, 28'],contrast:['0, 0, 0','8, 8, 8','255, 225, 92']}[theme];
+   assert.equal(v.logo,48);assert.equal(v.banner,0);assert.equal(v.shell,'rgba(0, 0, 0, 0)');assert.equal(v.hero,'rgba(0, 0, 0, 0)');
+   assert.equal(v.bg,'rgb('+look[0]+')');assert.equal(v.card,'rgb('+look[1]+')');assert.equal(v.border,'2px rgb('+look[2]+')');
+   assert.ok(theme==='contrast'?v.scene==='none':v.scene.includes('/sign-in-scene'+(theme==='daylight'?'':'-'+theme)+'.webp'),v.scene);
+   assert.deepEqual(v.links.map(x=>x[0]),['Create account','Verify email','Reset password','Find username']);assert.ok(v.links.every(x=>x[1]>=44),JSON.stringify(v));
+   if(width<=600||width>820)assert.ok(v.button.bottom<=Math.max(height,600),JSON.stringify(v));
+   if(width>=1280)assert.ok(v.sh<=height+1,JSON.stringify(v));
+   if(screenshots&&theme==='daylight'&&[320,390,768,1280].includes(width))await page.screenshot({path:path.join(screenshots,'login-'+width+'.png'),fullPage:true});
    console.log(theme,width,height,'height',v.sh,'sign-in bottom',Math.round(v.button.bottom));
    count++;await page.close();
   }
@@ -57,6 +72,15 @@ const server=http.createServer((req,res)=>{
     assert.ok(ratio>=4.5,`Error text contrast: ${theme} ${id} ${ratio}`);
    }
    assert.ok(await page.locator('button[type=submit]').isVisible());await page.close();
+  }
+  // The Theme button on the page itself changes the card and the picture, and the choice is kept.
+  {
+   const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(origin);await page.click('#ewb-theme-button');const seen=new Set();
+   for(const theme of ['midnight','workshop','contrast','daylight','midnight']){
+    await page.check('input[name="ewb-appearance"][value="'+theme+'"]');
+    seen.add(await page.evaluate(()=>getComputedStyle(document.body).backgroundImage+getComputedStyle(document.querySelector('.login')).backgroundColor));
+   }
+   assert.equal(seen.size,4);await page.reload();assert.equal(await page.evaluate(()=>document.documentElement.dataset.ewbTheme),'midnight');await page.close();
   }
   // On a 390px phone, normal browser users can reach the actual store/download
   // destinations. Packaged Android/iPhone pages never expose them.

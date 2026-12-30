@@ -426,12 +426,31 @@ function transformerProtection(r) {
     inrushAtTenthSecondA: rd(ip * 12), inrushAtHundredthSecondA: rd(ip * 25), reference: 'CEC 2024 Rule ' + rule + ' for the device and 26-256 for the wire' };
 }
 
+/** Rule 28-306: 125% of full load with a marked service factor of 1.15 or more, otherwise 115%. A blank service factor takes the lower setting. */
+function overloadFactor(serviceFactor) { const sf = num(serviceFactor); if (sf !== null && !(fin(sf) && sf >= 1 && sf <= 2)) bad('Service factor must be between 1 and 2.'); return sf !== null && sf >= 1.15 - 1e-9 ? 1.25 : 1.15; }
+
+/** Rule 28-104: least insulation temperature at a motor. The Table 37 value is entered by the user; every degree of room temperature over 30 °C is added. */
+function motorWireTemperature(tableC, ambientC) { const t = num(tableC), a = num(ambientC); if (t === null) return null; if (!fin(t) || t < 60 || t > 250) bad('Enter the Table 37 insulation temperature, 60 to 250 °C.'); if (a !== null && (!fin(a) || a < -60 || a > 100)) bad('Room temperature must be between -60 and 100 °C.'); return t + Math.max(0, (a ?? 30) - 30); }
+
+/**
+ * Growth of a raceway between two temperatures. PVC needs a joint once movement passes 45 mm (Rule 12-1118, unless grouted in concrete); other raceways follow Rule 12-1012.
+ * 45 mm is when a joint is needed, not how far one moves, so a joint count needs the maker's travel.
+ */
+const EXPANSION = Object.freeze({ pvc: 0.052, steel: 0.0114, aluminum: 0.022 }); // mm per m per °C, ordinary material values
+function conduitExpansion(r) {
+  const k = EXPANSION[r.material] ?? bad('Choose PVC, steel or aluminum raceway.'), m = num(r.lengthM), low = num(r.minC), high = num(r.maxC), travel = num(r.travelMm);
+  if (m === null || low === null || high === null) bad('Enter the length and both temperatures.'); pos(m, 'Raceway length'); if (!fin(low) || !fin(high) || low < -80 || high > 120 || high < low) bad('Enter the lowest and highest temperatures, lowest first.'); if (travel !== null) pos(travel, 'Joint travel');
+  const mm = m * (high - low) * k, needed = r.material === 'pvc' ? mm > 45 + 1e-9 : null;
+  return { calculator: 'RACEWAY_EXPANSION', edition: EDITION, coefficient: k, differenceC: rd(high - low), movementMm: rd(mm), jointNeeded: needed, joints: travel === null ? null : needed === false ? 0 : Math.ceil(mm / travel - 1e-9), codeComplianceVerified: false,
+    reference: r.material === 'pvc' ? 'CEC 2024 Rule 12-1118' : 'CEC 2024 Rule 12-1012', note: needed ? 'At least one expansion joint is needed unless the conduit is grouted in concrete.' : needed === false ? 'Movement is 45 mm or less, so Rule 12-1118 does not call for a joint.' : 'No fixed limit applies here. Check long runs and anchors under Rule 12-1012.' };
+}
+
 /** Works out one worksheet. Throws RangeError with a readable message when an entry is not usable. */
 function calculate(route, request) {
   if (!Object.prototype.hasOwnProperty.call(routes, route)) bad('This calculator is not available offline.');
   return routes[route](request && typeof request === 'object' ? request : {});
 }
-const api = Object.freeze({ calculate, suiteTiers, mixedSuites, deviceRange, neutral, firePump, hotel, transformerProtection, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
+const api = Object.freeze({ calculate, overloadFactor, motorWireTemperature, conduitExpansion, EXPANSION, suiteTiers, mixedSuites, deviceRange, neutral, firePump, hotel, transformerProtection, routes: Object.freeze(Object.keys(routes)), tables: Object.freeze({ copper: CU, aluminum: AL, ratings: RATINGS }) });
 if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 root.EWBOfflineCalculators = api;
 if (typeof root.fetch !== 'function' || root.fetch.ewbOffline) return;

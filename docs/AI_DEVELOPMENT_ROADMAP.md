@@ -31,11 +31,20 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
+## Gooseneck drawing and steps (2026-12-29, pull request, not live)
+
+- [x] 2D hook is drawn to scale from the entered drop, width and riser, with curved 90s; a long riser is cut short with a break.
+- [x] 3D hook has true curved 90s, marks A and B, and the same shortened riser. The curve size is illustrated from the deduct, not a measured shoe radius.
+- [x] One picture for each of the six steps, a measured check after each bend, and the missing "lay the long leg flat" step when bend A uses the STAR. Mark formulas are unchanged.
+- [x] iPhone quick bender: curved sketch, numbered steps, second mark named B.
+- [ ] Bend one hook on scrap from the app's steps, with ARROW then STAR, and confirm the finished drop and width.
+
 ## Questionable results reach the developers (2026-12-27, live on the website)
 
 - [x] Report button on every calculation module, with the person's or AI Assist's reasoning, stored as a ticket: [Calculation tickets](CALCULATION_TICKETS.md).
 - [x] Tickets are deleted six months after they are closed, or when the account is deleted (owner's decision, 2026-12-28).
-- [ ] Merge main into the App Store branch and pack `calculation-flag.js` there; include tickets in the next Windows release.
+- [x] The iPhone line `release/ios-remaining-tools` packs `calculation-flag.js` (#264), TestFlight build 1027 was made from a commit that has it, and Windows 0.8.38 includes tickets.
+- [ ] Send one ticket from a real iPhone and confirm it reaches Account management and the support email.
 - [ ] Device checks on Android, iPhone and Windows after the owner approves a build.
 
 ## Priority checklist and acceptance gates
@@ -354,4 +363,45 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-28: lighting control panels (`feature/lighting-control-panel`)
 - [x] New tool for Douglas 2-wire, GE 3-wire, Lutron, LED driver/DALI and lighting contactor panels, also a load on the one-line. [Sources and open points](LIGHTING_CONTROL_PANELS.md).
-- Not merged. Next: check the Douglas wire chart against a clean sheet, pack the files on the iPhone release branch, then two-pole relays and a check of the panel's short-circuit rating.
+- [x] On main as `f42613de` with the owner's approval, live on the website and in Google Play internal testing.
+- [x] Two-pole loads and the panel's short-circuit rating against the drawing's fault level (`feature/lighting-two-pole-sccr`).
+- Next: check the Douglas wire chart against a clean sheet, a Windows release, and neutral current for LED loads.
+
+### 2026-12-29: website sign-in matches the Android app (`feature/web-login-matches-apps`)
+- [x] Tablets and computers now show the same sign-in as Android and phone browsers: cyan bolt, navy page, one bordered card, the same button and four account links. Before, only screens up to 600 px did. Saved themes are unchanged and High Contrast still applies.
+- `branding.test.cjs` fails if the web and Android sign-in colours drift apart. No sign-in logic or calculation changed.
+- [x] On main as `8be32955` with the owner's approval, and live.
+
+### 2026-12-29: sign-in follows the theme (`feature/sign-in-follows-theme`)
+- The owner asked for the themes to work on the sign-in page. They had been locked to white in every theme except High Contrast.
+- [x] Website, Android, iPhone and Windows: sign-in uses the chosen theme, with a picture of the same transmission line for Daylight, Midnight and Warm Workshop. Sign-in logic and calculations are unchanged.
+- An iPhone where no theme was ever chosen shows Daylight at sign-in, although its workspace starts in Midnight.
+- The browser test now presses each theme on the page itself.
+
+### 2026-12-29: sign-in border and daylight picture (`feature/sign-in-daylight-scene`)
+- [x] Website, Android, iPhone and Windows: a clear accent border on the sign-in card, over the blog's transmission line redrawn in the white theme. High Contrast has the border and no picture. On the website the shared theme had been replacing the card's border with a paler one.
+- Sign-in logic, saved themes and calculations are unchanged. On main as `694a9f20` with the owner's approval.
+
+### 2026-12-29: white sign-in with the EW logo (`feature/white-login-new-logo`)
+- The owner corrected the navy sign-in of `8be32955`: it should be the white version with the new logo.
+- [x] Website, iPhone and Windows: light page, white card, EW logo, in every theme except High Contrast. Saved themes, sign-in logic and calculations are unchanged. The iPhone release line has it on `feature/iphone-login-bolt-release`.
+- `branding.test.cjs` checks the three together, and the Windows self-test checks the colours in four themes. An iPhone build started by hand saves pictures of the sign-in screen.
+- [x] On main as `7b57f660` with the owner's approval, and live on the website.
+- [x] Android has the same white sign-in and account entry (`feature/android-white-login`). The app bar keeps the plain bolt. A Google Play build started by hand now checks the phone screens without publishing.
+- [x] Android is on main as `443f0a2f` with the owner's approval: Google Play internal testing 1075 and the public GitHub download `android-v0.1.909`. A merge that changes Android code publishes both.
+- Open: a look at the Android, iPhone and Windows screens on real devices, the Windows release below, and TestFlight, which needs `feature/iphone-login-bolt-release` merged into `release/ios-remaining-tools`.
+
+### 2026-12-29: Windows 0.8.39 published
+- `fix/windows-release-candidate-0.8.39` is main at `694a9f20` with the version and notes. New since 0.8.38: the white sign-in with its border and daylight picture, Lighting Control Panels with two-pole loads and short-circuit rating, and a one-line load that opens in Complete Circuit and comes back (#262).
+- Not in it: open pull request #275 (industrial sizing) and #235 (field visuals).
+- [x] Published from `42a811cc` (run 52667458267) with the owner's approval; on main as `2910d2db`. The published 0.8.38 updated itself to it on x64 and ARM64 (run 52669150209).
+- [x] The iPhone release line `release/ios-remaining-tools` has the white sign-in, its border and the daylight picture (`36acac9f`). TestFlight build 1028 was uploaded from it (run 52670714576), with the lighting control panels. Not submitted to the App Store.
+- Next: look at the new sign-in on a real Android phone, iPhone and Windows PC. The lighting panels need a qualified review.
+
+- Open: merging and publishing each need the owner's approval.
+
+### 2026-12-28: industrial sizing audit
+
+- `feature/industrial-sizing-audit`: motor overload and room heat, transformer fuse over 750 V, feeder to several transformers, unprotected secondary wire, raceway growth, a calculation report, next step and questions on the one-line drawing. Details: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+- Shared files only, so the website, Android and Windows get it from the same source. The iPhone release branch takes it at its next merge from main. Offline copies move to v85.
+- The owner approved the merge on 2026-12-29, including Google Play internal testing. Next: the licensed 2024 text for the rules listed as not settled.

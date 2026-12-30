@@ -78,6 +78,9 @@ On Complete Circuit, "32 A load, 208 V, 35 m away" or "27 A motor, 600 V 3 phase
 - Fire pumps, welders, cooling equipment, capacitors, DC and several motors at once are sent to their own calculators.
 - It is a set of language rules. No model is called and nothing is sent.
 
+## Questions about a drawing
+`drawingQuestion(text)` sorts a question on the one-line drawing into next step, missing, assumptions, motors, transformers, wires, balance, fault, drop or problems, or null. The drawing answers from its own results. It runs on the device, invents no number and changes nothing.
+
 ## Not covered
 - One-line drawing, the lightning tracker, inspections, timesheets, field records, news and the troubleshooting guide: reasons are in the test.
 - Statements a person must verify ("I verified…") are never ticked from words.

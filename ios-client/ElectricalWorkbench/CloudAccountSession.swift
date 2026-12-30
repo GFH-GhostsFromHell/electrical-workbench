@@ -399,19 +399,38 @@ final class CloudAccountSession: ObservableObject {
     }
 }
 
-/// White sign-in, the Daylight colours, in every saved theme except High Contrast.
-/// It does not change the saved theme.
+/// Sign-in follows the saved theme, in the colours of the website. It is Daylight until a theme is chosen,
+/// although the workspace itself starts in Midnight.
 private enum SignInStyle {
-    static var contrast: Bool { WorkbenchStyle.selection == "contrast" }
-    static var scheme: ColorScheme { contrast ? .dark : .light }
-    static var background: Color { contrast ? .black : rgb(0xF2F6FB) }
-    static var surface: Color { contrast ? .black : rgb(0xFFFFFF) }
-    static var text: Color { contrast ? .white : rgb(0x14283E) }
-    static var muted: Color { contrast ? .white : rgb(0x4A5D70) }
-    static var accent: Color { contrast ? rgb(0xFFE15C) : rgb(0x145A7F) }
-    static var onAccent: Color { contrast ? .black : rgb(0xFFFFFF) }
-    static var outline: Color { contrast ? .white : rgb(0x7F93A5) }
-    static var error: Color { contrast ? rgb(0xFFB5B0) : rgb(0xAB271C) }
+    static var theme: String {
+        UserDefaults.standard.string(forKey: "ewb.ios.theme.v1") == nil ? "daylight" : WorkbenchStyle.selection
+    }
+    static var contrast: Bool { theme == "contrast" }
+    static var scheme: ColorScheme { contrast || theme == "midnight" ? .dark : .light }
+    static var picture: String {
+        switch theme {
+        case "midnight": return "SignInSceneMidnight"
+        case "workshop": return "SignInSceneWorkshop"
+        default: return "SignInScene"
+        }
+    }
+    static var background: Color { pick(0xF2F6FB, 0x0A1625, 0xF8F0E6, 0x000000) }
+    static var surface: Color { pick(0xFFFFFF, 0x182C40, 0xFFFAF2, 0x000000) }
+    static var text: Color { pick(0x14283E, 0xF2F7FF, 0x392B20, 0xFFFFFF) }
+    static var muted: Color { pick(0x4A5D70, 0xD0DFEC, 0x604E3C, 0xFFFFFF) }
+    static var accent: Color { pick(0x145A7F, 0x86C8E4, 0x79411C, 0xFFE15C) }
+    static var onAccent: Color { pick(0xFFFFFF, 0x08222E, 0xFFFFFF, 0x000000) }
+    static var outline: Color { pick(0x7F93A5, 0x7690A5, 0x9B8267, 0xFFFFFF) }
+    static var error: Color { pick(0xAB271C, 0xFF9A94, 0xA42720, 0xFFB5B0) }
+
+    private static func pick(_ daylight: UInt32, _ midnight: UInt32, _ workshop: UInt32, _ contrast: UInt32) -> Color {
+        switch theme {
+        case "midnight": return rgb(midnight)
+        case "workshop": return rgb(workshop)
+        case "contrast": return rgb(contrast)
+        default: return rgb(daylight)
+        }
+    }
 
     private static func rgb(_ hex: UInt32) -> Color {
         Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
@@ -451,7 +470,7 @@ struct CloudSignInView: View {
         }
     }
 
-    /// The blog's transmission line by day, placed as on the website. High Contrast stays plain.
+    /// The blog's transmission line in the theme's colours, placed as on the website. High Contrast stays plain.
     private var scene: some View {
         GeometryReader { area in
             let width = max(area.size.width, area.size.height * 16 / 9)
@@ -459,7 +478,7 @@ struct CloudSignInView: View {
             ZStack(alignment: .topLeading) {
                 SignInStyle.background
                 if !SignInStyle.contrast {
-                    Image("SignInScene")
+                    Image(SignInStyle.picture)
                         .resizable()
                         .frame(width: width, height: height)
                         .offset(x: (area.size.width - width) * 0.85, y: area.size.height - height)

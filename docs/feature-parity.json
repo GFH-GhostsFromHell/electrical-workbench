@@ -30,8 +30,8 @@
     "scripts/test-lighting-control-browser.cjs"
    ],
    "gaps": [
-    "Single-pole, line-to-neutral lighting only.",
-    "The iPhone packing is on feature/lighting-control-panel-ios, not released."
+    "Neutral and harmonic current are not worked out.",
+    "The iPhone packing is on its release branch, not on TestFlight."
    ],
    "saves": "Yes, and inside a one-line drawing",
    "output": "Print or PDF through the calculation report"
