@@ -69,7 +69,7 @@ Inspect the actual tree and build configuration before changing anything; these 
 - Routes on a plan (`plan-route*.js`) are Tier 3 and up. Each platform refuses those files below Tier 3; never add them to the shared offline cache (docs/PLAN_ROUTES.md).
 - Lighting control panels are one editor for the tool and the one-line (docs/LIGHTING_CONTROL_PANELS.md). Add a system to `SYSTEMS` in `lighting-control-math.js` with its source.
 - Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
-- Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
+- Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator. To pass values between calculators, add a row to the link table in `ai-assist-workflows.js`; do not write another handoff.
 - Every calculation module, web or native, offers Report a questionable result (docs/CALCULATION_TICKETS.md). AI Assist may write the reasoning; the person sends it.
 - Requests to test the phone apps come from `/testers` and go to the support mailbox only. Never add a tester or send an invitation automatically.
 - Sign-in follows the chosen theme on the website, Android, iPhone and Windows, with the EW logo, a 2 px accent border and that theme's own picture of the blog's transmission line (`scripts/build-sign-in-scene.py`); High Contrast has no picture (owner, 2026-12-29, replacing white in every theme). Until a theme is chosen it is Daylight, or on Windows whatever Windows uses. Toronto's weather is drawn over it from `/api/public/weather` (docs/SIGN_IN_WEATHER.md). Change all four together.
@@ -157,6 +157,8 @@ Main is a live integration branch: it can trigger Render deployment and Google P
 
 ### Web, Windows and iOS
 
+- The production address is `https://electricalworkbench.ca`. Never disable or redirect the Render address: installed apps and the Stripe webhook use it. Each app and the server set the address in one place; see [the domain guide](docs/CUSTOM_DOMAIN.md).
+- Never name device storage after the current address. In the App Store edition, use `AppStorePolicy.worksheetStoreKey`, as on `release/ios-remaining-tools` since #230. A name built from `PortalEndpoint.root` hides every worksheet people have saved. Check this before any TestFlight build.
 - Render production follows main. Verify exact deployed commit through the public build-info and health probes; see the [production runbook](docs/PRODUCTION_RELEASE_RUNBOOK.md).
 - Preserve desktop release signing/update compatibility and distinguish test artifacts from installable releases.
 - Preserve the established Apple bundle ID, signing, TestFlight and App Review submissions. Do not replace an in-review build, change store declarations, or submit a new version without authorization.

@@ -307,11 +307,16 @@ mapping; coordinate integration into selected/cropped PDF review workspace.
 - [x] Added here: the Panel Designer compared a panel's neutral rating with the balanced current. It now uses the largest load on any one phase.
 - Open: nothing is compared with a licensed Code. 25 calculators are checked against published text, 33 are unverified and say so. The neutral of 120/240 V equipment on a two-pole breaker is not known, so it is not counted.
 
+### 2026-12-27: AI Assist connected calculations (#225)
+- [x] Transformer, motor, panel, takeoff and circuit jobs carry reviewed values between calculators. Rules and limits: [AI Assist](AI_ASSIST.md).
+- [ ] Takeoff circuits: an earlier note (#239) says the owner chose the Panel Designer route from #223, and to remove **Make panel circuits** (`ptCircuits`, `toPanel` in `plan-takeoff.js`, and its row in `ai-assist-workflows.js`) once #223 merged. #223 merged on 2026-12-30 and kept both buttons. Confirm with the owner before removing one.
+- [ ] Live ChatGPT answers are untested until a website client ID is set up. Not yet tried on installed phones or PCs.
+
 ### 2026-12-27: Find a Part
 
 New tool: scan a barcode or photograph a label, cable, reel or hardware box, or measure a loose screw, nut or washer. Reads on the device; web searches and a reviewed ChatGPT question open only when pressed. See [PART_FINDER.md](PART_FINDER.md).
 
-Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice), a paid barcode product database, and the two extra websites in the Google Play edition. Next: test on real labels and phones, then package it on the iPhone branch (#228).
+Waiting on the owner: a paid AI lookup with a photo and web search (key, monthly limit, privacy notice) and a paid barcode product database. The owner approved `www.google.com` and `chatgpt.com` for the Google Play and iPhone editions on 2026-12-27. It is packed on the iPhone release line. Next: test on real labels and phones.
 
 ## 2026-12-27 — AI Assist: Internal or External AI
 

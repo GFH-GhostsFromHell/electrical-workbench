@@ -34,9 +34,9 @@ The question is shown and can be edited first. It can be sent through the person
 | App | State |
 | --- | --- |
 | Web | Works; browser tested |
-| Android | Packaged, offline reading. The Play edition may now open `www.google.com` and `chatgpt.com`; that widening needs the owner's review |
+| Android | Packaged, offline reading. The Play edition may open `www.google.com` and `chatgpt.com`; the owner approved both on 2026-12-27 |
 | Windows | Packaged, offline reading. Links open in the browser |
-| iPhone | App Store branch (#228): packaged, offline reading. The two sites were added there too; that widening needs the owner's review |
+| iPhone | App Store branch (#228): packaged, offline reading. It may open the same two sites; the owner approved them on 2026-12-27 |
 
 `scripts/vendor-barcode-reader.cjs` makes `barcode-reader-core.js`. Tests: `part-finder.test.cjs`, `scripts/test-part-finder-browser.cjs`.
 
