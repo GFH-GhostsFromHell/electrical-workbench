@@ -27,7 +27,7 @@ A panel is a `load` with `kind: 'lcp'` and its details in `lcp`, handled in `syn
 | nLight ARP, others | None. The label value must be typed | |
 
 ## Practise wiring
-**Practise wiring** at the top of the page, or `?practice=1`. A link can open one job with `?job=g3`. Not shown in the one-line. All of it is in `lighting-wiring.js`.
+**Practise wiring** at the top of the page, or `#practice`. A link can open one job with `#job=g3`. Not shown in the one-line. All of it is in `lighting-wiring.js`.
 
 - Eight jobs: one or two switches, one or two relays, for Douglas 2-wire and GE 3-wire. The person joins terminals and presses the switches.
 - Nothing is compared with a drawing. Joined terminals are one point; a pressed switch adds a path, one way only for 2-wire because of its diode; a relay moves when its coil is between opposite sides of the transformer. So any correct wiring passes. Tests change wires thousands of ways and check that a pass always means the job works.
