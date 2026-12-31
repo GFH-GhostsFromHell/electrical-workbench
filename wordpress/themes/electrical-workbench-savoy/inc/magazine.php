@@ -1,7 +1,7 @@
 <?php
 /**
  * Magazine layout: which scene belongs to which article, article cards and the moving power line.
- * The scenes are original drawings made by wordpress/tools/build_scenes.py. Articles also have their own
+ * The scenes are original drawings made by wordpress/tools/build_scenes.py and build_site_scenes.py. Articles also have their own
  * drawings in articles/, named after the article's address and made by wordpress/tools/build_article_pictures.py.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 function ewb_scene_name( $post ) {
     $topics = array(
         'conductors-and-cables' => 'line', 'services-and-demand' => 'city', 'raceways-and-boxes' => 'construction',
-        'conduit-bending' => 'construction', 'circuit-protection' => 'storm', 'grounding-and-bonding' => 'storm',
-        'motors-and-control' => 'dam', 'transformers' => 'substation', 'fire-alarm-and-life-safety' => 'city',
+        'conduit-bending' => 'highrise', 'circuit-protection' => 'storm', 'grounding-and-bonding' => 'storm',
+        'motors-and-control' => 'factory', 'transformers' => 'switchyard', 'fire-alarm-and-life-safety' => 'hospital',
         'power-quality' => 'substation', 'commissioning-and-testing' => 'aurora',
     );
     foreach ( array( 'ewb_topic' => $topics, 'ewb_format' => ewb_format_scenes() ) as $taxonomy => $map ) {
@@ -29,6 +29,31 @@ function ewb_scene_name( $post ) {
 
 function ewb_format_scenes() {
     return array( 'lab-report' => 'dam', 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
+}
+
+/** The places the trade works, in the order the homepage shows them: name => title and what the picture shows. */
+function ewb_work_scenes() {
+    return array(
+        'nuclear'    => array( 'Nuclear power', 'A generating station across the water.' ),
+        'highrise'   => array( 'Highrise', 'Conduit rack and cable tray on an upper floor.' ),
+        'hospital'   => array( 'Hospitals', 'Standby generator and the feeders beside it.' ),
+        'school'     => array( 'Schools', 'Gym, classrooms and path lighting.' ),
+        'care'       => array( 'Long term care', 'Service equipment, garden and entrance lighting.' ),
+        'switchyard' => array( 'Substations', 'Transformer, bushings and steel behind the fence.' ),
+        'mine'       => array( 'Mines', 'Cable racks and an enclosure underground.' ),
+        'satellite'  => array( 'Satellite installations', 'Dishes and conduit at a northern site.' ),
+        'winery'     => array( 'Wineries', 'Tanks, controls and patio lighting.' ),
+        'solar'      => array( 'Solar and wind', 'String inverters along the near row.' ),
+        'water'      => array( 'Water treatment', 'Pumps, valves and their control panels.' ),
+        'factory'    => array( 'Industrial plants', 'Motor control centre, bus duct and robot cells.' ),
+    );
+}
+
+/** The moving parts of a workplace picture: light in the conduit, beacons, turbines, exhaust, leaves. */
+function ewb_work_motion( $name ) {
+    static $parts = null;
+    $parts = $parts ?? require __DIR__ . '/work-motion.php';
+    return isset( $parts[ $name ] ) ? '<svg class="ewb-flow" viewBox="0 0 1920 1080" aria-hidden="true" focusable="false">' . $parts[ $name ] . '</svg>' : '';
 }
 
 function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {
