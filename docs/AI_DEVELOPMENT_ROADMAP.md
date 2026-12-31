@@ -541,3 +541,9 @@ Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses b
 ### 2026-12-31: GFCI and AFCI breaker part numbers
 The breaker panel now has a Protection choice: Standard, GFCI, AFCI, or both, for the same four panel makes. The hot tub worksheet starts on GFCI when it belongs in the panel, and one-line circuits pass their own type. Fixed: a one-line circuit with a tandem, quad or adjustable breaker no longer shows a standard breaker's part number. No size changes. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 - Provisional: a person needs to compare the lists with the makers' tables.
+
+### 2026-12-31: Install a Transformer, step by step
+A new tool gives the full installation procedure for the connection picked: eight connections, a drawing, breaker and wire currents from the existing calculator, ticked steps and a check of the readings. Transformer From Connected Loads and Transformer Connections link to it with the size filled in. Checked against the Electrician U video the owner sent. No existing calculation changed. Website, Android and Windows offline; iPhone opens the hosted page. See [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).
+- Provisional: five points need a licensed Code book, listed there.
+- iPhone App Store branch must also pack the three `transformer-install` files when it next takes main.
+- Next: autotransformers (buck-boost), and a link from the one-line drawing.

@@ -234,7 +234,7 @@ const GUIDANCE = {
 };
 const GROUPS = {
   circuit: ['calc-voltage','full-path-voltage-drop','calc-neutral','continuous-load-limit','termination-temperature'],
-  transformer: ['calc-transformer','transformer-from-loads','transformer-connections','transformer-taps'],
+  transformer: ['calc-transformer','transformer-from-loads','transformer-connections','transformer-taps','transformer-install'],
   motor: ['calc-motors','calc-multi-motor','calc-drives'],
   panel: ['calc-panel-load-balancing','calc-service','calc-existing-service-capacity','ontario-service-capacity','mixed-suite-demand','splitter-planner'],
   raceway: ['calc-conduit-fill','pull-box','conduit-marks','calc-supports','conduit-bender','bender-calibrate','cable-tray-planner'],
