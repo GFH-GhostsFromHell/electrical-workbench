@@ -473,3 +473,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Home and Find a tool show the whole line of towers. Windows, Android and iPhone show a larger picture on Home. No calculation changed. Offline copies move to v87.
 - The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
 - Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.
+
+### 2026-12-31: README pictures
+- `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
+- Found while taking them: worksheets opened inside the Android app ask for `/favicon.svg`, which is not packed, so the logo in their header is a broken picture (seen on Conduit fill). Pack it on Android, and check iPhone and Windows.

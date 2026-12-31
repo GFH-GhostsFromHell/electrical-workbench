@@ -55,10 +55,9 @@ The Kotlin app on an Android emulator. Common tools and worksheets work without 
 <summary><b>More of the Android app</b></summary>
 
 <table><tr>
-<td width="25%" align="center"><img src="docs/screenshots/android/conduit-fill.png" alt="Conduit fill on Android"><br><b>Conduit fill</b></td>
-<td width="25%" align="center"><img src="docs/screenshots/android/troubleshooting.png" alt="Troubleshooting guides on Android"><br><b>Troubleshoot</b></td>
-<td width="25%" align="center"><img src="docs/screenshots/android/safety.png" alt="Safety dashboard on Android"><br><b>Safety records</b></td>
-<td width="25%" align="center"><img src="docs/screenshots/android/sign-in.png" alt="Android sign-in screen"><br><b>Sign in</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/android/troubleshooting.png" alt="Troubleshooting guides on Android"><br><b>Troubleshoot</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/android/safety.png" alt="Safety dashboard on Android"><br><b>Safety records</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/android/sign-in.png" alt="Android sign-in screen"><br><b>Sign in</b></td>
 </tr></table>
 
 </details>
