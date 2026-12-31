@@ -111,15 +111,37 @@
     { id: 'HOM', name: 'Schneider Homeline', maker: 'Schneider Electric', rows: [{ ka: 10, start: 'HOM', end: '', sizes: ['', '15 20 25 30 40 50', '15 20 25 30 35 40 45 50 60 70 80 90 100 110 125', ''] }] },
     { id: 'Q', name: 'Siemens Q', maker: 'Siemens', rows: [[10, ''], [22, 'H'], [65, 'HH']].map(([ka, end]) => ({ ka, start: 'Q', end, sizes: ['', '15 20 25 30 40 45 50 60 70', '15 20 25 30 40 45 50 60 70 80 90 100 110 125', '15 20 25 30 40 45 50 60 70 80 90 100'] })) }
   ];
+  /* The same panels' breakers with GFCI (Class A, for people), AFCI (combination type) or both. These are the ones with a neutral wire (pigtail).
+     bar: the one for a panel with a plug-on neutral bar, where the maker lists it. No ka: the maker's table does not state it. */
+  const PROTECT = { gfci: 'GFCI', afci: 'AFCI', dual: 'AFCI and GFCI' }, guarded = (ka, start, end, one = '', two = '', bar = null, three = '') => ({ ka, start, end, sizes: ['', one, two, three], bar });
+  const PROTECTED = {
+    BR: {
+      gfci: [guarded(10, 'BRN', 'GFC', '15 20 25 30', '', ['BRP', 'GFC', '15 20']), guarded(10, 'BRN', 'GF', '', '15 20 25 30 40 50 60'), guarded(22, 'BRHN', 'GF', '15 20 25 30'), guarded(22, 'GFTCBH', '', '', '15 20 25 30')],
+      afci: [guarded(10, 'BRN', 'AFC', '15 20', '', ['BRP', 'AFC', '15 20']), guarded(10, 'BRL', 'CAF', '', '15 20'), guarded(22, 'BRHN', 'AF', '15 20')], dual: [guarded(10, 'BRN', 'DFC', '15 20', '', ['BRP', 'DFC', '15 20'])]
+    },
+    QO: {
+      gfci: [guarded(10, 'QO', 'GFI', '15 20 30', '15 20 25 30 35 40 45 50', ['QO', 'PGFI', '15 20'], '15 20 30 40 50'), guarded(10, 'QO', 'GF', '', '60', ['QO', 'PGF', '', '60']), guarded(22, 'QO', 'VHGFI', '15 20')],
+      afci: [guarded(10, 'QO', 'CAFI', '15 20', '15 20', ['QO', 'PAF', '15 20']), guarded(22, 'QO', 'VHCAFI', '15 20', '', ['QO', 'VHPAF', '15 20'])], dual: [guarded(10, 'QO', 'DF', '15 20', '', ['QO', 'PAFGF', '15 20']), guarded(22, 'QO', 'VHDF', '20', '', ['QO', 'VHPAFGF', '20'])]
+    },
+    HOM: { gfci: [guarded(10, 'HOM', 'GFI', '15 20', '15 20 25 30 35 40 45 50', ['HOM', 'PGFI', '15 20'])], afci: [guarded(null, 'HOM', 'CAFI', '15 20', '15 20', ['HOM', 'PAF', '15 20'])], dual: [guarded(null, 'HOM', 'DF', '15 20', '', ['HOM', 'PAFGF', '15 20'])] },
+    Q: {
+      gfci: [guarded(10, 'QF', 'A', '15 20 30', '35 40 45 50 60', ['QF', 'AN', '15 20 30']), guarded(10, 'Q', 'GF', '', '15 20 25 30', ['Q', 'GFN', '', '15 20 30']), guarded(22, 'QF', 'AH', '15 20 30', '40 50 60'), guarded(22, 'Q', 'GFH', '', '15 20 30'), guarded(65, 'QF', 'AHH', '15 20 30'), guarded(65, 'Q', 'GFHH', '', '15 20 30')],
+      afci: [guarded(10, 'QA', 'AFC', '15 20', '', ['QA', 'AFCN', '15 20']), guarded(10, 'Q', 'AFC', '', '15 20', ['Q', 'AFCN', '', '15 20']), guarded(22, 'QA', 'AFCH', '15 20'), guarded(22, 'Q', 'AFCH', '', '15 20'), guarded(65, 'QA', 'AFCHH', '15 20')],
+      dual: [guarded(10, 'Q', 'DF', '15 20', '', ['Q', 'DFN', '15 20']), guarded(22, 'Q', 'DFH', '15 20'), guarded(65, 'Q', 'DFHH', '15 20')]
+    }
+  };
   /** Can a plug-in panel breaker be named at all? Only on a supply with a grounded neutral and 120 V to it, because these are marked 120/240 V. */
   const plugIn = (b, amps) => b.type === 'inverse' && ['120', '120/240', '120/208'].includes(b.system.id) && amps >= 15 && amps <= 125;
-  /** The breaker for one make of panel. b comes from breaker(). Gives {part} or {why}, or null when no panel is chosen. */
-  function breakerPart(b, amps, ka, panel) {
+  /** The breaker for one make of panel. b comes from breaker(). protect: '', gfci, afci or dual. Gives {part} or {why}, or null when no panel is chosen. */
+  function breakerPart(b, amps, ka, panel, protect = '') {
     const p = PANELS.find(x => x.id === panel); if (!p || !plugIn(b, amps)) return null;
-    const made = p.rows.filter(r => r.sizes[b.poles] && A(r.sizes[b.poles]).includes(amps)), row = made.find(r => !(ka > 0) || r.ka >= ka), pole = ['', 'one', 'two', 'three'][b.poles] + '-pole';
-    if (!made.length) return { why: `${p.name} lists no ${pole} ${amps} A plug-in breaker.` };
-    if (!row) return { why: `No ${p.name} ${pole} ${amps} A breaker in this list is rated for ${ka} kA.` };
-    return { part: { maker: p.maker, brand: p.name.replace(/ (BR|QO|Homeline|Q)$/, ''), part: row.start + b.poles + amps + row.end, name: `Plug-in breaker, ${pole}`, size: `${amps} A, 120/240 V, ${row.ka} kA`, ka: row.ka } };
+    const kind = PROTECT[protect] || '', pole = ['', 'one', 'two', 'three'][b.poles] + '-pole', two208 = kind && b.poles === 2 && b.system.id === '120/208'; if (protect && !kind) return null;
+    if (two208) return { why: `These two-pole ${kind} breakers are marked 120/240 V. On a 120/208 V supply, the maker has to confirm one.` };
+    const has = (list, n = b.poles) => Boolean(list[n]) && A(list[n]).includes(amps), made = (kind ? PROTECTED[p.id][protect] : p.rows).filter(r => has(r.sizes)), row = made.find(r => !(ka > 0) || r.ka >= ka), called = kind ? kind + ' breaker' : 'plug-in breaker';
+    if (!made.length) return { why: `${p.name} lists no ${pole} ${amps} A ${called}.` };
+    if (!row) return { why: made.every(r => !r.ka) ? `${p.name} does not state the interrupting rating of its ${kind} breakers here, so ${ka} kA cannot be checked.` : `No ${p.name} ${pole} ${amps} A ${kind ? kind + ' ' : ''}breaker in this list is rated for ${ka} kA.` };
+    const bar = row.bar && has(['', row.bar[2], row.bar[3] || '', '']) ? row.bar[0] + b.poles + amps + row.bar[1] : '', volts = !kind || b.poles === 2 ? '120/240 V' : b.poles === 3 ? '208Y/120 V' : '120 V';
+    return { part: { maker: p.maker, brand: p.name.replace(/ (BR|QO|Homeline|Q)$/, ''), part: row.start + b.poles + amps + row.end, name: `${kind ? kind + ' breaker' : 'Plug-in breaker'}, ${pole}`, size: `${amps} A, ${volts}${row.ka ? ', ' + row.ka + ' kA' : ''}`, ka: row.ka, bar } };
   }
-  return { PANELS, plugIn, fusePart, breakerPart, SYSTEMS, CLASSES, HOLDERS, ORDER, BREAKER_KA, byId, judge, fuses, breaker, speedFor };
+  return { PANELS, PROTECT, PROTECTED, plugIn, fusePart, breakerPart, SYSTEMS, CLASSES, HOLDERS, ORDER, BREAKER_KA, byId, judge, fuses, breaker, speedFor };
 });
