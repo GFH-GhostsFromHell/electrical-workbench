@@ -517,3 +517,8 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 ### 2026-12-31: README pictures
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
 - Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.
+
+### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
+- `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
+- Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
+- iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.
