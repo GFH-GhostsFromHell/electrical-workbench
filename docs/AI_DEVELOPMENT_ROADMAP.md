@@ -355,6 +355,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-31: Where does it mount? (`feature/fire-alarm-mounting`)
+
+- New job in the Fire Alarm tool. The person types the height rule; the page gives tape marks from today's floor, or says how far to move a device. No ULC number is built in.
+- `utility-tools.js`: a picture can now choose a list field (`data-pick="field=value"`).
+- Next: Ontario Fire Code inspection and testing from the regulation itself, then our own symbol legend.
+
 ### 2026-12-30: Fire alarm loop jobs (`feature/fire-alarm-loop-jobs`)
 
 - Four new jobs in the Fire Alarm tool: isolators in a four-floor building, loop cable limits, sprinkler flow and valve switches, and a tamper cover switch. Our own drawings and general circuit behaviour; nothing from a ULC standard. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
