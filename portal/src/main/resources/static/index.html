@@ -116,7 +116,7 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
     </form>
     <div id="googleDivider" class="divider">or</div>
     <a id="googleButton" class="google" href="/oauth2/authorization/google"><span class="g">G</span>Continue with Google</a>
-    <div id="googleHint" class="secure" style="display:none">New Google users start on Tier 1. Existing password users should connect Google from Profile &amp; Settings to keep saved work.</div>
+    <div id="googleHint" class="secure" style="display:none">New Google users start on Tier 1. If you already have an account with the same email, Google connects to it and your saved work stays.</div>
     <div class="secure">The same account works on the web, phone and desktop apps.</div>
     <div class="secure"><a href="/tools">Calculators</a> · <a href="/support.html">Help &amp; support</a> · <a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms</a><span id="appDownloadsCompact" class="app-download-compact" data-app-downloads hidden> · <a href="/downloads.html">Get apps</a></span></div>
     <div id="getApps" class="apps" data-app-downloads hidden><h3>Get the app</h3>
@@ -131,7 +131,9 @@ const qs=new URLSearchParams(location.search);
 if(qs.has('error'))document.getElementById('error').style.display='block';
 if(qs.has('googleError')){
   // The server sends one fixed word. An unknown or missing word keeps the general message.
-  const why={exists:'This email already has an Electrical Workbench account. Sign in with your username and password, then connect Google under Profile & Settings. Forgot your username? Use Find username.',
+  const why={confirm:'You already have an account with this email. Enter its password below once to connect Google. After that, Google signs you in by itself. Forgot it? Use Reset password.',
+    pending:'You started signing up with this email but did not finish. Use Verify email or Reset password, then Google will work. If neither helps, contact support.',
+    exists:'This email already has an Electrical Workbench account. Sign in with your username and password, then connect Google under Profile & Settings. Forgot your username? Use Find username.',
     taken:'Another Electrical Workbench account already uses this Google account or its email address. Use Find username to see which one, or contact support.',
     mismatch:'That Google account has a different email address from your Electrical Workbench profile. Use the Google account that matches, or change the email under Profile & Settings.',
     disabled:'This account is disabled. Contact support.',

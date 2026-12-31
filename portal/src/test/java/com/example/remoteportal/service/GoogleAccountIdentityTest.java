@@ -42,7 +42,7 @@ class GoogleAccountIdentityTest {
     assertEquals(username,accounts.get(username).get("username"));
   }
 
-  @Test void matchingEmailNeverAutomaticallyTakesOverPasswordAccount(){
+  @Test void anUnprovenMatchingEmailNeverTakesOverAPasswordAccount(){
     accounts.upsert("licensedworker","Worker","worker@example.com","existing-pass-123",true,"TIER_2");
     assertThrows(IllegalStateException.class,
         ()->accounts.ensureGoogleAccount("worker@example.com","Wrong identity","attacker-google-sub"));
@@ -112,8 +112,70 @@ class GoogleAccountIdentityTest {
 
   @Test void aRefusalSaysWhy(){
     accounts.upsert("worker","Worker","worker@example.com","existing-pass-123",true,"TIER_2");
-    assertEquals(GoogleAccountException.Reason.EXISTS,assertThrows(GoogleAccountException.class,()->accounts.ensureGoogleAccount("worker@example.com","W","sub-w")).reason());
+    assertEquals(GoogleAccountException.Reason.CONFIRM,refusal("worker@example.com","sub-w"));
     assertEquals(GoogleAccountException.Reason.MISMATCH,assertThrows(GoogleAccountException.class,()->accounts.linkGoogleAccount("worker","other@example.com","sub-w")).reason());
+  }
+
+  private GoogleAccountException.Reason refusal(String email,String subject){
+    return assertThrows(GoogleAccountException.class,()->accounts.ensureGoogleAccount(email,"Google Name",subject)).reason();
+  }
+  private void provedAccount(String username,String email){
+    accounts.upsert(username,"Chosen Name",email,"existing-pass-123",true,"TIER_3");
+    db.update("update client_account set email_verified=true,verified_email=lower(email) where username=?",username);
+  }
+
+  @Test void aProvedGmailAccountIsConnectedByItself(){
+    provedAccount("fieldtech","FieldTech@gmail.com");
+    assertEquals("fieldtech",accounts.ensureGoogleAccount("fieldtech@gmail.com","Google Name","sub-1"));
+    assertEquals("fieldtech",accounts.ensureGoogleAccount("fieldtech@gmail.com","Google Name","sub-1"));
+    assertEquals("PASSWORD_GOOGLE",accounts.get("fieldtech").get("authProvider"));
+    assertEquals("TIER_3",accounts.tier("fieldtech"));
+    assertEquals("Chosen Name",accounts.get("fieldtech").get("displayName"));
+    assertDoesNotThrow(()->accounts.requirePasswordForGoogleLink("fieldtech","existing-pass-123"));
+    assertEquals(1,db.queryForObject("select count(*) from client_account where lower(email)='fieldtech@gmail.com'",Integer.class));
+    assertEquals(GoogleAccountException.Reason.TAKEN,refusal("fieldtech@gmail.com","sub-2"));
+  }
+
+  @Test void changingTheProfileEmailToSomebodyElsesDoesNotProveIt(){
+    provedAccount("attacker","attacker@gmail.com");
+    accounts.updateProfile("attacker","A","victim@gmail.com",null);
+    assertEquals(GoogleAccountException.Reason.CONFIRM,refusal("victim@gmail.com","victim-sub"));
+    assertEquals("PASSWORD",accounts.get("attacker").get("authProvider"));
+  }
+
+  @Test void anAddressGoogleDoesNotRunNeedsThePasswordUnlessItIsWorkspace(){
+    provedAccount("crew","crew@company.ca");
+    assertEquals(GoogleAccountException.Reason.CONFIRM,refusal("crew@company.ca","sub-c"));
+    assertEquals("crew",accounts.ensureGoogleAccount("crew@company.ca","Crew","sub-c","company.ca"));
+  }
+
+  @Test void disabledAndUnfinishedAccountsAreNotConnected(){
+    provedAccount("off","off@gmail.com");
+    db.update("update client_account set enabled=false where username='off'");
+    assertEquals(GoogleAccountException.Reason.DISABLED,refusal("off@gmail.com","sub-o"));
+    accounts.upsert("half","Half","half@gmail.com","existing-pass-123",false,"TIER_1");
+    assertEquals(GoogleAccountException.Reason.PENDING,refusal("half@gmail.com","sub-h"));
+    assertEquals(false,accounts.get("half").get("enabled"));
+  }
+
+  @Test void anEmailedCodeProvesTheAddressItWasSentToAndNoOther(){
+    var mail=org.mockito.Mockito.mock(MailDeliveryService.class);
+    org.mockito.Mockito.when(mail.configured()).thenReturn(true);
+    var code=org.mockito.ArgumentCaptor.forClass(String.class);
+    var lifecycle=new AccountLifecycleService(db,new BCryptPasswordEncoder(),mail,accounts);
+    lifecycle.init();
+    lifecycle.beginRegistration("newtech","New","NewTech@gmail.com","existing-pass-123","TIER_1");
+    assertEquals(GoogleAccountException.Reason.PENDING,refusal("newtech@gmail.com","sub-n"));
+    org.mockito.Mockito.verify(mail).sendVerificationCode(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString(),code.capture());
+    lifecycle.verifyRegistration("newtech",code.getValue());
+    // A reset code sent to the old address, used after the profile address was changed.
+    lifecycle.beginPasswordReset("newtech");
+    org.mockito.Mockito.verify(mail).sendPasswordResetCode(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString(),code.capture());
+    accounts.updateProfile("newtech","New","victim@gmail.com",null);
+    lifecycle.completePasswordReset("newtech",code.getValue(),"another-pass-123");
+    assertEquals(GoogleAccountException.Reason.CONFIRM,refusal("victim@gmail.com","victim-sub"));
+    accounts.updateProfile("newtech","New","newtech@gmail.com",null);
+    assertEquals("newtech",accounts.ensureGoogleAccount("newtech@gmail.com","New","sub-n"));
   }
 
   @Test void missingGoogleIdentityIsRejected(){

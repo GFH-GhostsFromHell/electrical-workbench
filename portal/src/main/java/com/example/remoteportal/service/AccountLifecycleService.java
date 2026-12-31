@@ -36,7 +36,9 @@ public class AccountLifecycleService {
   void init() {
     db.execute("alter table client_account add column if not exists email_verified boolean default false");
     db.execute("alter table client_account add column if not exists requested_tier varchar(20) default 'TIER_1'");
+    db.execute("alter table client_account add column if not exists verified_email varchar(255)");
     db.execute("create table if not exists account_action_code (purpose varchar(32) not null, lookup_key varchar(255) not null, username varchar(255), code_hash varchar(255) not null, expires_at timestamp not null, attempts integer not null default 0, created_at timestamp not null, primary key(purpose,lookup_key))");
+    db.execute("alter table account_action_code add column if not exists sent_to varchar(255)");
     db.update("update client_account set requested_tier=subscription_tier where requested_tier is null or requested_tier='' ");
     db.update("update client_account set email_verified=true where upper(auth_provider)='GOOGLE'");
   }
@@ -87,7 +89,7 @@ public class AccountLifecycleService {
     }
 
     String code = newCode();
-    saveCode("REGISTER", u.toLowerCase(Locale.ROOT), u, code);
+    saveCode("REGISTER", u.toLowerCase(Locale.ROOT), u, e, code);
     LOG.info("Registration record and verification code saved; handing message to SMTP provider");
     mail.sendVerificationCode(e, name, code);
     LOG.info("Registration verification message accepted by SMTP transport");
@@ -97,10 +99,10 @@ public class AccountLifecycleService {
   public Map<String,Object> verifyRegistration(String username, String code) {
     String u = clean(username);
     if (u.isBlank()) throw new IllegalArgumentException("Username is required.");
-    verifyCode("REGISTER", u.toLowerCase(Locale.ROOT), code);
+    String provedEmail = verifyCode("REGISTER", u.toLowerCase(Locale.ROOT), code);
     List<String> requested = db.query("select requested_tier from client_account where lower(username)=lower(?)", (rs,row)->rs.getString(1), u);
     if (requested.isEmpty()) throw new IllegalArgumentException("Registration could not be found.");
-    db.update("update client_account set enabled=true,email_verified=true where lower(username)=lower(?)", u);
+    db.update("update client_account set enabled=true,email_verified=true,verified_email=coalesce(?,verified_email) where lower(username)=lower(?)", provedEmail, u);
     deleteCode("REGISTER", u.toLowerCase(Locale.ROOT));
     return Map.of("verified", true, "username", u, "subscriptionTier", "TIER_1", "requestedTier", TierCheckoutService.normalize(requested.getFirst()));
   }
@@ -126,7 +128,7 @@ public class AccountLifecycleService {
     RecoveryTarget target = targets.getFirst();
     if (target.email() == null || target.email().isBlank() || "GOOGLE".equalsIgnoreCase(target.provider())) return;
     String code = newCode();
-    saveCode("PASSWORD_RESET", target.username().toLowerCase(Locale.ROOT), target.username(), code);
+    saveCode("PASSWORD_RESET", target.username().toLowerCase(Locale.ROOT), target.username(), target.email(), code);
     mail.sendPasswordResetCode(target.email(), target.username(), code);
   }
 
@@ -143,9 +145,9 @@ public class AccountLifecycleService {
     RecoveryTarget target = targets.getFirst();
     if ("GOOGLE".equalsIgnoreCase(target.provider())) throw new IllegalArgumentException("This account uses Google sign-in.");
     String u = target.username();
-    verifyCode("PASSWORD_RESET", u.toLowerCase(Locale.ROOT), code);
-    db.update("update client_account set password_hash=?,enabled=true,email_verified=true where lower(username)=lower(?)",
-        encoder.encode(newPassword), u);
+    String provedEmail = verifyCode("PASSWORD_RESET", u.toLowerCase(Locale.ROOT), code);
+    db.update("update client_account set password_hash=?,enabled=true,email_verified=true,verified_email=coalesce(?,verified_email) where lower(username)=lower(?)",
+        encoder.encode(newPassword), provedEmail, u);
     deleteCode("PASSWORD_RESET", u.toLowerCase(Locale.ROOT));
     deleteCode("REGISTER", u.toLowerCase(Locale.ROOT));
   }
@@ -156,19 +158,21 @@ public class AccountLifecycleService {
     if (password == null || password.length() < 8) throw new IllegalArgumentException("Password must contain at least 8 characters.");
   }
 
-  private void saveCode(String purpose, String key, String username, String code) {
+  private void saveCode(String purpose, String key, String username, String email, String code) {
+    String sentTo = email.trim().toLowerCase(Locale.ROOT);
     Timestamp now = Timestamp.from(Instant.now());
     Timestamp expires = Timestamp.from(Instant.now().plus(15, ChronoUnit.MINUTES));
-    int n = db.update("update account_action_code set username=?,code_hash=?,expires_at=?,attempts=0,created_at=? where purpose=? and lookup_key=?",
-        username, encoder.encode(code), expires, now, purpose, key);
-    if (n == 0) db.update("insert into account_action_code(purpose,lookup_key,username,code_hash,expires_at,attempts,created_at) values(?,?,?,?,?,?,?)",
-        purpose, key, username, encoder.encode(code), expires, 0, now);
+    int n = db.update("update account_action_code set username=?,sent_to=?,code_hash=?,expires_at=?,attempts=0,created_at=? where purpose=? and lookup_key=?",
+        username, sentTo, encoder.encode(code), expires, now, purpose, key);
+    if (n == 0) db.update("insert into account_action_code(purpose,lookup_key,username,sent_to,code_hash,expires_at,attempts,created_at) values(?,?,?,?,?,?,?,?)",
+        purpose, key, username, sentTo, encoder.encode(code), expires, 0, now);
   }
 
-  private void verifyCode(String purpose, String key, String code) {
+  /** Returns the address the code was sent to. The profile address may have been changed since, so it proves nothing. */
+  private String verifyCode(String purpose, String key, String code) {
     if (code == null || !code.matches("\\d{6}")) throw new IllegalArgumentException("Enter the 6-digit code from your email.");
-    List<CodeRow> rows = db.query("select code_hash,expires_at,attempts from account_action_code where purpose=? and lookup_key=?",
-        (rs,row)->new CodeRow(rs.getString("code_hash"), rs.getTimestamp("expires_at"), rs.getInt("attempts")), purpose, key);
+    List<CodeRow> rows = db.query("select code_hash,expires_at,attempts,sent_to from account_action_code where purpose=? and lookup_key=?",
+        (rs,row)->new CodeRow(rs.getString("code_hash"), rs.getTimestamp("expires_at"), rs.getInt("attempts"), rs.getString("sent_to")), purpose, key);
     if (rows.isEmpty()) throw new IllegalArgumentException("The verification code is incorrect, expired, or has been replaced. Request a new code and try again.");
     CodeRow row = rows.getFirst();
     if (row.attempts() >= MAX_ATTEMPTS || row.expiresAt() == null || Instant.now().isAfter(row.expiresAt().toInstant())) {
@@ -179,6 +183,7 @@ public class AccountLifecycleService {
       db.update("update account_action_code set attempts=attempts+1 where purpose=? and lookup_key=?", purpose, key);
       throw new IllegalArgumentException("The verification code is incorrect, expired, or has been replaced. Request a new code and try again.");
     }
+    return row.sentTo();
   }
 
   private void deleteCode(String purpose, String key) {
@@ -201,6 +206,6 @@ public class AccountLifecycleService {
 
   private static String clean(String value) { return value == null ? "" : value.trim(); }
 
-  private record CodeRow(String hash, Timestamp expiresAt, int attempts) {}
+  private record CodeRow(String hash, Timestamp expiresAt, int attempts, String sentTo) {}
   private record RecoveryTarget(String username, String email, String provider) {}
 }
