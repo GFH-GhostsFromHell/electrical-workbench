@@ -291,6 +291,8 @@ Status: Unverified. `fire-alarm.html` replaces the catalogue link to the guided 
 
 2026-12-30: added isolators over four floors, loop cable, sprinkler switches and a cover switch. Arithmetic and circuit behaviour are tested. Limits are entered by the user; the starting ones are examples. No ULC requirement is stated or checked. Status stays Unverified.
 
+2026-12-31: added mounting heights. It compares a measurement with a rule the person enters, and holds no required height itself.
+
 ### Taps and disconnects in the load tools, and lighting circuits (2026-12-26)
 
 No new Code value or table. `splitter-planner.js` `one()` uses the same equipment sizes and tap paths as the group; `one-line-engine.js` calls the same functions, and a test compares both over 400 mixes. A small feeder with no motor or welder on it is now also held to its Rule 14-104(2) breaker limit, so a 10 AWG feeder is not offered behind a 35 A main.

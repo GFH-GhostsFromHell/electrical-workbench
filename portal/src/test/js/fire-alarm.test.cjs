@@ -96,6 +96,17 @@ test('loop cable against the panel’s resistance and capacitance limits', () =>
   assert.equal(c({ extra: 4400 }).ufOk, true); assert.equal(c({ extra: 4401 }).ufOk, false); assert.equal(c({ extra: 4401 }).ohmsOk, true); assert.equal(c({ add: 41 }).longest, 0); assert.equal(c({ add: 41 }).smallest, null);
   for (const bad of [NaN, null, -1]) { assert.throws(() => c({ run: bad })); assert.throws(() => c({ pf: bad })); assert.throws(() => c({ extra: bad })); }
 });
+test('mounting marks and checks use only the limits typed in', () => {
+  // Made-up rule, 1,000 to 1,200 mm: aim for 1,100. A 120 mm device over 40 mm of floor to come: 1,140 centre, 1,200 top, 1,080 bottom.
+  const m = o => F.mount({ min: 1, max: 1.2, ref: 'centre', height: .12, floor: .04, ...o }), r = m(); near(r.centre, 1.14, 1e-9); near(r.top, 1.2, 1e-9); near(r.bottom, 1.08, 1e-9); assert.ok(r.ok);
+  near(m({ ref: 'top' }).centre, 1.08, 1e-9); near(m({ ref: 'bottom' }).centre, 1.2, 1e-9); near(m({ max: null }).target, 1, 1e-9); near(m({ min: null }).target, 1.2, 1e-9); assert.equal(m({ want: 1.21 }).ok, false); assert.equal(m({ want: 1.2 }).ok, true);
+  assert.equal(m({ min: null, max: null }).state, 'norule', 'no rule, no answer'); assert.equal(m({ min: undefined, max: undefined }).state, 'norule'); assert.equal(m({ check: true }).state, 'nomeasure');
+  const c = at => m({ check: true, measured: at }); assert.ok(c(1.24).ok, 'exactly the highest once the floor is in'); assert.equal(c(1.245).ok, false); near(c(1.245).move, -.005, 1e-9); near(c(1.02).move, .02, 1e-9); assert.equal(c(1.02).ok, false);
+  assert.throws(() => m({ min: 1.3 }), /above the highest/); assert.throws(() => m({ height: null })); assert.throws(() => m({ floor: NaN })); assert.throws(() => m({ min: .01, max: .02 }), /in the floor/); assert.throws(() => m({ ref: 'x' }));
+});
+test('ceiling distances: blank is never a pass', () => {
+  const c = o => F.ceiling({ wall: .3, wallAt: .3, vent: null, ventAt: null, ...o }); assert.ok(c().ok); assert.equal(c({ wallAt: .299 }).ok, false); assert.equal(c({ wallAt: null }).ok, false); assert.equal(c({ wallAt: null }).state, 'nomeasure'); assert.equal(c({ wall: null }).ok, false); assert.equal(c({ wall: null }).state, 'norule'); assert.equal(c({ vent: 1, ventAt: .5 }).ok, false); assert.equal(c({ vent: 1 }).state, 'nomeasure');
+});
 test('relay contact choice and limits, and the address switches', () => {
   const y = o => F.relay({ use: 'nc', load: 'dccoil', amps: .2, state: 'normal', ...o });
   assert.equal(y().closed, true); assert.equal(y({ state: 'alarm' }).closed, false); assert.equal(y({ use: 'no' }).closed, false); assert.equal(y({ use: 'no', state: 'alarm' }).closed, true); assert.equal(y({ amps: .46 }).ok, true); assert.equal(y({ amps: .47 }).ok, false); assert.equal(y({ load: 'dc', amps: 3 }).ok, true); assert.equal(y({ load: 'ac120', amps: .31 }).ok, false);

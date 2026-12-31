@@ -247,7 +247,7 @@
   let last = '';
   function render() {
     const note = $('conductorNote'); if (note) note.textContent = conductor()?.note || 'Use the manufacturer’s weight.';
-    let r; const held = document.activeElement?.closest?.('[data-tap],[data-bush],[data-set]'), again = held && (held.dataset.tap !== undefined ? `[data-tap="${held.dataset.tap}"]` : held.dataset.bush ? `[data-bush="${held.dataset.bush}"]` : `[data-set="${held.dataset.set}"]`);
+    let r; const held = document.activeElement?.closest?.('[data-tap],[data-bush],[data-set],[data-pick]'), again = held && (held.dataset.pick ? `[data-pick="${held.dataset.pick}"]` : held.dataset.tap !== undefined ? `[data-tap="${held.dataset.tap}"]` : held.dataset.bush ? `[data-bush="${held.dataset.bush}"]` : `[data-set="${held.dataset.set}"]`);
     try { r = tool.run(values(), state); } catch (e) { r = { error: e.message }; }
     $('answer').className = 'answer' + (r.error || r.bad ? ' error' : ''); $('answer').toggleAttribute('data-no-answer', !!r.error); const head = r.error ? `<strong>${esc(r.error)}</strong>` : `<strong>${esc(r.head[0])}</strong><span>${esc(r.head[1])}</span>`; if ($('answer').innerHTML !== head) $('answer').innerHTML = head;
     $('picture').innerHTML = r.pic || ''; $('tiles').innerHTML = (r.tiles || []).map(([k, v, c]) => `<div class="${c || ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
@@ -278,10 +278,11 @@
   };
   host.addEventListener('input', edit);
   function press(e) {
-    const el = e.target.closest?.('[data-units],[data-mode],[data-tap],[data-bush],[data-set]'); if (!el) return false; const d = el.dataset;
+    const el = e.target.closest?.('[data-units],[data-mode],[data-tap],[data-bush],[data-set],[data-pick]'); if (!el) return false; const d = el.dataset;
     if (d.units) setUnits(d.units === 'imperial');
     else if (d.mode) { state.mode = d.mode; drawFields(); render(); }
     else if (d.tap !== undefined) { state.compare = Number(d.tap); render(); }
+    else if (d.pick) { const [k, value] = d.pick.split('='); state.raw[k] = value; state.compare = null; drawFields(); render(); } // A picture can choose a list field.
     else if (d.set) { state.jumpers = d.set === 'series' ? [['X2', 'X3']] : d.set === 'parallel' ? [['X1', 'X3'], ['X2', 'X4']] : []; state.pick = null; render(); }
     else if (d.bush) {
       if (!state.pick) state.pick = d.bush; else if (state.pick === d.bush) state.pick = null;
