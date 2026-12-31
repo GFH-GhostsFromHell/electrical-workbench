@@ -12,7 +12,18 @@ Accounts made before 2026-12-31 have no recorded address, because a profile emai
 
 Password users can also connect Google ahead of time and keep their exact username, saved projects and subscription by signing in with password, opening **Dashboard → Profile & Settings → Google sign-in**, re-entering the current password, and authorizing a Google account with the same verified email. Both password and Google then remain available. A Google-only user cannot change a password they do not have.
 
-Native Android and Windows desktop clients currently retain their existing password login workflows. A browser's OAuth session cannot safely be assumed to authenticate native HTTP/API clients; a separate authorization-code + PKCE or authorized session-token exchange is required before claiming native support.
+## In the Android app
+
+**Continue with Google** on the app's sign-in screen needs nothing extra in Google Cloud. The website does the Google part.
+
+1. The app makes a secret, keeps it, and opens `/app-sign-in` in the phone's browser with only its SHA-256 (PKCE, RFC 7636). Google refuses sign-in inside an app's web view.
+2. The person signs in with Google, choosing the account. The rules above decide which Workbench account it is, including the password once when needed.
+3. `/app-signed-in` names the account. Its button opens the app with a code that works once, for five minutes. The link names the app's package, so another app cannot receive it. A browser that was not signed in before is not left signed in.
+4. The app sends the code and its secret to `/api/public/app-sign-in/exchange` and gets its own key (`ewbapp_…`). It keeps the key in the same encrypted storage as a password and sends it in the same place.
+
+A key signs in as that account but is not a password: it cannot change the password or connect Google. The server keeps only its hash (`app_sign_in_key`). It ends when the person signs out in the app, uses **Sign out those apps** in the profile, changes or resets the password, or does not use it for 180 days. A disabled account's key stops at once.
+
+iPhone and Windows still use username and password. They can use the same website steps with their own way back to the app.
 
 ## Google Cloud Console (required)
 1. In Google Cloud Console, select the intended project. Configure **Google Auth Platform → Branding / Audience** and publish it or add the desired Google addresses as **Test users** when in testing mode.

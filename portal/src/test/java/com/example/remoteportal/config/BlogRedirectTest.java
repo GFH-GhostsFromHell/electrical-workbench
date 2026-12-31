@@ -1,5 +1,6 @@
 package com.example.remoteportal.config;
 
+import com.example.remoteportal.service.AppSignInService;
 import com.example.remoteportal.service.ClientAccountStore;
 import com.example.remoteportal.web.*;
 import jakarta.servlet.Filter;
@@ -28,6 +29,7 @@ class BlogRedirectTest {
   @Configuration @EnableWebMvc @EnableWebSecurity @Import(SecurityConfig.class)
   static class App {
     @Bean ClientAccountStore accounts() { return Mockito.mock(ClientAccountStore.class); }
+    @Bean AppSignInService apps() { return Mockito.mock(AppSignInService.class); }
   }
 
   private interface Check { void run(MockMvc mvc) throws Exception; }

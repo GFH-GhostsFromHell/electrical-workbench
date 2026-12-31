@@ -192,6 +192,7 @@ html[data-ewb-theme] body main :is(.resume,.today-row,.kinds a,#dashResults a) :
 <div class="field"><label for="googleLinkPassword">Confirm current Electrical Workbench password</label><input id="googleLinkPassword" type="password" autocomplete="current-password" placeholder="Enter current password"></div>
 <button class="btn" id="googleLinkButton" type="button" onclick="connectGoogleAccount()">Connect Google account</button>
 </div>
+<div id="appSignIns" hidden><p class="muted">Lost a phone? This signs out every app that used Google to sign in.</p><button class="btn ghost" type="button" onclick="endAppSignIns()">Sign out those apps</button></div>
 <div id="googleLinkStatus" class="status" role="status" aria-live="polite"></div>
 </div></section></div><details class="field-account-summary"><summary>Account &amp; available features</summary>
           <div class="stats"><div class="stat"><div class="label">Account plan</div><div id="dashTier" class="value">—</div><div class="sub">Your subscription</div></div><div class="stat"><div class="label">Enabled tools</div><div id="dashFeatures" class="value">—</div><div class="sub">Your available features</div></div></div>

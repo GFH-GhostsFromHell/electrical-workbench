@@ -1,5 +1,6 @@
 package com.example.remoteportal.config;
 
+import com.example.remoteportal.service.AppSignInService;
 import com.example.remoteportal.service.ClientAccountStore;
 import com.example.remoteportal.web.PublicSitePageController;
 import jakarta.servlet.Filter;
@@ -25,6 +26,7 @@ class BrowserSignInPopupTest {
   @Configuration @EnableWebMvc @EnableWebSecurity @Import(SecurityConfig.class)
   static class App {
     @Bean ClientAccountStore accounts(){return Mockito.mock(ClientAccountStore.class);}
+    @Bean AppSignInService apps() { return Mockito.mock(AppSignInService.class); }
     @Bean Pages pages(){return new Pages();}
     @Bean PublicSitePageController publicSite(){return new PublicSitePageController();}
   }

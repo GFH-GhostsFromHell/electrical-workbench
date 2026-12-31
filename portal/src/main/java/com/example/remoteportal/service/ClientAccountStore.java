@@ -50,6 +50,9 @@ public class ClientAccountStore {
     // The exact address the owner proved. email_verified alone stays true when the profile address is changed.
     db.execute("alter table client_account add column if not exists verified_email varchar(255)");
     db.execute("create unique index if not exists client_account_google_subject_unique on client_account(google_subject)");
+    // Sign-ins given to installed apps. AppSignInService uses these; removing the account removes them.
+    db.execute("create table if not exists app_sign_in_code (code_hash varchar(64) primary key, username varchar(255) not null references client_account(username) on delete cascade, challenge varchar(64) not null, expires_at timestamp not null)");
+    db.execute("create table if not exists app_sign_in_key (key_hash varchar(64) primary key, username varchar(255) not null references client_account(username) on delete cascade, created_at timestamp not null, last_used_at timestamp not null)");
     db.update("update client_account set subscription_tier='TIER_1' where subscription_tier is null or subscription_tier='' ");
     db.update("update client_account set auth_provider='PASSWORD' where auth_provider is null or auth_provider='' ");
 
@@ -266,6 +269,7 @@ public class ClientAccountStore {
       if (password != null && !password.isBlank()) {
         db.update("update client_account set display_name=?,email=?,password_hash=?,enabled=?,subscription_tier=?,auth_provider=case when google_subject is null then 'PASSWORD' else 'PASSWORD_GOOGLE' end where lower(username)=lower(?)",
             displayName, email, encoder.encode(password), enabled, normalizedTier, username);
+        endAppSignIns(username);
       } else {
         db.update("update client_account set display_name=?,email=?,enabled=?,subscription_tier=? where lower(username)=lower(?)",
             displayName, email, enabled, normalizedTier, username);
@@ -298,6 +302,13 @@ public class ClientAccountStore {
     if (hashes.isEmpty()) throw new UsernameNotFoundException(username);
     if (currentPassword == null || !encoder.matches(currentPassword, hashes.getFirst())) throw new IllegalArgumentException("Current password is incorrect");
     db.update("update client_account set password_hash=? where lower(username)=lower(?)", encoder.encode(newPassword), username);
+    endAppSignIns(username);
+  }
+
+  /** Signs out every installed app that signed in through the website. Apps signed in with the password stop when it changes. */
+  public void endAppSignIns(String username) {
+    db.update("delete from app_sign_in_code where lower(username)=lower(?)", username);
+    db.update("delete from app_sign_in_key where lower(username)=lower(?)", username);
   }
 
   private static String normalizeTier(String tier) {
