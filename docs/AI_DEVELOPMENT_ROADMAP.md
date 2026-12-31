@@ -548,3 +548,7 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - Provisional: five points need a licensed Code book, listed there.
 - iPhone App Store branch must also pack the three `transformer-install` files when it next takes main.
 - Next: autotransformers (buck-boost), and a link from the one-line drawing.
+
+### 2026-12-31: Windows 0.8.44 candidate and the next TestFlight build
+- Windows 0.8.44 candidate: version and notes only. New since 0.8.43: #306, #308, #310, #313, #314, #317. No existing calculation changed. Not published; it needs the owner's approval.
+- iPhone: `feature/ios-take-main-1231b` takes the same main into `release/ios-remaining-tools`. Not uploaded; TestFlight needs the owner's approval.
