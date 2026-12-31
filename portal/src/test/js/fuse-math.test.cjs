@@ -71,3 +71,16 @@ test('a breaker the maker does not list is refused, and never guessed', () => {
   assert.equal(F.breakerPart(F.breaker({ amps: 40, system: '120/208', poles: '3', job: 'motor', sized: 'inst' }), 40, null, 'QO'), null);
   for (const p of F.PANELS) for (const r of p.rows) for (const s of r.sizes.filter(Boolean)) { const l = s.split(' ').map(Number); assert.ok(l.every((a, i) => a >= 15 && a <= 125 && (!i || a > l[i - 1])), p.id); }
 });
+const guard = (protect, amps, poles, panel, { ka = null, system = '120/240' } = {}) => F.breakerPart(F.breaker({ amps, system, poles, ka, job: 'general', sized: 'inverse' }), amps, ka, panel, protect);
+test('GFCI, AFCI and combined breakers, by panel', () => {
+  for (const [kind, amps, poles, panel, part, bar] of [['gfci', 20, '1', 'BR', 'BRN120GFC', 'BRP120GFC'], ['gfci', 50, '2', 'BR', 'BRN250GF', ''], ['afci', 15, '1', 'BR', 'BRN115AFC', 'BRP115AFC'], ['afci', 15, '2', 'BR', 'BRL215CAF', ''], ['dual', 20, '1', 'BR', 'BRN120DFC', 'BRP120DFC'],
+    ['gfci', 50, '2', 'QO', 'QO250GFI', ''], ['gfci', 60, '2', 'QO', 'QO260GF', 'QO260PGF'], ['afci', 20, '1', 'QO', 'QO120CAFI', 'QO120PAF'], ['dual', 15, '1', 'QO', 'QO115DF', 'QO115PAFGF'], ['gfci', 20, '1', 'HOM', 'HOM120GFI', 'HOM120PGFI'], ['afci', 15, '1', 'HOM', 'HOM115CAFI', 'HOM115PAF'], ['dual', 20, '1', 'HOM', 'HOM120DF', 'HOM120PAFGF'],
+    ['gfci', 20, '1', 'Q', 'QF120A', 'QF120AN'], ['gfci', 30, '2', 'Q', 'Q230GF', 'Q230GFN'], ['gfci', 50, '2', 'Q', 'QF250A', ''], ['afci', 20, '1', 'Q', 'QA120AFC', 'QA120AFCN'], ['dual', 15, '1', 'Q', 'Q115DF', 'Q115DFN']]) { const g = guard(kind, amps, poles, panel); assert.equal(g.part?.part, part, part); assert.equal(g.part.bar, bar, part + ' bar'); }
+  assert.equal(guard('gfci', 20, '1', 'BR', { ka: 18 }).part.part, 'BRHN120GF'); assert.equal(guard('gfci', 30, '2', 'BR', { ka: 22 }).part.part, 'GFTCBH230'); assert.equal(guard('dual', 20, '1', 'QO', { ka: 14 }).part.part, 'QO120VHDF'); assert.equal(guard('gfci', 50, '3', 'QO', { system: '120/208' }).part.part, 'QO350GFI');
+});
+test('a protected breaker that is not listed is refused, never swapped for a standard one', () => {
+  assert.match(guard('dual', 40, '2', 'QO').why, /lists no two-pole 40 A AFCI and GFCI breaker/); assert.match(guard('gfci', 60, '2', 'HOM').why, /lists no two-pole 60 A GFCI/); assert.match(guard('dual', 15, '1', 'QO', { ka: 14 }).why, /rated for 14 kA/); assert.match(guard('gfci', 25, '1', 'Q').why, /lists no/);
+  assert.match(guard('afci', 15, '1', 'HOM', { ka: 8 }).why, /does not state the interrupting rating/); assert.equal(guard('afci', 15, '1', 'HOM').part.ka, null); assert.match(guard('gfci', 30, '2', 'QO', { system: '120/208' }).why, /marked 120\/240 V/); assert.equal(guard('tandem', 15, '1', 'QO'), null);
+  const all = Object.values(F.PROTECTED).flatMap(p => Object.values(p).flat()), nums = s => s ? s.split(' ').map(Number) : []; for (const r of all) for (const s of [...r.sizes, r.bar?.[2] || '', r.bar?.[3] || '']) assert.ok(nums(s).every((a, i, l) => a >= 15 && a <= 60 && (!i || a > l[i - 1])));
+  for (const r of all) if (r.bar) for (const i of [1, 2]) for (const a of nums(r.bar[i + 1])) assert.ok(nums(r.sizes[i]).includes(a), 'A plug-on neutral part needs its pigtail twin');
+});
