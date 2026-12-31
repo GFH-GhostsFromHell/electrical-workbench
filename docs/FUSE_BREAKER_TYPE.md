@@ -40,7 +40,19 @@ The panel names a part to order, with a picture search and a link that opens it 
 - A breaker needs the panel make, because it must be one the panel label lists. Nothing is named until it is picked. The choice is kept on the device (`ewb.breaker-panel.v1`).
 - Breakers are named only for 15 to 125 A on 120, 120/240 and 120/208 V, because these are marked 120/240 V. A 240 V supply with no neutral gets none.
 - With no fault current, the lowest rating made is shown with "Only where the fault current is 10 kA or less". With one, the lowest rating that covers it is used.
-- GFCI, AFCI, frame breakers and main breakers are not named.
+- Frame breakers, main breakers, tandem, quad and adjustable-trip breakers are not named. A one-line circuit drawn with one of those shows no part.
+
+### GFCI and AFCI breakers
+The person picks Standard, GFCI, AFCI, or AFCI and GFCI. The tool never says which one the Code needs. The hot tub worksheet starts on GFCI when its GFCI is in the house panel, and the one-line drawing passes the type set on the circuit.
+
+- **GFCI** is Class A (5 or 6 mA, for people). The 30 mA equipment types (EP, EPD, QE) are not named, so they cannot be mistaken for it. **AFCI** is the combination type.
+- The part named has a neutral wire (pigtail). Where the maker lists a plug-on neutral version of the same breaker, it is given too, for panels that take it.
+- A maker that lists no such breaker gives a reason. A standard breaker is never offered in its place.
+- Two-pole ones are marked 120/240 V, so none is named on 120/208 V. Schneider lists three-pole QO GFCI marked 208Y/120 V.
+- Homeline's AFCI tables do not state an interrupting rating, so the page says that instead of assuming 10 kA.
+- Schneider's 60 A QO-GFI (QO260GFI) is for two-wire loads only, so the QO-GF 60 A is named instead. Homeline GF breakers were marked "coming soon" and are left out.
+- Siemens marks most 22 kA two-pole and all 65 kA GFCI and AFCI breakers as built to order, 8 to 10 weeks.
+- Sources: Eaton CA003011EN tables 14, 16 and 18; Schneider Digest tables 7.8 to 7.11 and 7.29 to 7.31; [Siemens Speedfax section 1, page 1-43](https://cache.industry.siemens.com/dl/files/287/109983287/att_1316088/v1/SF-17-Sect-01-ALL-web.pdf). Read 2026-12-31.
 - The phone apps' own circuit screens show the part number without links, because that page has no address.
 
 ## App decisions, not Code

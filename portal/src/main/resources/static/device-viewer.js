@@ -158,7 +158,7 @@
   const choose = (k, label, list, now) => `<label>${label}<select data-dv="${k}">${list.map(([v, s]) => `<option value="${esc(v)}"${v === now ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>`;
   function begin(d) {
     const s = d.system ? { id: d.system, note: '' } : supply(d.volts, d.phases), device = d.sized ? (['inverse', 'inst'].includes(d.sized) ? 'breaker' : 'fuse') : d.only || (d.volts <= 240 ? 'breaker' : 'fuse');
-    const st = { device, system: s ? s.id : '600', guess: s ? s.note : '', ka: d.ka ? String(d.ka) : '', holder: 'new', panel: savedPanel() }; st.poles = fit(st.system, polesFor(d)); return st;
+    const st = { device, system: s ? s.id : '600', guess: s ? s.note : '', ka: d.ka ? String(d.ka) : '', holder: 'new', panel: savedPanel(), protect: F.PROTECT[d.protect] ? d.protect : '' }; st.poles = fit(st.system, polesFor(d)); return st;
   }
   const fit = (system, poles) => { const list = poleChoices(system); return list.includes(poles) ? poles : poles === '1' ? list[0] : list[list.length - 1]; };
   // Words for the page. d: one device from a tool. s: what was picked in the panel.
@@ -182,10 +182,11 @@
   }
   function partFor(d, s, r) {
     if (s.device === 'fuse') { const p = r.best && F.fusePart(r.best, d.amps); return p ? partBox(p, 'One for each hot wire. Other makers’ fuses of the same class and size also work.') : ''; }
-    const ka = Number(String(s.ka ?? '').replace(',', '.')), got = r.breaker && F.breakerPart(r.breaker, d.amps, ka, s.panel); if (!got) return '';
-    return got.part ? partBox(got.part, ka > 0 ? 'Check that the panel label lists it.' : `Only where the fault current is ${got.part.ka} kA or less. Check that the panel label lists it.`) : `<div class="dv-part"><span>Part number</span><small>${esc(got.why)} Ask your supplier.</small></div>`;
+    const ka = Number(String(s.ka ?? '').replace(',', '.')), got = r.breaker && !d.odd && F.breakerPart(r.breaker, d.amps, ka, s.panel, s.protect); if (!got) return '';
+    const limit = ka > 0 ? '' : got.part?.ka ? `Only where the fault current is ${got.part.ka} kA or less. ` : 'The maker’s table does not state its interrupting rating. ', bar = got.part?.bar ? ` For a panel with a plug-on neutral bar: ${got.part.bar}.` : '';
+    return got.part ? partBox(got.part, `${limit}Check that the panel label lists it.${bar}`) : `<div class="dv-part"><span>Part number</span><small>${esc(got.why)} Ask your supplier.</small></div>`;
   }
-  const askPanel = (d, s) => { try { return s.device === 'breaker' && F.plugIn(answer(d, s).breaker, d.amps); } catch (e) { return false; } };
+  const askPanel = (d, s) => { try { return !d.odd && s.device === 'breaker' && F.plugIn(answer(d, s).breaker, d.amps); } catch (e) { return false; } };
   let styled = null;
   /** Puts the panel in a host element. show() takes devicesFrom()'s answer; what a person picked stays while the voltage does.
    *  memory: a Map kept by a page that rebuilds its own content. */
@@ -193,18 +194,18 @@
     const doc = host.ownerDocument; if (styled !== doc) { const css = doc.createElement('style'); css.textContent = STYLE; doc.head.append(css); styled = doc; }
     host.classList.add('device-panel'); host.setAttribute('aria-label', 'Fuse or breaker'); host.hidden = true; let list = [], note = '', at = memory.get('at') || '';
     const now = () => list.find(d => d.title === at) || list[0], opened = memory.get('open') || new Set(); memory.set('open', opened);
-    const state = d => { const sign = [d.volts, d.phases, d.sized, d.only, d.ka, d.poles].join(), old = memory.get(d.title); if (old && old.sign === sign) return old; const s = { ...begin(d), sign }; memory.set(d.title, s); return s; };
+    const state = d => { const sign = [d.volts, d.phases, d.sized, d.only, d.ka, d.poles, d.protect, d.odd].join(), old = memory.get(d.title); if (old && old.sign === sign) return old; const s = { ...begin(d), sign }; memory.set(d.title, s); return s; };
     const out = () => { const d = now(), box = host.querySelector('.dv-rest'), w = words(d, state(d)); host.querySelector('.dv-out').innerHTML = w.top; box.innerHTML = w.rest; box.querySelectorAll('[data-dv-more]').forEach(x => { x.open = opened.has(x.dataset.dvMore); }); };
     function draw() {
       const d = now(); host.hidden = !d && !note; if (!d) { host.innerHTML = note ? `<p>${esc(note)}</p>` : ''; return; } at = d.title;
       const s = state(d), held = doc.activeElement && host.contains(doc.activeElement) ? doc.activeElement.dataset : null, fuse = s.device === 'fuse', locked = d.sized || d.only;
       host.innerHTML = (heading ? `<h3>${locked ? (fuse ? 'Fuse' : 'Breaker') : 'Fuse or breaker'}${list.length > 1 ? '' : d.label ? ' for ' + esc(d.label) : ''}</h3>` : '')
         + (list.length > 1 ? seg('Which one', 'at', list.map(x => [x.title, x.title + ', ' + amp(x.amps)]), d.title) : '') + (locked ? '' : seg('Device', 'device', [['fuse', 'Fuse'], ['breaker', 'Breaker']], s.device))
-        + `<div class="dv-out" aria-live="polite"></div><div class="dv-fields">${choose('system', 'Supply', F.SYSTEMS.map(x => [x.id, x.name]), s.system)}${d.kaFixed ? '' : `<label>Fault current (kA)<input data-dv="ka" type="text" inputmode="decimal" autocomplete="off" placeholder="If known" value="${esc(s.ka)}"></label>`}${fuse ? choose('holder', 'Fuse holder', F.HOLDERS.map(h => [h[0], h[1]]), s.holder) : choose('poles', 'Poles', poleChoices(s.system).map(p => [p, ['', 'One', 'Two', 'Three'][p]]), s.poles)}${askPanel(d, s) ? choose('panel', 'Panel make', [['', 'Choose for a part number'], ...F.PANELS.map(p => [p.id, p.name])], s.panel) : ''}</div><div class="dv-rest"></div>${note ? `<p>${esc(note)}</p>` : ''}`;
+        + `<div class="dv-out" aria-live="polite"></div><div class="dv-fields">${choose('system', 'Supply', F.SYSTEMS.map(x => [x.id, x.name]), s.system)}${d.kaFixed ? '' : `<label>Fault current (kA)<input data-dv="ka" type="text" inputmode="decimal" autocomplete="off" placeholder="If known" value="${esc(s.ka)}"></label>`}${fuse ? choose('holder', 'Fuse holder', F.HOLDERS.map(h => [h[0], h[1]]), s.holder) : choose('poles', 'Poles', poleChoices(s.system).map(p => [p, ['', 'One', 'Two', 'Three'][p]]), s.poles)}${askPanel(d, s) ? choose('panel', 'Panel make', [['', 'Choose for a part number'], ...F.PANELS.map(p => [p.id, p.name])], s.panel) + choose('protect', 'Protection', [['', 'Standard'], ...Object.entries(F.PROTECT)], s.protect) : ''}</div><div class="dv-rest"></div>${note ? `<p>${esc(note)}</p>` : ''}`;
       out(); if (held?.dv) host.querySelector(`[data-dv="${held.dv}"]${held.v ? `[data-v="${held.v}"]` : ''}`)?.focus();
     }
     // These choices only change the picture, so the page must not take them for an edit to its own inputs.
-    const change = e => { e.stopPropagation(); const k = e.target.dataset?.dv; if (!k || e.target.tagName === 'BUTTON') return; const s = state(now()); if (s[k] === e.target.value) return; s[k] = e.target.value; if (k === 'panel') { try { root.localStorage.setItem(PANEL_KEY, s.panel); } catch (e) { /* kept for this visit only */ } } if (k === 'ka' || k === 'panel') { out(); return; } if (k === 'system') { s.guess = ''; s.poles = fit(s.system, s.poles); } draw(); };
+    const change = e => { e.stopPropagation(); const k = e.target.dataset?.dv; if (!k || e.target.tagName === 'BUTTON') return; const s = state(now()); if (s[k] === e.target.value) return; s[k] = e.target.value; if (k === 'panel') { try { root.localStorage.setItem(PANEL_KEY, s.panel); } catch (e) { /* kept for this visit only */ } } if (['ka', 'panel', 'protect'].includes(k)) { out(); return; } if (k === 'system') { s.guess = ''; s.poles = fit(s.system, s.poles); } draw(); };
     host.addEventListener('input', change); host.addEventListener('change', change); host.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.dv === 'ka') e.preventDefault(); });
     host.addEventListener('click', e => { const b = e.target.closest?.('button[data-dv]'); if (!b) return; e.stopPropagation(); if (b.dataset.dv === 'at') { at = b.dataset.v; memory.set('at', at); } else state(now()).device = b.dataset.v; draw(); });
     host.addEventListener('toggle', e => { const k = e.target.dataset?.dvMore; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);

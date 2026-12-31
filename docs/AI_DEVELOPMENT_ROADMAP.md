@@ -531,9 +531,13 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 ### 2026-12-31: Part numbers for fuses and breakers
 Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses by class, speed, voltage and size, and plug-in breakers for Eaton BR, Schneider QO and Homeline, and Siemens Q panels once the panel make is picked. No size changes. On all four apps through the shared panel. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 - Provisional: a person needs to compare the lists with the makers' tables.
-- Next: GFCI and AFCI breakers, larger frame breakers, and wireway.
+- Next: larger frame breakers, and wireway.
 
 ### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
 - `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
 - Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
 - iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.
+
+### 2026-12-31: GFCI and AFCI breaker part numbers
+The breaker panel now has a Protection choice: Standard, GFCI, AFCI, or both, for the same four panel makes. The hot tub worksheet starts on GFCI when it belongs in the panel, and one-line circuits pass their own type. Fixed: a one-line circuit with a tandem, quad or adjustable breaker no longer shows a standard breaker's part number. No size changes. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+- Provisional: a person needs to compare the lists with the makers' tables.

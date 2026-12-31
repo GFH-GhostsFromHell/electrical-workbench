@@ -53,3 +53,8 @@ test('each sizing page loads the panel once, after its engine, and nothing links
   for (const p of ['calculators.html', 'guided-calculators.html', 'advanced-calculations.html', 'circuit-sizing.html', 'one-line.html', 'home-circuits.html', 'transformer-loads.html', 'motor-starter-selector.html']) { const h = read(p); for (const f of ['fuse-math.js', 'device-viewer.js']) assert.equal(h.split('src="/' + f).length, 2, p + ' ' + f); assert.ok(h.indexOf('/fuse-math.js') < h.indexOf('/device-viewer.js'), p); assert.ok(!h.includes('fuse-selector'), p); }
   for (const f of ['calculation-results.js', 'calculator-topics.js', 'tool-directory.json']) assert.ok(!read(f).includes('fuse-selector'), f);
 });
+test('a one-line circuit passes its breaker type, and a tandem, quad or adjustable one names no part', () => {
+  const d = { title: 'Kitchen', only: 'breaker', job: 'general', amps: 20, volts: 240, phases: 1, poles: 1 }, show = more => { const x = { ...d, ...more }; return V.words(x, { ...V.begin(x), panel: 'QO' }).top; };
+  assert.match(show({ protect: 'std' }), /QO120</); assert.match(show({ protect: 'gfci' }), /QO120GFI/); assert.match(show({ protect: 'dual' }), /QO120DF[^]*QO120PAFGF/); assert.doesNotMatch(show({ protect: 'tandem', odd: true }), /Part number/);
+  assert.match(read('one-line.js'), /protect: c\.type, odd: \['tandem', 'quad', 'adj'\]\.includes\(c\.type\)/);
+});
