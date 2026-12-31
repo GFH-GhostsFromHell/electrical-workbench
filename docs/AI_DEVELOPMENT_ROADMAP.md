@@ -355,11 +355,29 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-30: Fire alarm loop jobs (`feature/fire-alarm-loop-jobs`)
+
+- Four new jobs in the Fire Alarm tool: isolators in a four-floor building, loop cable limits, sprinkler flow and valve switches, and a tamper cover switch. Our own drawings and general circuit behaviour; nothing from a ULC standard. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
+- Ontario names the 2019 editions of the fire alarm standards, not 2024. Check the owner's booklet against 2019.
+- Next: "where does it mount?" with heights typed in by the user, Ontario Fire Code inspection and testing, and our own symbol legend. Publishing ULC numbers needs ULSE's permission.
+
+### 2026-12-30: practise wiring lighting relays (`feature/lighting-wiring-practice`)
+
+- Lighting Control Panels has a second view where the person wires Douglas 2-wire and GE 3-wire relays and tries the switches. The wiring is simulated, so any correct way passes. [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md).
+- Next: study questions from the same booklets; the master switch job; iPhone packing of this and the Relay Ladder Trainer.
+
 ### 2026-12-30: Relay Ladder Trainer (`feature/relay-trainer`)
 
 - Seven relay circuits on a working ladder, with a walk-through and a hidden fault to find. The engine works out any ladder, so a new circuit is data. [RELAY_TRAINER.md](RELAY_TRAINER.md).
 - From the owner's course booklets, in our own words and drawings. The Motor Control Simulator stays as it is.
 - Next: fire alarm mounting heights and spacing, once the numbers are checked against the current CAN/ULC-S524 and publishing them is permitted; Douglas 2-wire and GE 3-wire wiring practice; study questions; drawing your own ladder; iPhone packing.
+
+### 2026-12-31: Google joins an existing account (`fix/google-auto-link`)
+
+- Continue with Google with the email of a password account now connects to that account and keeps its work and tier. It happens by itself for a proved Gmail or Workspace address, and after the password once otherwise. Older accounts enter it once. Rules: [GOOGLE_SIGNIN_SETUP.md](GOOGLE_SIGNIN_SETUP.md).
+- Codes now record the address they were sent to. A linked account keeps the name chosen in its profile.
+- Website and server only. Android, iPhone and Windows keep username and password, which still work after connecting.
+- Next: the owner confirms one connection on the live site; Google sign-in inside the apps.
 
 ### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
 
@@ -482,4 +500,4 @@ The pull box tool now names a box: the smallest listed size that holds both the 
 
 ### 2026-12-31: README pictures
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
-- Found while taking them: worksheets opened inside the Android app ask for `/favicon.svg`, which is not packed, so the logo in their header is a broken picture (seen on Conduit fill). Pack it on Android, and check iPhone and Windows.
+- Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.

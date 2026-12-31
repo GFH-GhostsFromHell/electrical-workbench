@@ -11,6 +11,10 @@
 | `annun` | Annunciator wire size, voltage loss, longest run and terminals |
 | `booster` | Load on each booster output and in total, and its terminals |
 | `isolator` | Tap a group on an addressable loop to short or break it, with and without isolators, Class A or B |
+| `floors` | Tap a floor or the riser of a four-floor building to short or break it: loop, one way up, or a run to each floor, with two, one or no isolators a floor |
+| `cable` | Loop resistance and capacitance against the panel's own limits, and the longest path |
+| `sprinkler` | What the panel shows for flow, a surge, a closed valve, a cut wire, and two switches on one address |
+| `tamper` | Tap a cover, a device or a wire on a resistor circuit, with the cover switch past or ahead of the device |
 | `relay` | Which relay contact to use, whether it can switch the load, and the address switches |
 | `monitor` | Monitor module wiring in Class A or B, and what the panel hears |
 | `home` | How many smoke and CO alarms a house needs, and where |
@@ -34,11 +38,19 @@ The older worksheet (`guided-calculators.html?tool=firealarm`) is still there an
 - **4.7 kΩ in Canada:** the owner's photo of a ULC-listed Fire-Lite/Notifier EOL-CR plate shows a yellow, violet, red resistor, which is 4.7 kΩ.
 - **House alarms:** Ontario Fire Code guidance on ontario.ca (smoke alarms on every storey and outside sleeping areas; CO alarms on every storey since 2026-01-01). Bedrooms since 2014 from municipal guidance on the Building Code.
 - **Rule 32-200** (alarm branch circuit): published guides to the Canadian Electrical Code, not the licensed text.
+- **`floors`, `tamper`, `sprinkler`:** general circuit behaviour, worked out in `fire-alarm-math.js`. No clause, number or figure from a ULC standard is used, and the pages say that the standard decides where isolators go.
+- **`cable`:** 40 Ω, 0.5 µF, 100 pF and the sprinkler delay of 30 s are examples only. No panel, cable or switch was checked for them.
 - Device currents are examples, and say so.
 
 ## Not covered
 
-Candela and sound coverage, detector spacing, loop length and capacitance, sounder bases, two-wire detector compatibility, synchronizing strobes, battery discharge curves, and verification to CAN/ULC-S537.
+Candela and sound coverage, mounting heights, detector spacing, sounder bases, two-wire detector compatibility, synchronizing strobes, battery discharge curves, and verification to CAN/ULC-S537.
+
+## ULC standards
+
+- **Edition:** the Ontario Fire Code (O. Reg. 213/07, Table 1.2.1.A) names the 2019 editions of CAN/ULC-S524, S536 and S537. A training site says Building Code Table 1.3.1.2 does too; that table has not been read here. The 2024 edition of 524 is newer than the one Ontario names.
+- **Use:** ULSE's copyright policy (July 2026) needs written permission before its material goes into an AI tool, or into derived works. Do not add its text, figures or tables, and do not use screenshots of it, until the owner has that permission.
+- Ontario lets anyone reproduce its regulations with credit, so the Fire Code text can be used. The free Building Code PDF is marked non-commercial.
 
 ## The photos
 

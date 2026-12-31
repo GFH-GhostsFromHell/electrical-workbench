@@ -5,8 +5,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), htt
 const root = path.join(__dirname, '..'), pages = path.join(root, 'portal/src/main/resources/static'), own = path.join(root, 'windows-client-preview/Pages'), { packs } = require('./parity-matrix.cjs');
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml' }, tools = JSON.parse(fs.readFileSync(path.join(pages, 'tool-directory.json'), 'utf8'));
 // There is no server here, so a page that asks for account data gets no answer, as with no signal.
-// The apps never ask for these: they are the website's own, or the app draws the icon itself. The PDF reader for the iPhone is made while packaging.
-const expected = /^\/(?:favicon\.svg|field-tools-sw\.js|google-link\.js|pdf-packed\.js)/;
+// The apps never ask for these: they are the website's own. The PDF reader for the iPhone is made while packaging.
+const expected = /^\/(?:field-tools-sw\.js|google-link\.js|pdf-packed\.js)/;
 // Tier 3 and up. The website's offline copy is shared by every account on the device, so it must not hold these. The page has to work without them. Every app must pack them.
 const byTier = new Set([...fs.readFileSync(path.join(root, 'portal/src/main/java/com/example/remoteportal/web/PlanRouteFilesController.java'), 'utf8').match(/FILES=Set\.of\(([^)]*)\)/)[1].matchAll(/"([^"]+)"/g)].map(m => '/' + m[1]));
 // What each app's own browser says it is. The website's menu and visitor count stay out of the apps by it.
@@ -29,8 +29,9 @@ const AGENT = { android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebK
         await p.goto(base + tool.path); await p.waitForTimeout(200);
         const seen = await p.evaluate(() => {
           const name = e => (e.getAttribute('aria-label') || e.title || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => document.getElementById(i)?.textContent || '').join('') || [...(e.labels || [])].map(l => l.textContent).join('') || e.textContent || e.value || '').trim();
-          return { words: document.body.innerText.trim().length, over: document.documentElement.scrollWidth - innerWidth, bare: [...document.querySelectorAll('input:not([type=hidden]),select,textarea,button,a[href]')].filter(e => e.checkVisibility() && !name(e)).map(e => e.outerHTML.slice(0, 90)) };
+          return { broken: [...document.images].filter(i => i.checkVisibility() && i.complete && !i.naturalWidth && i.getAttribute('src')).map(i => i.getAttribute('src').slice(0, 90)), words: document.body.innerText.trim().length, over: document.documentElement.scrollWidth - innerWidth, bare: [...document.querySelectorAll('input:not([type=hidden]),select,textarea,button,a[href]')].filter(e => e.checkVisibility() && !name(e)).map(e => e.outerHTML.slice(0, 90)) };
         });
+        seen.broken.forEach(b => say('shows a broken picture: ' + b));
         if (seen.words < 200) say('is nearly empty'); if (seen.over > 1) say(`is ${seen.over} px wider than the screen`); seen.bare.forEach(b => say('has a control without a name: ' + b)); opened++; await c.close();
       }
       server.close();
