@@ -26,14 +26,13 @@ function check( $ok, $message ) {
 $post = (object) array( 'post_name' => 'insulation-testing' );
 check( false !== strpos( ewb_post_image( $post ), '/articles/insulation-testing-800.webp?v=1 800w' ), 'An article uses its own drawing' );
 foreach ( ewb_work_scenes() as $scene => $words ) {
-    check( is_file( "$theme/scenes/$scene.webp" ) && is_file( "$theme/scenes/$scene-960.webp" ) && 2 === count( array_filter( $words ) ), "The $scene workplace has both picture sizes and its words" );
-}
-foreach ( ewb_work_scenes() as $scene => $words ) {
+    foreach ( array( '', '-960', '-day', '-day-960' ) as $kind ) {
+        check( is_file( "$theme/scenes/$scene$kind.webp" ), "The $scene workplace has its night and day pictures in both sizes" );
+    }
+    check( 2 === count( array_filter( $words ) ), "The $scene workplace has its words" );
     $motion = ewb_work_motion( $scene );
-    check( ( substr_count( $motion, 'class="ewb-pulse' ) >= 3 || 20 <= substr_count( $motion, 'class="ewb-frame"' ) ) && preg_match( '/ewb-(beacon|twinkle)/', $motion ) && simplexml_load_string( $motion ), "The $scene picture moves" );
-}
-foreach ( array( 'highrise', 'hospital', 'school', 'care' ) as $scene ) {
-    check( false === strpos( ewb_work_motion( $scene ), 'ewb-pulse' ), "The $scene has window patterns and no power line" );
+    check( 1 === preg_match( '/class="ewb-(pulse|beacon|fall|spin)/', $motion ) && simplexml_load_string( $motion ), "The $scene picture moves" );
+    check( false === strpos( $motion, 'ewb-frame' ), "The building lights stay on in the $scene picture" );
 }
 check( '' === ewb_work_motion( 'line' ), 'Other scenes have no workplace motion' );
 check( 12 === count( ewb_work_scenes() ), 'The homepage shows twelve workplaces' );

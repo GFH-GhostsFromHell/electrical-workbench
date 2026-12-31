@@ -1,6 +1,6 @@
-"""Five workplaces in a wide, realistic view: highrise, hospital, water treatment, school and winery.
+"""Eight workplaces in a wide, realistic view: highrise, hospital, water treatment, school, winery, long term care, solar and plant.
 
-The owner asked on 2026-12-31 for these five again: no people, building lights that stay on, and a better drawing. They use the
+The owner asked on 2026-12-31 for these again: no people, building lights that stay on, and a better drawing. They use the
 palettes and perspective tools of build_site_scenes.py. Nothing is traced and no real site is copied.
 """
 from math import cos, pi, sin
@@ -629,8 +629,279 @@ def water():
     return b + grade()
 
 
+def care():
+    """A long term care home at last light: rooms lit, garden path, and the service entrance on the near wall."""
+    rng = random.Random(26)
+    camera(300, 740, 1.7)
+    b = sky(740, 150, (52, 21)) + treeline(rng, 740, -20, 900, (26, 84), 6)
+    b += rect(0, 748, W, H, grad((0, T["grass_l"]), (.25, T["grass"]), (1, mix(T["grass"], T["ink"], .45))))
+    X, z0, z1, top = 11.4, 8.6, 40, 5.7
+    siding, sd = mix(T["wall_l"], T["concrete"], .25), mix(T["wall_l"], T["wall_d"], .6)
+    roof, rd = mix(T["steel"], T["brick_d"], .3), mix(T["steel"], T["ink"], .35)
+
+    def wall(x, a, c):
+        o = side(x, a, c, 0, top, grad((0, sd), (1, siding), x=1, y=0)) + "".join(line([P(x, y, a), P(x, y, c)], T["wall_d"], 1.3, 'opacity=".5"') for y in [3 + k * .18 for k in range(15)])
+        return o + side(x, a, c, 0, 2.85, grad((0, T["brick_d"]), (1, T["brick"]), x=1, y=0)) + courses(x, a, c, 0, 2.85, .2, T["brick_d"], .6, .45) + side(x, a, c, 2.8, 3.0, T["concrete"])
+
+    def window(x, a, c, y0, y1):
+        o = side(x - .02, a - .12, c + .12, y0 - .14, y1 + .14, mix(T["wall_l"], "#ffffff", .4))
+        q = band(x - .03, a, c, 1, y0, y1, 0)[0]
+        o += room(q, rng, "ward", 2)
+        cur = mix(T["win"], "#ffffff", .45)
+        return o + part(q, 0, .13, 0, 1, cur, 'opacity=".9"') + part(q, .87, 1, 0, 1, cur, 'opacity=".9"') + line([lerp(q, 0, .68), lerp(q, 1, .68)], T["steel"], 2)
+    m = wall(X, z0, z1)
+    # roof with its ridge, then the gabled bays in front of it
+    m += face([(X - .7, top - .15, z0), (X - .7, top - .15, z1), (X + 5, top + 3.6, z1), (X + 5, top + 3.6, z0)], grad((0, roof), (1, rd))) + "".join(line([P(X - .7 + 5.7 * k / 12, top - .15 + 3.75 * k / 12, z0), P(X - .7 + 5.7 * k / 12, top - .15 + 3.75 * k / 12, z1)], T["ink"], 1.8, 'opacity=".4"') for k in range(1, 12)) + side(X - .7, z0, z1, top - .4, top - .1, T["wall_l"])
+    for a in (10.2, 12.6, 20.2, 22.2, 30.4, 33.2, 36):
+        m += window(X, a, a + 1.25, 3.7, 5.05) + (window(X, a, a + 1.25, .95, 2.35) if a not in (20.2, 22.2) else "")
+    # entrance between the bays
+    lob = band(X - .04, 19.4, 24, 5, .1, 2.7, .02)
+    m += "".join(room(q, rng, "lobby", 1) for q in lob) + glow(*P(X - 1.5, 1.4, 21.6), 210, .95, 130)
+    for a in (28.6, 14.6):
+        B, c, mid = X - 1.5, a + 3.6, a + 1.8
+        m += front(a, B, X, 0, top, grad((0, mix(sd, T["ink"], .15)), (1, mix(sd, T["ink"], .3)))) + front(a, B, X, 0, 2.85, mix(T["brick_d"], T["ink"], .15)) + wall(B, a, c)
+        m += face([(B - .37, top - .32, c + .38), (B - .37, top + 2.05, mid), (B, top + 1.9, mid), (B, top - .2, c)], sd)
+        m += face([(B, top, a), (B, top, c), (B, top + 1.9, mid)], siding) + "".join(line([P(B, top + k * .2, a + 1.8 * k * .2 / 1.9), P(B, top + k * .2, c - 1.8 * k * .2 / 1.9)], T["wall_d"], 1.2, 'opacity=".5"') for k in range(1, 9))
+        m += face([(B - .35, top - .3, a - .35), (B - .35, top + 2.05, mid), (X + 2.6, top + 2.05, mid), (X + .4, top - .3, a - .35)], grad((0, roof), (1, rd))) + seg((B - .37, top - .32, a - .38), (B - .37, top + 2.05, mid), mix(T["wall_l"], "#ffffff", .35), .2) + seg((B - .37, top + 2.05, mid), (B - .37, top - .32, c + .38), mix(T["wall_l"], "#ffffff", .35), .2)
+        q = [P(B - .02, top + .5 + .3 * cos(k), mid + .3 * sin(k)) for k in [j * pi / 8 for j in range(16)]]
+        m += poly(q, T["win"], f'stroke="{T["steel"]}" stroke-width="3"')
+        for y0, y1 in ((.95, 2.4), (3.6, 5)):
+            m += window(B, a + .45, a + 1.6, y0, y1) + window(B, a + 2, a + 3.15, y0, y1)
+        m += "".join(circ(*P(B - .2, .8 + rng.uniform(-.06, .1), a + .45 + rng.uniform(0, 2.7)), 1000 / a * .055, rng.choice(("#e9607a", "#ffd0dc", "#f6b04a", T["grass_l"], T["grass"]))) for _ in range(46))
+    # covered entrance on timber posts
+    m += flat(3.05, 6.2, X, 19, 24.6, mix(T["win2"], T["brick"], .35)) + "".join(ell(*P(x, 3.04, z), 6.5, 2.2, "#fffbe9") for x in (7.2, 8.8, 10.4) for z in (20, 21.8, 23.6)) + front(19, 6.2, X, 3.05, 3.5, mix(T["wall_l"], "#ffffff", .3)) + side(6.2, 19, 24.6, 3.05, 3.5, T["wall_l"]) + face([(6, 3.48, 18.8), (X, 3.48, 18.8), (X, 5.3, 21.8), (6, 5.3, 21.8)], grad((0, roof), (1, rd))) + face([(6, 3.48, 18.8), (6, 5.3, 21.8), (6, 3.48, 24.8)], siding)
+    for z in (24.2, 19.4):
+        for x in (6.5, 9):
+            m += box(x - .22, x + .22, 0, .85, z, z + .44, T["concrete_d"], T["concrete"], T["concrete"]) + seg((x, .85, z), (x, 3.05, z), T["brick"], .26) + seg((x - .06, .85, z), (x - .06, 3.05, z), mix(T["brick"], T["yellow"], .3), .08)
+    m += sconce(X, 3.35, 11.95, 2.6) + sconce(X, 3.35, 26.4, 2.4) + sconce(X, 3.35, 9.2 + .5, 2.6)
+    # gable end facing us
+    gable = [(X, 0, z0), (X + 11, 0, z0), (X + 11, top, z0), (X + 5, top + 3.7, z0), (X, top + .35, z0)]
+    m += face(gable, grad((0, mix(sd, T["ink"], .12)), (1, mix(sd, T["ink"], .32)))) + front(z0 - .01, X, 24, 0, 2.85, grad((0, mix(T["brick"], T["ink"], .1)), (1, T["brick_d"]))) + "".join(line([P(X, .2 * k, z0), P(24, .2 * k, z0)], T["brick_d"], 1.3, 'opacity=".6"') for k in range(1, 15)) + front(z0 - .02, X, 24, 2.8, 3, T["concrete"]) + clip([P(*q) for q in gable], "".join(line([P(X, 3 + .18 * k, z0), P(24, 3 + .18 * k, z0)], T["wall_d"], 1.3, 'opacity=".45"') for k in range(1, 40))) + seg((X - .75, top - .3, z0 - .03), (X + 5, top + 3.75, z0 - .03), mix(T["wall_l"], "#ffffff", .3), .26)
+    b += m
+    # walks and garden
+    walk = [P(1.2, 0, 60), P(6.2, 0, 40), P(9.6, 0, 25), P(9.6, 0, 18.6), P(7.4, 0, 13), P(6.9, 0, 9), P(7.3, 0, 6), P(7.3, 0, 4), P(3.1, 0, 4), P(3, 0, 7), P(3.6, 0, 11), P(4, 0, 17), P(2.6, 0, 30)]
+    b += poly(walk, grad((0, mix(T["path"], T["concrete_d"], .4)), (1, T["path"]))) + wet(m, 800, walk, .26 if T["lamp"] == 1 else .05, 9) + "".join(line([P(x0, 0, z), P(x1, 0, z)], T["concrete_d"], 1.7, 'opacity=".5"') for x0, x1, z in ((3.1, 7.3, 5), (3, 7.2, 6.4), (3.2, 6.9, 8.2), (3.5, 7, 10.6), (3.8, 7.8, 14), (3.9, 9.3, 18.5)))
+    b += "".join(line([(x, y), (x + rng.uniform(-3, 3), y - rng.uniform(5, 13) * (y / 1080))], rng.choice((T["grass_l"], T["grass"], mix(T["grass"], T["ink"], .3))), 2) for x, y in ((rng.uniform(0, 700), rng.uniform(830, 1078)) for _ in range(900)) if x < 300 + 3 * 1700 / (y - 740) - 14)
+    green = (mix(T["trees2"], T["grass"], .3), mix(T["trees"], T["grass"], .5), mix(T["grass_l"], T["leaf"][1], .22))
+    for z in (27, 23.8, 13.8, 12.6, 11.5, 10.5):
+        px, py = P(X - (1.9 if z < 14 or z > 26 else .7), 0, z)
+        b += shrub(rng, px, py + 6, 1000 / z * .42, green)
+    flowers = ("#e9607a", "#ffd0dc", "#f6b04a", "#ffffff", "#b58ae0")
+    for x0, x1, a, c in ((8.2, 9.9, 9.7, 12.6),):  # raised bed at a height you can reach from a chair
+        b += shadow(*P(x0 + .3, 0, a), 190, 26, .7) + box(x0, x1, 0, .72, a, c, mix(T["brick"], T["yellow"], .12), mix(T["brick"], T["yellow"], .25), mix(T["brick_d"], T["ink"], .4)) + "".join(line([P(x0, y, a), P(x0, y, c)], T["brick_d"], 2) for y in (.24, .48)) + "".join(line([P(x0, y, a), P(x1, y, a)], T["brick_d"], 2) for y in (.24, .48))
+        for z in [c - .15 - k * .2 for k in range(14)]:
+            for x in [x0 + .2 + j * .22 for j in range(7)]:
+                px, py = P(x + rng.uniform(-.08, .08), .72, z)
+                k = 1000 / z
+                b += "".join(circ(px + rng.uniform(-.1, .1) * k, py - rng.uniform(0, .26) * k, k * rng.uniform(.03, .06), rng.choice(green)) for _ in range(4)) + circ(px + rng.uniform(-.08, .08) * k, py - rng.uniform(.18, .36) * k, k * rng.uniform(.026, .042), rng.choice(flowers))
+    # bench
+    for z in (15.2,):
+        k = 1000 / z
+        px, py = P(1.3, 0, z)
+        b += shadow(px + k, py, k * 1.1, k * .13, .7) + "".join(rect(px + q * k, py - k * .46, k * .07, k * .46, T["steel"]) for q in (.1, 1.8)) + "".join(rect(px, py - k * v, k * 2, k * .07, mix(T["brick"], T["yellow"], .2)) for v in (.5, .72, .86, 1.0))
+    b += maple(rng, 112, 806, 236) + maple(rng, 318, 796, 150) + maple(rng, 560, 806, 176)
+    # handrail beside the walk
+    rz = [30, 19, 13.4, 10, 7.8, 6.2, 5.1]
+    xr = lambda z: 3.0 + .06 * max(0, z - 7)
+    for za, zb in zip(rz, rz[1:]):
+        for y in (.95, .62):
+            b += seg((xr(za), y, za), (xr(zb), y, zb), T["metal_d"], .075) + seg((xr(za), y + .015, za), (xr(zb), y + .015, zb), T["metal_l"], .035)
+    b += "".join(seg((xr(z), 0, z), (xr(z), .97, z), T["metal_d"], .07) for z in rz[1:])
+    for x, z in ((3.9, 26), (3.6, 18), (6.75, 11.8), (6.7, 8.6), (2.5, 11), (2.3, 7.6)):  # path lights
+        px, py = P(x, 0, z)
+        h = 1000 / z * .85
+        b += glow(px, py + 2, h * 1.6, 1, h * .34) + rect(px - h * .07, py - h * .7, h * .14, h * .7, grad((0, mix(T["steel"], T["metal"], .3)), (1, T["ink"]), x=1, y=0)) + rect(px - h * .08, py - h * .94, h * .16, h * .26, "#fff3cf") + rect(px - h * .1, py - h, h * .2, h * .07, T["steel"]) + glow(px, py - h * .8, h * .55, .85)
+    # service entrance: pad transformer, splitter, meter and conduit to the attic
+    pz0, pz1 = 6.7, 8.1
+    b += poly([P(8.1, 0, 8.6), P(20, 0, 8.6), P(20, 0, 5.4), P(7.8, 0, 5.4)], grad((0, T["concrete_d"]), (1, mix(T["concrete"], T["concrete_d"], .4))))
+    gz = z0 - .08
+    fr = [bend([(11.8 + k * .17, 2.3, gz), (11.8 + k * .17, 3.45 + (3 - k) * .15, gz), (17, 3.45 + (3 - k) * .15, gz)], .3) for k in range(4)]
+    for r in fr:
+        b += tube([(p_[0] + .03, p_[1] - .06, p_[2] + .02) for p_ in r], .1, mix(T["ink"], T["brick_d"], .4), mix(T["ink"], T["brick_d"], .4), mix(T["ink"], T["brick_d"], .4)) + tube(r, .085)
+    b += "".join(front(gz - .03, x, x + .06, 3.35, 4.05, T["metal_d"]) for x in (12.8, 14.2))
+    b += front(z0 - .02, 11.7, 12.86, .72, 2.16, mix(T["ink"], "#000000", .2), 'opacity=".3"') + box(11.65, 12.7, .85, 2.3, 8.15, 8.55, grad((0, T["metal_l"]), (1, T["metal"])), T["metal_d"], T["metal_l"]) + front(8.14, 11.71, 12.64, .92, 2.23, "none", f'stroke="{T["metal_d"]}" stroke-width="2.4"') + front(8.13, 11.79, 12.05, 1.95, 2.1, T["yellow"]) + front(8.13, 12.51, 12.56, 1.5, 1.7, T["ink"])
+    b += "".join(tube([(11.81 + k * .24, .85, 8.3), (11.81 + k * .24, .02, 8.3)], .085) for k in range(4))
+    for k in range(2):  # meters
+        mx, my = P(13.0 + k * .46, 1.62, 8.4)
+        b += rr(mx - 24, my - 44, 48, 92, 4, grad((0, T["metal_l"]), (1, T["metal_d"]))) + circ(mx, my - 12, 21, T["metal_d"]) + circ(mx, my - 12, 17, mix(T["glass"], "#ffffff", .6)) + rect(mx - 10, my - 18, 20, 9, T["ink"])
+    green_box = {1.0: ("#3f6b57", "#2b4d40", "#5d8a73"), 0.0: ("#5f9c7c", "#447a60", "#8fc3a4"), .35: ("#8a8f5e", "#6b6f45", "#b0b483")}[T["lamp"]]
+    b += shadow(*P(9.25, 0, pz0), 260, 38, .8) + box(8.15, 10.25, 0, .16, pz0 - .2, pz1 + .2, T["concrete_d"], T["concrete"], mix(T["concrete"], "#ffffff", .2)) + box(8.35, 10.05, .16, 1.55, pz0, pz1, grad((0, green_box[0]), (1, green_box[1])), grad((0, green_box[1]), (1, green_box[0]), x=1, y=0), green_box[2]) + front(pz0 - .01, 8.41, 9.17, .26, 1.45, "none", f'stroke="{green_box[1]}" stroke-width="3"') + front(pz0 - .01, 9.23, 9.99, .26, 1.45, "none", f'stroke="{green_box[1]}" stroke-width="3"') + front(pz0 - .02, 9.09, 9.15, .78, .98, T["ink"]) + front(pz0 - .02, 8.55, 8.87, 1.1, 1.34, T["yellow"]) + front(pz0 - .02, 9.45, 9.75, 1.16, 1.32, "#ffffff")
+    b += "".join(blades(rng, x, y, h, (T["grass_l"], T["leaf"][2], T["grass"], T["leaf"][3])) for x, y, h in ((1210, 1060, 60), (1270, 1072, 84), (1830, 1070, 90), (1890, 1078, 100)))
+    for r in fr[::2]:
+        run(r, 5)
+    for k, (x, y) in enumerate(((560, 680), (112, 640), (590, 700), (330, 700))):
+        MOTION.append(f'<ellipse class="ewb-fall" style="--k:{k};transform-origin:{x}px {y}px" cx="{x}" cy="{y}" rx="6" ry="4" fill="{T["leaf"][2]}"/>')
+    return b + grade()
+
+
+def solar():
+    """A solar and wind site: rows of arrays running to the horizon, with string inverters and conduit on the near row."""
+    rng = random.Random(27)
+    camera(500, 660, 1.75)
+    b = sky(660, 250, (88, 21)) + treeline(rng, 660, -20, W + 20, (8, 26), 3)
+    def turbine(x, y, h, a, t, c):
+        g = grad((0, mix(c, "#ffffff", .35)), (1, c), x=1, y=0)
+        o = poly([(x - h * .021, y), (x + h * .021, y), (x + h * .01, y - h), (x - h * .01, y - h)], g) + rr(x - h * .02, y - h - h * .017, h * .075, h * .032, h * .012, c)
+        bl = ""
+        for k in range(3):
+            q = a + k * 2 * pi / 3
+            p_ = lambda along, across: (x + h * along * cos(q) - h * across * sin(q), y - h + h * along * sin(q) + h * across * cos(q))
+            bl += poly([p_(0, -.01), p_(.1, -.026), p_(.5, -.005), p_(.55, .002), p_(.1, .012), p_(0, .011)], f"var(--blade, {c})")
+        work.spin(x, y - h, bl + circ(x, y - h, h * .022, f"var(--blade, {c})"), t)
+        work.beacon(x + h * .03, y - h - h * .03, max(2.6, h * .008))
+        return o
+    tone = mix(T["dish"][1], T["hill"], .35)
+    b += turbine(118, 668, 210, .3, 9, mix(tone, T["hill"], .4)) + turbine(330, 666, 150, 1.2, 8, mix(tone, T["hill"], .55)) + turbine(820, 668, 260, .7, 10, tone) + turbine(1230, 666, 180, .1, 9, mix(tone, T["hill"], .4)) + turbine(620, 676, 500, 1.6, 14, T["dish"][1] if T["lamp"] < 1 else mix(T["dish"][1], T["steel"], .25))
+    b += rect(0, 668, W, H, grad((0, mix(T["grass_l"], T["hill"], .3)), (.25, T["grass_l"]), (.5, T["grass"]), (1, mix(T["grass"], T["ink"], .4))))
+    # inverter and transformer station
+    b += poly([P(-9, 0, 24), P(-2, 0, 24), P(-2, 0, 17), P(-9, 0, 17)], T["gravel"])
+    b += shadow(*P(-5.4, 0, 18), 230, 20, .7) + box(-7.6, -3.4, 0, .3, 18, 21, T["concrete"], T["concrete_d"], T["concrete"]) + box(-7.4, -5, .3, 2.9, 18.1, 20.6, grad((0, T["metal_l"]), (1, T["metal"])), T["metal_d"], T["metal_l"]) + "".join(front(18.08, -7.3 + k * .8, -6.62 + k * .8, .45, 2.75, "none", f'stroke="{T["metal_d"]}" stroke-width="2"') for k in range(3)) + front(18.07, -7.2, -6.8, 2.2, 2.5, "#6fe0ae") + "".join(front(18.07, -6.42, -5.94, .7 + k * .14, .77 + k * .14, T["metal_d"]) for k in range(8)) + box(-4.7, -3.6, .3, 2.1, 18.2, 20, T["metal"], T["metal_d"], T["metal_l"]) + "".join(front(18.18, -4.65 + k * .1, -4.6 + k * .1, .5, 1.9, T["metal_d"]) for k in range(10)) + "".join(seg((-4.45 + k * .3, 2.1, 18.8), (-4.45 + k * .3, 2.75, 18.8), T["porcelain"], .11) for k in range(3))
+    # service road and fence line
+    road = [P(-1.5, 0, 70), P(1.4, 0, 70), P(1.3, 0, 3.6), P(-1.6, 0, 3.6)]
+    b += poly(road, grad((0, T["gravel"]), (1, T["gravel_d"]))) + "".join(circ(*(lambda q: (q[0], q[1]))(P(rng.uniform(-1.4, 1.2), 0, z)), 10 / z * rng.uniform(.8, 2.4), rng.choice((T["gravel"], T["concrete"], T["gravel_d"])), 'opacity=".7"') for z in [3.9 * 1.022 ** k for k in range(170)] for _ in range(3))
+    # arrays: tilted to the left, so the sunset lies along the glass
+    glass_ = {1.0: ("#0e2e52", "#2c6796", "#f0b070"), 0.0: ("#1d5c9c", "#6fb6e4", "#eaf8ff"), .35: ("#5a5550", "#a88b6c", "#ffe9bd")}[T["lamp"]]
+    LEAN, LOW, HIGH = 2.5, .75, 2.55
+    rows = (39, 32.5, 26.6, 21.2, 16.2, 11.6, 7.2, 2.9)
+    for xr in rows:
+        near = max(3.4 if xr > 4 else 5.1, xr * 1.02 - 1)
+        zs = [near + 1.12 * k for k in range(int((64 - near) / 1.12))]
+        pt = lambda u, z, dy=0: (xr + LEAN * u, LOW + (HIGH - LOW) * u + dy, z)
+        b += face([(xr + .3, 0, near), (xr + LEAN + .7, 0, near), (xr + LEAN + .7, 0, 64), (xr + .3, 0, 64)], T["ink"], 'opacity=".32"')
+        for z in zs[::-4]:
+            b += seg((xr + 1.9, 0, z + .4), (xr + 1.9, 2.15, z + .4), T["metal_d"], .11) + seg((xr + .55, 0, z + .4), (xr + .55, 1.1, z + .4), T["metal"], .11) + seg((xr + .55, .55, z + .4), (xr + 1.9, 1.7, z + .4), T["metal_d"], .06)
+        b += face([pt(0, near), pt(0, 64), pt(1, 64), pt(1, near)], grad((0, glass_[2]), (.16, glass_[1]), (.55, mix(glass_[0], glass_[1], .35)), (1, glass_[0]), x=1, y=0))
+        a0, c0 = P(*pt(0, near)), P(*pt(1, near))
+        for k, z in enumerate(zs):
+            if z < 34:
+                b += line([P(*pt(0, z)), P(*pt(1, z))], T["metal_l"], max(1, 26 / z))
+                if z < 15:
+                    b += "".join(line([P(*pt(0, z + 1.12 * j / 6)), P(*pt(1, z + 1.12 * j / 6))], "#ffffff", 1, 'opacity=".2"') for j in range(1, 6))
+        b += "".join(line([P(*pt(u, near)), P(*pt(u, 64))], T["metal_l"] if u in (0, .5, 1) else "#ffffff", 3 if u in (0, .5, 1) else 1, "" if u in (0, .5, 1) else 'opacity=".2"') for u in [j / 12 for j in range(13)])
+        b += seg(pt(0, near, -.04), pt(1, near, -.04), T["metal_l"], .09) + seg(pt(0, near, -.04), pt(0, 64, -.04), T["metal"], .06)
+        if xr < 4:
+            for j, z in enumerate((9.4, 7.4, 5.7)):
+                g = [pt(.06, z), pt(.06, z + .5), pt(.94, z + .1), pt(.94, z - .4)]
+                b += face(g, "#ffffff", 'opacity=".12"')
+    # near row electrics: trunk conduit, string inverters on struts, combiner
+    xn = 2.62
+    trunk = [(xn, .44, z) for z in (5.6, 7, 10, 15, 24, 44)]
+    posts = (24, 17.5, 13, 10, 7.9, 6.4)
+    b += "".join(seg((xn + .06, 0, z), (xn + .06, 1.62, z), T["metal_d"], .1) for z in posts)
+    b += tube([(xn, .26, z) for z in (5.6, 7, 10, 15, 24, 44)], .1) + tube(trunk, .1) + tube(bend([(xn, .26, 5.62), (xn, .26, 5.3), (2.3, .26, 5.3), (2.3, .82, 5.3)], .14), .1) + tube(bend([(xn, .44, 5.62), (xn, .44, 5.12), (2.22, .44, 5.12), (2.22, .82, 5.12)], .14), .1)
+    for z in posts[1:]:
+        b += box(xn - .22, xn + .02, .82, 1.5, z, z + .62, T["metal_d"], grad((0, mix(T["metal_l"], "#ffffff", .25)), (1, T["metal"])), T["metal_l"]) + side(xn - .23, z + .1, z + .34, 1.26, 1.38, "#6fe0ae") + side(xn - .23, z + .08, z + .54, .88, 1.12, mix(T["metal"], T["metal_d"], .4)) + "".join(tube([(xn - .1, .82, z + .12 + j * .18), (xn - .1, .44, z + .12 + j * .18)], .05) for j in range(3))
+    b += shadow(*P(2.3, 0, 4.7), 210, 26, .7) + "".join(seg((2.42, 0, z), (2.42, 2.0, z), T["metal"], .09) for z in (4.62, 5.42)) + side(2.4, 4.5, 5.55, .78, .86, T["metal_d"]) + side(2.4, 4.5, 5.55, 1.82, 1.9, T["metal_d"])
+    b += box(2.08, 2.42, .8, 1.92, 4.66, 5.4, grad((0, T["metal_d"]), (1, mix(T["metal_d"], T["ink"], .3))), grad((0, T["metal_l"]), (1, T["metal"])), T["metal_l"]) + side(2.07, 4.7, 5.36, .86, 1.86, "none", f'stroke="{T["metal_d"]}" stroke-width="3"') + side(2.06, 4.78, 5.06, 1.6, 1.75, T["yellow"]) + side(2.06, 5.12, 5.26, 1.62, 1.73, T["orange"]) + side(2.06, 4.76, 4.82, 1.18, 1.42, T["ink"])
+    b += "".join(tube([(2.2, .8, 4.74 + k * .13), (2.2, 0, 4.74 + k * .13)], .075) for k in range(2))
+    b += "".join(blades(rng, *P(x, 0, z), 1000 / z * .22, (T["grass_l"], T["grass"], mix(T["grass_l"], T["leaf"][2], .35))) for x, z in [(rng.choice((rng.uniform(1.5, 2.2), rng.uniform(-6, -1.8))), 1 / rng.uniform(1 / 26, 1 / 3.9)) for _ in range(95)])
+    for z in (16, 11.5, 8.4, 6.2):  # low service lights along the road
+        px, py = P(-1.9, 0, z)
+        h = 1000 / z * .8
+        b += glow(px, py, h * 1.6, .9, h * .36) + rect(px - h * .05, py - h * .8, h * .1, h * .8, T["steel"]) + rect(px - h * .08, py - h, h * .16, h * .22, "#fff3cf") + rect(px - h * .1, py - h * 1.05, h * .2, h * .06, T["steel"]) + glow(px, py - h * .9, h * .5, .8)
+    run([(xn, .42, z) for z in (24, 15, 10, 7, 5.6)], 6)
+    run([(xn, .26, z) for z in (24, 15, 10, 7, 5.6)], 6)
+    return b + grade()
+
+
+def factory():
+    """The plant floor: motor control centre, bus duct and tray on one side, robot cells and the line on the other."""
+    rng = random.Random(28)
+    camera(760, 600, 1.8)
+    FAR, TOP_, L, R = 46, 8.6, -13, 6.4
+    wl, wd = mix(T["wall"], T["steel"], .25), mix(T["wall_d"], T["steel"], .35)
+    ins = front(FAR, L, R, 0, TOP_, grad((0, wd), (1, mix(wl, T["win2"], .2 * T["lamp"])))) + flat(TOP_, L, R, 2, FAR, grad((0, mix(wd, T["ink"], .5)), (1, mix(wd, T["ink"], .15))))
+    ins += side(L, 5, FAR, 0, TOP_, grad((0, wd), (1, mix(wd, T["ink"], .25)), x=1, y=0)) + "".join(line([P(L, 0, z), P(L, TOP_, z)], T["steel"], 1.3, 'opacity=".4"') for z in [6 * 1.05 ** k for k in range(42)]) + side(R, 2, FAR, 0, TOP_, grad((0, wd), (1, mix(wl, wd, .4)), x=1, y=0)) + "".join(line([P(R, 0, z), P(R, TOP_, z)], T["steel"], 1.3, 'opacity=".4"') for z in [3 * 1.06 ** k for k in range(47)])
+    # high windows with the sky in them
+    skyg = grad((0, T["sky"][1]), (.5, T["sky"][3]), (1, T["sky"][5]))
+    for z in [10.5 + k * 5.2 for k in range(7)]:
+        q = [P(L, 5.4, z), P(L, 5.4, z + 4), P(L, 7.6, z + 4), P(L, 7.6, z)]
+        ins += poly(q, skyg, f'stroke="{T["steel"]}" stroke-width="{f(60 / z)}"') + "".join(line([lerp(q, u, 0), lerp(q, u, 1)], T["steel"], 40 / z) for u in (.2, .4, .6, .8)) + line([lerp(q, 0, .5), lerp(q, 1, .5)], T["steel"], 40 / z)
+    ins += front(FAR - .1, -9, -3, 0, 4.6, grad((0, T["sky"][3]), (1, T["sky"][5]))) + "".join(line([P(-9, y, FAR - .1), P(-3, y, FAR - .1)], T["steel"], 1.4) for y in (3.4, 3.9, 4.4)) + front(FAR - .12, -9, -3, 3.3, 4.6, mix(T["metal"], T["steel"], .3)) + glow(*P(-6, 1.6, FAR), 90, .9)
+    # columns and roof steel, far to near
+    steel, sl = mix(T["steel"], T["steel_l"], .3), T["steel_l"]
+    for z in (40, 33, 27, 21.6, 17, 13, 9.6, 6.9):
+        w = 1000 / z
+        ins += line([P(L, 7.9, z), P(R, 7.9, z)], steel, w * .16) + line([P(L, 7, z), P(R, 7, z)], steel, w * .13) + line([P(L, 6.95, z), P(R, 6.95, z)], sl, max(1, w * .025)) + "".join(line([P(L + k * .97, 7.9 if k % 2 else 7, z), P(L + .97 + k * .97, 7 if k % 2 else 7.9, z)], steel, w * .06) for k in range(20))
+        for x in (L + .2, -4.6, R - .5):
+            ins += front(z, x, x + .4, 0, 7.9, grad((0, sl), (.25, steel), (1, mix(steel, T["ink"], .4)), x=1, y=0)) + front(z - .01, x, x + .4, 0, 1.2, T["yellow"]) + "".join(front(z - .02, x, x + .4, .16 + j * .34, .3 + j * .34, T["ink"]) for j in range(3))
+        for x in (-9, -1.6, 2.4):
+            px, py = P(x, 6.2, z - 1.6)
+            k = 1000 / (z - 1.6)
+            ins += line([P(x, 7, z - 1.6), (px, py - k * .3)], T["ink"], max(1, k * .03)) + poly([(px - k * .12, py - k * .34), (px + k * .12, py - k * .34), (px + k * .42, py), (px - k * .42, py)], grad((0, T["metal_d"]), (1, T["steel"]))) + ell(px, py, k * .42, k * .08, "#fffbea") + (glow(px, py + k * .1, k * 1.9, .62, k * 1.2) if T["lamp"] else "")
+    b = rect(0, 0, W, H, T["ink"]) + ins
+    fl = [P(L, 0, FAR), P(R, 0, FAR), P(R, 0, 2), P(L, 0, 2)]
+    fcol = mix(T["concrete"], T["floor"], .5)
+    b += poly(fl, grad((0, mix(fcol, T["win2"], .25 * T["lamp"])), (.4, mix(fcol, T["ink"], .22 if T["lamp"] == 1 else .02)), (1, mix(fcol, T["ink"], .5 if T["lamp"] == 1 else .16)))) + wet(ins, 600 + 1800 / FAR, fl, .42 if T["lamp"] == 1 else .2, 6)
+    b += "".join(glow(*P(x, 0, z), 1500 / z, .5, 330 / z) for x in (-9, -1.6, 2.4) for z in (31, 20, 11.4, 8))
+    for x in (-2.9, 2.6):  # aisle lines
+        b += face([(x, 0, 2), (x, 0, FAR), (x + .16, 0, FAR), (x + .16, 0, 2)], T["yellow"])
+    b += face([(2.76, 0, 2), (2.76, 0, FAR), (R, 0, FAR), (R, 0, 2)], mix(T["steel"], T["concrete_d"], .4), 'opacity=".45"')
+    # conveyor with panels on it
+    cx0, cx1 = -6.4, -4.9
+    b += face([(cx0, .92, 4), (cx1, .92, 4), (cx1, .92, 38), (cx0, .92, 38)], mix(T["ink"], T["steel"], .5)) + "".join(line([P(cx0, .93, z), P(cx1, .93, z)], T["metal"], max(1, 34 / z)) for z in [4.2 * 1.045 ** k for k in range(50)]) + side(cx1, 4, 38, .68, .98, grad((0, T["metal"]), (1, T["metal_l"]), x=1, y=0)) + side(cx1, 4, 38, .93, .99, T["yellow"]) + "".join(seg((cx1 - .04, 0, z), (cx1 - .04, .7, z), T["metal_d"], .1) for z in (34, 27, 21, 16, 12, 9, 6.8, 5.1))
+    for z in (30, 24, 19, 15, 11.6, 8.8, 6.4):
+        b += box(cx0 + .2, cx1 - .2, .96, 1.5, z, z + 1.1, grad((0, T["metal_l"]), (1, T["metal"])), T["metal_d"], mix(T["metal_l"], "#ffffff", .3)) + side(cx1 - .19, z + .15, z + .95, 1.05, 1.42, "none", f'stroke="{T["metal_d"]}" stroke-width="1.6"') + front(z - .01, cx0 + .35, cx0 + .75, 1.12, 1.36, mix(T["orange"], T["brick"], .3))
+
+    def robot(x, z, flip, reach):
+        """A six-axis arm, about 2.6 m tall."""
+        k = 1000 / z
+        o_, od, oh = T["orange"], mix(T["orange"], T["ink"], .45), mix(T["orange"], "#ffffff", .5)
+        px, py = P(x, 0, z)
+        q = lambda dx, dy: (px + dx * k * flip, py - dy * k)
+        base, sh, el, wr, tip = q(0, .75), q(0, .95), q(-.55, 2.1), q(reach, 2.35), q(reach + .28, 1.72)
+        r = shadow(px, py, k * .8, k * .14, .8) + rect(px - k * .5, py - k * .16, k, k * .16, T["metal_d"]) + rr(px - k * .36, py - k * .82, k * .72, k * .7, k * .1, grad((0, oh), (.35, o_), (1, od), x=1, y=0)) + rr(px - k * .42, py - k * .3, k * .84, k * .16, 3, od)
+        for a_, c_, w in ((sh, el, .4), (el, wr, .29), (wr, tip, .15)):
+            r += line([a_, c_], od, k * w + 4, 'stroke-linecap="round"') + line([a_, c_], o_, k * w, 'stroke-linecap="round"') + line([(a_[0] - k * w * .2, a_[1] - k * w * .16), (c_[0] - k * w * .2, c_[1] - k * w * .16)], oh, k * w * .2, 'stroke-linecap="round" opacity=".8"')
+        r += "".join(circ(*c_, k * w, T["steel"]) + circ(*c_, k * w * .62, T["metal"]) + circ(*c_, k * w * .25, T["steel"]) for c_, w in ((sh, .27), (el, .23), (wr, .16))) + d(f"M{f(sh[0])} {f(sh[1])}Q{f(el[0] - k * .5 * flip)} {f((sh[1] + el[1]) / 2)} {f(el[0])} {f(el[1] - k * .3)}T{f(wr[0])} {f(wr[1] - k * .12)}", T["ink"], k * .055)
+        return r + rect(tip[0] - k * .1, tip[1], k * .2, k * .1, T["steel"]) + rect(tip[0] - k * .03, tip[1] + k * .1, k * .06, k * .14, T["metal"])
+    def guard(x, a, c, n):
+        o = ""
+        zs = [1 / (1 / a + (1 / c - 1 / a) * j / n) for j in range(n + 1)]
+        o += "".join(line([P(x, .2, z), P(x, 1.95, z)], T["yellow"], 1, 'opacity=".5"') for z in [1 / (1 / a + (1 / c - 1 / a) * j / (n * 9)) for j in range(n * 9 + 1)]) + "".join(line([P(x, y, a), P(x, y, c)], T["yellow"], 1, 'opacity=".5"') for y in [.2 + .22 * j for j in range(9)])
+        return o + "".join(seg((x, y, a), (x, y, c), T["yellow"], .07) for y in (.2, 1.98)) + "".join(seg((x, 0, z), (x, 2.05, z), mix(T["yellow"], T["ink"], .12), .09) for z in zs)
+    for z, fl_, rc in ((25, 1, .8), (18, 1, .7), (12.4, 1, .85), (8.7, 1, .75)):
+        b += robot(-8.4 if z > 9 else -7.9, z, fl_, rc)
+    b += guard(-4.2, 34, 14.6, 5) + guard(-4.2, 13.6, 5.2, 5)
+    for z in (14.1, 34.6):  # stack lights
+        px, py = P(-4.2, 2.05, z)
+        k = 1000 / z
+        b += rect(px - k * .05, py - k * .5, k * .1, k * .5, T["steel"]) + "".join(rect(px - k * .06, py - k * (.5 - j * .13), k * .12, k * .12, c_) for j, c_ in enumerate(("#ff6b5e", T["yellow"], "#5fe3a1")))
+    # bus duct and cable tray overhead on the right
+    b += box(3.3, 3.75, 5.0, 5.3, 2.2, 40, T["metal_l"], grad((0, mix(T["orange"], T["brick"], .35)), (1, mix(T["orange"], T["brick_d"], .5)), x=1, y=0), mix(T["brick_d"], T["ink"], .35)) + "".join(side(3.29, z, z + .12, 4.96, 5.34, T["metal"]) for z in [2.6 * 1.3 ** k for k in range(11)]) + "".join(seg((3.5, 5.3, z), (3.5, 7, z), T["metal_d"], .035) for z in (26, 19, 14, 10.4, 7.6, 5.6, 4.1))
+    b += "".join(tube(bend([(5.1 + (k % 3) * .22, 2.5, z), (5.1 + (k % 3) * .22, 4.2, z)], .1), .1) for k, z in enumerate((16.2, 14.6, 13, 11.4, 9.9, 8.6, 7.4, 6.4, 5.5, 4.8)))
+    tz = (2.3, 3, 4, 5.4, 7.4, 10, 14, 20, 30, 42)
+    b += face([(4.9, 4.2, 2.3), (4.9, 4.2, 42), (5.8, 4.2, 42), (5.8, 4.2, 2.3)], mix(T["ink"], "#000000", .15)) + "".join(tube([(5.0 + k * .115, 4.25 + .015 * sin(k * 2 + z), z) for z in tz], .085, c_, mix(c_, "#ffffff", .45), mix(c_, "#000000", .4)) for k, c_ in enumerate(("#24324a", "#c4532a", "#24324a", "#2f55a8", "#24324a", "#2f55a8", "#1d2838"))) + "".join(flat(4.17, 4.86, 5.84, z, z + .06, T["metal_l"]) for z in [2.4 * 1.12 ** k for k in range(25)]) + face([(4.85, 4.14, 2.2), (4.85, 4.14, 42), (4.85, 4.4, 42), (4.85, 4.4, 2.2)], grad((0, T["metal_l"]), (1, T["metal"]))) + "".join(seg((x, 4.3, z), (x, 7, z), T["metal_d"], .035) for x in (4.86,) for z in (24, 17, 12.4, 9, 6.6, 4.9, 3.6))
+    # motor control centre
+    m0, m1, mx, mh = 4.3, 17.5, 4.75, 2.55
+    b += glow(*P(4.3, 0, 7), 420, .5, 80) + shadow(*P(mx - .2, 0, 7), 330, 30, .5) + box(mx - .05, R, 0, .14, m0 - .1, m1 + .1, T["concrete_d"], T["concrete"], T["concrete"])
+    b += box(mx, R - .3, .14, mh, m0, m1, grad((0, T["metal"]), (1, T["metal_d"])), grad((0, mix(T["metal"], T["metal_d"], .3)), (1, T["metal_l"]), x=1, y=0), T["metal_l"])
+    n = 14
+    st = (m1 - m0) / n
+    for j in range(n):
+        a, c = m0 + st * j, m0 + st * (j + 1)
+        b += line([P(mx, .14, a), P(mx, mh, a)], T["metal_d"], max(1.6, 13 / a)) + side(mx - .01, a, c, 2.3, 2.5, mix(T["metal"], T["metal_d"], .5))
+        cells = ((.2, .72), (.76, 1.24), (1.28, 1.76), (1.8, 2.26)) if j % 4 else ((.2, 1.24), (1.28, 2.26))
+        for i, (y0, y1) in enumerate(cells):
+            u = a + st * .05, c - st * .05
+            b += side(mx - .015, *u, y0, y1, "none", f'stroke="{T["metal_d"]}" stroke-width="{f(max(1, 9 / a))}"') + side(mx - .02, a + st * .12, a + st * .27, (y0 + y1) / 2 - .13, (y0 + y1) / 2 + .13, T["ink"]) + side(mx - .025, a + st * .17, a + st * .22, (y0 + y1) / 2 - .02, (y0 + y1) / 2 + .11, T["orange"]) + side(mx - .02, a + st * .62, a + st * .9, y1 - .16, y1 - .08, "#ffffff")
+            for q, c_ in enumerate(("#5fe3a1" if (j * 3 + i) % 5 else "#ff6b5e", T["yellow"])):
+                px, py = P(mx - .03, (y0 + y1) / 2 + .02, a + st * (.5 + q * .2))
+                b += circ(px, py, 30 / a, c_)
+    tap = bend([(3.55, 5.0, 6.2), (3.55, 3.7, 6.2), (5.3, 3.7, 6.2), (5.3, mh, 6.2)], .35)
+    b += box(3.25, 3.85, 4.5, 5.0, 5.8, 6.6, T["metal"], T["metal_l"], T["metal_d"]) + side(3.24, 5.95, 6.15, 4.66, 4.86, T["orange"]) + tube([(p_[0], min(p_[1], 4.5), p_[2]) for p_ in tap], .13)
+    # near bench end: a meter and a drawing left on a cart
+    k = 1000 / 5.6
+    px, py = P(1.5, 0, 5.6)
+    b += shadow(px + k * .5, py, k * .85, k * .11, .8) + "".join(rect(px + q * k, py - k * .86, k * .05, k * .82, T["steel"]) + circ(px + q * k + k * .025, py - k * .03, k * .055, T["ink"]) for q in (0, .95)) + rect(px - k * .04, py - k * .92, k * 1.1, k * .08, T["orange"]) + rect(px - k * .04, py - k * .92, k * 1.1, k * .02, mix(T["orange"], "#ffffff", .5)) + rect(px, py - k * .4, k * 1.0, k * .06, T["orange"]) + rr(px + k * .1, py - k * .66, k * .5, k * .26, 4, mix(T["steel"], T["metal_d"], .3)) + rect(px + k * .3, py - k * .7, k * .1, k * .05, T["ink"]) + poly([(px + k * .5, py - k * .93), (px + k * 1.0, py - k * .93), (px + k * .94, py - k * 1.0), (px + k * .46, py - k * 1.0)], "#eef4f6") + rr(px + k * .12, py - k * 1.2, k * .17, k * .28, 4, T["yellow"]) + rect(px + k * .145, py - k * 1.17, k * .12, k * .09, T["ink"])
+    run([p_ for p_ in tap if p_[1] < 4.5], 4)
+    run([(3.28, 5.15, z) for z in (40, 26, 16, 10, 6.6)], 5)
+    work.beacon(*P(-4.2, 2.52, 14.1), 5)
+    return b + grade()
+
+
 # The owner asked for no people and for lights that stay on. That goes for every picture in this set.
 work.PEOPLE = False
 work.show = s.show = lambda *a, **k: None
 work.twinkle = work.bulb = lambda *a, **k: None
-s.SITE.update(hospital=hospital, school=school, highrise=highrise, winery=winery, water=water)
+s.SITE.update(hospital=hospital, school=school, highrise=highrise, winery=winery, water=water, care=care, solar=solar, factory=factory)

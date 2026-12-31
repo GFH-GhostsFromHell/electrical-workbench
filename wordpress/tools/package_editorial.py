@@ -4,7 +4,7 @@ from pathlib import Path
 import zipfile
 
 from build_article_pictures import PICTURES
-from build_work_scenes import WORK
+from build_work_scenes import WORK  # the names of the workplaces
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
@@ -12,7 +12,7 @@ PACKAGES = (
         "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
         "inc/magazine.php", "inc/work-motion.php", "logo.svg", "logo-light.svg",
     } | {f"scenes/{name}{size}.webp" for size in ("", "-960") for name in
-         ("line", "substation", "storm", "aurora", "city", "construction", "dam", *WORK)}
+         ("line", "substation", "storm", "aurora", "city", "construction", "dam", *WORK, *(f"{name}-day" for name in WORK))}
       | {f"articles/{slug}{size}.webp" for size in ("", "-800") for slug in PICTURES}),
     (ROOT / "plugins" / "ewb-technical-library", {
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php", "includes/review-queue.php",

@@ -1,7 +1,7 @@
 <?php
 /**
  * Magazine layout: which scene belongs to which article, article cards and the moving power line.
- * The scenes are original drawings made by wordpress/tools/build_scenes.py and build_work_scenes.py. Articles also have their own
+ * The scenes are original drawings made by wordpress/tools/build_scenes.py and build_site_scenes.py. Articles also have their own
  * drawings in articles/, named after the article's address and made by wordpress/tools/build_article_pictures.py.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -34,22 +34,22 @@ function ewb_format_scenes() {
 /** The places the trade works, in the order the homepage shows them: name => title and what the picture shows. */
 function ewb_work_scenes() {
     return array(
-        'nuclear'    => array( 'Nuclear power', 'Going over the drawing while the station feeds the line.' ),
-        'highrise'   => array( 'Highrise', 'Lights coming up floor by floor.' ),
-        'hospital'   => array( 'Hospitals', 'Testing the standby generator before dawn.' ),
-        'school'     => array( 'Schools', 'Parking lot lighting before the bell.' ),
-        'care'       => array( 'Long term care', 'Fixing the porch light as the house wakes up.' ),
-        'switchyard' => array( 'Substations', 'Up in the bucket at the steel.' ),
-        'mine'       => array( 'Mines', 'Power down the shaft and out to every level.' ),
-        'satellite'  => array( 'Satellite installations', 'Lining up the dish as the stars fade.' ),
-        'winery'     => array( 'Wineries', 'Patio lights going up beside the vines.' ),
-        'solar'      => array( 'Solar and wind', 'Checking the inverter at first light.' ),
-        'water'      => array( 'Water treatment', 'Pumps, headers and clarifiers on a full run.' ),
-        'factory'    => array( 'Industrial plants', 'At the robot cell on first shift.' ),
+        'nuclear'    => array( 'Nuclear power', 'A generating station across the water.' ),
+        'highrise'   => array( 'Highrise', 'Conduit rack and cable tray on an upper floor.' ),
+        'hospital'   => array( 'Hospitals', 'Standby generator and the feeders beside it.' ),
+        'school'     => array( 'Schools', 'Gym, classrooms and path lighting.' ),
+        'care'       => array( 'Long term care', 'Service equipment, garden and entrance lighting.' ),
+        'switchyard' => array( 'Substations', 'Transformer, bushings and steel behind the fence.' ),
+        'mine'       => array( 'Mines', 'Cable racks and an enclosure underground.' ),
+        'satellite'  => array( 'Satellite installations', 'Dishes and conduit at a northern site.' ),
+        'winery'     => array( 'Wineries', 'Tanks, controls and patio lighting.' ),
+        'solar'      => array( 'Solar and wind', 'String inverters along the near row.' ),
+        'water'      => array( 'Water treatment', 'Pumps, valves and their control panels.' ),
+        'factory'    => array( 'Industrial plants', 'Motor control centre, bus duct and robot cells.' ),
     );
 }
 
-/** The moving parts of a workplace picture: light on the wires, beacons, turbines, windows. */
+/** The moving parts of a workplace picture: light in the conduit, beacons, turbines, exhaust, leaves. */
 function ewb_work_motion( $name ) {
     static $parts = null;
     $parts = $parts ?? require __DIR__ . '/work-motion.php';
