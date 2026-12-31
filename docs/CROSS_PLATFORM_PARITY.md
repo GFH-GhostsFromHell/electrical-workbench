@@ -246,4 +246,4 @@ One page, `/relay-trainer.html`, that works without a connection: web (cached of
 
 ## Lighting control panels (2026-12-28)
 
-One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: listed on main; the App Store edition packs it once `feature/lighting-control-panel-ios` is merged into the iPhone release branch. Merge that before the release branch next takes main, or its one-line page will miss a file. Wiring practice (2026-12-30) adds `lighting-wiring.js` to the page; pack it there at the same time. Not checked: physical devices.
+One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: the App Store edition packs the panel page. Wiring practice (2026-12-30) adds `lighting-wiring.js`; it is listed on main, and the iPhone release branch must pack it when it next takes main. Not checked: physical devices.
