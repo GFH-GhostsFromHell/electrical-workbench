@@ -24,6 +24,37 @@ Amp ranges, voltage and interrupting ratings: Mersen Canada fuse summary (AP 4),
 
 Example fuses are catalogue series names seen in those sources, not a stock check or an endorsement.
 
+## Part numbers
+The panel names a part to order, with a picture search and a link that opens it in Find a Part (`part-finder.html#...`, see [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md)). Read 2026-12-31. **Provisional:** no person has compared the lists with the makers' tables.
+
+| Part | Source |
+| --- | --- |
+| LPJ-SP, JKS, JJN, JJS, KRP-C-SP, LP-CC, KTK-R, TCF | [Eaton catalogue CA134001EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/bussmann-iec-low-voltage-fuses/eaton-bussmann-series-low-voltage-ul-fuses-and-fuse-holders-catalogue-ca134001en-en-us.pdf) |
+| LPN-RK-SP, LPS-RK-SP, FRN-R, FRS-R, KTN-R, KTS-R | [Eaton full line catalogue 1007, section 1](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/fuses/bussmann-series-catalogs/bus-ele-cat-1007-flc-sec-01-lv-branch.pdf) |
+| Eaton BR, BRH | [Eaton Canada catalogue CA003011EN, table 11](https://www.eaton.com/content/dam/eaton/products/low-voltage-power-distribution-controls-systems/load-centers/eaton-residential-light-commercial-distribution-products-catalogues-ca003011en-ca.pdf) |
+| Schneider QO, QO-VH, Homeline | [Schneider Digest section 7, tables 7.1 and 7.27](https://www.cpesupply.com/ASSETS/DOCUMENTS/ITEMS/EN/Square_D_QO115_Catalog.pdf), a distributor's copy |
+| Siemens Q, QH, QHH | [Siemens QP sheet](https://cache.industry.siemens.com/dl/files/240/109800240/att_1074574/v1/SIE_SS_QP_MiniBreaker.pdf) |
+
+- Only a size in the maker's list is named. Gaps are real: Homeline has no three-pole, Eaton BR has no two-pole 110 A, Siemens lists no 35 A. Parts marked obsolete are left out.
+- A fuse is named only when its class suits. Classes G, C, K5, H, plug fuses and fast-acting Class L have no part number here.
+- A breaker needs the panel make, because it must be one the panel label lists. Nothing is named until it is picked. The choice is kept on the device (`ewb.breaker-panel.v1`).
+- Breakers are named only for 15 to 125 A on 120, 120/240 and 120/208 V, because these are marked 120/240 V. A 240 V supply with no neutral gets none.
+- With no fault current, the lowest rating made is shown with "Only where the fault current is 10 kA or less". With one, the lowest rating that covers it is used.
+- Frame breakers, main breakers, tandem, quad and adjustable-trip breakers are not named. A one-line circuit drawn with one of those shows no part.
+
+### GFCI and AFCI breakers
+The person picks Standard, GFCI, AFCI, or AFCI and GFCI. The tool never says which one the Code needs. The hot tub worksheet starts on GFCI when its GFCI is in the house panel, and the one-line drawing passes the type set on the circuit.
+
+- **GFCI** is Class A (5 or 6 mA, for people). The 30 mA equipment types (EP, EPD, QE) are not named, so they cannot be mistaken for it. **AFCI** is the combination type.
+- The part named has a neutral wire (pigtail). Where the maker lists a plug-on neutral version of the same breaker, it is given too, for panels that take it.
+- A maker that lists no such breaker gives a reason. A standard breaker is never offered in its place.
+- Two-pole ones are marked 120/240 V, so none is named on 120/208 V. Schneider lists three-pole QO GFCI marked 208Y/120 V.
+- Homeline's AFCI tables do not state an interrupting rating, so the page says that instead of assuming 10 kA.
+- Schneider's 60 A QO-GFI (QO260GFI) is for two-wire loads only, so the QO-GF 60 A is named instead. Homeline GF breakers were marked "coming soon" and are left out.
+- Siemens marks most 22 kA two-pole and all 65 kA GFCI and AFCI breakers as built to order, 8 to 10 weeks.
+- Sources: Eaton CA003011EN tables 14, 16 and 18; Schneider Digest tables 7.8 to 7.11 and 7.29 to 7.31; [Siemens Speedfax section 1, page 1-43](https://cache.industry.siemens.com/dl/files/287/109983287/att_1316088/v1/SF-17-Sect-01-ALL-web.pdf). Read 2026-12-31.
+- The phone apps' own circuit screens show the part number without links, because that page has no address.
+
 ## App decisions, not Code
 - The order of recommendation: current-limiting classes that keep wrong fuses out come first.
 - The list of common breaker interrupting ratings.

@@ -82,6 +82,7 @@ enum AppStorePolicy {
         "/plan-takeoff.html",
         "/installation-route.html",
         "/transformer-loads.html",
+        "/transformer-install.html",
         "/calculation-report.html",
         "/health-safety.html",
         "/equipment-checks.html",

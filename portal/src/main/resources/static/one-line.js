@@ -357,7 +357,7 @@ function deviceOf(i) {
 /** The branch breaker of the panel circuit being edited. */
 function circuitDevice() {
   const i = open && find(open.id), c = i?.circuits?.[open.n]; if (!c) return null; const x = r.items[i.id], [v, p] = panelAt(i), q = P.work({ ...i, circuits: i.circuits }, v, p, E.wireOhms).rows[open.n], ka = x.live ? Math.max(x.faultKA || 0, x.lgKA || 0) : 0; if (!q?.breaker || v > 600) return null;
-  return { devices: [{ title: c.name || 'Circuit', only: 'breaker', job: 'general', amps: q.breaker, volts: v, phases: p, poles: q.poles, ...(q.poles === 1 && v > 480 ? { system: '347/600' } : {}), ...(ka ? { ka: Number(ka.toPrecision(3)), kaFixed: true, kaFrom: 'The fault current comes from this drawing.' } : {}) }], note: '' };
+  return { devices: [{ title: c.name || 'Circuit', only: 'breaker', job: 'general', amps: q.breaker, volts: v, phases: p, poles: q.poles, protect: c.type, odd: ['tandem', 'quad', 'adj'].includes(c.type), ...(q.poles === 1 && v > 480 ? { system: '347/600' } : {}), ...(ka ? { ka: Number(ka.toPrecision(3)), kaFixed: true, kaFrom: 'The fault current comes from this drawing.' } : {}) }], note: '' };
 }
 const showDevice = (box, id, got) => { const at = box?.querySelector('[data-device]'); if (at && got && Kit) Kit.mount(at, { memory: kitFor(id) }).show(got); };
 /** Sizes either side of the one picked, and what each would mean. */

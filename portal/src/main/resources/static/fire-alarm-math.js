@@ -154,6 +154,58 @@
     const over = loads.flatMap((a, k) => a > each + EPS ? [k + 1] : []); return { loads, each, total, sum, over, totalOk: sum <= total + EPS, spare: total - sum };
   }
 
+  // Ontario Fire Code, O. Reg. 213/07, word for word from e-Laws. © King's Printer for Ontario, 2007. Clauses run on in one line. C is Division C, the rest Division B.
+  const FIRE_CODE = {
+   "1.1.1.1.": "Where tests, repairs or alterations are made to fire protection installations, including sprinkler and standpipe systems, a procedure of notification shall be established, and the procedure shall include notifying the fire department and the building occupants where necessary for safety in the event of a fire emergency.",
+   "1.1.2.1.(1)": "If this Code requires tests and corrective measures or operational procedures to be carried out, records shall be made noting what was done and the date and time it was done.",
+   "1.1.2.1.(4)": "Electronic records that can be made readily available to the Chief Fire Official upon request, are deemed to comply with Sentence (3).",
+   "1.1.2.2.(1)": "Subject to Sentence (2), the original or a copy of any record required by this Code shall be retained at the building to which the record relates (a) for a period of at least two years after being prepared, and (b) so that at least the most recent and the immediately preceding record of a given test or inspection are retained.",
+   "1.1.2.2.(2)": "The initial verification or test reports for fire protection systems installed after November 21, 2007 shall be retained throughout the life of the systems, regardless of whether the systems are installed in accordance with this Code or the Building Code.",
+   "6.3.1.3.(1)": "If a fire alarm or voice communication system or any part thereof is shut down (a) the fire department and building occupants shall be notified in accordance with Article 1.1.1.1., and (b) the supervisory staff shall be notified.",
+   "6.3.1.8.": "Repair, replacement and alterations of fire alarm system components shall be in accordance with CAN/ULC-S524, “Standard for the Installation of Fire Alarm Systems”.",
+   "6.3.2.1.(1)": "The owner shall ensure that any person performing the annual tests or annual inspections required by this Subsection for fire alarm systems or performing the repairs, replacements or alterations of fire alarm systems referred to in Article 6.3.1.8. is in compliance with the requirements of (a) Clause 1.2.1.2.(1)(a) of Division C, or (b) Sentence 1.2.1.2.(2) of Division C.",
+   "6.3.2.2.(1)": "Except as provided in Sentence (2), a fire alarm system, with or without voice communication capability, shall be inspected and tested in conformance with CAN/ULC-S536, “Standard for Inspection and Testing of Fire Alarm Systems”.",
+   "6.3.2.2.(3)": "A description of the fire alarm system as required in CAN/ULC-S536, “Standard for Inspection and Testing of Fire Alarm Systems”, shall be kept current and maintained in the building at an approved location.",
+   "6.3.2.2.(4)": "A record of each device, component and circuit of the fire alarm system that is inspected and tested in accordance with Sentence (1) shall (a) indicate whether the device, component or circuit is in proper working order, and (b) be kept in accordance with Subsection 1.1.2.",
+   "6.3.2.2.(5)": "Where a fire alarm system is monitored to transmit a signal to the fire department, the owner shall record whether all signals from the tests conducted in Sentence (1), or other events, are received by the monitoring station, and records shall be kept in accordance with Subsection 1.1.2.",
+   "6.3.2.3.": "The central alarm and control facility shall be checked daily for indication of trouble in the system.",
+   "6.3.2.5.(2)": "Loudspeakers described in Sentence (1) shall be tested monthly as an all-call signal to ensure they function as intended.",
+   "6.3.2.5.(3)": "Communication from at least one remote firefighter emergency telephone location to the control unit shall be tested monthly on a rotational basis so that communication from all remote firefighter emergency telephone locations are tested at least once per year.",
+   "6.3.2.5.(4)": "Voice communication systems are not required to be tested in conformance with Sentences (1) and (2) where the systems are regularly used as part of a paging system.",
+   "6.3.2.6.(1)": "This Article applies to interconnected smoke alarm systems in all residential occupancies and care occupancies, except in individual dwelling units and in buildings regulated by Section 9.8.",
+   "6.3.2.6.(3)": "The power supply shall be checked weekly.",
+   "6.3.2.6.(4)": "The operability of the interconnected system shall be confirmed monthly, by testing at least one smoke alarm using its test function, on a rotational basis.",
+   "6.3.2.6.(5)": "Where installed, each manual pull station shall be tested to ensure activation of the interconnected smoke alarms on an annual basis.",
+   "6.3.2.6.(6)": "Written records shall be kept of weekly checks of the power supply for at least six months after they are made, and be available upon request to the Chief Fire Official.",
+   "6.3.3.7.(1)": "A smoke alarm shall be replaced within the time frame indicated in the manufacturer’s instructions.",
+   "6.3.3.8.(2)": "The landlord shall test smoke alarms annually and after every change in tenancy.",
+   "6.3.3.8.(3)": "The landlord shall test battery-operated smoke alarms after the battery is replaced.",
+   "6.3.3.8.(4)": "The landlord shall test smoke alarms that are connected to an electrical circuit after any change is made to the electrical circuit.",
+   "6.3.4.7.(3)": "A carbon monoxide alarm shall be replaced within the time frame indicated in the manufacturer’s instructions.",
+   "6.3.4.8.(2)": "The landlord of a rental suite of residential occupancy or care occupancy shall (a) test carbon monoxide alarms annually and after every change in tenancy or after every change of residents, (b) test battery-operated carbon monoxide alarms after the battery is replaced, and (c) test carbon monoxide alarms that are connected to an electrical circuit after any change is made to the electrical circuit.",
+   "6.10.1.1.(2)": "Interconnections between fire protection and life safety systems shall be tested and maintained in conformance with CAN/ULC-S1001, “Standard for Integrated Systems Testing of Fire Protection and Life Safety Systems”.",
+   "C 1.2.1.2.(1)": "A person who performs the work described in Article 1.2.1.1. (a) must have successfully completed a program or course acceptable to the Fire Marshal, (b) shall, at the request of the owner or the Chief Fire Official, produce for inspection a copy of a certificate or document attesting to the successful completion of a program or course referred to in Clause (a), and (c) shall, as applicable, perform the inspection, test, repair, replacement and alteration in accordance with Article 6.3.1.8. and Subsection 6.3.2. of Division B and perform the testing and maintenance of fire alarm system components that interact with life safety systems in accordance with Article 6.10.1.1. of Division B.",
+   "C 1.2.1.2.(2)": "Despite Sentence (1), a person who has not successfully completed the required program or course may perform the work described in Clause (1)(c) provided that (a) the work is done under the supervision of a person who has successfully completed a program or course required by Clause (1)(a), (b) no more than two persons work under the supervision of the person referred to in Clause (a) at the same time, and (c) the supervision is provided at the work site.",
+   "C 1.2.1.2.(3)": "A person supervising another under Sentence (2) shall advise the owner in writing that the work has been completed in accordance with Article 6.3.1.8. and Subsection 6.3.2. of Division B."
+  };
+  // When: 1 daily, 2 weekly, 3 monthly, 4 yearly, 5 after a change or an event. [when, short, plain words, Code reference]
+  function duties(i) {
+    if (i.system === 'alarm') return [...(i.central ? [[1, 'Check for trouble', 'Check the central alarm and control facility for trouble', '6.3.2.3.']] : []), ...(i.voice ? [[3, 'Speakers, one phone', 'All-call test of the loudspeakers', '6.3.2.5.(2)'], [3, 'One firefighter phone', 'Test one firefighter phone to the panel, a different one each month', '6.3.2.5.(3)'], [4, 'Every phone by now', 'Every firefighter phone has been tested at least once', '6.3.2.5.(3)']] : []), [4, 'Test and inspect', 'Test and inspect the whole system to CAN/ULC-S536, 2019 edition', '6.3.2.2.(1)'], [4, 'Record every device', 'Record every device, part and circuit, and whether it works', '6.3.2.2.(4)'], ...(i.monitored ? [[4, 'Signals received?', 'Record whether the monitoring station got every test signal', '6.3.2.2.(5)']] : []), ...(i.integrated ? [[5, 'Linked systems', 'Test the links to other life safety systems at the times CAN/ULC-S1001 sets', '6.10.1.1.(2)']] : []), [5, 'Update the description', 'Keep the written description of the system up to date, in the building', '6.3.2.2.(3)']];
+    if (i.system === 'smoke') return [[2, 'Check the power', 'Check the power supply', '6.3.2.6.(3)'], [2, 'Write it down', 'Write down each weekly power check', '6.3.2.6.(6)'], [3, 'Test one alarm', 'Press the test button on at least one alarm, a different one each month, and see that the others sound', '6.3.2.6.(4)'], [4, 'Test pull stations', 'Test every pull station, if there are any, and see that the alarms sound', '6.3.2.6.(5)']];
+    if (i.system === 'rental') return [[4, 'Test smoke alarms', 'Test the smoke alarms with the test button', '6.3.3.8.(2)'], [4, 'Test CO alarms', 'Test the CO alarms with the test button', '6.3.4.8.(2)'], [5, 'New tenant', 'Test both kinds after every change of tenant', '6.3.3.8.(2)'], [5, 'New battery', 'Test after a battery is changed', '6.3.3.8.(3)'], [5, 'Wiring changed', 'Test after any change to the circuit that feeds them', '6.3.3.8.(4)'], [5, 'Smoke alarm age', 'Replace smoke alarms when the maker’s instructions say', '6.3.3.7.(1)'], [5, 'CO alarm age', 'Replace CO alarms when the maker’s instructions say', '6.3.4.7.(3)']];
+    throw Error('Pick the system.');
+  }
+  /** Division C 1.2.1.2.: the course, or on-site supervision by someone who has it, two people at most. */
+  function mayWork(i) {
+    if (i.person === 'course') return { ok: true, why: 'course' }; if (i.person !== 'helper') return { ok: false, why: 'none' };
+    const count = need(i.helpers, 'the people under one supervisor', 1, 100, true); return !i.onSite ? { ok: false, why: 'site' } : count > 2 ? { ok: false, why: 'count' } : { ok: true, why: 'helper' };
+  }
+  /** Division B 1.1.2.2.: two years, and always the last two. First verification reports after 21 November 2007: life of the system. */
+  function keepRecord(i) {
+    if (i.kind === 'first' && i.after2007) return { keep: true, why: 'life' };
+    const age = need(i.age, 'the age of the record', 0, 100), newer = need(i.newer, 'the newer records of the same test', 0, 10000, true); return age < 2 ? { keep: true, why: 'years' } : newer < 2 ? { keep: true, why: 'lastTwo' } : { keep: false, why: 'free' };
+  }
+
   function panel(i) {
     const n = (v, name, max = 100) => need(v, name, 0, max, true), ma = (v, name) => need(v, name, 0, 5000), aux = n(i.keypads, 'the number of keypads') * ma(i.keypadEach, 'the current of each keypad') + n(i.motions, 'the number of motion detectors') * ma(i.motionEach, 'the current of each motion detector') + n(i.smokes, 'the number of smoke detectors') * ma(i.smokeEach, 'the current of each smoke detector') + ma(i.other, 'the other current'), limit = need(i.limit, 'the panel’s auxiliary limit', 1, 20000);
     const siren = ma(i.siren, 'the siren current'), hours = need(i.hours, 'the standby hours', 1, 200), board = ma(i.board, 'the board’s own current'), ah = ((aux + board) * hours + siren * need(i.minutes, 'the siren minutes', 0, 600) / 60) / 1000;
@@ -180,6 +232,6 @@
     const shared = storeys - sleeping + areas, inside = i.work === 'new' ? bedrooms : 0;
     return { storeys, sleeping, areas, bedrooms, shared, inside, smoke: shared + inside, co: i.fuel ? shared : 0, combo: i.fuel ? shared : 0 };
   }
-  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, floors, mount, ceiling, tamper, sprinkler, loopCable, CONTACT, relay, dials, monitor, annunciator, booster, panel, zone, home };
+  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, floors, mount, ceiling, tamper, sprinkler, loopCable, CONTACT, relay, dials, monitor, annunciator, booster, FIRE_CODE, duties, mayWork, keepRecord, panel, zone, home };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFireAlarmMath = api;
 })(typeof window === 'object' ? window : globalThis);
