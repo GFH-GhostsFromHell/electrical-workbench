@@ -345,3 +345,26 @@ test('map: the example starts clean, leaves room, and refuses a panel it does no
   const i = { spaces: 24 }; assert.equal(P.example(i, ...split), ''); const w = work(i, split); assert.equal(w.used, 22); assert.ok(w.rows.every(q => q.slots.length && !q.clash && !q.notes.length), JSON.stringify(w.rows.map(q => q.notes))); assert.ok(!w.checks.some(q => q.level === 'bad'), JSON.stringify(w.checks));
   assert.match(P.example(i, ...split), /already has circuits/); assert.match(P.example({ spaces: 12 }, ...split), /24 spaces/); assert.match(P.example({}, ...wye), /120\/240 V/); assert.match(P.example({}, 208, 1, E.wireOhms), /120\/240 V/);
 });
+test('full circuits: a long string of outlets stays on 15 A at home and 20 A on three phases, and says so', () => {
+  const row = (sys, kind, more) => work(make(sys, [[kind, more]]), sys).rows[0];
+  for (const kind of ['light', 'recept']) { let q = row(split, kind, { qty: 12 }); assert.deepEqual([q.breaker, q.full, q.notes.length], [15, undefined, 0]); q = row(split, kind, { qty: 13 }); assert.deepEqual([q.breaker, q.full], [15, 12]); assert.match(q.notes[0], /^13 outlets .* 12 on a 15 A .*Circuit full.*20 A breaker yourself/); assert.equal(q.notes.length, 1); }
+  let q = row(split, 'light', { qty: 20 }); assert.deepEqual([q.breaker, q.full, /20 A breaker yourself/.test(q.notes[0])], [15, 12, false]); q = row(split, 'recept', { qty: 16, breaker: 20 }); assert.deepEqual([q.breaker, q.full], [20, undefined]);
+  q = row(wye, 'light', { qty: 16 }); assert.deepEqual([q.breaker, q.full, q.notes.length], [20, undefined, 0]); q = row(wye, 'light', { qty: 20 }); assert.deepEqual([q.breaker, q.full], [20, 16]);
+  // Few enough outlets but too much load is still called out, and a short string keeps the old sizing.
+  q = row(wye, 'light', { qty: 14, each: 2 }); assert.equal(q.breaker, 20); assert.match(q.notes[0], /needs 35 A .* more than its 20 A/); assert.equal(row(split, 'light', { qty: 10, each: 2 }).breaker, 25);
+  const said20 = i => said(work(i, split), /20 A T-slot ones/, 'info'); assert.ok(said20(make(split, [['recept', { qty: 2, breaker: 20 }]]))); assert.ok(!said20(make(split, [['recept', { qty: 2 }]])));
+});
+test('full circuits: a typed circuit splits until none is full, keeps the total, and changes nothing when it cannot', () => {
+  const i = make(split, [['recept', { qty: 30, name: 'Bedrooms', locked: true, lenM: 9 }]]), got = P.split(i, i.circuits[0].id, ...split), w = work(i, split); assert.equal(got.made.length, 2); assert.deepEqual(i.circuits.map(c => c.qty), [12, 12, 6]); assert.deepEqual(i.circuits.map(c => c.name), ['Bedrooms', 'Bedrooms 2', 'Bedrooms 3']); assert.ok(w.rows.every(q => !q.full && !q.clash)); assert.equal(new Set(i.circuits.map(c => c.id)).size, 3); assert.deepEqual(i.circuits.map(c => [!!c.locked, c.lenM]), [[true, 9], [false, null], [false, null]]);
+  assert.throws(() => P.split(i, i.circuits[0].id, ...split), /not full/); const tight = make(split, [['recept', { qty: 30 }]], { spaces: 2 }), was = JSON.stringify(tight); assert.throws(() => P.split(tight, tight.circuits[0].id, ...split), /no free space/); assert.equal(JSON.stringify(tight), was);
+});
+test('full circuits: drawn devices past the limit move with what they feed, and lost switching is counted', () => {
+  const i = make(split, [['light', {}]]), on = [i.circuits[0].id], s = B.addPoint(i, 'switch1', { on, lenM: 3 }); let from = s.id; for (let k = 0; k < 14; k++) from = B.addPoint(i, 'light', { on, from, lenM: 2 }).id;
+  const got = P.split(i, on[0], ...split), w = work(i, split), next = i.points.filter(p => p.on[0] === got.made[0]); assert.deepEqual(w.rows.map(q => q.drawn.outlets), [12, 2]); assert.equal(i.points.length, 15); assert.deepEqual(next.map(p => p.lenM), [null, 2]); assert.equal(next[0].from, null); assert.equal(next[1].from, next[0].id); assert.equal(got.unswitched, 2);
+  // One symbol that stands for many outlets is shared out.
+  const m = make(split, [['recept', {}]]); B.addPoint(m, 'recept', { on: [m.circuits[0].id], qty: 40 }); P.split(m, m.circuits[0].id, ...split); assert.deepEqual(work(m, split).rows.map(q => q.drawn.outlets), [12, 12, 12, 4]); assert.equal(new Set(m.points.map(p => p.id)).size, 4);
+  const t = make(wye, [['recept', {}], ['recept', {}]]); P.share(t, t.circuits, ...wye); for (let k = 0; k < 17; k++) B.addPoint(t, 'split', { on: t.circuits.map(c => c.id), each: 1 }); const was = JSON.stringify(t); assert.throws(() => P.split(t, t.circuits[0].id, ...wye), /on two circuits/); assert.equal(JSON.stringify(t), was);
+});
+test('receptacles added by count to a 347/600 V panel are refused like drawn ones', () => {
+  const high = [600, 3, E.wireOhms]; assert.ok(said(work(make(high, [['recept', {}]]), high), /125 V devices but would get 346.4 V/, 'bad')); for (const s of [split, wye]) assert.ok(!said(work(make(s, [['recept', {}]]), s), /125 V devices/));
+});

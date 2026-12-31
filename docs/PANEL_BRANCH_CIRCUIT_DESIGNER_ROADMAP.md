@@ -37,6 +37,13 @@ Open pull request #210 also changes `one-line.js`, the tool list for Assist and 
 - **Use the example house** fills an empty 120/240 V panel with at least 24 spaces. Its 18 circuits, breaker sizes and loads are made up to be edited. They are not a Code minimum, and no AFCI or GFCI breaker is chosen.
 - It shows what a circuit feeds, not where things are or the order they are wired.
 
+## Full circuits
+- More than 12 outlets no longer moves a circuit to a bigger breaker without saying so. The size picked for you stays at 15 A in a single-phase panel and 20 A in a three-phase one. A size you choose is kept.
+- Past 12 outlets on 15 A or 16 on 20 A (Rule 8-304, in-app status, not compared with the licensed Code) the circuit is marked full. **New circuit** keeps that many and moves the rest, as many circuits as it takes. It changes nothing when there is no space or a device is on two circuits.
+- Drawn devices move from the far end of the wiring. The first moved one starts at the breaker with no length, and lights cut off from their switch are counted in the message.
+- Receptacles entered by count get the 20 A T-slot reminder and the 125 V check that drawn ones already had.
+- Saved panels: a circuit of 13 or more outlets with no breaker chosen may open at 15 A and marked full, where it used to show 20 A or more.
+
 ## Wiring board
 - **Cable route** shows where cable runs, box to box. **Electrical** shows each load across its own hot and neutral. Receptacles and lights are never drawn in line with each other. Only a switch is in line with what it controls.
 - A light follows the switches it is wired from. **Switched by** sets it by hand for any load except an alarm (`sw`).

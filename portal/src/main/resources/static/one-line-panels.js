@@ -53,8 +53,10 @@ function one(c, v, L, wireOhms, panel) {
   let need = contA / .8 + amps - contA, wireNeed = need, why = contA > amps - .005 ? f(amps) + ' A continuous ÷ 0.8' : contA ? f(contA) + ' A continuous ÷ 0.8 + ' + f(amps - contA) + ' A' : f(amps) + ' A', breaker;
   if (c.kind === 'range' && c.unit !== 'A' && !drawn) { const kw = amount * (c.unit === 'kW' ? 1 : .001), d = 8 + Math.max(0, kw - 12) * .4; if (kw > d) { need = wireNeed = d * 1000 / (w * volts); why = 'range counted as ' + f(d) + ' kW for its own circuit (Rule 8-300)'; } }
   if (c.kind === 'motor') { const m = calc.calculate('motor', { flc: amps, conductorFactor: 1.25, ocpdFactor: 2.5 }); wireNeed = m.requiredConductorAmpacityA ?? amps * 1.25; breaker = m.branchOcpdStandardA; why = f(amps) + ' A motor: wire at 125%, breaker up to 250%'; }
-  const outlets = poles !== 1 ? 0 : drawn ? drawn.outlets : c.kind === 'light' || c.kind === 'recept' ? Number(c.qty) || 0 : 0, least = c.kind === 'range' && poles > 1 ? 40 : outlets > 12 ? 20 : 15; if (least === 40 && need <= 35) why += '. Range circuits start at 40 A here';
-  breaker = breaker || RATINGS.find(x => x + 1e-9 >= Math.max(least, need)) || null; row.auto = breaker; row.breaker = pos(c.breaker) || breaker; row.why = why; row.need = need;
+  const outlets = poles !== 1 ? 0 : drawn ? drawn.outlets : c.kind === 'light' || c.kind === 'recept' ? Number(c.qty) || 0 : 0, least = c.kind === 'range' && poles > 1 ? 40 : 15; if (least === 40 && need <= 35) why += '. Range circuits start at 40 A here';
+  // A long string of outlets does not talk its way onto a bigger breaker: 15 A in a single-phase panel, 20 A in a three-phase one. A size picked by hand is kept.
+  const most = outlets > 12 && c.kind !== 'motor' ? L.np > 2 ? 20 : 15 : 0; if (most && need > most) why += '. Kept at ' + most + ' A, the most picked for you with this many outlets';
+  breaker = breaker || most || RATINGS.find(x => x + 1e-9 >= Math.max(least, need)) || null; row.auto = breaker; row.breaker = pos(c.breaker) || breaker; row.why = why; row.need = need;
   if (pos(c.breaker) && c.kind !== 'motor' && c.breaker + .05 < need) notes.push('A ' + f(c.breaker) + ' A breaker is too small. It needs ' + f(need) + ' A (' + why + ').');
   const metal = c.material === 'aluminum' ? 'aluminum' : 'copper', table = calc.tables[metal], k75 = Math.min(1, pos(c.factor) || 1), fits = ([size, full]) => { const a = full * k75; return a + 1e-9 >= Math.max(wireNeed, c.kind === 'motor' ? 0 : row.breaker || 0) && (c.kind === 'motor' || !(SMALL[metal][size] < row.breaker)) && (c.kind !== 'motor' || Math.min(SMALL[metal][size] ?? a, a) + 1e-9 >= wireNeed); };
   const far = drawn && B.worst(panel, c, L, at, wireOhms, '14 AWG', metal), drop = size => { if (drawn) return B.worst(panel, c, L, at, wireOhms, size, metal).drop; const m = pos(c.lenM), z = m && wireOhms({ lenM: m, material: metal }, size, 1); return z ? (poles === 3 ? SQ3 : 2) * amps * (z.re * pf + z.im * Math.sqrt(1 - pf * pf)) / volts * 100 : null; };
@@ -62,7 +64,8 @@ function one(c, v, L, wireOhms, panel) {
   row.least = table[i][0]; while (i < table.length - 1 && drop(table[i][0]) > 3.0001) i++; row.size = c.size && table.some(t => t[0] === c.size) ? c.size : table[i][0]; row.sized = !(c.size && row.size === c.size); row.upsized = row.sized && row.size !== row.least;
   row.drop = drop(row.size); row.partial = far ? far.partial : false; row.farM = far ? far.far : pos(c.lenM); if (row.drop > 3.0001) notes.push('Voltage drop is ' + f(row.drop) + '% on this circuit.');
   if (!row.sized && !fits(table.find(t => t[0] === row.size))) notes.push('#' + row.size.replace(' AWG', '') + ' is too small for this circuit. Start from #' + row.least.replace(' AWG', '') + '.');
-  const limit = row.breaker <= 15 ? 12 : 16; if (outlets > limit) notes.push(f(outlets) + ' outlets is more than the usual ' + limit + ' on a ' + f(row.breaker) + ' A circuit (Rule 8-304). Split it, or enter the known load as one piece of equipment.');
+  const limit = row.breaker <= 15 ? 12 : 16; if (outlets > limit) { row.full = limit; notes.push(f(outlets) + ' outlets is more than the usual ' + limit + ' on a ' + f(row.breaker) + ' A circuit (Rule 8-304). Circuit full: start a new one' + (row.breaker <= 15 && outlets <= 16 ? ', choose a 20 A breaker yourself' : '') + ', or enter the known load as one piece of equipment.'); }
+  else if (most && !pos(c.breaker) && need > row.breaker + .05) notes.push('This load needs ' + f(need) + ' A (' + f(contA) + ' A of it continuous), more than its ' + f(row.breaker) + ' A breaker. Start another circuit, or choose the breaker yourself.');
   return row;
 }
 const f = v => String(Math.round(v * 10) / 10);
@@ -145,6 +148,8 @@ function check(panel, w) {
     if (p.type === 'gfci' && q.c.group && [...(w.flow?.get(p.id)?.on || [])].length > p.on.length) say('bad', name + ' feeds other circuits on neutral ' + q.c.group + ' through its load side, so it would trip. Splice the shared neutral ahead of it.', q, 'gfciNeutral');
   }
   for (const q of w.rows) {
+    if (q.c.kind === 'recept' && !q.drawn && q.poles === 1 && w.ln > 132) say('bad', 'Regular receptacles are 125 V devices but would get ' + f(w.ln) + ' V here. Feed them from a 120 V panel through a transformer.', q, 'listing');
+    if (q.c.kind === 'recept' && !q.drawn && q.poles === 1 && q.breaker === 20 && w.ln <= 132) say('info', 'Receptacles on this 20 A breaker have to be 20 A T-slot ones, not regular 15 A ones.', q, 'receptacle');
     const c = q.c, k = BREAKERS[c.type] || BREAKERS.std;
     if (q.drawn) { const n = z => q.drawn.list.filter(p => p.type === z).length; if (n('switch3') % 2) say('info', 'Three-way switches work in pairs. There ' + (n('switch3') > 1 ? 'are ' : 'is ') + n('switch3') + '.', q); if (n('switch4') && n('switch3') < 2) say('warn', 'A four-way switch goes between two three-way switches.', q); if (q.partial) say('info', 'Some wire lengths are missing, so the voltage drop is not known.', q, 'drop'); }
     if (!q.drawn && q.amps && points.some(p => p.on.includes(c.id))) say('info', 'Boxes are drawn for this circuit but no load, so its ' + f(q.amps) + ' A is not in the drawn wires. Add its devices to include it.', q);
@@ -187,6 +192,33 @@ const loads = (panel, v, p, ohms, skip) => { const L = wired(panel, v, p), t = A
 function add(panel, kind, v, p, ohms, extra) {
   const k = KINDS[kind], L = wired(panel, v, p), c = { id: cid(), kind, name: k.name, poles: Math.min(L.np, k.poles[p === 3 ? 1 : 0]), qty: k.qty, each: k.each, unit: k.unit, cont: k.cont, demand: 100, breaker: null, size: '', material: 'copper', lenM: null, factor: null, slot: null, ...extra };
   panel.circuits = panel.circuits || []; const n = panel.circuits.filter(q => q.name.replace(/ \d+$/, '') === c.name).length; if (n) c.name += ' ' + (n + 1); panel.circuits.push(c); if (!c.slot) c.slot = place(panel.circuits, c, L, loads(panel, v, p, ohms, c), 0, panel.spaces); return c;
+}
+/**
+ * Moves the outlets past the limit of a full circuit to new circuits of the same kind, as many as it takes.
+ * Drawn devices move from the far end, in the order they are wired, with everything past them. All or nothing: throws and changes nothing when it cannot.
+ */
+function split(panel, id, v, p, ohms) {
+  const i = { ...panel, ...JSON.parse(JSON.stringify({ circuits: panel.circuits || [], points: panel.points || [] })) }, L = wired(panel, v, p), made = []; let c = i.circuits.find(q => q.id === id), row = c && one(c, v, L, ohms, i), unswitched = 0;
+  if (!row?.full) throw Error('This circuit is not full.');
+  while (row.full) {
+    if (i.circuits.length >= MAX) throw Error('A panel holds ' + MAX + ' circuits at most.');
+    const next = { ...c, id: cid(), slot: null, name: c.name.replace(/ \d+$/, ''), lenM: null }; for (const k of ['group', 'tie', 'half', 'locked', 'x', 'y']) delete next[k]; if (BREAKERS[next.type]?.half) delete next.type;
+    let left = row.full, move = [];
+    if (row.drawn) {
+      const list = B.served(i, c.id), ids = new Set(list.map(q => q.id)), order = [], walk = from => { for (const q of list) if ((ids.has(q.from) ? q.from : null) === from) { order.push(q); walk(q.id); } }; walk(null);
+      const outs = q => B.typeOf(q).outlet ? B.count(q) : 0; let at = 0; while (at < order.length && outs(order[at]) <= left) left -= outs(order[at++]);
+      move = order.slice(at); const q = order[at]; if (move.some(z => z.on.length > 1)) throw Error('Some of these devices are on two circuits. Move them yourself on the wiring board.');
+      // One symbol can stand for more outlets than a circuit takes. Then part of it stays.
+      if (left >= 1 && B.count(q) > row.full) { i.points.push({ ...q, id: q.id.slice(0, 50) + 's' + made.length, qty: Math.floor(left) }); q.qty = B.count(q) - Math.floor(left); delete q.x; delete q.y; }
+      if (i.points.length > B.MOST) throw Error('A panel holds ' + B.MOST + ' drawn devices at most.');
+    } else { next.qty = c.qty - left; c.qty = left; }
+    const d = add(i, c.kind, v, p, ohms, next); if (!d.slot || (pos(panel.spaces) && d.slot > panel.spaces)) throw Error('There is no free space for another circuit.');
+    const going = new Set(move.map(q => q.id)); unswitched += move.filter(q => B.controls(i, q).some(s => !going.has(s.id))).length;
+    for (const q of i.points) if (q.sw?.some(s => going.has(s) !== going.has(q.id))) { q.sw = q.sw.filter(s => going.has(s) === going.has(q.id)); if (!q.sw.length) delete q.sw; }
+    for (const q of move) { q.on = [d.id]; if (!going.has(q.from)) { q.from = null; q.lenM = null; } }
+    made.push(d.id); c = d; row = one(c, v, L, ohms, i);
+  }
+  panel.circuits = i.circuits; if (i.points.length) panel.points = i.points; return { made, unswitched };
 }
 /** Takes a circuit out, with the wiring that only it used. */
 function remove(panel, c) { B.dropCircuit(panel, c.id); panel.circuits = panel.circuits.filter(q => q !== c); if (c.group) { const left = panel.circuits.filter(q => q.group === c.group); if (left.length === 1) unshare(panel, left); } if (!panel.circuits.length) delete panel.circuits; }
@@ -295,6 +327,6 @@ function example(panel, v, p, ohms) {
   for (const [kind, name, more] of EXAMPLE) add(panel, kind, v, p, ohms, { name, ...more }); return '';
 }
 const HEAD = ['Space', 'Circuit', 'Phase', 'Load A', 'VA', 'Demand', 'Breaker', 'Wire', 'Length', 'Drop'];
-const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, house, onCircuit, example, AREAS, branch: B };
+const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, split, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, house, onCircuit, example, AREAS, branch: B };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBPanels = api;
 })(typeof globalThis === 'object' ? globalThis : this);
