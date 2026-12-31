@@ -355,6 +355,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-31: Fire alarm symbols (`feature/fire-alarm-symbols`)
+
+- New job in the Fire Alarm tool: sixteen devices drawn as pictures, with what each does, how it is wired and how it fails, and a way to hide the names. This finishes the owner's fire alarm list.
+- Next: fire alarm study questions from the owner's booklet, once its answers are checked against the 2019 standard.
+
 ### 2026-12-31: Ontario Fire Code testing and records (`feature/fire-code-testing`)
 
 - New job in the Fire Alarm tool: what to test and how often, who may do it, how long to keep records, and who to tell before a shutdown. Plain words first, the regulation's own words behind them. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
@@ -523,7 +528,23 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
 - Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.
 
+### 2026-12-31: Part numbers for fuses and breakers
+Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses by class, speed, voltage and size, and plug-in breakers for Eaton BR, Schneider QO and Homeline, and Siemens Q panels once the panel make is picked. No size changes. On all four apps through the shared panel. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+- Provisional: a person needs to compare the lists with the makers' tables.
+- Next: larger frame breakers, and wireway.
+
 ### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
 - `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
-- Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
-- iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.
+- [x] Windows 0.8.43 is published (`windows-v0.8.43`, run 52932848531) from `da4b49ff`. The published 0.8.42 updated itself to it on x64 and ARM64 (run 52932950058). New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed.
+- [x] TestFlight build 1032 was uploaded from `bac14b93` (#307, run 52931538394). Apple processes it before testers see it. Not submitted to the App Store.
+- `fix/support-heading-width`: from 520 to 640 px wide, the Theme button covered a link in the heading of seven pages. Fixed in the shared theme and held by `test-sidebar-browser.cjs`. The website and Android take it at the next merge; Windows and iPhone with their next release.
+
+### 2026-12-31: GFCI and AFCI breaker part numbers
+The breaker panel now has a Protection choice: Standard, GFCI, AFCI, or both, for the same four panel makes. The hot tub worksheet starts on GFCI when it belongs in the panel, and one-line circuits pass their own type. Fixed: a one-line circuit with a tandem, quad or adjustable breaker no longer shows a standard breaker's part number. No size changes. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+- Provisional: a person needs to compare the lists with the makers' tables.
+
+### 2026-12-31: Install a Transformer, step by step
+A new tool gives the full installation procedure for the connection picked: eight connections, a drawing, breaker and wire currents from the existing calculator, ticked steps and a check of the readings. Transformer From Connected Loads and Transformer Connections link to it with the size filled in. Checked against the Electrician U video the owner sent. No existing calculation changed. Website, Android and Windows offline; iPhone opens the hosted page. See [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).
+- Provisional: five points need a licensed Code book, listed there.
+- iPhone App Store branch must also pack the three `transformer-install` files when it next takes main.
+- Next: autotransformers (buck-boost), and a link from the one-line drawing.

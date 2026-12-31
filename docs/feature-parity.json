@@ -122,6 +122,7 @@
    "name": "Transformer calculators",
    "pages": [
     "transformer-loads.html",
+    "transformer-install.html",
     "guided-calculators.html",
     "transformer-taps.html",
     "transformer-connections.html"

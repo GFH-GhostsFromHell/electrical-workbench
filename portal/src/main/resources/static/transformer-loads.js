@@ -70,6 +70,7 @@
     $('picture').innerHTML = r ? picture(r) : ''; $('tiles').innerHTML = r ? [['Connected', n2(r.connected) + ' kVA'], ['After demand', n2(r.demand) + ' kVA'], ['With 125% continuous', n2(r.design) + ' kVA'], [`With ${r.spare}% spare`, n2(r.need) + ' kVA'], ...(r.pick ? [['Primary full load', amps(r.primary)], ['Secondary full load', amps(r.secondary)]] : [])].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('') : '';
     $('alerts').innerHTML = r ? [...(r.pick ? [r.next ? `One size up is ${r.next} kVA.` : 'This is the largest common size listed.'] : ['Use a manufacturer size or split the loads.']), ...(r.both ? ['You have service and equipment loads. Make sure nothing is counted twice.'] : []), 'Confirm protection, conductors, impedance and the manufacturer rating.'].map(s => `<li>${s}</li>`).join('') : '';
     $('math').textContent = r ? report(r) : ''; $('save').disabled = $('copy').disabled = !r; state.loads.forEach((l, i) => { const o = document.querySelector(`[data-outline="${i}"]`); if (o) o.innerHTML = outline(l, i); });
+    const fits = r && r.pick && r.pv <= 750 && r.sv <= 750; $('install').hidden = !fits; if (fits) $('installLink').href = '/transformer-install.html#' + new URLSearchParams({ kva: r.pick, pv: r.pv, sv: r.sv, ph: r.three ? 3 : 1 });
     try { root.localStorage.setItem(DRAFT, JSON.stringify(state)); } catch (e) { /* the answer still shows */ }
   }
   function draw() { for (const k of ['three', 'pv', 'sv', 'spare']) $(k).value = state[k]; drawLoads(); render(); drawLoads(); }

@@ -57,8 +57,8 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
         p.once('dialog', d=>d.accept());
         await p.click('#lb-control-open');
         assert.ok(await p.locator('#panel-design').isVisible());
-        assert.match(await p.locator('#panel').innerText(), /editable planning copy/);
-        assert.equal(await p.locator('#panel .lc-board button:not(.is-spare)').count(),4);
+        assert.match(await p.locator('#panel-design #panel').innerText(), /editable planning copy/);
+        assert.equal(await p.locator('#panel-design #panel .lc-board button:not(.is-spare)').count(),4);
         await p.click('[data-view=branch]');
         assert.equal(await p.inputValue('#lb-boxLimit'),'2');
       }
