@@ -47,20 +47,45 @@ test('every sign-in follows the theme, with the EW logo and that theme\'s pictur
         assert.ok(brand.includes('R.drawable.'+droid+'\n') && iphone.includes('"'+name+'"') && project.includes(name+'.jpg'), theme);
     }
 });
-test('home shows the theme picture once in all four apps, and High Contrast has none', () => {
+const homeDay = require(path.join(repo, 'portal/src/main/resources/static/home-day.js'));
+test('home shows one job site a day, the same one in all four apps, in the theme\'s version', () => {
     const web = 'portal/src/main/resources/static/', droid = 'android-client/app/src/main/java/com/gfh/electricalworkbench/';
     for (const page of ['portal.html','start.html']) {
         const text = read(web+page), style = text.slice(text.indexOf('<style id="home-scene">')).split('</style>')[0];
         for (const file of ['home-scene','home-scene-midnight','home-scene-workshop']) assert.equal(style.split('url("/'+file+'.webp")').length, 2, page+' '+file);
-        assert.ok(style.includes('html[data-ewb-theme=contrast]{--scene:none}') && style.includes('@media print'), page);
+        assert.ok(style.includes('html[data-ewb-theme=contrast]{--shore:none;--scene:none}') && style.includes('@media print'), page);
+        assert.ok(text.indexOf('src="/workbench-theme.js"') < text.indexOf('src="/home-day.js"') && text.indexOf('src="/home-day.js"') < text.indexOf('<body'), page+' picks the picture before it paints');
     }
-    const android = read(droid+'HomeScene.kt'), swift = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift'), windows = read('windows-client-preview/MainWindow.Settings.cs');
-    for (const theme of ['', 'midnight', 'workshop']) {
-        assert.ok(android.includes('R.drawable.sign_in_scene'+(theme && '_'+theme)+'\n'), theme);
-        assert.ok(swift.includes('"SignInScene'+theme.replace(/^./, c => c.toUpperCase())+'"'), theme);
-    }
-    assert.ok(android.includes('"contrast") return this') && swift.includes('case "contrast": return nil') && windows.includes('HomeScene.Visibility = id == "contrast"'));
+    const android = read(droid+'HomeScene.kt'), swift = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift'), windows = read('windows-client-preview/HomeDays.cs');
+    const list = (text, before, end) => JSON.parse('['+text.split(before)[1].split(end)[0]+']');
+    assert.equal(new Set(homeDay.PLACES).size, 12);
+    assert.deepEqual(list(android, 'val places = listOf(', ')'), homeDay.PLACES);
+    assert.deepEqual(list(swift, 'static let places = [', ']'), homeDay.PLACES);
+    assert.deepEqual(list(windows, 'string[] Places = [', ']'), homeDay.PLACES);
+    const wanted = homeDay.PLACES.flatMap(p => ['daylight','midnight','workshop'].map(t => p+'-'+t)).sort();
+    assert.deepEqual(fs.readdirSync(path.join(repo, web, 'home-days')).sort(), wanted.map(f => f+'.webp').sort());
+    assert.deepEqual(fs.readdirSync(path.join(repo, 'windows-client-preview/HomeDays')).sort(), wanted.map(f => f+'.jpg').sort());
+    assert.ok(read('android-client/app/build.gradle.kts').includes('"home-days/*.webp"') && read('ios-client/project.yml').includes('static/home-days\n        type: folder') && read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('HomeDays/*.jpg'), 'packed for offline use');
+    assert.ok(android.includes('"contrast") return this') && swift.includes('case "contrast": return nil') && read('windows-client-preview/MainWindow.Settings.cs').includes('HomeScene.Visibility = id == "contrast"') && homeDay.file(new Date(), 'contrast') === null);
     assert.equal([...read(droid+'MobileWorkbenchActivity.kt').matchAll(/scene = true/g)].length, 1, 'only Home has the picture on Android');
+});
+test('the home picture changes at midnight on the device\'s own clock', () => {
+    // HomeDaysTest.kt and the Windows smoke test check these same days.
+    assert.deepEqual([[2026,11,31],[2027,0,1],[2027,0,2]].map(d => homeDay.place(new Date(...d))), ['factory','water','nuclear']);
+    const run = "const h=require("+JSON.stringify(path.join(repo, 'portal/src/main/resources/static/home-day.js'))+");let last=new Date(2027,0,1,23,59,59),seen=[];for(let i=0;i<730;i++){const next=h.midnight(last);if(next.getHours()>1||h.place(new Date(next-1))===h.place(next)||h.PLACES.indexOf(h.place(next))!==(h.PLACES.indexOf(h.place(last))+1)%12)throw new Error(String(next));last=next}";
+    // Two years of midnights, over every clock change, in places east and west of Greenwich. Beirut changes at midnight itself.
+    for (const TZ of ['America/Toronto','America/St_Johns','Asia/Beirut','Pacific/Auckland','UTC']) require('node:child_process').execFileSync(process.execPath, ['-e', run], { env: { ...process.env, TZ } });
+});
+test('offline, home uses the kept picture and otherwise the line of towers in the same theme', async () => {
+    const kept = new Map([['/home-days/mine-daylight.webp','mine'], ['/home-scene.webp','day line'], ['/home-scene-midnight.webp','night line'], ['/home-scene-workshop.webp','workshop line']]), on = {};
+    let online = false; const cache = { match: async p => kept.get(p), put: async (p, r) => { kept.set(p, r); } };
+    const self = { location: { origin: 'https://x.test' }, addEventListener: (name, f) => { on[name] = f; }, skipWaiting() {}, clients: {} };
+    const good = { ok: true, type: 'basic', redirected: false, clone() { return this; } };
+    new Function('self', 'caches', 'fetch', 'Response', read('portal/src/main/resources/static/field-tools-sw.js'))(self, { open: async () => cache }, async () => { if (!online) throw new Error('offline'); return good; }, { error: () => 'error' });
+    const get = p => { let answer; on.fetch({ request: { method: 'GET', mode: 'no-cors', url: 'https://x.test'+p }, respondWith: a => { answer = a; } }); return answer; };
+    assert.equal(await get('/home-days/mine-daylight.webp'), 'mine');
+    assert.deepEqual([await get('/home-days/care-daylight.webp'), await get('/home-days/care-midnight.webp'), await get('/home-days/care-workshop.webp')], ['day line','night line','workshop line']);
+    online = true; assert.equal(await get('/home-days/care-midnight.webp'), good); online = false; assert.equal(await get('/home-days/care-midnight.webp'), good, 'kept once used');
 });
 test('every sign-in draws the same five kinds of Toronto weather', () => {
     const web4 = read(web+'index.html'), android = read('android-client/app/src/main/java/com/gfh/electricalworkbench/SignInWeather.kt'), iphone = read('ios-client/ElectricalWorkbench/SignInWeather.swift'), windows = read('windows-client-preview/SignInSky.cs');
