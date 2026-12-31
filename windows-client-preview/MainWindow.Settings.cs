@@ -69,7 +69,7 @@ public partial class MainWindow
         SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; Sky.Dark = id == "midnight"; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
         // Home shows the towers from the same picture. Viewbox picks the part from the tower tops to the trees.
-        if (HomePicture.Tag as string != picture) { HomePicture.Tag = picture; HomePicture.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.Fill, Viewbox = new Rect(0, 0.133, 1, 0.63) }; }
+        if (HomePicture.Tag as string != picture) { HomePicture.Tag = picture; HomePicture.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture.Replace("SignIn", "Home")))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Top }; }
         HomeScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }
