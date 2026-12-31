@@ -449,6 +449,8 @@ private fun MobileLoginScreen(
     var password by remember { mutableStateOf("") }
     val context = LocalContext.current
     val scroll = rememberScrollState()
+    // A short phone gets closer spacing, so everything still fits without scrolling. Buttons stay 48 dp.
+    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
     fun openAccount(tab: String) {
         context.startActivity(Intent(context, AccountAccessActivity::class.java).putExtra("tab", tab))
     }
@@ -458,7 +460,7 @@ private fun MobileLoginScreen(
         Box(
             Modifier.fillMaxSize().then(signInScene())
                 .statusBarsPadding().navigationBarsPadding().imePadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = if (short) 6.dp else 12.dp)
         ) {
             Column(
                 // This is a single screen at normal portrait sizes. Scroll only when
@@ -466,7 +468,7 @@ private fun MobileLoginScreen(
                 modifier = Modifier.align(Alignment.Center).widthIn(max = 400.dp).fillMaxWidth()
                     .verticalScroll(scroll, enabled = scroll.maxValue > 0),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(if (short) 8.dp else 16.dp)
             ) {
                 WorkbenchBrandHeader()
                 Card(
@@ -475,8 +477,8 @@ private fun MobileLoginScreen(
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = if (short) 10.dp else 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (short) 3.dp else 8.dp)) {
                         Text("Sign in", color = colors.onSurface, fontSize = 24.sp,
                             lineHeight = 29.sp, fontWeight = FontWeight.Bold)
                         OutlinedTextField(value = username, onValueChange = { username = it },
