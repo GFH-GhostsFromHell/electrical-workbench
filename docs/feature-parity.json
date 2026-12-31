@@ -58,10 +58,10 @@
    "gaps": [
     "Neutral and harmonic current are not worked out.",
     "The iPhone packing is on its release branch, not on TestFlight.",
-    "Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. Reviewed count-only plan handoff and accepted ordinary 120/277/347 V logical panel import; no source-plan scale or measured paths, verified existing capacity, photometrics or emergency/control design."
+    "Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. Reviewed count-only plan handoff and accepted ordinary 120/277/347 V logical panel import; no source-plan scale or measured paths, verified existing capacity, photometrics or emergency design. Control zones are separate from breakers; explicit relay schedule handoff for compatible Douglas, GE and Lutron XP with no live sync, plus conceptual local/0–10 V/DALI zones; additional switched/control wiring and actual ratings not verified."
    ],
    "saves": "Panels: yes, including one-line; branch layout: session only",
-   "output": "Panel report PDF; branch/JB and EMT segment schedules and estimated material quantities on screen",
+   "output": "Panel report PDF; branch/JB, control zone and EMT segment schedules and estimated material quantities on screen",
    "proof": [
     [
      "portal/src/main/resources/static/lighting-control.html",
