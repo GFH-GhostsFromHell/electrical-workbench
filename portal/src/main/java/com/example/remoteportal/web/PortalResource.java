@@ -94,9 +94,13 @@ public class PortalResource {
   public record ProfileUpdate(String displayName,String email,String avatarData){}
 
   @PutMapping("/api/profile")
-  public Map<String,Object> updateProfile(Principal p,@RequestBody ProfileUpdate update){
-    accounts.updateProfile(p.getName(), update.displayName(), update.email(), update.avatarData());
-    return accounts.get(p.getName());
+  public org.springframework.http.ResponseEntity<Map<String,Object>> updateProfile(Principal p,@RequestBody ProfileUpdate update){
+    try {
+      accounts.updateProfile(p.getName(), update.displayName(), update.email(), update.avatarData());
+    } catch (IllegalArgumentException refused) {
+      return org.springframework.http.ResponseEntity.badRequest().body(Map.of("message", refused.getMessage()));
+    }
+    return org.springframework.http.ResponseEntity.ok(accounts.get(p.getName()));
   }
 
   public record PasswordChange(String currentPassword,String newPassword){}

@@ -39,3 +39,21 @@ test('the worked examples are right', () => {
   assert.equal(24000 / 240, 100); has('service-size-calculator', '100 A'); assert.equal(32 * 240, 7680); assert.equal(32 * 1.25, 40); has('ev-charger-circuit-calculator', '7680 W', '40 A');
   assert.equal(450 + 63 + 75, 588); has('underground-cable-depth-calculator', '588 mm'); near(24.3 + 27.2 + 19.5, 71, 1e-9); has('one-line-diagram-tool', '71.0 A');
 });
+test('search engines get one address, a picture, where the page sits, and no link to follow into the sign-in', () => {
+  const site = 'https://electricalworkbench.ca', made = render(path.join(stat, 'tools'));
+  const data = html => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  const pages = { '/': fs.readFileSync(path.join(stat, 'index.html'), 'utf8'), '/tools': made['index.html'] };
+  for (const p of PAGES) pages['/tools/' + p.slug] = made[p.slug + '.html'];
+  for (const [at, html] of Object.entries(pages)) {
+    assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)[1], site + at); assert.ok(html.includes('max-snippet:-1,max-image-preview:large'), at);
+    const picture = html.match(/property="og:image" content="([^"]+)"/)[1]; assert.ok(picture.startsWith(site + '/tools/') && fs.existsSync(path.join(stat, picture.slice(site.length))), picture);
+    if (at !== '/') { const steps = data(html).itemListElement; assert.equal(steps[steps.length - 1].item, site + at); assert.equal(steps[0].item, site + '/'); }
+    // Google asks for ratings with an app listing. There are none, so none may be claimed.
+    assert.ok(!/SoftwareApplication|WebApplication|aggregateRating/.test(html), at);
+  }
+  for (const p of PAGES) assert.match(made[p.slug + '.html'], /<a rel="nofollow" href="[^"]+">I have an account/);
+  const home = pages['/'], linked = [...home.matchAll(/href="\/tools\/([a-z-]+)"/g)].map(m => m[1]);
+  assert.equal(data(home)['@graph'][0].name, 'Electrical Workbench');
+  assert.ok(linked.length >= 6 && linked.every(s => PAGES.some(p => p.slug === s)), linked.join());
+  assert.ok(home.match(/<title>(.*?)<\/title>/)[1].length <= 60); const d = home.match(/name="description" content="([^"]+)"/)[1].length; assert.ok(d >= 100 && d <= 170, d);
+});

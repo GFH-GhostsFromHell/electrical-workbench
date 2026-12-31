@@ -1,6 +1,7 @@
 package com.example.remoteportal.config;
 
 import com.example.remoteportal.service.ClientAccountStore;
+import com.example.remoteportal.service.GoogleAccountException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -72,7 +73,7 @@ public class SecurityConfig {
           session.removeAttribute("googleLinkIssuedAt");
           if (issued == null || issued > Instant.now().getEpochSecond()
               || Instant.now().getEpochSecond() - issued > 300)
-            throw new IllegalStateException("The Google linking request expired. Start again from your profile.");
+            throw new GoogleAccountException(GoogleAccountException.Reason.EXPIRED,"The Google linking request expired. Start again from your profile.");
           localUsername = accounts.linkGoogleAccount(pending, google.getEmail(), google.getSubject());
         } else {
           localUsername = accounts.ensureGoogleAccount(google.getEmail(), google.getFullName(), google.getSubject());
@@ -128,6 +129,24 @@ public class SecurityConfig {
     };
   }
 
+  private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SecurityConfig.class);
+  /** Google's own short code, such as invalid_client. Its description can hold details, so it is left out. */
+  static String googleErrorCode(Exception failure) {
+    String code = failure instanceof OAuth2AuthenticationException oauth ? oauth.getError().getErrorCode() : failure.getClass().getSimpleName();
+    return code == null ? "none" : code.replaceAll("[^A-Za-z0-9_.-]", "").transform(c -> c.substring(0, Math.min(60, c.length())));
+  }
+  /** One fixed word for the sign-in page. "setup" means the server's Google settings, not the person's account. */
+  static String googleFailure(Exception failure) {
+    if (failure.getCause() instanceof GoogleAccountException account) return account.reason().name().toLowerCase(Locale.ROOT);
+    return switch (googleErrorCode(failure)) {
+      case "access_denied" -> "cancelled";
+      case "authorization_request_not_found", "invalid_state_parameter" -> "expired";
+      case "unverified_email" -> "unverified";
+      case "invalid_token_response", "invalid_client", "unauthorized_client", "invalid_id_token", "client_registration_not_found" -> "setup";
+      default -> "unavailable";
+    };
+  }
+
   static boolean legacyApiCsrfExempt(jakarta.servlet.http.HttpServletRequest request){
     String uri=request.getRequestURI(),context=request.getContextPath();
     String path=uri.substring(context.length());
@@ -142,7 +161,7 @@ public class SecurityConfig {
       .authorizeHttpRequests(a->a
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp", "/sign-in-scene-midnight.webp", "/sign-in-scene-workshop.webp").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp", "/sign-in-scene-midnight.webp", "/sign-in-scene-workshop.webp").permitAll()
-        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/terms.html", "/downloads.html", "/testers.html", "/move-work.html", "/site-move.js", "/usage.js", "/robots.txt", "/sitemap.xml", "/google9a69fff20bf05fc6.html", "/fbb3bdf0a578e932fd3f2475a05a8cbb.txt", "/privacy", "/support", "/terms", "/downloads", "/testers", "/workbench-theme.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+        .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/terms.html", "/downloads.html", "/testers.html", "/move-work.html", "/site-move.js", "/usage.js", "/robots.txt", "/sitemap.xml", "/google9a69fff20bf05fc6.html", "/fbb3bdf0a578e932fd3f2475a05a8cbb.txt", "/privacy", "/support", "/terms", "/downloads", "/testers", "/workbench-theme.js", "/workbench-sidebar.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/tools", "/tools/*").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/tools", "/tools/*").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/blog", "/blog/**").permitAll()
@@ -160,7 +179,11 @@ public class SecurityConfig {
         .loginPage("/")
         .userInfoEndpoint(u->u.oidcUserService(googleOidcUserService))
         .defaultSuccessUrl("/portal.html", true)
-        .failureUrl("/?googleError=1"))
+        .failureHandler((request, response, failure) -> {
+          String why = googleFailure(failure);
+          LOG.warn("Google sign-in did not finish: {} ({})", why, googleErrorCode(failure));
+          response.sendRedirect(request.getContextPath() + "/?googleError=" + why);
+        }))
       .logout(l->l.logoutUrl("/logout").logoutSuccessUrl("/").permitAll())
       // Native apps send Basic credentials up front. Answer 401 without a WWW-Authenticate
       // challenge, which would make browsers open their own username/password popup.

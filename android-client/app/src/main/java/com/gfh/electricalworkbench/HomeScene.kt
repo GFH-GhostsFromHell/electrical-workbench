@@ -31,13 +31,15 @@ internal fun Modifier.homeScene(): Modifier {
     })
     val page = EWColors.background
     return drawBehind {
-        val full = Size(320.dp.toPx(), 180.dp.toPx())
+        // As wide as the phone. A tablet keeps it to the side.
+        val wide = minOf(size.width, 600.dp.toPx())
+        val full = Size(wide, wide * 9f / 16f)
         val left = size.width - full.width
-        val band = 138.dp.toPx()
+        val band = full.height * 0.74f
         clipRect(left = left, bottom = band) {
-            translate(left, -20.dp.toPx()) { with(picture) { draw(full, alpha = 0.8f) } }
+            translate(left, -full.height * 0.08f) { with(picture) { draw(full) } }
             // The page's own colour covers the left side, where the words are, and the lower edge.
-            drawRect(Brush.horizontalGradient(0f to page, 0.25f to page, 0.75f to page.copy(alpha = 0f),
+            drawRect(Brush.horizontalGradient(0f to page.copy(alpha = 0.9f), 0.35f to page.copy(alpha = 0.8f), 0.78f to page.copy(alpha = 0f),
                 startX = left, endX = size.width), Offset(left, 0f), Size(full.width, band))
             drawRect(Brush.verticalGradient(0.55f to page.copy(alpha = 0f), 1f to page, startY = 0f, endY = band),
                 Offset(left, 0f), Size(full.width, band))
@@ -48,7 +50,7 @@ internal fun Modifier.homeScene(): Modifier {
 /** The heading beside the picture. It keeps to the left, so words never run over the tower. */
 @Composable
 internal fun HomeHeading(title: String, subtitle: String) {
-    Column(Modifier.fillMaxWidth(0.66f).heightIn(min = 96.dp).padding(top = 6.dp),
+    Column(Modifier.fillMaxWidth(0.66f).heightIn(min = 124.dp).padding(top = 6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = EWColors.text, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
         Text(subtitle, color = EWColors.muted, fontSize = 13.sp, lineHeight = 18.sp)

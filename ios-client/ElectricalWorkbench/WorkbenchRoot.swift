@@ -270,19 +270,24 @@ private struct HomeScene: View {
 
     var body: some View {
         if let picture {
-            Image(picture)
-                .resizable()
-                .frame(width: 320, height: 180)
-                .offset(y: -20)
-                .frame(width: 320, height: 138, alignment: .top)
-                .clipped()
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0.25), .init(color: .black, location: 0.75)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-                .opacity(0.8)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            // As wide as the phone. An iPad keeps it to the side.
+            GeometryReader { room in
+                let wide = min(room.size.width, 600)
+                let tall = wide * 9 / 16
+                Image(picture)
+                    .resizable()
+                    .frame(width: wide, height: tall)
+                    .offset(y: -tall * 0.08)
+                    .frame(width: wide, height: tall * 0.74, alignment: .top)
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.2), location: 0.35), .init(color: .black, location: 0.78)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(width: room.size.width, alignment: .trailing)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }

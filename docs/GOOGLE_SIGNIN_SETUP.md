@@ -41,6 +41,20 @@ Redeploy the web service. Do **not** replace or reset \`DATABASE_URL\`, SMTP, St
 
 Google \`email_verified\` and \`sub\` are required; OAuth authorization state is managed by Spring Security. The code never stores a Google access token or account password in browser local storage.
 
+## When a sign-in fails
+
+The sign-in page gets one fixed word (`/?googleError=…`) and the server log has the same word with Google's short code. Neither holds an email address.
+
+| Word | Meaning |
+| --- | --- |
+| `exists` | A password account has this email. Sign in with the password and connect Google in the profile. |
+| `taken` | Another account has this Google account or its email. |
+| `mismatch` | The Google email is not the one on the profile. |
+| `setup` | Google refused the server's settings. Check `GOOGLE_CLIENT_SECRET` first. |
+| `expired`, `cancelled`, `unverified`, `disabled`, `unavailable` | As named. |
+
+A profile needs an email before Google can be connected, and an email that another account uses is refused when the profile is saved.
+
 ## Account safety
 - Google does not overwrite a password account merely because it presents the same email address.
 - Existing disabled accounts cannot be re-enabled through Google sign-in.

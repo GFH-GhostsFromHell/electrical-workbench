@@ -31,11 +31,11 @@ physical usability, native APS execution, licensing or actual Play delivery.
 Keep all existing release branches intact. New AI files are isolated outside
 portal static assets and the existing route/controller/catalog/calculation code.
 
-## Home dashboard (2026-12-30; website live and Google Play internal testing 1101; iPhone and Windows await a release)
+## Home dashboard (2026-12-30; website live, Google Play internal testing, TestFlight 1031 and Windows 0.8.42)
 
 - [x] All four apps: "Pick up where you left off" shows the last tools of the signed-in account.
 - [x] Website: search as you type, last saved project, favourites among the quick tools, Today panel, browse by type of work. Account details moved to Profile & Settings.
-- [x] Today panel and last saved project on Android, iPhone and Windows (pull request, not released). Windows offers the project only while its records sync with this PC.
+- [x] Today panel and last saved project on Android, iPhone and Windows (#288). Windows offers the project only while its records sync with this PC.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
 ## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)
@@ -371,6 +371,29 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-30: practise wiring lighting relays (`feature/lighting-wiring-practice`)
+
+- Lighting Control Panels has a second view where the person wires Douglas 2-wire and GE 3-wire relays and tries the switches. The wiring is simulated, so any correct way passes. [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md).
+- Next: study questions from the same booklets; the master switch job; iPhone packing of this and the Relay Ladder Trainer.
+
+### 2026-12-30: Relay Ladder Trainer (`feature/relay-trainer`)
+
+- Seven relay circuits on a working ladder, with a walk-through and a hidden fault to find. The engine works out any ladder, so a new circuit is data. [RELAY_TRAINER.md](RELAY_TRAINER.md).
+- From the owner's course booklets, in our own words and drawings. The Motor Control Simulator stays as it is.
+- Next: fire alarm mounting heights and spacing, once the numbers are checked against the current CAN/ULC-S524 and publishing them is permitted; Douglas 2-wire and GE 3-wire wiring practice; study questions; drawing your own ladder; iPhone packing.
+
+### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
+
+- Google sign-in is on for the website. The sign-in page and the profile now give the actual reason, and the log keeps one word with no personal details. A profile cannot take an email another account uses, which would have connected Google once and then locked it out.
+- Website only. Android, iPhone and Windows keep username and password; Google in those apps needs its own secure sign-in flow.
+- Next: the owner confirms one complete Google sign-in and one new sign-up.
+
+### 2026-12-30: fuller search listings (`fix/search-listings`)
+
+- The home page and the 12 calculator pages with their list give search engines a site name, a preview picture, one address each and permission for longer previews. The sitemap says when pages changed. The sign-in page's introduction links to seven calculator pages. Website only; no calculation changed.
+- Search Console's redirect notice was for two addresses that should redirect. Details: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md).
+- Released 2026-12-30 (`933b9fdd`) and submitted to Google and Bing the same evening. Bing had crawled none of the site by then. Next: check both in about a week.
+
 ### 2026-12-28: turning an Android phone keeps your place
 
 - Turning the phone went back to Home, because Android rebuilt the screen and nothing was saved. All nine Android screens now redraw themselves when the phone is turned, folded or resized, so the open tool and typed values stay. The open tab and worksheet are also saved in case Android closes the app in the background. `RotationTest` covers it.
@@ -445,11 +468,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] P2 in the app: EMT, BX and tray routes around marked obstructions, hallways, risers and separate fire alarm, with alternatives, 3D and PDF. See `PLAN_ROUTES.md`.
 - [x] Checked symbols become circuits in the Panel Designer.
 - [x] Owner's decision: routes are Tier 3 "for now". Counting, runs and circuits stay open.
-- [x] 2026-12-30, `feature/teck-walkdown` (#286; iPhone #287): Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. Not merged.
+- [x] 2026-12-30, `feature/teck-walkdown` (#286; iPhone #287): Teck with its bend radius, real heights for routes, ducts and beams, and walking a route on site with photos and measured lengths. See `PLAN_ROUTES.md`. On main as `7914b2e2` with the owner's approval: website live, Google Play internal testing 1110, Android direct download 0.1.938.
 - [ ] Next: try a walkdown on a real job with a laser. Then an iPhone Pro LiDAR scan or a 360 picture, if the owner still wants one.
 - [ ] Next: test on the owner's marked-up condo plan, kept out of this public repository.
 - [ ] Next: one approved Autodesk run of `PlanRoute.cs`. It has only been compiled.
-- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Not merged. It goes into `release/ios-remaining-tools` before that branch next takes main.
+- [x] 2026-12-30: `feature/plan-routes-ios` packs the route files for the App Store edition with the Tier 3 check. Merged into `release/ios-remaining-tools` (#285, #287).
 - [x] 2026-12-30: brought up to date with main. Main had gained **Make panel circuits** (Panel Load Balancing) on the Material tab; **Send runs to the Panel Designer** on the Runs tab stays beside it. The offline checks now prove that no route file is kept in the website's shared offline copy.
 
 
@@ -459,3 +482,15 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Windows 0.8.41 is published (`windows-v0.8.41`, run 52683820912). The published 0.8.40 updated itself to it on x64 and ARM64 (run 52683992697).
 - [x] TestFlight build 1030 was uploaded from `2c8045ea` (#281, run 52684012118, second try: no Mac was free for the first). Not submitted to the App Store.
 - Next: look at sign-in on a real iPhone, Android phone and Windows PC, and bend one gooseneck on scrap from the app's steps.
+
+### 2026-12-30: Windows 0.8.42 and TestFlight 1031
+- `fix/windows-release-candidate-0.8.42` is main at `7914b2e2` with the version and notes. New since 0.8.41: routes, Teck, heights and walkdowns (#223, #286), the Home picture and today panel (#283, #284, #288). No existing calculation changed. The owner approved this release and a TestFlight upload on 2026-12-30.
+- [x] Windows 0.8.42 is published (`windows-v0.8.42`, run 52714738768). The published 0.8.41 updated itself to it on x64 and ARM64 (run 52714893784).
+- [x] TestFlight build 1031 was uploaded from `a8b41ce7` (#287, run 52713175358). Apple processes it before testers see it. Not submitted to the App Store.
+- Next: walk one run of known length with a laser on a real phone, then try routes on a real drawing.
+
+### 2026-12-30: a menu that stays, and a larger backdrop
+- `feature/sidebar-and-backdrop`: the website's menu is on every signed-in page and is only made smaller or bigger. Windows already did this. Android and iPhone use tabs, so nothing changes there.
+- Home and Find a tool show the whole line of towers. Windows, Android and iPhone show a larger picture on Home. No calculation changed. Offline copies move to v87.
+- The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
+- Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.

@@ -74,6 +74,7 @@ enum AppStorePolicy {
         "/splitter-planner.html",
         "/home-circuits.html",
         "/lighting-control.html",
+        "/relay-trainer.html",
         "/complete-circuit.html",
         "/part-finder.html",
         "/lightning.html",

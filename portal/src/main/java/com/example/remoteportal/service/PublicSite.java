@@ -8,6 +8,8 @@ import java.util.Map;
 public final class PublicSite {
   /** The address search engines should show. */
   public static final String ADDRESS = ProductionOrigins.CANONICAL;
+  /** When the public pages last changed. Search engines read a page again when this moves, so move it only for a real change. */
+  public static final String UPDATED = "2026-12-30";
   public static final List<String> PAGES = List.of("/", "/tools",
       "/tools/conduit-bending-calculator", "/tools/voltage-drop-calculator", "/tools/box-fill-calculator",
       "/tools/conduit-fill-calculator", "/tools/pull-box-sizing-calculator", "/tools/motor-circuit-calculator",

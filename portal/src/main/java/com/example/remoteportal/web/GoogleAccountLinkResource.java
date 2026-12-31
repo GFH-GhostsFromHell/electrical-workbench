@@ -4,6 +4,7 @@ import com.example.remoteportal.service.ClientAccountStore;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,6 +27,12 @@ public class GoogleAccountLinkResource {
   }
 
   public record LinkRequest(String currentPassword) {}
+
+  /** Spring leaves the reason out of its own error reply, and the person needs it. Every reason here is one of our fixed sentences. */
+  @ExceptionHandler(ResponseStatusException.class)
+  public ResponseEntity<Map<String,String>> refused(ResponseStatusException e) {
+    return ResponseEntity.status(e.getStatusCode()).body(Map.of("message",String.valueOf(e.getReason())));
+  }
 
   @PostMapping("/api/profile/google/link/start")
   public Map<String,String> start(Principal principal,

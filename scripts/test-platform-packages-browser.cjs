@@ -9,6 +9,8 @@ const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json:
 const expected = /^\/(?:favicon\.svg|field-tools-sw\.js|google-link\.js|pdf-packed\.js)/;
 // Tier 3 and up. The website's offline copy is shared by every account on the device, so it must not hold these. The page has to work without them. Every app must pack them.
 const byTier = new Set([...fs.readFileSync(path.join(root, 'portal/src/main/java/com/example/remoteportal/web/PlanRouteFilesController.java'), 'utf8').match(/FILES=Set\.of\(([^)]*)\)/)[1].matchAll(/"([^"]+)"/g)].map(m => '/' + m[1]));
+// What each app's own browser says it is. The website's menu and visitor count stay out of the apps by it.
+const AGENT = { android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36 ElectricalWorkbenchApp/Android', ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' };
 (async () => {
   const held = packs(), browser = await chromium.launch(process.env.CHROME_BIN ? { executablePath: process.env.CHROME_BIN } : {}), problems = []; let opened = 0;
   try {
@@ -20,7 +22,8 @@ const byTier = new Set([...fs.readFileSync(path.join(root, 'portal/src/main/java
       await new Promise(done => server.listen(0, '127.0.0.1', done)); const base = 'http://127.0.0.1:' + server.address().port;
       for (const tool of tools) {
         if (!file(tool.path.split(/[?#]/)[0].slice(1))) continue;
-        const c = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block' }), p = await c.newPage(), say = m => problems.push(`${app} ${tool.id}: ${m}`);
+        const c = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: 'block', ...(AGENT[app] ? { userAgent: AGENT[app] } : {}) }), p = await c.newPage(), say = m => problems.push(`${app} ${tool.id}: ${m}`);
+        if (app === 'windows') await p.addInitScript(() => { window.chrome = Object.assign(window.chrome || {}, { webview: {} }); }); // as WebView2 does
         p.on('pageerror', e => say(e.message)); p.on('response', r => { const at = new URL(r.url()).pathname; if (r.status() >= 400 && !expected.test(at) && !(app === 'web' && byTier.has(at))) say('does not pack ' + at); });
         await c.route('**/*', r => /^(?:blob|data):/.test(r.request().url()) || r.request().url().startsWith(base) ? r.continue() : r.abort());
         await p.goto(base + tool.path); await p.waitForTimeout(200);

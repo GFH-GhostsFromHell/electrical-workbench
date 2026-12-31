@@ -192,6 +192,16 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/lighting-control.css
         buildPhase: resources
+      - path: GeneratedWorksheets/lighting-wiring.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/relay-trainer.html
+        buildPhase: resources
+      - path: GeneratedWorksheets/relay-trainer.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/relay-trainer-engine.js
+        buildPhase: resources
+      - path: GeneratedWorksheets/relay-trainer.css
+        buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.html
         buildPhase: resources
       - path: GeneratedWorksheets/home-circuits.js
