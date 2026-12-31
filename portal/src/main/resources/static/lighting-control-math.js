@@ -55,6 +55,10 @@
   function clean(raw) {
     if (!raw || typeof raw !== 'object' || !Object.hasOwn(SYSTEMS, raw.system) || !Object.hasOwn(SUPPLIES, raw.supply) || !Array.isArray(raw.relays)) return null;
     const s = SYSTEMS[raw.system], size = Math.min(MAX, Math.max(1, Math.round(pos(raw.size) || raw.relays.length || s.sizes[0]))), o = { ...blank(raw.system, raw.supply), size, feed: raw.feed === 'main' ? 'main' : 'through', pf: pos(raw.pf) ? Math.min(1, raw.pf) : .95, continuous: raw.continuous !== false, relayA: pos(raw.relayA), sccr: pos(raw.sccr), steady: Math.max(0, num(raw.steady) || 0), linkM: pos(raw.linkM), drvW: pos(raw.drvW), drvA: pos(raw.drvA), drvV: pos(raw.drvV), dali: Math.min(64, Math.round(pos(raw.dali) || 1)) || 1 };
+    const src = raw.layoutSource;
+    if (src && ['example','label','estimate'].includes(src.basis) && Number.isInteger(src.count) && src.count > 0 && src.count <= 800 && ['circuit','box'].includes(src.grouping)) {
+      o.layoutSource = { basis: src.basis, count: src.count, grouping: src.grouping };
+    }
     if (GAUGES[s.link].includes(raw.gauge)) o.gauge = raw.gauge;
     o.relays = Array.from({ length: size }, (_, n) => { const q = raw.relays[n]; if (!q || typeof q !== 'object') return blankRelay(n + 1); return { name: text(q.name, 40), load: Object.hasOwn(LOADS, q.load) ? q.load : 'led', va: pos(q.va), circuit: pos(q.circuit) ? Math.min(999, Math.round(q.circuit)) : null, breaker: pos(q.breaker), phase: ['A', 'B', 'C'].slice(0, SUPPLIES[o.supply].np).includes(q.phase) ? q.phase : '', w: pos(q.w), runM: pos(q.runM), awg: Object.hasOwn(OHM, q.awg) ? Number(q.awg) : 16, poles: q.poles === 2 && s.two && SUPPLIES[o.supply].np > 1 ? 2 : 1 }; });
     o.switches = (Array.isArray(raw.switches) ? raw.switches : []).slice(0, MAX).filter(q => q && typeof q === 'object').map((q, n) => ({ name: text(q.name, 30) || letter(n), relays: text(q.relays, 80), lenM: pos(q.lenM), rocker: q.rocker === true, master: q.master === true }));
@@ -81,6 +85,8 @@
     if (!s.volts.includes(U.ln)) add('bad', `${s.short} panels are listed for ${s.volts.join(' and ')} V only, not ${U.ln} V.`);
     if (!s.sizes.includes(p.size)) add('warn', `${p.size} is not a listed size for this panel. Listed: ${s.sizes.join(', ')}.`);
 
+    if (p.layoutSource) add('warn', 'Started from a lighting layout (' + p.layoutSource.basis + ' input, ' + p.layoutSource.count + ' fixtures). This is an editable planning copy, not synchronized. Circuit identifiers and phases are provisional; verify actual breaker assignments, LED/inrush rating, control wiring and emergency requirements. Do not count the same lighting loads again on the one-line.');
+    
     // Relays, then the branch circuits that feed them.
     const circuits = new Map(), unlisted = new Set(), needs = new Set(), empty = [];
     const rows = p.relays.map((q, k) => {
@@ -286,6 +292,45 @@
       exceeds: circuits.some(c => c.over), poles: [208,240].includes(voltage) ? 2 : 1,
       spacingX: length / columns, spacingY: width / rows };
   }
+  // The same fixture/circuit model supplies a separate control-zone schedule.
+  // Do not turn an AC luminaire into a remote DC LED driver.
+  const CONTROL_MODES = Object.freeze({
+    local: 'Standard breaker panel / local switches and sensors',
+    douglas2: SYSTEMS.douglas2.name,
+    ge3: SYSTEMS.ge3.name,
+    lutronXP: SYSTEMS.lutronXP.name,
+    '0-10': '0–10 V dimming (AC fixtures)',
+    dali: 'DALI digital control (AC fixtures)',
+    remote: 'Remote DC LED driver panel (separate design)'
+  });
+  function controlLayout(raw, mode, grouping, supply) {
+    const r = branchPlan(raw);
+    const fail = message => ({ error: message, groups: [], panel: null });
+    if (r.errors.length || r.exceeds) return fail('Fix the branch layout before planning controls.');
+    if (!Object.hasOwn(CONTROL_MODES, mode) || !['circuit','box'].includes(grouping)) return fail('Select a control method and zone grouping.');
+    if (grouping === 'box' && !r.backbone) return fail('Junction-box zones require the office backbone layout.');
+    if (mode === 'remote') return fail('These fixtures have AC input. Use Design a panel → Remote LED driver panel for a separate DC load/driver design; no AC loads are converted.');
+    const groups = grouping === 'box'
+      ? r.backbone.boxes.map(j => ({ name: 'JB'+j.n, circuit: j.circuit, count: j.fixtures.length, amps: j.amps, fixtures: [...j.fixtures] }))
+      : r.circuits.map(c => ({ name: 'C'+c.n, circuit: c.n, count: c.fixtures.length, amps: c.amps, fixtures: c.fixtures.map(f => f.n) }));
+    const result = { groups, panel: null, error: null, circuits: r.circuits.length, count: r.count, basis: r.preset ? 'example' : r.confirmed ? 'label' : 'estimate' };
+    if (!['douglas2','ge3','lutronXP'].includes(mode)) return result;
+    const s = SYSTEMS[mode], U = Object.hasOwn(SUPPLIES, supply) ? SUPPLIES[supply] : null;
+    if (r.poles !== 1 || !s.volts.includes(r.voltage)) return { ...result, error: 'Automatic relay-panel transfer supports compatible single-pole AC lighting only. The selected system and fixture voltage must match.' };
+    if (!U || U.ln !== r.voltage) return { ...result, error: 'Select the actual upstream supply with the same line-to-neutral voltage as the fixtures.' };
+    const size = s.sizes.find(n => n >= groups.length);
+    if (!size) return { ...result, error: 'Too many independent zones for one listed panel size; divide the layout into separately designed panels.' };
+    if (groups.some(g => g.amps > s.amps.led + EPS)) return { ...result, error: 'A zone exceeds the existing panel model’s LED load limit. Split the zone or select verified equipment.' };
+    const p = resize(blank(mode, supply), size);
+    if (r.inputPf < .05) return { ...result, error: 'Power factor below the supported panel input range; review actual fixture data.' };
+    p.pf = r.inputPf;
+    p.layoutSource = { basis: result.basis, count: r.count, grouping };
+    groups.forEach((g, i) => {
+      Object.assign(p.relays[i], { name: 'Plan '+g.name+' ('+g.count+' lights)', circuit: g.circuit, breaker: r.breaker, va: g.amps*r.voltage });
+      p.switches.push({ name: 'Zone '+g.name, relays: String(i+1), lenM: null, rocker: false, master: false });
+    });
+    return { ...result, panel: clean(p) };
+  }
   // Send entered values, not a trusted result or measured wire lengths. The panel
   // reruns this same engine before adding an ordinary line-to-neutral design.
   const LIGHT_PANEL_KEY = 'ewb.lighting.panel.v1', PANEL_TTL = 600000;
@@ -306,6 +351,6 @@
     if (q?.lightingPanelVersion !== 1 || !Number.isFinite(q.made) || q.made > now || now-q.made >= PANEL_TTL) return null;
     return panelDraftResult(q.inputs);
   }
-  const api = { LIGHT_PANEL_KEY, lightingPanelDraft, validateLightingPanelDraft, HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
+  const api = { CONTROL_MODES, controlLayout, LIGHT_PANEL_KEY, lightingPanelDraft, validateLightingPanelDraft, HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBLightingControl = api;
 })(typeof window === 'object' ? window : globalThis);
