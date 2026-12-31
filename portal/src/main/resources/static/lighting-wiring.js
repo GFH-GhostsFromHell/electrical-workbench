@@ -117,7 +117,7 @@
       out.push(`<path d="${d}" class="${c}"/>`);
     }
     for (const [t, p] of Object.entries(P)) { const used = wires.some(w => w.includes(t)); out.push(`<g role="button" tabindex="0" data-t="${t}" aria-pressed="${t === picked}" aria-label="${esc(nameOf(t) + (used ? ', wired to ' + wires.filter(w => w.includes(t)).map(w => nameOf(w[0] === t ? w[1] : w[0])).join(' and ') : ', no wire'))}"><rect x="${p.side === 'b' && p.x < 300 ? p.x - 20 : p.x === 322 ? p.x - 12 : p.x === 184 ? p.x - 12 : p.x - 40}" y="${p.y - 19}" width="${p.x === 80 ? 54 : p.x === 322 ? 48 : p.x === 184 ? 46 : 34}" height="38" rx="6" class="hit"/><circle cx="${p.x}" cy="${p.y}" r="${t === picked ? 8 : 5.5}" class="${t === picked ? 'pick' : used ? 'solid' : 'open'}"/></g>`); }
-    return `<svg viewBox="0 0 360 ${H}" role="group" aria-label="Terminals to join. ${lit.map((x, i) => `Light ${i + 1} ${x ? 'on' : 'off'}`).join(', ')}">${out.join('')}</svg>`;
+    return `<svg viewBox="-10 0 380 ${H}" role="group" aria-label="Terminals to join. ${lit.map((x, i) => `Light ${i + 1} ${x ? 'on' : 'off'}`).join(', ')}">${out.join('')}</svg>`;
   }
 
   function page(w) {
