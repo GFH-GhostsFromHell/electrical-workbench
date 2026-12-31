@@ -34,19 +34,26 @@ function ewb_format_scenes() {
 /** The places the trade works, in the order the homepage shows them: name => title and what the picture shows. */
 function ewb_work_scenes() {
     return array(
-        'nuclear'    => array( 'Nuclear power', 'First light at a lakeside generating station.' ),
-        'highrise'   => array( 'Highrise', 'Roughing in overhead while the sun goes down.' ),
-        'hospital'   => array( 'Hospitals', 'Testing the standby generator on the night shift.' ),
-        'school'     => array( 'Schools', 'Parking lot lighting on a fall morning.' ),
-        'care'       => array( 'Long term care', 'The porch light goes back on before dark.' ),
-        'switchyard' => array( 'Substations', 'Up in the bucket after fresh snow.' ),
-        'mine'       => array( 'Mines', 'Sunset on the headframe, work lights below.' ),
-        'satellite'  => array( 'Satellite installations', 'Lining up the dish on a clear night.' ),
+        'nuclear'    => array( 'Nuclear power', 'Going over the drawing while the station feeds the line.' ),
+        'highrise'   => array( 'Highrise', 'Roughing in, floor by floor.' ),
+        'hospital'   => array( 'Hospitals', 'Testing the standby generator.' ),
+        'school'     => array( 'Schools', 'Parking lot lighting before the bell.' ),
+        'care'       => array( 'Long term care', 'Fixing the porch light.' ),
+        'switchyard' => array( 'Substations', 'Up in the bucket at the steel.' ),
+        'mine'       => array( 'Mines', 'Power for the hoist and the headframe.' ),
+        'satellite'  => array( 'Satellite installations', 'Lining up the dish as the stars fade.' ),
         'winery'     => array( 'Wineries', 'Patio lights going up at harvest.' ),
-        'solar'      => array( 'Solar and wind', 'Checking the inverter in midday sun.' ),
-        'water'      => array( 'Water treatment', 'Mist on the clarifiers at the start of a shift.' ),
-        'factory'    => array( 'Industrial plants', 'Tracing a fault at the motor control centre.' ),
+        'solar'      => array( 'Solar and wind', 'Checking the inverter at first light.' ),
+        'water'      => array( 'Water treatment', 'Out at the intake pumps.' ),
+        'factory'    => array( 'Industrial plants', 'At the robot cell on first shift.' ),
     );
+}
+
+/** The moving parts of a workplace picture: light on the wires, beacons, turbines, windows. */
+function ewb_work_motion( $name ) {
+    static $parts = null;
+    $parts = $parts ?? require __DIR__ . '/work-motion.php';
+    return isset( $parts[ $name ] ) ? '<svg class="ewb-flow" viewBox="0 0 1920 1080" aria-hidden="true" focusable="false">' . $parts[ $name ] . '</svg>' : '';
 }
 
 function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {

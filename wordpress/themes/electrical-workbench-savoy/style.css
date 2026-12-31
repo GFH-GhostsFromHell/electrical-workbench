@@ -150,15 +150,30 @@ body { background-color: var(--ewb-soft); }
 .ewb-hero :focus-visible, .ewb-formats :focus-visible, .ewb-more :focus-visible, .ewb-card-lead :focus-visible { outline: 3px solid var(--ewb-amber); outline-offset: 4px; }
 
 .ewb-flow { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ewb-pulse, .ewb-halo { stroke-dasharray: 16 1100; stroke-dashoffset: 16; animation: ewb-flow 7s linear infinite; animation-delay: calc(var(--n) * -2.9s); }
+.ewb-pulse, .ewb-halo { fill: none; stroke-linecap: round; stroke-dasharray: 16 1100; stroke-dashoffset: 16; animation: ewb-flow var(--t, 7s) linear infinite; animation-delay: calc(var(--n) * -2.9s); }
 .ewb-pulse { stroke: #fff6da; stroke-width: 3.5; }
 .ewb-halo { stroke: #ffb52e; stroke-width: 9; opacity: .4; }
+.ewb-work .ewb-pulse { stroke-width: 5; }
+.ewb-work .ewb-halo { stroke-width: 14; opacity: .5; }
+.ewb-pulse.ewb-short, .ewb-halo.ewb-short { stroke-dasharray: 70 1100; stroke-dashoffset: 70; }
 .ewb-beacon { fill: #ff5a3c; animation: ewb-beacon 2.4s ease-in-out infinite; }
+.ewb-spin { animation: ewb-spin var(--t) linear infinite; }
+.ewb-twinkle { animation: ewb-twinkle 9s ease-in-out infinite; animation-delay: var(--d); }
+.ewb-signal { fill: none; stroke: #ffe3a8; stroke-linecap: round; opacity: 0; animation: ewb-signal 3s ease-out infinite; animation-delay: calc(var(--k) * .45s); }
+.ewb-ripple { fill: none; stroke: #ffe3a8; stroke-width: 2; opacity: 0; animation: ewb-ripple 7s ease-out infinite; animation-delay: calc(var(--k) * -1.75s); }
+.ewb-rotor { transform-origin: 1726px 257px; animation: ewb-rotor .5s linear infinite; }
+.ewb-arc { animation: ewb-arc 5s linear infinite; }
 @keyframes ewb-flow { to { stroke-dashoffset: -1000; } }
 @keyframes ewb-beacon { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
-.ewb-paused .ewb-flow * { animation-play-state: paused; }
+@keyframes ewb-spin { to { transform: rotate(360deg); } }
+@keyframes ewb-twinkle { 0%, 38%, 100% { opacity: .95; } 46%, 88% { opacity: .1; } }
+@keyframes ewb-signal { 0%, 80%, 100% { opacity: 0; } 30% { opacity: .9; } }
+@keyframes ewb-ripple { 0% { transform: scale(.35); opacity: 0; } 25% { opacity: .45; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes ewb-rotor { 50% { transform: scaleX(.55); } }
+@keyframes ewb-arc { 0%, 8%, 60%, 100% { opacity: 0; } 12%, 26%, 38%, 52% { opacity: .95; } 20%, 44% { opacity: .6; } }
+.ewb-paused .ewb-flow *, .ewb-resting .ewb-flow * { animation-play-state: paused; }
 .ewb-motion { position: absolute; right: 16px; bottom: 14px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 4px; background: rgba(8, 24, 40, .6); color: #fff; font-size: .9rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .ewb-pulse, .ewb-halo { display: none; } .ewb-beacon { animation: none; opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .ewb-flow * { animation: none; } .ewb-pulse, .ewb-halo, .ewb-signal, .ewb-ripple, .ewb-arc { display: none; } .ewb-beacon { opacity: .8; } }
 
 .ewb-hero-article { min-height: 520px; }
 .ewb-hero-article::before { background: linear-gradient(180deg, rgba(8, 24, 40, .55) 0, rgba(8, 24, 40, 0) 140px), linear-gradient(80deg, rgba(8, 24, 40, .88) 0, rgba(8, 24, 40, .74) 40%, rgba(8, 24, 40, 0) 76%); }
@@ -236,12 +251,14 @@ body { background-color: var(--ewb-soft); }
 
 /* On the job: twelve workplaces */
 .ewb-jobs { padding-block: 64px 0; }
-.ewb-jobs h2 { font-weight: 700; margin: 0 0 24px; }
-.ewb-jobs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px 24px; }
-@media (min-width: 560px) { .ewb-jobs ul { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 1000px) { .ewb-jobs ul { grid-template-columns: repeat(3, 1fr); } }
-.ewb-jobs li { margin: 0; }
-.ewb-jobs .ewb-scene-img { height: auto; aspect-ratio: 16 / 9; }
+.ewb-jobs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.ewb-jobs h2 { font-weight: 700; margin: 0; }
+.ewb-jobs .ewb-motion { position: static; background: var(--ewb-night); }
+.ewb-jobs .ewb-motion:focus-visible { outline: 3px solid var(--ewb-focus); outline-offset: 3px; }
+.ewb-jobs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 36px 24px; }
+@media (min-width: 700px) { .ewb-jobs ul { grid-template-columns: 1fr 1fr; } }
+.ewb-jobs li { margin: 0; min-width: 0; }
+.ewb-work { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--ewb-deep); }
 .ewb-jobs h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; margin: 12px 0 2px; }
 .ewb-jobs p { margin: 0; line-height: 1.5; }
 

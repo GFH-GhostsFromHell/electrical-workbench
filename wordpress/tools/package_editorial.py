@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
     (ROOT / "themes" / "electrical-workbench-savoy", {
         "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
-        "inc/magazine.php", "logo.svg", "logo-light.svg",
+        "inc/magazine.php", "inc/work-motion.php", "logo.svg", "logo-light.svg",
     } | {f"scenes/{name}{size}.webp" for size in ("", "-960") for name in
          ("line", "substation", "storm", "aurora", "city", "construction", "dam", *WORK)}
       | {f"articles/{slug}{size}.webp" for size in ("", "-800") for slug in PICTURES}),

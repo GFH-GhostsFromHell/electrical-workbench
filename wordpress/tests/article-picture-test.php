@@ -28,6 +28,11 @@ check( false !== strpos( ewb_post_image( $post ), '/articles/insulation-testing-
 foreach ( ewb_work_scenes() as $scene => $words ) {
     check( is_file( "$theme/scenes/$scene.webp" ) && is_file( "$theme/scenes/$scene-960.webp" ) && 2 === count( array_filter( $words ) ), "The $scene workplace has both picture sizes and its words" );
 }
+foreach ( ewb_work_scenes() as $scene => $words ) {
+    $motion = ewb_work_motion( $scene );
+    check( substr_count( $motion, 'class="ewb-pulse' ) >= 3 && preg_match( '/ewb-(beacon|twinkle)/', $motion ) && simplexml_load_string( $motion ), "The $scene picture moves" );
+}
+check( '' === ewb_work_motion( 'line' ), 'Other scenes have no workplace motion' );
 check( 12 === count( ewb_work_scenes() ), 'The homepage shows twelve workplaces' );
 $featured = true;
 check( '<img src="featured">' === ewb_post_image( $post ), 'A featured image comes first' );
