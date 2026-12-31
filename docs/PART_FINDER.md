@@ -6,6 +6,7 @@
 - **Photo:** reads every barcode in the picture (UPC, EAN, ITF, Code 128/39, GS1, QR, Data Matrix), then the words. Levels a leaning label, tries all four ways up and handles light print on a dark jacket. More pictures of the same part add to the result.
 - **Type it:** a barcode number, part number, cable legend or label words. A USB or Bluetooth barcode scanner that types works here.
 - **Measure:** a loose screw, bolt, nut, washer, rod or anchor from its size, thread, length, head marks and drive.
+- **From a worksheet:** a tool can hand over a part it suggests, already filled in ([SUGGESTED_PARTS.md](SUGGESTED_PARTS.md)).
 - Shows the maker, part number, printed ratings, usual use, and links to the maker's page, manual and web results. The links are searches.
 - **Saved parts** go in `designReports` (`tool: part-finder`), so they sync like other saved work. A saved barcode or part number is recognized on the next scan, with its notes and manual link.
 
