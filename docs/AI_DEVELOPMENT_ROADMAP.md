@@ -361,6 +361,13 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - From the owner's course booklets, in our own words and drawings. The Motor Control Simulator stays as it is.
 - Next: fire alarm mounting heights and spacing, once the numbers are checked against the current CAN/ULC-S524 and publishing them is permitted; Douglas 2-wire and GE 3-wire wiring practice; study questions; drawing your own ladder; iPhone packing.
 
+### 2026-12-31: Google joins an existing account (`fix/google-auto-link`)
+
+- Continue with Google with the email of a password account now connects to that account and keeps its work and tier. It happens by itself for a proved Gmail or Workspace address, and after the password once otherwise. Older accounts enter it once. Rules: [GOOGLE_SIGNIN_SETUP.md](GOOGLE_SIGNIN_SETUP.md).
+- Codes now record the address they were sent to. A linked account keeps the name chosen in its profile.
+- Website and server only. Android, iPhone and Windows keep username and password, which still work after connecting.
+- Next: the owner confirms one connection on the live site; Google sign-in inside the apps.
+
 ### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
 
 - Google sign-in is on for the website. The sign-in page and the profile now give the actual reason, and the log keeps one word with no personal details. A profile cannot take an email another account uses, which would have connected Google once and then locked it out.
