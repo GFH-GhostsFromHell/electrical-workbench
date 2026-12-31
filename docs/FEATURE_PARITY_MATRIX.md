@@ -11,7 +11,7 @@ It shows what each app's source packs or codes. It does not show that a build wa
 | Web, no connection | 78 of 81 |
 | Android, direct download | 77 of 81 |
 | Android, Google Play | 77 of 81 |
-| iPhone | 78 of 81 |
+| iPhone | 80 of 81 |
 | Windows | 79 of 81 |
 
 A tool that is not packed opens from an app screen or the website instead.
@@ -43,7 +43,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Projects, quotes and saved work | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Account and team | Account and team pages | Profile screen: account, join, decline and leave a team | Account screen: account, join, decline and leave a team | Account pages in the online window | Any; team tools need Business |
 | Subscriptions | Card checkout | Not sold in the app. A test build uses Google Play test billing | Not sold in the app. A test build uses Apple test billing | Website checkout in the online window | Any |
-| Saved work sync | Yes | Yes: app screens and packed pages | App screens yes; packed pages from the next iPhone build | Yes, after agreeing | Any, signed in |
+| Saved work sync | Yes | Yes: app screens and packed pages | Yes: app screens and packed pages | Yes, after agreeing | Any, signed in |
 | Field operations and system designer | Online, checked by the server | Direct download: online page. Google Play: not offered | Not offered | Online window | Business |
 
 ## Saving, printing and tests

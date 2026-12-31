@@ -242,8 +242,8 @@ One page, `/complete-circuit.html`, that works without a connection: web (cached
 
 ## Relay Ladder Trainer (2026-12-30)
 
-One page, `/relay-trainer.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: listed on main; the App Store edition needs its four files packed on the release branch. Not checked: physical devices.
+One page, `/relay-trainer.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. Not checked: physical devices.
 
 ## Lighting control panels (2026-12-28)
 
-One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: the App Store edition packs the panel page. Wiring practice (2026-12-30) adds `lighting-wiring.js`; it is listed on main, and the iPhone release branch must pack it when it next takes main. Not checked: physical devices.
+One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: the App Store edition packs the panel page. Wiring practice (2026-12-30) adds `lighting-wiring.js`; the App Store edition packs that too. Not checked: physical devices.
