@@ -24,6 +24,25 @@ Amp ranges, voltage and interrupting ratings: Mersen Canada fuse summary (AP 4),
 
 Example fuses are catalogue series names seen in those sources, not a stock check or an endorsement.
 
+## Part numbers
+The panel names a part to order, with a picture search and a link that opens it in Find a Part (`part-finder.html#...`, see [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md)). Read 2026-12-31. **Provisional:** no person has compared the lists with the makers' tables.
+
+| Part | Source |
+| --- | --- |
+| LPJ-SP, JKS, JJN, JJS, KRP-C-SP, LP-CC, KTK-R, TCF | [Eaton catalogue CA134001EN](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/bussmann-iec-low-voltage-fuses/eaton-bussmann-series-low-voltage-ul-fuses-and-fuse-holders-catalogue-ca134001en-en-us.pdf) |
+| LPN-RK-SP, LPS-RK-SP, FRN-R, FRS-R, KTN-R, KTS-R | [Eaton full line catalogue 1007, section 1](https://www.eaton.com/content/dam/eaton/products/electrical-circuit-protection/fuses/bussmann-series-catalogs/bus-ele-cat-1007-flc-sec-01-lv-branch.pdf) |
+| Eaton BR, BRH | [Eaton Canada catalogue CA003011EN, table 11](https://www.eaton.com/content/dam/eaton/products/low-voltage-power-distribution-controls-systems/load-centers/eaton-residential-light-commercial-distribution-products-catalogues-ca003011en-ca.pdf) |
+| Schneider QO, QO-VH, Homeline | [Schneider Digest section 7, tables 7.1 and 7.27](https://www.cpesupply.com/ASSETS/DOCUMENTS/ITEMS/EN/Square_D_QO115_Catalog.pdf), a distributor's copy |
+| Siemens Q, QH, QHH | [Siemens QP sheet](https://cache.industry.siemens.com/dl/files/240/109800240/att_1074574/v1/SIE_SS_QP_MiniBreaker.pdf) |
+
+- Only a size in the maker's list is named. Gaps are real: Homeline has no three-pole, Eaton BR has no two-pole 110 A, Siemens lists no 35 A. Parts marked obsolete are left out.
+- A fuse is named only when its class suits. Classes G, C, K5, H, plug fuses and fast-acting Class L have no part number here.
+- A breaker needs the panel make, because it must be one the panel label lists. Nothing is named until it is picked. The choice is kept on the device (`ewb.breaker-panel.v1`).
+- Breakers are named only for 15 to 125 A on 120, 120/240 and 120/208 V, because these are marked 120/240 V. A 240 V supply with no neutral gets none.
+- With no fault current, the lowest rating made is shown with "Only where the fault current is 10 kA or less". With one, the lowest rating that covers it is used.
+- GFCI, AFCI, frame breakers and main breakers are not named.
+- The phone apps' own circuit screens show the part number without links, because that page has no address.
+
 ## App decisions, not Code
 - The order of recommendation: current-limiting classes that keep wrong fuses out come first.
 - The list of common breaker interrupting ratings.
