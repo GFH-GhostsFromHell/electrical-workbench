@@ -33,7 +33,7 @@
 @media(min-width:900px){.lw{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.lw .lw-bar .lc-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* Fixed LED branch planning view. Diagram scrolls inside its card only. */
-#branch-design[hidden], #lb-manual[hidden]{display:none}
+#branch-design[hidden], #lb-manual[hidden], #lb-backbone[hidden], #lb-plan-import[hidden], #lb-import-accept[hidden], #lb-panel[hidden], #lb-panel-note[hidden]{display:none}
 .lb h2{font-size:18px;margin:0 0 6px}
 .lb .lc-card{min-width:0;overflow-wrap:anywhere}
 .lb .lb-scroll{overflow-x:auto;max-width:100%}
@@ -44,3 +44,5 @@
 #views{flex-wrap:wrap}
 #views button{flex:1 1 90px;min-height:44px;white-space:normal}
 @media(min-width:900px){.lb{grid-template-rows:auto auto}.lb .lb-plan{grid-column:2;grid-row:1/3}.lb .lb-out{grid-column:1;grid-row:2}}
+
+.lb svg .lb-emt{stroke:var(--ewb-text,#14283e);stroke-width:5;fill:none;stroke-linecap:round}

@@ -13,6 +13,9 @@ targets:
     deploymentTarget: '17.0'
     sources:
       - path: ElectricalWorkbench
+      - path: ../portal/src/main/resources/static/home-days
+        type: folder
+        buildPhase: resources
       - path: GeneratedWorksheets/electrician-calculator.html
         buildPhase: resources
       - path: GeneratedWorksheets/circuit-visual.html

@@ -71,6 +71,11 @@ def verify(app, sandbox):
     for name in manifest["pages"]+manifest["assets"]:
         if Path(name).name!=name or not (app / name).is_file():
             raise SystemExit("Bundled worksheet resource missing: "+name)
+    # Home shows one of these each day: twelve places in three themes, packed so they work without a connection.
+    packed = {p.name for p in (app / "home-days").glob("*.webp") if p.stat().st_size > 10_000}
+    drawn = {p.name for p in (Path(__file__).resolve().parents[1] / "portal/src/main/resources/static/home-days").glob("*.webp")}
+    if len(drawn) != 36 or packed != drawn:
+        raise SystemExit("Home pictures missing from the app: " + ", ".join(sorted(drawn ^ packed)))
     print("iOS candidate resources verified, billing sandbox:", sandbox)
 
 if __name__ == "__main__":
