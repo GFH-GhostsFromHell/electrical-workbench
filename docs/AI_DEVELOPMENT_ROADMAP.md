@@ -555,3 +555,8 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - Sign-in keeps the transmission line. The same twelve pictures, moving, are on the blog's homepage (#318).
 - Not live until the owner approves the merge. Windows and iPhone need a release after that. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
+
+### 2026-12-31: Windows 0.8.44 published and TestFlight build 1033 uploaded
+- [x] Windows 0.8.44 is published (`windows-v0.8.44`, run 53042953690) from `adc8434a`. The published 0.8.43 updated itself to it on x64 and ARM64 (run 53043049048). New since 0.8.43: #306, #308, #310, #313, #314, #317. No existing calculation changed. The daily job site pictures (#319) are not in it.
+- [x] TestFlight build 1033 was uploaded from `3d9a0e2a` (#321, run 53041695346), with the same changes and the transformer steps packed for offline use. Apple processes it before testers see it. Not submitted to the App Store.
+- Next: a Windows and an iPhone release with #319, when the owner wants one.
