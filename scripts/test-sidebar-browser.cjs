@@ -53,6 +53,12 @@ server.listen(0, 'localhost', async () => {
     await page.setViewportSize({ width: 390, height: 800 }); assert.equal(await menu(page).isVisible(), false); assert.ok(await page.locator('.shell>.sidebar').isVisible() && await page.evaluate(() => document.documentElement.scrollWidth <= 390)); await page.setViewportSize({ width: 1440, height: 800 });
     // Signing out clears the menu for the next person.
     await page.locator('#ewb-sidebar').getByRole('button', { name: 'Sign out' }).click(); await page.waitForURL(origin + '/'); await wait(page); assert.equal(left, 1); assert.equal(await page.evaluate(() => sessionStorage.getItem('ewb.sidebar.who.v1')), null); assert.equal(await menu(page).count(), 0); assert.deepEqual(errors, []); await context.close();
+    // The Theme button never covers a page's title or links, on any window width.
+    const narrow = await fresh(390), covered = []; for (const name of ['start', 'support', 'calculators', 'guided-calculators', 'advanced-calculations', 'field-suite', 'calculator-center']) {
+      await narrow.page.goto(origin + '/' + name + '.html'); await wait(narrow.page);
+      for (let width = 320; width <= 1000; width += 40) { await narrow.page.setViewportSize({ width, height: 800 }); if (await narrow.page.evaluate(() => { const t = document.getElementById('ewb-theme-button').getBoundingClientRect(); return [...document.querySelectorAll('body>header :is(strong,h1,p,a)')].some(e => { const g = document.createRange(); g.selectNodeContents(e); return [...g.getClientRects()].some(r => r.width && r.right > t.left + 1 && r.left < t.right - 1 && r.bottom > t.top + 1 && r.top < t.bottom - 1); }); })) covered.push(name + ' ' + width); }
+    }
+    assert.deepEqual(covered, []); await narrow.context.close();
     // A visitor's public page shows no menu and asks the server nothing about an account.
     const visitor = await fresh(1280); asked = 0; for (const name of VISITOR) { await visitor.page.goto(origin + '/' + name + '.html'); await wait(visitor.page); assert.equal(await menu(visitor.page).count(), 0, name); } const before = asked;
     await visitor.page.goto(origin + '/burial-depth.html'); await wait(visitor.page); assert.equal(await menu(visitor.page).count(), 0, 'signed out'); assert.ok(before === 0, 'visitors: ' + before); await visitor.context.close();
