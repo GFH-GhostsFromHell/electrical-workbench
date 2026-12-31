@@ -30,7 +30,10 @@ foreach ( ewb_work_scenes() as $scene => $words ) {
 }
 foreach ( ewb_work_scenes() as $scene => $words ) {
     $motion = ewb_work_motion( $scene );
-    check( substr_count( $motion, 'class="ewb-pulse' ) >= 3 && preg_match( '/ewb-(beacon|twinkle)/', $motion ) && simplexml_load_string( $motion ), "The $scene picture moves" );
+    check( ( substr_count( $motion, 'class="ewb-pulse' ) >= 3 || 20 <= substr_count( $motion, 'class="ewb-frame"' ) ) && preg_match( '/ewb-(beacon|twinkle)/', $motion ) && simplexml_load_string( $motion ), "The $scene picture moves" );
+}
+foreach ( array( 'highrise', 'hospital', 'school', 'care' ) as $scene ) {
+    check( false === strpos( ewb_work_motion( $scene ), 'ewb-pulse' ), "The $scene has window patterns and no power line" );
 }
 check( '' === ewb_work_motion( 'line' ), 'Other scenes have no workplace motion' );
 check( 12 === count( ewb_work_scenes() ), 'The homepage shows twelve workplaces' );

@@ -1,7 +1,8 @@
 """Draw twelve workplaces in the same country, light and colours as the blog's transmission line, with its moving light.
 
 Every picture uses the sky, lake, hills, spruce, towers and steel blues of line_lake() in build_scenes.py. A power line
-crosses the lake country to each place (or leaves it), and light runs along the wires. Nothing is traced or taken from a
+reaches some of the places (or leaves them), with light running along the wires. The highrise, hospital, school and
+care home have no power line (owner, 2026-12-31): their windows light in patterns instead. Nothing is traced or taken from a
 photo, no real site is copied and no maker's name or logo is drawn.
 Usage: python3 build_work_scenes.py OUTPUT_DIR [NAME ...]   then render as described in build_scenes.py. Running it for all
 twelve also writes the moving parts, which lie over the pictures, to work-motion.php for the theme's inc/ folder.
@@ -45,15 +46,40 @@ def bulb(rng, x, y, r):
     MOTION.append(f'<circle class="ewb-twinkle" style="--d:-{rng.uniform(0, 9):.1f}s" cx="{f(x)}" cy="{f(y)}" r="{f(r)}" fill="#fff6da"/>')
 
 
+FRAMES = 24
+
+
+def quarters(x, y, w, h, bar=4):
+    """A window as its four panes, so the bars between them stay dark."""
+    a, c = (w - bar) / 2, (h - bar) / 2
+    return [(x + i * (a + bar), y + j * (c + bar), a, c) for i in (0, 1) for j in (0, 1)]
+
+
+def show(rooms, lit):
+    """A light show in the windows. `rooms` is a list of lists of panes; lit(k, i) says whether room i is on in frame k."""
+    draw_ = lambda ids: "".join(f"M{f(x)} {f(y)}h{f(w)}v{f(h)}h-{f(w)}z" for i in ids for x, y, w, h in rooms[i])
+    frames = "".join(f'<path class="ewb-frame" style="--i:{k}" d="{draw_(ids)}"/>' for k in range(FRAMES) if (ids := [i for i in range(len(rooms)) if lit(k, i)]))
+    MOTION.insert(0, f'<g class="ewb-show"><path fill="#12293c" stroke="#12293c" stroke-width="2.4" d="{draw_(range(len(rooms)))}"/>{frames}</g>')
+
+
+def dawn(rng, sun, c, k=1.0):
+    """The hydro line's sky and its two far ridges, with the horizon at k of its usual height."""
+    air = gradient("s", [(0, "#0c1f33", 1), (.3, "#14436a", 1), (.52, "#2f7396", 1), (.66, "#8fa9a6", 1), (.74, "#f3bf6a", 1), (.8, "#ffa92b", 1)]) + rect(0, 0, W, H, "url(#s)")
+    light = glow(sun, 742, 760, "#ffd37a", .95, 330) + glow(sun, 735, 170, "#fff3cf", 1)
+    light += clouds("c1", "0.0016 0.011", c[0], "#ffb35c", 330, 730, .85) + clouds("c2", "0.0012 0.008", c[1], "#0f2f4a", 60, 520, .75)
+    if k == 1:
+        sky = air + stars(rng, 260, 430) + light
+    else:
+        sky = f'<g transform="scale(1 {k})">{air}</g>' + stars(rng, 260, 430 * k) + f'<g transform="scale(1 {k})">{light}</g>'
+    return sky, ridge(rng, 715 * k, 46, .8), ridge(rng, 752 * k, 44, 1.2)
+
+
 # ---------------------------------------------------------------- the shared country
 
 def country(seed, back, x0, x1, sun=700, shore=838, fore="", mid_extra="", level=808, trees=(26, 62), c=(8, 21)):
     """The transmission line's lake at first light. `back` stands on the near shore between x0 and x1; `fore` on the front rock."""
     rng = random.Random(seed)
-    sky = gradient("s", [(0, "#0c1f33", 1), (.3, "#14436a", 1), (.52, "#2f7396", 1), (.66, "#8fa9a6", 1), (.74, "#f3bf6a", 1), (.8, "#ffa92b", 1)]) + rect(0, 0, W, H, "url(#s)")
-    sky += stars(rng, 260, 430) + glow(sun, 742, 760, "#ffd37a", .95, 330) + glow(sun, 735, 170, "#fff3cf", 1)
-    sky += clouds("c1", "0.0016 0.011", c[0], "#ffb35c", 330, 730, .85) + clouds("c2", "0.0012 0.008", c[1], "#0f2f4a", 60, 520, .75)
-    far, mid = ridge(rng, 715, 46, .8), ridge(rng, 752, 44, 1.2)
+    sky, far, mid = dawn(rng, sun, c)
 
     def blend(x):  # 1 where the place stands, easing to 0 beside it
         return max(0, min(1, (x - x0 + 90) / 90)) * max(0, min(1, (x1 + 90 - x) / 90))
@@ -202,42 +228,61 @@ def nuclear():
 
 
 def highrise():
-    """A tower going up. Light climbs the risers and runs out along each floor."""
+    """A tower going up in the city. The finished floors light in patterns: floor by floor, a bolt, then a wave."""
     rng = random.Random(2)
-    x0, fw, st, n = 1230, 460, 56, 11
+    x0, fw, st, n, cols = 1240, 440, 36, 14, 10
     b = ""
-    for x, w, h in ((1040, 84, 150), (1120, 70, 236), (1716, 96, 262), (1806, 120, 176), (985, 60, 96)):
+    for x, w, h in ((985, 60, 96), (1040, 84, 170), (1120, 70, 256), (1716, 96, 282), (1806, 120, 196)):
         b += block(x, G - h, w, G, grad((0, "#24506a"), (1, "#17384e"))) + panes(rng, x + 9, G - h + 14, int((w - 12) / 14), int((h - 30) / 19), 7, 9, 14, 19, .38, None, 1)
-    for i in range(n):
-        y = G - i * st
-        if i < 8:
-            b += rect(x0 + 8, y - st + 8, fw - 16, st - 8, "#2a5870", 'opacity=".5"') + "".join(glow(x0 + 50 + k * 72, y - st + 20, 46, "#ffd27a", .85) + circ(x0 + 50 + k * 72, y - st + 18, 2.6, "#fff6da") for k in range(6) if rng.random() < .72)
-        b += "".join(rect(x0 + k * (fw - 10) / 6, y - st, 10, st, HERO) for k in range(7)) + rect(x0 - 12, y - st - 1, fw + 24, 9, HERO) + rect(x0 - 12, y - st - 2, fw + 24, 1.6, "#f3bf6a", 'opacity=".5"')
-        if i < 8:
-            for q in range(2):
-                b += line([(x0 + 30 + q * 7, y), (x0 + 30 + q * 7, y - st)], "#8fa9a6", 1.8, 'opacity=".75"')
-            b += line([(x0 + 30, y - st + 14), (x0 + fw - 24, y - st + 14), (x0 + fw - 24, y - 16)], "#8fa9a6", 1.8, 'opacity=".75"')
-            if i % 2 == 1:
-                pulse([(x0 + 30, G), (x0 + 30, y - st + 14), (x0 + fw - 24, y - st + 14), (x0 + fw - 24, y - 16)], 5)
-    top = G - n * st
-    b += "".join(line([(x0 + 4 + k * 21, top), (x0 + 4 + k * 21, top - rng.uniform(16, 34))], HERO, 2.4) for k in range(22))
-    b += worker(x0 + 250, G - 5 * st, 44, "up", 1) + worker(x0 + 118, G - 3 * st, 44, "work", 1) + worker(x0 + 330, G - 7 * st, 44, "work", -1) + worker(x0 + 180, top - 1, 44, "stand", 1) + worker(x0 + 400, G - st, 44, "stand", -1)
-    cx, jib = 1136, 122
-    b += truss(cx, G, cx, jib, 12, 12, HERO, 25, 4.4) + line([(cx - 210, jib), (cx + 690, jib)], HERO, 5) + line([(cx - 40, jib - 24), (cx + 650, jib - 18), (cx + 690, jib)], HERO, 3) + "".join(line([(cx + k * 20, jib - (0 if k % 2 else 23)), (cx + k * 20 + 20, jib - (23 if k % 2 else 0))], HERO, 1.7) for k in range(-2, 33))
-    b += line([(cx - 190, jib), (cx, jib - 66), (cx + 480, jib - 20)], HERO, 2.4) + line([(cx - 12, jib), (cx, jib - 66), (cx + 12, jib)], HERO, 5) + rect(cx - 208, jib, 64, 48, HERO) + rect(cx + 14, jib + 5, 32, 40, HERO) + rect(cx + 23, jib + 11, 17, 15, "#ffe3a8")
-    hx = cx + 596
+    top = G - 14 - n * st
+    b += block(x0, top, fw, G)
+    rooms = [(r, c, [(x0 + 11 + c * 43, top + 9 + r * st, 31, 21)]) for r in range(n) for c in range(cols)]
+    for r, c, [(x, y, w, h)] in rooms:
+        b += rect(x, y, w, h, *((rng.choice(WARM), f'opacity="{rng.uniform(.6, 1):.2f}"') if rng.random() < .5 else (HERO,)))
+    b += "".join(rect(x0, top + r * st, fw, 3, HERO) for r in range(n + 1))
+    shape = [(.62, 0), (.12, .56), (.45, .56), (.3, 1), (.88, .38), (.55, .38), (.8, 0)]
+
+    def inside(u, v):
+        hit = False
+        for (xa, ya), (xb, yb) in zip(shape, shape[1:] + shape[:1]):
+            if (ya > v) != (yb > v) and u < (xb - xa) * (v - ya) / (yb - ya) + xa:
+                hit = not hit
+        return hit
+
+    def lit(k, i):
+        r, c, _ = rooms[i]
+        if k < 7:
+            return n - 1 - r < (k + 1) * 2
+        if k < 9:
+            return True
+        if k < 15:
+            return inside((c + .5) / cols, (r + .5) / n) != (k == 12)
+        return (r + c - (k - 15)) % 6 < 3
+    show([q for _, _, q in rooms], lit)
+    # three open floors still going up
+    for i in range(3):
+        y = top - i * 46
+        b += "".join(rect(x0 + k * (fw - 10) / 6, y - 46, 10, 46, HERO) for k in range(7)) + rect(x0 - 10, y - 47, fw + 20, 8, HERO) + rect(x0 - 10, y - 48, fw + 20, 1.6, "#f3bf6a", 'opacity=".5"')
+        b += "".join(glow(x0 + 46 + k * 70, y - 28, 40, "#ffd27a", .85) + circ(x0 + 46 + k * 70, y - 30, 2.6, "#fff6da") for k in range(6) if (i + k) % 2 == 0 and i < 2)
+    top -= 138
+    b += "".join(line([(x0 + 4 + k * 20.5, top), (x0 + 4 + k * 20.5, top - rng.uniform(12, 24))], HERO, 2.4) for k in range(22))
+    b += worker(x0 + 250, top + 138, 38, "up", 1) + worker(x0 + 118, top + 138, 38, "work", 1) + worker(x0 + 330, top + 92, 38, "work", -1) + worker(x0 + 180, top - 1, 40, "stand", 1)
+    cx, jib = 1150, 92
+    b += truss(cx, G, cx, jib, 12, 12, HERO, 26, 4.4) + line([(cx - 210, jib), (cx + 690, jib)], HERO, 5) + line([(cx - 40, jib - 24), (cx + 650, jib - 18), (cx + 690, jib)], HERO, 3) + "".join(line([(cx + k * 20, jib - (0 if k % 2 else 23)), (cx + k * 20 + 20, jib - (23 if k % 2 else 0))], HERO, 1.7) for k in range(-2, 33))
+    b += line([(cx - 190, jib), (cx, jib - 60), (cx + 480, jib - 20)], HERO, 2.4) + line([(cx - 12, jib), (cx, jib - 60), (cx + 12, jib)], HERO, 5) + rect(cx - 208, jib, 64, 48, HERO) + rect(cx + 14, jib + 5, 32, 40, HERO) + rect(cx + 23, jib + 11, 17, 15, "#ffe3a8")
+    hx = cx + 604
     b += line([(hx, jib), (hx, jib + 130)], HERO, 2) + line([(hx - 40, jib + 158), (hx, jib + 130), (hx + 40, jib + 158)], HERO, 2) + "".join(rect(hx - 60, jib + 158 + k * 6, 120, 3.6, HERO) for k in range(4))
-    beacon(cx, jib - 70, 6), beacon(cx + 690, jib - 4, 5)
-    return country(12, supply(POLES[:4], [(x0 + 30, G - 60), (x0 + 37, G - 66)], kind=wood_pole, taps=5) + b, 1010, W, sun=700, c=(18, 27))
+    beacon(cx, jib - 64, 6), beacon(cx + 690, jib - 4, 5)
+    return country(12, b, 960, W, sun=700, c=(18, 27))
 
 
 def hospital():
     """The hospital stays lit before dawn, with the standby set on the shore side."""
     rng = random.Random(3)
-    b = block(1090, 560, 250, G) + rect(1082, 551, 266, 10, HERO) + panes(rng, 1106, 580, 9, 3, 15, 19, 25, 42, .55, HERO, 2)
-    b += block(1330, 268, 270, G) + rect(1320, 258, 290, 11, HERO) + panes(rng, 1346, 292, 4, 11, 16, 20, 24, 44, .62, HERO, 3) + panes(rng, 1500, 292, 4, 11, 16, 20, 24, 44, .62, HERO, 3)
+    b = block(1090, 560, 250, G) + rect(1082, 551, 266, 10, HERO) + panes(rng, 1106, 600, 9, 3, 15, 19, 25, 44, .55, HERO, 0)
+    b += block(1330, 268, 270, G) + rect(1320, 258, 290, 11, HERO) + panes(rng, 1346, 292, 4, 11, 16, 20, 24, 44, .62, HERO, 0) + panes(rng, 1500, 292, 4, 11, 16, 20, 24, 44, .62, HERO, 0)
     b += rect(1448, 270, 38, 540, HERO) + "".join(rect(1453, 282 + k * 44, 28, 34, "#8fc0cc", 'opacity=".6"') for k in range(11))
-    b += block(1600, 470, 290, G) + rect(1592, 460, 306, 11, HERO) + panes(rng, 1618, 492, 11, 6, 15, 19, 24, 44, .5, HERO, 4)
+    b += block(1600, 470, 290, G) + rect(1592, 460, 306, 11, HERO) + panes(rng, 1618, 512, 11, 5, 15, 19, 24, 44, .5, HERO, 0)
     b += rr(1344, 184, 84, 74, 8, STEEL, 'stroke="#ffe3a8" stroke-width="3"') + glow(1386, 220, 170, "#ffe3a8", .45) + text(1386, 242, "H", 58, "#fff1cc", weight=800) + "".join(line([(x, 258), (x, 250)], HERO, 6) for x in (1360, 1412))
     # helipad and helicopter, whose rotor turns
     b += rect(1650, 446, 170, 9, HERO) + "".join(line([(x, 455), (x, 462)], HERO, 5) for x in (1670, 1800))
@@ -253,14 +298,29 @@ def hospital():
     # standby generator with a technician
     b += block(1118, 716, 170, G, HERO, False) + rect(1110, 706, 186, 11, "#17344a") + rect(1262, 672, 10, 40, HERO) + rect(1132, 730, 92, 58, "#ffbd4a", 'opacity=".9"') + "".join(rect(1132 + k * 15, 730, 5, 58, HERO) for k in range(1, 6)) + glow(1178, 760, 130, "#ffd27a", .75) + rect(1236, 734, 26, 20, "#8fe3c0")
     b += worker(1318, G - 2, 74, "work", -1, HERO, lamp=True)
-    return country(13, supply(FARLINE[:2] + [(975, 755, 270)], [(1140, 706), (1150, 706), (1160, 706)]) + b, 1050, W, sun=640, c=(31, 21))
+    # the windows draw a heartbeat across the whole building, then a beating heart on the tower
+    rooms = [(c, r) for c in range(9) for r in (7, 8, 9)] + [(9 + c, r) for c in range(8) for r in range(11)] + [(17 + c, r) for c in range(11) for r in range(5, 10)]
+    trace = [8, 8, 8, 8, 7, 8, 8, 8, 8, 9, 6, 3, 0, 3, 7, 10, 8, 8, 8, 7, 6, 7, 8, 8, 8, 8, 8, 8]
+    left = lambda c: 1106 + c * 25 if c < 9 else 1346 + (c - 9) * 24 if c < 13 else 1500 + (c - 13) * 24 if c < 17 else 1618 + (c - 17) * 24
+    big = (".XX..XX.", "XXXXXXXX", "XXXXXXXX", "XXXXXXXX", ".XXXXXX.", "..XXXX..", "...XX...")
+    small = ("........", ".XX..XX.", ".XXXXXX.", ".XXXXXX.", "..XXXX..", "...XX...", "........")
+
+    def lit(k, i):
+        c, r = rooms[i]
+        if k < 16:
+            was = trace[c - 1] if c else 8
+            low, high = sorted((trace[c], was + (1 if trace[c] > was else -1 if trace[c] < was else 0)))
+            return c < (k + 1) * 2 and low <= r <= high
+        return 9 <= c < 17 and 2 <= r < 9 and (big if k % 2 else small)[r - 2][c - 9] == "X"
+    show([[(left(c), 292 + r * 44, 16 if 9 <= c < 17 else 15, 20 if 9 <= c < 17 else 19)] for c, r in rooms], lit)
+    return country(13, b, 1050, W, sun=640, c=(31, 21))
 
 
 def school():
     """A brick school by the lake, before the bell."""
     rng = random.Random(4)
     b = block(1090, 640, 330, G) + block(1560, 640, 330, G) + rect(1080, 630, 350, 12, HERO) + rect(1550, 630, 350, 12, HERO)
-    b += panes(rng, 1108, 660, 6, 2, 34, 50, 52, 74, .66, HERO, 2) + panes(rng, 1582, 660, 6, 2, 34, 50, 52, 74, .66, HERO, 0)
+    b += panes(rng, 1108, 660, 6, 2, 34, 50, 52, 74, .66, HERO, 0) + panes(rng, 1582, 660, 6, 2, 34, 50, 52, 74, .66, HERO, 0)
     b += "".join(rect(x + c * 52 + 16, 660 + r * 74, 2.4, 50, HERO) + rect(x + c * 52, 682 + r * 74, 34, 2.4, HERO) for x in (1108, 1582) for c in range(6) for r in (0, 1))
     b += block(1410, 560, 170, G) + poly([(1392, 566), (1495, 486), (1598, 566)], HERO) + line([(1392, 566), (1495, 486)], "#f3bf6a", 2.4, 'opacity=".6"')
     b += block(1457, 400, 76, 540) + poly([(1444, 404), (1495, 318), (1546, 404)], HERO) + line([(1444, 404), (1495, 318)], "#f3bf6a", 2.4, 'opacity=".6"') + line([(1495, 320), (1495, 276)], HERO, 4) + circ(1495, 450, 25, "#ffe3a8", f'stroke="{HERO}" stroke-width="5"') + glow(1495, 450, 90, "#ffd27a", .6) + line([(1495, 450), (1495, 434)], HERO, 4) + line([(1495, 450), (1507, 456)], HERO, 4)
@@ -270,14 +330,28 @@ def school():
     leaf = [(0, -22), (4, -13), (10, -16), (8, -4), (17, -10), (19, -4), (26, -3), (22, 3), (12, 10), (13, 14), (2, 12), (2, 22)]
     b += put(poly(leaf + [(-x, y) for x, y in leaf[::-1]], "#7d4640"), 1372, 402, .74, 4)
     bus = rr(0, -96, 250, 80, 9, HERO) + poly([(246, -60), (290, -55), (296, -16), (246, -16)], HERO) + "".join(rr(12 + k * 33, -86, 26, 27, 3, "#ffd98d", f'opacity="{.65 + .08 * (k % 4)}"') for k in range(7)) + "".join(circ(x, -13, 17, FRONT) for x in (54, 244)) + circ(292, -34, 4, "#fff6da") + glow(300, -34, 60, "#ffe3a8", .8)
-    b += put(bus, 800, G + 4, .9)
-    beacon(807, G - 86, 4), beacon(1022, G - 86, 4)
+    b += put(bus, 610, G + 4, .9)
+    beacon(617, G - 86, 4), beacon(832, G - 86, 4)
     # scissor lift at a parking lot light
-    px, hi = 1700, 520
-    b += line([(px + 66, G), (px + 66, 372)], HERO, 8) + line([(px + 68, 375), (px - 4, 370)], HERO, 6) + rr(px - 46, 363, 52, 13, 4, HERO) + rect(px - 40, 376, 40, 4, "#fff6da") + glow(px - 20, 380, 150, "#ffe2a3", .85)
+    px, hi = 980, 540
+    b += line([(px + 66, G), (px + 66, 392)], HERO, 8) + line([(px + 68, 395), (px - 4, 390)], HERO, 6) + rr(px - 46, 383, 52, 13, 4, HERO) + rect(px - 40, 396, 40, 4, "#fff6da") + glow(px - 20, 400, 150, "#ffe2a3", .85)
     b += rr(px - 82, G - 34, 122, 28, 4, HERO) + "".join(line([(px - 68, G - 34 - (G - 34 - hi) * k / 6), (px + 26, G - 34 - (G - 34 - hi) * (k + 1) / 6)], HERO, 5) + line([(px + 26, G - 34 - (G - 34 - hi) * k / 6), (px - 68, G - 34 - (G - 34 - hi) * (k + 1) / 6)], HERO, 5) for k in range(6))
     b += rect(px - 86, hi - 8, 130, 10, HERO) + "".join(line([(x, hi - 6), (x, hi - 66)], HERO, 3.4) for x in (px - 84, px - 21, px + 42)) + "".join(line([(px - 84, hi - y), (px + 42, hi - y)], HERO, 3.4) for y in (66, 38)) + worker(px - 34, hi - 8, 132, "up", 1)
-    return country(14, supply(POLES[:4], [(1092, 646), (1096, 652)], kind=wood_pole, taps=5) + b, 800, W, sun=600, c=(44, 21))
+    # the classrooms: a chase, a checkerboard, then the lights open out from the middle
+    rooms = [(c, r, quarters((1108 if c < 6 else 1582) + (c % 6) * 52, 660 + r * 74, 34, 50, 2.4)) for c in range(12) for r in (0, 1)] + [(5.1 + k * .4, -1, [(1432 + k * 46, 590, 32, 60)]) for k in range(3)]
+    ring = [i for i in range(0, 24, 2)] + [i for i in range(23, 0, -2)]
+
+    def lit(k, i):
+        c, r, _ = rooms[i]
+        if k < 8:
+            return i in [ring[(k * 3 + j + m) % 24] for j in range(3) for m in (0, 12)]
+        if k < 12:
+            return (int(c) + r + k // 1) % 2 == 0
+        if k < 18:
+            return abs(c - 5.5) < k - 11
+        return k < 21 or abs(c - 5.5) < (24 - k) * 1.6
+    show([q for _, _, q in rooms], lit)
+    return country(14, b, 580, W, sun=600, c=(44, 21))
 
 
 def care():
@@ -289,12 +363,11 @@ def care():
     b += rect(1610, 404, 30, 70, HERO) + rect(1604, 398, 42, 9, HERO)
     for x in (1100, 1166, 1690, 1764):
         b += rect(x, 648, 46, 66, rng.choice(WARM)) + rect(x + 21, 648, 4, 66, HERO) + rect(x, 678, 46, 4, HERO) + glow(x + 23, 680, 80, "#ffd27a", .4)
-    twinkle(rng, 1764, 648, 21, 30, "#0b2033"), twinkle(rng, 1100, 648, 21, 30, "#0b2033")
-    b += rect(1240, 660, 436, 152, STEEL) + glow(1460, 740, 320, "#ffd27a", .9, 130) + "".join(rect(x, 700, 58, 76, "#ffe3a8") + rect(x + 27, 700, 4, 76, HERO) for x in (1266, 1342, 1590)) + rect(1424, 690, 78, 122, HERO) + rect(1430, 698, 31, 60, "#ffe3a8") + rect(1466, 698, 31, 60, "#ffe3a8")
+    b += rect(1240, 660, 436, 152, STEEL) + glow(1460, 740, 320, "#ffd27a", .9, 130) + "".join(rect(x, 700, 58, 62, "#ffe3a8") + rect(x + 27, 700, 4, 62, HERO) for x in (1266, 1342, 1590)) + rect(1424, 690, 78, 122, HERO) + rect(1430, 698, 31, 60, "#ffe3a8") + rect(1466, 698, 31, 60, "#ffe3a8")
     b += poly([(1214, 666), (1252, 622), (1664, 622), (1702, 666)], HERO) + rect(1210, 662, 496, 10, HERO) + "".join(rect(x - 5, 670, 11, 142, HERO) for x in (1232, 1390, 1534, 1684)) + "".join(line([(a, y), (z, y)], HERO, 4) for a, z in ((1232, 1390), (1534, 1684)) for y in (764, 798)) + "".join(line([(x, 764), (x, 798)], HERO, 2.2) for a, z in ((1232, 1390), (1534, 1684)) for x in range(a + 12, z, 12))
     b += line([(1560, 670), (1560, 684)], HERO, 4) + rr(1549, 682, 22, 27, 3, "#fff6da", f'stroke="{HERO}" stroke-width="4"') + glow(1560, 696, 150, "#ffe2a3", .95) + line([(1518, G), (1534, 742), (1550, G)], HERO, 4) + "".join(line([(1524 + k * 3, 794 - k * 17), (1544 - k * 3, 794 - k * 17)], HERO, 3) for k in range(3)) + worker(1532, 778, 88, "up", 1)
     bulb(rng, 1560, 696, 9)
-    for x, h in ((1890, 300),):  # broadleaf trees
+    for x, h in ((1940, 300),):  # broadleaf trees
         b += line([(x, G + 4), (x, G - h * .5)], HERO, h * .05) + "".join(circ(x + cos(a) * r * h * .3, G - h * .66 + sin(a) * r * h * .3, h * rng.uniform(.06, .11), rng.choice((HERO, BODY, STEEL))) for a, r in ((rng.uniform(0, 6.28), rng.random() ** .5) for _ in range(90)))
     for x in range(1070, 1860, 66):
         if not 1400 < x < 1530:
@@ -307,7 +380,19 @@ def care():
         o = worker(x, y, 124, "work", 1, FRONT, hat=False) + worker(x + 50, y - 8, 118, "sit", 1, FRONT, hat=False)
         o += circ(x + 48, y - 21, 22, "none", f'stroke="{FRONT}" stroke-width="4.5"') + "".join(line([(x + 48, y - 21), (x + 48 + 21 * cos(a), y - 21 + 21 * sin(a))], FRONT, 1.4) for a in [k * pi / 4 for k in range(8)]) + circ(x + 82, y - 8, 7, "none", f'stroke="{FRONT}" stroke-width="4"')
         return o + line([(x + 28, y - 78), (x + 34, y - 36), (x + 72, y - 32), (x + 82, y - 9)], FRONT, 4.5)
-    return country(15, supply(POLES[:4], [(1086, 616), (1090, 622)], kind=wood_pole, taps=5) + b, 1040, W, sun=560, fore=shore_walk, c=(52, 21))
+    # rooms come on one at a time, trade places, then settle down again
+    rooms = [quarters(x, 648, 46, 66) for x in (1100, 1166)] + [quarters(1166, 518, 48, 56)] + [[(1266, 700, 27, 62), (1297, 700, 27, 62)], [(1342, 700, 27, 62), (1373, 700, 10, 62)]] + [quarters(1436, 518, 48, 56), [(1430, 698, 31, 60), (1466, 698, 31, 60)]] + [[(1590, 700, 27, 62), (1621, 700, 27, 62)], quarters(1706, 518, 48, 56)] + [quarters(x, 648, 46, 66) for x in (1690, 1764)]
+
+    def lit(k, i):
+        if k < 11:
+            return i <= k
+        if k < 13:
+            return True
+        if k < 19:
+            return (i + (k - 13) // 2) % 2 == 0
+        return abs(i - 5) <= (k < 21) * 3 + (k < 22) * 1 + 1
+    show(rooms, lit)
+    return country(15, b, 1040, W, sun=560, fore=shore_walk, c=(52, 21))
 
 
 def breaker(x, y, s, colour):
@@ -359,22 +444,63 @@ def switchyard():
 
 
 def mine():
-    """The headframe at first light. The sheave wheels turn."""
+    """The headframe at first light with the ground cut away. The cage runs, the train hauls and power goes down the shaft."""
     rng = random.Random(7)
-    hx, top = 1430, 216
-    b = truss(hx, G, hx, top, 96, 48, HERO, 9, 13) + truss(hx + 330, G, hx + 62, top + 20, 11, 9, HERO, 16, 5) + "".join(line([(hx + 60, y), (hx + 330 - (G - y) * .46, y)], HERO, 6) for y in (420, 580, 700))
-    b += rect(hx - 78, top - 14, 160, 16, HERO) + poly([(hx - 104, top - 112), (hx, top - 152), (hx + 108, top - 112)], HERO) + "".join(line([(hx + s, top - 112), (hx + s, top - 10)], HERO, 7) for s in (-88, 92)) + rect(hx - 92, top - 60, 188, 4, HERO) + line([(hx - 104, top - 112), (hx, top - 152)], "#f3bf6a", 2.4, 'opacity=".6"')
-    for s in (-32, 36):
-        wheel = circ(hx + s, top - 54, 36, "none", f'stroke="{HERO}" stroke-width="8"') + circ(hx + s, top - 54, 8, HERO) + "".join(line([(hx + s - 34 * cos(a), top - 54 - 34 * sin(a)), (hx + s + 34 * cos(a), top - 54 + 34 * sin(a))], HERO, 3.4) for a in (0, pi / 3, 2 * pi / 3))
-        spin(hx + s, top - 54, wheel, 6)
-    b += line([(hx + 60, top - 82), (1792, 652)], HERO, 2.4) + line([(hx - 8, top - 88), (1792, 644)], HERO, 2.4) + line([(hx - 60, top - 40), (hx - 60, G)], HERO, 2) + line([(hx + 8, top - 40), (hx + 8, G)], HERO, 2)
-    b += block(1742, 640, 200, G) + poly([(1722, 646), (1832, 590), (1942, 646)], HERO) + line([(1722, 646), (1832, 590)], "#f3bf6a", 2.4, 'opacity=".6"') + panes(rng, 1760, 676, 6, 2, 20, 30, 32, 58, .75, HERO, 2) + glow(1840, 710, 150, "#ffd27a", .4)
-    b += block(hx - 64, 640, 132, G, HERO, False) + panes(rng, hx - 50, 664, 4, 2, 18, 22, 28, 50, .7, FACE, 1) + rect(hx - 22, 752, 46, 60, "#ffe3a8") + glow(hx, 780, 130, "#ffd27a", .8)
-    b += line([(hx - 60, 470), (1130, 700)], HERO, 20) + line([(hx - 60, 459), (1130, 689)], "#f3bf6a", 2, 'opacity=".55"') + "".join(truss(x, G, x, 470 + (hx - 60 - x) * .911 + 8, 13, 9, HERO, 6, 4) for x in (1290, 1190)) + poly([(996, G + 4), (1126, 716), (1262, G + 4)], BODY) + line([(996, G + 4), (1126, 716)], "#f3bf6a", 2, 'opacity=".45"')
-    pulse([(1130, 690), (hx - 60, 459)][::-1], 6)
-    beacon(hx, top - 158, 7), beacon(hx - 100, top - 14, 4), beacon(hx + 100, top - 14, 4)
-    b += "".join(lamp_post(x, G, 110, s) for x, s in ((1290, -1), (1560, 1), (1700, 1))) + worker(1610, G, 72, "work", 1, HERO, lamp=True) + rr(1628, G - 74, 50, 74, 3, HERO) + rect(1636, G - 64, 20, 12, "#8fe3c0")
-    return country(17, supply(FARLINE[:2] + [(975, 742, 240)], [(hx - 62, 648), (hx - 58, 652), (hx - 54, 656)]) + b, 990, W, sun=560, c=(23, 21))
+    g, hx, top = 452, 1330, 152
+    sky, far, mid = dawn(rng, 560, (23, 21), .57)
+    b = sky + land(far, "#5d7c86", g + 40) + forest(rng, far, 5, 12, "#5d7c86", 7) + land(mid, "#2f5468", g + 40) + forest(rng, mid, 10, 22, "#2f5468", 9)
+    b += supply([(520, 420, 56), (590, 425, 84), (700, 432, 130), (880, 444, 214)], [(1112, 366), (1118, 366), (1124, 366)])
+    # surface plant
+    b += truss(hx, g + 4, hx, top, 70, 40, HERO, 8, 9) + truss(hx + 236, g + 4, hx + 50, top + 14, 8, 7, HERO, 13, 4) + "".join(line([(hx + 46, y), (hx + 236 - (g - y) * .64, y)], HERO, 5) for y in (270, 360))
+    b += rect(hx - 62, top - 10, 126, 12, HERO) + poly([(hx - 80, top - 84), (hx, top - 116), (hx + 84, top - 84)], HERO) + line([(hx - 80, top - 84), (hx, top - 116)], "#f3bf6a", 2.4, 'opacity=".6"') + "".join(line([(hx + k, top - 84), (hx + k, top - 6)], HERO, 6) for k in (-68, 72))
+    for k in (-26, 28):
+        spin(hx + k, top - 42, circ(hx + k, top - 42, 27, "none", f'stroke="{HERO}" stroke-width="6.5"') + circ(hx + k, top - 42, 6, HERO) + "".join(line([(hx + k - 26 * cos(a), top - 42 - 26 * sin(a)), (hx + k + 26 * cos(a), top - 42 + 26 * sin(a))], HERO, 2.8) for a in (0, pi / 3, 2 * pi / 3)), 5)
+    beacon(hx, top - 121, 6), beacon(hx + 242, g - 8, 3)
+    b += line([(hx + 46, top - 62), (1690, 344)], HERO, 2.2) + line([(hx - 4, top - 66), (1690, 338)], HERO, 2.2)
+    b += block(1640, 334, 220, g + 6) + poly([(1622, 338), (1750, 288), (1878, 338)], HERO) + line([(1622, 338), (1750, 288)], "#f3bf6a", 2.4, 'opacity=".6"') + panes(rng, 1658, 362, 6, 2, 20, 22, 32, 42, .75, HERO, 2)
+    b += line([(hx - 46, 256), (1000, 392)], HERO, 15) + line([(hx - 46, 248), (1000, 384)], "#f3bf6a", 2, 'opacity=".55"') + "".join(line([(x, g), (x, 262 + (hx - 46 - x) * .48)], HERO, 6) for x in (1210,)) + poly([(890, g + 4), (996, 400), (1098, g + 4)], BODY)
+    b += block(1106, 372, 60, g + 4, HERO, False) + rect(1118, 388, 18, 11, "#8fe3c0") + "".join(lamp_post(x, g + 4, 74, k) for x, k in ((1190, 1), (1600, -1)))
+    # the ground, cut away
+    ground = [(x, g + rng.uniform(-2, 3)) for x in range(0, W + 1, 10)]
+    b += forest(rng, ground, 22, 58, "#12303f", 13, -20, 870) + forest(rng, ground, 22, 50, "#12303f", 13, 1880)
+    b += land(ground, grad((0, "#17394a"), (.22, "#102c3d"), (.6, "#0b2030"), (1, "#071521")))
+    for k in range(7):
+        y0 = 520 + k * 84
+        seam = [(x, y0 + 20 * sin(x / 310 + k * 1.7) + 7 * sin(x / 87 + k) - x * .02) for x in range(0, W + 1, 24)]
+        b += line(seam, "#2f5a70", 2.2, 'opacity=".4"') + line([(x, y + 9) for x, y in seam], "#1d4256", 1.4, 'opacity=".5"')
+    for _ in range(170):
+        x, y, r = rng.uniform(0, W), rng.uniform(g + 26, H), rng.uniform(8, 34)
+        b += poly([(x + r * cos(a) * rng.uniform(.7, 1), y + r * .5 * sin(a) * rng.uniform(.7, 1)) for a in [q * pi / 3 for q in range(6)]], rng.choice(("#1d4256", "#0a1c2b")), f'opacity="{rng.uniform(.2, .5):.2f}"')
+    ore = [(x, 640 + 46 * sin(x / 330 + 1) - x * .03) for x in range(0, W + 1, 20)]
+    b += "".join(circ(x + rng.uniform(-9, 9), y + rng.gauss(0, 7), rng.uniform(1.2, 3.6), "#ffbd4a", f'opacity="{rng.uniform(.35, .9):.2f}"') for x, y in ore for _ in range(4))
+
+    def level(x0, x1, roof, floor, gap):
+        """A drift: rough rock around lit air, with lamps, roof bolts and cable."""
+        up = [(x, roof + rng.uniform(-6, 6)) for x in range(x0, x1 + 1, 20)]
+        dn = [(x, floor + rng.uniform(-2, 2)) for x in range(x0, x1 + 1, 20)]
+        o = poly(up + dn[::-1], grad((0, "#2b5668"), (1, "#1b3f52")), 'stroke="#061420" stroke-width="7" stroke-linejoin="round"')
+        o += "".join(glow(x, roof + 22, (floor - roof) * 1.15, "#ffc868", .95, (floor - roof) * .8) + rect(x - 14, roof + 10, 28, 5, "#fff3cf") + line([(x, roof), (x, roof + 10)], HERO, 3) for x in range(x0 + gap // 2, x1 - 20, gap))
+        return o + "".join(d(f"M{x} {roof + 8}Q{x + 40} {roof + 24} {x + 80} {roof + 8}", HERO, 4) for x in range(x0 + 8, x1 - 84, 80)) + rect(x0 + 4, floor - 3, x1 - x0 - 8, 8, "#061420")
+    b += level(560, 1290, 548, 634, 150) + level(1372, W + 40, 676, 768, 150) + level(300, W + 40, 838, 990, 210)
+    b += rect(hx - 44, g, 88, H - g, "#0a1c2b") + "".join(rect(hx - 44, y, 88, 4, "#234a5c") for y in range(g + 30, H, 48)) + "".join(line([(hx + k, g), (hx + k, H)], "#2f5a70", 4) for k in (-42, 42)) + line([(hx - 4, g), (hx - 4, H)], "#5d7c86", 1.6)
+    # crews and machines
+    b += worker(720, 632, 62, "up", 1, HERO, lamp=True) + rr(690, 598, 10, 34, 2, HERO) + rect(900, 588, 92, 34, HERO) + poly([(990, 592), (1072, 562), (1076, 568), (992, 604)], HERO) + "".join(circ(x, 624, 9, FRONT) for x in (918, 974)) + rect(912, 572, 32, 18, HERO) + worker(870, 632, 60, "work", 1, HERO, lamp=True)
+    b += rr(1500, 704, 86, 62, 3, HERO) + rect(1510, 714, 20, 11, "#8fe3c0") + rect(1538, 714, 34, 7, FACE) + rect(1538, 728, 34, 7, FACE) + worker(1476, 766, 66, "work", 1, HERO, lamp=True) + worker(1720, 766, 66, "stand", -1, HERO, lamp=True)
+    b += rr(560, 872, 176, 114, 4, HERO) + "".join(rr(570 + k * 54, 882, 48, 94, 3, STEEL) for k in range(3)) + "".join(rect(579 + k * 54, 894, 30, 15, c) for k, c in enumerate(("#8fe3c0", "#8fe3c0", "#ffbd4a"))) + "".join(rect(579 + k * 54, 922 + j * 12, 30, 5, EDGE) for k in range(3) for j in range(3))
+    b += worker(772, 988, 112, "work", -1, HERO, lamp=True) + worker(520, 988, 112, "work", 1, HERO, lamp=True)
+    fx, fy = 1130, 888  # ventilation fan
+    b += circ(fx, fy, 37, HERO) + circ(fx, fy, 30, "#1b3f52") + line([(fx, fy - 50), (fx, fy - 30)], HERO, 5)
+    spin(fx, fy, "".join(poly([(fx, fy), (fx + 28 * cos(a), fy + 28 * sin(a)), (fx + 28 * cos(a + .6), fy + 28 * sin(a + .6))], HERO) for a in [q * pi / 2.5 for q in range(5)]), 1.6)
+    # moving: the cage, and a battery loco with ore cars on the main level
+    MOTION.append(f'<g class="ewb-move" style="--y:470px;--t:12s">{rr(hx - 32, 500, 64, 84, 3, "#c98a4a")}{rect(hx - 27, 508, 54, 64, "#ffd98d")}{worker(hx - 9, 574, 52, "stand", 1)}{worker(hx + 13, 574, 50, "stand", -1)}{"".join(rect(hx - 27 + k * 13, 508, 2, 64, "#8a5a2c") for k in range(1, 4))}</g>')
+    car = lambda x: poly([(x, 934), (x + 84, 934), (x + 72, 976), (x + 12, 976)], HERO) + f'<path d="M{x + 5} 935Q{x + 42} 908 {x + 79} 935Z" fill="#c98a3a"/>' + circ(x + 24, 980, 7, "#061420") + circ(x + 60, 980, 7, "#061420")
+    loco = rr(1690, 930, 96, 46, 5, HERO) + rr(1698, 902, 40, 32, 4, HERO) + rect(1704, 908, 22, 16, "#ffd98d") + circ(1712, 980, 8, "#061420") + circ(1766, 980, 8, "#061420") + circ(1692, 946, 5, "#fff6da") + poly([(1688, 946), (1560, 918), (1560, 984)], "#ffe3a8", 'opacity=".22"')
+    MOTION.append(f'<g class="ewb-move" style="--x:-170px;--t:8s">{loco}{car(1796)}{car(1890)}{car(1984)}</g>')
+    # power: down the shaft and out along each level
+    for y, far_x in ((556, 905), (686, 1540), (850, 650), (850, 1900)):
+        pulse([(1140, 440), (1140, g + 18), (hx - 38 if far_x < hx else hx + 38, g + 18), (hx - 38 if far_x < hx else hx + 38, y), (far_x, y), (far_x, y + (34 if y < 700 else 24))], 6)
+        b += line([(1140, 440), (1140, g + 18), (hx - 38 if far_x < hx else hx + 38, g + 18), (hx - 38 if far_x < hx else hx + 38, y), (far_x, y), (far_x, y + (34 if y < 700 else 24))], "#061420", 5)
+    return b
 
 
 def dish(r, colour, inner):
@@ -411,41 +537,68 @@ def satellite():
 
 
 def winery():
-    """Vines down to the water, and the patio lights strung for harvest."""
+    """Vine rows running down to the sunrise. Light runs along the trellis wires and the patio strings."""
     rng = random.Random(9)
-    b = block(1230, 560, 330, G) + poly([(1198, 566), (1395, 424), (1592, 566)], HERO) + line([(1198, 566), (1395, 424)], "#f3bf6a", 2.6, 'opacity=".65"') + circ(1395, 520, 22, "#ffe3a8", f'stroke="{HERO}" stroke-width="5"')
-    b += "".join(rect(1236 + (r % 2) * 17 + k * 36, 574 + r * 15, 30, 10, EDGE, f'opacity="{rng.uniform(.08, .34):.2f}"') for r in range(16) for k in range(9) if 1236 + (r % 2) * 17 + k * 36 < 1528)
-    b += f'<path d="M1330 {G}V676A65 65 0 0 1 1460 676V{G}Z" fill="#ffd98d"/>' + glow(1395, 730, 220, "#ffd27a", .85, 170) + "".join(circ(1362 + k * 33, y, 15, STEEL, f'stroke="{HERO}" stroke-width="4"') for y in (794, 766, 738) for k in range(3))
-    for x in (1262, 1490):
-        b += f'<path d="M{x} 700V646A19 20 0 0 1 {x + 38} 646V700Z" fill="#ffe3a8"/>' + glow(x + 19, 670, 80, "#ffd27a", .5)
-    for x in (1610, 1694, 1778, 1862):
-        b += drum(x, 540, 70, 790, 20) + "".join(rect(x, y, 70, 3, HERO, 'opacity=".6"') for y in (580, 660, 740)) + "".join(line([(x + k, 788), (x + k, G)], HERO, 5) for k in (10, 60)) + rr(x + 22, 700, 26, 34, 12, HERO)
-    b += line([(1600, 520), (W, 520)], HERO, 4.5) + line([(1600, 502), (W, 502)], HERO, 3) + "".join(line([(x, 502), (x, 540)], HERO, 3) for x in range(1604, W, 42))
-    poles = ((1090, 560), (1600, 560), (1916, 560))
-    b += "".join(line([(x, G + 4), (x, y)], HERO, 9) for x, y in poles)
-    for a, z, drop in (((1090, 566), (1600, 566), 96), ((1600, 566), (1916, 566), 64)):
+    vx, vy, g = 640, 634, 770
+    sky, far, mid = dawn(rng, vx, (58, 21), .87)
+    b = sky + land(far, "#5d7c86") + forest(rng, far, 5, 12, "#5d7c86", 7) + land(mid, "#2f5468") + "".join(circ(x, at(mid, min(max(x, 0), W)) + 2, rng.uniform(4, 9), "#2f5468") for x in range(-10, W, 9))
+    b += rect(0, 656, W, H, grad((0, "#2c5263"), (.2, "#1b4053"), (.55, "#102c3d"), (1, "#081827"))) + glow(vx, 660, 620, "#ffc868", .75, 70)
+    b += "".join(poly([(vx, 652), (vx + (i + .02) * 300 - 60, H), (vx + (i + .02) * 300 + 60, H)], "#ffc868", 'opacity=".09"') for i in range(-6, 7))
+    # the winery: stone hall, tower, long wing and tanks
+    b += block(1110, 560, 300, g + 8) + poly([(1080, 566), (1260, 434), (1440, 566)], HERO) + line([(1080, 566), (1260, 434)], "#f3bf6a", 2.6, 'opacity=".65"') + circ(1260, 520, 20, "#ffe3a8", f'stroke="{HERO}" stroke-width="5"')
+    b += "".join(rect(1116 + (r % 2) * 17 + k * 36, 574 + r * 15, 30, 10, EDGE, f'opacity="{rng.uniform(.08, .34):.2f}"') for r in range(13) for k in range(8) if 1116 + (r % 2) * 17 + k * 36 < 1378)
+    b += f'<path d="M1196 {g + 8}V654A64 62 0 0 1 1324 654V{g + 8}Z" fill="#ffd98d"/>' + glow(1260, 700, 220, "#ffd27a", .85, 160) + "".join(circ(1228 + k * 32, y, 15, STEEL, f'stroke="{HERO}" stroke-width="4"') for y in (760, 732, 704) for k in range(3))
+    for x in (1134, 1348):
+        b += f'<path d="M{x} 676V624A19 20 0 0 1 {x + 38} 624V676Z" fill="#ffe3a8"/>' + glow(x + 19, 650, 80, "#ffd27a", .5)
+    b += block(1406, 380, 96, g + 8) + poly([(1390, 386), (1454, 268), (1518, 386)], HERO) + line([(1390, 386), (1454, 268)], "#f3bf6a", 2.6, 'opacity=".65"') + line([(1454, 270), (1454, 232)], HERO, 4)
+    for y in (412, 510, 608):
+        b += f'<path d="M1439 {y + 46}V{y + 12}A15 16 0 0 1 1469 {y + 12}V{y + 46}Z" fill="#ffe3a8"/>' + glow(1454, y + 24, 70, "#ffd27a", .5)
+    beacon(1454, 228, 4)
+    b += block(1500, 620, 200, g + 8) + poly([(1492, 626), (1520, 572), (1690, 572), (1712, 626)], HERO)
+    for x in (1526, 1584, 1642):
+        b += f'<path d="M{x} 716V664A17 18 0 0 1 {x + 34} 664V716Z" fill="#ffd98d"/>' + glow(x + 17, 690, 70, "#ffd27a", .5)
+    for x in (1722, 1798, 1874):
+        b += drum(x, 520, 66, 752, 19) + "".join(rect(x, y, 66, 3, HERO, 'opacity=".6"') for y in (570, 640, 710)) + "".join(line([(x + k, 750), (x + k, g + 8)], HERO, 5) for k in (10, 56)) + rr(x + 21, 672, 24, 32, 11, HERO)
+    b += line([(1712, 500), (W, 500)], HERO, 4.5) + line([(1712, 484), (W, 484)], HERO, 3) + "".join(line([(x, 484), (x, 520)], HERO, 3) for x in range(1716, W, 40))
+    b += gradient("yd", [(0, "#143546", 0), (.22, "#143546", 1), (1, "#143546", 1)], 1, 0) + gradient("ye", [(0, "#143546", 1), (1, "#143546", 0)]) + poly([(930, g), (W, g), (W, 850), (930, 850)], "url(#yd)") + poly([(1130, 849), (W, 849), (W, 960), (1130, 960)], "url(#ye)", 'opacity=".9"')
+    # rows of vines, far to near
+    marks = []
+    for i in range(-10, 13):
+        for k in range(64):
+            t = (k / 63) ** 2.5
+            y = 658 + (H + 90 - 658) * t
+            q = (y - vy) / (H - vy)
+            x = vx + (i + .5) * 300 * q
+            if -110 < x < W + 110 and not (x > 990 and y < 872 + (x - 990) * .06):
+                marks.append((y, x, q, k))
+    tone = ("#2a5061", "#1f4657", "#173b4d", "#102f41", "#0b2535", "#081a29")
+    for y, x, q, k in sorted(marks):
+        c = tone[min(5, int(q * 6.5))]
+        if k % 3 == 0:
+            b += rect(x - 3.4 * q, y - 122 * q, 6.8 * q, 126 * q, c)
+        for _ in range(9 if q > .22 else 4):
+            px, py = x + rng.uniform(-48, 48) * q, y - rng.uniform(40, 112) * q
+            r = rng.uniform(11, 21) * q
+            b += circ(px, py, r, c)
+            if (vx - px) * (px - x) > 0 and py < y - 66 * q and rng.random() < .6:
+                b += circ(px + (r * .3 if px < vx else -r * .3), py - r * .3, r * .52, "#f3bf6a", f'opacity="{.34 - .2 * min(1, q):.2f}"')
+    for i in range(-3, 3):
+        top_ = [(vx + (i + .5) * 300 * q, vy + (H - vy) * q - 118 * q) for q in (1.12, .9, .72, .56, .43, .33, .25, .19, .14, .1, .07, .055)]
+        b += line(top_, "#f3bf6a", 1.3, 'opacity=".3"')
+        pulse(top_, 6)
+    # patio strings, the electrician and the table
+    poles = ((1040, 548), (1430, 560), (1890, 566))
+    b += line([(1040, 846), (1040, 548)], HERO, 9) + line([(1716, 846), (1716, 560)], HERO, 9)
+    for a, z, drop in (((1040, 554), (1406, 540), 92), ((1502, 540), (1716, 566), 46), ((1716, 566), (1990, 540), 66)):
         w = sag(a, z, drop)
         b += line(w, HERO, 3)
-        pulse(w[::4], 5)
+        pulse(w[::4], 4)
         for p in w[2:-1:2]:
             b += line([p, (p[0], p[1] + 9)], HERO, 2.4) + glow(p[0], p[1] + 15, 42, "#ffd98d", .95) + circ(p[0], p[1] + 15, 5, "#ffe3a8")
             bulb(rng, p[0], p[1] + 15, 6)
-    b += "".join(line([(x, G + 2), (x + 34, 610)], HERO, 4) for x in (1026, 1052)) + "".join(line([(1026 + k * 3, G - k * 18), (1052 + k * 3, G - k * 18)], HERO, 3) for k in range(1, 11)) + worker(1050, 720, 132, "climb", 1)
-    b += "".join(rr(x, y - 38, 62, 38, 14, HERO) for x, y in ((1640, G), (1706, G), (1673, G - 36)))
-    # the vineyard: trellised rows on the bank in front, following the slope down to the lake
-    rows = ""
-    for k, (y0, h) in enumerate(((748, 26), (774, 36), (806, 50))):
-        base = [(x, y0 + 7 * sin(x / 210 + k) + (x / 1000) * 6) for x in range(-10, 1001, 10)]
-        c = ("#234a5c", "#1a3d50", "#0f2a3c")[k]
-        rows += land(base, c, 860) + "".join(line([(x, y), (x, y - h)], c, 3) for x, y in base[::3])
-        for x, y in base:
-            rows += "".join(circ(x + rng.uniform(-6, 6), y - h * rng.uniform(.5, 1), h * rng.uniform(.17, .3), c) for _ in range(4))
-        rows += line([(x, y - h * 1.02) for x, y in base], "#f3bf6a", 1.4, 'opacity=".28"')
-
-    def keeper(front):
-        y = at(front, 1130) + 6
-        return worker(1120, y, 118, "stand", 1, FRONT, hat=False) + "".join(rr(x, y - 40, 66, 42, 15, FRONT) for x in (1180, 1250))
-    return country(19, supply(POLES[:4], [(1094, 566), (1094, 572)], kind=wood_pole, taps=5) + b + rows, 0, W, sun=640, c=(58, 21), fore=keeper)
+    b += "".join(line([(x, 846), (x + 32, 590)], HERO, 4) for x in (982, 1008)) + "".join(line([(982 + k * 2.3, 846 - k * 18), (1008 + k * 2.3, 846 - k * 18)], HERO, 3) for k in range(1, 14)) + worker(1002, 712, 142, "climb", 1)
+    b += "".join(rr(x, y - 42, 68, 42, 15, HERO) for x, y in ((1770, 838), (1842, 838), (1806, 798))) + rect(1520, 794, 150, 7, HERO) + "".join(rect(x, 800, 6, 40, HERO) for x in (1534, 1650)) + "".join(rect(x, 776, 7, 18, HERO) for x in (1570, 1612)) + worker(1500, 842, 112, "stand", 1, HERO, hat=False) + worker(1694, 842, 116, "stand", -1, HERO, hat=False)
+    return b + gradient("vd", [(0, "#071521", 0), (1, "#071521", .75)]) + rect(0, 940, W, H - 940, "url(#vd)")
 
 
 def solar():
@@ -477,28 +630,55 @@ def solar():
 
 
 def water():
-    """A water plant drawing from the lake: tower, digesters, pump house and the intake pier."""
+    """The pump hall lit up, with the clarifiers turning in front and water running through the headers."""
     rng = random.Random(11)
-    b = ""
-    x, t = 1660, 250
-    b += "".join(line([(x + k, G), (x + k * .62, t + 150)], HERO, 9) for k in (-112, -40, 40, 112)) + "".join(line([(x - 112 + 42 * u, G - (G - t - 150) * u), (x + 112 - 42 * v, G - (G - t - 150) * v)], HERO, 3) for u, v in ((0, .33), (.33, 0), (.33, .66), (.66, .33), (.66, 1), (1, .66))) + "".join(line([(x - 112 + 42 * u, G - (G - t - 150) * u), (x + 112 - 42 * u, G - (G - t - 150) * u)], HERO, 4) for u in (.33, .66))
-    b += rect(x - 9, t + 150, 18, G - t - 150, HERO) + f'<path d="M{x - 140} {t + 70}C{x - 140} {t - 34} {x + 140} {t - 34} {x + 140} {t + 70}C{x + 140} {t + 150} {x + 70} {t + 168} {x} {t + 170}C{x - 70} {t + 168} {x - 140} {t + 150} {x - 140} {t + 70}Z" fill="{grad((0, "#8a9c92"), (.13, "#2f5a70"), (.5, "#17384e"), (1, "#0b2033"), x=1, y=0)}"/>' + rect(x - 148, t + 78, 296, 7, HERO) + "".join(line([(x - 146 + k * 24.4, t + 78), (x - 146 + k * 24.4, t + 56)], HERO, 2.4) for k in range(13)) + line([(x - 146, t + 56), (x + 146, t + 56)], HERO, 3) + line([(x, t - 6), (x, t - 40)], HERO, 4) + worker(x - 108, t + 78, 62, "stand", 1)
-    beacon(x, t - 44, 7), beacon(x - 146, t + 52, 4), beacon(x + 146, t + 52, 4)
-    for dx in (1060, 1228):
-        b += drum(dx, 640, 148, G, 52) + rect(dx - 5, 636, 158, 8, HERO) + line([(dx + 74, 592), (dx + 74, 566)], HERO, 6)
-    b += line([(1134, 568), (1440, 568), (1440, 650)], HERO, 7) + block(1392, 650, 190, G) + rect(1382, 640, 210, 11, HERO) + panes(rng, 1406, 672, 5, 2, 23, 34, 34, 62, .85, HERO, 2) + glow(1487, 720, 150, "#ffd27a", .4) + block(1770, 690, 160, G) + rect(1760, 680, 180, 11, HERO) + panes(rng, 1784, 710, 5, 2, 17, 24, 28, 44, .7, HERO, 1)
-    b += "".join(lamp_post(k, G, 100, s) for k, s in ((1040, 1), (1390, -1), (1600, 1))) + worker(1610, G, 70, "work", 1, HERO, lamp=True)
+    g = 744
+    sky, far, mid = dawn(rng, 520, (41, 21), .86)
+    b = sky + land(far, "#5d7c86") + forest(rng, far, 5, 12, "#5d7c86", 7) + land(mid, "#2f5468") + forest(rng, mid, 12, 26, "#2f5468", 9)
+    b += supply([(560, 610, 70), (622, 616, 106), (720, 626, 170), (870, 650, 290)], [(1060, 474), (1070, 474), (1080, 474)])
+    # pump hall, with the pumps standing in its windows
+    b += block(1050, 480, 800, g + 6) + rect(1036, 466, 828, 16, HERO) + rect(1036, 464, 828, 2, "#f3bf6a", 'opacity=".5"') + block(1330, 420, 240, 480) + rect(1320, 410, 260, 12, HERO) + "".join(rect(1348 + k * 42, 436, 28, 26, rng.choice(WARM)) for k in range(5))
+    for k in range(5):
+        x = 1078 + k * 154
+        b += f'<path d="M{x} {g - 8}V566A62 52 0 0 1 {x + 124} 566V{g - 8}Z" fill="{grad((0, "#ffe3a8"), (1, "#ffbd4a"))}"/>' + glow(x + 62, 650, 130, "#ffd27a", .55, 150)
+        if k != 2:  # a vertical motor on its pump
+            c = x + 62
+            b += rr(c - 25, 588, 50, 62, 7, HERO) + rect(c - 19, 578, 38, 12, HERO) + "".join(rect(c - 25, 598 + j * 9, 50, 2.6, FACE) for j in range(5)) + rect(c - 10, 650, 20, 26, HERO) + rect(c - 32, 674, 64, 9, HERO) + f'<path d="M{c - 40} {g - 8}V712Q{c - 40} 682 {c} 682Q{c + 40} 682 {c + 40} 712V{g - 8}Z" fill="{HERO}"/>'
+            spin(c, 712, circ(c, 712, 17, "#2f5a70") + "".join(line([(c, 712), (c + 16 * cos(a), 712 + 16 * sin(a))], "#ffd98d", 4) for a in (0, 2.094, 4.189)), 1.8 + k * .25)
+        else:
+            b += rr(x + 70, 618, 42, g - 626, 3, HERO) + rect(x + 77, 628, 18, 12, "#8fe3c0") + "".join(circ(x + 82 + j * 10, 654, 3.4, c) for j, c in enumerate(("#8fe3c0", "#ffbd4a", "#ff5a3c"))) + worker(x + 42, g - 8, 112, "work", 1)
+        b += "".join(rect(x + j, 516, 4, g - 524, HERO) for j in (40, 82) if k == 9) + rect(x, 562, 124, 4, HERO)
+    beacon(1450, 404, 5), beacon(1330, 408, 3.5), beacon(1570, 408, 3.5)
+    for x in (884, 968):
+        b += drum(x, 600, 74, g + 6, 26) + rect(x - 4, 598, 82, 6, HERO)
+    near = [(x, g + 3 * sin(x / 160) + rng.uniform(-1, 1)) for x in range(0, W + 1, 8)]
+    b += forest(rng, near, 24, 60, "#12303f", 13, -20, 850) + forest(rng, near, 24, 54, "#12303f", 13, 1868) + land(near, grad((0, "#17394a"), (.35, "#102c3d"), (1, "#071521")))
+    b += "".join(lamp_post(x, g + 8, 104, k) for x, k in ((1020, -1), (1880, -1)))
 
-    def pier(front):
-        """The intake house on its pier, standing in the lake."""
-        y = 944
-        o = "".join(line([(k, y), (k, y + 66)], FRONT, 7) for k in range(1060, 1420, 44)) + rect(1030, y - 8, 420, 11, FRONT) + "".join(line([(k, y - 8), (k, y - 44)], FRONT, 2.6) for k in range(1250, 1450, 22)) + line([(1250, y - 44), (1448, y - 44)], FRONT, 3)
-        o += rect(1070, y - 104, 150, 98, FRONT) + poly([(1056, y - 100), (1145, y - 142), (1234, y - 100)], FRONT) + rect(1088, y - 82, 34, 34, "#ffe3a8") + rect(1168, y - 82, 34, 74, "#ffd98d") + glow(1150, y - 50, 170, "#ffd27a", .7, 90) + worker(1300, y - 8, 84, "work", 1, FRONT, lamp=True) + rr(1326, y - 68, 20, 60, 3, FRONT) + line([(1448, y - 4), (1560, 838)], FRONT, 6)
-        pulse([(1560, 838), (1448, y - 4), (1346, y - 4), (1336, y - 60)], 4)
-        for k in range(4):
-            MOTION.append(f'<ellipse class="ewb-ripple" style="--k:{k};transform-origin:1140px 1006px" cx="1140" cy="1006" rx="210" ry="20"/>')
+    def basin(cx, cy, r, turn):
+        """A round clarifier seen from the walkway. Its bridge sweeps round in the moving layer."""
+        e, wall = .2, r * .1
+        o = ell(cx, cy + wall + 6, r * 1.05, r * e * 1.06, "#050f1a", 'opacity=".55"') + f'<path d="M{f(cx - r)} {f(cy)}V{f(cy + wall)}A{f(r)} {f(r * e)} 0 0 0 {f(cx + r)} {f(cy + wall)}V{f(cy)}Z" fill="{grad((0, "#5d7c86"), (.35, "#2b5668"), (1, "#0f2a3c"), x=1, y=0)}"/>'
+        o += ell(cx, cy, r, r * e, "#7d989c") + ell(cx, cy, r * .96, r * e * .95, "#0f2a3c") + ell(cx, cy + r * .012, r * .94, r * e * .92, grad((0, "#ffd98d"), (.3, "#b9a878"), (.62, "#2f7396"), (1, "#0f3350"), x=1, y=.4)) + ell(cx, cy + r * .012, r * .8, r * e * .78, "none", f'stroke="{HERO}" stroke-width="{f(r * .008)}" opacity=".55"')
+        o += "".join(line([(cx + r * .97 * cos(a), cy + r * e * .96 * sin(a)), (cx + r * .97 * cos(a), cy + r * e * .96 * sin(a) - r * .075)], HERO, r * .007) for a in [q * pi / 16 for q in range(32)]) + ell(cx, cy - r * .075, r * .97, r * e * .96, "none", f'stroke="{HERO}" stroke-width="{f(r * .008)}"')
+        rings = "".join(f'<circle class="ewb-ripple" style="--k:{q}" cx="0" cy="0" r="{f(r * .62)}"/>' for q in range(4))
+        arm = rect(-r * .9, -r * .035, r * 1.8, r * .07, HERO) + "".join(rect(q * r * .15 - 1, -r * .035, r * .01, r * .07, "#8fa9a6") for q in range(-6, 7)) + circ(r * .8, 0, r * .035, "#fff3cf") + circ(-r * .8, 0, r * .035, "#fff3cf")
+        MOTION.append(f'<g transform="translate({f(cx)} {f(cy - r * .01)}) scale(1 {e})">{rings}<g class="ewb-spin" style="transform-origin:0px 0px;--t:{turn}s">{arm}</g><circle r="{f(r * .09)}" fill="{HERO}"/></g>')
+        MOTION.append(rr(cx - r * .035, cy - r * .12, r * .07, r * .12, 3, HERO) + rect(cx - r * .05, cy - r * .13, r * .1, r * .02, HERO))
         return o
-    return country(21, supply(FARLINE[:2] + [(965, 738, 230)], [(1396, 646), (1404, 646), (1412, 646)]) + b, 1000, W, sun=560, c=(41, 21), fore=pier)
+
+    def header(points, w):
+        """A big pipe with water running through it."""
+        MOTION.append(f'<path class="ewb-water" d="{path(points)}" stroke-width="{f(w * .3)}"/>')
+        return line(points, "#061420", w + 5, 'stroke-linejoin="round"') + line(points, "#2b5a74", w, 'stroke-linejoin="round"') + line([(x - w * .2, y - w * .24) for x, y in points], "#8fa9a6", w * .14, 'opacity=".7" stroke-linejoin="round"')
+    b += header([(1300, g - 14), (1300, 786), (640, 786), (640, 812)], 20) + basin(330, 806, 270, 34) + basin(1660, 838, 250, 28) + header([(1606, g - 14), (1606, 800)], 20)
+    b += header([(1454, g - 14), (1454, 846), (1262, 846), (1262, 876)], 26) + "".join(rect(x, 832, 8, 28, HERO) for x in (1376, 1418))
+    b += basin(880, 912, 440, 40)
+    spin(1454, 806, circ(1454, 806, 21, "none", 'stroke="#c96a3c" stroke-width="5.5"') + "".join(line([(1454 - 20 * cos(a), 806 - 20 * sin(a)), (1454 + 20 * cos(a), 806 + 20 * sin(a))], "#c96a3c", 3) for a in (0, 1.047, 2.094)), 16)
+    # the walkway in front
+    b += rect(0, 1052, W, 40, FRONT) + "".join(line([(x, 1054), (x, 984)], FRONT, 6) for x in range(1440, W + 40, 74)) + "".join(line([(1440, y), (W, y)], FRONT, 5) for y in (986, 1018))
+    b += glow(1660, 960, 330, "#ffd27a", .6, 150) + rr(1586, 930, 74, 124, 4, FRONT) + rect(1598, 944, 32, 20, "#8fe3c0") + glow(1614, 954, 60, "#8fe3c0", .5) + "".join(circ(1603 + k * 14, 984, 4, c) for k, c in enumerate(("#ffbd4a", "#8fe3c0", "#ff5a3c"))) + worker(1546, 1054, 168, "work", 1, FRONT, lamp=True) + worker(1770, 1054, 164, "stand", -1, FRONT)
+    return b
 
 
 def factory():

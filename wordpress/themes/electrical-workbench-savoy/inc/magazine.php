@@ -35,16 +35,16 @@ function ewb_format_scenes() {
 function ewb_work_scenes() {
     return array(
         'nuclear'    => array( 'Nuclear power', 'Going over the drawing while the station feeds the line.' ),
-        'highrise'   => array( 'Highrise', 'Roughing in, floor by floor.' ),
-        'hospital'   => array( 'Hospitals', 'Testing the standby generator.' ),
+        'highrise'   => array( 'Highrise', 'Lights coming up floor by floor.' ),
+        'hospital'   => array( 'Hospitals', 'Testing the standby generator before dawn.' ),
         'school'     => array( 'Schools', 'Parking lot lighting before the bell.' ),
-        'care'       => array( 'Long term care', 'Fixing the porch light.' ),
+        'care'       => array( 'Long term care', 'Fixing the porch light as the house wakes up.' ),
         'switchyard' => array( 'Substations', 'Up in the bucket at the steel.' ),
-        'mine'       => array( 'Mines', 'Power for the hoist and the headframe.' ),
+        'mine'       => array( 'Mines', 'Power down the shaft and out to every level.' ),
         'satellite'  => array( 'Satellite installations', 'Lining up the dish as the stars fade.' ),
-        'winery'     => array( 'Wineries', 'Patio lights going up at harvest.' ),
+        'winery'     => array( 'Wineries', 'Patio lights going up beside the vines.' ),
         'solar'      => array( 'Solar and wind', 'Checking the inverter at first light.' ),
-        'water'      => array( 'Water treatment', 'Out at the intake pumps.' ),
+        'water'      => array( 'Water treatment', 'Pumps, headers and clarifiers on a full run.' ),
         'factory'    => array( 'Industrial plants', 'At the robot cell on first shift.' ),
     );
 }

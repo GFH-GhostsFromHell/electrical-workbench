@@ -160,7 +160,10 @@ body { background-color: var(--ewb-soft); }
 .ewb-spin { animation: ewb-spin var(--t) linear infinite; }
 .ewb-twinkle { animation: ewb-twinkle 9s ease-in-out infinite; animation-delay: var(--d); }
 .ewb-signal { fill: none; stroke: #ffe3a8; stroke-linecap: round; opacity: 0; animation: ewb-signal 3s ease-out infinite; animation-delay: calc(var(--k) * .45s); }
-.ewb-ripple { fill: none; stroke: #ffe3a8; stroke-width: 2; opacity: 0; animation: ewb-ripple 7s ease-out infinite; animation-delay: calc(var(--k) * -1.75s); }
+.ewb-ripple { transform-origin: 0 0; fill: none; stroke: #ffe3a8; stroke-width: 2; opacity: 0; animation: ewb-ripple 7s ease-out infinite; animation-delay: calc(var(--k) * -1.75s); }
+.ewb-frame { fill: #ffdf9a; opacity: 0; animation: ewb-frame 16.8s linear infinite; animation-delay: calc(var(--i) * .7s - 16.8s); }
+.ewb-move { animation: ewb-move var(--t) ease-in-out infinite alternate; }
+.ewb-water { fill: none; stroke: #bfe9f5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26 44; opacity: .85; animation: ewb-water 1.6s linear infinite; }
 .ewb-rotor { transform-origin: 1726px 257px; animation: ewb-rotor .5s linear infinite; }
 .ewb-arc { animation: ewb-arc 5s linear infinite; }
 @keyframes ewb-flow { to { stroke-dashoffset: -1000; } }
@@ -171,9 +174,12 @@ body { background-color: var(--ewb-soft); }
 @keyframes ewb-ripple { 0% { transform: scale(.35); opacity: 0; } 25% { opacity: .45; } 100% { transform: scale(1.25); opacity: 0; } }
 @keyframes ewb-rotor { 50% { transform: scaleX(.55); } }
 @keyframes ewb-arc { 0%, 8%, 60%, 100% { opacity: 0; } 12%, 26%, 38%, 52% { opacity: .95; } 20%, 44% { opacity: .6; } }
+@keyframes ewb-frame { 0% { opacity: 0; } .8%, 4.17% { opacity: 1; } 5%, 100% { opacity: 0; } }
+@keyframes ewb-move { to { transform: translate(var(--x, 0), var(--y, 0)); } }
+@keyframes ewb-water { to { stroke-dashoffset: -70; } }
 .ewb-paused .ewb-flow *, .ewb-resting .ewb-flow * { animation-play-state: paused; }
 .ewb-motion { position: absolute; right: 16px; bottom: 14px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .6); border-radius: 4px; background: rgba(8, 24, 40, .6); color: #fff; font-size: .9rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .ewb-flow * { animation: none; } .ewb-pulse, .ewb-halo, .ewb-signal, .ewb-ripple, .ewb-arc { display: none; } .ewb-beacon { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .ewb-flow * { animation: none; } .ewb-pulse, .ewb-halo, .ewb-signal, .ewb-ripple, .ewb-arc, .ewb-show { display: none; } .ewb-beacon { opacity: .8; } }
 
 .ewb-hero-article { min-height: 520px; }
 .ewb-hero-article::before { background: linear-gradient(180deg, rgba(8, 24, 40, .55) 0, rgba(8, 24, 40, 0) 140px), linear-gradient(80deg, rgba(8, 24, 40, .88) 0, rgba(8, 24, 40, .74) 40%, rgba(8, 24, 40, 0) 76%); }
