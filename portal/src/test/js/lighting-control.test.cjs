@@ -234,3 +234,54 @@ test('lighting import refuses incompatible supplies and full panels atomically, 
   assert.ok(fresh.circuits.every(c=>!/est\./.test(c.name)));
   for(const f of fresh.points.filter(p=>p.type==='light')) assert.equal(fresh.points.find(p=>p.id===f.from).type,'jbox');
 });
+
+
+test('office controls use four independent JB zones without inventing four breakers', () => {
+  const r = L.controlLayout(OFFICE, 'douglas2', 'box', '600Y');
+  assert.equal(r.error, null);
+  assert.equal(r.groups.length, 4);
+  assert.equal(r.circuits, 1);
+  assert.deepEqual(r.groups.map(g=>g.count), [6,6,6,6]);
+  assert.equal(new Set(r.groups.flatMap(g=>g.fixtures)).size,24);
+  const p = L.clean(r.panel), calc = L.calculate(p);
+  assert.equal(p.supply,'600Y');
+  assert.equal(p.feed,'through');
+  assert.equal(calc.used,4);
+  assert.equal(calc.circuits.length,1);
+  assert.equal(calc.circuits[0].breaker,20);
+  near(calc.circuits[0].amps,960/(347*.95),.00001);
+  assert.equal(calc.switches.length,4);
+  assert.deepEqual(calc.switches.map(s=>s.on),[[1],[2],[3],[4]]);
+  assert.ok(p.switches.every(s=>s.lenM===null));
+  assert.equal(p.layoutSource.basis,'estimate');
+  assert.match(L.report(calc), /editable planning copy/);
+  assert.match(L.report(calc), /Do not count the same lighting loads again/);
+});
+test('switching per circuit and per JB changes zones, not circuit loading; no fake LED drivers',()=>{
+  const raw={...OFFICE,boxLimit:2,amps:.13};
+  for(const sys of ['douglas2','ge3','lutronXP']) {
+    const a=L.controlLayout(raw,sys,'box','600Y'), b=L.controlLayout(raw,sys,'circuit','600Y');
+    assert.equal(a.groups.length,4);
+    assert.equal(b.groups.length,2);
+    assert.equal(a.panel.layoutSource.basis,'label');
+    const calc=L.calculate(a.panel), other=L.calculate(b.panel);
+    assert.deepEqual(calc.circuits.map(c=>c.amps),other.circuits.map(c=>c.amps));
+    near(calc.circuits.reduce((t,c)=>t+c.amps,0),3.12,.00001);
+  }
+  for(const sys of ['local','0-10','dali']) {
+    const x=L.controlLayout(raw,sys,'box','');
+    assert.equal(x.panel,null);
+    assert.equal(x.error,null);
+    assert.equal(x.groups.length,4);
+  }
+  assert.match(L.controlLayout(raw,'remote','box','600Y').error,/separate DC/);
+});
+test('control transfer refuses wrong voltage, line-to-line, invalid grouping and panel capacity',()=>{
+  for(const supply of ['', '208Y','toString']) assert.equal(L.controlLayout(OFFICE,'douglas2','box',supply).panel,null);
+  assert.match(L.controlLayout({...OFFICE,voltage:208},'douglas2','box','208Y').error,/single-pole/);
+  assert.match(L.controlLayout({...OFFICE,mode:'auto'},'douglas2','box','600Y').error,/require the office/);
+  assert.match(L.controlLayout({...OFFICE,rows:20,columns:40,sideLimit:1},'douglas2','box','600Y').error,/Too many/);
+  assert.equal(L.controlLayout({...OFFICE,rows:''},'douglas2','box','600Y').panel,null);
+  const actual=L.controlLayout({...OFFICE,voltage:120,amps:1,mode:'single',breaker:15},'douglas2','circuit','208Y');
+  assert.match(actual.error,/Fix the branch/);
+});
