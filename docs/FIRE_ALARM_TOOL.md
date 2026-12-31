@@ -12,6 +12,7 @@
 | `booster` | Load on each booster output and in total, and its terminals |
 | `isolator` | Tap a group on an addressable loop to short or break it, with and without isolators, Class A or B |
 | `floors` | Tap a floor or the riser of a four-floor building to short or break it: loop, one way up, or a run to each floor, with two, one or no isolators a floor |
+| `mount` | Tape marks for a pull station, horn, annunciator or panel, or a check of one in place, from a height rule the person types in. Ceiling detectors: distance from a wall and an air vent |
 | `cable` | Loop resistance and capacitance against the panel's own limits, and the longest path |
 | `sprinkler` | What the panel shows for flow, a surge, a closed valve, a cut wire, and two switches on one address |
 | `tamper` | Tap a cover, a device or a wire on a resistor circuit, with the cover switch past or ahead of the device |
@@ -39,12 +40,13 @@ The older worksheet (`guided-calculators.html?tool=firealarm`) is still there an
 - **House alarms:** Ontario Fire Code guidance on ontario.ca (smoke alarms on every storey and outside sleeping areas; CO alarms on every storey since 2026-01-01). Bedrooms since 2014 from municipal guidance on the Building Code.
 - **Rule 32-200** (alarm branch circuit): published guides to the Canadian Electrical Code, not the licensed text.
 - **`floors`, `tamper`, `sprinkler`:** general circuit behaviour, worked out in `fire-alarm-math.js`. No clause, number or figure from a ULC standard is used, and the pages say that the standard decides where isolators go.
+- **`mount`:** holds no required height or distance. With no rule entered it gives no answer. Each device keeps its own rule and a note of where it came from. Device heights (120, 130, 250, 600 mm) are examples.
 - **`cable`:** 40 Ω, 0.5 µF, 100 pF and the sprinkler delay of 30 s are examples only. No panel, cable or switch was checked for them.
 - Device currents are examples, and say so.
 
 ## Not covered
 
-Candela and sound coverage, mounting heights, detector spacing, sounder bases, two-wire detector compatibility, synchronizing strobes, battery discharge curves, and verification to CAN/ULC-S537.
+Candela and sound coverage, required mounting heights, detector spacing, sounder bases, two-wire detector compatibility, synchronizing strobes, battery discharge curves, and verification to CAN/ULC-S537.
 
 ## ULC standards
 
