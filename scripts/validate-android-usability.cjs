@@ -136,7 +136,7 @@ const remembered=read(a+'RememberedMobileSession.kt');
 for(const token of ['AndroidKeyStore','AES/GCM/NoPadding','setRandomizedEncryptionRequired(true)','noBackupFilesDir','cipher.updateAAD(aad)','deleteEntry(ALIAS)','AtomicFile']){
   must(remembered,token,'Secure remembered session storage');
 }
-for(const token of ['RememberedMobileSession.restore(context)','RememberedMobileSession.save(context, parsed)','RememberedMobileSession.clear(context)','failure is MobileAuthenticationRejected','hasUsableInternet(context)','MobileAccountSync.waitForConnection()']){
+for(const token of ['RememberedMobileSession.restore(context)','RememberedMobileSession.save(context, parsed)','RememberedMobileSession.clear(context)','failure is MobileAuthenticationRejected','hasUsableInternet(context)','MobileAccountSync.waitForConnection()','GoogleAppSignIn.end(active.password)']){
   must(shell,token,'Offline sign-in lifecycle');
 }
 must(read(a+'AccountEntryActivity.kt'),'RememberedMobileSession.exists(this)','Returning user bypasses account chooser');

@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * Google linking is explicit and requires the logged-in password user to enter
- * their current password again. It never links accounts by email alone.
+ * their current password again. Linking during sign-in is in ClientAccountStore.
  */
 @RestController
 public class GoogleAccountLinkResource {

@@ -8,6 +8,35 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
   const open = async (page, width = 390, theme) => { const c = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' }); c.setDefaultTimeout(10000); if (theme) await c.addInitScript(t => localStorage.setItem('ewb-theme', t), theme); const p = await c.newPage(); p.on('pageerror', e => problems.push(e.message)); await p.goto(base + page); return p; };
   const shot = (p, n, full = true) => out ? p.screenshot({ path: path.join(out, n + '.png'), fullPage: full }) : null;
   try {
+    // Fixed LED branch layout: real page, all themes and mobile widths.
+    for (const width of [320, 360, 390, 430, 844, 1280]) for (const theme of ['daylight','midnight','workshop','contrast']) {
+      const p = await open('lighting-control.html#branch', width, theme);
+      await p.waitForSelector('#branch-design:not([hidden])');
+      assert.match(await p.locator('#lb-answer').innerText(), /Fits one breaker/);
+      assert.match(await p.locator('#lb-tiles').innerText(), /7.44 A/);
+      assert.equal(await p.locator('#lb-picture circle').count(),24);
+      await p.selectOption('#lb-voltage','120'); assert.match(await p.locator('#lb-answer').innerText(), /Exceeds/);
+      await p.selectOption('#lb-mode','auto'); assert.equal(await p.locator('#lb-schedule tbody tr').count(),2);
+      await p.selectOption('#lb-mode','rows'); assert.equal(await p.locator('#lb-schedule tbody tr').count(),3);
+      await p.click('#branch-design details summary'); await p.selectOption('#lb-mount','yoke');
+      assert.match(await p.locator('#lb-mount-note').innerText(), /yoke/);
+      await p.click('#ft'); assert.match(await p.locator('#lb-spacing').innerText(), /ft/); await p.click('#m');
+      await p.selectOption('#lb-fixture','manual'); await p.fill('#lb-amps','1');
+      assert.match(await p.locator('#lb-answer').innerText(), /Entered label current/);
+      await p.selectOption('#lb-voltage','347'); assert.equal(await p.inputValue('#lb-amps'),'');
+      assert.match(await p.locator('#lb-answer').innerText(), /Estimated/);
+      await p.fill('#lb-rows',''); assert.match(await p.locator('#lb-answer').innerText(), /Check inputs/);
+      assert.equal(await p.locator('#lb-picture svg').count(),0);
+      await p.fill('#lb-rows','3'); await p.selectOption('#lb-fixture','rab');
+      assert.ok(await p.evaluate(w=>document.documentElement.scrollWidth<=w,width), 'branch layout overflows at '+width+' '+theme);
+      if(width===390 && theme==='daylight') await shot(p,'lighting-branch-layout');
+      await p.click('[data-view=practice]'); await p.waitForSelector('#wiring-practice:not([hidden])');
+      await p.click('[data-view=design]'); await p.waitForSelector('#panel-design:not([hidden])');
+      await p.click('[data-view=branch]'); assert.equal(await p.inputValue('#lb-rows'),'3');
+      await p.context().close();
+    }
+    assert.deepEqual(problems, []);
+    if (process.env.BRANCH_ONLY === '1') { console.log('Lighting branch designer passed: layout, loading, validation, units, view switching, themes and widths.'); return; }
     const systems = ['douglas2', 'douglasKO', 'ge3', 'lutronXP', 'lutronGP', 'lutronLP', 'homeworks', 'driver', 'contactor', 'wattstopper', 'greenmax', 'nlight', 'other'];
     for (const width of [320, 360, 390, 430, 844, 1280]) for (const theme of ['daylight', 'midnight', 'workshop', 'contrast']) {
       const p = await open('lighting-control.html', width, theme); await p.waitForSelector('.lc-board');

@@ -94,15 +94,28 @@ html body #diagram svg{width:100%;height:auto;max-height:none}
  #entryWorkspace h2{margin:5px 0 8px}
 }
 @media print{#fieldQuickResult{display:none!important}body:not(.print-marking) main>.grid{break-inside:avoid}}
-</style><script src="/calculation-status.js?v=1" defer></script></head><body>
+#suggestedBox h2{margin:0 0 8px;font-size:18px}.box-pick{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}
+.box-picture{background:var(--ewb-raised,#edf4e6);border:1px solid var(--ewb-border,var(--line));border-radius:10px}.box-picture svg{display:block;width:100%;height:auto}
+.box-picture :is(rect,path,circle){stroke:var(--ewb-text,#243e50);stroke-width:1.4;stroke-linejoin:round;fill:none}.box-picture .front{fill:var(--ewb-surface,#fff)}.box-picture .side{fill:#cbdbe8;fill:color-mix(in srgb,var(--ewb-text,#243e50) 18%,var(--ewb-surface,#fff))}.box-picture .pipe,.box-picture .clamp{fill:var(--ewb-accent,#145a7f)}.box-picture .hidden-line{stroke-dasharray:4 3}.box-picture text{font-size:12px;font-weight:600;fill:var(--ewb-text,#243e50)}
+#suggestedBox p{margin:8px 0}#suggestedBox summary{min-height:44px;padding:11px 0;box-sizing:border-box}.box-name strong{display:block;font-size:19px;line-height:1.25;color:var(--ewb-text,inherit)}.box-name span{font-size:15px}
+.box-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:9px;font-weight:700;text-align:center;text-decoration:none!important;background:var(--ewb-accent,#0e7490);color:var(--ewb-accent-text,#fff)}#boxUse{min-height:44px}
+.box-others{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:10px 0}.box-others button{min-height:52px;padding:7px 6px;font-size:14px;overflow-wrap:anywhere}html body #suggestedBox .box-others button span{color:inherit!important;font-size:12px;display:block;font-weight:500}.box-others button[aria-pressed=true]{outline:2px solid var(--ewb-accent,currentColor);outline-offset:-2px}
+#suggestedBox table{width:100%;border-collapse:collapse;font-size:13px}#suggestedBox :is(th,td){text-align:left;padding:6px 4px;border-bottom:1px solid var(--ewb-border,var(--line))}
+#quickBox{display:flex;align-items:center;min-height:44px;margin:2px 0 -6px;font-size:14px;font-weight:700}#suggestedBox{scroll-margin-top:130px}
+@media(max-width:620px){.box-pick{grid-template-columns:minmax(0,1fr);gap:6px}.box-picture svg{max-height:190px}#suggestedBox .actions>*{flex:1 1 120px}}
+@media print{#suggestedBox .actions,.box-others{display:none!important}body.print-marking #suggestedBox{display:none!important}}
+</style><script src="/suggested-parts.js?v=2"></script><script src="/calculation-status.js?v=1" defer></script></head><body>
 <header><b><svg class="ewb-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4.5 13.5H11L9.5 22l10-12.5h-7z"/></svg>Pull Box Dimensions · CEC 2024</b><nav><a href="/calculators.html">CEC calculators</a><a href="/bend-calcs.html">Bending guide</a><a href="/portal.html">Dashboard</a><a href="/start.html">Find a Tool</a></nav></header>
 <main><h1>Size a pull box</h1>
 <p class="field-brief">CEC 2024 Rule 12-3036 · Insulated conductors No. 4 AWG or larger. Enter every raceway.</p>
-<div id="fieldQuickResult" role="status" aria-live="polite"><small>Minimum inside dimensions · not a complete specification</small><div class="quick-dimensions"><span>Width <strong id="quickX">—</strong></span><span>Height <strong id="quickY">—</strong></span><span>Depth <strong id="quickZ">—</strong></span></div></div>
+<div id="fieldQuickResult" role="status" aria-live="polite"><small>Minimum inside dimensions · not a complete specification</small><div class="quick-dimensions"><span>Width <strong id="quickX">—</strong></span><span>Height <strong id="quickY">—</strong></span><span>Depth <strong id="quickZ">—</strong></span></div><a id="quickBox" href="#suggestedBox" hidden></a></div>
 <details class="card field-visual" open><summary>Box arrangement · 2D / 3D</summary><div class="preview-tabs"><button id="view2d" aria-pressed="true" onclick="setPreview('2d')">2D · wall layout</button><button id="view3d" aria-pressed="false" onclick="setPreview('3d')">3D · rotate</button></div><div id="box2d"><div class="field"><label for="face">Drawing view</label><select id="face" onchange="selectDrawingFace()"><option>Front overview</option><option>Left</option><option>Right</option><option>Top</option><option>Bottom</option><option>Back</option></select></div><div id="diagram" aria-label="Pull box entry layout"></div></div><div id="box3d" hidden><canvas id="boxCanvas" width="640" height="440" role="img" aria-label="Rotatable open-front box and conduit entries"></canvas><div class="rotate-controls"><button data-rotate="left" aria-label="Rotate left">↶</button><button data-rotate="right" aria-label="Rotate right">↷</button><button data-rotate="up" aria-label="Tilt up">↑</button><button data-rotate="down" aria-label="Tilt down">↓</button><button data-rotate="in" aria-label="Zoom in">＋</button><button data-rotate="out" aria-label="Zoom out">−</button><button data-rotate="reset">Reset</button></div></div><p class="diagram-hint">Tap a wall to choose where to add an entry. Tap an existing entry to edit it. Schematic only; not a physical-fit check.</p>
 </details>
 
 <section class="card" id="pullBoxAssistantOffer" hidden><h2>Review suggested entry layout</h2><p id="pullBoxAssistantText"></p><div class="actions"><button id="pullBoxAssistantApply" type="button">Use layout &amp; review</button><button id="pullBoxAssistantIgnore" class="secondary" type="button">Ignore</button></div></section>
+<section class="card" id="suggestedBox" aria-labelledby="suggestedTitle"><h2 id="suggestedTitle">Suggested box</h2>
+<div class="field"><label for="boxPlace">Where it goes</label><select id="boxPlace"><option value="dry">Indoors, dry</option><option value="rain">Outdoors, rain and snow</option><option value="wash">Hosed down, dusty or oily</option><option value="corrosive">Corrosive and wet</option></select></div>
+<div id="boxAnswer" role="status"></div></section>
 <div class="grid"><section class="card" id="entryWorkspace">
 <h2>Pull arrangement</h2><div class="row">
 <div class="field"><label for="mode">Pull arrangement</label><select id="mode" onchange="preset()">
@@ -162,6 +175,9 @@ function pullReviewReady(){
  if(!pullAssistantActive)return true;
  if(!by('pullBoxAssistantConfirmed').checked||!items.length)return false;
  if((mode()==='Back-wall entry to cover'||items.some(e=>e.wall==='Back'))&&(!items.some(e=>e.wall==='Back')||!Number.isFinite(Number(by('od').value))||Number(by('od').value)<=0))return false;
+ return pullLayoutComplete();
+}
+function pullLayoutComplete(){
  const side=items.filter(e=>e.wall!=='Back').map(e=>e.wall),opposite={Left:'Right',Right:'Left',Top:'Bottom',Bottom:'Top'};
  const hasOpposite=side.some(w=>side.includes(opposite[w])),hasAdjacent=side.some(w=>side.some(v=>v!==w&&v!==opposite[w])),hasSame=side.some((w,i)=>side.indexOf(w)!==i);
  if(mode()==='Straight pull')return hasOpposite;
@@ -245,7 +261,7 @@ function compactDim(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit
 function calcText(mm){if(!Number.isFinite(mm))return 'Not set';return by('unit').value==='in'?(mm/25.4).toFixed(2)+' in ('+mm.toFixed(0)+' mm)':mm.toFixed(0)+' mm ('+(mm/25.4).toFixed(2)+' in)'}
 function calculate(){
  by('backWallOd').hidden=mode()!=='Back-wall entry to cover'&&!items.some(e=>e.wall==='Back');
- const ready=pullReviewReady();by('fieldFab').hidden=!ready;by('pullBoxReviewStatus').hidden=ready;
+ const ready=pullReviewReady();by('fieldFab').hidden=!ready;by('suggestedBox').hidden=!ready;if(!ready)by('quickBox').hidden=true;by('pullBoxReviewStatus').hidden=ready;
  if(!ready){
   const message='Complete an applicable entry arrangement and actual back-wall OD if needed, then confirm review before calculating.';
   by('pullBoxReviewStatus').textContent=message;by('worked').textContent=message;
@@ -286,9 +302,51 @@ function calculate(){
  by('x').textContent=calcText(x);by('y').textContent=calcText(y);by('z').textContent=calcText(z);by('quickX').textContent=compactDim(x);by('quickY').textContent=compactDim(y);by('quickZ').textContent=compactDim(z);
  log.push('Rows and columns describe physical placement; the CEC same-wall calculation includes all relevant entries on that wall. Verify actual fitting clearances and conductor routing independently.');by('worked').textContent=log.join('\n\n');var review=document.getElementById('workedDetails');if(review&&(!items.length||(!Number.isFinite(x)&&!Number.isFinite(y)&&!Number.isFinite(z))||t==='Junction / splice review'||((t==='Back-wall entry to cover'||groups.Back.length)&&!Number.isFinite(z))))review.open=true;dimensions={x:x,y:y,z:z};draw3d();fabRender();
 }
+/* ---- Suggested box: the smallest listed size that holds both the Rule 12-3036 minimum and the fittings ---- */
+var suggestedPick='',suggested=null,boxShown='';
+/* Space the fittings take on each wall, from the marking worksheet's own estimates, without its rounding. */
+function fittingRoom(){
+ const room={W:0,H:0,D:0};
+ for(const wall of fabWalls){
+  const list=wallEntries(wall).map(fabEstimateEntry);if(!list.length)continue;
+  const c=fabEstimateConfig(list,fabConfig[wall]),env=Math.max(...list.map(e=>e.fabEnv||0)),cols=Math.max(...list.map(e=>e.col)),rows=Math.max(...list.map(e=>e.row));
+  const span=(n,pitch,offset)=>c.align==='offset'?offset+(n-1)*pitch+env/2+c.margin:(n-1)*pitch+env+2*c.margin;
+  const U=wall==='Left'||wall==='Right'?'H':'W',V=wall==='Back'?'H':'D';
+  room[U]=Math.max(room[U],span(cols,c.pitchU,c.offsetU));room[V]=Math.max(room[V],span(rows,c.pitchV,c.offsetV));
+ }
+ return room;
+}
+function suggestBox(){
+ const P=window.EWBParts;if(!P)return;
+ const box=by('boxAnswer'),quick=by('quickBox'),t=mode(),d=dimensions;suggested=null;quick.hidden=true;
+ const say=words=>{if(boxShown===words)return;boxShown=words;box.innerHTML='<p class="box-none"></p>';box.firstChild.textContent=words};
+ if(!pullReviewReady())return say('Finish and confirm the layout first.');
+ if(t==='Junction / splice review')return say('A splice box also needs room for the splices, which this worksheet does not work out. Size that first, then choose a box.');
+ if(!items.length||!pullLayoutComplete()||![d.x,d.y,d.z].some(Number.isFinite))return say('Add the entries for this pull to see a box.');
+ if(items.some(e=>e.wall==='Back')&&!Number.isFinite(d.z))return say('Enter the conductor outside diameter for the back-wall entry to see a box.');
+ const room=fittingRoom(),most=(code,fit)=>Math.max(Number.isFinite(code)?code:0,fit),need={W:most(d.x,room.W),H:most(d.y,room.H),D:most(d.z,room.D)};
+ /* A side with neither a rule nor a fitting on it can be any size. */
+ for(const k in need)if(!(need[k]>0))need[k]=1;
+ const place=by('boxPlace').value,fits=P.boxes(place,need).slice(0,3),line=P.LINES.find(l=>l.id===place),sizes=[need.H,need.W,need.D].map(n=>n>1?compactDim(Math.ceil(n)):'any').join(' × ');
+ if(!fits.length)return say('No '+line.type+' box in this list is big enough. Ask a supplier for one at least '+sizes+' inside (height × width × depth), or a custom box.');
+ const pick=suggested=fits.find(b=>b.part===suggestedPick)||fits[0],spot={},seen={};
+ items.forEach(e=>{const n=extents(e.wall);spot[e.fabId]={at:(e.col-.5)/n.cols,up:(e.row-.5)/n.rows}});
+ const entries=items.filter(e=>{const k=e.wall==='Back'?e.fabId:e.wall+e.col;return seen[k]?false:seen[k]=true}).map(e=>({wall:e.wall,od:fabPunchMM[e.trade]||e.trade,...spot[e.fabId]}));
+ const trades={};items.forEach(e=>trades[e.trade]=(trades[e.trade]||0)+1);const fittings=Object.keys(trades).map(Number).sort((a,b)=>b-a).map(k=>trades[k]+' for '+k+' mm trade').join(', ');
+ const show=n=>compactDim(Math.floor(n)),row=(name,code,fit,has)=>'<tr><th scope="row">'+name+'</th><td>'+(Number.isFinite(code)?compactDim(Math.ceil(code)):'No minimum')+'</td><td>'+(fit>0?compactDim(Math.ceil(fit)):'None')+'</td><td>'+show(has)+'</td></tr>';
+ const answer='<div class="box-pick"><div class="box-picture">'+P.draw(pick,entries)+'</div><div><p class="box-name"><strong>'+P.MAKER+' '+pick.part+'</strong><span>'+P.inches(pick)+' ('+P.mm(pick)+')</span></p><p>'+pick.line.type+'. '+pick.line.name+'.'+(pick.turned?' <b>Turn it on its side: '+pick.h+' in wide, '+pick.w+' in high.</b>':'')+'</p>'+
+  '<div class="actions"><a class="btn box-link" id="boxPhotos" target="_blank" rel="noopener noreferrer" href="'+P.photos(pick).replace(/&/g,'&amp;')+'">See photos</a><a class="btn secondary box-link" id="boxFind" href="'+P.find(pick).replace(/&/g,'&amp;')+'">Data sheet and order</a></div></div></div>'+
+  (fits.length>1?'<div class="box-others" role="group" aria-label="Boxes that fit">'+fits.map(b=>'<button type="button" class="secondary" data-box="'+b.part+'" aria-pressed="'+(b===pick)+'">'+P.inches(b)+'<span>'+b.part+'</span></button>').join('')+'</div>':'')+
+  '<p><b>Also needed:</b> a connector or hub to suit your conduit, '+fittings+'.</p>'+
+  '<details class="field-help"><summary>Why this size</summary><table><thead><tr><th scope="col">Side</th><th scope="col">Rule 12-3036</th><th scope="col">Room for fittings</th><th scope="col">Inside, about</th></tr></thead><tbody>'+row('Height',d.y,room.H,pick.inside.H)+row('Width',d.x,room.W,pick.inside.W)+row('Depth',d.z,room.D,pick.inside.D)+'</tbody></table><p>Listed sizes are height × width × depth from the maker’s website, read '+P.READ+'. They are taken as outside sizes, less the steel. Room for fittings is an estimate. The drawing is to scale, and is not the maker’s photo.</p><button type="button" class="secondary" id="boxUse">Use this size for marking</button></details>'+
+  '<p class="box-check">Check before you buy: the inside size, your fittings, the space between openings that carry the same wires, and the box type for the location.</p>';
+ /* An unchanged answer is left alone, so an open explanation stays open and a screen reader does not repeat it. */
+ if(answer!==boxShown){boxShown=answer;box.innerHTML=answer}
+ quick.textContent='Suggested: '+P.inches(pick)+', '+pick.part;quick.hidden=false;
+}
 function copyResults(){
  if(!pullReviewReady()){by('pullBoxReviewStatus').hidden=false;return;}
- var text='Pull box · CEC 2024 Rule 12-3036\n'+items.map(function(e){return e.wall+' '+e.trade+' mm trade · R'+e.row+' C'+e.col}).join('\n')+'\nLeft-right: '+by('x').textContent+'\nTop-bottom: '+by('y').textContent+'\nBack-cover: '+by('z').textContent+'\n\n'+by('worked').textContent;
+ var text='Pull box · CEC 2024 Rule 12-3036\n'+items.map(function(e){return e.wall+' '+e.trade+' mm trade · R'+e.row+' C'+e.col}).join('\n')+'\nLeft-right: '+by('x').textContent+'\nTop-bottom: '+by('y').textContent+'\nBack-cover: '+by('z').textContent+(suggested&&pullReviewReady()?'\nSuggested box: '+window.EWBParts.MAKER+' '+suggested.part+', '+window.EWBParts.inches(suggested)+' (height × width × depth), '+suggested.line.type+'. Check before you buy.':'')+'\n\n'+by('worked').textContent;
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).catch(function(){fallbackCopy(text)});else fallbackCopy(text);
 }
 function fallbackCopy(s){var el=document.createElement('textarea');el.value=s;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove()}
@@ -431,6 +489,7 @@ function fabDraw3d(all,b){
  else ctx.fillText('Select a hole to show marking dimensions.',12,445);
 }
 function fabRender(){
+ suggestBox();
  var w=by('wall').value,c=fabConfig[w],b=fabBody(),face=fabFace(w,b),all=fabAll(),plan=all[w],d=fabDatum(w),effective=fabEffectiveConfig(w);
  const proposed=fabEstimateBody(items,dimensions,fabConfig),raw=fabRawBody(),hasEstimate=[raw.W,raw.H,raw.D,c.margin].some(v=>v===null)||wallEntries(w).some(e=>e.fabDia===null||e.fabEnv===null)||(wallEntries(w).some(e=>e.col>1)&&c.pitchU===null)||(wallEntries(w).some(e=>e.row>1)&&c.pitchV===null)||(c.align==='offset'&&(c.offsetU===null||c.offsetV===null));
  [['fabW',proposed.W],['fabH',proposed.H],['fabD',proposed.D],['fabPitchU',effective.pitchU],['fabPitchV',effective.pitchV],['fabMargin',effective.margin],['fabOffsetU',effective.offsetU],['fabOffsetV',effective.offsetV]].forEach(pair=>by(pair[0]).placeholder='Est. '+fabInputValue(pair[1]));
@@ -509,5 +568,11 @@ window.EWBKeepState={
   cancelEntryEdit(false);items=v.items.map(e=>({wall:e.wall,trade:e.trade,row:e.row,col:e.col,fabDia:Number.isFinite(e.fabDia)?e.fabDia:null,fabEnv:Number.isFinite(e.fabEnv)?e.fabEnv:null}));
   fabWalls.forEach(w=>{fabConfig[w]={...fabNewConfig(),...(v.config&&v.config[w]&&typeof v.config[w]==='object'?v.config[w]:{})}});fabSelected=null;fabLoadConfig();nextSlot();renderEntries();calculate();return true}
 };
+by('boxPlace').addEventListener('change',()=>{suggestedPick='';suggestBox()});
+by('boxAnswer').addEventListener('click',event=>{
+ const other=event.target.closest?.('[data-box]');
+ if(other){suggestedPick=other.dataset.box;suggestBox();by('boxAnswer').querySelector('[data-box="'+suggestedPick+'"]')?.focus();return}
+ if(event.target.id==='boxUse'&&suggested){for(const [id,k] of [['fabW','W'],['fabH','H'],['fabD','D']])by(id).value=fabInputValue(suggested.outside[k]);fabRender();by('fieldFab').open=true;by('fabOverrides').open=true;by('fieldFab').scrollIntoView({block:'start'});by('layoutStatus').textContent='Listed size of '+suggested.part+' entered for marking. Measure the real box before punching.'}
+});
 preset();
 </script><script src="/electrical-assistant-design-drafts.js"></script><script src="/field-workflow-return.js"></script><script src="/account-sync.js" defer></script><script src="/saved-records.js?v=1" defer></script><script src="/worksheet-keep.js?v=1" defer></script><script src="/ai-assist.js" defer></script></body></html>

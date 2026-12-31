@@ -9,21 +9,83 @@ Electrical Workbench combines a **Spring Boot web portal** with native **Android
 > [!IMPORTANT]
 > **Active development / not Code-certified.** The project includes CEC 2024 / Ontario-oriented workflows, but numerical Code tables, installation assumptions, field measurements and safety-critical outputs have **not been independently verified for compliance**. Check the current official CEC, applicable Ontario amendments, equipment specifications, and authority having jurisdiction. Do not use generated results as a substitute for qualified design, inspection or protection studies.
 
+<p align="center"><img src="docs/screenshots/home.png" alt="Electrical Workbench home page: a search box, quick tools and today's panel under a line of transmission towers" width="100%"></p>
+
 ## See the application
 
-These are **real browser screenshots of the HTML/JavaScript shipped in this repository**, captured locally at a desktop viewport by [the screenshot workflow](.github/workflows/capture-readme-screenshots.yml). They show the interface without an authenticated account or live backend; they are **not evidence that production deployment or every calculation is working**.
+[Website](#website) · [Android](#android) · [iPhone](#iphone)
 
-| Welcome and account sign-in | Find a Tool — task-based navigation |
+The pictures show the software in this repository with an invented account and sample jobs. They are **not proof that a calculation is Code-verified** or that a release is available.
+
+### Website
+
+| Conduit bending: enter the offset, read the pencil marks | One-line drawing with loads and voltages |
 |:--:|:--:|
-| ![Electrical Workbench welcome and sign-in UI](docs/screenshots/login.png) | ![Electrical Workbench find a tool dashboard](docs/screenshots/tool-finder.png) |
+| ![Offset bend with rise, spacing, shrink and marks on a drawing](docs/screenshots/conduit-bending.png) | ![One-line drawing of a small shop with a transformer, panel and compressor](docs/screenshots/one-line.png) |
+| **Count symbols on a plan: every match is marked for you to check** | **Circuit sizing: load, wire and voltage drop** |
+| ![Sample floor plan with 7 lights and 20 receptacles counted](docs/screenshots/plan-takeoff.png) | ![Circuit sizing with the load, wire and answer](docs/screenshots/circuit-sizing.png) |
+| **Pull boxes in 2D and 3D** | **EV charger and hot tub circuits** |
+| ![Pull box wall layout](docs/screenshots/pull-box-sizing.png) | ![EV charger circuit from the panel to the car](docs/screenshots/ev-charger.png) |
+| **Relay ladder trainer: work the circuit, then find a hidden fault** | **Equipment troubleshooting guides** |
+| ![Alarm loop on a working ladder diagram](docs/screenshots/relay-trainer.png) | ![Troubleshooting steps for a motor that fails to start](docs/screenshots/troubleshooting.png) |
 
-| Conduit Bend Marks | Pull Box Sizing |
+<details>
+<summary><b>More of the website:</b> Find a Tool, dark theme, industrial worksheets and sign-in</summary>
+
+| Find a Tool | Midnight, one of four themes |
 |:--:|:--:|
-| ![Electrical Workbench conduit bend marking worksheet](docs/screenshots/conduit-bending.png) | ![Electrical Workbench pull box sizing worksheet](docs/screenshots/pull-box-sizing.png) |
+| ![Find a Tool with search and categories](docs/screenshots/tool-finder.png) | ![Home page in the Midnight theme](docs/screenshots/home-midnight.png) |
+| **Industrial worksheets** | **Sign-in** |
+| ![Current transformer worksheet](docs/screenshots/industrial-worksheets.png) | ![Sign-in page](docs/screenshots/login.png) |
 
-![Electrical Workbench industrial electrical worksheet interface](docs/screenshots/industrial-worksheets.png)
+</details>
 
-*To refresh the captures when the UI changes, run **Capture README web UI screenshots** in GitHub Actions. Do not use production credentials or customer records when capturing previews.*
+### Android
+
+The Kotlin app on an Android emulator. Common tools and worksheets work without a connection after the first sign-in.
+
+<table><tr>
+<td width="25%" align="center"><img src="docs/screenshots/android/home.png" alt="Android home screen with common jobs"><br><b>Home</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/conduit-bending.png" alt="Offset bend on Android with its pencil marks"><br><b>Bend conduit</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/circuit.png" alt="Circuit sizing on Android"><br><b>Size a circuit</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/tools.png" alt="Tool list on Android"><br><b>Find a tool</b></td>
+</tr></table>
+
+<details>
+<summary><b>More of the Android app</b></summary>
+
+<table><tr>
+<td width="25%" align="center"><img src="docs/screenshots/android/conduit-fill.png" alt="Conduit fill on Android"><br><b>Conduit fill</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/troubleshooting.png" alt="Troubleshooting guides on Android"><br><b>Troubleshoot</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/safety.png" alt="Safety dashboard on Android"><br><b>Safety records</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/android/sign-in.png" alt="Android sign-in screen"><br><b>Sign in</b></td>
+</tr></table>
+
+</details>
+
+### iPhone
+
+The SwiftUI app in the iPhone Simulator.
+
+<table><tr>
+<td width="25%" align="center"><img src="docs/screenshots/iphone/home.png" alt="iPhone home screen with common jobs"><br><b>Home</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/iphone/conduit-bending.png" alt="Offset bend on iPhone with its pencil marks"><br><b>Bend conduit</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/iphone/circuit.png" alt="Circuit sizing on iPhone"><br><b>Size a circuit</b></td>
+<td width="25%" align="center"><img src="docs/screenshots/iphone/tools.png" alt="Tool list on iPhone"><br><b>Find a tool</b></td>
+</tr></table>
+
+<details>
+<summary><b>More of the iPhone app</b></summary>
+
+<table><tr>
+<td width="33%" align="center"><img src="docs/screenshots/iphone/troubleshooting.png" alt="Troubleshooting guides on iPhone"><br><b>Troubleshoot</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/iphone/safety.png" alt="Safety dashboard on iPhone"><br><b>Safety records</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/iphone/sign-in.png" alt="iPhone sign-in screen"><br><b>Sign in</b></td>
+</tr></table>
+
+</details>
+
+*To take these again, run **Capture README web UI screenshots** in [GitHub Actions](.github/workflows/capture-readme-screenshots.yml). It uses a temporary server and an invented account. Never use real credentials or customer records.*
 
 ## What it does
 
@@ -31,11 +93,12 @@ These are **real browser screenshots of the HTML/JavaScript shipped in this repo
 | --- | --- |
 | **Electrical calculations** | Voltage drop, conductor/circuit review, transformer and motor arithmetic, load and service worksheets, power factor, capacitors, welders, refrigeration, and installation-related inputs |
 | **Conduit bending** | Stub-up and back-to-back 90s, offsets, rolling offsets, saddles, bend gain and shrink, bender calibration, tape/arrow reference marks, worked instructions and browser-based visual/3D views |
+| **One-line drawings** | Drag-and-drop one-lines with load flow, voltage, fault-current and protection estimates, panel schedules and saved drawings |
 | **Jobsite tools** | Straight, angle, U and back-wall pull-box sizing; symbol counting on PDF plans and photos with BX and conduit runs, material takeoffs, quoting, commissioning notes, job records and worksheet exports |
 | **Industrial & protection** | CT/PT ratio and current translation, three-phase power, idealized transformer fault-current arithmetic, 4–20 mA scaling and relay-related field worksheets |
 | **Troubleshooting** | Equipment troubleshooting knowledge base and structured fault-isolation guidance |
 | **Projects & saved work** | Local records, supported authenticated cloud-synced structured records, worksheet revisions, conflict-aware restoration and PDF/JSON exports where available |
-| **Study & reference** | Red Seal/309A-style practice, formula references, CEC section navigation, code updates and technical learning tools |
+| **Study & reference** | Red Seal/309A-style practice, formula references, CEC section navigation, code updates and a relay ladder trainer with hidden faults |
 | **Account management** | Cloud sign-in, feature entitlements, subscription/tier management and administrative tools |
 
 **Feature coverage differs by platform and subscription tier.** Some tools run natively without internet; others open the hosted web portal and require sign-in/network access. Saved local drafts, device settings and cloud records are not always interchangeable. See [cross-platform account sync](docs/CROSS_PLATFORM_ACCOUNT_SYNC.md) and the [navigation standard](docs/UX_NAVIGATION_STANDARD.md).

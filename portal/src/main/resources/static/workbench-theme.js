@@ -37,7 +37,8 @@
   const d=w.document,old=d.getElementById('ewb-top-row');if(old)return old;
   if(w.self!==w.top||d.querySelector('.shell,.wrap > .top,.ol-top')||d.documentElement.dataset.app||w.EWBPages||/ElectricalWorkbenchApp/.test(w.navigator?.userAgent||''))return null;
   const row=d.createElement('div'),home=d.createElement('a');row.id='ewb-top-row';row.className='ewb-bar no-print';home.className='ewb-bar-home';home.href='/start.html';
-  home.innerHTML='<img class="ewb-mark" src="/favicon.svg" alt="" width="32" height="32">Electrical Workbench';
+  // Drawn here, not loaded: the phone apps pack these pages without the website's picture files. Same shapes as favicon.svg.
+  home.innerHTML='<svg class="ewb-mark" viewBox="0 0 512 512" width="32" height="32" aria-hidden="true"><rect width="512" height="512" rx="100" fill="#06254B"/><path fill="#FFFFFF" d="M110 143H261L235 192H151L139 219H212L188 265H117L105 296H178L159 343H33Z"/><path fill="#FFAA00" d="M322 143H369L378 246L427 143H477L397 343H344L329 247L292 343H230L275 246Z"/><path fill="#15CDEB" d="M275 139L208 263H256L185 404L286 246H275Z"/></svg>Electrical Workbench';
   row.append(home);d.body.prepend(row);return row;
  }
  function mount(){

@@ -153,8 +153,8 @@
     host.addEventListener('click', e => { const t = e.target.closest('[data-t]'), b = e.target.closest('button'); if (t) tap(t.dataset.t); else if (!b) return; else if (b.dataset.s) hit(Number(b.dataset.s), !!b.dataset.on); else if (b.dataset.cut) { wires.splice(Number(b.dataset.cut), 1); changed(); said = 'Wire removed.'; show(); } else if (DO[b.dataset.do]) { picked = null; DO[b.dataset.do](); show(); } });
     host.addEventListener('keydown', e => { const t = e.target.closest('[data-t]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(t.dataset.t); } else if (e.key === 'Escape' && picked) { picked = null; show(); } });
     host.addEventListener('change', e => { if (e.target.id === 'job') { choose(e.target.value); $('#job').focus(); } });
-    const views = doc.getElementById('views'), view = practice => { host.hidden = !practice; design.hidden = practice; for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.view === 'practice') === practice)); if (practice && !k) choose(new URLSearchParams(w.location.hash.slice(1)).get('job') || kept.task); };
-    views.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) view(b.dataset.view === 'practice'); }); view(/^#(practice|job=)/.test(w.location.hash));
+    const views = doc.getElementById('views'), branch = doc.getElementById('branch-design'), view = name => { host.hidden = name !== 'practice'; design.hidden = name !== 'design'; if (branch) branch.hidden = name !== 'branch'; for (const b of views.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === name)); if (name === 'practice' && !k) choose(new URLSearchParams(w.location.hash.slice(1)).get('job') || kept.task); };
+    views.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) view(b.dataset.view); }); view(/^#(practice|job=)/.test(w.location.hash) ? 'practice' : w.location.hash === '#branch' ? 'branch' : 'design');
   }
   return { TASKS, terminals, answer, start, pulse, press, lamps, check, hint, nameOf, layout, draw, page };
 });

@@ -67,6 +67,69 @@
     return { at, units, groupOk: !i.fitted || units <= 25, open, lost, whole, each: devices + bases, fitted: i.fitted ? (i.classA ? 4 : 3) : 0 };
   }
 
+  /** Four floors on addressable wiring. A place is a floor, 1 to 4, or the riser above floor 1 to 3, as 5 to 7.
+      loop: up through every floor and back. oneway: the same, with no way back. panel: isolators at the panel and one run to each floor. */
+  function floors(i) {
+    const N = 4, fit = i.fit, classA = i.layout === 'loop', all = [1, 2, 3, 4]; if (!['loop', 'oneway', 'panel'].includes(i.layout) || !['two', 'one', 'none'].includes(fit)) throw Error('Pick the wiring.');
+    const each = need(i.each, 'the devices on each floor', 1, 159, true);
+    if (i.layout === 'panel') {
+      const at = all.includes(i.at) ? i.at : 0, whole = !!at && i.fault === 'short' && fit === 'none', lost = whole ? all : at ? [at] : [];
+      return { at, lost, open: at && i.fault === 'short' && !whole ? ['p' + at] : [], whole, fitted: fit === 'none' ? 0 : N, devices: lost.length * each };
+    }
+    const at = [1, 2, 3, 4, 5, 6, 7].includes(i.at) ? i.at : 0, row = [];
+    for (const k of all) { if (fit !== 'none') row.push('a' + k); row.push(k); if (fit === 'two' && (classA || k < N)) row.push('b' + k); if (k < N) row.push(k + N); }
+    if (fit === 'one' && classA) row.push('b' + N);
+    const isIso = x => typeof x === 'string', floorsIn = a => a.filter(x => typeof x === 'number' && x <= N), fitted = row.filter(isIso).length; let lost = [], open = [], whole = false;
+    if (at) {
+      const s = row.indexOf(at);
+      if (i.fault !== 'short') lost = classA ? [] : floorsIn(row.slice(s));
+      else { const before = row.slice(0, s).findLastIndex(isIso), after = row.findIndex((x, k) => k > s && isIso(x)); if (before < 0) { lost = all; whole = true; } else { open = classA ? [row[before], row[after]] : [row[before]]; lost = floorsIn(row.slice(before, classA ? after : undefined)); } }
+    }
+    return { at, lost, open, whole, fitted, devices: lost.length * each };
+  }
+
+  /** Heights in metres from the finished floor, against limits the person typed in. ref: which part of the device the rule measures. */
+  function mount(i) {
+    const min = i.min ?? null, max = i.max ?? null; if (min === null && max === null) return { state: 'norule' };
+    if (min !== null) need(min, 'the lowest height', 0, 10); if (max !== null) need(max, 'the highest height', 0, 10);
+    if (min !== null && max !== null && min > max) throw Error('The lowest height is above the highest. Check the rule.');
+    const h = need(i.height, 'the device height', .01, 3), floor = need(i.floor, 'the floor still to be added', 0, 1), up = { centre: 0, top: h / 2, bottom: -h / 2 }[i.ref]; if (up === undefined) throw Error('Pick what the rule measures to.');
+    const inside = x => (min === null || x + EPS >= min) && (max === null || x <= max + EPS);
+    if (i.check) {
+      if ((i.measured ?? null) === null) return { state: 'nomeasure', min, max };
+      const at = need(i.measured, 'the measured height', 0, 10) - floor; if (at < 0) throw Error('The measured height is below the finished floor.');
+      return { state: 'checked', at, ok: inside(at), move: min !== null && at + EPS < min ? min - at : max !== null && at > max + EPS ? max - at : 0, min, max };
+    }
+    const target = (i.want ?? null) !== null ? need(i.want, 'the height you want', 0, 10) : min !== null && max !== null ? (min + max) / 2 : min ?? max, centre = target - up + floor;
+    if (centre - h / 2 < floor - EPS) throw Error('The device would sit in the floor. Check the heights.');
+    return { state: 'marked', target, ok: inside(target), centre, top: centre + h / 2, bottom: centre - h / 2, floor, min, max };
+  }
+  /** Ceiling device: measured distances against the least distances the person typed in. Null pairs are left out. */
+  function ceiling(i) {
+    const pairs = [['wall', i.wall, i.wallAt], ['vent', i.vent, i.ventAt]].flatMap(([name, least, at]) => (least ?? null) === null ? [] : [{ name, least: need(least, 'the least distance', 0, 100), at: (at ?? null) === null ? null : need(at, 'the measured distance', 0, 1000) }]);
+    return { pairs: pairs.map(p => ({ ...p, ok: p.at === null ? null : p.at + EPS >= p.least })), state: !pairs.length ? 'norule' : pairs.some(p => p.at === null) ? 'nomeasure' : 'checked', ok: pairs.length > 0 && pairs.every(p => p.at !== null && p.at + EPS >= p.least) };
+  }
+
+  /** Ordinary two-wire circuit: a device that closes across the pair, and a cover switch in series that opens. */
+  function tamper(i) {
+    const eol = need(i.eol, 'the end-of-line resistor', 500, 100000), blocked = i.cut || (i.before && i.cover), heard = i.active && !blocked, openPath = i.cut || i.cover;
+    return { eol, heard, missed: i.active && !heard, trouble: !heard && openPath, ohms: heard ? 0 : openPath ? null : eol };
+  }
+
+  /** Sprinkler flow switch with a delay, and a valve switch. Seconds. */
+  function sprinkler(i) {
+    const delay = need(i.delay, 'the flow switch delay', 0, 120), surge = need(i.surge, 'how long the surge lasts', 0, 600), e = i.event; if (!['normal', 'surge', 'fire', 'valve', 'both', 'cut'].includes(e)) throw Error('Pick what is happening.');
+    const flows = e === 'fire' ? Infinity : e === 'surge' ? surge : 0, flow = flows > delay, valve = e === 'valve' || e === 'both';
+    return { delay, flow, valve, trouble: e === 'cut', unclear: !!i.shared && (flow || valve), noWater: e === 'both', falseAlarm: e === 'surge' && flow };
+  }
+
+  /** Loop cable against the panel's own limits. Resistance follows the longest path. Capacitance counts every metre. */
+  function loopCable(i) {
+    const run = need(i.run, 'the longest path', .1, 20000), extra = need(i.extra, 'the cable on branches', 0, 20000), pf = need(i.pf, 'the cable capacitance', 1, 2000), add = need(i.add, 'the other resistance', 0, 1000), maxOhms = need(i.maxOhms, 'the panel’s resistance limit', .1, 5000), maxUf = need(i.maxUf, 'the panel’s capacitance limit', .001, 100);
+    const perM = awg => 2 * ohmsKm(awg, 20) / 1000, ohms = run * perM(i.awg) + add, uf = (run + extra) * pf / 1e6, byOhms = Math.max(0, (maxOhms - add) / perM(i.awg)), byUf = Math.max(0, maxUf * 1e6 / pf - extra);
+    return { ohms, uf, total: run + extra, ohmsOk: ohms <= maxOhms + EPS, ufOk: uf <= maxUf + EPS, longest: Math.min(byOhms, byUf), tight: byOhms <= byUf ? 'ohms' : 'uf', smallest: SIZES.find(a => run * perM(a) + add <= maxOhms + EPS) || null };
+  }
+
   // Contact limits printed in the FRM-1 instructions I56-3502-004.
   const CONTACT = { dc: { amps: 3, volts: 30, name: 'Up to 30 V DC, no coil' }, dccoil: { amps: .46, volts: 30, name: 'Up to 30 V DC, coil or magnet' }, ac24: { amps: 2, volts: 25, name: 'Up to 25 V AC, coil' }, ac120: { amps: .3, volts: 125, name: 'Up to 125 V AC, coil or motor' } };
   function relay(i) {
@@ -117,6 +180,6 @@
     const shared = storeys - sleeping + areas, inside = i.work === 'new' ? bedrooms : 0;
     return { storeys, sleeping, areas, bedrooms, shared, inside, smoke: shared + inside, co: i.fuel ? shared : 0, combo: i.fuel ? shared : 0 };
   }
-  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, CONTACT, relay, dials, monitor, annunciator, booster, panel, zone, home };
+  const api = { WIRE, SIZES, BATTERIES, ohmsKm, nac, battery, meter, broken, isolator, floors, mount, ceiling, tamper, sprinkler, loopCable, CONTACT, relay, dials, monitor, annunciator, booster, panel, zone, home };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBFireAlarmMath = api;
 })(typeof window === 'object' ? window : globalThis);

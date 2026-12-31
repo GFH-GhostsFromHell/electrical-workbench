@@ -33,7 +33,7 @@ def check_compact_login(size):
     """All actions must fit simultaneously; swiping must not shift the sign-in form."""
     required = {
         "Electrical Workbench", "Built for the Canadian Electrical Code",
-        "Username", "Password", "Sign in", "Sign in to Workbench", "Create account", "Verify email",
+        "Username", "Password", "Sign in", "Sign in to Workbench", "Continue with Google", "Create account", "Verify email",
         "Reset password", "Find username",
         "Sign in once online for offline access. Sign out on shared devices.",
     }
