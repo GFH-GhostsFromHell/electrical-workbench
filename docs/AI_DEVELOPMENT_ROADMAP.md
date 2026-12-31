@@ -479,3 +479,7 @@ The pull box tool now names a box: the smallest listed size that holds both the 
 - Provisional: the size list needs a second person to compare it with the maker's tables, and the maker to confirm inside or outside sizes.
 - iPhone App Store branch must also pack `suggested-parts.js` when it next takes main.
 - Next: the same for conduit bodies, wireway and overcurrent devices, and more makers.
+
+### 2026-12-31: README pictures
+- `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
+- Found while taking them: worksheets opened inside the Android app ask for `/favicon.svg`, which is not packed, so the logo in their header is a broken picture (seen on Conduit fill). Pack it on Android, and check iPhone and Windows.
