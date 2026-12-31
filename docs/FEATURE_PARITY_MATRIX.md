@@ -54,7 +54,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-one-line-edit-browser.cjs` |
 | Relay Ladder Trainer | Last circuit only | None | `relay-trainer.test.cjs`, `test-relay-trainer-browser.cjs` |
-| Lighting Control Panels | Panels: yes, including one-line; branch layout: session only | Panel report PDF; branch plan and circuit schedule on screen | `lighting-control.test.cjs`, `lighting-wiring.test.cjs`, `test-lighting-control-browser.cjs`, `test-lighting-wiring-browser.cjs` |
+| Lighting Control Panels | Panels: yes, including one-line; branch layout: session only | Panel report PDF; branch/JB and EMT segment schedules and estimated material quantities on screen | `lighting-control.test.cjs`, `lighting-wiring.test.cjs`, `test-lighting-control-browser.cjs`, `test-lighting-wiring-browser.cjs`, `calc-engine.test.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |
 | Transformer calculators | Yes | Print or PDF through the calculation report | `transformer-loads.test.cjs`, `offline-calculators.test.cjs`, `utility-math.test.cjs`, `test-saved-tools-browser.cjs`, `test-worksheet-keep-browser.cjs` |
@@ -82,7 +82,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
 - **Relay Ladder Trainer:** Learners cannot draw their own ladder yet. The iPhone packing on the release branch is not done.
-- **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight. Fixed LED branch layout is session-only; no measured routing, photometrics, phase balance or automatic one-line transfer.
+- **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight. Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. No reviewed plan import, existing-load check, photometrics, phase balance or automatic one-line transfer.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.

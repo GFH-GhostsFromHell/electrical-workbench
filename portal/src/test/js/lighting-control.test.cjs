@@ -121,3 +121,60 @@ test('branch planner distinguishes label and estimated current, rejects invalid 
   for (const bad of [{rows:''},{columns:1.5},{breaker:30},{voltage:600},{amps:0},{amps:.5},{amps:'no'},{length:0},{driverLimit:0},{amps:'',pf:''}]) assert.ok(L.branchPlan({...b,...bad}).errors.length);
   const impossible=L.branchPlan({...b,amps:20,mode:'auto'}); assert.equal(impossible.minCircuits,null); assert.equal(impossible.exceeds,true);
 });
+
+const OFFICE = { fixture:'manual', rows:6, columns:4, length:20, width:12, voltage:347, breaker:20,
+  watts:40, pf:.95, mode:'backbone', sideLimit:3, wiring:'chain' };
+
+test('office example: six lights per JB, four boxes on one breaker, shared EMT and two cable chains', () => {
+  const r = L.branchPlan(OFFICE), b = r.backbone;
+  assert.deepEqual(r.errors, []); assert.equal(r.confirmed, false);
+  assert.equal(r.count, 24); assert.equal(r.circuits.length, 1); assert.equal(r.totalWatts, 960);
+  near(r.totalAmps, 960/(347*.95)); near(r.circuits[0].amps, 2.912, .01); near(r.circuits[0].breakerLoadPct, 14.56, .05); assert.equal(r.circuits[0].watts,960);
+  assert.deepEqual(r.circuits[0].boxes,[1,2,3,4]);
+  assert.equal(b.boxes.length,4); assert.deepEqual(b.boxes[0].sides, [[9,5,1],[13,17,21]]);
+  assert.ok(b.boxes.every(j=>j.sides.every(side=>side.length===3)));
+  // Four JBs at x = 2.5, 7.5, 12.5, 17.5 m, each with two 5 m chains.
+  assert.deepEqual(b.boxes.map(j=>[j.x,j.y]), [[2.5,6],[7.5,6],[12.5,6],[17.5,6]]);
+  assert.deepEqual(b.takeoff,{junctionBoxes:4,backbones:1,emtM:17.5,cableM:40,cableRuns:24,cableEnds:48,maxCircuitsInSegment:1});
+  const h=L.branchPlan({...OFFICE,wiring:'home'}); near(h.backbone.takeoff.cableM,72);
+  assert.ok(h.backbone.cableRuns.every(run=>run.from.box===run.box));
+  assert.equal(b.cableRuns.filter(run=>run.from.box!==undefined).length,8);
+});
+
+test('box/circuit cap and driver count are independent of desired box grouping', () => {
+  const r=L.branchPlan({...OFFICE,boxLimit:2});
+  assert.deepEqual(r.circuits.map(c=>c.fixtures.length),[12,12]);
+  assert.deepEqual(r.backbone.boxes.map(j=>j.circuit),[1,1,2,2]);
+  assert.deepEqual(r.backbone.backbones[0].segments.map(s=>s.circuits),[[1,2],[1,2],[2],[2]]);
+  assert.equal(r.backbone.takeoff.maxCircuitsInSegment,2);
+  const limited=L.branchPlan({...OFFICE,driverLimit:5});
+  assert.equal(limited.backbone.backbones.length,2);
+  assert.ok(limited.circuits.every(c=>c.fixtures.length<=5 && !c.over));
+  assert.ok(limited.backbone.boxes.every(j=>j.fixtures.length<=5));
+  const high=L.branchPlan({...OFFICE,watts:1000,amps:10,boxLimit:1});
+  assert.equal(high.backbone.boxes.length,24);
+  assert.equal(high.circuits.length,24);
+  assert.ok(high.circuits.every(c=>c.fixtures.length===1&&!c.over));
+  for (const invalid of [{sideLimit:''},{sideLimit:1.5},{sideLimit:11},{boxLimit:0},{boxLimit:2.5},{wiring:'invalid'},{amps:30}]) assert.ok(L.branchPlan({...OFFICE,...invalid}).errors.length,JSON.stringify(invalid));
+});
+
+test('automatic backbones preserve every fixture and do not split boxes across circuits', () => {
+  for(const rows of [1,2,5,6,7,12,20]) for(const columns of [1,4,13,40]) for(const sideLimit of [1,3,10]) for(const driverLimit of [1,5,24,null]) {
+    const r=L.branchPlan({...OFFICE,rows,columns,sideLimit,driverLimit,boxLimit:3});
+    assert.deepEqual(r.errors,[]);
+    const b=r.backbone, ids=r.circuits.flatMap(c=>c.fixtures.map(p=>p.n)).sort((a,b)=>a-b);
+    assert.deepEqual(ids,Array.from({length:rows*columns},(_,i)=>i+1));
+    assert.equal(b.cableRuns.length,ids.length);
+    assert.equal(new Set(b.boxes.flatMap(j=>j.fixtures)).size,ids.length);
+    for(const j of b.boxes) {
+      assert.ok(j.sides.every(s=>s.length<=sideLimit));
+      assert.ok(j.fixtures.every(id=>r.circuits[j.circuit-1].fixtures.some(p=>p.n===id)));
+      assert.ok(j.cableRuns.every(run=>run.lengthM>0&&run.circuit===j.circuit));
+    }
+    assert.ok(r.circuits.every(c=>c.boxes.length<=3&&c.fixtures.length<=r.max&&!c.over));
+    for(const spine of b.backbones) {
+      assert.ok(spine.segments.every(seg=>seg.lengthM>0&&seg.circuits.length));
+      near(spine.segments.reduce((a,s)=>a+s.lengthM,0),spine.boxes.at(-1).x);
+    }
+  }
+});

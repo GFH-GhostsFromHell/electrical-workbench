@@ -30,6 +30,21 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
       await p.fill('#lb-rows','3'); await p.selectOption('#lb-fixture','rab');
       assert.ok(await p.evaluate(w=>document.documentElement.scrollWidth<=w,width), 'branch layout overflows at '+width+' '+theme);
       if(width===390 && theme==='daylight') await shot(p,'lighting-branch-layout');
+      await p.click('#lb-office');
+      assert.match(await p.locator('#lb-answer').innerText(), /1 planned circuit.*4 junction boxes/s);
+      assert.equal(await p.locator('#lb-picture [data-jb]').count(),4);
+      assert.equal(await p.locator('#lb-picture [data-fixture]').count(),24);
+      assert.match(await p.locator('#lb-route').innerText(), /17.5 m/);
+      assert.match(await p.locator('#lb-route').innerText(), /40 m/);
+      await p.fill('#lb-boxLimit','2'); assert.match(await p.locator('#lb-answer').innerText(),/2 planned circuits/);
+      await p.selectOption('#lb-wiring','home'); assert.match(await p.locator('#lb-route').innerText(), /72 m/);
+      await p.click('#ft'); assert.match(await p.locator('#lb-route').innerText(), /ft/); await p.click('#m');
+      assert.ok(await p.evaluate(w=>document.documentElement.scrollWidth<=w,width), 'office layout overflows at '+width+' '+theme);
+      if(width===390 && theme==='daylight') await shot(p,'lighting-office-layout');
+      await p.fill('#lb-sideLimit',''); assert.match(await p.locator('#lb-answer').innerText(),/Check inputs/); assert.equal(await p.locator('#lb-picture svg').count(),0); assert.equal(await p.locator('#lb-route').innerText(),'');
+      await p.click('#lb-office');
+      await p.selectOption('#lb-mode','rows'); await p.fill('#lb-rows','3');
+
       await p.click('[data-view=practice]'); await p.waitForSelector('#wiring-practice:not([hidden])');
       await p.click('[data-view=design]'); await p.waitForSelector('#panel-design:not([hidden])');
       await p.click('[data-view=branch]'); assert.equal(await p.inputValue('#lb-rows'),'3');
