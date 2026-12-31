@@ -6,6 +6,7 @@ on:
       - 'portal/src/main/resources/static/barcode-reader-core.js'
       - 'portal/src/main/resources/static/suggested-parts.js'
       - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/main/resources/static/conduit-fill.html'
       - 'portal/src/test/js/suggested-parts.test.cjs'
       - 'scripts/test-suggested-parts-browser.cjs'
       - 'portal/src/main/resources/static/text-reader*'

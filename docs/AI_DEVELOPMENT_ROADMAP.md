@@ -496,7 +496,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 The pull box tool now names a box: the smallest listed size that holds both the Rule 12-3036 minimum and the fittings, with its part number, a scale drawing with the conduit entries, a picture search and one tap into Find a Part. Four box types by location, 75 listed sizes from one maker. Calculations are unchanged. On all four apps through the shared page. See [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md).
 - Provisional: the size list needs a second person to compare it with the maker's tables, and the maker to confirm inside or outside sizes.
 - iPhone App Store branch must also pack `suggested-parts.js` when it next takes main.
-- Next: the same for conduit bodies, wireway and overcurrent devices, and more makers.
+- Next: the same for wireway and overcurrent devices, and more makers.
+
+### 2026-12-31: Suggested conduit body in Conduit fill
+Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wires, from the maker's published limit, with a drawing, a picture search and one tap into Find a Part. 187 bodies: Eaton iron and aluminum, IPEX PVC. Fill arithmetic is unchanged. On all four apps through the shared page. See [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md).
+- Provisional: a person needs to compare the list with Eaton's chart. IPEX needs to give a wire limit for No. 4 AWG and larger.
 
 ### 2026-12-31: README pictures
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
