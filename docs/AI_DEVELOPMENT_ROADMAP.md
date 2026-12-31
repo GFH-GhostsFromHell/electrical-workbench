@@ -553,10 +553,13 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - `feature/home-daily-scenes`: Home on the website, Android, iPhone and Windows, and the website's Find a tool, show one of twelve places the owner has worked: nuclear, winery, highrise, satellite station, hospital, mine, school, switchyard, long term care, solar and wind, industrial plant, water treatment. The picture changes at midnight on the device's own clock and follows the theme. High Contrast stays plain. All four apps show the same place on the same day. Every picture is packed in the apps; the website keeps each one once it is used and fetches the next day's ahead of time. No calculation changed.
 - The words stay at 4.5:1 or better over all 36 pictures, measured at ten website widths; the picture is now faint on the left.
 - Sign-in keeps the transmission line. The same twelve pictures, moving, are on the blog's homepage (#318).
-- Not live until the owner approves the merge. Windows and iPhone need a release after that. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
+- [x] Live on the website and in Google Play internal testing since 2026-12-31 (#319, `3fb6286c`). Windows 0.8.45 and TestFlight build 1034 bring it to the other two. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
 ### 2026-12-31: Windows 0.8.44 published and TestFlight build 1033 uploaded
 - [x] Windows 0.8.44 is published (`windows-v0.8.44`, run 53042953690) from `adc8434a`. The published 0.8.43 updated itself to it on x64 and ARM64 (run 53043049048). New since 0.8.43: #306, #308, #310, #313, #314, #317. No existing calculation changed. The daily job site pictures (#319) are not in it.
 - [x] TestFlight build 1033 was uploaded from `3d9a0e2a` (#321, run 53041695346), with the same changes and the transformer steps packed for offline use. Apple processes it before testers see it. Not submitted to the App Store.
-- Next: a Windows and an iPhone release with #319, when the owner wants one.
+
+### 2026-12-31: Windows 0.8.45 candidate and TestFlight build 1034
+- `release/windows-0.8.45`: version and notes only. New since 0.8.44: the daily job site pictures (#319) and the lighting layout to panel and control schedules (#309, #311, #312). No existing calculation changed. Not published; it needs the owner's approval.
+- `feature/ios-take-main-1231c`: the same main into `release/ios-remaining-tools`, with the pictures packed and checked in the built app. Not uploaded; TestFlight needs the owner's approval.
