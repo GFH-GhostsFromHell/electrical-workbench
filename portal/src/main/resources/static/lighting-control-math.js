@@ -55,6 +55,10 @@
   function clean(raw) {
     if (!raw || typeof raw !== 'object' || !Object.hasOwn(SYSTEMS, raw.system) || !Object.hasOwn(SUPPLIES, raw.supply) || !Array.isArray(raw.relays)) return null;
     const s = SYSTEMS[raw.system], size = Math.min(MAX, Math.max(1, Math.round(pos(raw.size) || raw.relays.length || s.sizes[0]))), o = { ...blank(raw.system, raw.supply), size, feed: raw.feed === 'main' ? 'main' : 'through', pf: pos(raw.pf) ? Math.min(1, raw.pf) : .95, continuous: raw.continuous !== false, relayA: pos(raw.relayA), sccr: pos(raw.sccr), steady: Math.max(0, num(raw.steady) || 0), linkM: pos(raw.linkM), drvW: pos(raw.drvW), drvA: pos(raw.drvA), drvV: pos(raw.drvV), dali: Math.min(64, Math.round(pos(raw.dali) || 1)) || 1 };
+    const src = raw.layoutSource;
+    if (src && ['example','label','estimate'].includes(src.basis) && Number.isInteger(src.count) && src.count > 0 && src.count <= 800 && ['circuit','box'].includes(src.grouping)) {
+      o.layoutSource = { basis: src.basis, count: src.count, grouping: src.grouping };
+    }
     if (GAUGES[s.link].includes(raw.gauge)) o.gauge = raw.gauge;
     o.relays = Array.from({ length: size }, (_, n) => { const q = raw.relays[n]; if (!q || typeof q !== 'object') return blankRelay(n + 1); return { name: text(q.name, 40), load: Object.hasOwn(LOADS, q.load) ? q.load : 'led', va: pos(q.va), circuit: pos(q.circuit) ? Math.min(999, Math.round(q.circuit)) : null, breaker: pos(q.breaker), phase: ['A', 'B', 'C'].slice(0, SUPPLIES[o.supply].np).includes(q.phase) ? q.phase : '', w: pos(q.w), runM: pos(q.runM), awg: Object.hasOwn(OHM, q.awg) ? Number(q.awg) : 16, poles: q.poles === 2 && s.two && SUPPLIES[o.supply].np > 1 ? 2 : 1 }; });
     o.switches = (Array.isArray(raw.switches) ? raw.switches : []).slice(0, MAX).filter(q => q && typeof q === 'object').map((q, n) => ({ name: text(q.name, 30) || letter(n), relays: text(q.relays, 80), lenM: pos(q.lenM), rocker: q.rocker === true, master: q.master === true }));
@@ -81,6 +85,8 @@
     if (!s.volts.includes(U.ln)) add('bad', `${s.short} panels are listed for ${s.volts.join(' and ')} V only, not ${U.ln} V.`);
     if (!s.sizes.includes(p.size)) add('warn', `${p.size} is not a listed size for this panel. Listed: ${s.sizes.join(', ')}.`);
 
+    if (p.layoutSource) add('warn', 'Started from a lighting layout (' + p.layoutSource.basis + ' input, ' + p.layoutSource.count + ' fixtures). This is an editable planning copy, not synchronized. Circuit identifiers and phases are provisional; verify actual breaker assignments, LED/inrush rating, control wiring and emergency requirements. Do not count the same lighting loads again on the one-line.');
+    
     // Relays, then the branch circuits that feed them.
     const circuits = new Map(), unlisted = new Set(), needs = new Set(), empty = [];
     const rows = p.relays.map((q, k) => {
@@ -175,6 +181,59 @@
   const HIGH_BAY = Object.freeze({ name: 'RAB RH1S-LED100A60 (100 W setting)', watts: 100,
     amps: Object.freeze({120: .88, 208: .51, 240: .44, 277: .38, 347: .31}),
     source: 'https://rabdesign.ca/wp-content/uploads/2025/05/RAB_2025_01_Spec-Sheet_RH1S_EN_1.0.pdf#page=7' });
+  // Rectangular, uniformly spaced fixture grid. A bank has a horizontal EMT
+  // spine, independently fed from its left room edge; branches run perpendicular.
+  // Every junction box is an indivisible group on ONE circuit. Multiple boxes may
+  // share a circuit. The requested side count is a layout preference, not a Code limit.
+  function backboneLayout(points, rows, columns, length, width, max, sideLimit, boxLimit, wiring) {
+    const spacingX = length / columns, spacingY = width / rows;
+    const groups = [], boxes = [], backbones = [], cableRuns = [];
+    const rowsPerBank = Math.min(2 * sideLimit, max);
+    const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    const point = p => ({ ...p, x: (p.col + .5) * spacingX, y: (p.row + .5) * spacingY });
+    for (let first = 0; first < rows; first += rowsPerBank) {
+      const end = Math.min(rows, first + rowsPerBank), near = Math.floor((end - first) / 2);
+      const y = (first + near) * spacingY, bank = { n: backbones.length + 1, y, boxes: [], segments: [] };
+      let active = null, boxCount = 0;
+      for (let col = 0; col < columns; col++) {
+        const x = (col + .5) * spacingX;
+        const all = Array.from({length: end - first}, (_, i) => point(points[(first + i) * columns + col]));
+        const sides = [all.slice(0, near).reverse(), all.slice(near)];
+        if (!active || active.length + all.length > max || (boxLimit !== null && boxCount >= boxLimit)) {
+          active = []; groups.push(active); boxCount = 0;
+        }
+        active.push(...all); boxCount++;
+        const b = { n: boxes.length + 1, bank: bank.n, circuit: groups.length, x, y, sides: sides.map(side => side.map(p => p.n)), fixtures: all.map(p => p.n), cableRuns: [], cableM: 0 };
+        for (const side of sides) {
+          let from = { x, y, box: b.n };
+          for (const p of side) {
+            const to = { x: p.x, y: p.y, fixture: p.n };
+            const run = { box: b.n, circuit: b.circuit, from, to, lengthM: distance(from, to) };
+            b.cableRuns.push(run); cableRuns.push(run); b.cableM += run.lengthM;
+            if (wiring === 'chain') from = to;
+          }
+        }
+        boxes.push(b); bank.boxes.push(b);
+      }
+      let x = 0;
+      for (let i = 0; i < bank.boxes.length; i++) {
+        const b = bank.boxes[i];
+        // Circuits with at least one load downstream of this segment.
+        bank.segments.push({ from: { x, y }, to: { x: b.x, y }, lengthM: b.x - x,
+          circuits: [...new Set(bank.boxes.slice(i).map(q => q.circuit))] });
+        x = b.x;
+      }
+      backbones.push(bank);
+    }
+    const segments = backbones.flatMap(b => b.segments);
+    return { groups, boxes, backbones, cableRuns, sideLimit, boxLimit, wiring, rowsPerBank, takeoff: {
+      junctionBoxes: boxes.length, backbones: backbones.length,
+      emtM: segments.reduce((sum, segment) => sum + segment.lengthM, 0),
+      cableM: cableRuns.reduce((sum, run) => sum + run.lengthM, 0),
+      cableRuns: cableRuns.length, cableEnds: cableRuns.length * 2,
+      maxCircuitsInSegment: Math.max(...segments.map(segment => segment.circuits.length))
+    } };
+  }
   function branchPlan(raw = {}) {
     const errors = [], num = (value, name, low, high, whole = false) => {
       const n = value === '' || value === null || value === undefined ? NaN : Number(value);
@@ -188,13 +247,17 @@
     const voltage = Number(raw.voltage), breaker = Number(raw.breaker);
     if (![120,208,240,277,347].includes(voltage)) errors.push('Choose a supported actual fixture supply voltage.');
     if (![15,20].includes(breaker)) errors.push('Choose a 15 A or 20 A branch breaker.');
-    const mode = raw.mode; if (!['single','rows','auto'].includes(mode)) errors.push('Choose a circuit layout.');
+    const mode = raw.mode; if (!['single','rows','auto','backbone'].includes(mode)) errors.push('Choose a circuit layout.');
     const preset = raw.fixture === 'rab', confirmed = preset || raw.amps !== '' && raw.amps !== null && raw.amps !== undefined;
     const watts = preset ? HIGH_BAY.watts : num(raw.watts, 'Fixture input watts', .1, 10000);
     const pf = !confirmed ? num(raw.pf, 'Power factor', .01, 1) : null;
     const amps = preset ? HIGH_BAY.amps[voltage] : confirmed ? num(raw.amps, 'Maximum input current', .001, 100) : watts / (voltage * pf);
     if (!preset && confirmed && watts !== null && amps !== null && Number.isFinite(voltage) && watts > voltage * amps + 1e-9) errors.push('Input watts exceed volts × label amps. Verify that both ratings apply to the selected voltage and fixture setting.');
     const driverLimit = raw.driverLimit === '' || raw.driverLimit === null || raw.driverLimit === undefined ? null : num(raw.driverLimit, 'Manufacturer breaker/driver count limit', 1, 800, true);
+    const sideLimit = mode === 'backbone' ? num(raw.sideLimit, 'Fixtures per side of a junction box', 1, 10, true) : null;
+    const boxLimit = mode !== 'backbone' || raw.boxLimit === '' || raw.boxLimit === null || raw.boxLimit === undefined ? null : num(raw.boxLimit, 'Maximum boxes per circuit', 1, 800, true);
+    const wiring = raw.wiring;
+    if (mode === 'backbone' && !['chain','home'].includes(wiring)) errors.push('Choose a fixture cable routing method.');
     if (errors.length) return { errors };
     const count = rows * columns, limit = breaker * .8, maxLoad = Math.floor((limit + 1e-9) / amps);
     const max = driverLimit === null ? maxLoad : Math.min(maxLoad, driverLimit);
@@ -203,20 +266,91 @@
       const stripe = points.slice(row * columns, (row + 1) * columns);
       return row % 2 ? stripe.reverse() : stripe;
     }).flat();
-    let groups;
-    if (mode === 'single') groups = [ordered];
+    let groups, backbone = null;
+    if (mode === 'backbone') {
+      if (max < 1) return { errors: ['Even one fixture exceeds the entered breaker or driver limit. No backbone can be designed.'] };
+      backbone = backboneLayout(points, rows, columns, length, width, max, sideLimit, boxLimit, wiring);
+      groups = backbone.groups;
+    }
+    else if (mode === 'single') groups = [ordered];
     else if (mode === 'rows') groups = Array.from({length: rows}, (_, i) => points.slice(i * columns, (i + 1) * columns));
     else if (max > 0) {
       const min = Math.ceil(count / max); let cursor = 0;
       groups = Array.from({length: min}, (_, i) => { const size = Math.floor(count / min) + (i < count % min ? 1 : 0); const group = ordered.slice(cursor, cursor + size); cursor += size; return group; });
     } else groups = points.map(p => [p]); // every individual fixture exceeds the selected limit
-    const circuits = groups.map((fixtures, i) => ({ n: i + 1, fixtures, amps: fixtures.length * amps, over: fixtures.length > max }));
-    return { errors, rows, columns, length, width, count, voltage, breaker, watts, amps, confirmed, preset,
+    const circuits = groups.map((fixtures, i) => ({ n: i + 1, fixtures, amps: fixtures.length * amps, watts: fixtures.length * watts, breakerLoadPct: fixtures.length * amps / breaker * 100, over: fixtures.length > max }));
+    if (backbone) {
+      for (const b of backbone.boxes) { b.amps = b.fixtures.length * amps; b.watts = b.fixtures.length * watts; }
+      for (const c of circuits) { c.boxes = backbone.boxes.filter(b => b.circuit === c.n).map(b => b.n); }
+      // Do not duplicate the circuit groups in the public design payload.
+      delete backbone.groups;
+    }
+    return { errors, rows, columns, length, width, count, voltage, breaker, watts, amps, confirmed, preset, mode, backbone,
+      inputPf: confirmed ? Math.min(1, watts / (voltage * amps)) : pf,
       totalAmps: count * amps, totalWatts: count * watts, limit, maxLoad, max, driverLimit,
       minCircuits: max > 0 ? Math.ceil(count / max) : null, oneFits: max >= count, circuits,
       exceeds: circuits.some(c => c.over), poles: [208,240].includes(voltage) ? 2 : 1,
       spacingX: length / columns, spacingY: width / rows };
   }
-  const api = { HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
+  // The same fixture/circuit model supplies a separate control-zone schedule.
+  // Do not turn an AC luminaire into a remote DC LED driver.
+  const CONTROL_MODES = Object.freeze({
+    local: 'Standard breaker panel / local switches and sensors',
+    douglas2: SYSTEMS.douglas2.name,
+    ge3: SYSTEMS.ge3.name,
+    lutronXP: SYSTEMS.lutronXP.name,
+    '0-10': '0–10 V dimming (AC fixtures)',
+    dali: 'DALI digital control (AC fixtures)',
+    remote: 'Remote DC LED driver panel (separate design)'
+  });
+  function controlLayout(raw, mode, grouping, supply) {
+    const r = branchPlan(raw);
+    const fail = message => ({ error: message, groups: [], panel: null });
+    if (r.errors.length || r.exceeds) return fail('Fix the branch layout before planning controls.');
+    if (!Object.hasOwn(CONTROL_MODES, mode) || !['circuit','box'].includes(grouping)) return fail('Select a control method and zone grouping.');
+    if (grouping === 'box' && !r.backbone) return fail('Junction-box zones require the office backbone layout.');
+    if (mode === 'remote') return fail('These fixtures have AC input. Use Design a panel → Remote LED driver panel for a separate DC load/driver design; no AC loads are converted.');
+    const groups = grouping === 'box'
+      ? r.backbone.boxes.map(j => ({ name: 'JB'+j.n, circuit: j.circuit, count: j.fixtures.length, amps: j.amps, fixtures: [...j.fixtures] }))
+      : r.circuits.map(c => ({ name: 'C'+c.n, circuit: c.n, count: c.fixtures.length, amps: c.amps, fixtures: c.fixtures.map(f => f.n) }));
+    const result = { groups, panel: null, error: null, circuits: r.circuits.length, count: r.count, basis: r.preset ? 'example' : r.confirmed ? 'label' : 'estimate' };
+    if (!['douglas2','ge3','lutronXP'].includes(mode)) return result;
+    const s = SYSTEMS[mode], U = Object.hasOwn(SUPPLIES, supply) ? SUPPLIES[supply] : null;
+    if (r.poles !== 1 || !s.volts.includes(r.voltage)) return { ...result, error: 'Automatic relay-panel transfer supports compatible single-pole AC lighting only. The selected system and fixture voltage must match.' };
+    if (!U || U.ln !== r.voltage) return { ...result, error: 'Select the actual upstream supply with the same line-to-neutral voltage as the fixtures.' };
+    const size = s.sizes.find(n => n >= groups.length);
+    if (!size) return { ...result, error: 'Too many independent zones for one listed panel size; divide the layout into separately designed panels.' };
+    if (groups.some(g => g.amps > s.amps.led + EPS)) return { ...result, error: 'A zone exceeds the existing panel model’s LED load limit. Split the zone or select verified equipment.' };
+    const p = resize(blank(mode, supply), size);
+    if (r.inputPf < .05) return { ...result, error: 'Power factor below the supported panel input range; review actual fixture data.' };
+    p.pf = r.inputPf;
+    p.layoutSource = { basis: result.basis, count: r.count, grouping };
+    groups.forEach((g, i) => {
+      Object.assign(p.relays[i], { name: 'Plan '+g.name+' ('+g.count+' lights)', circuit: g.circuit, breaker: r.breaker, va: g.amps*r.voltage });
+      p.switches.push({ name: 'Zone '+g.name, relays: String(i+1), lenM: null, rocker: false, master: false });
+    });
+    return { ...result, panel: clean(p) };
+  }
+  // Send entered values, not a trusted result or measured wire lengths. The panel
+  // reruns this same engine before adding an ordinary line-to-neutral design.
+  const LIGHT_PANEL_KEY = 'ewb.lighting.panel.v1', PANEL_TTL = 600000;
+  const DRAFT_FIELDS = ['fixture','voltage','breaker','rows','columns','mode','watts','amps','pf','length','width','driverLimit','sideLimit','boxLimit','wiring'];
+  function panelDraftResult(raw) {
+    if (!raw || !['manual','rab'].includes(raw.fixture) || raw.mode !== 'backbone') return null;
+    if (DRAFT_FIELDS.some(k => raw[k] != null && (typeof raw[k] !== 'string' && typeof raw[k] !== 'number' || String(raw[k]).length > 40))) return null;
+    const r = branchPlan(raw);
+    if (r.errors.length || r.exceeds || r.poles !== 1 || !Number.isFinite(r.inputPf) || r.inputPf < .05 || r.circuits.length > 84 || r.count + r.backbone.boxes.length > 400) return null;
+    return r;
+  }
+  function lightingPanelDraft(raw, now = Date.now()) {
+    const inputs = Object.fromEntries(DRAFT_FIELDS.map(k => [k, raw?.[k] ?? '']));
+    if (!panelDraftResult(inputs)) return null;
+    return { lightingPanelVersion: 1, made: now, inputs };
+  }
+  function validateLightingPanelDraft(q, now = Date.now()) {
+    if (q?.lightingPanelVersion !== 1 || !Number.isFinite(q.made) || q.made > now || now-q.made >= PANEL_TTL) return null;
+    return panelDraftResult(q.inputs);
+  }
+  const api = { CONTROL_MODES, controlLayout, LIGHT_PANEL_KEY, lightingPanelDraft, validateLightingPanelDraft, HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBLightingControl = api;
 })(typeof window === 'object' ? window : globalThis);

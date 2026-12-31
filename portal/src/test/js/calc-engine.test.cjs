@@ -119,6 +119,25 @@ test('the page loads every file the engine needs, in order, and gives the same a
   const html = fs.readFileSync(path.join(dir, 'complete-circuit.html'), 'utf8'), files = [...html.matchAll(/<script defer src="\/([^"?]+)/g)].map(m => m[1]).filter(f => !/^(complete-circuit|saved-records|ai-assist)/.test(f)), g = { document: { getElementById: () => null }, location: { protocol: 'https:', hostname: 'x' }, navigator: { userAgent: '' } }; g.window = g; vm.createContext(g);
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), g, { filename: f });
   assert.equal(JSON.stringify(g.EWBCalcEngine.solve(g.EWBCalcEngine.job('motor-circuit'), FULL).steps), JSON.stringify(X.solve(job, FULL).steps));
+  const lighting = {fixture:'manual', rows:6, columns:4, length:20, width:12, voltage:347, breaker:20, watts:40, pf:.95, mode:'backbone', sideLimit:3, wiring:'chain'};
+  assert.equal(JSON.stringify(g.EWBCalcEngine.solve(g.EWBCalcEngine.job('lighting-layout'),lighting).steps),JSON.stringify(X.solve(X.job('lighting-layout'),lighting).steps));
+
   const root = path.resolve(__dirname, '../../../..'), lists = ['android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj', 'portal/src/main/resources/static/field-tools-sw.js'].map(p => fs.readFileSync(path.join(root, p), 'utf8'));
   for (const f of [...files, 'complete-circuit.js', 'complete-circuit.html', 'saved-records.js']) for (const list of lists) assert.ok(list.includes(f), f);
+});
+
+test('lighting automatic design job delegates to the worksheet and carries typed route estimates', () => {
+  const L=require(path.join(dir,'lighting-control-math.js')), j=X.job('lighting-layout');
+  const v={fixture:'manual',rows:6,columns:4,length:20,width:12,voltage:347,breaker:20,watts:40,pf:.95,mode:'backbone',sideLimit:3,wiring:'chain',boxLimit:2};
+  const r=X.solve(j,v), o=r.steps.layout.outputs;
+  assert.equal(r.status,'done'); assert.equal(r.codeComplianceVerified,false);
+  assert.deepEqual(o.design,L.branchPlan(v)); assert.equal(o.fixtureCount,24); assert.equal(o.boxCount,4); assert.equal(o.circuitCount,2); assert.equal(o.emtM,17.5); assert.equal(o.cableM,40);
+  assert.equal(X.module('lighting-branch-layout').outputs.cableM.unit,'m');
+  assert.ok(r.notes.some(n=>n.level==='warn'&&/estimated|estimate/.test(n.text)));
+  const h=X.solve(j,{...v,wiring:'home'},r); assert.equal(h.steps.layout.outputs.cableM,72); assert.deepEqual(h.ran,['layout']);
+  assert.equal(X.solve(j,{...v,sideLimit:null}).status,'needs');
+  assert.equal(X.solve(j,{...v,rows:3.5}).status,'error');
+  assert.equal(X.solve(j,{...v,amps:30}).status,'error');
+  assert.equal(X.drawing.pack(r),null); assert.equal(X.drawing.draw(r),null);
+  const ordinary=X.solve(j,{...v,mode:'auto'}); assert.equal(ordinary.status,'done'); assert.equal(ordinary.steps.layout.outputs.boxCount,null);
 });
