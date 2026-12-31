@@ -52,7 +52,7 @@ The copy only adds. Drawings and record lists from both addresses are joined, th
 ## Settings that need the owner
 
 1. **Render environment:** `APP_BASE_URL` should be `https://electricalworkbench.ca` or unset. It decides where Stripe returns people. If `OPENAI_CHATGPT_REDIRECT_URI` is set, it should be `https://electricalworkbench.ca/api/chatgpt/callback` or unset.
-2. **Google sign-in is off** (`google: false`). To turn it on, follow [the Google guide](GOOGLE_SIGNIN_SETUP.md) and register **both** callback addresses.
+2. **Google sign-in** was turned on by the owner on 2026-12-30 (Google Cloud project CEC Workbench, client "Electrical Workbench website", both callback addresses). A complete sign-in has not been confirmed yet. See [the Google guide](GOOGLE_SIGNIN_SETUP.md).
 3. **Stripe:** leave the live webhook on the Render address. The Customer Portal's own links (privacy, terms, default return) are set in the Stripe dashboard and should use the new address.
 4. **Google Play Console, App Store Connect:** website, privacy, support and account-deletion links should use the new address. The old links keep working.
 5. **Google Play purchases** are verified only in the separate sandbox. They are not live, so there is nothing to move. Real-time notifications for the sandbox stay on the sandbox's address.
