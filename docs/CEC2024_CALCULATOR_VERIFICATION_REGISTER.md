@@ -365,3 +365,7 @@ A load job with an invalid entered interrupting rating and no entered available 
 ## Industrial system, 2026-12-28
 
 Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths have hand-worked regression evidence on one system. Their Code status does not change, because the licensed 2024 text was not available. Corrections and open items: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+
+### Transformer installation steps (2026-12-31)
+
+`transformer-install.html` adds no Code value to a calculation: sizes come from `transformerProtection`. **Unverified:** the steps cite Rules 2-308, 2-312, 10-114, 10-212, 10-616, 14-606, 26-004, 26-246, 26-248, 26-254 and 26-256 from ESA, Technical Safety BC, IAEI and maker documents, not the licensed Code. The 150 mm and 300 mm clearances under Rule 26-246 match a maker guide but were not read in the Code. Open points: [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).

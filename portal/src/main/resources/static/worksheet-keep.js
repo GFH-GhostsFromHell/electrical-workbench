@@ -19,6 +19,7 @@
     'service-mast-planner': { title: 'Service mast', result: ['#mast-result'] },
     'power-quality': { title: 'Power quality', ...utility }, 'fire-alarm': { title: 'Fire alarm circuit', ...utility }, 'grounding-bonding': { title: 'Grounding and bonding', ...utility },
     'conductor-weight': { title: 'Conductor weight', ...utility }, 'sag-tension': { title: 'Sag and tension', ...utility }, 'pole-guy': { title: 'Pole pull and guy', ...utility },
+    'transformer-install': { title: 'Transformer installation', root: '#utility-tool', result: ['#answer', '#tiles', '#count', '#verdict'], every: true },
     'transformer-taps': { title: 'Transformer taps', ...utility }, 'transformer-connections': { title: 'Transformer connections', ...utility }, 'service-voltage': { title: 'Service voltage', ...utility }
   };
   const tidy = t => String(t == null ? '' : t).replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();

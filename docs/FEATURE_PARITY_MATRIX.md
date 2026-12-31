@@ -4,15 +4,15 @@ Made by `node scripts/parity-matrix.cjs`. Do not edit by hand: change `docs/feat
 
 It shows what each app's source packs or codes. It does not show that a build was released or tried on a real phone or PC. The JavaFX app is retired and left out. iPhone means the App Store edition on its release branch.
 
-## The 81 listed tools
+## The 82 listed tools
 
 | App | Tools whose page is packed |
 | --- | --- |
-| Web, no connection | 78 of 81 |
-| Android, direct download | 77 of 81 |
-| Android, Google Play | 77 of 81 |
-| iPhone | 78 of 81 |
-| Windows | 79 of 81 |
+| Web, no connection | 79 of 82 |
+| Android, direct download | 78 of 82 |
+| Android, Google Play | 78 of 82 |
+| iPhone | 78 of 82 |
+| Windows | 80 of 82 |
 
 A tool that is not packed opens from an app screen or the website instead.
 
@@ -25,7 +25,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Lighting Control Panels | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Branch circuit whiteboard | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | AI Assist (guided answers, no outside AI service) | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
-| Transformer calculators | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
+| Transformer calculators | Yes, offline too | App screen and packed, offline | App screen and packed, except transformer-install.html | Packed, offline | Any |
 | Motor calculators | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
 | Feeder, circuit and voltage drop | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
 | Service calculators | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |

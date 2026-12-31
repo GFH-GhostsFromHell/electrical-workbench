@@ -535,15 +535,23 @@ Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses b
 
 ### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
 - `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
-<<<<<<< HEAD
 - [x] Windows 0.8.43 is published (`windows-v0.8.43`, run 52932848531) from `da4b49ff`. The published 0.8.42 updated itself to it on x64 and ARM64 (run 52932950058). New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed.
 - [x] TestFlight build 1032 was uploaded from `bac14b93` (#307, run 52931538394). Apple processes it before testers see it. Not submitted to the App Store.
 - `fix/support-heading-width`: from 520 to 640 px wide, the Theme button covered a link in the heading of seven pages. Fixed in the shared theme and held by `test-sidebar-browser.cjs`. The website and Android take it at the next merge; Windows and iPhone with their next release.
-=======
-- Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
-- iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.
 
 ### 2026-12-31: GFCI and AFCI breaker part numbers
 The breaker panel now has a Protection choice: Standard, GFCI, AFCI, or both, for the same four panel makes. The hot tub worksheet starts on GFCI when it belongs in the panel, and one-line circuits pass their own type. Fixed: a one-line circuit with a tandem, quad or adjustable breaker no longer shows a standard breaker's part number. No size changes. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 - Provisional: a person needs to compare the lists with the makers' tables.
->>>>>>> origin/main
+
+### 2026-12-31: Install a Transformer, step by step
+A new tool gives the full installation procedure for the connection picked: eight connections, a drawing, breaker and wire currents from the existing calculator, ticked steps and a check of the readings. Transformer From Connected Loads and Transformer Connections link to it with the size filled in. Checked against the Electrician U video the owner sent. No existing calculation changed. Website, Android and Windows offline; iPhone opens the hosted page. See [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).
+- Provisional: five points need a licensed Code book, listed there.
+- iPhone App Store branch must also pack the three `transformer-install` files when it next takes main.
+- Next: autotransformers (buck-boost), and a link from the one-line drawing.
+
+### 2026-12-31: Home shows a different job site each day
+- `feature/home-daily-scenes`: Home on the website, Android, iPhone and Windows, and the website's Find a tool, show one of twelve places the owner has worked: nuclear, winery, highrise, satellite station, hospital, mine, school, switchyard, long term care, solar and wind, industrial plant, water treatment. The picture changes at midnight on the device's own clock and follows the theme. High Contrast stays plain. All four apps show the same place on the same day. Every picture is packed in the apps; the website keeps each one once it is used and fetches the next day's ahead of time. No calculation changed.
+- The words stay at 4.5:1 or better over all 36 pictures, measured at ten website widths; the picture is now faint on the left.
+- Sign-in keeps the transmission line. The same twelve pictures, moving, are on the blog's homepage (#318).
+- Not live until the owner approves the merge. Windows and iPhone need a release after that. iPhone App Store branch: `ios-client/project.yml` packs the `home-days` folder; keep that entry when it next takes main.
+- [ ] See it on a real Android phone, iPhone and Windows PC.
