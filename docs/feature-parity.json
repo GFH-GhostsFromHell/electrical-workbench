@@ -50,7 +50,9 @@
    "plan": "Any",
    "tests": [
     "portal/src/test/js/lighting-control.test.cjs",
-    "scripts/test-lighting-control-browser.cjs"
+    "portal/src/test/js/lighting-wiring.test.cjs",
+    "scripts/test-lighting-control-browser.cjs",
+    "scripts/test-lighting-wiring-browser.cjs"
    ],
    "gaps": [
     "Neutral and harmonic current are not worked out.",
