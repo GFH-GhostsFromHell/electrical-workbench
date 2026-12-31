@@ -143,21 +143,28 @@
       '<label>' + label + '<input id="lb-' + id + '" type="number" inputmode="decimal" value="' + value + '" ' + extra + '></label>';
     const opt = (values) => values.map(([v, name]) => '<option value="' + v + '">' + name + '</option>').join('');
     branch.innerHTML = '<section class="lc-card"><h2>Fixture layout &amp; circuit loading</h2>' +
-      '<p class="lc-note">Fixed, identical non-dwelling AC LED luminaires. Start with the 24-light shop example, then enter job data.</p>' +
+      '<p class="lc-note">Identical non-dwelling AC LED luminaires. Use the shop example or the illustrative office grid, then enter job data.</p>' +
+      '<section id="lb-plan-import" hidden><p class="lc-note" id="lb-import-note"></p><div class="lc-fields"><button type="button" id="lb-import-accept">Use checked count</button><button type="button" id="lb-import-ignore">Dismiss</button></div></section>' +
       '<div class="lc-fields">' +
       '<label class="wide">Fixture<select id="lb-fixture">' + opt([['rab','Example: RAB 100 W UFO high bay'],['manual','My fixture (enter label data)']]) + '</select></label>' +
       '<label>Fixture supply<select id="lb-voltage">' + opt([120,208,240,277,347].map(v=>[v,v+' V'])) + '</select></label>' +
       '<label>Branch breaker<select id="lb-breaker">' + opt([[15,'15 A'],[20,'20 A']]) + '</select></label>' +
       number('rows','Rows',3,'min="1" max="20" step="1"') + number('columns','Fixtures per row',8,'min="1" max="40" step="1"') +
-      '<label class="wide">Grouping<select id="lb-mode">' + opt([['single','All lights on one breaker'],['rows','One circuit per row'],['auto','Fewest by entered limits (balanced groups)']]) + '</select></label>' +
+      '<label class="wide">Grouping<select id="lb-mode">' + opt([['single','All lights on one breaker'],['rows','One circuit per row'],['auto','Fewest by entered limits (balanced groups)'],['backbone','Office: EMT backbone & junction boxes']]) + '</select></label>' +
+      '<button type="button" class="wide" id="lb-office">Load office example (6 rows, 4 JBs)</button>' +
+      '<div class="wide" id="lb-backbone" hidden><div class="lc-fields">' +
+      number('sideLimit','Max fixtures per side of JB',3,'min="1" max="10" step="1"') +
+      number('boxLimit','Max JBs per circuit (optional)','','min="1" max="800" step="1" placeholder="By load"') +
+      '<label class="wide">Fixture cable method<select id="lb-wiring">' + opt([['chain','Daisy-chain on each side'],['home','Individual cables from JB']]) + '</select></label></div>' +
+      '<p class="lc-note">Six lights per box is a layout preference. Each box stays on one branch circuit; several boxes can share it. More rows create separate backbones; smaller groups are used if the load limit requires them.</p></div>' +
       '<div class="wide" id="lb-manual" hidden><div class="lc-fields">' + number('watts','Input watts per fixture',100,'min=".1" step="any"') + number('amps','Max input A (label)', '', 'min=".001" step="any" placeholder="Enter label A"') + number('pf','PF if label A is absent',.95,'min=".01" max="1" step="any"') + '</div></div>' +
       '</div><details><summary>Room size, mounting &amp; driver limit</summary><div class="lc-fields">' +
       number('length','Room length (<span data-unit>m</span>)',30,'min=".5" step="any"') + number('width','Room width (<span data-unit>m</span>)',10,'min=".5" step="any"') +
       '<label class="wide">Mounting concept<select id="lb-mount">' + opt([['hook','Hook / suspension'],['pendant','Rigid pendant (approved adapter)'],['yoke','Yoke / bracket']]) + '</select></label>' +
       '<label class="wide">Manufacturer maximum fixtures on this breaker (optional)<input id="lb-driverLimit" type="number" min="1" max="800" step="1" placeholder="From driver / breaker data"></label></div>' +
       '<p class="lc-note">The limit must apply to the exact breaker, voltage and driver. Leave blank if unknown.</p></details></section>' +
-      '<section class="lc-card lb-out"><div id="lb-answer" class="lb-answer" aria-live="polite"></div><div id="lb-tiles" class="lb-tiles"></div><ul id="lb-warnings" class="lb-list"></ul></section>' +
-      '<section class="lc-card lb-plan"><h3>Ceiling plan</h3><div id="lb-picture"></div><p class="lc-note" id="lb-spacing"></p><details><summary>Breaker schedule</summary><div id="lb-schedule"></div></details></section>' +
+      '<section class="lc-card lb-out"><div id="lb-answer" class="lb-answer" aria-live="polite"></div><div id="lb-tiles" class="lb-tiles"></div><ul id="lb-warnings" class="lb-list"></ul><button type="button" id="lb-panel" hidden>Send this office layout to Panel Designer</button><p id="lb-panel-note" class="lc-note" hidden></p></section>' +
+      '<section class="lc-card lb-plan"><h3>Ceiling plan</h3><div id="lb-picture"></div><p class="lc-note" id="lb-spacing"></p><details><summary>Breaker schedule</summary><div id="lb-schedule"></div></details><div id="lb-route"></div></section>' +
       '<section class="lc-card"><h3>Mounting &amp; wiring concept</h3><div id="lb-mounting"></div><p id="lb-mount-note" class="lc-note"></p>' +
       '<details><summary>Why parallel? CEC 2024 planning theory</summary><div id="lb-theory"></div><p>Rule 8-304: known connected loads may permit more than the general outlet count; this does not override permitted circuit loading. Rule 8-104: this view conservatively assumes continuous duty and 80%-rated equipment. Rule 30-104: the general non-dwelling lighting branch limit at up to 347 V is 20 A; exceptions and other installations need separate review. Rule 8-102: check actual voltage drop.</p><p>A shared circuit saves breakers but may leave the entire area dark after a fault. Split circuits and lighting controls to suit operations. Check emergency illumination separately under Section 46; never depend on this schematic for emergency lighting.</p><p>Verify the applicable edition and Ontario amendments, exact luminaire marking, wire ampacity and derating, voltage drop, equipment and switch ratings, driver inrush, grounding/bonding, support strength, clearances and enclosure/environment requirements.</p></details>' +
       '<p class="lc-note">Concept only, not a permit drawing, photometric design or a safe-work procedure. Example fixture: <a href="' + L.HIGH_BAY.source + '">manufacturer data sheet</a> (100 W setting; confirm current label and listed accessories).</p></section>';
@@ -169,7 +176,28 @@
     displayUnits();
     const color = n => ['#0072b2','#d55e00','#009e73','#b55391','#7263b6','#8f7200'][(n-1)%6];
     const dim = m => f(m / (metricBranch ? 1 : L.FT), 2) + ' ' + (metricBranch ? 'm' : 'ft');
+    function backbonePicture(r) {
+      const b = r.backbone, W = Math.max(360, r.columns*86+64), H = Math.max(240,r.rows*58+72);
+      const x = v => 44 + v/r.length*(W-76), y = v => 36 + v/r.width*(H-72);
+      const path = (a, z) => 'M'+x(a.x)+' '+y(a.y)+'L'+x(z.x)+' '+y(z.y);
+      const emt = b.backbones.flatMap(bank => bank.segments.map(s =>
+        '<path class="lb-emt" d="'+path(s.from,s.to)+'"><title>EMT spine '+bank.n+'; circuits '+s.circuits.join(', ')+'</title></path>')).join('');
+      const cables = b.cableRuns.map(run => '<path d="'+path(run.from,run.to)+'" fill="none" stroke="'+color(run.circuit)+'" stroke-width="2" stroke-dasharray="5 3"/>').join('');
+      const jbs = b.boxes.map(j => '<g><title>JB'+j.n+', circuit '+j.circuit+', '+j.fixtures.length+' lights</title><rect data-jb="'+j.n+'" x="'+(x(j.x)-9)+'" y="'+(y(j.y)-9)+'" width="18" height="18" class="body" rx="2"/>'+t(x(j.x)+13,y(j.y)-3,'JB'+j.n,'tag','start')+t(x(j.x)+13,y(j.y)+10,'C'+j.circuit,'soft','start')+'</g>').join('');
+      const lights = r.circuits.flatMap(c => c.fixtures.map(p => '<g><title>Fixture '+p.n+', circuit '+c.n+'</title><rect data-fixture="'+p.n+'" x="'+(x(p.x)-16)+'" y="'+(y(p.y)-7)+'" width="32" height="14" rx="2" class="lit" style="stroke:'+color(c.n)+'"/>'+t(x(p.x),y(p.y)+19,'L'+p.n,'tag')+'</g>')).join('');
+      const feeds = b.backbones.map(bank=>t(17,y(bank.y)-13,'Feed '+bank.n,'soft','start')).join('');
+      return '<div class="lb-scroll"><svg role="img" aria-label="'+r.count+' rectangular luminaires, '+b.boxes.length+' junction boxes, '+b.backbones.length+' shared EMT routes; schematic, not measured" viewBox="0 0 '+W+' '+H+'" style="min-width:'+Math.min(W,r.columns*76+50)+'px;max-width:none"><rect x="20" y="20" width="'+(W-40)+'" height="'+(H-40)+'" rx="5" class="body"/>'+emt+cables+jbs+lights+feeds+t(W/2,15,dim(r.length))+t(W/2,H-6,'Room width '+dim(r.width))+'</svg></div><p class="lc-note">Solid thick line = EMT; dashed lines = fixture cable; squares = distribution JBs, rectangles = luminaires. C = circuit. Individual cables may overlap in this schematic. One feed per spine; upstream home runs are not drawn.</p>';
+    }
+    function routeDetails(r) {
+      const b = r.backbone, k = b.takeoff;
+      const table = (label, heads, rows) => '<details><summary>'+label+'</summary><table><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></details>';
+      return '<h3>Routing &amp; material estimate</h3><div class="lb-tiles">'+[['Distribution JBs',k.junctionBoxes],['EMT spines',k.backbones],['EMT centreline',dim(k.emtM)],['Fixture cable',dim(k.cableM)],['Cable pieces',k.cableRuns],['Cable ends',k.cableEnds],['Most circuits in one EMT segment',k.maxCircuitsInSegment]].map(([a,v])=>'<div><span>'+a+'</span><b>'+v+'</b></div>').join('')+'</div>'+
+        '<p class="lc-note">Planar centreline only, from room-edge feed points. Excludes panel home runs, vertical whips, slack, obstacles, fittings, supports and waste. Cable ends are not a connector count. Confirm actual cable type, support and routes on site.</p>'+
+        table('Junction box schedule',['JB / circuit','Lights by side','Load','Cable'],b.boxes.map(j=>['JB'+j.n+' / C'+j.circuit,j.sides[0].length+' + '+j.sides[1].length,f(j.amps,2)+' A · '+f(j.watts,1)+' W',dim(j.cableM)]))+
+        table('EMT segment schedule',['Spine / end JB','Length','Circuits present'],b.backbones.flatMap(bank=>bank.segments.map((seg,i)=>['S'+bank.n+' / JB'+bank.boxes[i].n,dim(seg.lengthM),seg.circuits.map(n=>'C'+n).join(', ')])));
+    }
     function plan(r) {
+      if (r.backbone) return backbonePicture(r);
       // Symbol scale is deliberately schematic so labels remain readable on phones.
       const W = Math.max(360, r.columns * 48 + 64), H = Math.max(190, r.rows * 56 + 64);
       const x = p => 32 + (p.col + .5) * (W-64) / r.columns;
@@ -181,32 +209,80 @@
     }
     function mountPicture(r) {
       const mount = val('mount'), other = r.poles === 2 ? 'L2' : 'N';
-      const hanging = mount === 'hook' ? '<path d="M76 27v12q0 10 7 10t7-7" class="line"/>' : mount === 'pendant' ? '<path d="M76 27v25" stroke-width="6" stroke="currentColor"/>' : '<path d="M55 29v24h42V29" class="line"/>';
-      q('#lb-mounting').innerHTML = '<svg viewBox="0 0 360 192" role="img" aria-label="Generic structural support, separate junction box and luminaire, and parallel connection schematic"><rect x="20" y="18" width="145" height="9" class="body"/>' + t(93,12,'Building structure') + hanging + '<rect x="61" y="50" width="42" height="6" class="body"/><path d="M63 56l-12 16h62l-12-16z" class="lit"/><rect x="122" y="31" width="17" height="15" class="body"/><path d="M130 46q0 20-27 16" class="dash"/>' + t(136,57,'J-box','soft') + t(82,87,'Approved support') + t(82,101,'Cord / whip from J-box','soft') +
+      const hanging = mount === 'hook' ? (r.backbone ? '<path d="M54 27v24m42-24v24" class="dash"/>' : '<path d="M76 27v12q0 10 7 10t7-7" class="line"/>') : mount === 'pendant' ? '<path d="M76 27v25" stroke-width="6" stroke="currentColor"/>' : '<path d="M55 29v24h42V29" class="line"/>';
+      q('#lb-mounting').innerHTML = '<svg viewBox="0 0 360 192" role="img" aria-label="Generic structural support, separate junction box and luminaire, and parallel connection schematic"><rect x="20" y="18" width="145" height="9" class="body"/>' + t(93,12,'Building structure') + hanging + (r.backbone ? '<rect x="44" y="51" width="66" height="11" rx="2" class="lit"/>' : '<rect x="61" y="50" width="42" height="6" class="body"/><path d="M63 56l-12 16h62l-12-16z" class="lit"/>') + '<rect x="122" y="31" width="17" height="15" class="body"/><path d="M130 46q0 20-27 16" class="dash"/>' + t(136,57,'J-box','soft') + t(82,87,'Approved support') + t(82,101,'Cord / whip from J-box','soft') +
         t(262,12,'Parallel loads') + '<rect x="209" y="19" width="105" height="24" rx="4" class="body"/>' + t(261,34,r.breaker+' A branch concept') + '<path d="M210 43v100m113-100v100" class="line"/>' + t(215,157,'L1','soft') + t(313,157,other,'soft') +
         [62,101,140].map((yy,i)=>'<path d="M210 '+yy+'h42m20 0h51" class="line"/><circle cx="262" cy="'+yy+'" r="10" class="lit"/><path d="M255 '+(yy-7)+'l14 14m0-14l-14 14" class="thin"/>').join('') + t(260,184,'Bonding not drawn','soft') + '</svg>';
       q('#lb-mount-note').textContent = (mount === 'hook' ? 'Use a listed hook/chain or suspension accessory on suitable structure.' : mount === 'pendant' ? 'Use an approved pendant adapter and structural support, not an unsupported cord.' : 'Use the listed yoke/bracket and approved structural fasteners for the substrate.') + ' Support the junction box and raceway separately as required; the cord or whip is not the fixture support. Luminaires connect in parallel at rated supply voltage.';
     }
+    const readBranch = () => ({ fixture: val('fixture'), voltage: val('voltage'), breaker: val('breaker'), rows: val('rows'), columns: val('columns'), mode: val('mode'), watts: val('watts'), amps: val('amps'), pf: val('pf'), length: val('length') === '' ? '' : Number(val('length'))*(metricBranch?1:L.FT), width: val('width') === '' ? '' : Number(val('width'))*(metricBranch?1:L.FT), driverLimit: val('driverLimit'), sideLimit: val('sideLimit'), boxLimit: val('boxLimit'), wiring: val('wiring') });
+    let imported = null, pending = null;
+    const C = root.EWBPlanCircuitList;
+    try {
+      const stored = C && sessionStorage.getItem(C.LIGHT_COUNT_KEY);
+      if (stored) { sessionStorage.removeItem(C.LIGHT_COUNT_KEY); if (stored.length <= 2048) { const parsed=JSON.parse(stored); if(C.validLightingCount(parsed)) pending=parsed; } }
+    } catch(e) { /* storage may be unavailable */ }
+    function importNote() {
+      const i=imported || pending;
+      q('#lb-plan-import').hidden = !i;
+      q('#lb-import-accept').hidden = !!imported;
+      q('#lb-import-ignore').textContent = imported ? 'Detach checked count' : 'Dismiss';
+      if (i) q('#lb-import-note').textContent = (imported ? 'Using ' : 'Ready to import ') + i.count + ' checked '+i.fixtureType+' symbols (page '+i.page+'). '+(i.grid ? 'Suggested grid: '+i.grid.rows+' × '+i.grid.columns+'.' : 'No regular grid identified; enter a rectangular arrangement matching the count.')+' Review completeness, room dimensions, supply and fixture ratings. This is not a measured drawing.';
+    }
+    q('#lb-import-accept').onclick = () => {
+      if (!pending || !C.validLightingCount(pending)) { pending=null; importNote(); return; }
+      imported=pending; pending=null;
+      for (const [id,value] of Object.entries({fixture:'manual',mode:'backbone',voltage:'',breaker:'',rows:imported.grid?.rows??'',columns:imported.grid?.columns??'',length:'',width:'',watts:'',amps:'',pf:'',driverLimit:''})) q('#lb-'+id).value=value;
+      branch.querySelector('details').open=true;
+      importNote(); render();
+    };
+    q('#lb-import-ignore').onclick = () => { imported=pending=null; importNote(); render(); };
+    q('#lb-panel').onclick = () => {
+      const raw=readBranch(), r=L.branchPlan(raw), draft=L.lightingPanelDraft(raw);
+      if (!draft || imported && imported.count!==r.count) return;
+      if (!root.confirm('Send '+r.circuits.length+' ordinary lighting circuits and '+r.backbone.boxes.length+' JBs to Panel Designer? '+(r.preset?'Example fixture data; verify actual job label.':r.confirmed?'Verify entered label data.':'Current is estimated; verify nameplate.')+' Measured lengths and controls are not included.')) return;
+      try { sessionStorage.setItem(L.LIGHT_PANEL_KEY,JSON.stringify(draft)); } catch(e) { root.alert('This device could not transfer the layout.'); return; }
+      location.href='/one-line.html?from=lighting';
+    };
+    importNote();
     function render() {
       q('#lb-manual').hidden = val('fixture') !== 'manual';
-      const r = L.branchPlan({ fixture: val('fixture'), voltage: val('voltage'), breaker: val('breaker'), rows: val('rows'), columns: val('columns'), mode: val('mode'), watts: val('watts'), amps: val('amps'), pf: val('pf'), length: val('length') === '' ? '' : Number(val('length'))*(metricBranch?1:L.FT), width: val('width') === '' ? '' : Number(val('width'))*(metricBranch?1:L.FT), driverLimit: val('driverLimit') });
-      if (r.errors.length) { q('#lb-answer').innerHTML = '<strong class="is-bad">Check inputs</strong>'; q('#lb-warnings').innerHTML = r.errors.map(e=>'<li class="is-bad">'+esc(e)+'</li>').join(''); for(const id of ['tiles','picture','spacing','schedule','mounting','mount-note','theory']) q('#lb-'+id).textContent=''; return; }
-      const one = r.oneFits ? (r.confirmed ? 'Fits one breaker by entered load limits' : 'Estimated load fits one breaker') : 'Exceeds one breaker limit';
-      q('#lb-answer').innerHTML = '<strong class="' + (r.oneFits ? '' : 'is-bad') + '">' + esc(one) + '</strong><span>' + (r.preset ? 'Example data' : r.confirmed ? 'Entered label current' : 'Estimated current — verify label') + ' · not Code approval</span>';
-      q('#lb-tiles').innerHTML = [['Fixtures',r.count],['Input W',f(r.totalWatts,0)+' W'],['All on one',f(r.totalAmps,2)+' A'],['80% limit',f(r.limit,2)+' A'],['Max fixtures/circuit',r.max],['Minimum circuits',r.minCircuits??'Not feasible'],['Planned circuits',r.circuits.length],['Fixture input',f(r.amps,3)+' A']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('');
+      q('#lb-backbone').hidden = val('mode') !== 'backbone';
+      const r = L.branchPlan(readBranch());
+      if (imported && Number(val('rows')) * Number(val('columns')) !== imported.count) r.errors.push('Rows × fixtures per row must equal the '+imported.count+' checked luminaires. Detach the count to change the total.');
+      const draft = !r.errors.length && L.lightingPanelDraft(readBranch());
+      q('#lb-panel').hidden = !draft;
+      q('#lb-panel-note').hidden = !!r.errors.length || val('mode') !== 'backbone';
+      q('#lb-panel-note').textContent = draft ? 'Add logical branch circuits and boxes to a compatible panel. Measured wire lengths, controls and actual equipment checks are not transferred.' : 'Panel transfer supports ordinary 120/277/347 V line-to-neutral office layouts of up to 84 circuits and 400 devices. Fix any design errors first.';
+      if (r.errors.length) { q('#lb-answer').innerHTML = '<strong class="is-bad">Check inputs</strong>'; q('#lb-warnings').innerHTML = r.errors.map(e=>'<li class="is-bad">'+esc(e)+'</li>').join(''); for(const id of ['tiles','picture','spacing','schedule','route','mounting','mount-note','theory']) q('#lb-'+id).textContent=''; return; }
+      const one = r.backbone ? (r.circuits.length+' planned circuit'+(r.circuits.length===1?'':'s')+' · '+r.backbone.boxes.length+' junction boxes') : r.oneFits ? (r.confirmed ? 'Fits one breaker by entered load limits' : 'Estimated load fits one breaker') : 'Exceeds one breaker limit';
+      q('#lb-answer').innerHTML = '<strong class="' + (r.backbone ? (r.exceeds ? 'is-bad' : '') : r.oneFits ? '' : 'is-bad') + '">' + esc(one) + '</strong><span>' + (r.preset ? 'Example data' : r.confirmed ? 'Entered label current' : 'Estimated current — verify label') + ' · not Code approval</span>';
+      q('#lb-tiles').innerHTML = [['Fixtures',r.count],['Input W',f(r.totalWatts,0)+' W'],['All on one',f(r.totalAmps,2)+' A'],['80% limit',f(r.limit,2)+' A'],['Max fixtures/circuit',r.max],['Minimum by load',r.minCircuits??'Not feasible'],['Planned circuits',r.circuits.length],['Fixture input',f(r.amps,3)+' A']].map(([a,b])=>'<div><span>'+a+'</span><b>'+b+'</b></div>').join('');
       const notes = [];
       if (r.exceeds) notes.push(['bad','Fix: selected layout exceeds the steady-state or entered driver count limit. Change grouping or verified equipment.']);
       if (!r.confirmed) notes.push(['warn','Current is estimated from input watts and PF, not a confirmed known load. Enter actual maximum nameplate current at the selected voltage.']);
       if (r.driverLimit === null) notes.push(['warn','Inrush not checked: verify maker’s maximum drivers for the exact breaker and control device.']);
-      if (r.oneFits && r.count>12) notes.push(['warn','More than 12 fixtures: confirm known connected load under Rule 8-304 and actual circuit ratings.']);
+      if (r.backbone) {
+        if (r.backbone.rowsPerBank < 2*r.backbone.sideLimit && r.max < 2*r.backbone.sideLimit) notes.push(['warn','Entered fixture/driver limit reduces the number of rows served by each box.']);
+        notes.push(['warn','A new-circuit estimate only: verify spare breaker capacity, actual existing loads, room/fire barriers, switching and emergency zones. No automatic phase/neutral assignment.']);
+      }
+      if (r.circuits.some(c=>c.fixtures.length>12)) notes.push(['warn','More than 12 fixtures: confirm known connected load under Rule 8-304 and actual circuit ratings.']);
       notes.push(['warn','Voltage drop, conductor ampacity/derating, branch protection, supply topology, controls and emergency lighting remain unchecked.']);
       q('#lb-warnings').innerHTML = notes.map(([level, n])=>'<li class="is-'+level+'">'+esc(n)+'</li>').join('');
       q('#lb-picture').innerHTML = plan(r);
+      q('#lb-route').innerHTML = r.backbone ? routeDetails(r) : '';
       q('#lb-spacing').textContent = 'Centres: '+dim(r.spacingX)+' along the rows × '+dim(r.spacingY)+' across; half-spacing to walls. Verify actual ceiling and required illuminance.';
-      q('#lb-schedule').innerHTML = '<table><thead><tr><th scope="col">Circuit</th><th scope="col">Lights</th><th scope="col">Load</th><th scope="col">Limit check</th></tr></thead><tbody>'+r.circuits.map(c=>'<tr><td>C'+c.n+'</td><td>'+c.fixtures.length+'</td><td>'+f(c.amps,2)+' A</td><td>'+(c.over?'Over':'Within entered limit')+'</td></tr>').join('')+'</tbody></table>';
+      q('#lb-schedule').innerHTML = '<table><thead><tr><th scope="col">Circuit</th><th scope="col">Lights</th><th scope="col">Load</th><th scope="col">Limit check</th></tr></thead><tbody>'+r.circuits.map(c=>'<tr><td>C'+c.n+(c.boxes?' · '+c.boxes.map(n=>'JB'+n).join(', '):'')+'</td><td>'+c.fixtures.length+'</td><td>'+f(c.amps,2)+' A · '+f(c.breakerLoadPct,1)+'%</td><td>'+(c.over?'Over':'Within entered limit')+'</td></tr>').join('')+'</tbody></table>';
       q('#lb-theory').innerHTML = '<p><b>Calculation:</b> '+r.count+' × '+f(r.amps,3)+' A = '+f(r.totalAmps,2)+' A; '+r.breaker+' A × 0.80 = '+f(r.limit,2)+' A. '+(r.confirmed?'Use the maximum input A at actual supply voltage.':'Estimate I = input W ÷ (V × PF).')+' '+(r.poles===2?'This example assumes a line-to-line 2-pole branch.':'This example assumes a line-to-neutral branch.')+' Confirm actual panel supply and breaker poles. A breaker does not replace any required lighting control.</p>';
       mountPicture(r);
     }
+    q('#lb-office').addEventListener('click', () => {
+      if (imported && !root.confirm('Detach the checked fixture count and use example data instead?')) return;
+      imported=pending=null; importNote();
+      const example = {fixture:'manual',voltage:'347',breaker:'20',rows:'6',columns:'4',mode:'backbone',watts:'40',amps:'',pf:'.95',driverLimit:'',sideLimit:'3',boxLimit:'',wiring:'chain',mount:'hook',length:String(20/(metricBranch?1:L.FT)),width:String(12/(metricBranch?1:L.FT))};
+      for (const [id,value] of Object.entries(example)) q('#lb-'+id).value=value;
+      render();
+    });
     q('#lb-voltage').addEventListener('input', () => { q('#lb-amps').value=''; q('#lb-driverLimit').value=''; });
     q('#lb-breaker').addEventListener('input', () => { q('#lb-driverLimit').value=''; });
     q('#lb-fixture').addEventListener('input', () => { q('#lb-amps').value=''; q('#lb-driverLimit').value=''; });
