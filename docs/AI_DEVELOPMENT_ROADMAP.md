@@ -525,5 +525,6 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 
 ### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
 - `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
-- Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
-- iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.
+- [x] Windows 0.8.43 is published (`windows-v0.8.43`, run 52932848531) from `da4b49ff`. The published 0.8.42 updated itself to it on x64 and ARM64 (run 52932950058). New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed.
+- [x] TestFlight build 1032 was uploaded from `bac14b93` (#307, run 52931538394). Apple processes it before testers see it. Not submitted to the App Store.
+- `fix/support-heading-width`: from 520 to 640 px wide, the Theme button covered a link in the heading of seven pages. Fixed in the shared theme and held by `test-sidebar-browser.cjs`. The website and Android take it at the next merge; Windows and iPhone with their next release.
