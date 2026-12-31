@@ -107,10 +107,10 @@ public class AppSignInResource {
   private static final String PAGE = """
       <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
       <title>Return to the app · Electrical Workbench</title><link rel="icon" href="/favicon.svg">
-      <script src="/workbench-theme.js"></script><link rel="stylesheet" href="/workbench-themes.css">
+      <script>try{document.documentElement.dataset.ewbTheme=localStorage.getItem("ewb.theme.v1")||"daylight"}catch(e){}</script><link rel="stylesheet" href="/workbench-themes.css">
       <style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;font-family:Inter,system-ui,sans-serif;background:var(--ewb-bg,#f3f6fa);color:var(--ewb-text,#142a3e)}
       main{width:min(100%%,400px);box-sizing:border-box;padding:24px;border:2px solid var(--ewb-accent,#15597c);border-radius:16px;background:var(--ewb-surface,#fff)}
-      h1{font-size:24px;line-height:1.2;margin:16px 0 8px}p{line-height:1.45;overflow-wrap:anywhere}a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--ewb-accent,#15597c);color:var(--ewb-accent-text,#fff)!important;font-weight:650;text-decoration:none}</style></head>
+      h1{font-size:24px;line-height:1.2;margin:16px 0 8px}p{line-height:1.45;overflow-wrap:anywhere}html[data-ewb-theme] body main a#open,a#open{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--ewb-accent,#15597c)!important;color:var(--ewb-accent-text,#fff)!important;font-weight:650;text-decoration:none}</style></head>
       <body><main><img src="/favicon.svg" alt="" width="48" height="48"><h1>Open the app to finish</h1>
       <p>Sign in to the Electrical Workbench app as <strong>%s</strong>?</p><a id="open" href="%s">Open Electrical Workbench</a>
       <p>If you did not start this from the app, close this page.</p></main></body></html>
