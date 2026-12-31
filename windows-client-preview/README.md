@@ -2,7 +2,7 @@
 
 > **Current state: 0.8.42.** The sections below record earlier versions. Where they differ, this summary applies.
 >
-> - 91 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
+> - 92 local tools and 10 online entries. Two of the local tools are folded into others: they open from links but are not listed. `verify-assets.cjs` fails the build if any tool in the web catalog is missing or opens a different route.
 > - `Pages/` holds the pages that previously existed only in JavaFX: study centre, electrical safety, trade career, job records, design desk and the guided conductor worksheets. Records use the JavaFX field names and account buckets.
 > - 0.8.42 adds routes on a plan for Tier 3 and up: EMT, BX, Teck and tray around marked obstructions and between floors, with heights for ducts and beams, a 3D view, a PDF and input for the Revit add-in, and walking a route on site with photos and measured lengths. Checked symbols on a plan can go to the Panel Designer. Home shows today, the last saved project and a picture. Not tried on a real drawing or job. No existing calculation changed.
 > - 0.8.41 draws Toronto's weather over the sign-in picture: sun or moon, cloud, fog, rain or snow, with one line of words from Environment Canada. Without internet or a recent report the picture stays plain. No calculation changed.

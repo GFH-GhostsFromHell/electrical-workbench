@@ -67,6 +67,7 @@ Inspect the actual tree and build configuration before changing anything; these 
 - Reuse established calculation engines, navigation, theme, account sync and record storage. Prefer shared tested logic and explicit adapters over divergent platform copies.
 - Map every changed feature to web, Android, Windows and iOS. State which platforms are implemented, tested, pending or intentionally unsupported. Do not claim parity merely because a hosted page exists. Run `node scripts/parity-matrix.cjs` after a change to a listed feature and commit `docs/FEATURE_PARITY_MATRIX.md`.
 - Routes on a plan (`plan-route*.js`) are Tier 3 and up. Each platform refuses those files below Tier 3; never add them to the shared offline cache (docs/PLAN_ROUTES.md).
+- Relay circuits are data in `relay-trainer-engine.js` (docs/RELAY_TRAINER.md). Each step lists exactly what is on, and the tests run it. Add a circuit there, not a new simulator.
 - Lighting control panels are one editor for the tool and the one-line (docs/LIGHTING_CONTROL_PANELS.md). Add a system to `SYSTEMS` in `lighting-control-math.js` with its source.
 - Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.

@@ -240,6 +240,10 @@ One case file, `shared-calculation-cases.txt`, is run by the web engine, Kotlin 
 
 One page, `/complete-circuit.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
 
+## Relay Ladder Trainer (2026-12-30)
+
+One page, `/relay-trainer.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: listed on main; the App Store edition needs its four files packed on the release branch. Not checked: physical devices.
+
 ## Lighting control panels (2026-12-28)
 
 One page, `/lighting-control.html`, and the same editor in the one-line drawing. Web (cached offline), Android both editions (bundled), Windows (bundled). iPhone: listed on main; the App Store edition packs it once `feature/lighting-control-panel-ios` is merged into the iPhone release branch. Merge that before the release branch next takes main, or its one-line page will miss a file. Not checked: physical devices.

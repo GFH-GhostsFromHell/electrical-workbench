@@ -533,6 +533,19 @@
     ]
   },
   {
+    "id": "relay-trainer",
+    "name": "Relay Ladder Trainer",
+    "description": "Practise relay circuits on a working ladder, then find a hidden fault",
+    "category": "engineering",
+    "keywords": "relay ladder logic diagram trainer training practice apprentice school control relay seal in holding contact latch reset push button normally open normally closed timer on delay float switch alarm circuit two hand sequence interlock troubleshooting fault work seven live alarms two-hand run start order tank fill and timer. fault.",
+    "path": "/relay-trainer.html",
+    "steps": [
+      "Choose a circuit and tap its buttons.",
+      "Watch the live wire, or follow the walk-through.",
+      "Hide a fault, then tap the part that failed."
+    ]
+  },
+  {
     "id": "home-circuits",
     "name": "EV Charger & Hot Tub Circuits",
     "description": "Wire a car charger or hot tub at a house, start to finish",

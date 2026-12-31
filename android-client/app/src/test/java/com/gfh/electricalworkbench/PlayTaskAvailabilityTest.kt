@@ -36,7 +36,7 @@ class PlayTaskAvailabilityTest {
         for (page in listOf("/portal.html","/account")) assertFalse(page,script.contains(page))
     }
     @Test fun jobQuoteAndProjectsOpenOfflineInBothEditions() {
-        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/field-suite.html#blueprint","/transformer-loads.html","/home-circuits.html","/lighting-control.html","/splitter-planner.html","/calculation-report.html")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
+        for (route in listOf("/field-suite.html#quote","/field-suite.html#projects","/field-suite.html#controls","/field-suite.html#code","/field-suite.html#blueprint","/transformer-loads.html","/home-circuits.html","/lighting-control.html","/relay-trainer.html","/splitter-planner.html","/calculation-report.html")) { assertTrue(route,isPlayTaskAvailable(route)); for (play in listOf(true,false)) assertTrue(route,opensOffline(route,play)) }
         // The Play edition has its own screen for nameplates. Its drawing screen has a button that opens the packed takeoff page.
         for (route in listOf("/field-suite.html","/field-suite.html#capture")) { assertFalse(route,opensOffline(route,true)); assertTrue(route,opensOffline(route,false)) }
     }
