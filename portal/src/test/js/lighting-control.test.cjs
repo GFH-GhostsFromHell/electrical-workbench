@@ -96,3 +96,28 @@ test('every app packs it and lists it', () => {
   assert.match(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt'), /"\/lighting-control\.html"/); assert.match(read('ios-client/ElectricalWorkbench/WorkbenchTools.swift'), /\/lighting-control\.html/);
   const one = read('portal/src/main/resources/static/one-line.html'); assert.ok(one.indexOf('/lighting-control-math.js') > one.indexOf('/offline-calculators.js') && one.indexOf('/lighting-control-math.js') < one.indexOf('/one-line-engine.js')); assert.match(read('portal/src/main/resources/static/lighting-control.html'), /ai-assist\.js/);
 });
+
+test('fixed LED shop example uses maximum input current and conservative continuous loading', () => {
+  const example = {fixture:'rab',rows:3,columns:8,length:30,width:10,voltage:347,breaker:15,mode:'single'};
+  const r = L.branchPlan(example);
+  assert.deepEqual(r.errors, []); assert.equal(r.count,24); near(r.totalAmps,7.44); assert.equal(r.totalWatts,2400);
+  assert.equal(r.limit,12); assert.equal(r.max,38); assert.equal(r.oneFits,true);
+  assert.equal(r.circuits[0].fixtures.length,24); assert.equal(r.exceeds,false); assert.equal(r.poles,1);
+  const low = L.branchPlan({...example,voltage:120,breaker:20}); near(low.totalAmps,21.12); assert.equal(low.oneFits,false); assert.equal(low.exceeds,true);
+  const two = L.branchPlan({...example,voltage:208}); near(two.totalAmps,12.24); assert.equal(two.oneFits,false); assert.equal(two.poles,2);
+  assert.equal(L.branchPlan({...example,voltage:208,breaker:20}).oneFits,true);
+  const auto = L.branchPlan({...example,voltage:120,breaker:15,mode:'auto'});
+  assert.equal(auto.minCircuits,2); assert.deepEqual(auto.circuits.map(c=>c.fixtures.length),[12,12]); assert.equal(auto.exceeds,false);
+  assert.equal(new Set(auto.circuits.flatMap(c=>c.fixtures.map(p=>p.n))).size,24);
+  const zones = L.branchPlan({...example,mode:'rows'}); assert.deepEqual(zones.circuits.map(c=>c.fixtures.length),[8,8,8]);
+  near(zones.spacingX,3.75); near(zones.spacingY,10/3);
+  const drv = L.branchPlan({...example,driverLimit:7,mode:'auto'}); assert.equal(drv.minCircuits,4); assert.deepEqual(drv.circuits.map(c=>c.fixtures.length),[6,6,6,6]);
+});
+test('branch planner distinguishes label and estimated current, rejects invalid values, checks boundaries',()=>{
+  const b={fixture:'manual',rows:1,columns:12,length:12,width:8,voltage:120,breaker:15,mode:'single',watts:120,pf:1,amps:1};
+  assert.equal(L.branchPlan(b).oneFits,true);
+  assert.equal(L.branchPlan({...b,amps:1.0001}).oneFits,false);
+  const e=L.branchPlan({...b,amps:'',watts:100,pf:.8}); near(e.amps,100/(120*.8)); assert.equal(e.confirmed,false);
+  for (const bad of [{rows:''},{columns:1.5},{breaker:30},{voltage:600},{amps:0},{amps:.5},{amps:'no'},{length:0},{driverLimit:0},{amps:'',pf:''}]) assert.ok(L.branchPlan({...b,...bad}).errors.length);
+  const impossible=L.branchPlan({...b,amps:20,mode:'auto'}); assert.equal(impossible.minCircuits,null); assert.equal(impossible.exceeds,true);
+});
