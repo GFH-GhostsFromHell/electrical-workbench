@@ -88,6 +88,12 @@
   if(query.addEventListener)query.addEventListener('change',()=>{if(selection==='system')apply();});
   else if(query.addListener)query.addListener(()=>{if(selection==='system')apply();});
  }
+ // The website's menu (workbench-sidebar.js decides where it shows). Its room is kept while the file loads, so the page does not jump.
+ if(w.self===w.top&&!w.EWBPages&&!w.document.documentElement.dataset.app&&!w.chrome?.webview&&/^https?:$/.test(w.location.protocol)&&!/\.androidplatform\.net$/.test(w.location.hostname)&&!/ElectricalWorkbenchApp|; wv\)|AppleWebKit(?!.*Safari\/)/.test(w.navigator?.userAgent||'')&&!['/','/index.html','/account.html'].includes(w.location.pathname)){
+  const html=w.document.documentElement;let known=null,size=null;try{known=w.sessionStorage.getItem('ewb.sidebar.who.v1');size=w.localStorage.getItem('ewb.sidebar.v1');}catch(e){}
+  if(known){html.classList.add('ewb-side');html.style.setProperty('--ewb-side',size==='small'||(size!=='full'&&w.innerWidth<1280)?'64px':'248px');}
+  const menu=w.document.createElement('script');menu.src='/workbench-sidebar.js';w.document.head.append(menu);
+ }
  // The public website only. usage.js asks before anything is counted; the apps have their own setting.
  if(w.location.hostname==='electricalworkbench.ca'&&w.self===w.top&&!w.EWBPages&&!/; wv\)/.test(w.navigator.userAgent)){const s=w.document.createElement('script');s.src='/usage.js';s.async=true;w.document.head.append(s);}
  // A closed section marked data-print-open holds entries that belong on the printout.

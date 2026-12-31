@@ -55,10 +55,13 @@ on:
       - 'portal/src/test/js/transformer-loads.test.cjs'
       - 'scripts/test-saved-tools-browser.cjs'
       - 'portal/src/main/resources/static/start.html'
+      - 'portal/src/main/resources/static/workbench-sidebar.js'
+      - 'portal/src/main/resources/static/workbench-theme.js'
       - 'scripts/test-finder-return-browser.cjs'
       - 'portal/src/main/resources/static/portal.html'
       - 'portal/src/main/resources/static/dashboard-tools.js'
       - 'scripts/test-dashboard-browser.cjs'
+      - 'scripts/test-sidebar-browser.cjs'
       - 'portal/src/main/resources/static/service-voltage.html'
       - 'portal/src/main/resources/static/unit-conversions.*'
       - 'portal/src/test/js/unit-conversions.test.cjs'
@@ -100,6 +103,7 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-saved-tools-browser.cjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-finder-return-browser.cjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-dashboard-browser.cjs
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-sidebar-browser.cjs
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-complete-circuit-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-circuit-drawing-browser.cjs "$RUNNER_TEMP/screens"
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-home-circuits-browser.cjs "$RUNNER_TEMP/screens"

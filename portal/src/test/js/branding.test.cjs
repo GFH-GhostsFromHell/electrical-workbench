@@ -50,7 +50,7 @@ test('home shows the theme picture once in all four apps, and High Contrast has 
     const web = 'portal/src/main/resources/static/', droid = 'android-client/app/src/main/java/com/gfh/electricalworkbench/';
     for (const page of ['portal.html','start.html']) {
         const text = read(web+page), style = text.slice(text.indexOf('<style id="home-scene">')).split('</style>')[0];
-        for (const file of ['sign-in-scene','sign-in-scene-midnight','sign-in-scene-workshop']) assert.equal(style.split('url("/'+file+'.webp")').length, 2, page+' '+file);
+        for (const file of ['home-scene','home-scene-midnight','home-scene-workshop']) assert.equal(style.split('url("/'+file+'.webp")').length, 2, page+' '+file);
         assert.ok(style.includes('html[data-ewb-theme=contrast]{--scene:none}') && style.includes('@media print'), page);
     }
     const android = read(droid+'HomeScene.kt'), swift = read('ios-client/ElectricalWorkbench/WorkbenchRoot.swift'), windows = read('windows-client-preview/MainWindow.Settings.cs');

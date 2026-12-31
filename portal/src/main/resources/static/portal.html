@@ -52,28 +52,41 @@
 @media(min-width:1001px){.sidebar .nav{gap:2px}.sidebar .nav :is(a,button){padding:10px 12px;font-weight:500!important;font-size:14.5px}}
 @media(max-width:420px){.field-job{padding:9px 10px!important;gap:10px!important}.field-job span{width:36px;height:36px}.field-job strong{font-size:14px!important}}
 </style><style id="home-scene">
-/* Home: the sign-in picture in the theme's colours, once, behind the greeting and search. It fades into the page.
-   High Contrast has no picture. Worksheets stay plain. The same look is on Android, iPhone and Windows. */
-.wrap:has(#view-dashboard.active){position:relative;isolation:isolate}
-.wrap:has(#view-dashboard.active)::before{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(100%,960px);height:min(52vw,330px);pointer-events:none;
- background:var(--scene) 100% 40%/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 55%),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 55%) intersect,linear-gradient(#000 62%,#0000)}
-html{--scene:url("/sign-in-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/sign-in-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/sign-in-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+/* Home: the transmission line in the theme's colours (scripts/build-home-scene.py) runs across the whole top, and the near shore
+   along the foot (owner asked for more use of the backdrop, 2026-12-30). High Contrast has no picture. Worksheets stay plain. */
+.main:has(#view-dashboard.active){position:relative;isolation:isolate}
+.main:has(#view-dashboard.active)::before,.main:has(#view-dashboard.active)::after{content:"";position:absolute;z-index:-1;right:0;pointer-events:none;background:var(--scene) no-repeat}
+/* The whole line of towers across the top, from the edge of the window, down into the lake. */
+.main:has(#view-dashboard.active)::before{top:0;width:min(100%,1760px);aspect-ratio:2880/990;background-size:100% auto;-webkit-mask-image:linear-gradient(#000 66%,#0000);mask-image:linear-gradient(#000 66%,#0000)}
+/* The near shore, along the foot of the page. */
+.main:has(#view-dashboard.active)::after{bottom:0;left:0;height:clamp(64px,7.4vw,150px);background-size:max(100%,900px) auto;background-position:0 100%;-webkit-mask-image:linear-gradient(#0000,#000 55%);mask-image:linear-gradient(#0000,#000 55%)}
+@media(min-width:2010px){.main:has(#view-dashboard.active)::before{-webkit-mask-image:linear-gradient(#000 66%,#0000),linear-gradient(90deg,#0000,#000 34%);-webkit-mask-composite:source-in;mask:linear-gradient(#000 66%,#0000) intersect,linear-gradient(90deg,#0000,#000 34%)}}
+html{--scene:url("/home-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/home-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/home-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
 html body #view-dashboard .field-welcome{display:block;margin:14px 0 16px}html body #view-dashboard .field-welcome h2{font-size:clamp(24px,3.4vw,34px);line-height:1.2;letter-spacing:-.01em;max-width:16em}
 #view-dashboard .field-welcome p{margin:6px 0 0;font-size:16px}
 html[data-ewb-theme] body #view-dashboard .tool-finder{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 34px!important;max-width:600px}
 html[data-ewb-theme] body #view-dashboard .tool-finder input{border-color:var(--ewb-field)!important;min-height:50px}
 #view-dashboard .workbench-search-row{flex-direction:row!important}#view-dashboard .workbench-search-row button{width:auto}
 @media(max-width:760px){html body #view-dashboard .field-welcome{margin:4px 0 14px}html[data-ewb-theme] body #view-dashboard .tool-finder{margin-bottom:24px!important}
- .wrap:has(#view-dashboard.active)::before{width:min(100%,620px);height:240px;background-size:auto 300px;background-position:91% 30%;opacity:.7;-webkit-mask-image:linear-gradient(90deg,#0000 30%,#000 80%),linear-gradient(#000 62%,#0000);mask-image:linear-gradient(90deg,#0000 30%,#000 80%),linear-gradient(#000 62%,#0000)}
+ .main:has(#view-dashboard.active)::before{top:74px;width:100%;aspect-ratio:auto;height:250px;background-size:auto 275px;background-position:91% 0;opacity:.8;-webkit-mask-image:linear-gradient(90deg,#0000 25%,#000 75%),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000 25%,#000 75%) intersect,linear-gradient(#000 62%,#0000)}
  html body #view-dashboard .field-welcome :is(h2,p){max-width:68%;overflow-wrap:anywhere}}
 @media(max-width:1000px){.shell{grid-template-rows:auto 1fr}}
-@media(min-width:761px) and (max-width:900px),(min-width:1001px) and (max-width:1150px){html body .field-job{gap:8px!important;padding:10px 9px!important}html body .field-job span{width:34px;height:34px}html body .field-job strong{font-size:14px!important}}
+@media(min-width:761px) and (max-width:900px),(min-width:1001px) and (max-width:1150px),(min-width:1331px) and (max-width:1500px){html body .field-job{gap:8px!important;padding:10px 9px!important}html body .field-job span{width:34px;height:34px}html body .field-job strong{font-size:14px!important}}
 @media(max-width:350px){html body .field-job{gap:7px!important;padding:9px 7px!important}html body .field-job span{width:30px;height:30px}}
-@media print{.wrap::before{display:none!important}}
+@media print{.main::before,.main::after{display:none!important}}
 /* The current page has a marker as well as a lighter row. */
 .sidebar .nav button.active{position:relative}.sidebar .nav button.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#ffaa00}
 </style><style id="dashboard-layout">
-@media(min-width:1331px){.wrap:has(#view-dashboard.active)::before{width:780px;height:262px}}
+@media(min-width:761px) and (max-width:1000px){.main:has(#view-dashboard.active)::before{top:74px}}
+/* The picture starts at the top edge. The greeting is the page's title, so the bar keeps only its buttons. */
+@media(min-width:1001px){html[data-ewb-theme] body .main:has(#view-dashboard.active)>.topbar{--ewb-nav:transparent;--ewb-nav-text:var(--ewb-text);position:absolute!important;right:0;height:auto;padding:16px 24px!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+ .main:has(#view-dashboard.active)>.topbar>div:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.main:has(#view-dashboard.active) .top-actions>a{display:none!important}
+ .main:has(#view-dashboard.active) #ewb-theme-host{background:var(--ewb-surface);border-radius:8px;box-shadow:0 0 0 1px var(--ewb-border)}
+ .main:has(#view-dashboard.active)>.wrap{padding-top:clamp(40px,4.6vw,84px)}html[data-ewb-theme] body #view-dashboard .tool-finder{margin-bottom:clamp(40px,5vw,92px)!important}}
+html[data-ewb-theme] body .main:has(#view-dashboard.active){background:var(--ewb-bg)!important}html[data-ewb-theme] body .main:has(#view-dashboard.active)>.wrap{background:transparent!important}.main:has(#view-dashboard.active)>.wrap{padding-bottom:clamp(76px,8.4vw,170px)}
+/* Solid pictures on the common tools, and a lift from the picture behind them. */
+html[data-ewb-theme] body #view-dashboard .field-job span{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important}html[data-ewb-theme] body #view-dashboard .field-job span svg{stroke:var(--ewb-accent-text)!important}
+#view-dashboard :is(.field-job-grid,.resume-grid,.today){filter:drop-shadow(0 3px 9px #0a1b2b1f)}
 /* Home: your own work first, then common tools, with today's information beside them. One column on phones. */
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"main side" "more side";column-gap:26px;align-items:start}
 .dash-main{grid-area:main;min-width:0}.dash-side{grid-area:side;min-width:0}.dash-more{grid-area:more;min-width:0}

@@ -461,3 +461,9 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - [x] Windows 0.8.42 is published (`windows-v0.8.42`, run 52714738768). The published 0.8.41 updated itself to it on x64 and ARM64 (run 52714893784).
 - [x] TestFlight build 1031 was uploaded from `a8b41ce7` (#287, run 52713175358). Apple processes it before testers see it. Not submitted to the App Store.
 - Next: walk one run of known length with a laser on a real phone, then try routes on a real drawing.
+
+### 2026-12-30: a menu that stays, and a larger backdrop
+- `feature/sidebar-and-backdrop`: the website's menu is on every signed-in page and is only made smaller or bigger. Windows already did this. Android and iPhone use tabs, so nothing changes there.
+- Home and Find a tool show the whole line of towers. Windows, Android and iPhone show a larger picture on Home. No calculation changed. Offline copies move to v87.
+- The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
+- Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.

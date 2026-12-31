@@ -64,8 +64,10 @@ const server = http.createServer((req, res) => {
   async function take(name){await page.screenshot({path:path.join(screenshots,name),fullPage:true,animations:'disabled'});}
   async function checkThemeNavContrast(theme){
     const values=await page.evaluate(()=>{
-      const el=document.querySelector('header nav a');
-      const bar=document.querySelector('body > header');
+      // On a wide window the menu beside the page has these links, and the page has no bar of its own.
+      const menu=document.getElementById('ewb-sidebar')?.shadowRoot,shown=menu&&document.getElementById('ewb-sidebar').offsetWidth>0;
+      const el=shown?menu.querySelector('nav .row'):document.querySelector('header nav a');
+      const bar=shown?menu.querySelector('.bar'):document.querySelector('body > header');
       return {fg:getComputedStyle(el).color,bg:getComputedStyle(bar).backgroundColor};
     });
     const rgb=s=>(s.match(/[0-9.]+/g)||[]).slice(0,3).map(Number);
