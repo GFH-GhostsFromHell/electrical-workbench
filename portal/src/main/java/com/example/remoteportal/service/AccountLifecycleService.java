@@ -24,12 +24,14 @@ public class AccountLifecycleService {
   private final JdbcTemplate db;
   private final PasswordEncoder encoder;
   private final MailDeliveryService mail;
+  private final ClientAccountStore accounts;
   private final SecureRandom random = new SecureRandom();
 
   public AccountLifecycleService(JdbcTemplate db, PasswordEncoder encoder, MailDeliveryService mail, ClientAccountStore accounts) {
     this.db = db;
     this.encoder = encoder;
     this.mail = mail;
+    this.accounts = accounts;
   }
 
   @PostConstruct
@@ -148,6 +150,7 @@ public class AccountLifecycleService {
     String provedEmail = verifyCode("PASSWORD_RESET", u.toLowerCase(Locale.ROOT), code);
     db.update("update client_account set password_hash=?,enabled=true,email_verified=true,verified_email=coalesce(?,verified_email) where lower(username)=lower(?)",
         encoder.encode(newPassword), provedEmail, u);
+    accounts.endAppSignIns(u);
     deleteCode("PASSWORD_RESET", u.toLowerCase(Locale.ROOT));
     deleteCode("REGISTER", u.toLowerCase(Locale.ROOT));
   }

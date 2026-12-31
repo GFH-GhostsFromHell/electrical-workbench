@@ -333,15 +333,17 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
     }
 
     if (session == null) {
-        MobileLoginScreen(loggingIn, loginError, cloudStatus, cloudOk) { username, password ->
+        // The password from the form, or this phone's own key after Google.
+        fun signIn(account: () -> Pair<String, String>) {
             if (!hasUsableInternet(context)) {
                 loginError = "Connect to the internet once to sign in on this device."
-                return@MobileLoginScreen
+                return
             }
             loggingIn = true
             loginError = null
             Thread {
                 try {
+                    val (username, password) = account()
                     val bootstrap = MobilePortalApi.authorizedGet("/api/client/bootstrap", username, password)
                     val parsed = parseMobileSession(username, password, bootstrap)
                     mobileMainThread {
@@ -365,6 +367,20 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
                 }
             }.start()
         }
+        val fromGoogle = GoogleAppSignIn.answer
+        LaunchedEffect(fromGoogle) {
+            if (fromGoogle != null && !loggingIn) {
+                GoogleAppSignIn.answer = null
+                signIn { GoogleAppSignIn.exchange(fromGoogle) }
+            }
+        }
+        MobileLoginScreen(loggingIn, loginError, cloudStatus, cloudOk, onGoogle = {
+            loginError = when {
+                !hasUsableInternet(context) -> "Connect to the internet once to sign in on this device."
+                !GoogleAppSignIn.start(context) -> "No browser was found on this device. Sign in with your username and password."
+                else -> null
+            }
+        }) { username, password -> signIn { username to password } }
         return
     }
 
@@ -405,6 +421,7 @@ private fun FullMobileWorkbench(playUpdates: PlayUpdateController?) {
         onLogout = {
             workspace.removeState("workspace:" + active.username)
             RememberedMobileSession.clear(context)
+            GoogleAppSignIn.end(active.password)
             remembered = false
             connectionStatus = "Sign in to use your tools"
             CookieManager.getInstance().removeAllCookies(null)
@@ -425,6 +442,7 @@ private fun MobileLoginScreen(
     error: String?,
     cloudStatus: String,
     cloudOk: Boolean?,
+    onGoogle: () -> Unit,
     onLogin: (String, String) -> Unit
 ) {
     var username by remember { mutableStateOf("") }
@@ -488,6 +506,11 @@ private fun MobileLoginScreen(
                                 Text("Connecting…")
                             } else Text("Sign in to Workbench", fontWeight = FontWeight.SemiBold)
                         }
+                        OutlinedButton(
+                            onClick = onGoogle, enabled = !loggingIn, shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, colors.outline),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) { Text("Continue with Google", fontWeight = FontWeight.SemiBold) }
                         // Keep all four recovery routes directly available, but remove
                         // the oversized secondary pills and unnecessary heading.
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -22,6 +22,19 @@
             android:name=".AccountEntryActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="false" />
+        <!-- The website returns here after Google sign-in. It accepts only an answer this phone asked for. -->
+        <activity
+            android:name=".GoogleSignInReturnActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.gfh.electricalworkbench" android:host="google-sign-in" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".EngineeringPowerActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode"

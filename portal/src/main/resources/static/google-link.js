@@ -18,6 +18,7 @@ root.loadGoogleLinkSettings=async function(profile){
     if(passwordFields)passwordFields.style.display=provider==='GOOGLE'?'none':'block';
     if(provider==='GOOGLE'||provider==='PASSWORD_GOOGLE'){
       form.style.display='none';
+      const apps=document.getElementById('appSignIns');if(apps)apps.hidden=false;
       info.textContent=provider==='GOOGLE'
        ?'Connected: You sign in using Google. Use your Google account settings to manage authentication.'
        :'Connected: Both Google and your current Electrical Workbench password can sign in to this account.';
@@ -29,6 +30,14 @@ root.loadGoogleLinkSettings=async function(profile){
     const label=document.getElementById('googleLinkStatus');
     if(label)label.textContent='Google configuration could not be checked right now.';
   }
+};
+root.endAppSignIns=async function(){
+  const status=document.getElementById('googleLinkStatus');
+  try{
+    const res=await fetch('/api/profile/app-sign-ins/end-all',{method:'POST',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}});
+    if(!res.ok)throw Error();
+    status.textContent='Done. Those apps will ask for a new sign-in the next time they connect.';
+  }catch(error){status.textContent='The apps could not be signed out. Try again.';}
 };
 root.connectGoogleAccount=async function(){
  const status=document.getElementById('googleLinkStatus');

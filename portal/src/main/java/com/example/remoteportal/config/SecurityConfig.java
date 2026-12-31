@@ -1,7 +1,9 @@
 package com.example.remoteportal.config;
 
+import com.example.remoteportal.service.AppSignInService;
 import com.example.remoteportal.service.ClientAccountStore;
 import com.example.remoteportal.service.GoogleAccountException;
+import com.example.remoteportal.web.AppSignInResource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,6 +17,9 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.registration.*;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.core.oidc.user.*;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -136,6 +141,37 @@ public class SecurityConfig {
     }
   }
 
+  /** Lets an installed app sign in with its own key where a password goes. Anything else is left to the password check. */
+  static final class AppKeyProvider implements org.springframework.security.authentication.AuthenticationProvider {
+    private final AppSignInService apps;
+    AppKeyProvider(AppSignInService apps) { this.apps = apps; }
+    @Override public org.springframework.security.core.Authentication authenticate(org.springframework.security.core.Authentication given) {
+      if (!(given.getCredentials() instanceof String key) || !key.startsWith(AppSignInService.KEY_PREFIX)) return null;
+      UserDetails account = apps.signIn(given.getName(), key);
+      if (account == null) return null;
+      var signedIn = org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(account, null, account.getAuthorities());
+      signedIn.setDetails(given.getDetails());
+      return signedIn;
+    }
+    @Override public boolean supports(Class<?> type) {
+      return org.springframework.security.authentication.UsernamePasswordAuthenticationToken.class.isAssignableFrom(type);
+    }
+  }
+
+  /** Phones often hold several Google accounts, so Google asks which one when an app started the sign-in. */
+  static final class ChooseAccountForApps implements OAuth2AuthorizationRequestResolver {
+    private final DefaultOAuth2AuthorizationRequestResolver usual;
+    ChooseAccountForApps(ClientRegistrationRepository registrations) {
+      usual = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/oauth2/authorization");
+    }
+    @Override public OAuth2AuthorizationRequest resolve(jakarta.servlet.http.HttpServletRequest request) { return ask(request, usual.resolve(request)); }
+    @Override public OAuth2AuthorizationRequest resolve(jakarta.servlet.http.HttpServletRequest request, String id) { return ask(request, usual.resolve(request, id)); }
+    private static OAuth2AuthorizationRequest ask(jakarta.servlet.http.HttpServletRequest request, OAuth2AuthorizationRequest made) {
+      if (made == null || !AppSignInResource.waiting(request.getSession(false))) return made;
+      return OAuth2AuthorizationRequest.from(made).additionalParameters(p -> p.put("prompt", "select_account")).build();
+    }
+  }
+
   static final class LocalOidcUser extends DefaultOidcUser {
     private final String localUsername;
     LocalOidcUser(Collection<? extends GrantedAuthority> authorities,
@@ -197,9 +233,16 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService, ClientAccountStore accounts) throws Exception {
+  SecurityFilterChain filter(HttpSecurity http, OAuth2UserService<OidcUserRequest, OidcUser> googleOidcUserService, ClientAccountStore accounts,
+      ClientRegistrationRepository registrations, AppSignInService apps) throws Exception {
     var toPortal = new org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler("/portal.html");
     toPortal.setAlwaysUseDefaultTargetUrl(true);
+    // An app that is waiting for this sign-in gets its own last page instead of the dashboard.
+    org.springframework.security.web.authentication.AuthenticationSuccessHandler onward = (request, response, signedIn) -> {
+      if (AppSignInResource.waiting(request.getSession(false))) response.sendRedirect(request.getContextPath() + AppSignInResource.FINISH);
+      else toPortal.onAuthenticationSuccess(request, response, signedIn);
+    };
+    http.authenticationProvider(new AppKeyProvider(apps));
     http.csrf(csrf->csrf.ignoringRequestMatchers(SecurityConfig::legacyApiCsrfExempt, new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/login"), new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/logout")))
       .authorizeHttpRequests(a->a
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/sign-in-scene.webp", "/sign-in-scene-midnight.webp", "/sign-in-scene-workshop.webp").permitAll()
@@ -207,7 +250,7 @@ public class SecurityConfig {
         .requestMatchers("/", "/index.html", "/account.html", "/account-deletion.html", "/privacy.html", "/support.html", "/terms.html", "/downloads.html", "/testers.html", "/move-work.html", "/site-move.js", "/usage.js", "/robots.txt", "/sitemap.xml", "/google9a69fff20bf05fc6.html", "/fbb3bdf0a578e932fd3f2475a05a8cbb.txt", "/privacy", "/support", "/terms", "/downloads", "/testers", "/workbench-theme.js", "/workbench-sidebar.js", "/workbench-themes.css", "/management/health", "/actuator/health", "/api/public/**", "/oauth2/**", "/login/oauth2/**").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.GET, "/tools", "/tools/*").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/tools", "/tools/*").permitAll()
-        .requestMatchers(org.springframework.http.HttpMethod.GET, "/blog", "/blog/**").permitAll()
+        .requestMatchers(org.springframework.http.HttpMethod.GET, "/blog", "/blog/**", "/app-sign-in").permitAll()
         .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/blog", "/blog/**").permitAll()
         .requestMatchers("/api/admin/**").hasRole("ADMIN")
         .requestMatchers("/api/client/**", "/api/profile/**", "/portal.html").hasAnyRole("CLIENT", "ADMIN")
@@ -217,14 +260,15 @@ public class SecurityConfig {
         .loginProcessingUrl("/login")
         .successHandler((request, response, signedIn) -> {
           GooglePending.connect(request.getSession(false), signedIn, accounts);
-          toPortal.onAuthenticationSuccess(request, response, signedIn);
+          onward.onAuthenticationSuccess(request, response, signedIn);
         })
         .failureUrl("/?error=1")
         .permitAll())
       .oauth2Login(o->o
         .loginPage("/")
+        .authorizationEndpoint(e->e.authorizationRequestResolver(new ChooseAccountForApps(registrations)))
         .userInfoEndpoint(u->u.oidcUserService(googleOidcUserService))
-        .defaultSuccessUrl("/portal.html", true)
+        .successHandler(onward)
         .failureHandler((request, response, failure) -> {
           String why = googleFailure(failure);
           LOG.warn("Google sign-in did not finish: {} ({})", why, googleErrorCode(failure));
