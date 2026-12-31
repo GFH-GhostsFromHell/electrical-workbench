@@ -129,7 +129,7 @@
     if (b.id === 'm' || b.id === 'ft') { metric = b.id === 'm'; try { root.localStorage.setItem('ewb.utility.units', metric ? 'metric' : 'imperial'); } catch (x) { /* kept for this visit */ } units(); editor.units(metric); }
     else if (b.id === 'save') act(() => { const r = editor.result(); shelf.add({ saved: R.stamp(), tool: TOOL, title: $('name').value.trim().slice(0, 120) || L.label(r), result: L.report(r), inputs: JSON.stringify(editor.value()) }); say('Saved. It can go in the calculation report.'); });
     else if (b.id === 'copy') { const done = ok => say(ok ? 'Copied.' : 'Copy is not available here. Open “How this was worked out” and select the text.'); if (root.navigator.clipboard) root.navigator.clipboard.writeText(L.report(editor.result())).then(() => done(true), () => done(false)); else done(false); }
-    else if (b.id === 'draw') { try { root.localStorage.setItem('ewb.oneLine.add.v1', JSON.stringify({ lcp: editor.value(), name: $('name').value.trim().slice(0, 60) })); root.location.href = '/one-line.html'; } catch (x) { say(R.storageError(x), true); } }
+    else if (b.id === 'draw') { if (editor.value().layoutSource && !root.confirm('Add this planning panel as a load only if the same lighting circuits are not already present on the one-line. Otherwise they would be counted twice. Continue?')) return; try { root.localStorage.setItem('ewb.oneLine.add.v1', JSON.stringify({ lcp: editor.value(), name: $('name').value.trim().slice(0, 60) })); root.location.href = '/one-line.html'; } catch (x) { say(R.storageError(x), true); } }
     else if (b.id === 'reset') { editor.set(L.blank(editor.value().system, editor.value().supply)); $('name').value = ''; say('Started an empty panel.'); }
     else if (D.open) { const q = shelf.list().find(x => (x._syncId || x.id) === D.open); let v = null; try { v = L.clean(JSON.parse(q.inputs)); } catch (x) { v = null; } if (v) { editor.set(v); $('name').value = q.title || ''; say(''); root.scrollTo(0, 0); } else say('That one cannot be opened for editing. Its result is still shown.', true); }
     else if (D.delete && root.confirm('Delete this saved panel? If it is in your account, it is removed there too.')) act(() => shelf.remove(D.delete));
@@ -164,6 +164,11 @@
       '<label class="wide">Manufacturer maximum fixtures on this breaker (optional)<input id="lb-driverLimit" type="number" min="1" max="800" step="1" placeholder="From driver / breaker data"></label></div>' +
       '<p class="lc-note">The limit must apply to the exact breaker, voltage and driver. Leave blank if unknown.</p></details></section>' +
       '<section class="lc-card lb-out"><div id="lb-answer" class="lb-answer" aria-live="polite"></div><div id="lb-tiles" class="lb-tiles"></div><ul id="lb-warnings" class="lb-list"></ul><button type="button" id="lb-panel" hidden>Send this office layout to Panel Designer</button><p id="lb-panel-note" class="lc-note" hidden></p></section>' +
+      '<section class="lc-card"><h3>Lighting controls</h3><div class="lc-fields">' +
+      '<label class="wide">Control system<select id="lb-control">' + opt(Object.entries(L.CONTROL_MODES)) + '</select></label>' +
+      '<label class="wide">Control zones<select id="lb-zone">' + opt([['circuit','One zone per branch circuit'],['box','One zone per distribution JB']]) + '</select></label>' +
+      '<label class="wide" id="lb-control-supply-label" hidden>Actual upstream supply<select id="lb-control-supply">' + opt([['','Select actual supply'],...Object.entries(L.SUPPLIES).map(([k,v])=>[k,v.name])]) + '</select></label></div>' +
+      '<div id="lb-control-result" aria-live="polite"></div><button type="button" id="lb-control-open" hidden>Open relay schedule in Lighting Control Panels</button></section>' +
       '<section class="lc-card lb-plan"><h3>Ceiling plan</h3><div id="lb-picture"></div><p class="lc-note" id="lb-spacing"></p><details><summary>Breaker schedule</summary><div id="lb-schedule"></div></details><div id="lb-route"></div></section>' +
       '<section class="lc-card"><h3>Mounting &amp; wiring concept</h3><div id="lb-mounting"></div><p id="lb-mount-note" class="lc-note"></p>' +
       '<details><summary>Why parallel? CEC 2024 planning theory</summary><div id="lb-theory"></div><p>Rule 8-304: known connected loads may permit more than the general outlet count; this does not override permitted circuit loading. Rule 8-104: this view conservatively assumes continuous duty and 80%-rated equipment. Rule 30-104: the general non-dwelling lighting branch limit at up to 347 V is 20 A; exceptions and other installations need separate review. Rule 8-102: check actual voltage drop.</p><p>A shared circuit saves breakers but may leave the entire area dark after a fault. Split circuits and lighting controls to suit operations. Check emergency illumination separately under Section 46; never depend on this schematic for emergency lighting.</p><p>Verify the applicable edition and Ontario amendments, exact luminaire marking, wire ampacity and derating, voltage drop, equipment and switch ratings, driver inrush, grounding/bonding, support strength, clearances and enclosure/environment requirements.</p></details>' +
@@ -244,12 +249,42 @@
       try { sessionStorage.setItem(L.LIGHT_PANEL_KEY,JSON.stringify(draft)); } catch(e) { root.alert('This device could not transfer the layout.'); return; }
       location.href='/one-line.html?from=lighting';
     };
+    const central = () => ['douglas2','ge3','lutronXP'].includes(val('control'));
+    function controlResult() {
+      const r = L.controlLayout(readBranch(),val('control'),val('zone'),val('control-supply'));
+      if (imported && Number(val('rows')) * Number(val('columns')) !== imported.count) return {error:'Match the checked fixture count before planning controls.',groups:[],panel:null};
+      return r;
+    }
+    function renderControls() {
+      q('#lb-control-supply-label').hidden = !central();
+      const r = controlResult(), mode=val('control');
+      q('#lb-control-open').hidden = !r.panel;
+      const notes = {
+        local:'AC power from the breaker panel through appropriately rated local switches/sensors. A zone is not another breaker.',
+        douglas2:'AC power from the breaker panel via relay contacts; two-wire low-voltage switch controls. Verify actual relay, pulse/transformer and inrush limits.',
+        ge3:'AC power via relay contacts; separate ON, OFF and common low-voltage controls. Verify LED suitability and inrush.',
+        lutronXP:'AC power via the switching panel; control link and actual LED ratings require verification.',
+        '0-10':'AC power remains on the lighting branch circuits; a compatible 0–10 V pair controls each dimming group. Verify switched power, driver/sink current, wiring and off behaviour.',
+        dali:'AC power remains on the lighting branch circuits; a separately designed digital bus assigns compatible drivers to zones. Verify actual addresses, bus supply and wiring. No DC driver assumptions.',
+        remote:'Remote DC power supplies are a different electrical design, not ordinary AC fixtures.'
+      };
+      const summary = r.groups.length ? '<p><b>'+r.circuits+' proposed breakers · '+r.groups.length+' proposed control zones</b></p>' : '';
+      const rows = r.groups.length ? '<details><summary>Control zone schedule</summary><table><thead><tr><th>Zone</th><th>Branch</th><th>Fixtures</th><th>Load</th></tr></thead><tbody>'+r.groups.map(g=>'<tr><td>'+esc(g.name)+'</td><td>C'+g.circuit+'</td><td>'+g.count+'</td><td>'+f(g.amps,2)+' A</td></tr>').join('')+'</tbody></table></details>' : '';
+      q('#lb-control-result').innerHTML = '<p class="lc-note">'+esc(notes[mode])+'</p>'+summary+(r.error?'<p class="lc-note">'+esc(r.error)+'</p>':'')+rows+(r.panel?'<p class="lc-note">One relay and provisional switch per zone. Same circuit identifier means the same breaker, not the same switched output. Independent relay zones may need separate switched conductors in the shared EMT; the route takeoff excludes them. Actual panel slots, control-wire lengths, emergency lighting and device ratings are not verified. This is a separate planning copy, not live synchronization; avoid double counting on the one-line.</p>':'');
+    }
+    q('#lb-control-open').onclick = () => {
+      const r=controlResult();
+      if (!r.panel || !root.confirm('Replace the current editable Lighting Control Panel draft with '+r.groups.length+' proposed relay zones on '+r.circuits+' branch circuits? Save the current panel first if needed. Input basis: '+r.basis+'. The layout remains in this session; this is not live synchronization.')) return;
+      editor.set(r.panel); $('name').value='Layout control schedule'; say('Imported a planning copy. Review actual ratings, circuit numbers and control wiring.');
+      $('views').querySelector('[data-view="design"]').click(); root.scrollTo(0,0);
+    };
     importNote();
     function render() {
       q('#lb-manual').hidden = val('fixture') !== 'manual';
       q('#lb-backbone').hidden = val('mode') !== 'backbone';
       const r = L.branchPlan(readBranch());
       if (imported && Number(val('rows')) * Number(val('columns')) !== imported.count) r.errors.push('Rows × fixtures per row must equal the '+imported.count+' checked luminaires. Detach the count to change the total.');
+      renderControls();
       const draft = !r.errors.length && L.lightingPanelDraft(readBranch());
       q('#lb-panel').hidden = !draft;
       q('#lb-panel-note').hidden = !!r.errors.length || val('mode') !== 'backbone';
@@ -281,12 +316,14 @@
       imported=pending=null; importNote();
       const example = {fixture:'manual',voltage:'347',breaker:'20',rows:'6',columns:'4',mode:'backbone',watts:'40',amps:'',pf:'.95',driverLimit:'',sideLimit:'3',boxLimit:'',wiring:'chain',mount:'hook',length:String(20/(metricBranch?1:L.FT)),width:String(12/(metricBranch?1:L.FT))};
       for (const [id,value] of Object.entries(example)) q('#lb-'+id).value=value;
+      q('#lb-zone').value='box';
       render();
     });
-    q('#lb-voltage').addEventListener('input', () => { q('#lb-amps').value=''; q('#lb-driverLimit').value=''; });
+    q('#lb-voltage').addEventListener('input', () => { q('#lb-control-supply').value=''; q('#lb-amps').value=''; q('#lb-driverLimit').value=''; });
     q('#lb-breaker').addEventListener('input', () => { q('#lb-driverLimit').value=''; });
     q('#lb-fixture').addEventListener('input', () => { q('#lb-amps').value=''; q('#lb-driverLimit').value=''; });
     for (const id of ['amps','watts','pf']) q('#lb-'+id).addEventListener('input', () => { q('#lb-driverLimit').value=''; });
+    q('#lb-mode').addEventListener('input', () => { if (val('mode') !== 'backbone') q('#lb-zone').value='circuit'; });
     branch.addEventListener('input', render);
     branch.addEventListener('change', render);
     for (const id of ['m','ft']) $(id).addEventListener('click', () => {
