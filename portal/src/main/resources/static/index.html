@@ -3,10 +3,13 @@
 <head>
 <script src="/workbench-theme.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Electrical Workbench | Canadian electrical calculators, CEC 2024</title>
-<meta name="description" content="Electrical calculators for Canadian electricians, built around CEC 2024: circuit and service sizing, conduit bending, box and conduit fill, motors and transformers. Web, Android and Windows.">
+<title>Electrical Workbench: Canadian electrical calculators</title>
+<meta name="description" content="Size wire, services, motors and transformers, and work out voltage drop, conduit bends, box fill and conduit fill. Built around CEC 2024, with a free plan.">
 <meta name="msvalidate.01" content="F56274346BE3FFEE12804873DA03AE05"><meta property="og:type" content="website"><meta property="og:site_name" content="Electrical Workbench"><meta property="og:title" content="Electrical Workbench: electrical calculations for the field and the office">
-<meta property="og:description" content="Electrical calculators for Canadian electricians, built around CEC 2024: circuit and service sizing, conduit bending, box and conduit fill, motors and transformers. Web, Android and Windows.">
+<meta property="og:description" content="Size wire, services, motors and transformers, and work out voltage drop, conduit bends, box fill and conduit fill. Built around CEC 2024, with a free plan.">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<link rel="canonical" href="https://electricalworkbench.ca/"><meta property="og:url" content="https://electricalworkbench.ca/"><meta property="og:image" content="https://electricalworkbench.ca/tools/share.png"><meta property="og:image:width" content="1024"><meta property="og:image:height" content="500"><meta property="og:image:alt" content="Electrical Workbench, built for the Canadian Electrical Code"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://electricalworkbench.ca/#website","url":"https://electricalworkbench.ca/","name":"Electrical Workbench","alternateName":["ElectricalWorkbench","electricalworkbench.ca"],"description":"Size wire, services, motors and transformers, and work out voltage drop, conduit bends, box fill and conduit fill. Built around CEC 2024, with a free plan.","inLanguage":"en-CA","publisher":{"@id":"https://electricalworkbench.ca/#organization"}},{"@type":"Organization","@id":"https://electricalworkbench.ca/#organization","name":"Electrical Workbench","url":"https://electricalworkbench.ca/","logo":"https://electricalworkbench.ca/apple-touch-icon.png","parentOrganization":{"@type":"Organization","name":"BAF Consulting"}}]}</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -58,7 +61,7 @@ html body .shell .hero{padding:0;display:flex;flex-direction:column;background:t
 .brand-name{display:grid;gap:3px;min-width:0}
 .brandline .brand-name strong{font-size:20px;line-height:1.2;font-weight:650;letter-spacing:0}
 .brandline .brand-name small{font-size:12px;line-height:1.35;letter-spacing:0;font-weight:500;margin:0;color:var(--ewb-muted)!important}
-.hero h1{font-size:clamp(28px,3vw,38px);line-height:1.18;max-width:14em;margin:36px 0 14px}.hero p{max-width:34em}
+.hero h1{font-size:clamp(28px,3vw,38px);line-height:1.18;max-width:14em;margin:36px 0 14px}.hero p{max-width:34em}.hero p a{color:inherit;text-underline-offset:3px}.hero p a:focus-visible{outline:3px solid var(--ewb-focus);outline-offset:2px}
 .oneline{width:min(100%,400px);margin:28px 0 0;fill:none;stroke:var(--ewb-muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.oneline .bus{stroke:#ffaa00;stroke-width:4}
 .hero .cloud{margin:28px 0 0;padding:0;border:0;background:none;font-size:12px}
 /* The shared theme sets a pale border here, so this needs its specificity. */
@@ -96,7 +99,7 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
   <section class="hero">
     <div class="brandline"><img class="brand-logo" src="/favicon.svg" alt="" width="48" height="48"><div class="brand-name"><strong>Electrical Workbench</strong><small>Built for the Canadian Electrical Code</small></div></div>
     <h1>Electrical calculations for the field and the office.</h1>
-    <p>Size circuits, services, motors and transformers. Lay out bends, boxes and conduit. Keep the record with the job. Built around CEC 2024.</p>
+    <p>Size <a href="/tools/voltage-drop-calculator">circuits</a>, <a href="/tools/service-size-calculator">services</a>, <a href="/tools/motor-circuit-calculator">motors</a> and <a href="/tools/transformer-sizing-calculator">transformers</a>. Lay out <a href="/tools/conduit-bending-calculator">conduit bends</a>, <a href="/tools/box-fill-calculator">box fill</a> and <a href="/tools/conduit-fill-calculator">conduit fill</a>. Keep the record with the job. Built around CEC 2024.</p>
     <svg class="oneline" viewBox="0 0 460 250" aria-hidden="true"><path d="M230 4v26M230 78v28M60 134h340M110 134v26M230 134v26M350 134v26M110 186v18M230 186v18M350 186v18M230 106v28"/><circle cx="230" cy="46" r="16"/><circle cx="230" cy="62" r="16"/><path d="M102 160h16v26h-16zM222 160h16v26h-16zM342 160h16v26h-16z"/><circle cx="110" cy="222" r="18"/><path d="M103 230v-15l7 9 7-9v15M212 204h36v36h-36zM220 214h8m4 0h8M220 222h8m4 0h8M220 230h8m4 0h8M350 204v14M338 218h24M342 225h16M346 232h8"/><path class="bus" d="M60 134h340"/></svg>
     <div id="cloud" class="cloud">● Checking cloud service…</div>
     <div id="weather" class="weather" hidden></div>

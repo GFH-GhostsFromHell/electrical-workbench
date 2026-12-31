@@ -37,7 +37,10 @@ test('every app and the server name the same two addresses', () => {
   for (const f of ['android-client/app/build.gradle.kts', 'ios-client/project.yml', 'windows-client-preview/Workbench.WindowsPreview.csproj']) assert.ok(read(f).includes('site-move.js'), f + ' does not package site-move.js');
   // One place per app: no other source file may spell out a production address.
   const allowed = new Set(files.concat('windows-client-preview/SmokeTests/OnlineTests.cs')), stray = [];
-  const walk = d => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (!/\/(build|bin|obj|test|\.gradle)$/.test(p)) walk(p); } else if (/\.(java|kt|swift|cs|js|html)$/.test(p) && !allowed.has(p) && !p.endsWith('/site-move.js') && /https:\/\/(www\.)?(electricalworkbench\.ca|remote-javafx-portal\.onrender\.com)/.test(read(p))) stray.push(p); } };
+  // Search engines need the full address in the head of a public page. Those tags may hold it, only the server's own, and nothing else on the page may.
+  const publicPage = /\/static\/(index|tools\/[a-z-]+)\.html$/, searchTags = /<link rel="canonical"[^>]*>|<meta property="og:(?:url|image)"[^>]*>|<script type="application\/ld\+json">.*?<\/script>/g;
+  const outsideSearchTags = p => !publicPage.test(p) ? read(p) : read(p).replace(searchTags, tag => { for (const [host] of tag.matchAll(/https:\/\/[^/"]+/g)) assert.ok([move.NEW, 'https://schema.org'].includes(host), p + ' tells search engines ' + host); return ''; });
+  const walk = d => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (!/\/(build|bin|obj|test|\.gradle)$/.test(p)) walk(p); } else if (/\.(java|kt|swift|cs|js|html)$/.test(p) && !allowed.has(p) && !p.endsWith('/site-move.js') && /https:\/\/(www\.)?(electricalworkbench\.ca|remote-javafx-portal\.onrender\.com)/.test(outsideSearchTags(p))) stray.push(p); } };
   ['portal/src/main', 'android-client/app/src/main', 'ios-client/ElectricalWorkbench', 'windows-client-preview'].forEach(walk);
   assert.deepEqual(stray, []);
 });
