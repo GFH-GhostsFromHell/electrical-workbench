@@ -47,7 +47,12 @@ public class ClientAccountStore {
     db.execute("alter table client_account add column if not exists auth_provider varchar(32) default 'PASSWORD'");
     db.execute("alter table client_account add column if not exists google_subject varchar(255)");
     db.execute("alter table client_account add column if not exists email_verified boolean default false");
+    // The exact address the owner proved. email_verified alone stays true when the profile address is changed.
+    db.execute("alter table client_account add column if not exists verified_email varchar(255)");
     db.execute("create unique index if not exists client_account_google_subject_unique on client_account(google_subject)");
+    // Sign-ins given to installed apps. AppSignInService uses these; removing the account removes them.
+    db.execute("create table if not exists app_sign_in_code (code_hash varchar(64) primary key, username varchar(255) not null references client_account(username) on delete cascade, challenge varchar(64) not null, expires_at timestamp not null)");
+    db.execute("create table if not exists app_sign_in_key (key_hash varchar(64) primary key, username varchar(255) not null references client_account(username) on delete cascade, created_at timestamp not null, last_used_at timestamp not null)");
     db.update("update client_account set subscription_tier='TIER_1' where subscription_tier is null or subscription_tier='' ");
     db.update("update client_account set auth_provider='PASSWORD' where auth_provider is null or auth_provider='' ");
 
@@ -70,12 +75,20 @@ public class ClientAccountStore {
     return users.getFirst();
   }
 
+  public String ensureGoogleAccount(String email, String displayName, String googleSubject) {
+    return ensureGoogleAccount(email, displayName, googleSubject, null);
+  }
+
   /**
-   * Google identity is bound to the immutable OpenID Connect subject, NOT an email
-   * matching a password account. An unrelated Google identity cannot auto-link to
-   * an existing password account, even if its email address matches.
+   * Google identity is bound to the immutable OpenID Connect subject. The first time, it joins an
+   * existing password account by itself only if that account's owner proved the same address and
+   * Google runs that mailbox. Otherwise anyone could sign up with somebody else's address, wait for
+   * them to use Google, and keep a working password to their account. In those cases the account
+   * password is asked for once (CONFIRM).
+   *
+   * @param hostedDomain Google's "hd" claim, present for Google Workspace accounts
    */
-  public synchronized String ensureGoogleAccount(String email, String displayName, String googleSubject) {
+  public synchronized String ensureGoogleAccount(String email, String displayName, String googleSubject, String hostedDomain) {
     String verifiedEmail = verifiedGoogleEmail(email);
     String subject = requireGoogleSubject(googleSubject);
     String name = (displayName == null || displayName.isBlank()) ? verifiedEmail : displayName.trim();
@@ -91,26 +104,47 @@ public class ClientAccountStore {
           Integer.class,verifiedEmail,verifiedEmail,existing.username());
       if(collision!=null&&collision>0)
         throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,"This Google email is already assigned to another account. Contact support.");
-      db.update("update client_account set display_name=?,email=?,email_verified=true where username=?",
-          name,verifiedEmail,existing.username());
+      // A person who also has a password chose their own name in the profile, so Google's does not replace it.
+      db.update("update client_account set display_name=case when auth_provider='PASSWORD_GOOGLE' and display_name is not null then display_name else ? end,email=?,email_verified=true,verified_email=? where username=?",
+          name,verifiedEmail,verifiedEmail,existing.username());
       return existing.username();
     }
 
-    Integer existing=db.queryForObject(
-        "select count(*) from client_account where lower(username)=? or (email is not null and lower(email)=?)",
-        Integer.class,verifiedEmail,verifiedEmail);
-    if(existing!=null&&existing>0)
-      throw new GoogleAccountException(GoogleAccountException.Reason.EXISTS,"An account with this email already exists. Sign in with its current method before connecting Google.");
+    List<SameEmail> same=db.query(
+        "select username,email,enabled,auth_provider,google_subject,email_verified,verified_email from client_account where lower(username)=? or (email is not null and lower(email)=?)",
+        (rs,row)->new SameEmail(rs.getString("username"),rs.getString("email"),rs.getBoolean("enabled"),rs.getString("auth_provider"),
+            rs.getString("google_subject"),rs.getBoolean("email_verified"),rs.getString("verified_email")),verifiedEmail,verifiedEmail);
+    if(!same.isEmpty()) return joinExisting(same,verifiedEmail,subject,hostedDomain);
 
     String unusablePassword=encoder.encode("GOOGLE_ONLY_"+UUID.randomUUID());
-    db.update("insert into client_account(username,display_name,email,password_hash,enabled,subscription_tier,avatar_data,auth_provider,google_subject,email_verified) values(?,?,?,?,?,?,?,?,?,?)",
-        verifiedEmail,name,verifiedEmail,unusablePassword,true,"TIER_1",null,"GOOGLE",subject,true);
+    db.update("insert into client_account(username,display_name,email,password_hash,enabled,subscription_tier,avatar_data,auth_provider,google_subject,email_verified,verified_email) values(?,?,?,?,?,?,?,?,?,?,?)",
+        verifiedEmail,name,verifiedEmail,unusablePassword,true,"TIER_1",null,"GOOGLE",subject,true,verifiedEmail);
     return verifiedEmail;
   }
 
+  private String joinExisting(List<SameEmail> same,String email,String subject,String hostedDomain) {
+    SameEmail account=same.getFirst();
+    if(same.size()>1||account.googleSubject()!=null)
+      throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,EMAIL_TAKEN);
+    if(!account.enabled())
+      throw account.emailVerified()
+          ? new GoogleAccountException(GoogleAccountException.Reason.DISABLED,"This account is disabled. Contact support.")
+          : new GoogleAccountException(GoogleAccountException.Reason.PENDING,"This sign-up was not finished.");
+    if(!"PASSWORD".equalsIgnoreCase(account.provider())||!email.equalsIgnoreCase(account.email()))
+      throw new GoogleAccountException(GoogleAccountException.Reason.EXISTS,"An account with this email already exists. Sign in with its current method before connecting Google.");
+    if(!email.equalsIgnoreCase(account.verifiedEmail())||!googleRunsMailbox(email,hostedDomain))
+      throw new GoogleAccountException(GoogleAccountException.Reason.CONFIRM,"Enter the account password once to connect Google.");
+    return linkGoogleAccount(account.username(),email,subject);
+  }
+
+  /** Google vouches for who owns the mailbox now only for Gmail and Workspace addresses. */
+  static boolean googleRunsMailbox(String email,String hostedDomain) {
+    return email.endsWith("@gmail.com")||email.endsWith("@googlemail.com")||(hostedDomain!=null&&!hostedDomain.isBlank());
+  }
+
   /**
-   * Called only after a signed-in password user has reauthenticated and completed
-   * Google's OIDC flow in the same short-lived server session.
+   * Called only when the person has proved both sides: Google's OIDC flow, and either the account
+   * password in the same short-lived server session or the account's own confirmed address.
    */
   public synchronized String linkGoogleAccount(String localUsername, String googleEmail, String googleSubject) {
     String email=verifiedGoogleEmail(googleEmail);
@@ -133,8 +167,8 @@ public class ClientAccountStore {
       throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,"This Google account is already connected to another user.");
     if(emailUsedByAnother(email,target.username()))
       throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,EMAIL_TAKEN);
-    db.update("update client_account set google_subject=?,auth_provider='PASSWORD_GOOGLE',email_verified=true where username=?",
-        subject,target.username());
+    db.update("update client_account set google_subject=?,auth_provider='PASSWORD_GOOGLE',email_verified=true,verified_email=? where username=?",
+        subject,email,target.username());
     return target.username();
   }
 
@@ -179,6 +213,7 @@ public class ClientAccountStore {
       throw new IllegalArgumentException("Google did not provide a valid account identity.");
     return subject;
   }
+  private record SameEmail(String username,String email,boolean enabled,String provider,String googleSubject,boolean emailVerified,String verifiedEmail) {}
   private record GoogleAccount(String username,boolean enabled) {}
   private record GoogleLinkTarget(String username,String email,boolean enabled,String provider) {}
 
@@ -234,6 +269,7 @@ public class ClientAccountStore {
       if (password != null && !password.isBlank()) {
         db.update("update client_account set display_name=?,email=?,password_hash=?,enabled=?,subscription_tier=?,auth_provider=case when google_subject is null then 'PASSWORD' else 'PASSWORD_GOOGLE' end where lower(username)=lower(?)",
             displayName, email, encoder.encode(password), enabled, normalizedTier, username);
+        endAppSignIns(username);
       } else {
         db.update("update client_account set display_name=?,email=?,enabled=?,subscription_tier=? where lower(username)=lower(?)",
             displayName, email, enabled, normalizedTier, username);
@@ -266,6 +302,13 @@ public class ClientAccountStore {
     if (hashes.isEmpty()) throw new UsernameNotFoundException(username);
     if (currentPassword == null || !encoder.matches(currentPassword, hashes.getFirst())) throw new IllegalArgumentException("Current password is incorrect");
     db.update("update client_account set password_hash=? where lower(username)=lower(?)", encoder.encode(newPassword), username);
+    endAppSignIns(username);
+  }
+
+  /** Signs out every installed app that signed in through the website. Apps signed in with the password stop when it changes. */
+  public void endAppSignIns(String username) {
+    db.update("delete from app_sign_in_code where lower(username)=lower(?)", username);
+    db.update("delete from app_sign_in_key where lower(username)=lower(?)", username);
   }
 
   private static String normalizeTier(String tier) {

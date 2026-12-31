@@ -170,6 +170,53 @@
     if (r.driver) t.push('', `Each driver: ${f(r.driver.watts)} W out, ${r.driver.amps ? f(r.driver.amps, 2) + ' A in from its label' : 'input amps not entered'}. Circuits use the label amps, not the LED load.`, `DALI: ${r.dali.addresses} of 64 addresses, ${r.dali.mA} of 250 mA.`);
     const mark = { bad: 'FIX', warn: 'CHECK', info: 'NOTE' }; t.push('', 'Amps = VA ÷ ' + r.supply.ln + ' V.' + (r.circuits.some(c => c.poles === 2) ? ` Two-pole loads: VA ÷ ${r.supply.v} V, counted in full on both phases.` : ''), ...(p.sccr ? [`Short-circuit rating on the label: ${f(p.sccr)} kA.`] : []), ...r.checks.map(c => mark[c.level] + ': ' + c.text)); return t.join('\n');
   }
-  const api = { LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
+  // Identical fixed, non-dwelling AC LED luminaires. Separate from the relay
+  // panel's VA/phase model; no assumption about conductor ampacity or inrush.
+  const HIGH_BAY = Object.freeze({ name: 'RAB RH1S-LED100A60 (100 W setting)', watts: 100,
+    amps: Object.freeze({120: .88, 208: .51, 240: .44, 277: .38, 347: .31}),
+    source: 'https://rabdesign.ca/wp-content/uploads/2025/05/RAB_2025_01_Spec-Sheet_RH1S_EN_1.0.pdf#page=7' });
+  function branchPlan(raw = {}) {
+    const errors = [], num = (value, name, low, high, whole = false) => {
+      const n = value === '' || value === null || value === undefined ? NaN : Number(value);
+      if (!Number.isFinite(n) || n < low || n > high || (whole && !Number.isInteger(n))) {
+        errors.push(name + ': enter ' + (whole ? 'a whole number' : 'a number') + ' from ' + low + ' to ' + high + '.');
+        return null;
+      } return n;
+    };
+    const rows = num(raw.rows, 'Rows', 1, 20, true), columns = num(raw.columns, 'Lights per row', 1, 40, true);
+    const length = num(raw.length, 'Room length', .5, 1000), width = num(raw.width, 'Room width', .5, 1000);
+    const voltage = Number(raw.voltage), breaker = Number(raw.breaker);
+    if (![120,208,240,277,347].includes(voltage)) errors.push('Choose a supported actual fixture supply voltage.');
+    if (![15,20].includes(breaker)) errors.push('Choose a 15 A or 20 A branch breaker.');
+    const mode = raw.mode; if (!['single','rows','auto'].includes(mode)) errors.push('Choose a circuit layout.');
+    const preset = raw.fixture === 'rab', confirmed = preset || raw.amps !== '' && raw.amps !== null && raw.amps !== undefined;
+    const watts = preset ? HIGH_BAY.watts : num(raw.watts, 'Fixture input watts', .1, 10000);
+    const pf = !confirmed ? num(raw.pf, 'Power factor', .01, 1) : null;
+    const amps = preset ? HIGH_BAY.amps[voltage] : confirmed ? num(raw.amps, 'Maximum input current', .001, 100) : watts / (voltage * pf);
+    if (!preset && confirmed && watts !== null && amps !== null && Number.isFinite(voltage) && watts > voltage * amps + 1e-9) errors.push('Input watts exceed volts × label amps. Verify that both ratings apply to the selected voltage and fixture setting.');
+    const driverLimit = raw.driverLimit === '' || raw.driverLimit === null || raw.driverLimit === undefined ? null : num(raw.driverLimit, 'Manufacturer breaker/driver count limit', 1, 800, true);
+    if (errors.length) return { errors };
+    const count = rows * columns, limit = breaker * .8, maxLoad = Math.floor((limit + 1e-9) / amps);
+    const max = driverLimit === null ? maxLoad : Math.min(maxLoad, driverLimit);
+    const points = Array.from({length: count}, (_, i) => ({ n: i + 1, row: Math.floor(i / columns), col: i % columns }));
+    const ordered = Array.from({length: rows}, (_, row) => {
+      const stripe = points.slice(row * columns, (row + 1) * columns);
+      return row % 2 ? stripe.reverse() : stripe;
+    }).flat();
+    let groups;
+    if (mode === 'single') groups = [ordered];
+    else if (mode === 'rows') groups = Array.from({length: rows}, (_, i) => points.slice(i * columns, (i + 1) * columns));
+    else if (max > 0) {
+      const min = Math.ceil(count / max); let cursor = 0;
+      groups = Array.from({length: min}, (_, i) => { const size = Math.floor(count / min) + (i < count % min ? 1 : 0); const group = ordered.slice(cursor, cursor + size); cursor += size; return group; });
+    } else groups = points.map(p => [p]); // every individual fixture exceeds the selected limit
+    const circuits = groups.map((fixtures, i) => ({ n: i + 1, fixtures, amps: fixtures.length * amps, over: fixtures.length > max }));
+    return { errors, rows, columns, length, width, count, voltage, breaker, watts, amps, confirmed, preset,
+      totalAmps: count * amps, totalWatts: count * watts, limit, maxLoad, max, driverLimit,
+      minCircuits: max > 0 ? Math.ceil(count / max) : null, oneFits: max >= count, circuits,
+      exceeds: circuits.some(c => c.over), poles: [208,240].includes(voltage) ? 2 : 1,
+      spacingX: length / columns, spacingY: width / rows };
+  }
+  const api = { HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBLightingControl = api;
 })(typeof window === 'object' ? window : globalThis);

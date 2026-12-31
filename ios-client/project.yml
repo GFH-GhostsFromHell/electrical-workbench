@@ -220,6 +220,8 @@ targets:
         buildPhase: resources
       - path: GeneratedWorksheets/part-finder-engine.js
         buildPhase: resources
+      - path: GeneratedWorksheets/suggested-parts.js
+        buildPhase: resources
       - path: GeneratedWorksheets/barcode-reader-core.js
         buildPhase: resources
       - path: GeneratedWorksheets/lightning.html

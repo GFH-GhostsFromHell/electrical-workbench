@@ -371,6 +371,18 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-31: Where does it mount? (`feature/fire-alarm-mounting`)
+
+- New job in the Fire Alarm tool. The person types the height rule; the page gives tape marks from today's floor, or says how far to move a device. No ULC number is built in.
+- `utility-tools.js`: a picture can now choose a list field (`data-pick="field=value"`).
+- Next: Ontario Fire Code inspection and testing from the regulation itself, then our own symbol legend.
+
+### 2026-12-30: Fire alarm loop jobs (`feature/fire-alarm-loop-jobs`)
+
+- Four new jobs in the Fire Alarm tool: isolators in a four-floor building, loop cable limits, sprinkler flow and valve switches, and a tamper cover switch. Our own drawings and general circuit behaviour; nothing from a ULC standard. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
+- Ontario names the 2019 editions of the fire alarm standards, not 2024. Check the owner's booklet against 2019.
+- Next: "where does it mount?" with heights typed in by the user, Ontario Fire Code inspection and testing, and our own symbol legend. Publishing ULC numbers needs ULSE's permission.
+
 ### 2026-12-30: practise wiring lighting relays (`feature/lighting-wiring-practice`)
 
 - Lighting Control Panels has a second view where the person wires Douglas 2-wire and GE 3-wire relays and tries the switches. The wiring is simulated, so any correct way passes. [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md).
@@ -381,6 +393,19 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Seven relay circuits on a working ladder, with a walk-through and a hidden fault to find. The engine works out any ladder, so a new circuit is data. [RELAY_TRAINER.md](RELAY_TRAINER.md).
 - From the owner's course booklets, in our own words and drawings. The Motor Control Simulator stays as it is.
 - Next: fire alarm mounting heights and spacing, once the numbers are checked against the current CAN/ULC-S524 and publishing them is permitted; Douglas 2-wire and GE 3-wire wiring practice; study questions; drawing your own ladder; iPhone packing.
+
+### 2026-12-31: Google sign-in in the Android app (`feature/android-google-sign-in`)
+
+- Continue with Google opens the website's Google sign-in in the phone's browser and returns to the app with a key for that phone only. No Google Cloud change. How it works: [GOOGLE_SIGNIN_SETUP.md](GOOGLE_SIGNIN_SETUP.md).
+- The profile on the website can sign out every app that used Google.
+- Next: the owner tries it on a phone from internal testing; then iPhone and Windows with the same website steps.
+
+### 2026-12-31: Google joins an existing account (`fix/google-auto-link`)
+
+- Continue with Google with the email of a password account now connects to that account and keeps its work and tier. It happens by itself for a proved Gmail or Workspace address, and after the password once otherwise. Older accounts enter it once. Rules: [GOOGLE_SIGNIN_SETUP.md](GOOGLE_SIGNIN_SETUP.md).
+- Codes now record the address they were sent to. A linked account keeps the name chosen in its profile.
+- Website and server only. Android, iPhone and Windows keep username and password, which still work after connecting.
+- Next: the owner confirms one connection on the live site; Google sign-in inside the apps.
 
 ### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
 
@@ -494,3 +519,17 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Home and Find a tool show the whole line of towers. Windows, Android and iPhone show a larger picture on Home. No calculation changed. Offline copies move to v87.
 - The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
 - Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.
+
+### 2026-12-30: Suggested box in the pull box tool
+The pull box tool now names a box: the smallest listed size that holds both the Rule 12-3036 minimum and the fittings, with its part number, a scale drawing with the conduit entries, a picture search and one tap into Find a Part. Four box types by location, 75 listed sizes from one maker. Calculations are unchanged. On all four apps through the shared page. See [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md).
+- Provisional: the size list needs a second person to compare it with the maker's tables, and the maker to confirm inside or outside sizes.
+- iPhone App Store branch must also pack `suggested-parts.js` when it next takes main.
+- Next: the same for wireway and overcurrent devices, and more makers.
+
+### 2026-12-31: Suggested conduit body in Conduit fill
+Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wires, from the maker's published limit, with a drawing, a picture search and one tap into Find a Part. 187 bodies: Eaton iron and aluminum, IPEX PVC. Fill arithmetic is unchanged. On all four apps through the shared page. See [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md).
+- Provisional: a person needs to compare the list with Eaton's chart. IPEX needs to give a wire limit for No. 4 AWG and larger.
+
+### 2026-12-31: README pictures
+- `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
+- Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.

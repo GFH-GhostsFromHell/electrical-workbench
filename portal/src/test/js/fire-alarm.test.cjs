@@ -67,6 +67,46 @@ test('isolators: what a short or a break takes down', () => {
   assert.deepEqual(z({ fault: 'open' }).lost, []); assert.deepEqual(z({ fault: 'open', classA: false }).lost, [2, 3]); assert.deepEqual(z({ fault: 'open' }).open, []); assert.equal(z({ at: 99 }).at, 0, 'a break picked in another job is ignored');
   assert.equal(z({ devices: 25 }).groupOk, true); assert.equal(z({ devices: 26 }).groupOk, false); assert.equal(z({ devices: 15, bases: 4 }).groupOk, true, '15 + 4 × 2.5 = 25'); assert.equal(z({ devices: 16, bases: 4 }).groupOk, false); assert.throws(() => z({ devices: 0 }));
 });
+test('four floors: a short takes down only what sits between the nearest isolators', () => {
+  const f = o => F.floors({ layout: 'loop', fit: 'two', fault: 'short', at: 2, each: 20, ...o });
+  assert.deepEqual(f().lost, [2]); assert.deepEqual(f().open, ['a2', 'b2']); assert.equal(f().devices, 20); assert.equal(f().fitted, 8);
+  assert.deepEqual(f({ at: 6 }).lost, [], 'riser above floor 2, isolated by itself'); assert.deepEqual(f({ at: 6 }).open, ['b2', 'a3']);
+  assert.deepEqual(f({ fit: 'one', at: 6 }).lost, [2], 'one a floor joins the riser to the floor below'); assert.equal(f({ fit: 'one' }).fitted, 5); assert.deepEqual(f({ fit: 'one', at: 4 }).open, ['a4', 'b4']); assert.deepEqual(f({ at: 1 }).lost, [1]);
+  assert.deepEqual(f({ fit: 'none' }).lost, [1, 2, 3, 4]); assert.ok(f({ fit: 'none', at: 7 }).whole);
+  assert.deepEqual(f({ layout: 'oneway' }).lost, [2, 3, 4]); assert.deepEqual(f({ layout: 'oneway', at: 6 }).lost, [3, 4]); assert.deepEqual(f({ layout: 'oneway', at: 6, fit: 'one' }).lost, [2, 3, 4]); assert.deepEqual(f({ layout: 'oneway' }).open, ['a2']); assert.equal(f({ layout: 'oneway' }).fitted, 7); assert.deepEqual(f({ layout: 'oneway', at: 4 }).lost, [4]);
+  assert.deepEqual(f({ fault: 'open' }).lost, []); assert.deepEqual(f({ fault: 'open', layout: 'oneway' }).lost, [2, 3, 4]); assert.deepEqual(f({ fault: 'open', layout: 'oneway', at: 7 }).lost, [4]);
+  assert.deepEqual(f({ layout: 'panel', at: 3 }).lost, [3]); assert.deepEqual(f({ layout: 'panel', at: 3 }).open, ['p3']); assert.equal(f({ layout: 'panel', at: 6 }).at, 0, 'no shared riser to fault'); assert.deepEqual(f({ layout: 'panel', fit: 'none' }).lost, [1, 2, 3, 4]); assert.deepEqual(f({ layout: 'panel', fit: 'none', fault: 'open' }).lost, [2]);
+  assert.equal(f({ at: -398 }).at, 0, 'a fault picked in another job is ignored'); assert.throws(() => f({ each: 0 })); assert.throws(() => f({ layout: 'x' }));
+});
+test('a cover switch past the device never blocks an alarm; ahead of it, it does', () => {
+  const m = o => F.tamper({ eol: 4700, active: false, cover: false, cut: false, before: false, ...o });
+  assert.equal(m().ohms, 4700); assert.equal(m({ active: true }).ohms, 0); assert.equal(m({ cover: true }).ohms, null); assert.ok(m({ cover: true }).trouble); assert.ok(m({ cut: true }).trouble);
+  assert.ok(m({ active: true, cover: true }).heard); assert.ok(m({ active: true, cover: true, before: true }).missed); assert.ok(m({ active: true, cover: true, before: true }).trouble); assert.ok(m({ active: true, cut: true }).missed); assert.ok(m({ active: true, before: true }).heard); assert.equal(m({ active: true }).trouble, false); assert.throws(() => m({ eol: NaN }));
+});
+test('sprinkler switches: delay, closed valve and a shared address', () => {
+  const s = (event, o) => F.sprinkler({ event, delay: 30, surge: 5, shared: false, ...o });
+  assert.equal(s('surge').flow, false); assert.equal(s('surge', { surge: 30 }).flow, false, 'stops as the delay ends'); assert.ok(s('surge', { surge: 31 }).falseAlarm); assert.ok(s('fire').flow); assert.equal(s('fire').valve, false);
+  assert.ok(s('valve').valve); assert.equal(s('valve').flow, false); assert.ok(s('both').noWater); assert.equal(s('both').flow, false, 'no water moves'); assert.ok(s('cut').trouble); assert.ok(s('fire', { shared: true }).unclear); assert.ok(s('valve', { shared: true }).unclear); assert.equal(s('normal', { shared: true }).unclear, false); assert.throws(() => s('x')); assert.throws(() => s('fire', { delay: NaN }));
+});
+test('loop cable against the panel’s resistance and capacitance limits', () => {
+  // No. 18: 600 m × 2 × 20.95 Ω/km = 25.14 Ω. 600 m × 100 pF = 0.06 µF. 40 Ω allows 40 ÷ 0.0419 = 954.65 m. 0.5 µF allows 5,000 m.
+  const c = o => F.loopCable({ run: 600, extra: 0, awg: 18, pf: 100, add: 0, maxOhms: 40, maxUf: .5, ...o }), r = c(); near(r.ohms, 25.14, 1e-6); near(r.uf, .06, 1e-9); near(r.longest, 954.654, .001); assert.equal(r.tight, 'ohms'); assert.equal(r.smallest, 18);
+  assert.equal(c({ run: 954 }).ohmsOk, true); assert.equal(c({ run: 955 }).ohmsOk, false); assert.equal(c({ run: 955 }).smallest, 16); near(c({ add: 5 }).ohms, 30.14, 1e-6);
+  // Branches add capacitance, not resistance: 600 + 4,400 m is exactly 0.5 µF.
+  assert.equal(c({ extra: 4400 }).ufOk, true); assert.equal(c({ extra: 4401 }).ufOk, false); assert.equal(c({ extra: 4401 }).ohmsOk, true); assert.equal(c({ add: 41 }).longest, 0); assert.equal(c({ add: 41 }).smallest, null);
+  for (const bad of [NaN, null, -1]) { assert.throws(() => c({ run: bad })); assert.throws(() => c({ pf: bad })); assert.throws(() => c({ extra: bad })); }
+});
+test('mounting marks and checks use only the limits typed in', () => {
+  // Made-up rule, 1,000 to 1,200 mm: aim for 1,100. A 120 mm device over 40 mm of floor to come: 1,140 centre, 1,200 top, 1,080 bottom.
+  const m = o => F.mount({ min: 1, max: 1.2, ref: 'centre', height: .12, floor: .04, ...o }), r = m(); near(r.centre, 1.14, 1e-9); near(r.top, 1.2, 1e-9); near(r.bottom, 1.08, 1e-9); assert.ok(r.ok);
+  near(m({ ref: 'top' }).centre, 1.08, 1e-9); near(m({ ref: 'bottom' }).centre, 1.2, 1e-9); near(m({ max: null }).target, 1, 1e-9); near(m({ min: null }).target, 1.2, 1e-9); assert.equal(m({ want: 1.21 }).ok, false); assert.equal(m({ want: 1.2 }).ok, true);
+  assert.equal(m({ min: null, max: null }).state, 'norule', 'no rule, no answer'); assert.equal(m({ min: undefined, max: undefined }).state, 'norule'); assert.equal(m({ check: true }).state, 'nomeasure');
+  const c = at => m({ check: true, measured: at }); assert.ok(c(1.24).ok, 'exactly the highest once the floor is in'); assert.equal(c(1.245).ok, false); near(c(1.245).move, -.005, 1e-9); near(c(1.02).move, .02, 1e-9); assert.equal(c(1.02).ok, false);
+  assert.throws(() => m({ min: 1.3 }), /above the highest/); assert.throws(() => m({ height: null })); assert.throws(() => m({ floor: NaN })); assert.throws(() => m({ min: .01, max: .02 }), /in the floor/); assert.throws(() => m({ ref: 'x' }));
+});
+test('ceiling distances: blank is never a pass', () => {
+  const c = o => F.ceiling({ wall: .3, wallAt: .3, vent: null, ventAt: null, ...o }); assert.ok(c().ok); assert.equal(c({ wallAt: .299 }).ok, false); assert.equal(c({ wallAt: null }).ok, false); assert.equal(c({ wallAt: null }).state, 'nomeasure'); assert.equal(c({ wall: null }).ok, false); assert.equal(c({ wall: null }).state, 'norule'); assert.equal(c({ vent: 1, ventAt: .5 }).ok, false); assert.equal(c({ vent: 1 }).state, 'nomeasure');
+});
 test('relay contact choice and limits, and the address switches', () => {
   const y = o => F.relay({ use: 'nc', load: 'dccoil', amps: .2, state: 'normal', ...o });
   assert.equal(y().closed, true); assert.equal(y({ state: 'alarm' }).closed, false); assert.equal(y({ use: 'no' }).closed, false); assert.equal(y({ use: 'no', state: 'alarm' }).closed, true); assert.equal(y({ amps: .46 }).ok, true); assert.equal(y({ amps: .47 }).ok, false); assert.equal(y({ load: 'dc', amps: 3 }).ok, true); assert.equal(y({ load: 'ac120', amps: .31 }).ok, false);

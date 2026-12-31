@@ -411,10 +411,20 @@ struct PortalWebView: UIViewRepresentable {
                 } else {
                     decisionHandler(.cancel)
                     // A link such as /circuit-sizing.html points at the disk root here; open the bundled page it names.
-                    let route = "/" + url.lastPathComponent + (url.query.map { "?" + $0 } ?? "") + (url.fragment.map { "#" + $0 } ?? "")
+                    // Keep what follows ? and # as written: a worksheet hands over the part it suggests after the #.
+                    let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+                    let route = "/" + url.lastPathComponent + (parts?.percentEncodedQuery.map { "?" + $0 } ?? "") + (parts?.percentEncodedFragment.map { "#" + $0 } ?? "")
                     if let local = AppStorePolicy.worksheetURL(route) {
                         webView.loadFileURL(local, allowingReadAccessTo: local.deletingLastPathComponent())
-                    } else if !AppStorePolicy.enabled { UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent)) }
+                    } else if !AppStorePolicy.enabled {
+                        var page = URLComponents(url: PortalEndpoint.url(for: "/" + url.lastPathComponent), resolvingAgainstBaseURL: false)
+                        if url.lastPathComponent == "part-finder.html" {
+                            page?.percentEncodedFragment = parts?.percentEncodedFragment
+                            if let address = page?.url { webView.load(URLRequest(url: address)) }
+                        } else if let address = page?.url {
+                            UIApplication.shared.open(address)
+                        }
+                    }
                 }
             } else if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
                 decisionHandler(.allow)

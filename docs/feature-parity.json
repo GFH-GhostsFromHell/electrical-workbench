@@ -56,10 +56,21 @@
    ],
    "gaps": [
     "Neutral and harmonic current are not worked out.",
-    "The iPhone packing is on its release branch, not on TestFlight."
+    "The iPhone packing is on its release branch, not on TestFlight.",
+    "Fixed LED branch layout is session-only; no measured routing, photometrics, phase balance or automatic one-line transfer."
    ],
-   "saves": "Yes, and inside a one-line drawing",
-   "output": "Print or PDF through the calculation report"
+   "saves": "Panels: yes, including one-line; branch layout: session only",
+   "output": "Panel report PDF; branch plan and circuit schedule on screen",
+   "proof": [
+    [
+     "portal/src/main/resources/static/lighting-control.html",
+     "data-view=\"branch\""
+    ],
+    [
+     "portal/src/main/resources/static/lighting-control-math.js",
+     "function branchPlan"
+    ]
+   ]
   },
   {
    "name": "Branch circuit whiteboard",

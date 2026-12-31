@@ -20,7 +20,8 @@ test('web marks, favicons and approved login wording use the shared identity', (
     }
     assert.ok(!/brandwords|WORKBENCH</.test(read(web+'index.html')), 'the orange and white banner stays off sign-in');
     assert.ok(read(web+'index.html').includes('Built for the Canadian Electrical Code'));
-    assert.ok(read(web+'workbench-theme.js').includes('src="/favicon.svg"'));
+    // The shared bar draws the mark itself, because the phone apps do not pack favicon.svg. It must stay the same mark.
+    assert.ok(read(web+'workbench-theme.js').includes(master.split('</title>')[1].split('</svg>')[0].trim()) && !read(web+'workbench-theme.js').includes('/favicon.svg'));
 });
 test('every sign-in follows the theme, with the EW logo and that theme\'s picture', () => {
     const page = read(web+'index.html'), swift = read('ios-client/ElectricalWorkbench/CloudAccountSession.swift'), settings = read('windows-client-preview/MainWindow.Settings.cs');

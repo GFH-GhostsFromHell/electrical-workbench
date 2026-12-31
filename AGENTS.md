@@ -70,6 +70,7 @@ Inspect the actual tree and build configuration before changing anything; these 
 - Relay circuits are data in `relay-trainer-engine.js` (docs/RELAY_TRAINER.md). Each step lists exactly what is on, and the tests run it. Add a circuit there, not a new simulator.
 - Lighting control panels are one editor for the tool and the one-line (docs/LIGHTING_CONTROL_PANELS.md). Add a system to `SYSTEMS` in `lighting-control-math.js` with its source.
 - Reading barcodes or label words: reuse `barcode-reader-core.js`, `text-reader.js` and `part-finder-engine.js` (docs/PART_FINDER.md). Pictures stay on the device.
+- Suggesting a part from a result: reuse `suggested-parts.js` (docs/SUGGESTED_PARTS.md). Record the source page and read date, offer nothing when the check is not finished, and hand over to Find a Part after a `#`, not a `?`.
 - Every new calculator page loads the shared AI Assist (docs/AI_ASSIST.md). Do not write separate assistant logic for one calculator.
 - Every calculation module, web or native, offers Report a questionable result (docs/CALCULATION_TICKETS.md). AI Assist may write the reasoning; the person sends it.
 - Requests to test the phone apps come from `/testers` and go to the support mailbox only. Never add a tester or send an invitation automatically.

@@ -1,5 +1,7 @@
 name: Capture README web UI screenshots
 
+# The pictures in README.md. Website pictures follow every change to the pages below. The Android and iPhone apps are
+# pictured only when someone runs this by hand, because an emulator and a Mac take much longer.
 on:
   push:
     branches: [main]
@@ -8,6 +10,7 @@ on:
       - 'scripts/capture-readme-screenshots.cjs'
       - 'portal/src/main/resources/static/start.html'
       - 'portal/src/main/resources/static/portal.html'
+      - 'portal/src/main/resources/static/workbench-sidebar.js'
       - 'portal/src/main/resources/static/workbench-flow.css'
       - 'portal/src/main/resources/static/calculator-center.html'
       - 'portal/src/main/resources/static/calculator-center.css'
@@ -21,16 +24,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# Two merges close together must not both commit pictures.
+concurrency:
+  group: readme-screenshots-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  screenshots:
+  website:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: true
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -49,16 +55,146 @@ jobs:
           node scripts/capture-readme-screenshots.cjs
           node scripts/verify-calculator-visual.cjs
           node scripts/verify-burial-depth-visual.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-website
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+
+  android:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -q -f portal/pom.xml -DskipTests package
+      - name: Start a throwaway server with a sample account
+        run: scripts/start-readme-portal.sh 18080
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - working-directory: android-client
+        run: gradle -PenablePlayQa=true :app:assemblePlayQa --stacktrace
+      - run: sudo chmod a+rw /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb reverse tcp:18080 tcp:18080
+            adb install android-client/app/build/outputs/apk/playQa/*.apk
+            python3 scripts/capture-readme-android.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readme-android
+          path: docs/screenshots/android/*.png
+          if-no-files-found: error
+
+  iphone:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: brew list maven >/dev/null 2>&1 || brew install maven
+      - run: mvn -B -q -f portal/pom.xml -DskipTests package
+      # The app speaks only HTTPS, so the throwaway server gets a certificate that only this Simulator trusts.
+      - name: Start a throwaway server with a sample account
+        run: HTTPS=1 scripts/start-readme-portal.sh 18443
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - working-directory: ios-client
+        run: xcodegen generate --spec readme-pictures.yml
+      - name: Take the pictures
+        working-directory: ios-client
+        run: |
+          set -euo pipefail
+          phone=$(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          found = [(runtime, d['name'], d['udid']) for runtime, devices in json.load(sys.stdin)['devices'].items() if 'iOS' in runtime for d in devices if re.fullmatch(r'iPhone \\d+( Pro)?', d['name'])]
+          found.sort(reverse=True)
+          print(found[0][2])")
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl keychain "$phone" add-root-cert "$RUNNER_TEMP/readme-portal/ca.pem"
+          xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 || echo "The status bar keeps its own time."
+          mkdir -p ../docs/screenshots/iphone
+          export TEST_RUNNER_PICTURE_FOLDER="$GITHUB_WORKSPACE/docs/screenshots/iphone" TEST_RUNNER_SANDBOX_HOST=localhost:18443
+          export TEST_RUNNER_SAMPLE_USER="$SAMPLE_USER" TEST_RUNNER_SAMPLE_PASSWORD="$SAMPLE_PASSWORD"
+          xcodebuild test -project ElectricalWorkbench.xcodeproj -scheme ReadmePictures -destination "id=$phone" -derivedDataPath .build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: readme-iphone
+          path: docs/screenshots/iphone/*.png
+          if-no-files-found: error
+
+  commit:
+    needs: [website, android, iphone]
+    # An app that could not be pictured keeps its last pictures.
+    if: ${{ !cancelled() && needs.website.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: readme-website
+          path: docs/screenshots
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: readme-android
+          path: docs/screenshots/android
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: readme-iphone
+          path: docs/screenshots/iphone
+      - name: Make phone pictures a sensible size
+        run: |
+          python3 -m pip install --quiet pillow==12.0.0
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for file in [*Path("docs/screenshots/android").glob("*.png"), *Path("docs/screenshots/iphone").glob("*.png")]:
+              picture = Image.open(file).convert("RGB")
+              if picture.width > 600:
+                  picture.resize((600, round(picture.height * 600 / picture.width)), Image.LANCZOS).save(file, optimize=True)
+          PY
       - name: Commit original UI screenshots
         shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots/*.png
+          git add docs/screenshots
           if git diff --cached --quiet; then
             echo "Screenshots already up to date."
           else
             git commit -m "docs: capture current Electrical Workbench web UI screenshots"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            git pull --rebase origin "$BRANCH"
+            git push origin "HEAD:$BRANCH"
           fi
