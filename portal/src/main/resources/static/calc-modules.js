@@ -142,6 +142,49 @@ X.define({
 });
 
 const CONDUIT = { raceway: pick('Conduit', ['none', ...Object.keys(K.RACEWAY)], { start: 'none' }), neutral: { type: 'flag', label: 'Extra neutral wire', unit: '', start: false } }, IN_PIPE = { input: 'raceway', not: 'none' };
+// The Lighting Designer and automatic design job share the exact same model.
+// No new electrical factors or formulas in the module.
+const lightingInputs = {
+  rows: num('Fixture rows', 'count', { max: 20 }), columns: num('Fixtures per row', 'count', { max: 40 }),
+  length: num('Room length', 'm', { min: .5, above: false, max: 1000 }), width: num('Room width', 'm', { min: .5, above: false, max: 1000 }),
+  voltage: pick('Actual fixture voltage', [120,208,240,277,347], { unit: 'V' }), breaker: pick('Selected branch breaker', [15,20], { unit: 'A' }),
+  fixture: pick('Fixture data', ['manual','rab']), watts: num('Fixture input watts', 'W', { max: 10000, optional: true }),
+  amps: num('Maximum nameplate input current', 'A', { max: 100, optional: true }), pf: num('Power factor (if estimating)', 'pf', { max: 1, optional: true }),
+  mode: pick('Circuit grouping', ['single','rows','auto','backbone']),
+  driverLimit: num('Manufacturer fixtures per circuit limit', 'count', { max: 800, optional: true }),
+  sideLimit: num('Maximum fixtures per side of each junction box', 'count', { max: 10, optional: true, neededWhen: { input: 'mode', is: 'backbone' } }),
+  boxLimit: num('Maximum junction boxes per circuit', 'count', { max: 800, optional: true }),
+  wiring: { ...pick('Fixture cable routing', ['chain','home']), optional: true, neededWhen: { input: 'mode', is: 'backbone' } }
+};
+X.define({
+  id: 'lighting-branch-layout', name: 'Lighting layout and branch circuits', version: '1',
+  source: 'lighting-control-math.js, branchPlan', reference: 'CEC 2024 planning screens in Lighting Control Panels; geometric routing estimates only.',
+  verified: false, status: 'Load arithmetic and geometry only. Code, fixture suitability, controls, voltage drop, fill and derating remain unverified.',
+  inputs: lightingInputs,
+  outputs: { fixtureCount: out('Fixtures', 'count'), watts: out('Total input power', 'W'), fixtureA: out('Fixture current', 'A'),
+    circuitCount: out('Planned circuits', 'count'), maxFixtures: out('Maximum fixtures per circuit by entered limits', 'count'),
+    minCircuits: out('Minimum circuits by load only', 'count', { optional: true }),
+    boxCount: out('Distribution junction boxes', 'count', { optional: true }), emtM: out('Backbone EMT estimate', 'm', { optional: true }),
+    cableM: out('Fixture cable estimate', 'm', { optional: true }), design: out('Fixture, circuit and routing plan', 'lighting-layout-v1') },
+  run(i) {
+    const L = need('lighting-control-math.js', 'EWBLightingControl');
+    if (!L) throw Error('The Lighting Designer calculation is not loaded.');
+    const r = L.branchPlan(i);
+    if (r.errors.length) throw Error(r.errors.join(' '));
+    const takeoff = r.backbone?.takeoff, notes = [['warn', 'Planning only: check existing circuit loads, lighting control and emergency zones, driver inrush, conductor sizing, conduit and box fill, derating and voltage drop before installation.']];
+    if (r.exceeds) notes.push(['bad', 'Selected grouping exceeds the entered breaker or manufacturer count limit.']);
+    if (!r.confirmed) notes.push(['warn', 'Fixture current is an estimate from input watts and power factor. Verify label data.']);
+    if (r.driverLimit === null) notes.push(['warn', 'Manufacturer breaker/driver count limit is unknown.']);
+    return { fixtureCount: r.count, watts: r.totalWatts, fixtureA: r.amps, circuitCount: r.circuits.length, maxFixtures: r.max, minCircuits: r.minCircuits,
+      boxCount: takeoff?.junctionBoxes ?? null, emtM: takeoff?.emtM ?? null, cableM: takeoff?.cableM ?? null, design: r, notes };
+  }
+});
+X.defineJob({
+  id: 'lighting-layout', name: 'Lighting layout', version: '1', inputs: lightingInputs,
+  steps: [{ id: 'layout', name: 'Fixture layout, circuit schedule and route estimate', module: 'lighting-branch-layout',
+    in: Object.fromEntries(Object.keys(lightingInputs).map(k => [k, '@' + k])) }]
+});
+
 /** An ordinary load from a panel. */
 X.defineJob({
   id: 'load-circuit', name: 'Load circuit', version: '1',
@@ -206,6 +249,7 @@ function draw(r, d = null, bar = null, at = null) {
 }
 /** Whether a finished job can hang from a bar at this voltage and phase. A panel takes a breaker, not a fused switch. */
 function fits(r, bar, volts, phase) {
+  if (!r || !['load-circuit', 'motor-circuit'].includes(r.job)) return false;
   const v = r.entered, tx = v.supply === 'transformer', want = tx ? v.primaryV : v.volts; if (Math.abs(volts - want) > want * .01) return false; if (phase !== v.phases && !(phase === 3 && (tx || r.job === 'load-circuit'))) return false;
   return bar.type !== 'panel' || (!tx && (r.job === 'load-circuit' || v.device === 'breaker'));
 }
@@ -255,9 +299,9 @@ function update(r, d, id) {
 /** What the page hands to the drawing: the job and what was entered, for five minutes. The drawing works the job out again, so no size is ever carried as a number to trust. */
 const DRAFT = 'ewb.circuit.drawing.v1', KEPT_MS = 300000;
 const ref = t => t && typeof t === 'object' && ['drawing', 'item'].every(k => typeof t[k] === 'string' && t[k] && t[k].length < 61) ? { drawing: t.drawing, item: t.item } : null;
-const pack = (r, now = Date.now(), target = null) => r && r.complete ? JSON.stringify({ v: 1, job: r.job, version: r.version, ...(ref(target) ? { target: ref(target) } : {}), values: Object.fromEntries(Object.entries(r.entered).filter(([, x]) => x !== null)), until: now + KEPT_MS }) : null;
+const pack = (r, now = Date.now(), target = null) => r && r.complete && ['load-circuit', 'motor-circuit'].includes(r.job) ? JSON.stringify({ v: 1, job: r.job, version: r.version, ...(ref(target) ? { target: ref(target) } : {}), values: Object.fromEntries(Object.entries(r.entered).filter(([, x]) => x !== null)), until: now + KEPT_MS }) : null;
 function unpack(raw, now = Date.now()) {
-  try { if (typeof raw !== 'string' || raw.length > 2048) return null; const x = JSON.parse(raw), job = X.job(x.job); if (x.v !== 1 || !job || job.version !== x.version || !Number.isSafeInteger(x.until) || x.until <= now || x.until > now + KEPT_MS || !x.values || typeof x.values !== 'object') return null; const r = X.solve(job, x.values); return r.complete ? 'target' in x ? ref(x.target) ? { ...r, target: ref(x.target) } : null : r : null; } catch (e) { return null; }
+  try { if (typeof raw !== 'string' || raw.length > 2048) return null; const x = JSON.parse(raw), job = X.job(x.job); if (x.v !== 1 || !job || !['load-circuit', 'motor-circuit'].includes(x.job) || job.version !== x.version || !Number.isSafeInteger(x.until) || x.until <= now || x.until > now + KEPT_MS || !x.values || typeof x.values !== 'object') return null; const r = X.solve(job, x.values); return r.complete ? 'target' in x ? ref(x.target) ? { ...r, target: ref(x.target) } : null : r : null; } catch (e) { return null; }
 }
 X.drawing = Object.freeze({ key: DRAFT, openKey: 'ewb.circuit.open.v1', draw, fits, read, update, pack, unpack });
 if (node) module.exports = X;

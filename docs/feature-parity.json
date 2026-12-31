@@ -52,15 +52,16 @@
     "portal/src/test/js/lighting-control.test.cjs",
     "portal/src/test/js/lighting-wiring.test.cjs",
     "scripts/test-lighting-control-browser.cjs",
-    "scripts/test-lighting-wiring-browser.cjs"
+    "scripts/test-lighting-wiring-browser.cjs",
+    "portal/src/test/js/calc-engine.test.cjs"
    ],
    "gaps": [
     "Neutral and harmonic current are not worked out.",
     "The iPhone packing is on its release branch, not on TestFlight.",
-    "Fixed LED branch layout is session-only; no measured routing, photometrics, phase balance or automatic one-line transfer."
+    "Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. Reviewed count-only plan handoff and accepted ordinary 120/277/347 V logical panel import; no source-plan scale or measured paths, verified existing capacity, photometrics or emergency/control design."
    ],
    "saves": "Panels: yes, including one-line; branch layout: session only",
-   "output": "Panel report PDF; branch plan and circuit schedule on screen",
+   "output": "Panel report PDF; branch/JB and EMT segment schedules and estimated material quantities on screen",
    "proof": [
     [
      "portal/src/main/resources/static/lighting-control.html",
@@ -69,6 +70,10 @@
     [
      "portal/src/main/resources/static/lighting-control-math.js",
      "function branchPlan"
+    ],
+    [
+     "portal/src/main/resources/static/calc-modules.js",
+     "id: 'lighting-branch-layout'"
     ]
    ]
   },
@@ -418,7 +423,7 @@
    ],
    "plan": "Any",
    "gaps": [
-    "Routes with risers, 3D, PDF and site walkdowns are Tier 3 and up. Walkdowns and photos stay on one device. The website does not keep them for offline use. Not tried on a real drawing or device."
+    "Routes with risers, 3D, PDF and site walkdowns are Tier 3 and up. Walkdowns and photos stay on one device. The website does not keep them for offline use. Checked ordinary-light counts can be sent to Lighting Designer; no measured plan route is sent by that handoff. Not tried on a real drawing or device."
    ],
    "saves": "Yes",
    "output": "CSV, marked plan",

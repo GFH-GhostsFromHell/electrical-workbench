@@ -795,5 +795,6 @@ intakeCircuit();
 { const read = new URLSearchParams(location.search).get('read'); if (read === 'one-line') fromPicture(); else if (read === 'panel') panelFromPicture(); }
 if (new URLSearchParams(location.search).get('panel') === 'new') newPanel(true);
 if (new URLSearchParams(location.search).get('from') === 'plan') window.EWBPlanCircuits.take({ get d() { return d; }, E, P, ask, esc, toast, panelAt, freeName, use, ohms: E.wireOhms, done: i => { sel = i.id; tab = 'item'; changed(); designer.open(i.id); } });
+if (new URLSearchParams(location.search).get('from') === 'lighting') window.EWBPlanCircuits.takeLighting({ get d() { return d; }, E, P, ask, esc, toast, supplyAt: i => { const z=r.items[i.id]; return z?.live&&z.v&&z.p?[z.v,z.p]:null; }, freeName, use, ohms: E.wireOhms, done: i => { sel=i.id; tab='item'; changed(); designer.open(i.id); } });
 window.__ewbOneLine = { get drawing() { return d; }, get results() { return r; }, open: openFile, designer };
 })();
