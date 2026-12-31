@@ -44,7 +44,7 @@ public partial class MainWindow
         AboutText.Text = "Electrical Workbench for Windows (C#) " + InstalledPreviewVersion + " (" + PreviewUpdateClient.Architecture + ")\nInstalled separately from the JavaFX app. The calculators are the same worksheets as the web app.\n\nResults are planning and study aids. Check them against the current CEC/OESC, equipment markings and your inspection authority.";
         UserPreferenceChangedEventHandler changed = (_, e) => { if (e.Category == UserPreferenceCategory.General && _prefs.Theme == "system") Dispatcher.BeginInvoke(ApplyTheme); };
         SystemEvents.UserPreferenceChanged += changed; Closed += (_, _) => SystemEvents.UserPreferenceChanged -= changed;
-        ApplyTheme(); SourceInitialized += (_, _) => ApplyTheme();
+        ApplyTheme(); FollowHomeDay(); SourceInitialized += (_, _) => ApplyTheme();
     }
 
     // A small sample of each theme: menu, page and accent. Follow Windows shows light and dark.
@@ -68,8 +68,8 @@ public partial class MainWindow
         if (SignInScene.Tag as string != picture) { SignInScene.Tag = picture; SignInScene.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Center, AlignmentY = AlignmentY.Bottom }; }
         SignInScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible; Sky.Dark = id == "midnight"; ShowSky(Sky.Report);
         PaintTitleBar(theme.Colours[8], theme.Colours[9]);
-        // Home shows the towers from the same picture. Viewbox picks the part from the tower tops to the trees.
-        if (HomePicture.Tag as string != picture) { HomePicture.Tag = picture; HomePicture.Background = new ImageBrush(new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/" + picture.Replace("SignIn", "Home")))) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Top }; }
+        // Home shows the day's job site in the same theme (HomeDays.cs).
+        _homeTheme = id; ShowHomeDay(DateTime.Now);
         HomeScene.Visibility = id == "contrast" ? Visibility.Collapsed : Visibility.Visible;
         Application.Current.Resources["HeroBrush"] = new LinearGradientBrush(Read(theme.Hero[0]), Read(theme.Hero[1]), 45);
     }
