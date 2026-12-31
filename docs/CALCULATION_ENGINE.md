@@ -9,7 +9,7 @@ Each calculator is also a module. People open calculators one at a time. The one
 | `complete-circuit.html`, `.js` | The jobs as one page: Complete Circuit. `#load`, `#motor` and `#transformer` open a job |
 
 ## Jobs so far
-`load-circuit` (a load from a panel) and `motor-circuit` (a motor from a panel, or with a new feeder and transformer). Plan a job links to all three.
+`load-circuit` (a load from a panel) and `motor-circuit` (a motor from a panel, or with a new feeder and transformer). Plan a job links to all three. The separate Lighting Designer is also exposed as a programmatic `lighting-layout` job, not as a Complete Circuit mode.
 
 ## Modules so far
 | Module | Calls |
@@ -25,8 +25,9 @@ Each calculator is also a module. People open calculators one at a time. The one
 | `load-branch` | `splitter-planner.js`, equipment |
 | `raceway-fill` | `one-line-takeoff.js`, run |
 | `load-fault` | `one-line-engine.js`, on a small drawing it builds |
+| `lighting-branch-layout` | `lighting-control-math.js`, branchPlan |
 
-All eleven are marked unverified against the licensed Code. The other calculators are not modules yet.
+All twelve are marked unverified against the licensed Code. The other calculators are not modules yet.
 
 ## Rules
 - A blank required input is never zero. The step says what it needs and later steps wait.
@@ -41,6 +42,12 @@ All eleven are marked unverified against the licensed Code. The other calculator
 2. Call `define` in `calc-modules.js` with typed inputs, units, outputs, source, reference and status. Do not add a formula, factor or table.
 3. Add a test that compares it with the calculator over many values, and one case worked by hand.
 4. Add any new file to the web offline cache, Android and Windows lists. A test checks the page's files.
+
+## Lighting layout job
+
+`EWBCalcEngine.solve(EWBCalcEngine.job('lighting-layout'), inputs)` calls the existing deterministic Lighting Designer model, with typed metre, voltage, input watt/current, grouping and fixture-count inputs. Its output includes the load, proposed circuit count, minimum circuit count by entered load limits and a structured `lighting-layout-v1` design. Backbone mode requires an entered maximum fixtures per side and cable topology; optional max boxes per circuit is an installation grouping preference, not a breaker rule. The result contains the same fixture IDs, circuit groups, JBs, cable links and EMT segments that the designer uses. The scalar outputs include box count and estimated EMT/cable metres; these are null for other grouping modes. Changing inputs runs the model again. If a selected grouping is over a limit, the module reports a bad note; calculated is not approval. An invalid or incomplete design has no output. This job is not eligible for the existing single-load one-line handoff, which cannot represent multiple proposed circuits.
+
+See [office layout assumptions and worked example](LIGHTING_CONTROL_PANELS.md#office-example-emt-backbone-and-distribution-junction-boxes). Actual circuit verification, route measurements, project persistence, reviewed plan import and downstream equipment sizing remain separate work.
 
 ## Decisions to review
 - Tier (2026-12-27): the owner left the choice to the assistant for now. The page is open to everyone and labelled "Preview: free for now". Tier 3 is the planned home once the Code values are checked. That move needs a server-side check and the owner's approval.
