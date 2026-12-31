@@ -363,6 +363,14 @@ struct NativeFieldToolsView: View {
                 .workspaceCard()
 
                 NavigationLink {
+                    PortalScreen(title: "Install a Transformer", path: "/transformer-install.html")
+                } label: {
+                    Label("Install a transformer, step by step", systemImage: "checklist")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .workspaceCard()
+
+                NavigationLink {
                     OfflinePowerCalculatorsView()
                 } label: {
                     Label("Fault-current, transformer and motor calculations", systemImage: "function")

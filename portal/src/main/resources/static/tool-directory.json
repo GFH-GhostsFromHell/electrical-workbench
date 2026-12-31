@@ -572,6 +572,19 @@
     ]
   },
   {
+    "id": "transformer-install",
+    "name": "Install a Transformer",
+    "description": "Hook up a transformer from start to finish, one step at a time",
+    "category": "installation",
+    "keywords": "transformer install installation procedure steps checklist hook up wire connect step down step up reverse feed backfeed delta wye x0 h0 neutral bond system bonding jumper grounding dry type 600 208 120/240 bank open corner commissioning energize test every for your connection placing and wiring testing turning with breaker sizes the voltages you should read.",
+    "path": "/transformer-install.html",
+    "steps": [
+      "Choose the connection and enter the nameplate.",
+      "Follow the steps and tick each one.",
+      "Turn it on and compare your readings."
+    ]
+  },
+  {
     "id": "calculation-report",
     "name": "Calculation Report",
     "description": "Turn your saved work into one report to print or send",
