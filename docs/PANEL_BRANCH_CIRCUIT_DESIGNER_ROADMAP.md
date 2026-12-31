@@ -35,7 +35,13 @@ Open pull request #210 also changes `one-line.js`, the tool list for Assist and 
 - **Map** shows the whole panel at once: the panel in the middle and every circuit out to what it feeds, grouped by kind. A phone shows one column. A panel fed from this one lists up to eight of its circuits; tap it to open it.
 - It reads the same circuits as the other views and saves nothing of its own. Devices drawn on the wiring board show here by kind and count.
 - **Use the example house** fills an empty 120/240 V panel with at least 24 spaces. Its 18 circuits, breaker sizes and loads are made up to be edited. They are not a Code minimum, and no AFCI or GFCI breaker is chosen.
+- **Use the example shop** does the same on 120/208, 277/480 and 347/600 V three-phase panels. From 277/480 or 347/600 V it also adds a transformer and a filled 120/208 V Panel B, in one step that one undo takes away. Its loads are made up too.
 - It shows what a circuit feeds, not where things are or the order they are wired.
+
+## Shop and office circuits
+- Three-phase panels list ready circuits for high bays, office lights, exit lights, a sign, office receptacles, rooftop units, unit heaters, walk-in coolers, ovens, compressors, pumps and welders. Only those that suit the panel's voltage show. A 240 V three-phase panel gets the three-pole ones.
+- They are ordinary circuits with a name and a made-up load, so saved files do not change. The app asks for the nameplate each time.
+- Not worked out: welder duty cycle, a rooftop unit's marked minimum wire and largest breaker, and demand by type of building.
 
 ## Full circuits
 - More than 12 outlets no longer moves a circuit to a bigger breaker without saying so. The size picked for you stays at 15 A in a single-phase panel and 20 A in a three-phase one. A size you choose is kept.

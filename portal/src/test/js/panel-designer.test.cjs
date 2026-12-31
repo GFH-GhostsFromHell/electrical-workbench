@@ -343,7 +343,7 @@ test('map: a drawn circuit lists its devices by kind, without its boxes and swit
 });
 test('map: the example starts clean, leaves room, and refuses a panel it does not suit', () => {
   const i = { spaces: 24 }; assert.equal(P.example(i, ...split), ''); const w = work(i, split); assert.equal(w.used, 22); assert.ok(w.rows.every(q => q.slots.length && !q.clash && !q.notes.length), JSON.stringify(w.rows.map(q => q.notes))); assert.ok(!w.checks.some(q => q.level === 'bad'), JSON.stringify(w.checks));
-  assert.match(P.example(i, ...split), /already has circuits/); assert.match(P.example({ spaces: 12 }, ...split), /24 spaces/); assert.match(P.example({}, ...wye), /120\/240 V/); assert.match(P.example({}, 208, 1, E.wireOhms), /120\/240 V/);
+  assert.match(P.example(i, ...split), /already has circuits/); assert.match(P.example({ spaces: 12 }, ...split), /24 spaces/); assert.match(P.example({}, 240, 3, E.wireOhms), /120\/240 V/); assert.match(P.example({}, 208, 1, E.wireOhms), /120\/240 V/);
 });
 test('full circuits: a long string of outlets stays on 15 A at home and 20 A on three phases, and says so', () => {
   const row = (sys, kind, more) => work(make(sys, [[kind, more]]), sys).rows[0];
@@ -367,4 +367,15 @@ test('full circuits: drawn devices past the limit move with what they feed, and 
 });
 test('receptacles added by count to a 347/600 V panel are refused like drawn ones', () => {
   const high = [600, 3, E.wireOhms]; assert.ok(said(work(make(high, [['recept', {}]]), high), /125 V devices but would get 346.4 V/, 'bad')); for (const s of [split, wye]) assert.ok(!said(work(make(s, [['recept', {}]]), s), /125 V devices/));
+});
+test('shop: ready circuits suit the voltage, and none are offered on a single-phase panel', () => {
+  const at = (v, p) => P.shopFor(v, p); assert.deepEqual([at(240, 1), at(208, 1), at(120, 1)], [[], [], []]); for (const v of [480, 600]) { assert.ok(at(v, 3).includes('bays')); for (const k of ['office', 'exit', 'sign', 'desks']) assert.ok(!at(v, 3).includes(k), k); } assert.ok(!at(208, 3).includes('bays') && at(208, 3).includes('desks')); assert.ok(at(240, 3).every(k => P.SHOP[k].more.poles === 3), 'one-pole parts stay off a 240 V delta');
+  for (const v of [208, 480, 600]) for (const k of at(v, 3)) { const i = { spaces: 42 }, c = P.addShop(i, k, v, 3, E.wireOhms), w = P.work(i, v, 3, E.wireOhms), q = w.rows[0]; assert.equal(c.name, P.SHOP[k].name); assert.equal(q.poles, P.SHOP[k].more.poles || 1); assert.ok(q.amps > 0 && q.breaker && !q.full && !q.notes.length && !w.checks.some(z => z.level === 'bad'), v + ' ' + k); assert.deepEqual(P.clean(JSON.parse(JSON.stringify(i.circuits)))[0].name, c.name); }
+  const amps = v => { const i = {}; P.addShop(i, 'rooftop', v, 3, E.wireOhms); return P.work(i, v, 3, E.wireOhms).rows[0].amps; }; near(amps(600), 8000 / .9 / (Math.sqrt(3) * 600), 1e-9); near(amps(208) / amps(600), 600 / 208, 1e-9);
+});
+test('shop: both sides of the example fill clean, keep a feeder that is there, and count its load once', () => {
+  const d = E.blank('Shop'), u = E.item(d, 'utility', 0, 0, { volts: 600, phase: 3, faultKA: 18 }), cb = E.item(d, 'breaker', 0, 100), z = E.item(d, 'panel', 0, 200, { rating: 225, spaces: 42, tag: 'A' }); E.wire(d, u.id, cb.id); E.wire(d, cb.id, z.id);
+  const made = E.addFeeder(d, z, { to: 'transformer', rating: 100, spaces: 30, mainType: 'breaker', volts: 208, phase: 3 }), a = d.items.find(i => i.id === z.id); assert.equal(P.example(made.panel, 208, 3, E.wireOhms), ''); const alone = E.calculate(d).items[a.id].amps; assert.equal(P.example(a, 600, 3, E.wireOhms), ''); assert.equal(a.circuits.length, 9); assert.equal(made.panel.circuits.length, 13);
+  const r = E.calculate(d), w = E.linkFeeders(r, a, P.work(a, 600, 3, E.wireOhms)), low = P.work(made.panel, 208, 3, E.wireOhms); assert.deepEqual(r.issues.filter(q => q.level !== 'info'), []); for (const k of [w, low]) assert.ok(k.rows.every(q => q.slots.length && !q.clash && !q.notes.length) && !k.checks.some(q => q.level === 'bad')); assert.ok(alone > 0 && w.total.linked); assert.equal(w.rows.filter(q => q.feed?.panel === made.panel.id).length, 1);
+  assert.match(P.example(a, 600, 3, E.wireOhms), /already has circuits/); assert.match(P.example({ spaces: 12 }, 600, 3, E.wireOhms), /24 spaces/); assert.equal(P.exampleFor(480, 3), 'shop'); assert.equal(P.exampleFor(208, 1), '');
 });

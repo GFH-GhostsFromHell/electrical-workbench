@@ -319,14 +319,45 @@ function house(w, tall = () => 1) {
 }
 /** What a circuit feeds, by kind of device with a count. Boxes and switches are left out. Null when nothing is drawn on it yet. */
 function onCircuit(q) { if (!q.drawn) return null; const n = new Map(); for (const p of q.drawn.list) if (!B.typeOf(p).pass) n.set(p.type, (n.get(p.type) || 0) + B.count(p)); return [...n].map(([type, count]) => ({ type, count })); }
-// Made-up loads to start from on a 120/240 V panel. They are not a list of what the Code asks for.
-const EXAMPLE = [['light', 'Lights, main floor'], ['light', 'Lights, upstairs'], ['recept', 'Bedrooms', { qty: 8 }], ['recept', 'Living room', { qty: 8 }], ['recept', 'Basement', { qty: 8 }], ['recept', 'Bathroom', { qty: 1 }], ['recept', 'Outdoor', { qty: 2 }], ['recept', 'Garage', { qty: 2 }], ['recept', 'Kitchen counter A', { qty: 2, breaker: 20 }], ['recept', 'Kitchen counter B', { qty: 2, breaker: 20 }], ['other', 'Fridge', { each: 700 }], ['other', 'Dishwasher', { each: 1200 }], ['other', 'Washer', { each: 1000 }], ['other', 'Furnace fan', { each: 800 }], ['range', 'Range'], ['dryer', 'Dryer', { breaker: 30 }], ['water', 'Water heater'], ['ac', 'Air conditioner']];
-/** Fills an empty 120/240 V panel with the example. Returns the reason when it cannot. */
+// Ready circuits for shops, offices and plants. Sizes are made up to be replaced from the nameplate. `at` is the voltage to neutral they suit: 120, 277 and 347 V, or any for three-pole loads.
+const SHOP = {
+  bays: { name: 'LED high bays', kind: 'light', at: 'high', more: { qty: 10, each: 150, unit: 'W' } },
+  office: { name: 'LED office lights', kind: 'light', at: 'low', more: { qty: 12, each: 40, unit: 'W' } },
+  exit: { name: 'Exit and emergency lights', kind: 'light', at: 'low', more: { qty: 6, each: 5, unit: 'W' } },
+  sign: { name: 'Outdoor sign', kind: 'light', at: 'low', more: { qty: 1, each: 1000, unit: 'W' } },
+  desks: { name: 'Office receptacles', kind: 'recept', at: 'low', more: { qty: 8 } },
+  rooftop: { name: 'Rooftop unit', kind: 'ac', more: { poles: 3, each: 8, unit: 'kW' } },
+  heater: { name: 'Unit heater', kind: 'heat', more: { poles: 3, each: 10 } },
+  cooler: { name: 'Walk-in cooler', kind: 'ac', more: { poles: 3, each: 2.5, unit: 'kW' } },
+  oven: { name: 'Commercial oven', kind: 'other', more: { poles: 3, each: 12, unit: 'kW', pf: 1 } },
+  compressor: { name: 'Air compressor', kind: 'motor', more: { poles: 3, each: 6, unit: 'kW' } },
+  pump: { name: 'Pump', kind: 'motor', more: { poles: 3, each: 2.5, unit: 'kW' } },
+  welder: { name: 'Welder', kind: 'other', more: { poles: 3, each: 10, unit: 'kW', pf: .8 }, say: 'Welders are sized by duty cycle, which is not worked out here. Enter the amps you size it for.' }
+};
+const highSide = L => L.np === 3 && L.ln > 250, lowSide = L => L.np === 3 && L.ln <= 132;
+/** The ready circuits that suit a three-phase panel. A single-phase panel has none. */
+const shopFor = (v, p) => { const L = layout(v, p); return L.np !== 3 ? [] : Object.keys(SHOP).filter(k => !SHOP[k].at || (SHOP[k].at === 'high' ? highSide(L) : lowSide(L))); };
+// Made-up circuits to start from. They are not a list of what the Code asks for.
+const EXAMPLES = {
+  house: [['light', 'Lights, main floor'], ['light', 'Lights, upstairs'], ['recept', 'Bedrooms', { qty: 8 }], ['recept', 'Living room', { qty: 8 }], ['recept', 'Basement', { qty: 8 }], ['recept', 'Bathroom', { qty: 1 }], ['recept', 'Outdoor', { qty: 2 }], ['recept', 'Garage', { qty: 2 }], ['recept', 'Kitchen counter A', { qty: 2, breaker: 20 }], ['recept', 'Kitchen counter B', { qty: 2, breaker: 20 }], ['other', 'Fridge', { each: 700 }], ['other', 'Dishwasher', { each: 1200 }], ['other', 'Washer', { each: 1000 }], ['other', 'Furnace fan', { each: 800 }], ['range', 'Range'], ['dryer', 'Dryer', { breaker: 30 }], ['water', 'Water heater'], ['ac', 'Air conditioner']],
+  shop: [['shop', 'North lights', 'bays'], ['shop', 'South lights', 'bays'], ['shop', 'Rooftop unit 1', 'rooftop'], ['shop', 'Rooftop unit 2', 'rooftop'], ['shop', 'Dock heater', 'heater'], ['shop', 'Air compressor', 'compressor'], ['shop', 'Dust collector', 'pump'], ['shop', 'Welder', 'welder']],
+  small: [['shop', 'Office lights', 'office'], ['light', 'Washroom lights', { qty: 4, each: 40, unit: 'W' }], ['shop', 'Exit lights', 'exit'], ['shop', 'Outdoor sign', 'sign'], ['shop', 'Office plugs A', 'desks'], ['shop', 'Office plugs B', 'desks'], ['recept', 'Shop plugs', { qty: 6 }], ['recept', 'Lunch counter', { qty: 2, breaker: 20 }], ['other', 'Fridge', { each: 700 }], ['other', 'Computers', { each: 1000 }], ['water', 'Water heater'], ['motor', 'Exhaust fan', { poles: 3, each: .8, unit: 'kW' }], ['motor', 'Overhead door', { poles: 3, each: .8, unit: 'kW', cont: false }]]
+};
+/** Which example suits a panel: a house, the high-voltage side of a shop, its 120/208 V side, or none. */
+const exampleFor = (v, p) => { const L = layout(v, p); return highSide(L) ? 'shop' : lowSide(L) ? 'small' : L.np === 2 && Math.abs(v - 240) <= 12 ? 'house' : ''; };
+/** Adds one ready circuit, with a free space unless `extra` has one. */
+const addShop = (panel, key, v, p, ohms, extra) => add(panel, SHOP[key].kind, v, p, ohms, { name: SHOP[key].name, ...SHOP[key].more, ...extra });
+/** Why the example cannot go in this panel, or nothing. Feeders already in it are left alone. */
+function exampleWhy(panel, v, p) {
+  const key = exampleFor(v, p); if (panel.circuits?.some(c => !c.feeder)) return 'This panel already has circuits.'; if (!key) return 'The examples are for 120/240 V single-phase, 120/208 V, 277/480 V and 347/600 V panels.';
+  const need = EXAMPLES[key].reduce((s, [k, , m]) => s + (k === 'shop' ? SHOP[m].more.poles || 1 : m?.poles || KINDS[k].poles[p === 3 ? 1 : 0]), 0) + (key === 'shop' ? 3 : 2), odd = need + need % 2; return pos(panel.spaces) && panel.spaces < odd ? 'The example needs a panel with ' + odd + ' spaces or more.' : '';
+}
+/** Fills an empty panel with the example that suits it. Returns the reason when it cannot. */
 function example(panel, v, p, ohms) {
-  const L = layout(v, p), need = EXAMPLE.reduce((s, [k]) => s + KINDS[k].poles[0], 0) + 2; if (panel.circuits?.length) return 'This panel already has circuits.'; if (L.np !== 2 || Math.abs(v - 240) > 12) return 'The example is for a 120/240 V single-phase panel.'; if (pos(panel.spaces) && panel.spaces < need) return 'The example needs a panel with ' + need + ' spaces or more.';
-  for (const [kind, name, more] of EXAMPLE) add(panel, kind, v, p, ohms, { name, ...more }); return '';
+  const why = exampleWhy(panel, v, p); if (why) return why;
+  for (const [kind, name, more] of EXAMPLES[exampleFor(v, p)]) if (kind === 'shop') addShop(panel, more, v, p, ohms, { name }); else add(panel, kind, v, p, ohms, { name, ...more }); return '';
 }
 const HEAD = ['Space', 'Circuit', 'Phase', 'Load A', 'VA', 'Demand', 'Breaker', 'Wire', 'Length', 'Drop'];
-const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, split, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, house, onCircuit, example, AREAS, branch: B };
+const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, split, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, house, onCircuit, example, exampleFor, exampleWhy, SHOP, shopFor, addShop, AREAS, branch: B };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBPanels = api;
 })(typeof globalThis === 'object' ? globalThis : this);

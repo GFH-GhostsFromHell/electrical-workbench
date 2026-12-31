@@ -43,9 +43,10 @@ portal static assets and the existing route/controller/catalog/calculation code.
 - [x] New **Map** view: the panel in the middle, every circuit out to its loads, and the panels it feeds. Same circuits as the other views, one column on a phone, exports as a picture.
 - [x] **Use the example house** fills an empty panel with 18 made-up circuits to edit. No Code minimum and no AFCI or GFCI choice is claimed.
 - [x] Full circuits: a 13th outlet marks a home circuit full instead of picking a bigger breaker, and **New circuit** moves the rest. Receptacles entered by count are refused on 347 V and reminded about T-slot on 20 A.
+- [x] Example shop for 120/208, 277/480 and 347/600 V, with a transformer and second panel on the higher voltages, and twelve shop and office ready circuits. The map's panel amps now include the panels below.
 - [ ] iPhone: the App Store branch needs the updated designer files.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
-- [ ] Next idea: an example shop (347/600 V main, transformer, 120/208 V panel, rooftop units and motors) and commercial ready circuits.
+- [ ] Next idea: enter a rooftop unit's marked minimum circuit ampacity and largest breaker, a known-load choice for LED circuits, and one map of every panel in a building.
 - [ ] Next idea: whole-house service size with EV and heat pump, each limit checked against the current Ontario Code first.
 
 ## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)
