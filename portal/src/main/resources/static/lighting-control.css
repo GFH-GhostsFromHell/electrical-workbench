@@ -8,10 +8,10 @@
 .lc button{font:inherit;font-weight:650;min-height:44px;margin:0;padding:6px 12px;border:1px solid var(--ewb-border,#aabfd0);border-radius:9px;background:var(--ewb-surface,#fff);color:var(--ewb-text,#14283e);cursor:pointer}.lc button:disabled{opacity:.5;cursor:default}
 .lc :focus-visible{outline:3px solid var(--ewb-focus,#bd7600);outline-offset:1px}
 .lc summary{min-height:44px;display:flex;align-items:center;font-weight:650;cursor:pointer}
-.lc .lc-answer{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.lc .lc-answer strong{font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}.lc .lc-answer strong.is-bad{color:var(--ewb-bad,#ab271c);font-size:19px}.lc .lc-answer span,.lc .lc-note{color:var(--ewb-muted,#455b70)}
+.lc :is(.lc-answer,.lb-answer){display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.lc :is(.lc-answer,.lb-answer) strong{font-size:25px;line-height:1.15;font-variant-numeric:tabular-nums}.lc :is(.lc-answer,.lb-answer) strong.is-bad{color:var(--ewb-bad,#ab271c);font-size:19px}.lc :is(.lc-answer,.lb-answer) span,.lc .lc-note{color:var(--ewb-muted,#455b70)}
 .lc .lc-note{font-size:13px;margin:8px 0 0}
-.lc .lc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin-top:6px}.lc .lc-tiles div{background:var(--ewb-raised,#e8f1f8);border-radius:8px;padding:6px 8px;min-width:0}.lc .lc-tiles span{display:block;font-size:12px;color:var(--ewb-muted,#455b70)}.lc .lc-tiles b{font-variant-numeric:tabular-nums}
-.lc .lc-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.lc .lc-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-left:4px solid var(--ewb-accent,#145a7f);padding:2px 0 2px 9px;font-size:14px;margin:0}.lc .lc-list .is-bad{border-color:var(--ewb-bad,#ab271c)}.lc .lc-list .is-warn{border-color:var(--ewb-warn,#854400)}.lc .lc-list button{flex:none}
+.lc :is(.lc-tiles,.lb-tiles){display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;margin-top:6px}.lc :is(.lc-tiles,.lb-tiles) div{background:var(--ewb-raised,#e8f1f8);border-radius:8px;padding:6px 8px;min-width:0}.lc :is(.lc-tiles,.lb-tiles) span{display:block;font-size:12px;color:var(--ewb-muted,#455b70)}.lc :is(.lc-tiles,.lb-tiles) b{font-variant-numeric:tabular-nums}
+.lc :is(.lc-list,.lb-list){list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.lc :is(.lc-list,.lb-list) li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-left:4px solid var(--ewb-accent,#145a7f);padding:2px 0 2px 9px;font-size:14px;margin:0}.lc :is(.lc-list,.lb-list) .is-bad{border-color:var(--ewb-bad,#ab271c)}.lc :is(.lc-list,.lb-list) .is-warn{border-color:var(--ewb-warn,#854400)}.lc :is(.lc-list,.lb-list) button{flex:none}
 .lc .lc-tabs{display:flex;border-bottom:1px solid var(--ewb-border,#aabfd0);margin:-2px 0 10px}.lc .lc-tabs button{flex:1;border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;padding:6px 4px}html body .lc .lc-tabs button[aria-selected=true]{background:var(--ewb-accent,#145a7f);color:var(--ewb-accent-text,#fff);border-bottom-color:var(--ewb-accent,#145a7f)}
 .lc h3{font-size:16px;margin:12px 0 6px}.lc p{margin:6px 0}
 .lc .lc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px 8px;padding:8px;border:2px solid var(--ewb-border,#aabfd0);border-radius:8px;background:var(--ewb-raised,#e8f1f8);max-height:352px;overflow:auto}
@@ -31,3 +31,16 @@
 .lw .lw-bar{position:sticky;bottom:0;z-index:2;margin:0 -10px;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));background:var(--ewb-surface,#fff);border-top:1px solid var(--ewb-border,#aabfd0)}.lw .lw-bar .lc-row{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lw .lw-say{margin:6px 0 0;min-height:2.7em;font-size:14px}
 .lw .lw-wires{list-style:none;margin:0;padding:0}.lw .lw-wires li{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 @media(min-width:900px){.lw{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.lw .lw-bar .lc-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Fixed LED branch planning view. Diagram scrolls inside its card only. */
+#branch-design[hidden], #lb-manual[hidden]{display:none}
+.lb h2{font-size:18px;margin:0 0 6px}
+.lb .lc-card{min-width:0;overflow-wrap:anywhere}
+.lb .lb-scroll{overflow-x:auto;max-width:100%}
+.lb table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
+.lb th,.lb td{text-align:left;padding:6px 3px;border-bottom:1px solid var(--ewb-border,#aabfd0);overflow-wrap:anywhere}
+.lb th:last-child,.lb td:last-child{width:32%}
+.lb .lc-fields{margin-top:6px}
+#views{flex-wrap:wrap}
+#views button{flex:1 1 90px;min-height:44px;white-space:normal}
+@media(min-width:900px){.lb{grid-template-rows:auto auto}.lb .lb-plan{grid-column:2;grid-row:1/3}.lb .lb-out{grid-column:1;grid-row:2}}

@@ -261,6 +261,10 @@ The Route tab of `plan-takeoff.html` estimates routes and parts. It makes no Cod
 
 `transformer-loads.html` adds entered loads, applies the entered demand percentage, 125% to loads marked continuous, and the entered spare, then picks the next size from a list of common ratings. Moved from the Windows design desk with no change to the arithmetic, tested against six recorded answers. The 125% factor and the size list are planning choices, not a quoted rule. Confirm both against a licensed code book and the manufacturer. It does not size protection or conductors.
 
+### Fixed LED branch layout and circuit planning (2026-12-31)
+
+Status: Arithmetic-tested planning estimate; code compliance unverified. `lighting-control.html#branch` uses manufacturer maximum input amps or an explicitly marked watts/PF estimate; applies a conservative 80% continuous-duty limit, the selected 15/20 A breaker and optional manufacturer driver count. References: CEC 2024 Rules 8-104, 8-304, 30-104, 8-102 and Section 46; ESA bulletin 08-03-16; [manufacturer source, implementation and worked examples](LIGHTING_CONTROL_PANELS.md#layout--circuits-fixed-led-shop-luminaires). Confirm exact licensed adopted code and Ontario amendments before field use. No conductor size, drop, inrush (unless an applicable count limit is entered), phase balancing, photometrics, emergency system, outlet classification, or control capacity approval. Tests cover 24-fixture examples, exact boundary/loading, missing/invalid input, grouping and fixture count. Shared page assets: web, Android, Windows and iOS source; release and device verification pending.
+
 ### Lighting control panels (2026-12-28)
 
 Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code.
