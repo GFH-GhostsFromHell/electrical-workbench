@@ -355,6 +355,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-31: Ontario Fire Code testing and records (`feature/fire-code-testing`)
+
+- New job in the Fire Alarm tool: what to test and how often, who may do it, how long to keep records, and who to tell before a shutdown. Plain words first, the regulation's own words behind them. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
+- Next: our own symbol legend. Recheck the quoted text when O. Reg. 213/07 changes.
+
 ### 2026-12-31: Where does it mount? (`feature/fire-alarm-mounting`)
 
 - New job in the Fire Alarm tool. The person types the height rule; the page gives tape marks from today's floor, or says how far to move a device. No ULC number is built in.
@@ -522,3 +527,8 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses by class, speed, voltage and size, and plug-in breakers for Eaton BR, Schneider QO and Homeline, and Siemens Q panels once the panel make is picked. No size changes. On all four apps through the shared panel. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 - Provisional: a person needs to compare the lists with the makers' tables.
 - Next: GFCI and AFCI breakers, larger frame breakers, and wireway.
+
+### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
+- `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
+- Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.
+- iPhone: `release/ios-remaining-tools` takes main next. Not uploaded; TestFlight needs the owner's approval.

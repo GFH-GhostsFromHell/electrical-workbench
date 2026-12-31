@@ -13,6 +13,7 @@
 | `isolator` | Tap a group on an addressable loop to short or break it, with and without isolators, Class A or B |
 | `floors` | Tap a floor or the riser of a four-floor building to short or break it: loop, one way up, or a run to each floor, with two, one or no isolators a floor |
 | `mount` | Tape marks for a pull station, horn, annunciator or panel, or a check of one in place, from a height rule the person types in. Ceiling detectors: distance from a wall and an air vent |
+| `testing` | Ontario Fire Code: what to test and how often, who may do it, how long to keep a record, and who to tell before a shutdown |
 | `cable` | Loop resistance and capacitance against the panel's own limits, and the longest path |
 | `sprinkler` | What the panel shows for flow, a surge, a closed valve, a cut wire, and two switches on one address |
 | `tamper` | Tap a cover, a device or a wire on a resistor circuit, with the cover switch past or ahead of the device |
@@ -41,6 +42,7 @@ The older worksheet (`guided-calculators.html?tool=firealarm`) is still there an
 - **Rule 32-200** (alarm branch circuit): published guides to the Canadian Electrical Code, not the licensed text.
 - **`floors`, `tamper`, `sprinkler`:** general circuit behaviour, worked out in `fire-alarm-math.js`. No clause, number or figure from a ULC standard is used, and the pages say that the standard decides where isolators go.
 - **`mount`:** holds no required height or distance. With no rule entered it gives no answer. Each device keeps its own rule and a note of where it came from. Device heights (120, 130, 250, 600 mm) are examples.
+- **`testing`:** O. Reg. 213/07 on e-Laws, read 2026-12-31 (current to 2026-12-10). The 31 quoted passages in `FIRE_CODE` were compared with the live page by checksum, ignoring line breaks. The amendments in force on 2027-01-01 (O. Reg. 382/26) do not touch them. Check again whenever Part 6, 1.1 or Division C 1.2 is amended, and change the date in `LAW`. Two notes are not from the Code and say so or read as advice: telling the monitoring station, and telling people when the system is back. CAN/ULC-S536's own lists are not copied.
 - **`cable`:** 40 Ω, 0.5 µF, 100 pF and the sprinkler delay of 30 s are examples only. No panel, cable or switch was checked for them.
 - Device currents are examples, and say so.
 
