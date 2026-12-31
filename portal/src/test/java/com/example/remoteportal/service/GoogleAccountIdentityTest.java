@@ -91,6 +91,31 @@ class GoogleAccountIdentityTest {
         ()->accounts.changePassword(google,"password123","different-password123"));
   }
 
+  @Test void anEmailSharedWithAnotherAccountIsRefusedBeforeItLocksGoogleOut(){
+    accounts.upsert("older","Older","shared@example.com","older-pass-123",true,"TIER_1");
+    accounts.upsert("main","Main",null,"main-pass-1234",true,"TIER_4");
+    assertThrows(IllegalArgumentException.class,()->accounts.updateProfile("main","Main"," Shared@Example.com ",null));
+    assertNull(accounts.get("main").get("email"));
+    // Saved before the check existed.
+    db.update("update client_account set email='shared@example.com' where username='main'");
+    assertDoesNotThrow(()->accounts.updateProfile("main","New name","shared@example.com",null));
+    assertEquals("New name",accounts.get("main").get("displayName"));
+    assertTrue(assertThrows(IllegalArgumentException.class,()->accounts.requirePasswordForGoogleLink("main","wrong")).getMessage().contains("password is incorrect"));
+    assertTrue(assertThrows(IllegalArgumentException.class,()->accounts.requirePasswordForGoogleLink("main","main-pass-1234")).getMessage().contains("already uses this email"));
+    assertEquals(GoogleAccountException.Reason.TAKEN,assertThrows(GoogleAccountException.class,()->accounts.linkGoogleAccount("main","shared@example.com","sub-main")).reason());
+    assertEquals("PASSWORD",accounts.get("main").get("authProvider"));
+    accounts.updateProfile("main","Main"," own@example.com ",null);
+    assertEquals("own@example.com",accounts.get("main").get("email"));
+    accounts.linkGoogleAccount("main","own@example.com","sub-main");
+    assertEquals("main",accounts.ensureGoogleAccount("own@example.com","Main","sub-main"));
+  }
+
+  @Test void aRefusalSaysWhy(){
+    accounts.upsert("worker","Worker","worker@example.com","existing-pass-123",true,"TIER_2");
+    assertEquals(GoogleAccountException.Reason.EXISTS,assertThrows(GoogleAccountException.class,()->accounts.ensureGoogleAccount("worker@example.com","W","sub-w")).reason());
+    assertEquals(GoogleAccountException.Reason.MISMATCH,assertThrows(GoogleAccountException.class,()->accounts.linkGoogleAccount("worker","other@example.com","sub-w")).reason());
+  }
+
   @Test void missingGoogleIdentityIsRejected(){
     assertThrows(IllegalArgumentException.class,
         ()->accounts.ensureGoogleAccount("someone@example.com","Name"," "));

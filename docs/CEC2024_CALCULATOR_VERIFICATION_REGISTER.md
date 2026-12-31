@@ -265,6 +265,10 @@ The Route tab of `plan-takeoff.html` estimates routes and parts. It makes no Cod
 
 Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code.
 
+### Relay Ladder Trainer (2026-12-30)
+
+No Code values and no sizing. `relay-trainer.html` works out contacts, relays and one timer. Each circuit’s written operation is a test. [RELAY_TRAINER.md](RELAY_TRAINER.md).
+
 ### EV charger and hot tub circuits (2026-12-25)
 
 `home-circuits.html` adds no table. Service demand uses the existing `service/residential` path, burial cover the existing Table 53 screen, and wire the existing 75 °C planning values. New logic: the breaker (125% of the charging current, 50 A for a 50 A receptacle, or the tub's nameplate), a 3% voltage-drop budget shared over two runs, the utility-peak method, and placement checks.

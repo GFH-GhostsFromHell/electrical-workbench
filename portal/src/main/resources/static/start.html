@@ -54,16 +54,25 @@ html body #catalog .task .star{border:0!important;background:transparent!importa
 }
 .task h3,.task>p,.task>.tag{display:none!important}#catalog.cards{gap:10px}#catalog .task>.secondary{display:block;color:var(--ewb-muted)!important;font-weight:500!important}
 @media(max-width:590px){#catalog .task>.secondary{display:none}}
-.task .open svg{background:var(--ewb-raised)!important;color:var(--ewb-accent)!important}.task .open strong{font-weight:600!important}main{padding-top:28px}.lead{margin:0 0 18px}
+.task .open svg{background:var(--ewb-accent)!important;color:var(--ewb-accent-text)!important}.task .open strong{font-weight:600!important}main{padding-top:28px}.lead{margin:0 0 18px}
 </style><style id="home-scene">
-/* The Home picture (portal.html), quieter, behind the heading. High Contrast has none. */
-main{position:relative;isolation:isolate}
-main::before{content:"";position:absolute;z-index:-1;top:0;right:0;width:min(100%,760px);height:250px;pointer-events:none;
- background:var(--scene) 100% 36%/100% auto no-repeat;-webkit-mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000),linear-gradient(#000 55%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 50%,#000 88%,#0000) intersect,linear-gradient(#000 55%,#0000)}
-html{--scene:url("/sign-in-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/sign-in-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/sign-in-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
-main>.lead{max-width:32em}
-@media(max-width:590px){main::before{height:140px;opacity:.7;background-size:auto 210px;background-position:91% 22%}}
-@media print{main::before{display:none}}
+/* The Home picture (portal.html) across the top, and the near shore along the foot. High Contrast has none. */
+body{display:flex;flex-direction:column}body>main{width:100%;margin:0 auto}
+body{position:relative;isolation:isolate}
+body::before,body::after{content:"";position:absolute;z-index:-1;right:0;pointer-events:none;background:var(--scene) no-repeat}
+/* The whole line of towers across the top, from the edge of the window, down into the lake. */
+body::before{top:0;width:min(100%,1760px);aspect-ratio:2880/990;background-size:100% auto;-webkit-mask-image:linear-gradient(#000 66%,#0000);mask-image:linear-gradient(#000 66%,#0000)}
+/* The near shore, along the foot of the page. */
+body::after{bottom:0;left:0;height:clamp(64px,7.4vw,150px);background-size:max(100%,900px) auto;background-position:0 100%;-webkit-mask-image:linear-gradient(#0000,#000 55%);mask-image:linear-gradient(#0000,#000 55%)}
+@media(min-width:2010px){body::before{-webkit-mask-image:linear-gradient(#000 66%,#0000),linear-gradient(90deg,#0000,#000 34%);-webkit-mask-composite:source-in;mask:linear-gradient(#000 66%,#0000) intersect,linear-gradient(90deg,#0000,#000 34%)}}
+html{--scene:url("/home-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/home-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/home-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+main>.lead{max-width:32em}main>.lead+.panel{margin-top:clamp(20px,3.4vw,70px)}main{padding-bottom:clamp(76px,8.4vw,170px)!important}
+body::before{top:60px!important}
+@media(max-width:760px){body::before{width:100%;aspect-ratio:auto;height:150px;opacity:.8;background-size:auto 200px;background-position:91% 0;-webkit-mask-image:linear-gradient(90deg,#0000 25%,#000 75%),linear-gradient(#000 55%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000 25%,#000 75%) intersect,linear-gradient(#000 55%,#0000)}}
+/* With the menu beside it, the page needs no bar of its own: the picture starts at the top edge. */
+@media screen and (min-width:1001px){html.ewb-side body::before{top:0!important}html[data-ewb-theme].ewb-side body>header{--ewb-nav:transparent;--ewb-nav-text:var(--ewb-text);position:absolute!important;right:0;background:none!important;padding:16px 24px!important}html.ewb-side body>header :is(strong,nav>a){display:none!important}
+ html.ewb-side body>header #ewb-theme-host{background:var(--ewb-surface);border-radius:8px;box-shadow:0 0 0 1px var(--ewb-border)}html.ewb-side main{padding-top:clamp(40px,4.6vw,84px)}}
+@media print{body::before,body::after{display:none!important}}
 .count-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.count-row [hidden]{display:none}
 #none:not([hidden]){display:flex;align-items:center;gap:14px;border-style:solid!important;border-color:var(--ewb-border)!important;background:var(--ewb-surface)!important}.open-switch{width:56px;height:56px;flex:none;fill:none;stroke:var(--ewb-accent);stroke-width:1.4;stroke-linecap:round}
 </style></head>

@@ -85,12 +85,12 @@ public class ClientAccountStore {
         (rs,row)->new GoogleAccount(rs.getString("username"),rs.getBoolean("enabled")),subject);
     if (!matched.isEmpty()) {
       GoogleAccount existing = matched.getFirst();
-      if (!existing.enabled()) throw new IllegalStateException("This account is disabled. Contact support.");
+      if (!existing.enabled()) throw new GoogleAccountException(GoogleAccountException.Reason.DISABLED,"This account is disabled. Contact support.");
       Integer collision=db.queryForObject(
           "select count(*) from client_account where (lower(username)=? or (email is not null and lower(email)=?)) and username<>?",
           Integer.class,verifiedEmail,verifiedEmail,existing.username());
       if(collision!=null&&collision>0)
-        throw new IllegalStateException("This Google email is already assigned to another account. Contact support.");
+        throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,"This Google email is already assigned to another account. Contact support.");
       db.update("update client_account set display_name=?,email=?,email_verified=true where username=?",
           name,verifiedEmail,existing.username());
       return existing.username();
@@ -100,7 +100,7 @@ public class ClientAccountStore {
         "select count(*) from client_account where lower(username)=? or (email is not null and lower(email)=?)",
         Integer.class,verifiedEmail,verifiedEmail);
     if(existing!=null&&existing>0)
-      throw new IllegalStateException("An account with this email already exists. Sign in with its current method before connecting Google.");
+      throw new GoogleAccountException(GoogleAccountException.Reason.EXISTS,"An account with this email already exists. Sign in with its current method before connecting Google.");
 
     String unusablePassword=encoder.encode("GOOGLE_ONLY_"+UUID.randomUUID());
     db.update("insert into client_account(username,display_name,email,password_hash,enabled,subscription_tier,avatar_data,auth_provider,google_subject,email_verified) values(?,?,?,?,?,?,?,?,?,?)",
@@ -120,17 +120,19 @@ public class ClientAccountStore {
         (rs,row)->new GoogleLinkTarget(rs.getString("username"),rs.getString("email"),
             rs.getBoolean("enabled"),rs.getString("auth_provider")),localUsername);
     if(targets.isEmpty()||!targets.getFirst().enabled())
-      throw new IllegalStateException("This account cannot be linked.");
+      throw new GoogleAccountException(GoogleAccountException.Reason.UNAVAILABLE,"This account cannot be linked.");
     GoogleLinkTarget target=targets.getFirst();
     if(target.email()==null||!email.equalsIgnoreCase(target.email()))
-      throw new IllegalStateException("The Google account email must match the email on the Electrical Workbench profile.");
+      throw new GoogleAccountException(GoogleAccountException.Reason.MISMATCH,"The Google account email must match the email on the Electrical Workbench profile.");
     if(!"PASSWORD".equalsIgnoreCase(target.provider()) && !"PASSWORD_GOOGLE".equalsIgnoreCase(target.provider()))
-      throw new IllegalStateException("This account cannot be linked using a password.");
+      throw new GoogleAccountException(GoogleAccountException.Reason.UNAVAILABLE,"This account cannot be linked using a password.");
     Integer subjectTaken=db.queryForObject(
         "select count(*) from client_account where google_subject=? and username<>?",
         Integer.class,subject,target.username());
     if(subjectTaken!=null&&subjectTaken>0)
-      throw new IllegalStateException("This Google account is already connected to another user.");
+      throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,"This Google account is already connected to another user.");
+    if(emailUsedByAnother(email,target.username()))
+      throw new GoogleAccountException(GoogleAccountException.Reason.TAKEN,EMAIL_TAKEN);
     db.update("update client_account set google_subject=?,auth_provider='PASSWORD_GOOGLE',email_verified=true where username=?",
         subject,target.username());
     return target.username();
@@ -152,6 +154,18 @@ public class ClientAccountStore {
         (rs,row)->rs.getString(1),target.username());
     if(hashes.isEmpty()||password==null||!encoder.matches(password,hashes.getFirst()))
       throw new IllegalArgumentException("The current password is incorrect.");
+    // Said only after the password is right. Google would connect once and then be refused at every later sign-in.
+    if(emailUsedByAnother(target.email(),target.username()))
+      throw new IllegalArgumentException(EMAIL_TAKEN);
+  }
+
+  static final String EMAIL_TAKEN="Another Electrical Workbench account already uses this email address. Use Find username on the sign-in page to see which one.";
+  private boolean emailUsedByAnother(String email,String username) {
+    String e=email.trim().toLowerCase(Locale.ROOT);
+    Integer used=db.queryForObject(
+        "select count(*) from client_account where (lower(username)=? or (email is not null and lower(email)=?)) and lower(username)<>lower(?)",
+        Integer.class,e,e,username);
+    return used!=null&&used>0;
   }
 
   private static String verifiedGoogleEmail(String email) {
@@ -233,6 +247,11 @@ public class ClientAccountStore {
 
   public void updateProfile(String username, String displayName, String email, String avatarData) {
     if (avatarData != null && avatarData.length() > 2_500_000) throw new IllegalArgumentException("Profile picture is too large");
+    email = email == null || email.isBlank() ? null : email.trim();
+    // An account saved earlier with a shared address can still change its name or picture.
+    List<String> saved = db.query("select email from client_account where lower(username)=lower(?)", (rs,row)->rs.getString(1), username);
+    if (email != null && (saved.isEmpty() || !email.equalsIgnoreCase(saved.getFirst())) && emailUsedByAnother(email, username))
+      throw new IllegalArgumentException(EMAIL_TAKEN);
     int n = db.update("update client_account set display_name=?,email=?,avatar_data=? where lower(username)=lower(?)", displayName, email, avatarData, username);
     if (n == 0) throw new UsernameNotFoundException(username);
   }

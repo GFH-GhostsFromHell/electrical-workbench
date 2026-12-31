@@ -26,6 +26,15 @@ A panel is a `load` with `kind: 'lcp'` and its details in `lcp`, handled in `syn
 | Wattstopper LMCP, Leviton GreenMAX | 20 A at 347 V, used at every voltage | Makers' sheets |
 | nLight ARP, others | None. The label value must be typed | |
 
+## Practise wiring
+**Practise wiring** at the top of the page, or `?practice=1`. A link can open one job with `?job=g3`. Not shown in the one-line. All of it is in `lighting-wiring.js`.
+
+- Eight jobs: one or two switches, one or two relays, for Douglas 2-wire and GE 3-wire. The person joins terminals and presses the switches.
+- Nothing is compared with a drawing. Joined terminals are one point; a pressed switch adds a path, one way only for 2-wire because of its diode; a relay moves when its coil is between opposite sides of the transformer. So any correct wiring passes. Tests change wires thousands of ways and check that a pass always means the job works.
+- Shorts, 120 V on control wires and a switched neutral are called dangerous.
+- The jobs follow the owner's George Brown College booklets (ELCL 6030, 2022), redrawn. The 2-wire diode behaviour is from the Douglas page in that booklet. The filled-in answer to question 32 of the owner's test review has no red wire between the two relays, so each switch works only its own relay. A test holds that case. Question 33 (3-wire) is complete.
+- Left out: LED switches, the RMS master and relay scanner, weak current through two coils in series, breakers, bonding, boxes and wire sizes.
+
 ## Open points
 - The Douglas wire chart was read from a PDF whose columns did not line up. Its own example allows 4 relays at 600 ft; the chart values used here allow 3, the safer reading. Check against a clean copy.
 - Rule 8-104 is applied as 80% of the breaker for continuous lighting. Not compared with a licensed Code.

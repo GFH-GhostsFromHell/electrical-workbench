@@ -35,12 +35,16 @@ These are the owner's declarations. Submit them with the release, not before.
 
 The calculators need a sign-in, so search engines list the pages about them instead: `/tools` and 12 pages under it, with `/`, `/downloads`, `/support`, `/privacy` and `/terms` (`PublicSite.java`).
 
-To change or add one, edit `scripts/generate-public-tool-pages.cjs`, run it, and add the address to `PublicSite.PAGES`. Every number in an example must come from the tool or be arithmetic a reader can repeat; `public-tool-pages.test.cjs` repeats it. Show no Code table, in words or in a picture. After a release, run **Submit public pages to search engines**.
+To change or add one, edit `scripts/generate-public-tool-pages.cjs`, run it, and add the address to `PublicSite.PAGES`. Every number in an example must come from the tool or be arithmetic a reader can repeat; `public-tool-pages.test.cjs` repeats it. Show no Code table, in words or in a picture. Move `PublicSite.UPDATED` to the day the pages changed; the sitemap gives it to search engines. After a release, run **Submit public pages to search engines**.
 
 - `/robots.txt` and `/sitemap.xml`: `SearchEngineController`
 - One address per page, also at the Render address: `SearchEngineHeaders`
 - Google ownership: `/google9a69fff20bf05fc6.html`, from `SearchEngineController`. Bing ownership: the `msvalidate.01` tag in `index.html`. Keep both, or ownership lapses
 - IndexNow (Bing, Yandex, Seznam, Naver): run **Submit public pages to search engines** after public pages change
+
+- Listing: the title, description, picture (`/tools/share.png`) and site name for the home page are in `index.html`; the calculator pages get theirs, and their place under Calculators, from the generator. No app rating markup: Google wants real ratings with it
+
+Search Console's "Page with redirect" is normal for `http://electricalworkbench.ca/` (goes to https) and `/calculators.html` (goes to sign-in). It is not an error and needs no fix. The buttons that open a calculator carry `nofollow`, so fewer sign-in addresses are reported. On 2026-12-30 the 404, 5xx and robots.txt entries were all WordPress addresses on the blog that are not pages.
 
 ### Blog
 

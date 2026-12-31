@@ -524,12 +524,25 @@
     "name": "Lighting Control Panels",
     "description": "Lay out a relay, dimming or LED driver panel, try its switches and check the wiring",
     "category": "engineering",
-    "keywords": "lighting control panel lcp relay panel low voltage switching douglas 2 wire 3 wire ge rr7 rr9 wr-6161 lutron homeworks grafik xp gp lp keypad palladiom dimming led driver mean well eldoled dali lighting contactor square d 8903 wattstopper greenmax nlight master switch 24 v transformer loads circuits limits ready for one-line.",
+    "keywords": "wiring practice training apprentice school lighting control panel lcp relay panel low voltage switching douglas 2 wire 3 wire ge rr7 rr9 wr-6161 lutron homeworks grafik xp gp lp keypad palladiom dimming led driver mean well eldoled dali lighting contactor square d 8903 wattstopper greenmax nlight master switch 24 v transformer loads circuits limits ready for one-line. practise relays.",
     "path": "/lighting-control.html",
     "steps": [
       "Choose the system, supply and size.",
       "Tap each relay and enter its lights, circuit and breaker.",
       "Add the switches, clear anything marked Fix, then add it to the one-line."
+    ]
+  },
+  {
+    "id": "relay-trainer",
+    "name": "Relay Ladder Trainer",
+    "description": "Practise relay circuits on a working ladder, then find a hidden fault",
+    "category": "engineering",
+    "keywords": "relay ladder logic diagram trainer training practice apprentice school control relay seal in holding contact latch reset push button normally open normally closed timer on delay float switch alarm circuit two hand sequence interlock troubleshooting fault work seven live alarms two-hand run start order tank fill and timer. fault.",
+    "path": "/relay-trainer.html",
+    "steps": [
+      "Choose a circuit and tap its buttons.",
+      "Watch the live wire, or follow the walk-through.",
+      "Hide a fault, then tap the part that failed."
     ]
   },
   {

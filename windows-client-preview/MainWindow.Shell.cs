@@ -205,7 +205,7 @@ public partial class MainWindow
             var b = new Button { Style = (Style)FindResource("Tile"), Content = row, MinHeight = 70, Padding = new Thickness(13, 9, 10, 9), Margin = new Thickness(4) }; AutomationProperties.SetName(b, "Open " + shown); b.Click += async (_, _) => await LaunchAsync(tool); quick.Children.Add(b);
         }
         main.Children.Add(quick);
-        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(last.Count > 0 ? 1 : 2, (int)((Math.Max(560, FullHeight) - (last.Count > 0 ? 646 : 494)) / 126));
+        var shownAbove = QuickTools.Select(q => q.Id).ToHashSet(); int columns = Columns(room), rows = Math.Max(last.Count > 0 ? 1 : 2, (int)((Math.Max(560, FullHeight) - (last.Count > 0 ? 706 : 554)) / 126));
         var mine = _prefs.Favorites.Concat(_prefs.Recent.Where(id => !shownAbove.Contains(id) && last.All(t => t.Id != id))).Concat(Starters).Distinct().Select(id => PreviewPolicy.AllTools.FirstOrDefault(t => t.Id == id)).OfType<Tool>().Where(t => _access.Offers(t.Id)).Take(Math.Min(rows, 5) * columns).ToList();
         Heading(main, "Your tools"); main.Children.Add(Cards(mine, columns));
         var canada = System.Globalization.CultureInfo.GetCultureInfo("en-CA"); Heading(right, DateTime.Now.ToString("dddd, MMMM d", canada));
@@ -219,6 +219,8 @@ public partial class MainWindow
         }
         Heading(right, "Browse by type of work"); right.Children.Add(List(PreviewPolicy.AllTools.Where(t => _access.Offers(t.Id)).GroupBy(t => t.Category).Select(g => (Icons.ForCategory(g.Key), g.Key, g.Count().ToString(), (Action)(() => ShowTools(g.Key))))));
     }
+    // The whole picture shows at any width: 2880 by 990.
+    private void HomeSceneSized(object s, SizeChangedEventArgs e) { if (e.WidthChanged) HomeScene.Height = Math.Max(230, e.NewSize.Width * 990 / 2880); }
     private static Border Chip(string icon, double size, double drawing)
     {
         var chip = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 12, 0), Child = Icons.Draw(icon, drawing, "AccentBrush") }; chip.SetResourceReference(Border.BackgroundProperty, "RaisedBrush"); return chip;
