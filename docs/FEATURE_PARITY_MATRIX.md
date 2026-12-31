@@ -4,15 +4,15 @@ Made by `node scripts/parity-matrix.cjs`. Do not edit by hand: change `docs/feat
 
 It shows what each app's source packs or codes. It does not show that a build was released or tried on a real phone or PC. The JavaFX app is retired and left out. iPhone means the App Store edition on its release branch.
 
-## The 80 listed tools
+## The 81 listed tools
 
 | App | Tools whose page is packed |
 | --- | --- |
-| Web, no connection | 77 of 80 |
-| Android, direct download | 76 of 80 |
-| Android, Google Play | 76 of 80 |
-| iPhone | 78 of 80 |
-| Windows | 78 of 80 |
+| Web, no connection | 78 of 81 |
+| Android, direct download | 77 of 81 |
+| Android, Google Play | 77 of 81 |
+| iPhone | 78 of 81 |
+| Windows | 79 of 81 |
 
 A tool that is not packed opens from an app screen or the website instead.
 
@@ -21,6 +21,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Feature | Web | Android | iPhone | Windows | Plan |
 | --- | --- | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
+| Relay Ladder Trainer | Yes, offline too | Packed, offline | Listed, opens from the website until it is packed on the release branch | Packed, offline | Any |
 | Lighting Control Panels | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Branch circuit whiteboard | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | AI Assist (guided answers, no outside AI service) | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
@@ -52,6 +53,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | Feature | Saves | Output | Automated tests |
 | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-one-line-edit-browser.cjs` |
+| Relay Ladder Trainer | Last circuit only | None | `relay-trainer.test.cjs`, `test-relay-trainer-browser.cjs` |
 | Lighting Control Panels | Yes, and inside a one-line drawing | Print or PDF through the calculation report | `lighting-control.test.cjs`, `test-lighting-control-browser.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |
@@ -79,6 +81,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 ## What is missing
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
+- **Relay Ladder Trainer:** Learners cannot draw their own ladder yet. The iPhone packing on the release branch is not done.
 - **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.

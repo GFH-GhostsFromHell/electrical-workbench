@@ -20,6 +20,29 @@
    "output": "Print, PDF, CSV"
   },
   {
+   "name": "Relay Ladder Trainer",
+   "pages": [
+    "relay-trainer.html"
+   ],
+   "plan": "Any",
+   "tests": [
+    "portal/src/test/js/relay-trainer.test.cjs",
+    "scripts/test-relay-trainer-browser.cjs"
+   ],
+   "cells": {
+    "web": "Yes, offline too",
+    "android": "Packed, offline",
+    "ios": "Listed, opens from the website until it is packed on the release branch",
+    "windows": "Packed, offline"
+   },
+   "gaps": [
+    "Learners cannot draw their own ladder yet.",
+    "The iPhone packing on the release branch is not done."
+   ],
+   "saves": "Last circuit only",
+   "output": "None"
+  },
+  {
    "name": "Lighting Control Panels",
    "pages": [
     "lighting-control.html"

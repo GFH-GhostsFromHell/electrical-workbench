@@ -1,0 +1,31 @@
+/* Relay Ladder Trainer. Cards, buttons and drawing colours come from utility-tools.css. */
+#relay-trainer .goal{margin:6px 0 10px}
+#relay-trainer .picture svg{max-height:none;max-width:560px;margin:0 auto}
+#relay-trainer .picture .dead{stroke:currentColor;stroke-width:1.6;fill:none;opacity:.6}
+#relay-trainer .picture .part{stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+#relay-trainer .picture .load{fill:var(--ewb-surface,#fff);stroke:currentColor;stroke-width:2}
+#relay-trainer .picture .load.is-on{fill:var(--ewb-accent,#145a7f)}
+#relay-trainer .picture text{font-size:11px}
+#relay-trainer .picture text.small{font-size:10px;font-weight:600}
+#relay-trainer .picture text.inOn{fill:var(--ewb-accent-text,#fff)}
+#relay-trainer .picture .hit{fill:transparent;stroke:none}
+#relay-trainer .picture [role=button]:hover .hit{fill:var(--ewb-accent,#145a7f);fill-opacity:.12}
+/* The buttons stay in reach while any of the ladder is on screen. */
+#relay-trainer .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px;position:sticky;bottom:0;z-index:2;margin:6px -10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--ewb-surface,#fff);border-top:1px solid var(--ewb-border,#aabfd0)}
+#relay-trainer .keys [data-do]{grid-column:1/-1;min-height:44px}
+#relay-trainer .keys button{min-height:52px;padding:4px 8px;line-height:1.2;text-align:left;touch-action:none;user-select:none;-webkit-user-select:none}
+#relay-trainer .keys small{display:block;font-weight:500}
+html[data-ewb-theme] body #relay-trainer .keys button[aria-pressed=true],#relay-trainer .keys button[aria-pressed=true]{background:var(--ewb-accent,#145a7f)!important;color:var(--ewb-accent-text,#fff)!important}
+html[data-ewb-theme] body #relay-trainer .keys button[aria-pressed=true] small{color:inherit!important}
+#relay-trainer .loads{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 0;padding:0;list-style:none}
+#relay-trainer .loads b{font-weight:750}
+#relay-trainer ol.steps{margin:6px 0 10px;padding-left:26px}
+#relay-trainer ol.steps li{margin:3px 0}
+#relay-trainer ol.steps li[aria-current]{font-weight:750}
+#relay-trainer h2{font-size:16px;margin:0 0 6px}
+#relay-trainer label.tick{display:flex;align-items:center;gap:8px;min-height:44px}
+#relay-trainer label.tick input{width:22px;height:22px;min-height:0;margin:0;flex:none}
+#relay-trainer .row{display:flex;flex-wrap:wrap;gap:8px}
+#relay-trainer .say{min-height:1.4em;margin:8px 0 0}
+#relay-trainer .side{display:grid;gap:10px;min-width:0}
+@media(min-width:900px){#relay-trainer .work{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}

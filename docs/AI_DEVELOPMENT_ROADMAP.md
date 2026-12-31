@@ -355,6 +355,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-30: Relay Ladder Trainer (`feature/relay-trainer`)
+
+- Seven relay circuits on a working ladder, with a walk-through and a hidden fault to find. The engine works out any ladder, so a new circuit is data. [RELAY_TRAINER.md](RELAY_TRAINER.md).
+- From the owner's course booklets, in our own words and drawings. The Motor Control Simulator stays as it is.
+- Next: fire alarm mounting heights and spacing, once the numbers are checked against the current CAN/ULC-S524 and publishing them is permitted; Douglas 2-wire and GE 3-wire wiring practice; study questions; drawing your own ladder; iPhone packing.
+
 ### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
 
 - Google sign-in is on for the website. The sign-in page and the profile now give the actual reason, and the log keeps one word with no personal details. A profile cannot take an email another account uses, which would have connected Google once and then locked it out.
