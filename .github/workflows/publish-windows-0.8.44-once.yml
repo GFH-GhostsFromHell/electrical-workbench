@@ -1,0 +1,102 @@
+name: Publish approved Windows 0.8.44 installers
+on:
+  push:
+    branches: [release/windows-v0.8.44-publish]
+    paths: [.github/workflows/publish-windows-0.8.44-once.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-windows-v0.8.44
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Validate approved candidate and publish exact tested artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = GFH-GhostsFromHell/electrical-workbench
+          tag=windows-v0.8.44
+          run=53041693099
+          head=adc8434a7d606780502dedfc4d809cbd40cd8bc4
+          corrections=2c4902a7
+          # The candidate must hold everything 0.8.43 was built from, and the transformer steps.
+          for c in da4b49ff37eb6456fec22baee10bd4413f6b4c18 8c124221d5be31bde18a08561fc424d8c51be27e; do
+            gh api "repos/$GH_REPO/compare/$c...$head" | jq -e '.status == "ahead"' >/dev/null
+          done
+          gh api "repos/$GH_REPO/compare/$corrections...main" | jq -e '.status == "ahead" or .status == "identical"' >/dev/null
+          gh api "repos/$GH_REPO/compare/$corrections...$head" | jq -e '.status == "ahead"' >/dev/null
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg h "$head" '.head_sha == $h and .event == "workflow_dispatch" and .conclusion == "success"' >/dev/null
+          mkdir "$RUNNER_TEMP/windows-publish"
+          cd "$RUNNER_TEMP/windows-publish"
+          download() {
+            local id=$1 name=$2 digest=$3
+            gh api "repos/$GH_REPO/actions/artifacts/$id" | jq -e --arg n "$name" --arg d "sha256:$digest" --arg h "$head" --argjson r "$run" '.expired == false and .name == $n and .digest == $d and .workflow_run.id == $r and .workflow_run.head_sha == $h' >/dev/null
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > download.bin
+            printf '%s  download.bin\n' "$digest" | sha256sum --check
+            python3 - "$name" <<'PY'
+          import pathlib, sys, zipfile
+          name = sys.argv[1]
+          p = pathlib.Path('download.bin')
+          magic = bytes.fromhex('d0cf11e0a1b11ae1')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  if z.namelist() != [name]: raise SystemExit('Unexpected archive entries')
+                  pathlib.Path(name).write_bytes(z.read(name))
+          else:
+              p.rename(name)
+          with open(name, 'rb') as f:
+              if f.read(8) != magic: raise SystemExit('Not a Windows MSI container')
+          p.unlink(missing_ok=True)
+          PY
+          }
+          download 18361737717 ElectricalWorkbench-0.8.44-x64.msi d6deaf1d76326870ddc525ab01a952945a0386482da1a6938480faaf76fddf27
+          download 18362211769 ElectricalWorkbench-0.8.44-arm64.msi 5be90da041558bd56c018f398cf60dfb1b0db1a751f45632e800c838dae33ca6
+          sha256sum ElectricalWorkbench-0.8.44-*.msi > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cat > notes.md <<'NOTES'
+          Native Windows preview. An Electrical Workbench account is required.
+
+          **New in 0.8.44**
+          - Install a Transformer: every step for the connection you pick, with a drawing, breaker and wire currents, and a check of the voltages you read.
+          - Fuse and breaker tools name the part to order, with GFCI and AFCI types.
+          - Fire alarm: Ontario Fire Code testing, records and shutdowns, device symbols, and how each device fails.
+          - The Theme button no longer covers a link in the heading of narrow windows.
+
+          The rule numbers and clearances in the transformer steps have not been checked against a licensed Code book. The nameplate, the maker's instructions and the inspector come first. A second person has not checked the fuse and breaker part lists. Confirm the part with the maker before you order.
+
+          No existing calculation changed since 0.8.43.
+
+          **Calculate again** any motor overload worked out without a known service factor, and any transformer over 750 V or feeder to several transformers, from 0.8.39 or earlier. Updating from 0.8.37 or earlier? Also redo small welder protection. From 0.8.34 or earlier, also redo work done with Neutral Sizing, Conductor Ampacity, the panel neutral check, or the fire pump, motor feeder, U-pull, small transformer and capacitor tools.
+
+          The sizing added in 0.8.40 has not been checked against the licensed 2024 Code.
+
+          Tested x64 and ARM64 installers, including install, update, uninstall and isolated portal integration.
+
+          Most PCs need x64; choose ARM64 only for ARM-based Windows devices.
+          The installers are not code-signed; verify SHA256SUMS.txt. Windows asks permission to install updates.
+          Electrical calculations and drawings are planning aids and require independent CEC/OESC verification.
+          NOTES
+          # Create a draft first. Existing releases are never overwritten.
+          release_id=$(gh api --method POST "repos/$GH_REPO/releases" -f tag_name="$tag" -f target_commitish="$head" -f name='Electrical Workbench Windows 0.8.44' -F draft=true -F prerelease=false -f body="$(cat notes.md)" --jq '.id')
+          gh release upload "$tag" ElectricalWorkbench-0.8.44-x64.msi ElectricalWorkbench-0.8.44-arm64.msi SHA256SUMS.txt
+          gh api "repos/$GH_REPO/releases/$release_id" > verified.json
+          python3 - <<'PY'
+          import json, hashlib, pathlib
+          data = json.loads(pathlib.Path('verified.json').read_text())
+          assert data['draft'] and data['tag_name'] == 'windows-v0.8.44' and data['target_commitish'] == 'adc8434a7d606780502dedfc4d809cbd40cd8bc4'
+          names = {'ElectricalWorkbench-0.8.44-x64.msi', 'ElectricalWorkbench-0.8.44-arm64.msi', 'SHA256SUMS.txt'}
+          assert {a['name'] for a in data['assets']} == names
+          for a in data['assets']:
+              p = pathlib.Path(a['name'])
+              assert a['state'] == 'uploaded' and a['size'] == p.stat().st_size
+              assert a['digest'] == 'sha256:' + hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          PY
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false --jq '.html_url'
+          gh api "repos/$GH_REPO/releases/tags/$tag" | jq -e '.draft == false and .prerelease == false and (.assets | length) == 3' >/dev/null
