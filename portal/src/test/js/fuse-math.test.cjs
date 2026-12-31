@@ -53,3 +53,34 @@ test('every app carries the page and the panel', () => {
   for (const f of ['fuse-selector.html', 'fuse-selector.js', 'fuse-math.js', 'device-viewer.js']) { assert.ok(read('android-client/app/build.gradle.kts').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/PreviewPolicy.cs').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('/' + f + ';'), f); assert.ok(fs.readFileSync(path.join(S, 'field-tools-sw.js'), 'utf8').includes(`'/${f}'`), f); }
   assert.ok(read(A + 'MobileWorkbenchActivity.kt').includes('"/fuse-selector.html"')); for (const f of ['fuse-math.js', 'device-viewer.js']) assert.ok(read('ios-client/project.yml').match(new RegExp('(static|GeneratedWorksheets)/' + f.replace('.', '\\.') + '\n')), f);
 });
+const fuse = (id, o) => { const q = ask(o); return F.fusePart(F.judge(F.byId(id), q), q.amps)?.part ?? null; }, plug = (amps, system, poles, panel, ka) => F.breakerPart(F.breaker({ amps, system, poles, ka, job: 'general', sized: 'inverse' }), amps, ka, panel);
+test('a fuse part follows its class, speed, voltage and size', () => {
+  assert.equal(fuse('J', { job: 'motor' }), 'LPJ-60SP'); assert.equal(fuse('J', { job: 'motor', sized: 'fast' }), 'JKS-60'); assert.equal(fuse('RK1', { job: 'motor' }), 'LPS-RK-60SP'); assert.equal(fuse('RK5', { job: 'motor', system: '240' }), 'FRN-R-60'); assert.equal(fuse('RK5', { job: 'motor' }), 'FRS-R-60');
+  assert.equal(fuse('CC', { amps: 30, job: 'motor' }), 'LP-CC-30'); assert.equal(fuse('T', { amps: 700, system: '240' }), 'JJN-700'); assert.equal(fuse('L', { amps: 1200, job: 'motor' }), 'KRP-C-1200SP');
+});
+test('no fuse part where the class fails, or the size is not in the maker’s list', () => {
+  assert.equal(fuse('J', { amps: 800 }), null); assert.equal(fuse('CC', {}), null); assert.equal(fuse('T', { amps: 700 }), null, 'JJS skips 700 A'); assert.equal(fuse('J', { amps: 65 }), null); assert.equal(fuse('H', { ka: null }), null, 'Only if the fault current is low'); assert.equal(fuse('G', {}), null);
+});
+test('a breaker part matches the panel, poles, size and fault current', () => {
+  assert.equal(plug(40, '120/240', '2', 'BR').part.part, 'BR240'); assert.equal(plug(15, '120', '1', 'QO').part.part, 'QO115'); assert.equal(plug(100, '120/208', '3', 'Q', 8).part.part, 'Q3100'); assert.equal(plug(40, '120/240', '2', 'QO', 18).part.part, 'QO240VH'); assert.equal(plug(40, '120/240', '2', 'BR', 22).part.part, 'BRH240'); assert.equal(plug(40, '120/240', '2', 'Q', 42).part.part, 'Q240HH');
+  assert.equal(plug(45, '120', '1', 'BR').part.part, 'BRH145', 'BR has no one-pole 45 A at 10 kA');
+});
+test('a breaker the maker does not list is refused, and never guessed', () => {
+  assert.match(plug(60, '120', '1', 'HOM').why, /lists no one-pole 60 A/); assert.match(plug(30, '120/208', '3', 'HOM').why, /lists no three-pole/); assert.match(plug(110, '120/240', '2', 'BR').why, /lists no two-pole 110 A/); assert.match(plug(35, '120/240', '2', 'Q').why, /lists no/); assert.match(plug(40, '120/240', '2', 'HOM', 14).why, /rated for 14 kA/);
+  assert.equal(plug(40, '120/240', '2', ''), null); assert.equal(plug(40, '240', '2', 'QO'), null, 'No grounded neutral'); assert.equal(plug(40, '347/600', '3', 'QO'), null); assert.equal(plug(150, '120/240', '2', 'QO'), null);
+  assert.equal(F.breakerPart(F.breaker({ amps: 40, system: '120/208', poles: '3', job: 'motor', sized: 'inst' }), 40, null, 'QO'), null);
+  for (const p of F.PANELS) for (const r of p.rows) for (const s of r.sizes.filter(Boolean)) { const l = s.split(' ').map(Number); assert.ok(l.every((a, i) => a >= 15 && a <= 125 && (!i || a > l[i - 1])), p.id); }
+});
+const guard = (protect, amps, poles, panel, { ka = null, system = '120/240' } = {}) => F.breakerPart(F.breaker({ amps, system, poles, ka, job: 'general', sized: 'inverse' }), amps, ka, panel, protect);
+test('GFCI, AFCI and combined breakers, by panel', () => {
+  for (const [kind, amps, poles, panel, part, bar] of [['gfci', 20, '1', 'BR', 'BRN120GFC', 'BRP120GFC'], ['gfci', 50, '2', 'BR', 'BRN250GF', ''], ['afci', 15, '1', 'BR', 'BRN115AFC', 'BRP115AFC'], ['afci', 15, '2', 'BR', 'BRL215CAF', ''], ['dual', 20, '1', 'BR', 'BRN120DFC', 'BRP120DFC'],
+    ['gfci', 50, '2', 'QO', 'QO250GFI', ''], ['gfci', 60, '2', 'QO', 'QO260GF', 'QO260PGF'], ['afci', 20, '1', 'QO', 'QO120CAFI', 'QO120PAF'], ['dual', 15, '1', 'QO', 'QO115DF', 'QO115PAFGF'], ['gfci', 20, '1', 'HOM', 'HOM120GFI', 'HOM120PGFI'], ['afci', 15, '1', 'HOM', 'HOM115CAFI', 'HOM115PAF'], ['dual', 20, '1', 'HOM', 'HOM120DF', 'HOM120PAFGF'],
+    ['gfci', 20, '1', 'Q', 'QF120A', 'QF120AN'], ['gfci', 30, '2', 'Q', 'Q230GF', 'Q230GFN'], ['gfci', 50, '2', 'Q', 'QF250A', ''], ['afci', 20, '1', 'Q', 'QA120AFC', 'QA120AFCN'], ['dual', 15, '1', 'Q', 'Q115DF', 'Q115DFN']]) { const g = guard(kind, amps, poles, panel); assert.equal(g.part?.part, part, part); assert.equal(g.part.bar, bar, part + ' bar'); }
+  assert.equal(guard('gfci', 20, '1', 'BR', { ka: 18 }).part.part, 'BRHN120GF'); assert.equal(guard('gfci', 30, '2', 'BR', { ka: 22 }).part.part, 'GFTCBH230'); assert.equal(guard('dual', 20, '1', 'QO', { ka: 14 }).part.part, 'QO120VHDF'); assert.equal(guard('gfci', 50, '3', 'QO', { system: '120/208' }).part.part, 'QO350GFI');
+});
+test('a protected breaker that is not listed is refused, never swapped for a standard one', () => {
+  assert.match(guard('dual', 40, '2', 'QO').why, /lists no two-pole 40 A AFCI and GFCI breaker/); assert.match(guard('gfci', 60, '2', 'HOM').why, /lists no two-pole 60 A GFCI/); assert.match(guard('dual', 15, '1', 'QO', { ka: 14 }).why, /rated for 14 kA/); assert.match(guard('gfci', 25, '1', 'Q').why, /lists no/);
+  assert.match(guard('afci', 15, '1', 'HOM', { ka: 8 }).why, /does not state the interrupting rating/); assert.equal(guard('afci', 15, '1', 'HOM').part.ka, null); assert.match(guard('gfci', 30, '2', 'QO', { system: '120/208' }).why, /marked 120\/240 V/); assert.equal(guard('tandem', 15, '1', 'QO'), null);
+  const all = Object.values(F.PROTECTED).flatMap(p => Object.values(p).flat()), nums = s => s ? s.split(' ').map(Number) : []; for (const r of all) for (const s of [...r.sizes, r.bar?.[2] || '', r.bar?.[3] || '']) assert.ok(nums(s).every((a, i, l) => a >= 15 && a <= 60 && (!i || a > l[i - 1])));
+  for (const r of all) if (r.bar) for (const i of [1, 2]) for (const a of nums(r.bar[i + 1])) assert.ok(nums(r.sizes[i]).includes(a), 'A plug-on neutral part needs its pigtail twin');
+});

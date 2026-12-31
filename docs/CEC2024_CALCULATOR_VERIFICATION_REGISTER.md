@@ -297,6 +297,8 @@ Status: Unverified. `fire-alarm.html` replaces the catalogue link to the guided 
 
 2026-12-31: added mounting heights. It compares a measurement with a rule the person enters, and holds no required height itself.
 
+2026-12-31: added Ontario Fire Code testing and records. The quoted words match e-Laws. The plain-language steps have not been reviewed by a fire official or a qualified fire alarm technician.
+
 ### Taps and disconnects in the load tools, and lighting circuits (2026-12-26)
 
 No new Code value or table. `splitter-planner.js` `one()` uses the same equipment sizes and tap paths as the group; `one-line-engine.js` calls the same functions, and a test compares both over 400 mixes. A small feeder with no motor or welder on it is now also held to its Rule 14-104(2) breaker limit, so a 10 AWG feeder is not offered behind a 35 A main.
@@ -363,3 +365,7 @@ A load job with an invalid entered interrupting rating and no entered available 
 ## Industrial system, 2026-12-28
 
 Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths have hand-worked regression evidence on one system. Their Code status does not change, because the licensed 2024 text was not available. Corrections and open items: [INDUSTRIAL_SIZING_AUDIT.md](INDUSTRIAL_SIZING_AUDIT.md).
+
+### Transformer installation steps (2026-12-31)
+
+`transformer-install.html` adds no Code value to a calculation: sizes come from `transformerProtection`. **Unverified:** the steps cite Rules 2-308, 2-312, 10-114, 10-212, 10-616, 14-606, 26-004, 26-246, 26-248, 26-254 and 26-256 from ESA, Technical Safety BC, IAEI and maker documents, not the licensed Code. The 150 mm and 300 mm clearances under Rule 26-246 match a maker guide but were not read in the Code. Open points: [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).

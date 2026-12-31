@@ -228,7 +228,7 @@ Not covered by the route gate: formula equivalence for native adapters, live mod
 
 One page, `/fire-alarm.html`, that works without a connection: web (cached offline), Android both editions (bundled), Windows (bundled). iPhone App Store edition: bundled. JavaFX unchanged. Not checked: physical devices.
 
-2026-12-30: four more jobs in the same files (`floors`, `cable`, `sprinkler`, `tamper`), so every app gets them with its next build. 2026-12-31: `mount` added the same way.
+2026-12-30: four more jobs in the same files (`floors`, `cable`, `sprinkler`, `tamper`), so every app gets them with its next build. 2026-12-31: `mount`, `testing` and `legend` added the same way.
 
 ## Reading drawings from photos and PDFs (2026-12-26)
 
