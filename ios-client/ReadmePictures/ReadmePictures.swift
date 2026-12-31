@@ -49,7 +49,12 @@ final class ReadmePictures: XCTestCase {
         if submit.waitForExistence(timeout: 3), submit.isHittable, submit.isEnabled { submit.tap() }
         dismissSavePassword()
         let question = app.alerts["Share which tools you use?"]
-        if question.waitForExistence(timeout: 40) { question.buttons["No"].tap() }
+        if question.waitForExistence(timeout: 40) {
+            question.buttons["No"].tap()
+            // The save-password sheet can take the first tap. Home is pictured only once the question has gone.
+            if !question.waitForNonExistence(timeout: 5) { dismissSavePassword(); question.buttons["No"].tap() }
+            XCTAssertTrue(question.waitForNonExistence(timeout: 10), "The usage question is still open")
+        }
         XCTAssertTrue(app.staticTexts["Ready for the job?"].waitForExistence(timeout: 30))
         try save("home")
 
