@@ -178,3 +178,59 @@ test('automatic backbones preserve every fixture and do not split boxes across c
     }
   }
 });
+
+const Plan = require(path.join(S,'plan-takeoff-engine.js')), Count = require(path.join(S,'plan-circuits.js')), Intake = require(path.join(S,'one-line-plan.js'));
+test('plan handoff counts one checked fixture type and only suggests a regular grid', () => {
+  const t={id:'l',kind:'light',name:'Office LED'}, other={id:'e',kind:'light',name:'Exit'};
+  const marks=Array.from({length:24},(_,i)=>Plan.confirmMark({id:'m'+i,type:'l',x:40*(i%4),y:30*Math.floor(i/4),w:5,h:4},t));
+  const q={types:[t,other],pages:{0:{marks:[...marks,{id:'exit',type:'e'}]}}};
+  const now=12345678, payload=Count.lightingCount(q,0,'l',now);
+  assert.deepEqual(payload,{lightingCountVersion:1,made:now,page:1,fixtureType:'Office LED',count:24,grid:{rows:6,columns:4}});
+  assert.equal(Count.validLightingCount(payload,now+600000),false);
+  assert.equal(Count.validLightingCount({...payload,count:25},now),false);
+  assert.throws(()=>Count.lightingCount(q,0,'e'),/Check every/);
+  q.pages[0].marks[0]={...marks[0],x:15};
+  assert.throws(()=>Count.lightingCount(q,0,'l'),/Check every/);
+  q.pages[0].marks[0]=Plan.confirmMark(q.pages[0].marks[0],t);
+  assert.equal(Count.lightingCount(q,0,'l').grid,null);
+  q.pages[0].marks.push(marks[1]); assert.throws(()=>Count.lightingCount(q,0,'l'),/Check every/);
+});
+test('office transfer recomputes current, preserves two-sided logical branches and leaves lengths unmeasured',()=>{
+  const now=12345678, raw={...OFFICE,boxLimit:2}, r=L.branchPlan(raw), d=L.lightingPanelDraft(raw,now);
+  assert.ok(d);
+  assert.deepEqual(Object.keys(d),['lightingPanelVersion','made','inputs']);
+  assert.equal(L.validateLightingPanelDraft(d,now+600000),null);
+  assert.equal(L.lightingPanelDraft({...raw,voltage:208},now),null);
+  assert.equal(L.validateLightingPanelDraft({...d,inputs:{...d.inputs,pf:0}},now),null);
+  const p={spaces:24,circuits:[],points:[]}, X={P:E.panels,ohms:E.wireOhms};
+  const existing=E.panels.add(p,'recept',600,3,E.wireOhms,{name:'Existing',each:2,qty:1});
+  const old=JSON.stringify(existing);
+  const added=Intake.putLighting(p,{...d,totalAmps:999},X,600,3,now);
+  assert.equal(added.length,2); assert.equal(p.points.length,28);
+  assert.equal(JSON.stringify(p.circuits[0]),old);
+  assert.equal(new Set(p.circuits.map(c=>c.slot)).size,3);
+  assert.ok(added.every(c=>c.breaker===20&&c.poles===1&&c.cont&&/est\./.test(c.name)));
+  assert.ok(p.points.every(f=>f.lenM===null));
+  const byName=new Map(p.points.map(f=>[f.name,f]));
+  for(const box of r.backbone.boxes) {
+    const jb=byName.get('JB'+box.n); assert.equal(jb.on[0],added[box.circuit-1].id);
+    for(const side of box.sides) {
+      let prev=jb;
+      for(const n of side) { const f=byName.get('L'+n); assert.equal(f.from,prev.id); assert.equal(f.on[0],jb.on[0]); near(f.each,r.amps); prev=f; }
+    }
+  }
+  const w=E.panels.work(p,600,3,E.wireOhms);
+  added.forEach((c,k)=>near(w.rows.find(q=>q.c===c).amps,r.circuits[k].amps));
+});
+test('lighting import refuses incompatible supplies and full panels atomically, direct runs stay direct',()=>{
+  const now=12345678, raw={...OFFICE,boxLimit:1,wiring:'home',amps:.13}, d=L.lightingPanelDraft(raw,now), X={P:E.panels,ohms:E.wireOhms}, p={spaces:3,circuits:[],points:[]}, before=JSON.stringify(p);
+  for(const [v,ph] of [[208,3],[600,1],[480,3]]) assert.throws(()=>Intake.putLighting(p,d,X,v,ph,now),/compatible/);
+  assert.throws(()=>Intake.putLighting({...p,wires:'3-wire'},d,X,600,3,now),/neutral/);
+  assert.throws(()=>Intake.putLighting({...p,spaces:null},d,X,600,3,now),/space count/);
+  assert.throws(()=>Intake.putLighting(p,d,X,600,3,now),/free full breaker/);
+  assert.equal(JSON.stringify(p),before);
+  const fresh={spaces:24};
+  Intake.putLighting(fresh,d,X,600,3,now);
+  assert.ok(fresh.circuits.every(c=>!/est\./.test(c.name)));
+  for(const f of fresh.points.filter(p=>p.type==='light')) assert.equal(fresh.points.find(p=>p.id===f.from).type,'jbox');
+});

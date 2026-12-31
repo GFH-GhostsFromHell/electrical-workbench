@@ -50,6 +50,37 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
       await p.click('[data-view=branch]'); assert.equal(await p.inputValue('#lb-rows'),'3');
       await p.context().close();
     }
+    // A reviewed count is only used on acceptance; real ratings/dimensions are
+    // required, and the panel import writes logical branches without wire lengths.
+    {
+      const p = await open('lighting-control.html#branch',390);
+      await p.evaluate(()=>sessionStorage.setItem('ewb.planTakeoff.lighting.v1',JSON.stringify({lightingCountVersion:1,made:Date.now(),page:1,fixtureType:'Office LED',count:24,grid:{rows:6,columns:4}})));
+      await p.reload();
+      await p.waitForSelector('#lb-plan-import:not([hidden])');
+      assert.equal(await p.inputValue('#lb-rows'),'3');
+      await p.click('#lb-import-accept');
+      assert.equal(await p.inputValue('#lb-rows'),'6');
+      assert.equal(await p.inputValue('#lb-length'),'');
+      assert.equal(await p.inputValue('#lb-voltage'),'');
+      assert.match(await p.locator('#lb-answer').innerText(),/Check inputs/);
+      await p.selectOption('#lb-voltage','347'); await p.selectOption('#lb-breaker','20');
+      await p.fill('#lb-watts','40'); await p.fill('#lb-pf','.95');
+      await p.fill('#lb-length','20'); await p.fill('#lb-width','12');
+      assert.equal(await p.locator('#lb-picture [data-fixture]').count(),24);
+      await p.fill('#lb-columns','5'); assert.match(await p.locator('#lb-warnings').innerText(),/24 checked/);
+      assert.equal(await p.locator('#lb-panel').isVisible(),false);
+      await p.fill('#lb-columns','4'); await p.fill('#lb-boxLimit','2');
+      p.once('dialog',d=>d.accept());
+      await p.click('#lb-panel');
+      await p.waitForSelector('[data-light-fresh]');
+      await p.click('[data-light-fresh]');
+      await p.waitForFunction(()=>window.__ewbOneLine?.drawing.items.some(i=>i.type==='panel'&&i.points?.length===28));
+      const panel = await p.evaluate(()=>window.__ewbOneLine.drawing.items.find(i=>i.type==='panel'));
+      assert.equal(panel.circuits.length,2);
+      assert.equal(panel.points.filter(q=>q.type==='light').length,24);
+      assert.ok(panel.points.every(q=>q.lenM===null));
+      await p.context().close();
+    }
     assert.deepEqual(problems, []);
     if (process.env.BRANCH_ONLY === '1') { console.log('Lighting branch designer passed: layout, loading, validation, units, view switching, themes and widths.'); return; }
     const systems = ['douglas2', 'douglasKO', 'ge3', 'lutronXP', 'lutronGP', 'lutronLP', 'homeworks', 'driver', 'contactor', 'wattstopper', 'greenmax', 'nlight', 'other'];

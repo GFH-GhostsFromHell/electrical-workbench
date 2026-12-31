@@ -82,7 +82,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 
 - **Panel Designer and One-Line Drawing:** Feeder demand factors are not applied.
 - **Relay Ladder Trainer:** Learners cannot draw their own ladder yet. The iPhone packing on the release branch is not done.
-- **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight. Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. No reviewed plan import, existing-load check, photometrics, phase balance or automatic one-line transfer.
+- **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight. Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. Reviewed count-only plan handoff and accepted ordinary 120/277/347 V logical panel import; no source-plan scale or measured paths, verified existing capacity, photometrics or emergency/control design.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.
@@ -91,7 +91,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 - **Lanyard clearance calculation:** Written but switched off in every app, for the same reason.
 - **Phase and load balancing:** The balancing page is 120/240 V only. Three-phase balancing is in Panel Designer.
 - **Timesheets:** Saved on the device only. Account storage, photo reading and the time clock are off until a privacy review.
-- **Drawing takeoff:** Routes with risers, 3D, PDF and site walkdowns are Tier 3 and up. Walkdowns and photos stay on one device. The website does not keep them for offline use. Not tried on a real drawing or device.
+- **Drawing takeoff:** Routes with risers, 3D, PDF and site walkdowns are Tier 3 and up. Walkdowns and photos stay on one device. The website does not keep them for offline use. Checked ordinary-light counts can be sent to Lighting Designer; no measured plan route is sent by that handoff. Not tried on a real drawing or device.
 - **Conduit route planner:** Routing needs the server, so it does not work offline.
 - **Account and team:** The store phone apps show a team summary. Adding people and changing seats is done on the website.
 - **Subscriptions:** Store billing is written and tested with test accounts only. Neither store app sells a plan yet.
