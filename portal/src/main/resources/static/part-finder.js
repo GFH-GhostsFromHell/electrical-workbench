@@ -117,5 +117,10 @@
   $('send').onclick = send; $('copyAsk').onclick = () => copy($('question').value, 'Copied. Paste it into ChatGPT and add the photo.'); $('share').onclick = () => navigator.share({ files: [last()], text: $('question').value }).catch(e => { if (e.name !== 'AbortError') say('Sharing did not work. Copy the question instead.', true); }); $('save').onclick = keep; $('copy').onclick = () => copy(summary(), 'Copied.'); $('again').onclick = () => { restart(); scrollTo(0, 0); };
   $('utility-tool').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.mode) setMode(d.mode); else if (d.part) { $('part').value = d.part; draw(); } else if (d.open) reopen(d.open); else if (d.delete && confirm('Delete this saved part? If it is in your account, it is removed there too.')) { try { shelf.remove(d.delete); mine = {}; saved(); } catch (x) { say(R.storageError(x), true); } } });
   document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => /^image\//.test(x.type)); if (f && mode === 'photo') open(f); });
-  form(); setMode('photo'); saved();
+  /** A worksheet can hand over a part it suggests. The words are shown as text and used in searches, never run. */
+  function handed() {
+    const q = new URLSearchParams(location.hash.slice(1)), one = (k, n) => (q.get(k) || '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n), number = one('part', 40); if (!number) return;
+    part = { kind: 'unknown', title: one('name', 80), what: '', use: '', facts: [['Size', one('size', 40)], ['Enclosure type', one('type', 40)]].filter(f => f[1]), tools: [], missing: [], notes: ['Suggested by ' + (one('from', 40) || 'a worksheet') + '. Check it before you buy.'], maker: one('maker', 60), parts: [{ value: number, from: 'worksheet' }], gtin: '', url: '', codes: [], known: true }; paint(false); $('found').scrollIntoView({ block: 'start' });
+  }
+  form(); setMode('photo'); saved(); handed();
 })();

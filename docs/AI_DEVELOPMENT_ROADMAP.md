@@ -492,6 +492,12 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
 - Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.
 
+### 2026-12-30: Suggested box in the pull box tool
+The pull box tool now names a box: the smallest listed size that holds both the Rule 12-3036 minimum and the fittings, with its part number, a scale drawing with the conduit entries, a picture search and one tap into Find a Part. Four box types by location, 75 listed sizes from one maker. Calculations are unchanged. On all four apps through the shared page. See [SUGGESTED_PARTS.md](SUGGESTED_PARTS.md).
+- Provisional: the size list needs a second person to compare it with the maker's tables, and the maker to confirm inside or outside sizes.
+- iPhone App Store branch must also pack `suggested-parts.js` when it next takes main.
+- Next: the same for conduit bodies, wireway and overcurrent devices, and more makers.
+
 ### 2026-12-31: README pictures
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
 - Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.

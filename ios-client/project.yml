@@ -25,6 +25,8 @@ targets:
         buildPhase: resources
       - path: ../portal/src/main/resources/static/pull-box-calcs.html
         buildPhase: resources
+      - path: ../portal/src/main/resources/static/suggested-parts.js
+        buildPhase: resources
       - path: ../portal/src/main/resources/static/conduit-fill.html
         buildPhase: resources
       - path: ../portal/src/main/resources/static/bend-calcs.html

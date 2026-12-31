@@ -39,7 +39,7 @@ val offlineBenderAssets = tasks.register<Sync>("offlineBenderAssets") {
     from(rootProject.file("../portal/src/main/resources/static")) {
         // Every worksheet with a picture is packaged for both editions, so it opens without a connection.
         include(
-            "worksheet-visuals.js", "electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "electrical-assistant-design-drafts.js",
+            "worksheet-visuals.js", "electrician-calculator.html", "circuit-visual.html", "pull-box-calcs.html", "suggested-parts.js", "electrical-assistant-design-drafts.js",
             "conduit-fill.html", "electrical-assistant-fill-draft.js", "electrical-assistant-wire-groups.js", "box-fill.html", "box-fill-engine.js",
             "box-fill-field.js", "electrical-assistant-box-draft.js", "field-workflows.html", "field-workflow-engine.js", "field-workflow-ui.js",
             "field-workflow-return.js", "bend-calcs.html", "electrical-assistant-bend-draft.js", "bender-calibration.html", "bend-view-3d.js",
