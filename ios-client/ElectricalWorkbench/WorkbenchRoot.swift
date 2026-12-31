@@ -172,8 +172,8 @@ struct WorkbenchHome: View {
                         .foregroundStyle(WorkbenchStyle.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                // Keeps to the left, so words never run over the tower.
-                .padding(.trailing, 110)
+                // Keeps to the left, where the picture is faint.
+                .padding(.trailing, 150)
                 .frame(minHeight: 92, alignment: .topLeading)
 
                 NavigationLink {
@@ -253,31 +253,49 @@ struct WorkbenchHome: View {
     }
 }
 
-/// The sign-in picture in the theme's colours, once, behind the heading. It scrolls away with the page and
+/// The job sites Home shows, one a day. home-day.js, HomeScene.kt and HomeDays.cs keep the same order,
+/// so every app shows the same place on the same day.
+enum HomeDays {
+    static let places = ["nuclear", "winery", "highrise", "satellite", "hospital", "mine", "school", "switchyard", "care", "solar", "factory", "water"]
+
+    /// Whole days on this device's clock, so a clock change never skips or repeats a picture.
+    static func place(_ now: Date, zone: TimeZone = .current) -> String {
+        let day = Int(((now.timeIntervalSince1970 + Double(zone.secondsFromGMT(for: now))) / 86_400).rounded(.down))
+        return places[(day % places.count + places.count) % places.count]
+    }
+
+    static func picture(_ now: Date, theme: String) -> UIImage? {
+        Bundle.main.url(forResource: place(now) + "-" + theme, withExtension: "webp", subdirectory: "home-days")
+            .flatMap { UIImage(contentsOfFile: $0.path) }
+    }
+}
+
+/// The day's job site in the theme's colours, once, behind the heading. It scrolls away with the page and
 /// fades into it. High Contrast has no picture. The website, Android and Windows look the same.
 private struct HomeScene: View {
-    private var picture: String? {
+    @State private var now = Date()
+
+    private var theme: String? {
         switch WorkbenchStyle.selection {
-        case "daylight": return "SignInScene"
-        case "workshop": return "SignInSceneWorkshop"
+        case "daylight": return "daylight"
+        case "workshop": return "workshop"
         case "contrast": return nil
-        default: return "SignInSceneMidnight"
+        default: return "midnight"
         }
     }
 
     var body: some View {
-        if let picture {
+        if let theme {
             // As wide as the phone. An iPad keeps it to the side.
             GeometryReader { room in
                 let wide = min(room.size.width, 600)
-                let tall = wide * 9 / 16
-                Image(picture)
+                let tall = wide * 800 / 1920
+                picture(theme)
                     .resizable()
-                    .frame(width: wide, height: tall)
-                    .offset(y: -tall * 0.08)
-                    .frame(width: wide, height: tall * 0.74, alignment: .top)
+                    .scaledToFill()
+                    .frame(width: wide, height: tall, alignment: .top)
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black.opacity(0.2), location: 0.35), .init(color: .black, location: 0.78)],
+                    .mask(LinearGradient(stops: [.init(color: .black.opacity(0.08), location: 0), .init(color: .black.opacity(0.11), location: 0.6), .init(color: .black, location: 1)],
                                          startPoint: .leading, endPoint: .trailing))
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
@@ -285,7 +303,16 @@ private struct HomeScene: View {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            // iOS sends this at midnight, and when the app comes back after a day or a time zone has changed.
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = Date() }
+            .onAppear { now = Date() }
         }
+    }
+
+    /// The transmission line from sign-in stands in if the picture cannot be read.
+    private func picture(_ theme: String) -> Image {
+        if let today = HomeDays.picture(now, theme: theme) { return Image(uiImage: today) }
+        return Image(["daylight": "SignInScene", "workshop": "SignInSceneWorkshop"][theme] ?? "SignInSceneMidnight")
     }
 }
 
