@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/workbench-theme.js"></script>
+<script src="/workbench-theme.js"></script><script src="/home-day.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Electrical Workbench Portal</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -52,24 +52,25 @@
 @media(min-width:1001px){.sidebar .nav{gap:2px}.sidebar .nav :is(a,button){padding:10px 12px;font-weight:500!important;font-size:14.5px}}
 @media(max-width:420px){.field-job{padding:9px 10px!important;gap:10px!important}.field-job span{width:36px;height:36px}.field-job strong{font-size:14px!important}}
 </style><style id="home-scene">
-/* Home: the transmission line in the theme's colours (scripts/build-home-scene.py) runs across the whole top, and the near shore
-   along the foot (owner asked for more use of the backdrop, 2026-12-30). High Contrast has no picture. Worksheets stay plain. */
+/* Home: a different job site each day (home-day.js) runs across the whole top in the theme's colours, and the near shore of the
+   transmission line along the foot. The line itself (scripts/build-home-scene.py) shows if today's picture cannot be loaded.
+   High Contrast has no picture. Worksheets stay plain. */
 .main:has(#view-dashboard.active){position:relative;isolation:isolate}
 .main:has(#view-dashboard.active)::before,.main:has(#view-dashboard.active)::after{content:"";position:absolute;z-index:-1;right:0;pointer-events:none;background:var(--scene) no-repeat}
-/* The whole line of towers across the top, from the edge of the window, down into the lake. */
-.main:has(#view-dashboard.active)::before{top:0;width:min(100%,1760px);aspect-ratio:2880/990;background-size:100% auto;-webkit-mask-image:linear-gradient(#000 66%,#0000);mask-image:linear-gradient(#000 66%,#0000)}
+/* The day's picture across the top, from the edge of the window. It is faint on the left, where the words are. */
+.main:has(#view-dashboard.active)::before{top:0;width:min(100%,1760px);aspect-ratio:2880/990;background-size:cover;background-position:50% 0;-webkit-mask-image:linear-gradient(#000 62%,#0000),var(--words);-webkit-mask-composite:source-in;mask:linear-gradient(#000 62%,#0000) intersect,var(--words)}
 /* The near shore, along the foot of the page. */
-.main:has(#view-dashboard.active)::after{bottom:0;left:0;height:clamp(64px,7.4vw,150px);background-size:max(100%,900px) auto;background-position:0 100%;-webkit-mask-image:linear-gradient(#0000,#000 55%);mask-image:linear-gradient(#0000,#000 55%)}
-@media(min-width:2010px){.main:has(#view-dashboard.active)::before{-webkit-mask-image:linear-gradient(#000 66%,#0000),linear-gradient(90deg,#0000,#000 34%);-webkit-mask-composite:source-in;mask:linear-gradient(#000 66%,#0000) intersect,linear-gradient(90deg,#0000,#000 34%)}}
-html{--scene:url("/home-scene.webp")}html[data-ewb-theme=midnight]{--scene:url("/home-scene-midnight.webp")}html[data-ewb-theme=workshop]{--scene:url("/home-scene-workshop.webp")}html[data-ewb-theme=contrast]{--scene:none}
+.main:has(#view-dashboard.active)::after{background-image:var(--shore);bottom:0;left:0;height:clamp(64px,7.4vw,150px);background-size:max(100%,900px) auto;background-position:0 100%;-webkit-mask-image:linear-gradient(#0000,#000 55%);mask-image:linear-gradient(#0000,#000 55%)}
+html{--words:linear-gradient(90deg,#0001 0,#0002 44%,#000 80%);--shore:url("/home-scene.webp");--scene:var(--shore)}html[data-ewb-theme=midnight]{--shore:url("/home-scene-midnight.webp")}html[data-ewb-theme=workshop]{--shore:url("/home-scene-workshop.webp")}html[data-ewb-theme=contrast]{--shore:none;--scene:none}
 html body #view-dashboard .field-welcome{display:block;margin:14px 0 16px}html body #view-dashboard .field-welcome h2{font-size:clamp(24px,3.4vw,34px);line-height:1.2;letter-spacing:-.01em;max-width:16em}
 #view-dashboard .field-welcome p{margin:6px 0 0;font-size:16px}
 html[data-ewb-theme] body #view-dashboard .tool-finder{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 34px!important;max-width:600px}
 html[data-ewb-theme] body #view-dashboard .tool-finder input{border-color:var(--ewb-field)!important;min-height:50px}
 #view-dashboard .workbench-search-row{flex-direction:row!important}#view-dashboard .workbench-search-row button{width:auto}
 @media(max-width:760px){html body #view-dashboard .field-welcome{margin:4px 0 14px}html[data-ewb-theme] body #view-dashboard .tool-finder{margin-bottom:24px!important}
- .main:has(#view-dashboard.active)::before{top:74px;width:100%;aspect-ratio:auto;height:250px;background-size:auto 275px;background-position:91% 0;opacity:.8;-webkit-mask-image:linear-gradient(90deg,#0000 25%,#000 75%),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000 25%,#000 75%) intersect,linear-gradient(#000 62%,#0000)}
+ .main:has(#view-dashboard.active)::before{top:74px;width:100%;aspect-ratio:auto;height:250px;background-size:auto 275px;background-position:91% 0;opacity:.8;-webkit-mask-image:linear-gradient(90deg,#0000 50%,#000 98%),linear-gradient(#000 62%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000 50%,#000 98%) intersect,linear-gradient(#000 62%,#0000)}
  html body #view-dashboard .field-welcome :is(h2,p){max-width:68%;overflow-wrap:anywhere}}
+@media(min-width:761px){html body #view-dashboard .field-welcome :is(h2,p){max-width:min(16em,48%)}html body #view-dashboard .field-welcome p{max-width:48%}}
 @media(max-width:1000px){.shell{grid-template-rows:auto 1fr}}
 @media(min-width:761px) and (max-width:900px),(min-width:1001px) and (max-width:1150px),(min-width:1331px) and (max-width:1500px){html body .field-job{gap:8px!important;padding:10px 9px!important}html body .field-job span{width:34px;height:34px}html body .field-job strong{font-size:14px!important}}
 @media(max-width:350px){html body .field-job{gap:7px!important;padding:9px 7px!important}html body .field-job span{width:30px;height:30px}}
