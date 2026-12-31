@@ -318,7 +318,14 @@ struct PortalWebView: UIViewRepresentable {
                     decisionHandler(.allow)
                 } else {
                     decisionHandler(.cancel)
-                    UIApplication.shared.open(PortalEndpoint.url(for: "/" + url.lastPathComponent))
+                    var page = URLComponents(url: PortalEndpoint.url(for: "/" + url.lastPathComponent), resolvingAgainstBaseURL: false)
+                    if url.lastPathComponent == "part-finder.html" {
+                        // A worksheet hands over the part it suggests after the #. Keep it, and stay in the app.
+                        page?.percentEncodedFragment = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedFragment
+                        if let address = page?.url { webView.load(URLRequest(url: address)) }
+                    } else if let address = page?.url {
+                        UIApplication.shared.open(address)
+                    }
                 }
             } else if PortalEndpoint.isTrusted(url) || url.scheme == "about" {
                 decisionHandler(.allow)

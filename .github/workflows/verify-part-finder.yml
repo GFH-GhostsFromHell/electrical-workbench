@@ -4,6 +4,10 @@ on:
     paths: &paths
       - 'portal/src/main/resources/static/part-finder*'
       - 'portal/src/main/resources/static/barcode-reader-core.js'
+      - 'portal/src/main/resources/static/suggested-parts.js'
+      - 'portal/src/main/resources/static/pull-box-calcs.html'
+      - 'portal/src/test/js/suggested-parts.test.cjs'
+      - 'scripts/test-suggested-parts-browser.cjs'
       - 'portal/src/main/resources/static/text-reader*'
       - 'portal/src/main/resources/static/saved-records.*'
       - 'portal/src/main/resources/static/utility-tools.css'
@@ -28,13 +32,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test portal/src/test/js/part-finder.test.cjs portal/src/test/js/tool-search-words.test.cjs portal/src/test/js/app-output.test.cjs
+      - run: node --test portal/src/test/js/part-finder.test.cjs portal/src/test/js/suggested-parts.test.cjs portal/src/test/js/tool-search-words.test.cjs portal/src/test/js/app-output.test.cjs
       - name: Browser check
         run: |
           mkdir -p "$RUNNER_TEMP/browser" "$RUNNER_TEMP/screens"
           npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
           npx --prefix "$RUNNER_TEMP/browser" playwright install --with-deps chromium
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-part-finder-browser.cjs "$RUNNER_TEMP/screens"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/browser/node_modules/playwright" node scripts/test-suggested-parts-browser.cjs "$RUNNER_TEMP/screens"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
