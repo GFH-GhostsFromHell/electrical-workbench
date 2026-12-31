@@ -107,6 +107,16 @@ test('mounting marks and checks use only the limits typed in', () => {
 test('ceiling distances: blank is never a pass', () => {
   const c = o => F.ceiling({ wall: .3, wallAt: .3, vent: null, ventAt: null, ...o }); assert.ok(c().ok); assert.equal(c({ wallAt: .299 }).ok, false); assert.equal(c({ wallAt: null }).ok, false); assert.equal(c({ wallAt: null }).state, 'nomeasure'); assert.equal(c({ wall: null }).ok, false); assert.equal(c({ wall: null }).state, 'norule'); assert.equal(c({ vent: 1, ventAt: .5 }).ok, false); assert.equal(c({ vent: 1 }).state, 'nomeasure');
 });
+test('Ontario Fire Code: every job points at quoted words', () => {
+  const yes = { central: true, voice: true, monitored: true, integrated: true }, all = ['alarm', 'smoke', 'rental'].flatMap(system => F.duties({ system, ...yes })); for (const d of all) { assert.ok(F.FIRE_CODE[d[3]], d[3]); assert.ok(d[0] >= 1 && d[0] <= 5); }
+  const bare = F.duties({ system: 'alarm' }); assert.deepEqual(bare.map(d => d[3]), ['6.3.2.2.(1)', '6.3.2.2.(4)', '6.3.2.2.(3)']); assert.equal(F.duties({ system: 'alarm', ...yes }).length, 9); assert.throws(() => F.duties({ system: 'x' }));
+  const at = (system, w) => F.duties({ system }).filter(d => d[0] === w).map(d => d[3]); assert.deepEqual(at('smoke', 2), ['6.3.2.6.(3)', '6.3.2.6.(6)']); assert.deepEqual(at('smoke', 3), ['6.3.2.6.(4)']); assert.deepEqual(at('rental', 4), ['6.3.3.8.(2)', '6.3.4.8.(2)']);
+  assert.match(F.FIRE_CODE['6.3.2.6.(3)'], /^The power supply shall be checked weekly\.$/); for (const w of Object.values(F.FIRE_CODE)) assert.match(w, /^[A-Z].*\.$/);
+});
+test('who may work, and which records stay', () => {
+  const w = o => F.mayWork({ person: 'helper', helpers: 2, onSite: true, ...o }); assert.ok(w().ok); assert.equal(w({ helpers: 3 }).why, 'count'); assert.equal(w({ onSite: false }).why, 'site'); assert.ok(w({ person: 'course', onSite: false }).ok); assert.equal(w({ person: 'none' }).ok, false); assert.throws(() => w({ helpers: null }));
+  const k = o => F.keepRecord({ kind: 'test', age: 3, newer: 2, ...o }); assert.equal(k().keep, false); assert.equal(k({ newer: 1 }).why, 'lastTwo'); assert.equal(k({ age: 1.9, newer: 9 }).why, 'years'); assert.equal(k({ age: 2 }).keep, false, 'two full years'); assert.equal(k({ kind: 'first', after2007: true, age: null, newer: null }).why, 'life'); assert.equal(k({ kind: 'first' }).keep, false); assert.throws(() => k({ age: NaN }));
+});
 test('relay contact choice and limits, and the address switches', () => {
   const y = o => F.relay({ use: 'nc', load: 'dccoil', amps: .2, state: 'normal', ...o });
   assert.equal(y().closed, true); assert.equal(y({ state: 'alarm' }).closed, false); assert.equal(y({ use: 'no' }).closed, false); assert.equal(y({ use: 'no', state: 'alarm' }).closed, true); assert.equal(y({ amps: .46 }).ok, true); assert.equal(y({ amps: .47 }).ok, false); assert.equal(y({ load: 'dc', amps: 3 }).ok, true); assert.equal(y({ load: 'ac120', amps: .31 }).ok, false);
@@ -129,5 +139,5 @@ test('missing or impossible numbers are refused, never counted as zero', () => {
 test('every app carries the page and its files', () => {
   const read = f => fs.readFileSync(path.join(root, f), 'utf8'), files = ['fire-alarm.html', 'fire-alarm.js', 'fire-alarm-math.js'];
   for (const list of ['portal/src/main/resources/static/field-tools-sw.js', 'android-client/app/build.gradle.kts', 'windows-client-preview/PreviewPolicy.cs', 'windows-client-preview/Workbench.WindowsPreview.csproj']) for (const f of files) assert.ok(read(list).includes(f), list + ' ' + f);
-  assert.ok(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt').includes('"/fire-alarm.html"')); assert.match(read('portal/src/main/resources/static/tool-directory.json'), /"id": "calc-firealarm"[\s\S]{0,900}"path": "\/fire-alarm\.html"/);
+  assert.ok(read('android-client/app/src/main/java/com/gfh/electricalworkbench/MobileWorkbenchActivity.kt').includes('"/fire-alarm.html"')); assert.match(read('portal/src/main/resources/static/tool-directory.json'), /"id": "calc-firealarm"[\s\S]{0,1500}"path": "\/fire-alarm\.html"/);
 });
