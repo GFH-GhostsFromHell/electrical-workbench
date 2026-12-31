@@ -355,6 +355,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-31: Fire alarm symbols (`feature/fire-alarm-symbols`)
+
+- New job in the Fire Alarm tool: sixteen devices drawn as pictures, with what each does, how it is wired and how it fails, and a way to hide the names. This finishes the owner's fire alarm list.
+- Next: fire alarm study questions from the owner's booklet, once its answers are checked against the 2019 standard.
+
 ### 2026-12-31: Ontario Fire Code testing and records (`feature/fire-code-testing`)
 
 - New job in the Fire Alarm tool: what to test and how often, who may do it, how long to keep records, and who to tell before a shutdown. Plain words first, the regulation's own words behind them. [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
