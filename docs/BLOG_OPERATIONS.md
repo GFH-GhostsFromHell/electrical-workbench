@@ -14,6 +14,7 @@ Child theme 0.5.0 has a magazine layout. Its pictures are original drawings made
 - **Article pictures (theme 0.7.0):** each article shows the first of these that exists: its featured image, the drawing made for it, the scene for its topic. Set a featured image to use your own photo instead. Only use photos you have the right to publish.
 - **Drawings for articles:** `articles/ADDRESS.webp` and `articles/ADDRESS-800.webp` in the theme, where ADDRESS is the last part of the article's link. Changing that address in WordPress drops the article back to its topic scene. To add one, write it in `wordpress/tools/build_article_pictures.py`, then run `python3 render_article_pictures.py ADDRESS` in `wordpress/tools`. Instrument readings in them are decoration, not results from the reports.
 - **Latest:** the newest three articles or field stories. The library below leaves them out until someone searches or filters.
+- **Workplaces (theme 0.8.0):** the homepage has an On the job section with twelve drawings, one for each kind of place, in `wordpress/tools/build_work_scenes.py`. Their titles and captions are in `ewb_work_scenes()` in `inc/magazine.php`. Some topics without an article drawing use them too. They are drawings, not photos of real sites, so do not name a real employer or site beside one.
 - **Moving light:** stops with the button on the picture, and never plays for readers who ask their device for less motion.
 
 ## Hosting

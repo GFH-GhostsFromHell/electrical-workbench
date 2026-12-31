@@ -86,6 +86,15 @@ get_header();
   </ul>
 </section>
 <?php endif; ?>
+<?php if ( ! $filtered ) : ?>
+<section class="ewb-wrap ewb-jobs" aria-labelledby="ewb-jobs">
+  <h2 id="ewb-jobs">On the job</h2>
+  <ul><?php foreach ( ewb_work_scenes() as $scene => $words ) : ?>
+    <li><?php echo ewb_scene_img( $scene, '(min-width: 1000px) 400px, (min-width: 560px) 50vw, 100vw' ); ?>
+      <h3><?php echo esc_html( $words[0] ); ?></h3><p><?php echo esc_html( $words[1] ); ?></p></li>
+  <?php endforeach; ?></ul>
+</section>
+<?php endif; ?>
 <div id="ewb-library" class="ewb-wrap ewb-home-rest entry-content"><?php echo apply_filters( 'the_content', serialize_blocks( $rest ) ); ?></div>
 <?php
 get_footer();

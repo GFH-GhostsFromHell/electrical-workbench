@@ -1,7 +1,7 @@
 <?php
 /**
  * Magazine layout: which scene belongs to which article, article cards and the moving power line.
- * The scenes are original drawings made by wordpress/tools/build_scenes.py. Articles also have their own
+ * The scenes are original drawings made by wordpress/tools/build_scenes.py and build_work_scenes.py. Articles also have their own
  * drawings in articles/, named after the article's address and made by wordpress/tools/build_article_pictures.py.
  */
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 function ewb_scene_name( $post ) {
     $topics = array(
         'conductors-and-cables' => 'line', 'services-and-demand' => 'city', 'raceways-and-boxes' => 'construction',
-        'conduit-bending' => 'construction', 'circuit-protection' => 'storm', 'grounding-and-bonding' => 'storm',
-        'motors-and-control' => 'dam', 'transformers' => 'substation', 'fire-alarm-and-life-safety' => 'city',
+        'conduit-bending' => 'highrise', 'circuit-protection' => 'storm', 'grounding-and-bonding' => 'storm',
+        'motors-and-control' => 'factory', 'transformers' => 'switchyard', 'fire-alarm-and-life-safety' => 'hospital',
         'power-quality' => 'substation', 'commissioning-and-testing' => 'aurora',
     );
     foreach ( array( 'ewb_topic' => $topics, 'ewb_format' => ewb_format_scenes() ) as $taxonomy => $map ) {
@@ -29,6 +29,24 @@ function ewb_scene_name( $post ) {
 
 function ewb_format_scenes() {
     return array( 'lab-report' => 'dam', 'calculation-explained' => 'city', 'worked-example' => 'substation', 'installation-method' => 'construction', 'workbench-tutorial' => 'aurora' );
+}
+
+/** The places the trade works, in the order the homepage shows them: name => title and what the picture shows. */
+function ewb_work_scenes() {
+    return array(
+        'nuclear'    => array( 'Nuclear power', 'First light at a lakeside generating station.' ),
+        'highrise'   => array( 'Highrise', 'Roughing in overhead while the sun goes down.' ),
+        'hospital'   => array( 'Hospitals', 'Testing the standby generator on the night shift.' ),
+        'school'     => array( 'Schools', 'Parking lot lighting on a fall morning.' ),
+        'care'       => array( 'Long term care', 'The porch light goes back on before dark.' ),
+        'switchyard' => array( 'Substations', 'Up in the bucket after fresh snow.' ),
+        'mine'       => array( 'Mines', 'Sunset on the headframe, work lights below.' ),
+        'satellite'  => array( 'Satellite installations', 'Lining up the dish on a clear night.' ),
+        'winery'     => array( 'Wineries', 'Patio lights going up at harvest.' ),
+        'solar'      => array( 'Solar and wind', 'Checking the inverter in midday sun.' ),
+        'water'      => array( 'Water treatment', 'Mist on the clarifiers at the start of a shift.' ),
+        'factory'    => array( 'Industrial plants', 'Tracing a fault at the motor control centre.' ),
+    );
 }
 
 function ewb_scene_img( $name, $sizes = '100vw', $eager = false ) {

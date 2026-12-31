@@ -25,6 +25,10 @@ function check( $ok, $message ) {
 }
 $post = (object) array( 'post_name' => 'insulation-testing' );
 check( false !== strpos( ewb_post_image( $post ), '/articles/insulation-testing-800.webp?v=1 800w' ), 'An article uses its own drawing' );
+foreach ( ewb_work_scenes() as $scene => $words ) {
+    check( is_file( "$theme/scenes/$scene.webp" ) && is_file( "$theme/scenes/$scene-960.webp" ) && 2 === count( array_filter( $words ) ), "The $scene workplace has both picture sizes and its words" );
+}
+check( 12 === count( ewb_work_scenes() ), 'The homepage shows twelve workplaces' );
 $featured = true;
 check( '<img src="featured">' === ewb_post_image( $post ), 'A featured image comes first' );
 $featured = false;
