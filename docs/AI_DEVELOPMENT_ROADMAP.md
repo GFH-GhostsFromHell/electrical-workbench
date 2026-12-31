@@ -361,6 +361,11 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Ontario names the 2019 editions of the fire alarm standards, not 2024. Check the owner's booklet against 2019.
 - Next: "where does it mount?" with heights typed in by the user, Ontario Fire Code inspection and testing, and our own symbol legend. Publishing ULC numbers needs ULSE's permission.
 
+### 2026-12-30: practise wiring lighting relays (`feature/lighting-wiring-practice`)
+
+- Lighting Control Panels has a second view where the person wires Douglas 2-wire and GE 3-wire relays and tries the switches. The wiring is simulated, so any correct way passes. [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md).
+- Next: study questions from the same booklets; the master switch job; iPhone packing of this and the Relay Ladder Trainer.
+
 ### 2026-12-30: Relay Ladder Trainer (`feature/relay-trainer`)
 
 - Seven relay circuits on a working ladder, with a walk-through and a hidden fault to find. The engine works out any ladder, so a new circuit is data. [RELAY_TRAINER.md](RELAY_TRAINER.md).
@@ -479,3 +484,7 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 - Home and Find a tool show the whole line of towers. Windows, Android and iPhone show a larger picture on Home. No calculation changed. Offline copies move to v87.
 - The Electrician's calculator page now allows scripts, pictures and requests from its own site, which the menu needs. Everything outside the site stays blocked.
 - Next: the owner looks at it. Merging puts the website live, so that needs the owner's approval, as do the app releases.
+
+### 2026-12-31: README pictures
+- `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
+- Found while taking them: worksheets opened inside the Android app ask for `/favicon.svg`, which is not packed, so the logo in their header is a broken picture (seen on Conduit fill). Pack it on Android, and check iPhone and Windows.

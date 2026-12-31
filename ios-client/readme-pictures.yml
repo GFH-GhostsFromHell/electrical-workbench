@@ -1,0 +1,31 @@
+# Only for the README pictures: the app as a sandbox build, and a test that taps through it.
+# xcodegen generate --spec readme-pictures.yml
+include:
+  - project.yml
+targets:
+  ElectricalWorkbench:
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench.sandbox
+  ReadmePictures:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources:
+      - path: ReadmePictures
+    dependencies:
+      - target: ElectricalWorkbench
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.gfh.electricalworkbench.readme-pictures
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ReadmePictures:
+    build:
+      targets:
+        ElectricalWorkbench: all
+        ReadmePictures: [test]
+    test:
+      config: Debug
+      targets:
+        - ReadmePictures

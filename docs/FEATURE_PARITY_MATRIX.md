@@ -54,7 +54,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | --- | --- | --- | --- |
 | Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-one-line-edit-browser.cjs` |
 | Relay Ladder Trainer | Last circuit only | None | `relay-trainer.test.cjs`, `test-relay-trainer-browser.cjs` |
-| Lighting Control Panels | Yes, and inside a one-line drawing | Print or PDF through the calculation report | `lighting-control.test.cjs`, `test-lighting-control-browser.cjs` |
+| Lighting Control Panels | Yes, and inside a one-line drawing | Print or PDF through the calculation report | `lighting-control.test.cjs`, `lighting-wiring.test.cjs`, `test-lighting-control-browser.cjs`, `test-lighting-wiring-browser.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |
 | Transformer calculators | Yes | Print or PDF through the calculation report | `transformer-loads.test.cjs`, `offline-calculators.test.cjs`, `utility-math.test.cjs`, `test-saved-tools-browser.cjs`, `test-worksheet-keep-browser.cjs` |
