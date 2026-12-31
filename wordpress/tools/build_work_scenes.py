@@ -20,6 +20,7 @@ HERO, STEEL, FAINT, FRONT = "#0b2033", "#17344a", "#26495d", "#081827"
 BODY, FACE, EDGE = "#102a3f", "#1a3f57", "#2b5a74"
 WARM = ("#ffd27a", "#ffe3a8", "#ffbd4a", "#ffd98d")
 MOTION = []
+PEOPLE = True  # build_site_scenes_wide.py turns this off
 
 
 # ---------------------------------------------------------------- moving parts
@@ -139,6 +140,8 @@ POSES = {
 
 def worker(x, y, h, pose="stand", face=1, colour=HERO, hat=True, lamp=False):
     """A person in silhouette, like the towers. A hard hat unless told otherwise."""
+    if not PEOPLE:
+        return ""
     bl, fl, ba, fa, hip, sh, head = POSES[pose]
     pt = lambda p: (x + p[0] * h * face, y - p[1] * h)
     limb = lambda a, js, w: line([pt(a)] + [pt(j) for j in js], colour, w * h, 'stroke-linecap="round" stroke-linejoin="round"')
@@ -222,6 +225,8 @@ def nuclear():
     line_ = supply([(560, 709, 82), (632, 716, 124), (745, 728, 196), (912, 760, 330)], [(1100, 556), (1128, 556), (1156, 556)], out=True)
 
     def shore_crew(front):
+        if not PEOPLE:
+            return ""
         y = at(front, 830) + 8
         return worker(790, y, 118, "work", 1, FRONT) + worker(878, y, 116, "stand", -1, FRONT) + poly([(818, y - 82), (866, y - 88), (868, y - 70), (820, y - 64)], "#c9d5d0")
     return country(11, line_ + b, 950, W, sun=480, fore=shore_crew)
@@ -375,6 +380,8 @@ def care():
             bulb(rng, x, G - 10, 3)
 
     def shore_walk(front):
+        if not PEOPLE:
+            return ""
         x = 1010
         y = at(front, x + 60) + 6
         o = worker(x, y, 124, "work", 1, FRONT, hat=False) + worker(x + 50, y - 8, 118, "sit", 1, FRONT, hat=False)

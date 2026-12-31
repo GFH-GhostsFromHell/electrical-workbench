@@ -202,6 +202,8 @@ def cabinet(x0, x1, y0, y1, z0, z1, doors=1, lamp=False):
 
 
 def worker(x, z, pose="work", size=1.78, up=0, face_=1, lamp=True):
+    if not work.PEOPLE:
+        return ""
     px, py = P(x, up, z)
     h = CAM["f"] * size / z
     o = work.worker(px, py, h, pose, face_, T["ink"])
@@ -515,7 +517,7 @@ def nuclear():
     show(win + side_, lambda k, i: (i - k) % 8 < 5 if i < len(win) else (i + k // 4) % 3 != 0,
          lambda x0, x1, y0, y1: not any(x0 - 4 < x < x1 + 4 for x in (700, 830, 962)) or y1 < 580)
     x = 1010
-    for dx, pose, fc in ((0, "work", 1), (78, "stand", -1)):
+    for dx, pose, fc in ((0, "work", 1), (78, "stand", -1)) if work.PEOPLE else ():
         h = 128
         b += put(work.worker(0, 0, h, pose, fc, T["ink"]), x + dx, 892 if dx == 0 else 890) + f'<path d="M{x + dx - 8 + 5 * fc} {892 - h * .936}a8 8 0 0 1 16 0z" fill="{T["yellow"]}"/>' + line([(x + dx - 10, 892 - h * .6), (x + dx + 10, 892 - h * .6)], T["yellow"], 4)
     return b
@@ -733,7 +735,7 @@ def substation():
     camera(420, 690)
     # crew inside the fence
     h = 178
-    for x, y, pose, fc in ((1552, 884, "work", 1), (1230, 838, "stand", 1)):
+    for x, y, pose, fc in ((1552, 884, "work", 1), (1230, 838, "stand", 1)) if work.PEOPLE else ():
         b += put(work.worker(0, 0, h, pose, fc, T["ink"]), x, y) + "".join(line([(x + k * 9, y - h * .78), (x + k * 8, y - h * .56)], T["yellow"], 4) for k in (-1, 1)) + line([(x - 15, y - h * .6), (x + 14, y - h * .6)], T["yellow"], 4.6) + f'<path d="M{x - 11 + 5 * fc} {f(y - h * .936)}a11 11 0 0 1 23 0z" fill="{T["yellow"]}"/>'
     # chain-link fence and grass
     top = lambda x: 752 + x * .012
@@ -812,6 +814,9 @@ def themed(motion):
 
 
 if __name__ == "__main__":
+    sys.modules["build_site_scenes"] = sys.modules["__main__"]
+    import build_site_scenes_wide  # noqa: F401  replaces five of the views
+    show = build_site_scenes_wide.s.show
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     names = sys.argv[2:] or list(work.WORK)
