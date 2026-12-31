@@ -85,5 +85,41 @@
     if (poles > 1 && s.id === '120') throw new Error('A 120 V circuit uses one pole.');
     return { type: inst ? 'inst' : 'inverse', poles, mark, known, slash: s.slash || null, straight: s.line + ' V', system: s };
   }
-  return { SYSTEMS, CLASSES, HOLDERS, ORDER, BREAKER_KA, byId, judge, fuses, breaker, speedFor };
+
+  /* ---- Part numbers ----
+     Only sizes in the maker's own lists, read December 31, 2026. A size that is not listed gives no part. Sources: docs/FUSE_BREAKER_TYPE.md */
+  const UP_TO_600 = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600];
+  // class, speed, volts: [before the amps, after the amps, sizes]
+  const BUSSMANN = {
+    J: { td: { 600: ['LPJ-', 'SP', UP_TO_600] }, fast: { 600: ['JKS-', '', UP_TO_600] } },
+    RK1: { td: { 250: ['LPN-RK-', 'SP', UP_TO_600], 600: ['LPS-RK-', 'SP', UP_TO_600] }, fast: { 250: ['KTN-R-', '', UP_TO_600], 600: ['KTS-R-', '', UP_TO_600] } },
+    RK5: { td: { 250: ['FRN-R-', '', UP_TO_600], 600: ['FRS-R-', '', UP_TO_600] } },
+    CC: { td: { 600: ['LP-CC-', '', [15, 20, 25, 30]] }, fast: { 600: ['KTK-R-', '', [15, 20, 25, 30]] } },
+    CF: { td: { 600: ['TCF', '', UP_TO_600.filter(a => a <= 400)] } },
+    T: { fast: { 300: ['JJN-', '', [...UP_TO_600, 700, 800, 1000, 1200]], 600: ['JJS-', '', [...UP_TO_600, 800]] } },
+    L: { td: { 600: ['KRP-C-', 'SP', [700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000]] } }
+  };
+  /** The Eaton Bussmann part for one judged class, or null. r comes from judge(). */
+  function fusePart(r, amps) {
+    const row = r && r.status === 'ok' && BUSSMANN[r.id]?.[r.speed]?.[r.volts]; if (!row || !row[2].includes(amps)) return null;
+    return { maker: 'Eaton', brand: 'Eaton Bussmann', part: row[0] + amps + row[1], name: `${r.c.name} fuse, ${r.speed === 'td' ? 'time-delay' : 'fast-acting'}`, size: `${amps} A, ${r.volts} V` };
+  }
+  // Plug-in panel breakers marked 120/240 V. rows: interrupting rating in kA, what goes after the number, and the sizes made with one, two and three poles.
+  const A = s => s.split(' ').map(Number), PANELS = [
+    { id: 'BR', name: 'Eaton BR', maker: 'Eaton', rows: [{ ka: 10, start: 'BR', end: '', sizes: ['', '15 20 25 30 35 40 50 60 70', '15 20 25 30 35 40 45 50 60 70 80 90 100 125', '15 20 25 30 35 40 45 50 60 70 80 90 100'] }, { ka: 22, start: 'BRH', end: '', sizes: ['', '15 20 25 30 35 40 45 50 60 70', '15 20 25 30 35 40 45 50 60 70 80 90 100', '15 20 25 30 35 40 45 50 60 70 80 90 100'] }] },
+    { id: 'QO', name: 'Schneider QO', maker: 'Schneider Electric', rows: [{ ka: 10, start: 'QO', end: '', sizes: ['', '15 20 25 30 35 40 50 60 70', '15 20 25 30 35 40 45 50 60 70 80 90 100 110 125', '15 20 25 30 35 40 45 50 60 70 80 90 100'] }, { ka: 22, start: 'QO', end: 'VH', sizes: ['', '15 20 30 40 60', '15 20 25 30 40 50 60 70 80 90 100 110 125', '15 20 25 30 40 50 60 70 80 90 100'] }] },
+    { id: 'HOM', name: 'Schneider Homeline', maker: 'Schneider Electric', rows: [{ ka: 10, start: 'HOM', end: '', sizes: ['', '15 20 25 30 40 50', '15 20 25 30 35 40 45 50 60 70 80 90 100 110 125', ''] }] },
+    { id: 'Q', name: 'Siemens Q', maker: 'Siemens', rows: [[10, ''], [22, 'H'], [65, 'HH']].map(([ka, end]) => ({ ka, start: 'Q', end, sizes: ['', '15 20 25 30 40 45 50 60 70', '15 20 25 30 40 45 50 60 70 80 90 100 110 125', '15 20 25 30 40 45 50 60 70 80 90 100'] })) }
+  ];
+  /** Can a plug-in panel breaker be named at all? Only on a supply with a grounded neutral and 120 V to it, because these are marked 120/240 V. */
+  const plugIn = (b, amps) => b.type === 'inverse' && ['120', '120/240', '120/208'].includes(b.system.id) && amps >= 15 && amps <= 125;
+  /** The breaker for one make of panel. b comes from breaker(). Gives {part} or {why}, or null when no panel is chosen. */
+  function breakerPart(b, amps, ka, panel) {
+    const p = PANELS.find(x => x.id === panel); if (!p || !plugIn(b, amps)) return null;
+    const made = p.rows.filter(r => r.sizes[b.poles] && A(r.sizes[b.poles]).includes(amps)), row = made.find(r => !(ka > 0) || r.ka >= ka), pole = ['', 'one', 'two', 'three'][b.poles] + '-pole';
+    if (!made.length) return { why: `${p.name} lists no ${pole} ${amps} A plug-in breaker.` };
+    if (!row) return { why: `No ${p.name} ${pole} ${amps} A breaker in this list is rated for ${ka} kA.` };
+    return { part: { maker: p.maker, brand: p.name.replace(/ (BR|QO|Homeline|Q)$/, ''), part: row.start + b.poles + amps + row.end, name: `Plug-in breaker, ${pole}`, size: `${amps} A, 120/240 V, ${row.ka} kA`, ka: row.ka } };
+  }
+  return { PANELS, plugIn, fusePart, breakerPart, SYSTEMS, CLASSES, HOLDERS, ORDER, BREAKER_KA, byId, judge, fuses, breaker, speedFor };
 });

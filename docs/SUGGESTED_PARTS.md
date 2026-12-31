@@ -52,6 +52,8 @@ The drawing is our own, to scale, with the conduit entries on their walls. "See 
 `part-finder.html#part=&maker=&name=&size=&type=&from=`. After a `#`, because the Windows app opens a page only with a query it knows, and so the words stay off the server. Words are shown as text and used in searches, never run.
 
 ## Adding another tool
-Add its line to `LINES` with a source page and read date, match on its result, and call `EWBParts.find()` for the hand-off. Never suggest a part the worksheet has not finished checking. Good next ones: wireway, breakers and fuses, lugs and connectors.
+Add its line to `LINES` with a source page and read date, match on its result, and call `EWBParts.find()` for the hand-off. Never suggest a part the worksheet has not finished checking. Good next ones: wireway, lugs and connectors.
+
+Fuses and breakers are in the shared fuse and breaker panel instead (`fuse-math.js`, `device-viewer.js`), because it already shows in every tool that sizes one. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
 
 Tests: `portal/src/test/js/suggested-parts.test.cjs`, `scripts/test-suggested-parts-browser.cjs`.

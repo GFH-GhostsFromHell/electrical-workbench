@@ -523,6 +523,11 @@ Conduit fill now names the conduit body (LB, LL, LR, C or T) that takes the wire
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
 - Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.
 
+### 2026-12-31: Part numbers for fuses and breakers
+Every tool that sizes a fuse or breaker now names a part: Eaton Bussmann fuses by class, speed, voltage and size, and plug-in breakers for Eaton BR, Schneider QO and Homeline, and Siemens Q panels once the panel make is picked. No size changes. On all four apps through the shared panel. See [FUSE_BREAKER_TYPE.md](FUSE_BREAKER_TYPE.md).
+- Provisional: a person needs to compare the lists with the makers' tables.
+- Next: GFCI and AFCI breakers, larger frame breakers, and wireway.
+
 ### 2026-12-31: Support page, Windows 0.8.43 candidate and the next TestFlight build
 - `fix/support-page`: only the chosen request looks chosen, the heading and its link no longer run together, and the cards follow the theme. In Midnight and High Contrast the headings were pale words on white cards. The theme test now covers the support, terms, downloads and testers pages.
 - Windows 0.8.43 candidate: version and notes only. New since 0.8.42: #291, #293, #294, #295, #298, #301, #302, #303. No existing calculation changed. Not published; it needs the owner's approval.

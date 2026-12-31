@@ -53,3 +53,21 @@ test('every app carries the page and the panel', () => {
   for (const f of ['fuse-selector.html', 'fuse-selector.js', 'fuse-math.js', 'device-viewer.js']) { assert.ok(read('android-client/app/build.gradle.kts').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/PreviewPolicy.cs').includes(`"${f}"`), f); assert.ok(read('windows-client-preview/Workbench.WindowsPreview.csproj').includes('/' + f + ';'), f); assert.ok(fs.readFileSync(path.join(S, 'field-tools-sw.js'), 'utf8').includes(`'/${f}'`), f); }
   assert.ok(read(A + 'MobileWorkbenchActivity.kt').includes('"/fuse-selector.html"')); for (const f of ['fuse-math.js', 'device-viewer.js']) assert.ok(read('ios-client/project.yml').includes('static/' + f + '\n'), f);
 });
+const fuse = (id, o) => { const q = ask(o); return F.fusePart(F.judge(F.byId(id), q), q.amps)?.part ?? null; }, plug = (amps, system, poles, panel, ka) => F.breakerPart(F.breaker({ amps, system, poles, ka, job: 'general', sized: 'inverse' }), amps, ka, panel);
+test('a fuse part follows its class, speed, voltage and size', () => {
+  assert.equal(fuse('J', { job: 'motor' }), 'LPJ-60SP'); assert.equal(fuse('J', { job: 'motor', sized: 'fast' }), 'JKS-60'); assert.equal(fuse('RK1', { job: 'motor' }), 'LPS-RK-60SP'); assert.equal(fuse('RK5', { job: 'motor', system: '240' }), 'FRN-R-60'); assert.equal(fuse('RK5', { job: 'motor' }), 'FRS-R-60');
+  assert.equal(fuse('CC', { amps: 30, job: 'motor' }), 'LP-CC-30'); assert.equal(fuse('T', { amps: 700, system: '240' }), 'JJN-700'); assert.equal(fuse('L', { amps: 1200, job: 'motor' }), 'KRP-C-1200SP');
+});
+test('no fuse part where the class fails, or the size is not in the maker’s list', () => {
+  assert.equal(fuse('J', { amps: 800 }), null); assert.equal(fuse('CC', {}), null); assert.equal(fuse('T', { amps: 700 }), null, 'JJS skips 700 A'); assert.equal(fuse('J', { amps: 65 }), null); assert.equal(fuse('H', { ka: null }), null, 'Only if the fault current is low'); assert.equal(fuse('G', {}), null);
+});
+test('a breaker part matches the panel, poles, size and fault current', () => {
+  assert.equal(plug(40, '120/240', '2', 'BR').part.part, 'BR240'); assert.equal(plug(15, '120', '1', 'QO').part.part, 'QO115'); assert.equal(plug(100, '120/208', '3', 'Q', 8).part.part, 'Q3100'); assert.equal(plug(40, '120/240', '2', 'QO', 18).part.part, 'QO240VH'); assert.equal(plug(40, '120/240', '2', 'BR', 22).part.part, 'BRH240'); assert.equal(plug(40, '120/240', '2', 'Q', 42).part.part, 'Q240HH');
+  assert.equal(plug(45, '120', '1', 'BR').part.part, 'BRH145', 'BR has no one-pole 45 A at 10 kA');
+});
+test('a breaker the maker does not list is refused, and never guessed', () => {
+  assert.match(plug(60, '120', '1', 'HOM').why, /lists no one-pole 60 A/); assert.match(plug(30, '120/208', '3', 'HOM').why, /lists no three-pole/); assert.match(plug(110, '120/240', '2', 'BR').why, /lists no two-pole 110 A/); assert.match(plug(35, '120/240', '2', 'Q').why, /lists no/); assert.match(plug(40, '120/240', '2', 'HOM', 14).why, /rated for 14 kA/);
+  assert.equal(plug(40, '120/240', '2', ''), null); assert.equal(plug(40, '240', '2', 'QO'), null, 'No grounded neutral'); assert.equal(plug(40, '347/600', '3', 'QO'), null); assert.equal(plug(150, '120/240', '2', 'QO'), null);
+  assert.equal(F.breakerPart(F.breaker({ amps: 40, system: '120/208', poles: '3', job: 'motor', sized: 'inst' }), 40, null, 'QO'), null);
+  for (const p of F.PANELS) for (const r of p.rows) for (const s of r.sizes.filter(Boolean)) { const l = s.split(' ').map(Number); assert.ok(l.every((a, i) => a >= 15 && a <= 125 && (!i || a > l[i - 1])), p.id); }
+});
