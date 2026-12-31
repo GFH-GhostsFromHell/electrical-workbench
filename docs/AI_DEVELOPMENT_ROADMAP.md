@@ -38,6 +38,14 @@ portal static assets and the existing route/controller/catalog/calculation code.
 - [x] Today panel and last saved project on Android, iPhone and Windows (#288). Windows offers the project only while its records sync with this PC.
 - [ ] See it on a real Android phone, iPhone and Windows PC.
 
+## House map in the Panel Designer (2026-12-30, pull request, not live)
+
+- [x] New **Map** view: the panel in the middle, every circuit out to its loads, and the panels it feeds. Same circuits as the other views, one column on a phone, exports as a picture.
+- [x] **Use the example house** fills an empty panel with 18 made-up circuits to edit. No Code minimum and no AFCI or GFCI choice is claimed.
+- [ ] iPhone: the App Store branch needs the updated designer files.
+- [ ] See it on a real Android phone, iPhone and Windows PC.
+- [ ] Next idea: whole-house service size with EV and heat pump, each limit checked against the current Ontario Code first.
+
 ## Home picture after sign-in (2026-12-29, website live and Google Play internal testing 1095; iPhone and Windows await a release)
 
 - [x] Website Home and Find a tool, Android, iPhone and Windows Home show the theme's sign-in picture once, behind the heading. High Contrast has none. Worksheets stay plain.

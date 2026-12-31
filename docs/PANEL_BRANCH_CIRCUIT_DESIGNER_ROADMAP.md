@@ -4,7 +4,7 @@ Status on 2026-12-27: the designer is on main. Feeders between panels, the wirin
 
 Open it from **Panel Designer** in the tools list (`/one-line.html?panel=new`), from a panel on the one-line (**Open the panel designer**, or double-tap), or from **New > Design a panel**. From the tools list it offers the panels already saved on the device before a new one. Every panel lives in a one-line drawing, so its single-line diagram always exists.
 
-Four views: **Breakers**, **Wiring**, **Schedule** and **One-line**.
+Five views: **Breakers**, **Map**, **Wiring**, **Schedule** and **One-line**.
 
 ## What was already there
 The audit found a single-line designer with its own engine, so the panel designer extends it instead of adding a second one.
@@ -30,6 +30,12 @@ Open pull request #210 also changes `one-line.js`, the tool list for Assist and 
 - A panel on fewer poles is worked out at its own voltage. Its fault level uses the loop those poles see: line to line for two poles, one phase to neutral for one. One leg of a 120/240 V transformer is taken as 1.5 times the line-to-line fault, which is on the high side.
 - Leg totals with everything below are added as amps, so they are never low. The drawing's own current is the vector sum.
 - Checks: main lugs with nothing ahead, a breaker ahead larger than the bus (through a transformer, by the voltage ratio), a main breaker, bus or neutral overloaded with what the panel feeds, 80% of the main or bus for continuous load passed on, no breaker between two panels, and no room for a feeder.
+
+## Map
+- **Map** shows the whole panel at once: the panel in the middle and every circuit out to what it feeds, grouped by kind. A phone shows one column. A panel fed from this one lists up to eight of its circuits; tap it to open it.
+- It reads the same circuits as the other views and saves nothing of its own. Devices drawn on the wiring board show here by kind and count.
+- **Use the example house** fills an empty 120/240 V panel with at least 24 spaces. Its 18 circuits, breaker sizes and loads are made up to be edited. They are not a Code minimum, and no AFCI or GFCI breaker is chosen.
+- It shows what a circuit feeds, not where things are or the order they are wired.
 
 ## Wiring board
 - **Cable route** shows where cable runs, box to box. **Electrical** shows each load across its own hot and neutral. Receptacles and lights are never drawn in line with each other. Only a switch is in line with what it controls.

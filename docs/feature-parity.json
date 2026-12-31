@@ -11,6 +11,7 @@
     "portal/src/test/js/panel-designer.test.cjs",
     "portal/src/test/js/one-line.test.cjs",
     "scripts/test-panel-designer-browser.cjs",
+    "scripts/test-panel-map-browser.cjs",
     "scripts/test-one-line-edit-browser.cjs"
    ],
    "gaps": [

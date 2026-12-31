@@ -33,6 +33,8 @@ Part of the one-line drawing page, so every app runs the same files and the same
 | iPhone | Hosted page once merged. Bundled on `feature/panel-designer-ios`, made from the App Store branch | iOS build, physical device |
 
 Linked feeders, the wiring board, the panel schedule, the Panel Designer entry and the main breaker fix (#229 and #219) use the same shared files: web, Android and Windows C# get them in the next build after merge. The iPhone tool list has the entry, but the App Store branch still needs the new files.
+
+The **Map** view (2026-12-30, pull request) is in the same shared files and follows the same path: web, Android and Windows C# in the next build after merge, iPhone when the App Store branch takes the updated files.
 | JavaFX | Retired. The files are packaged only so the existing page still opens; no new feature work | None planned |
 
 ## Part Names & Pictures (2026-12-27)

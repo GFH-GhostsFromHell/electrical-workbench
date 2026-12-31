@@ -277,7 +277,24 @@ function face(w, title, main, picked) {
 const wire = q => q.size ? '#' + q.size.replace(' AWG', '') + (q.c.material === 'aluminum' ? ' Al' : '') : '—';
 /** The schedule as rows, in space order. */
 const schedule = (w, unit) => [...w.rows].sort((a, b) => (a.slots[0] || 999) - (b.slots[0] || 999)).map(q => [(q.slots.join(', ') || '—') + (q.c.half ? { a: ' upper', b: ' lower', in: ' inner', out: ' outer' }[q.c.half] : ''), q.c.name + (q.c.group ? ' (neutral ' + q.c.group + ')' : ''), q.on.map(x => w.names[x]).join(' '), q.c.feeder ? (q.feed ? num(q.feed.amps) : 'See one-line') : num(q.amps), q.c.feeder ? (q.feed ? num(q.feed.va) : 'See one-line') : num(q.va), q.c.feeder ? '—' : Math.round(q.c.demand ?? 100) + '%', q.breaker ? num(q.breaker) + ' A / ' + q.poles + 'P' + (BREAKERS[q.c.type]?.short ? ' ' + BREAKERS[q.c.type].short : '') + (q.c.breaker ? '' : ' *') : '—', q.feed ? (q.feed.size ? (q.feed.sets > 1 ? q.feed.sets + ' × ' : '') + '#' + q.feed.size.replace(' AWG', '') + (q.feed.sized ? ' *' : '') : '—') : wire(q) + (q.sized ? ' *' : ''), pos(q.c.lenM) ? num(unit === 'm' ? q.c.lenM : q.c.lenM / .3048) + ' ' + unit : '—', q.drop ? num(q.drop) + '%' : '—']);
+// ---- the house map ----------------------------------------------------------------------------------------------
+const AREAS = [['Lights and receptacles', ['light', 'recept']], ['Appliances and equipment', ['range', 'dryer', 'water', 'other']], ['Heating and cooling', ['heat', 'ac']], ['EV chargers and motors', ['ev', 'motor']], ['Other panels and feeders', []], ['Spare', ['spare']]];
+/** Every circuit once, sorted by what it is for and split into two sides of about the same height. `tall` gives the height of one circuit. */
+function house(w, tall = () => 1) {
+  const areaOf = q => q.c.feeder ? 4 : AREAS.findIndex(a => a[1].includes(q.c.kind)), list = w.rows.map((q, n) => ({ q, n, area: areaOf(q) })).sort((a, b) => a.area - b.area || a.n - b.n), whole = list.reduce((s, z) => s + tall(z.q), 0), sides = [[], []]; let sum = 0;
+  for (const z of list) { const h = tall(z.q), side = sides[1].length || (sides[0].length && sum + h / 2 > whole / 2) ? 1 : 0, last = sides[side].at(-1); if (last?.area !== z.area) sides[side].push({ area: z.area, name: AREAS[z.area][0], rows: [] }); sides[side].at(-1).rows.push(z.q); sum += h; }
+  return sides;
+}
+/** What a circuit feeds, by kind of device with a count. Boxes and switches are left out. Null when nothing is drawn on it yet. */
+function onCircuit(q) { if (!q.drawn) return null; const n = new Map(); for (const p of q.drawn.list) if (!B.typeOf(p).pass) n.set(p.type, (n.get(p.type) || 0) + B.count(p)); return [...n].map(([type, count]) => ({ type, count })); }
+// Made-up loads to start from on a 120/240 V panel. They are not a list of what the Code asks for.
+const EXAMPLE = [['light', 'Lights, main floor'], ['light', 'Lights, upstairs'], ['recept', 'Bedrooms', { qty: 8 }], ['recept', 'Living room', { qty: 8 }], ['recept', 'Basement', { qty: 8 }], ['recept', 'Bathroom', { qty: 1 }], ['recept', 'Outdoor', { qty: 2 }], ['recept', 'Garage', { qty: 2 }], ['recept', 'Kitchen counter A', { qty: 2, breaker: 20 }], ['recept', 'Kitchen counter B', { qty: 2, breaker: 20 }], ['other', 'Fridge', { each: 700 }], ['other', 'Dishwasher', { each: 1200 }], ['other', 'Washer', { each: 1000 }], ['other', 'Furnace fan', { each: 800 }], ['range', 'Range'], ['dryer', 'Dryer', { breaker: 30 }], ['water', 'Water heater'], ['ac', 'Air conditioner']];
+/** Fills an empty 120/240 V panel with the example. Returns the reason when it cannot. */
+function example(panel, v, p, ohms) {
+  const L = layout(v, p), need = EXAMPLE.reduce((s, [k]) => s + KINDS[k].poles[0], 0) + 2; if (panel.circuits?.length) return 'This panel already has circuits.'; if (L.np !== 2 || Math.abs(v - 240) > 12) return 'The example is for a 120/240 V single-phase panel.'; if (pos(panel.spaces) && panel.spaces < need) return 'The example needs a panel with ' + need + ' spaces or more.';
+  for (const [kind, name, more] of EXAMPLE) add(panel, kind, v, p, ohms, { name, ...more }); return '';
+}
 const HEAD = ['Space', 'Circuit', 'Phase', 'Load A', 'VA', 'Demand', 'Breaker', 'Wire', 'Length', 'Drop'];
-const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, branch: B };
+const api = { SMALL, KINDS, UNITS, MAX, BREAKERS, HALVES, TIES, ORDERS, layout, wired, phaseAt, slotsOf, cells, work, add, share, unshare, remove, replace, move, plan, balance, feederLoad, clean, face, schedule, HEAD, wire, runs, sync, wiring, house, onCircuit, example, AREAS, branch: B };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBPanels = api;
 })(typeof globalThis === 'object' ? globalThis : this);

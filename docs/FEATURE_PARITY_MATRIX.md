@@ -51,7 +51,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 
 | Feature | Saves | Output | Automated tests |
 | --- | --- | --- | --- |
-| Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-one-line-edit-browser.cjs` |
+| Panel Designer and One-Line Drawing | Drawing and panels | Print, PDF, CSV | `panel-designer.test.cjs`, `one-line.test.cjs`, `test-panel-designer-browser.cjs`, `test-panel-map-browser.cjs`, `test-one-line-edit-browser.cjs` |
 | Lighting Control Panels | Yes, and inside a one-line drawing | Print or PDF through the calculation report | `lighting-control.test.cjs`, `test-lighting-control-browser.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |

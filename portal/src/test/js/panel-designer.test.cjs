@@ -331,3 +331,17 @@ test('a panel below counts its largest phase in the neutral above it', () => {
   for (const slot of [1, 3, 5]) { P.add(a, 'other', ...wye, { poles: 1, qty: 1, each: 30, unit: 'A', slot }); P.add(b, 'other', ...wye, { poles: 1, qty: 1, each: 40, unit: 'A', slot }); } E.syncPanelFeeders(d);
   assert.ok(E.calculate(d).issues.some(q => q.id === a.id && /up to 70 A on its neutral/.test(q.text)));
 });
+
+test('map: every circuit is on one side once, areas stay in order, and the sides are close in height', () => {
+  const i = { spaces: 30 }; assert.equal(P.example(i, ...split), ''); const w = work(i, split), sides = P.house(w), ids = sides.flat().flatMap(a => a.rows.map(q => q.c.id));
+  assert.equal(ids.length, 18); assert.equal(new Set(ids).size, 18); assert.deepEqual([...ids].sort(), i.circuits.map(c => c.id).sort()); assert.deepEqual(sides.map(s => s.reduce((n, a) => n + a.rows.length, 0)), [9, 9]); for (const s of sides) assert.deepEqual(s.map(a => a.area), [...s.map(a => a.area)].sort((a, b) => a - b));
+  assert.deepEqual(P.house(work({ circuits: [] }, split)), [[], []]); const one = make(split, [load(5)]); assert.deepEqual(P.house(work(one, split)).map(s => s.length), [1, 0]);
+});
+test('map: a drawn circuit lists its devices by kind, without its boxes and switches', () => {
+  const i = make(split, [['recept', {}]]), on = [i.circuits[0].id]; assert.equal(P.onCircuit(work(i, split).rows[0]), null); for (const [t, more] of [['jbox'], ['recept'], ['recept', { qty: 3 }], ['switch1'], ['light']]) B.addPoint(i, t, { from: i.points?.at(-1)?.id || null, on, ...more });
+  assert.deepEqual(P.onCircuit(work(i, split).rows[0]), [{ type: 'recept', count: 4 }, { type: 'light', count: 1 }]);
+});
+test('map: the example starts clean, leaves room, and refuses a panel it does not suit', () => {
+  const i = { spaces: 24 }; assert.equal(P.example(i, ...split), ''); const w = work(i, split); assert.equal(w.used, 22); assert.ok(w.rows.every(q => q.slots.length && !q.clash && !q.notes.length), JSON.stringify(w.rows.map(q => q.notes))); assert.ok(!w.checks.some(q => q.level === 'bad'), JSON.stringify(w.checks));
+  assert.match(P.example(i, ...split), /already has circuits/); assert.match(P.example({ spaces: 12 }, ...split), /24 spaces/); assert.match(P.example({}, ...wye), /120\/240 V/); assert.match(P.example({}, 208, 1, E.wireOhms), /120\/240 V/);
+});
