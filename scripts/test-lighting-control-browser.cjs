@@ -41,6 +41,30 @@ const server = http.createServer((q, r) => { const f = path.join(dir, q.url.spli
       await p.click('#ft'); assert.match(await p.locator('#lb-route').innerText(), /ft/); await p.click('#m');
       assert.ok(await p.evaluate(w=>document.documentElement.scrollWidth<=w,width), 'office layout overflows at '+width+' '+theme);
       if(width===390 && theme==='daylight') await shot(p,'lighting-office-layout');
+      await p.selectOption('#lb-control','douglas2');
+      await p.selectOption('#lb-zone','box');
+      await p.selectOption('#lb-control-supply','208Y');
+      assert.ok(await p.locator('#lb-control-open').isHidden());
+      await p.selectOption('#lb-control-supply','600Y');
+      assert.match(await p.locator('#lb-control-result').innerText(), /2 proposed breakers · 4 proposed control zones/);
+      assert.ok(await p.locator('#lb-control-open').isVisible());
+      assert.ok(await p.evaluate(w=>document.documentElement.scrollWidth<=w,width), 'control layout overflows at '+width+' '+theme);
+      if(width===390 && theme==='daylight') {
+        await shot(p,'lighting-controls-layout');
+        p.once('dialog', d=>d.dismiss());
+        await p.click('#lb-control-open');
+        assert.ok(await p.locator('#branch-design').isVisible());
+        p.once('dialog', d=>d.accept());
+        await p.click('#lb-control-open');
+        assert.ok(await p.locator('#panel-design').isVisible());
+        assert.match(await p.locator('#panel').innerText(), /editable planning copy/);
+        assert.equal(await p.locator('#panel .lc-board button:not(.is-spare)').count(),4);
+        await p.click('[data-view=branch]');
+        assert.equal(await p.inputValue('#lb-boxLimit'),'2');
+      }
+      await p.selectOption('#lb-control','0-10');
+      assert.ok(await p.locator('#lb-control-open').isHidden());
+
       await p.fill('#lb-sideLimit',''); assert.match(await p.locator('#lb-answer').innerText(),/Check inputs/); assert.equal(await p.locator('#lb-picture svg').count(),0); assert.equal(await p.locator('#lb-route').innerText(),'');
       await p.click('#lb-office');
       await p.selectOption('#lb-mode','rows'); await p.fill('#lb-rows','3');
