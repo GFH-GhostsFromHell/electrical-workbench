@@ -89,7 +89,7 @@
   else if(query.addListener)query.addListener(()=>{if(selection==='system')apply();});
  }
  // The website's menu (workbench-sidebar.js decides where it shows). Its room is kept while the file loads, so the page does not jump.
- if(w.self===w.top&&!w.EWBPages&&!w.document.documentElement.dataset.app&&!w.chrome?.webview&&/^https?:$/.test(w.location.protocol)&&!/\.androidplatform\.net$/.test(w.location.hostname)&&!/ElectricalWorkbenchApp|; wv\)/.test(w.navigator?.userAgent||'')&&!['/','/index.html','/account.html'].includes(w.location.pathname)){
+ if(w.self===w.top&&!w.EWBPages&&!w.document.documentElement.dataset.app&&!w.chrome?.webview&&/^https?:$/.test(w.location.protocol)&&!/\.androidplatform\.net$/.test(w.location.hostname)&&!/ElectricalWorkbenchApp|; wv\)|AppleWebKit(?!.*Safari\/)/.test(w.navigator?.userAgent||'')&&!['/','/index.html','/account.html'].includes(w.location.pathname)){
   const html=w.document.documentElement;let known=null,size=null;try{known=w.sessionStorage.getItem('ewb.sidebar.who.v1');size=w.localStorage.getItem('ewb.sidebar.v1');}catch(e){}
   if(known){html.classList.add('ewb-side');html.style.setProperty('--ewb-side',size==='small'||(size!=='full'&&w.innerWidth<1280)?'64px':'248px');}
   const menu=w.document.createElement('script');menu.src='/workbench-sidebar.js';w.document.head.append(menu);
