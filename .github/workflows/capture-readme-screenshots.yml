@@ -134,7 +134,7 @@ jobs:
           print(found[0][2])")
           xcrun simctl bootstatus "$phone" -b
           xcrun simctl keychain "$phone" add-root-cert "$RUNNER_TEMP/readme-portal/ca.pem"
-          xcrun simctl status_bar "$phone" override --time 9:00 --batteryState charged --batteryLevel 100 --wifiBars 3
+          xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 || echo "The status bar keeps its own time."
           mkdir -p ../docs/screenshots/iphone
           export TEST_RUNNER_PICTURE_FOLDER="$GITHUB_WORKSPACE/docs/screenshots/iphone" TEST_RUNNER_SANDBOX_HOST=localhost:18443
           export TEST_RUNNER_SAMPLE_USER="$SAMPLE_USER" TEST_RUNNER_SAMPLE_PASSWORD="$SAMPLE_PASSWORD"

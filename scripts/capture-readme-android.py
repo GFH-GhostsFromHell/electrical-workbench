@@ -108,23 +108,28 @@ def screen(name, steps):
         print("::warning::Android picture", name, "was not taken:", error)
 
 
-def bend():
-    tap(find("Bend conduit"))
-    find("What are you bending?")
-    for _ in range(6):
+def scroll_tap(start):
+    """Tap the first thing on screen whose words begin like this, scrolling down to it. Pages also list what is off screen."""
+    for _ in range(12):
         for node in nodes():
             words = (node.get("text") or "") + (node.get("content-desc") or "")
-            if words.startswith("Obstruction offset · far bend critical"):
-                tap(node)
-                time.sleep(3)
-                return
-        adb("shell", "input", "swipe", "540", "1700", "540", "900", "400")
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+            if words.startswith(start) and x2 > x1 and y2 - y1 > 20 and 250 < (y1 + y2) // 2 < 1880:
+                return tap(node)
+        adb("shell", "input", "swipe", "540", "1600", "540", "1000", "500")
         time.sleep(1)
-    raise RuntimeError("No offset in the list")
+    raise RuntimeError("Not found by scrolling: " + start)
+
+
+def bend():
+    scroll_tap("Bend conduit")
+    find("What are you bending?")
+    scroll_tap("Obstruction offset · far bend critical")
+    time.sleep(3)
 
 
 def opened(label, wait=6):
-    tap(find(label))
+    scroll_tap(label)
     time.sleep(wait)
 
 
@@ -134,6 +139,6 @@ screen("conduit-bending", bend)
 screen("circuit", lambda: opened("Size a circuit"))
 screen("conduit-fill", lambda: opened("Conduit fill"))
 screen("troubleshooting", lambda: opened("Troubleshoot equipment"))
-screen("safety", lambda: opened("Safety"))
+screen("safety", lambda: (tap(find("Safety")), time.sleep(3)))
 demo("exit")
 sys.exit(1 if len(failed) > 3 else 0)
