@@ -488,4 +488,4 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 ### 2026-12-31: README pictures
 - `docs/readme-screenshots`: README.md shows the website's features and the real Android and iPhone apps, with an invented account. Run **Capture README web UI screenshots** by hand to take the app pictures again. No app code changed.
-- Found while taking them: worksheets opened inside the Android app ask for `/favicon.svg`, which is not packed, so the logo in their header is a broken picture (seen on Conduit fill). Pack it on Android, and check iPhone and Windows.
+- Found while taking them, and fixed in `fix/packed-logo`: the bar on worksheets inside the Android and iPhone apps asked for `/favicon.svg`, which no app packs, so its logo was a broken picture on up to 38 pages. The bar now draws the logo itself, and the packed-tools test no longer skips that file and fails on any broken picture.
