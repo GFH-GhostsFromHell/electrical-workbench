@@ -271,7 +271,7 @@ Status: Arithmetic-tested planning estimate; code compliance unverified. `lighti
 
 ### Lighting control panels (2026-12-28)
 
-Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code.
+Status: Unverified. `lighting-control.html` adds amps by circuit and phase, flags a continuous circuit over 80% of its breaker (Rule 8-104) and uses the existing standard-size list for a feeder. Relay, transformer, wire-length and DALI limits are makers' values, not Code values. Sources and open points: [LIGHTING_CONTROL_PANELS.md](LIGHTING_CONTROL_PANELS.md). Not compared with the licensed Code. Office branch-layout follow-up transfers checked fixture counts and explicitly accepted ordinary line-to-neutral circuit designs into Panel Designer using the existing calculation engines. Tests cover invalid review keys, panel supply compatibility, atomic space refusal, retained fixture loads and unknown wire lengths. No full conductor/conduit/box, control or emergency verification is added; status remains Unverified.
 
 ### Relay Ladder Trainer (2026-12-30)
 

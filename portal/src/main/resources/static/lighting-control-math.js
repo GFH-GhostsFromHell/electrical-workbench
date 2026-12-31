@@ -280,11 +280,32 @@
       delete backbone.groups;
     }
     return { errors, rows, columns, length, width, count, voltage, breaker, watts, amps, confirmed, preset, mode, backbone,
+      inputPf: confirmed ? Math.min(1, watts / (voltage * amps)) : pf,
       totalAmps: count * amps, totalWatts: count * watts, limit, maxLoad, max, driverLimit,
       minCircuits: max > 0 ? Math.ceil(count / max) : null, oneFits: max >= count, circuits,
       exceeds: circuits.some(c => c.over), poles: [208,240].includes(voltage) ? 2 : 1,
       spacingX: length / columns, spacingY: width / rows };
   }
-  const api = { HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
+  // Send entered values, not a trusted result or measured wire lengths. The panel
+  // reruns this same engine before adding an ordinary line-to-neutral design.
+  const LIGHT_PANEL_KEY = 'ewb.lighting.panel.v1', PANEL_TTL = 600000;
+  const DRAFT_FIELDS = ['fixture','voltage','breaker','rows','columns','mode','watts','amps','pf','length','width','driverLimit','sideLimit','boxLimit','wiring'];
+  function panelDraftResult(raw) {
+    if (!raw || !['manual','rab'].includes(raw.fixture) || raw.mode !== 'backbone') return null;
+    if (DRAFT_FIELDS.some(k => raw[k] != null && (typeof raw[k] !== 'string' && typeof raw[k] !== 'number' || String(raw[k]).length > 40))) return null;
+    const r = branchPlan(raw);
+    if (r.errors.length || r.exceeds || r.poles !== 1 || !Number.isFinite(r.inputPf) || r.inputPf < .05 || r.circuits.length > 84 || r.count + r.backbone.boxes.length > 400) return null;
+    return r;
+  }
+  function lightingPanelDraft(raw, now = Date.now()) {
+    const inputs = Object.fromEntries(DRAFT_FIELDS.map(k => [k, raw?.[k] ?? '']));
+    if (!panelDraftResult(inputs)) return null;
+    return { lightingPanelVersion: 1, made: now, inputs };
+  }
+  function validateLightingPanelDraft(q, now = Date.now()) {
+    if (q?.lightingPanelVersion !== 1 || !Number.isFinite(q.made) || q.made > now || now-q.made >= PANEL_TTL) return null;
+    return panelDraftResult(q.inputs);
+  }
+  const api = { LIGHT_PANEL_KEY, lightingPanelDraft, validateLightingPanelDraft, HIGH_BAY, branchPlan, LOADS, SUPPLIES, SYSTEMS, GAUGES, DOUGLAS_FT, GE_FT, LUTRON_FT, QS_FT, OHM, daliM, DRIVER, driverOf, DOUGLAS, MAX, FT, list, letter, blank, blankRelay, clean, resize, calculate, press, load, label, report, phaseOf, fmt: f };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBLightingControl = api;
 })(typeof window === 'object' ? window : globalThis);
