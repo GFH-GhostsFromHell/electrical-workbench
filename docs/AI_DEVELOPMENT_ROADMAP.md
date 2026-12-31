@@ -355,11 +355,17 @@ Next: Render settings and store privacy forms (owner), then a public page for ea
 
 `/tools` and 12 pages anyone can read, one for each main calculator: what it does, a picture from the tool, a worked example and its limits. The calculators still need a sign-in. No calculation changed. How to edit them: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md). Next: pages for more of the tools, chosen from what Search Console shows people look for.
 
+### 2026-12-30: Google sign-in says why it failed (`fix/google-signin-reasons`)
+
+- Google sign-in is on for the website. The sign-in page and the profile now give the actual reason, and the log keeps one word with no personal details. A profile cannot take an email another account uses, which would have connected Google once and then locked it out.
+- Website only. Android, iPhone and Windows keep username and password; Google in those apps needs its own secure sign-in flow.
+- Next: the owner confirms one complete Google sign-in and one new sign-up.
+
 ### 2026-12-30: fuller search listings (`fix/search-listings`)
 
 - The home page and the 12 calculator pages with their list give search engines a site name, a preview picture, one address each and permission for longer previews. The sitemap says when pages changed. The sign-in page's introduction links to seven calculator pages. Website only; no calculation changed.
 - Search Console's redirect notice was for two addresses that should redirect. Details: [USAGE_ANALYTICS.md](USAGE_ANALYTICS.md).
-- Next, after release: run **Submit public pages to search engines**, send the sitemap to Bing again (it had crawled none of the site on 2026-12-30) and ask Google to read the home page again.
+- Released 2026-12-30 (`933b9fdd`) and submitted to Google and Bing the same evening. Bing had crawled none of the site by then. Next: check both in about a week.
 
 ### 2026-12-28: turning an Android phone keeps your place
 

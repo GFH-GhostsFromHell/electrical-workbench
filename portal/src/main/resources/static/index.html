@@ -129,7 +129,19 @@ body #ewb-theme-host.ewb-theme-floating{left:12px;right:auto}
 <script>
 const qs=new URLSearchParams(location.search);
 if(qs.has('error'))document.getElementById('error').style.display='block';
-if(qs.has('googleError'))document.getElementById('googleError').style.display='block';
+if(qs.has('googleError')){
+  // The server sends one fixed word. An unknown or missing word keeps the general message.
+  const why={exists:'This email already has an Electrical Workbench account. Sign in with your username and password, then connect Google under Profile & Settings. Forgot your username? Use Find username.',
+    taken:'Another Electrical Workbench account already uses this Google account or its email address. Use Find username to see which one, or contact support.',
+    mismatch:'That Google account has a different email address from your Electrical Workbench profile. Use the Google account that matches, or change the email under Profile & Settings.',
+    disabled:'This account is disabled. Contact support.',
+    unverified:'Google has not verified the email address on that account. Verify it with Google, then try again.',
+    expired:'That took too long or was opened twice. Please try again.',
+    cancelled:'Google sign-in was cancelled.',
+    setup:'Google sign-in is not working on our side right now. Your username and password still work.'}[qs.get('googleError')];
+  if(why)document.getElementById('googleError').textContent=why;
+  document.getElementById('googleError').style.display='block';
+}
 (async()=>{const el=document.getElementById('cloud');try{const r=await fetch('/api/public/client-health');if(!r.ok)throw 0;const h=await r.json();el.innerHTML='● <span class="ok">Cloud connected</span> · API '+h.apiVersion}catch(e){el.innerHTML='● <span class="bad">Cloud waking or offline</span>'}})();
 (async()=>{try{const r=await fetch('/api/public/auth-options');if(!r.ok)return;const a=await r.json();if(a.google){googleButton.style.display='block';googleDivider.style.display='flex';googleHint.style.display='block';googleWords.hidden=false}}catch(e){}})();
 // Toronto's weather behind the form. Without an answer the picture stays as it is.
