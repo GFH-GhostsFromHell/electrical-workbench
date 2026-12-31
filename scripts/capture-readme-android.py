@@ -69,7 +69,7 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
 
 
-adb("shell", "wm", "size", "1080x2340")
+adb("shell", "wm", "size", "1080x1920")
 adb("shell", "wm", "density", "420")
 adb("shell", "settings", "put", "global", "sysui_demo_allowed", "1")
 demo("enter")
@@ -109,14 +109,14 @@ def screen(name, steps):
 
 
 def scroll_tap(start):
-    """Tap the first thing on screen whose words begin like this, scrolling down to it. Pages also list what is off screen."""
+    """Tap the first thing on screen whose words begin like this, scrolling down to it above the bottom bar. Pages also list what is off screen."""
     for _ in range(12):
         for node in nodes():
             words = (node.get("text") or "") + (node.get("content-desc") or "")
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
-            if words.startswith(start) and x2 > x1 and y2 - y1 > 20 and 250 < (y1 + y2) // 2 < 1880:
+            if words.startswith(start) and x2 > x1 and y2 - y1 > 20 and 250 < (y1 + y2) // 2 < 1540:
                 return tap(node)
-        adb("shell", "input", "swipe", "540", "1600", "540", "1000", "500")
+        adb("shell", "input", "swipe", "540", "1300", "540", "800", "500")
         time.sleep(1)
     raise RuntimeError("Not found by scrolling: " + start)
 
