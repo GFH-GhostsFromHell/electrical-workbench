@@ -289,6 +289,8 @@ Tap paths: 3 m (Rule 14-100(b), or 28-110(2)(a) for motors, which needs metal), 
 
 Status: Unverified. `fire-alarm.html` replaces the catalogue link to the guided fire alarm worksheet. Arithmetic is tested against hand-worked answers. Rule 32-200 and Building Code Article 3.2.7.8 were read in published guides, not the licensed text. Sources and gaps: [FIRE_ALARM_TOOL.md](FIRE_ALARM_TOOL.md).
 
+2026-12-30: added isolators over four floors, loop cable, sprinkler switches and a cover switch. Arithmetic and circuit behaviour are tested. Limits are entered by the user; the starting ones are examples. No ULC requirement is stated or checked. Status stays Unverified.
+
 ### Taps and disconnects in the load tools, and lighting circuits (2026-12-26)
 
 No new Code value or table. `splitter-planner.js` `one()` uses the same equipment sizes and tap paths as the group; `one-line-engine.js` calls the same functions, and a test compares both over 400 mixes. A small feeder with no motor or welder on it is now also held to its Rule 14-104(2) breaker limit, so a 10 AWG feeder is not offered behind a 35 A main.
