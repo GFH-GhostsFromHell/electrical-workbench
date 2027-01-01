@@ -1,0 +1,25 @@
+title: What decides the polarity of a DC generator, and the table my report lost
+excerpt: Reverse the field or the rotation and the voltage flips. Reverse both and it doesn’t. Plus a missing set of readings, found.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), January 2019, written with two lab partners. Original title: Effects of Shunt Field Current on the Terminal Voltage Polarity of a Separately Excited DC Shunt Generator.
+
+<h2>The short answer</h2>
+<p>Two things set the polarity: which way the shaft turns, and which way the field current flows. Reverse <strong>one</strong> and the output reverses. Reverse <strong>both</strong> and it stays the same.</p>
+<h2>We tried all four</h2>
+<figure src="dc-generator-polarity.svg" alt="Grid of four results. Clockwise: minus 106.8 volts, or plus 101.6 with the field reversed. Counter-clockwise: plus 125.7, or minus 126.6 with the field reversed.">Opposite corners match in sign.</figure>
+<p>It works because the voltage comes from three things multiplied together: the field strength, the speed and a constant for the machine. Make one negative and the answer is negative. Make two negative and they cancel.</p>
+<p>There is one thing I can’t explain. The counter-clockwise voltages are about 20% higher, with the same field current written down. The speed or the field must have been different. From the next test, about 102 V is right for that field current at 1800 rpm, so the counter-clockwise pair is the odd one.</p>
+<h2>How much voltage: the field</h2>
+<p>The published report shows the speed table twice and leaves this one out. I found the readings in an earlier copy of it.</p>
+<table><thead><tr><th>Field current</th><th>Volts at 1800 rpm</th></tr></thead><tbody><tr><td>225 mA</td><td>93.4</td></tr><tr><td>256 mA</td><td>100.8</td></tr><tr><td>285 mA</td><td>107.1</td></tr><tr><td>300 mA</td><td>112.1</td></tr><tr><td>315 mA</td><td>114.0</td></tr><tr><td>345 mA</td><td>120.6</td></tr><tr><td>375 mA</td><td>127.1</td></tr></tbody></table>
+<figure src="dc-generator-field-volts.svg" alt="Line chart. Voltage rises from 93 to 127 volts as the field goes from 225 to 375 milliamps, well below a straight line.">The gap from the straight line is the iron filling up.</figure>
+<p>Two thirds more field gave only 36% more voltage. The iron was already <a href="/hysteresis-and-magnetic-saturation-of-a-dc-generator/">getting full</a>.</p>
+<h2>How much voltage: the speed</h2>
+<figure src="dc-generator-speed-volts.svg" alt="Line chart. Voltage rises from 67 to 105 volts as speed goes from 900 to 1500 rpm, slightly below a straight line.">Close to a straight line, but it falls behind a little.</figure>
+<p>Voltage should follow speed exactly. Two thirds more speed should give 111.8 V, and we got 105.0. That is 6% short, and it gets worse steadily as the test goes on. The likely cause is the field winding warming up. Warm copper has more resistance, so the field current drops unless you keep adjusting it.</p>
+<p><strong>The lesson:</strong> read the field current at <em>every</em> step, not just the first.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It lost the field current table</strong> and then discussed it anyway.</li><li><strong>The signs in its polarity table are wrong.</strong> The field current is written as −0.253 A in all four tests, though the field was reversed in two. The first test is listed as −106.8 V and “positive.”</li><li><strong>It said flux makes a small voltage even when nothing turns.</strong> No movement, no voltage.</li><li><strong>It named the wrong hand-rule formula.</strong> Force on a wire, F = B × I × L, is for motors. A generator uses E = B × L × v.</li></ul>
+<h2>When this matters</h2>
+<ul><li><strong>Generator output is backward:</strong> check the rotation, then the field leads. Swap the two field leads <em>or</em> the two armature leads, not both.</li><li><strong>It is self-excited:</strong> reversing the rotation stops it building up at all, because it then cancels its own leftover magnetism.</li><li><strong>You are about to connect it to a battery or another generator:</strong> check the polarity with a meter first. Connecting it backward is a short circuit with two sources feeding it.</li><li><strong>A DC motor turns the wrong way:</strong> same rule. Swap the field or the armature, not both.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. The field current table is from an earlier draft of the same report.</li></ul>

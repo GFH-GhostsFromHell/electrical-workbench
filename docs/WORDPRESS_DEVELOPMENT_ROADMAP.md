@@ -132,4 +132,6 @@ Plugin 0.9.10 adds the nine ELEC 1002 motor control labs: manual starter, hand-o
 
 Plugin 0.9.11 adds the soft starter and the three PowerFlex labs, for thirty-three of about 80. **The PDF on the Soft Starters post is the wrong file:** it is the remote control lab with a Lab 10 cover. The article uses the owner's own soft starter notes from Drive ("LAB #10 SOFTSTARTER") and says so. The owner needs to decide whether to replace that PDF.
 
-Plugin 0.9.12 adds the DC shunt and compound motors, two DC drive labs and the Omron ramp lab, for thirty-eight of about 80. In the current limiting lab the "flat topping" was almost certainly the data acquisition unit clipping on its 4 A range, not the drive; the article explains why. Next: the DC generator and transformer labs.
+Plugin 0.9.12 adds the DC shunt and compound motors, two DC drive labs and the Omron ramp lab, for thirty-eight of about 80. In the current limiting lab the "flat topping" was almost certainly the data acquisition unit clipping on its 4 A range, not the drive; the article explains why.
+
+Plugin 0.9.13 adds three DC generator labs and four single-phase transformer labs, for forty-five of about 80. The polarity report prints its speed table twice; the missing field current table came from an earlier draft in Drive and is in the article. Next: the three-phase transformer and RLC labs.

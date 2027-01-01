@@ -1,0 +1,25 @@
+title: Transformer voltage drop: our 5% was really under 4%
+excerpt: The output sagged by 6 V under load. A third of that was the supply, not the transformer.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), early 2019. Original title: Transformer Voltage Regulation.
+
+<h2>The short answer</h2>
+<p>Voltage regulation is how much a transformer’s output drops from no load to full load. Our report said 5.08%. Two corrections bring it to about <strong>3.7% at 78% load</strong>, or roughly <strong>4.7% at full load</strong>.</p>
+<h2>What we measured</h2>
+<figure src="transformer-voltage-load.svg" alt="Line chart against load. The secondary falls from 120 to 113.9 volts. The primary also falls, from 120.2 to 118.3.">The grey line is the supply. It should have been flat.</figure>
+<table><thead><tr><th>Load</th><th>Primary</th><th>Secondary</th></tr></thead><tbody><tr><td>None</td><td>120.2 V</td><td>120.0 V</td></tr><tr><td>20%</td><td>119.9 V</td><td>118.7 V</td></tr><tr><td>39%</td><td>119.4 V</td><td>117.2 V</td></tr><tr><td>57%</td><td>118.8 V</td><td>115.8 V</td></tr><tr><td>78%</td><td>118.3 V</td><td>113.9 V</td></tr></tbody></table>
+<h2>Correction 1: the formula</h2>
+<p>Regulation is the drop divided by the <strong>full-load</strong> voltage: (120 − 113.9) ÷ 113.9 = 5.36%. The report wrote that formula, then divided by 120.</p>
+<h2>Correction 2: the supply sagged</h2>
+<p>The definition says the primary voltage stays the same. Ours fell by 1.9 V. Not all of the 6.1 V drop belongs to the transformer.</p>
+<ol><li>With no load, the output was 120.0 ÷ 120.2 = 0.9983 of the input.</li><li>At 118.3 V in, an unloaded transformer would give 118.3 × 0.9983 = 118.1 V.</li><li>We got 113.9 V. So the transformer dropped 4.2 V.</li><li>4.2 ÷ 113.9 = <strong>3.7%</strong>.</li></ol>
+<p>That was at 78% load, because the resistors ran out. The drop grows in step with current, so at full load it would be about 3.7 ÷ 0.78 = <strong>4.7%</strong>.</p>
+<h2>Efficiency came free</h2>
+<figure src="transformer-efficiency-load.svg" alt="Line chart of efficiency against load: 80.4 percent at 20 percent load, 87.6 at 39, 90.0 at 57 and 90.7 at 78.">From the watt readings in the same table.</figure>
+<p>With no load it took 13.5 W just to keep the iron magnetized. At 78% load the total loss was 22.8 W, so about 9.3 W was heat in the windings. Iron loss stays the same and winding loss follows the square of the current, so they become equal close to full load. That is where this transformer is most efficient.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It explained a secondary current with no load.</strong> There isn’t any. With nothing connected, the secondary current is zero, and the power reading of 0.012 W says so. The 259 mA is in the <em>primary</em>, magnetizing the iron.</li><li><strong>One current is mistyped.</strong> Test 3 says 790 mA. 117.2 V across 120 Ω is 977 mA, and 114.7 W agrees with that.</li><li><strong>It listed the open circuit as 0 Ω.</strong> Open is infinite. Zero would be a short circuit.</li><li><strong>It divided a primary current from one test by a secondary current from another</strong> and called it a ratio.</li><li><strong>It compared regulation with full-load amps.</strong> They are separate ratings. One is about voltage, the other about heat.</li></ul>
+<h2>Using this on site</h2>
+<ul><li><strong>Lights dim when a motor starts?</strong> Measure both sides of the transformer at the same moment. If the primary sags too, the problem is upstream.</li><li><strong>Output always low?</strong> Look for a tap. A 2.5% tap may be all it needs.</li><li><strong>Low regulation isn’t always better.</strong> It comes from low impedance, and low impedance means more <a href="/feeder-fault-current-relay-trip-time/">fault current</a>.</li></ul>
+<p>This lab used resistors. Motors and capacitors behave differently, which is <a href="/transformer-voltage-regulation-and-efficiency/">the next lab</a>.</p>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Regulation and efficiency are recalculated from them.</li></ul>

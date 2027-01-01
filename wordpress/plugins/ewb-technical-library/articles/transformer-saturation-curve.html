@@ -1,0 +1,27 @@
+title: Transformer saturation: two tests that turned out to be one curve
+excerpt: We overvolted a small transformer and its no-load current took off. Convert the readings and both tests land on the same line.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), early 2019. Original title: Transformer Saturation Curve.
+
+<h2>The short answer</h2>
+<p>Too much <strong>voltage</strong> saturates a transformer. Too much load doesn’t. Go a little past the rated voltage and the magnetizing current shoots up, even with nothing connected to the other side.</p>
+<h2>The two tests</h2>
+<p>The transformer is a 300 VA Hammond with 120 V and 88 V windings. Nothing was connected to the output.</p>
+<ul><li><strong>Test 1:</strong> we fed the 120 V winding, from 0 up to its rated 120 V.</li><li><strong>Test 2:</strong> we fed the 88 V winding, from 0 up to 110 V. That is <strong>25% too much</strong>.</li></ul>
+<p>The report treated them as a good result and a bad result. They are two halves of the same thing.</p>
+<h2>Put them on one graph</h2>
+<p>To compare them, convert test 2 to the 120 V winding. Use the voltage we measured there, and multiply the current by 88 ÷ 120.</p>
+<figure src="transformer-saturation-combined.svg" alt="Line chart of magnetizing current against volts. Both tests follow one line: nearly flat to 80 volts, 266 milliamps at 120, then climbing to 685 at 149.">Blue stops at rated voltage. Orange carries on past it.</figure>
+<p>They fall on the same line. At about 120 V, test 1 gives 266 mA and test 2 gives 278. The iron doesn’t care which winding you use. It only responds to the <strong>volts per turn</strong>.</p>
+<h2>What it shows</h2>
+<table><thead><tr><th>On the 120 V winding</th><th>Magnetizing current</th></tr></thead><tbody><tr><td>80 V</td><td>102 mA</td></tr><tr><td>120 V (rated)</td><td>266 mA</td></tr><tr><td>136 V</td><td>403 mA</td></tr><tr><td>149 V</td><td>685 mA</td></tr></tbody></table>
+<p>From rated voltage to 149 V is 24% more voltage and <strong>2.6 times</strong> the current. This transformer is already on the bend at its rated voltage. Most are, because using more iron would cost more.</p>
+<h2>Why it happens</h2>
+<p>The voltage forces the iron’s magnetism to swing back and forth. More voltage needs a bigger swing. Once the iron is full, it takes a lot of extra current to squeeze in a little more. That current isn’t a smooth wave either. It comes in sharp peaks, which means <a href="/power-quality-lab-4-variable-speed-drives-and-harmonics/">harmonics</a>.</p>
+<h2>Where you will meet it</h2>
+<ul><li><strong>Wrong tap.</strong> Connected for 208 V on a 240 V supply, a transformer hums, heats up and may trip with no load.</li><li><strong>Wrong frequency.</strong> A 60 Hz transformer on 50 Hz at the same voltage acts like 20% too much voltage.</li><li><strong>Switching on.</strong> For a few cycles the iron can be pushed far past full, and the current can reach many times normal. That is inrush, and it is why the primary breaker has to be chosen to ride through it.</li><li><strong>DC on the winding.</strong> Even a little pushes the iron to one side.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said going over the current rating causes saturation.</strong> In test 2 the winding carried 0.93 A, far below its 3.4 A rating. It saturated anyway, from voltage. Load current in one winding is cancelled by load current in the other.</li><li><strong>It blamed eddy currents and lost resistance.</strong> The extra current is magnetizing current.</li><li><strong>It said the two tests behaved differently.</strong> Only the range was different.</li><li><strong>It gave lifetimes and failure temperatures without a good source.</strong> Use the temperature rating on the nameplate.</li></ul>
+<h2>Doing the test</h2>
+<ol><li>Leave the other winding open and insulated. It is live: in test 2 it reached 149 V.</li><li>Raise the voltage slowly and stop when the current starts to run away.</li><li>Use a true RMS meter. The wave is too peaky for an averaging one.</li><li>Turn the voltage back to zero before switching off, so you don’t leave the iron magnetized.</li></ol>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Test 2 currents are converted to the 120 V winding by multiplying by 88 ÷ 120.</li></ul>
