@@ -1,0 +1,25 @@
+title: Resistor, inductor, capacitor: one transformer, three very different loads
+excerpt: The same transformer measured 91%, 53% and 1% efficient. It lost about the same number of watts every time.
+paper: My original Georgian College report for Power Transmission and Distribution (ELEC 2023), early 2019. Original title: Transformer Voltage Regulation and Efficiency.
+
+<h2>The short answer</h2>
+<p>The kind of load changes how much a transformer’s voltage drops. A capacitor can even push it <strong>up</strong>. But the heat inside depends on amps, not on the kind of load. That is why transformers are rated in <strong>VA</strong> and not watts.</p>
+<h2>Voltage</h2>
+<figure src="transformer-load-types.svg" alt="Line chart of secondary voltage against load. The resistor pulls it from 122.6 to 116 volts, the inductor to 121, and the capacitor lifts it to 122.9.">One inductor reading, at 20% load, is left out because it looks copied from the resistor column.</figure>
+<table><thead><tr><th>Load</th><th>Drop near full current</th></tr></thead><tbody><tr><td>Resistor</td><td>5.7%</td></tr><tr><td>Inductor</td><td>1.3%</td></tr><tr><td>Capacitor</td><td>−0.4% (a rise)</td></tr></tbody></table>
+<p>In a small transformer like this, most of the drop is from the resistance of the copper. A resistor’s current lines up with that and takes the full effect. Current into an inductor or capacitor is a quarter cycle out of step, so it mostly misses it.</p>
+<p><strong>In a large transformer it is the other way round.</strong> There the magnetic leakage matters more than the copper, and motors pull the voltage down more than heaters do. Don’t carry these three numbers over to a big unit.</p>
+<h2>Efficiency, and why it misleads</h2>
+<table><thead><tr><th>Load</th><th>Watts in</th><th>Watts out</th><th>Efficiency</th></tr></thead><tbody><tr><td>Resistor</td><td>254</td><td>232</td><td>91.3%</td></tr><tr><td>Inductor</td><td>55.0</td><td>28.9</td><td>52.5%</td></tr><tr><td>Capacitor</td><td>23.4</td><td>0.2</td><td>0.9%</td></tr></tbody></table>
+<p>It looks as if the transformer got terrible. It didn’t. Look at the watts it lost:</p>
+<figure src="transformer-load-losses.svg" alt="Bar chart of watts lost inside the transformer: resistor 22.0, inductor 26.1, capacitor 23.2.">Input watts minus output watts, with about 2 A flowing each time.</figure>
+<p>The losses are nearly the same. An ideal capacitor uses no power at all, so there is almost nothing to divide by. Efficiency only means something when the load is doing real work.</p>
+<h2>So that is what VA is for</h2>
+<p>With the capacitor, a wattmeter on the output read 0.2 W. But 2.20 A was flowing in a winding rated 2.5 A, and the transformer was getting just as warm as with a 232 W heater. Rate it in watts and you would think it was idle.</p>
+<p>The amps heat the copper and the volts heat the iron. Multiply them and you get VA. Size a transformer by the VA of the load, or its current. <a href="/75-kva-transformer-current/">Here is a worked example</a>.</p>
+<h2>Watch for capacitors with no load</h2>
+<p>The voltage rise here is small. On a real system, a large capacitor bank left on at night, when the motors are off, can push the voltage up enough to <a href="/transformer-saturation-curve/">saturate transformers</a> and shorten equipment life. That is why banks are switched with the load.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It left out the minus sign.</strong> With the capacitor, the voltage rose.</li><li><strong>It added up the three loads’ full-load percentages</strong> and the primary current to get a nameplate rating. Those can’t be added. The rating is 300 VA, for any kind of load.</li><li><strong>It said VA is real power.</strong> Watts are real power. VA is volts times amps.</li><li><strong>It gave the inductor’s secondary power factor as 0.49.</strong> 28.9 W ÷ 250 VA is 0.12.</li><li><strong>Its table of resistor values is wrong.</strong> Test 1 was 57 Ω, not 514, and tests 2 and 3 were 80 and 120 Ω.</li><li><strong>It said a poor power factor makes the transformer inefficient.</strong> It uses up capacity and heats the wires for no useful work. The transformer itself loses about the same.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Regulation, losses and power factor are recalculated from them.</li></ul>

@@ -358,7 +358,48 @@ def dcmotors():
     chart("ramp-acceleration-rate", "How hard the motor is pushed", [("Linear", BLUE, [(0, 6), (10, 6)]), ("S-curve", PURPLE, rate)], "Seconds into a 10 s ramp", "Hz gained per second", [0, 2, 4, 6, 8, 10], [0, 3, 6, 9], h=440, dots=False)
 
 
+def generators():
+    """DC generator and small transformer articles."""
+    GREY = "#66788a"
+    ma = [178, 197, 217, 237, 257, 277, 297, 317, 337, 357, 377, 397, 417, 437, 457]
+    up = [58.3, 63.2, 68.0, 72.7, 77.2, 81.1, 84.6, 87.4, 90.6, 93.4, 96.4, 98.1, 100, 102, 104]
+    dn = [62.8, 67.8, 72.9, 76.4, 80.5, 84.2, 87.1, 90.3, 92.7, 95.2, 97.0, 99.1, 101, 102, 104]
+    chart("dc-generator-hysteresis", "Coming back down, the voltage stays higher", [("Turning up", BLUE, list(zip(ma, up))), ("Turning down", AMBER, list(zip(ma, dn)))], "Field current (mA)", "Volts at 1200 rpm", [150, 200, 250, 300, 350, 400, 450, 500], [50, 60, 70, 80, 90, 100, 110])
+    bars("dc-generator-field-gain", "Volts gained from the next 20 mA", [("From 178 mA", 4.9), ("From 297 mA", 2.8), ("From 437 mA", 2.0, AMBER)], " V", digits=1, label_w=170)
+    b = [t(24, 40, "Flip one and it reverses. Flip both and it doesn\u2019t.", 25, weight=700)]
+    for j, (row, cells) in enumerate((("Clockwise", (("\u2212106.8 V", AMBER), ("+101.6 V", BLUE))), ("Counter-clockwise", (("+125.7 V", BLUE), ("\u2212126.6 V", AMBER))))):
+        y = 140 + j * 130
+        b.append(t(206, y + 62, row, 21, "end"))
+        for i, (v, c) in enumerate(cells):
+            x = 226 + i * 240
+            b += [f'<rect x="{x}" y="{y}" width="224" height="110" rx="10" fill="{c}"/>', t(x + 112, y + 67, v, 33, "middle", "#fff", 700)]
+    b += [t(338, 118, "Field one way", 22, "middle", weight=600), t(578, 118, "Field reversed", 22, "middle", weight=600)]
+    svg("dc-generator-polarity", 408, b, "Clockwise: minus 106.8 volts, or plus 101.6 with the field reversed. Counter-clockwise: plus 125.7 volts, or minus 126.6 with the field reversed.")
+    chart("dc-generator-field-volts", "More field gives more volts, but less each time", [("Measured", BLUE, [(225, 93.4), (256, 100.8), (285, 107.1), (300, 112.1), (315, 114), (345, 120.6), (375, 127.1)]), ("If it were a straight line", GREY, [(225, 93.4), (375, 155.7)], True)], "Field current (mA) at 1800 rpm", "Volts", [200, 250, 300, 350, 400], [80, 100, 120, 140, 160])
+    chart("dc-generator-speed-volts", "More speed gives more volts", [("Measured", BLUE, [(900, 67.09), (1020, 75.7), (1140, 83.6), (1200, 87.2), (1260, 90.7), (1380, 98.1), (1500, 105.0)]), ("If it were a straight line", GREY, [(900, 67.09), (1500, 111.8)], True)], "rpm with the field at 350 mA", "Volts", [800, 1000, 1200, 1400, 1600], [60, 80, 100, 120])
+    chart("compound-generator-voltage", "How each connection holds its voltage", [("Short shunt", AMBER, [(2, 130.3), (107, 127.2), (207, 124.8), (305, 122.7), (429, 124.1), (527, 123.3), (619, 122.2), (710, 121.8)]), ("Long shunt", BLUE, [(2, 130.9), (108, 127.8), (208, 125.5), (305, 122.8), (413, 119.9), (502, 117.6), (585, 115.6), (669, 113.6)]), ("Opposing", PURPLE, [(2, 131), (104, 123), (190, 114), (265, 107), (323, 93.3), (339, 79.3), (346, 68.0), (319, 54.1)])], "Load current (mA)", "Volts at 1800 rpm", [0, 200, 400, 600, 800], [40, 60, 80, 100, 120, 140])
+    bars("dc-generator-regulation", "Voltage lost under load, by connection", [("Self-excited", 33.2, GREY), ("Separately excited", 18.8, GREY), ("Compound, long shunt", 15.2), ("Compound, half field", 9.8), ("Compound, short shunt", 7.0)], "%", digits=1, label_w=260)
+    # what a 2:1 transformer does
+    b = [t(24, 40, "A 2 to 1 transformer, test 3", 27, weight=700), line(30, 110, 285, 110, INK, 3), line(30, 290, 285, 290, INK, 3)]
+    b += [f'<path d="M285 110' + "a13 15 0 0 1 0 30" * 6 + f'" fill="none" stroke="{BLUE}" stroke-width="4"/>', line(317, 100, 317, 300, INK, 4), line(329, 100, 329, 300, INK, 4)]
+    b += [f'<path d="M361 155' + "a13 15 0 0 0 0 30" * 3 + f'" fill="none" stroke="{AMBER}" stroke-width="4"/>', line(361, 155, 620, 155, INK, 3), line(361, 245, 620, 245, INK, 3), f'<rect x="604" y="165" width="32" height="70" fill="#fff" stroke="{INK}" stroke-width="3"/>', line(620, 155, 620, 165, INK, 3), line(620, 235, 620, 245, INK, 3)]
+    b += [t(150, 190, "120 V", 30, "middle", BLUE, 700), t(150, 228, "0.20 A", 25, "middle", BLUE, 600), t(478, 192, "59 V", 30, "middle", AMBER, 700), t(478, 228, "0.34 A", 25, "middle", AMBER, 600), t(648, 208, "171 \u03a9", 22)]
+    b += [t(150, 335, "looks like 589 \u03a9", 23, "middle", weight=600), t(478, 335, "half the volts, more amps", 23, "middle", weight=600)]
+    svg("transformer-two-to-one", 360, b, "A winding of 240 volts feeds a winding of 120 volts. 120 volts and 0.20 amps go in. 59 volts and 0.34 amps reach a 171 ohm load, which looks like 589 ohms from the supply.")
+    bars("transformer-test-efficiency", "Power out as a share of power in", [("1. 120 to 120 V", 83.7), ("2. 120 to 88 V", 75.1), ("3. 120 to 60 V", 83.4), ("4. 62 to 31 V", 81.7), ("5. 120 to 240 V", 88.6, AMBER)], "%", digits=1, label_w=210)
+    k = 88 / 120
+    t1 = [(10.1, 28), (20.1, 38), (30, 47), (40, 55), (50, 64), (59.9, 74), (69.9, 86), (79.9, 102), (90.2, 127), (99.9, 160), (110, 207), (120, 266)]
+    t2 = [(13.6, 39), (27.2, 57), (40.6, 74), (54.1, 92), (67.7, 113), (81.7, 142), (94.9, 192), (109, 270), (122, 379), (136, 550), (149, 934)]
+    chart("transformer-saturation-combined", "Two tests, one curve", [("120 V winding", BLUE, t1), ("88 V winding, converted", AMBER, [(a, round(c * k)) for a, c in t2])], "Volts on the 120 V winding", "Magnetizing current (mA)", [0, 40, 80, 120, 160], [0, 200, 400, 600, 800])
+    pc = [0, 19.6, 39.1, 57.2, 78.3]
+    chart("transformer-voltage-load", "The supply sagged too", [("Primary", GREY, list(zip(pc, (120.2, 119.9, 119.4, 118.8, 118.3)))), ("Secondary", BLUE, list(zip(pc, (120, 118.7, 117.2, 115.8, 113.9))))], "Load, % of full current", "Volts", [0, 20, 40, 60, 80], [112, 114, 116, 118, 120, 122])
+    chart("transformer-efficiency-load", "Best near full load", [("Efficiency", BLUE, list(zip(pc, (0, 80.4, 87.6, 90.0, 90.7))))], "Load, % of full current", "Percent", [0, 20, 40, 60, 80], [0, 25, 50, 75, 100], h=420, legend_on=False)
+    chart("transformer-load-types", "The resistor pulls the voltage down most", [("Resistor", AMBER, [(0, 122.6), (20, 121), (40, 119.2), (58.4, 117.9), (80, 116)]), ("Inductor", PURPLE, [(0, 122.6), (39.7, 121.7), (59.6, 121.4), (82.4, 121)]), ("Capacitor", BLUE, [(0, 122.4), (21, 122.5), (25.2, 122.4), (46.1, 122.5), (87.6, 122.9)])], "Load, % of full current", "Secondary volts", [0, 20, 40, 60, 80, 100], [114, 116, 118, 120, 122, 124])
+    bars("transformer-load-losses", "Watts lost inside, near full current", [("Resistor", 22.0), ("Inductor", 26.1), ("Capacitor", 23.2)], " W", digits=1, label_w=150)
+
+
 def main():
+    generators()
     dcmotors()
     drives()
     control()

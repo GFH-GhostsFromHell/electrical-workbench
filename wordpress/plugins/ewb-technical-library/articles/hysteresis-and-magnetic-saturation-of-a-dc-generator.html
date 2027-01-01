@@ -1,0 +1,26 @@
+title: Same field current, two different voltages: what iron does to a generator
+excerpt: Turn the field up to 217 mA and you get 68 V. Turn it down to 217 mA and you get 73 V. The iron remembers.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), January 2019, written with two lab partners. Original title: Hysteresis and Magnetic Saturation of a DC Generator.
+
+<h2>The short answer</h2>
+<p>The voltage of a generator depends on how strongly its iron is magnetized, and iron has two habits. It <strong>fills up</strong>, so each bit of extra field current gives less. And it <strong>remembers</strong>, so the voltage depends on whether you were turning the field up or down.</p>
+<h2>The test</h2>
+<p>We spun a ¼ hp DC machine at a steady 1200 rpm, fed its field from a separate supply, and raised the field current in steps. Then we came back down through the same steps.</p>
+<figure src="dc-generator-hysteresis.svg" alt="Line chart of voltage against field current. The line for turning down sits up to 5 volts above the line for turning up, and they meet at 457 milliamps.">The two lines meet at the top, where we turned around.</figure>
+<h2>It fills up</h2>
+<p>At the start, 20 mA more field was worth 4.9 V. Near the top, the same 20 mA was worth 2.0 V.</p>
+<figure src="dc-generator-field-gain.svg" alt="Bar chart: the next 20 milliamps gives 4.9 volts from 178, 2.8 volts from 297 and 2.0 volts from 437.">Less than half the return for the same extra current.</figure>
+<p>That bend is called <strong>saturation</strong>. We reached the bend but not the flat part. Past it, you heat the field winding and get almost nothing back. Designers run machines close to the bend, where the iron is well used and the voltage is fairly steady.</p>
+<h2>It remembers</h2>
+<p>At 217 mA we read 68.0 V going up and 72.9 V coming down. Nothing else had changed. This is <strong>hysteresis</strong>: some of the magnetism stays behind when you take the current away.</p>
+<p>With no field current at all, the machine still made <strong>5.42 V</strong>. That is the leftover, or residual, magnetism.</p>
+<h2>Why you should care</h2>
+<ul><li><strong>Setting a voltage.</strong> Always approach it from the same side. If you overshoot, go well below and come back up, or your readings won’t repeat.</li><li><strong>Starting a self-excited generator.</strong> Those few volts are what gets it going. Lose them, and it makes nothing until the field is flashed. <a href="/load-characteristics-of-self-and-separately-excited-dc-shunt-generators/">There is a checklist here</a>.</li><li><strong>Working safely.</strong> A spinning machine with its field off is not dead. Treat it as live until it stops.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the current has no limit after saturation.</strong> In this machine the field current is set by the supply and the winding’s resistance. Saturation limits the voltage you get back. Runaway current is an AC effect, as in <a href="/transformer-saturation-curve/">a transformer</a>.</li><li><strong>It called the two curves “out of phase.”</strong> There is no phase here, because nothing was alternating. The voltage lags behind the field current as you change it.</li><li><strong>It labelled voltage as MMF and current as flux.</strong> It is the other way round. Field current makes the magnetizing force. At a fixed speed, voltage tells you the flux.</li><li><strong>It said saturation damages the iron.</strong> It doesn’t. The heat from the extra current can damage the winding.</li></ul>
+<h2>Where the loss really is</h2>
+<p>The field in this lab went up once and down once, so the heat from it was tiny. In normal running, the loss is in the <strong>armature</strong>. Its iron passes a north pole, then a south pole, over and over, and goes round the loop each time. That is why armatures are made from thin sheets of steel chosen for a narrow loop.</p>
+<h2>Try it yourself</h2>
+<ol><li>Hold the speed steady. A change in speed changes the voltage too.</li><li>Only move the field control one way during each half of the test. Don’t back up to hit a round number.</li><li>Plot both halves on one graph before you take the circuit apart.</li></ol>
+<h2>Sources</h2>
+<ul><li>All readings are from the original report below. I worked out the gain per step from its table.</li></ul>
