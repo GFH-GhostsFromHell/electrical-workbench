@@ -478,7 +478,72 @@ def circuits():
     bars("unbalanced-bank-loading", "How hard each one is working", [("A: 60 VA unit", 284, AMBER), ("B: 250 VA unit", 94), ("C: 250 VA unit", 94)], "%", digits=0, label_w=200)
 
 
+def box(x, y, w, h, label, sub="", c=BLUE):
+    b = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#fff" stroke="{c}" stroke-width="4"/>', t(x + w / 2, y + h / 2 + (-2 if sub else 8), label, 22, "middle", weight=700)]
+    return b + ([t(x + w / 2, y + h / 2 + 26, sub, 20, "middle")] if sub else [])
+
+
+def power_quality():
+    """Power quality, testing and synchronizing."""
+    import math
+    rad = math.radians
+    bars("insulation-readings", "Measured against the minimum", [("Minimum for 7.2 kV", 8.2, "#66788a"), ("Low side to ground", 350), ("High side to low", 2700), ("High side to ground", 2890)], " M\u03a9", digits=0, label_w=225)
+    b = [t(24, 40, "Measuring insulation with a voltmeter", 27, weight=700)] + box(40, 90, 150, 90, "100 V DC", "supply", "#66788a") + box(270, 90, 170, 90, "Voltmeter", "about 11 M\u03a9") + box(520, 90, 170, 90, "Insulation", "about 2200 M\u03a9", AMBER)
+    b += [line(190, 120, 270, 120, INK, 3), line(440, 120, 520, 120, INK, 3), line(605, 180, 605, 230, INK, 3), line(605, 230, 115, 230, INK, 3), line(115, 230, 115, 180, INK, 3), t(355, 76, "reads 0.5 V", 22, "middle", BLUE, 700), t(605, 76, "has 99.5 V", 22, "middle", AMBER, 700)]
+    svg("voltmeter-insulation-method", 256, b, "A 100 volt supply, a voltmeter and the insulation in series. The meter reads 0.5 volts and the insulation has 99.5.")
+    chart("relay-trip-curves", "Same current, different trip time", [("Electronic (MCGG)", BLUE, [(4.5, 3.7), (5.5, 2.4), (6.5, 1.6), (7.5, 1.35), (8.5, 1.1), (9, 1.0)]), ("Electromechanical (CDG)", AMBER, [(6, 10.4), (6.5, 8), (7, 5.7), (7.5, 3.7), (8, 2.2), (8.5, 1.1), (9, 0.6), (9.5, 0.3), (10.5, 0.2), (12, 0.2)])], "Test current (A)", "Seconds to trip", [4, 6, 8, 10, 12], [0, 2, 4, 6, 8, 10, 12])
+    chart("sync-lamp-voltage", "Volts across a lamp", [("", BLUE, [(d, 240 * math.sin(rad(d / 2))) for d in range(0, 181, 10)])], "Degrees apart", "Volts", [0, 30, 60, 90, 120, 150, 180], [0, 60, 120, 180, 240], dots=False, legend_on=False)
+    b = [t(24, 40, "What the three lamps tell you", 27, weight=700)]
+    for r, (lab, rows) in enumerate((("Right rotation: all together", ((1, 1, 1), (.5, .5, .5), (0, 0, 0))), ("Wrong rotation: one after another", ((1, .3, .3), (.3, 1, .3), (.3, .3, 1))))):
+        y = 92 + r * 150
+        b += [t(24, y, lab, 23, weight=600)]
+        for k, lv in enumerate(rows):
+            for i, v in enumerate(lv):
+                cx = 62 + k * 230 + i * 58
+                b += [f'<circle cx="{cx}" cy="{y + 52}" r="23" fill="{"#ffc233" if v else "#2b3942"}" fill-opacity="{v if v else 1}" stroke="{INK}" stroke-width="3"/>']
+            if k < 2: b += [t(62 + k * 230 + 172, y + 61, "\u2192", 30, "middle", "#66788a", 700)]
+    svg("sync-lamp-patterns", 332, b, "With the right rotation all three lamps brighten and dim together. With the wrong rotation they light one after another.")
+    b = [t(24, 40, "Almost all of it is reactance", 27, weight=700), line(150, 350, 205, 350, AMBER, 7), line(205, 350, 205, 80, PURPLE, 7), line(150, 350, 205, 80, BLUE, 7), t(178, 386, "Resistance 19 \u03a9", 23, "middle", AMBER, 700), t(226, 220, "Reactance 118 \u03a9", 23, "start", PURPLE, 700), t(150, 190, "Total", 23, "end", BLUE, 700), t(150, 218, "120 \u03a9", 23, "end", BLUE, 700)]
+    svg("alternator-impedance-triangle", 410, b, "Tall thin triangle: resistance 19 ohms across, reactance 118 ohms up, total 120 ohms on the slope")
+    bars("unbalanced-neutral-current", "0.4 A on every phase", [("Each phase", 0.40), ("Neutral, as connected", 0.29), ("Neutral, two swapped", 1.09, AMBER)], " A", digits=2, label_w=270)
+    bars("two-wattmeter-readings", "Two meters, one total", [("Resistor: meter 1", 54.9), ("Resistor: meter 2", 54.5), ("Resistor + coil: 1", 13.0, AMBER), ("Resistor + coil: 2", 40.8, AMBER)], " W", digits=1, label_w=220)
+    b = [t(24, 40, "The whole system on one base", 27, weight=700)] + box(24, 100, 130, 84, "Source", "1.00", "#66788a") + box(208, 100, 130, 84, "Line", "j0.139", AMBER) + box(384, 100, 156, 84, "Transformer", "j0.04", PURPLE) + box(586, 100, 110, 84, "Load", "0.69")
+    b += [line(154, 142, 208, 142, INK, 4), line(338, 142, 384, 142, INK, 4), line(540, 142, 586, 142, INK, 4), t(360, 226, "208 V side and 120 V side, and no turns ratio anywhere", 21, "middle")]
+    svg("per-unit-one-line", 250, b, "Source 1.00, line j0.139, transformer j0.04 and load 0.69, all in per unit, connected in a row")
+    bars("per-unit-voltages", "Where the voltage went", [("Source", 1.00, "#66788a"), ("After the line", 0.889), ("At the load", 0.842, AMBER), ("Lowest allowed", 0.95, "#66788a")], " pu", digits=2, label_w=190)
+    b = [t(24, 40, "The neutral is a wire, so it drops volts too", 27, weight=700)] + box(24, 90, 120, 190, "", "", "#66788a") + box(560, 90, 136, 190, "", "", "#66788a") + [t(84, 128, "Panel", 22, "middle", weight=700), t(628, 128, "Outlet", 22, "middle", weight=700)]
+    for y, lab, c in ((120, "Hot", INK), (185, "Neutral: carries the load", BLUE), (250, "Ground: carries nothing", "#2f8f4e")):
+        b += [line(144, y, 560, y, c, 5), t(352, y - 12, lab, 22, "middle", c, 600)]
+    b += [line(84, 185, 144, 185, BLUE, 5), line(84, 250, 144, 250, "#2f8f4e", 5), line(84, 183, 84, 300, INK, 4), t(84, 328, "bonded here", 21, "middle", weight=600), line(560, 185, 602, 185, BLUE, 5), line(560, 250, 642, 250, "#2f8f4e", 5), line(600, 185, 600, 330, "#c0392b", 3), line(640, 250, 640, 330, "#c0392b", 3), f'<circle cx="620" cy="346" r="22" fill="#fff" stroke="#c0392b" stroke-width="4"/>', t(620, 354, "V", 23, "middle", "#c0392b", 700), t(584, 354, "1 to 2 V is normal", 21, "end", "#c0392b", 600)]
+    svg("neutral-to-ground-circuit", 386, b, "Hot, neutral and ground wires run from panel to outlet. Neutral and ground are bonded at the panel. A meter between them at the outlet reads the drop in the neutral.")
+    bars("neutral-ground-by-load", "Neutral to ground at the outlet", [("Nothing on", 0.0), ("3 A", 0.3), ("8 A", 0.8), ("12 A", 1.2), ("12 A, 3 times as far", 3.7, AMBER)], " V", digits=1, label_w=220)
+    N = range(0, 361, 3)
+    pulse = lambda d: (math.sin(math.pi * ((d % 180) - 67.5) / 45) if 67.5 <= d % 180 <= 112.5 else 0) * (1 if d < 180 else -1)
+    chart("pulsed-current", "Current into an electronic load", [("Voltage", BLUE, [(d, math.sin(rad(d))) for d in N]), ("Current", AMBER, [(d, 0.9 * pulse(d)) for d in N])], "Degrees of one cycle", "", [0, 90, 180, 270, 360], [-1, 0, 1], h=400, dots=False)
+    bars("average-meter-error", "What each meter reads at 10 A", [("Smooth, either meter", 10), ("Pulsed, true RMS", 10), ("Pulsed, average type", 5, AMBER)], " A", digits=0, label_w=260)
+    b = [t(24, 40, "Hot and neutral together", 27, weight=700), line(30, 130, 690, 130, INK, 6), line(30, 190, 690, 190, BLUE, 6), t(36, 114, "Hot: 5.000 A out", 22, "start", weight=600), t(36, 226, "Neutral: 4.970 A back", 22, "start", BLUE, 600), f'<ellipse cx="430" cy="160" rx="48" ry="86" fill="none" stroke="{AMBER}" stroke-width="16"/>'] + [f'<rect x="384" y="250" width="92" height="74" rx="10" fill="{AMBER}"/>', f'<rect x="394" y="262" width="72" height="36" rx="4" fill="#fff"/>', t(430, 288, "30 mA", 21, "middle", weight=700), t(496, 282, "the part that", 21, "start"), t(496, 308, "went somewhere else", 21, "start")]
+    svg("leakage-clamp", 346, b, "A clamp meter around both the hot and neutral wires. 5.000 amps goes out, 4.970 comes back, and the meter reads the 30 milliamp difference.")
+    waves("power-factor-angle", "Current 29.5\u00b0 behind", 29.5, "")
+    bars("true-and-displacement-pf", "Two power factors", [("From the angle", 0.87), ("On the meter", 0.85, AMBER)], "", digits=2, label_w=190)
+    M = [i * 0.1 for i in range(0, 334)]
+    def cap(ms):
+        v = 170 * math.sin(rad(ms * 21.6)); d = ms - 4.2
+        return v if d < 0 else v - 170 * math.exp(-d / 2.2) * math.cos(2 * math.pi * d / 1.6)
+    chart("capacitor-switching-transient", "A capacitor bank switches on", [("", BLUE, [(m, cap(m)) for m in M])], "Milliseconds", "Volts", [0, 5, 10, 15, 20, 25, 30, 35], [-200, -100, 0, 100, 200, 300, 400], dots=False, legend_on=False)
+    b = [t(24, 40, "Delta-wye turns the voltages 30\u00b0", 27, weight=700)]
+    cx, cy = 300, 240
+    for base, col, r in ((0, BLUE, 150), (30, AMBER, 150)):
+        for k in (0, -120, 120):
+            a = rad(base + k); x, y = cx + r * math.cos(a), cy - r * math.sin(a)
+            b += [line(cx, cy, x, y, col, 6, 'stroke-linecap="round"'), f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="{col}"/>']
+    b += [t(520, 190, "Primary", 23, "start", BLUE, 700), t(520, 250, "Secondary", 23, "start", AMBER, 700), t(520, 280, "30\u00b0 ahead", 22, "start"), t(cx + 84, cy - 14, "30\u00b0", 21, "start", weight=600)]
+    svg("delta-wye-phase-shift", 410, b, "Three primary voltage arrows 120 degrees apart, and three secondary arrows each 30 degrees ahead of them")
+    bars("paralleling-switch-volts", "Across the open switch, 208 V system", [("Same shift", 0), ("30\u00b0 apart", 108, AMBER), ("60\u00b0 apart", 208, AMBER)], " V", digits=0, label_w=160)
+    bars("line-receiving-voltage", "120 V sent. This is what arrived", [("No load", 122.5), ("Resistor", 77.5), ("Coil", 59.3), ("Resistor + coil", 75.2), ("Resistor + capacitor", 149.6, AMBER), ("Capacitor", 176.2, AMBER)], " V", digits=0, label_w=245)
+
+
 def main():
+    power_quality()
     circuits()
     generators()
     dcmotors()

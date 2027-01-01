@@ -1,0 +1,25 @@
+title: Two tests that tell you what is inside a generator
+excerpt: Short it, then open it, and divide. Here is the sum done properly, and why generator faults can fail to trip a breaker.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), April 2019. Original title: Synchronous Impedance of an Alternator Stator.
+
+<h2>The short answer</h2>
+<p>A generator behaves like a perfect source with a big coil in series. The size of that coil is its <strong>synchronous impedance</strong>. It explains why the voltage sags under load, and why the current into a long short circuit can be surprisingly small.</p>
+<h2>The two tests</h2>
+<p>Both use the <strong>same field current</strong>. Ours was 233 mA.</p>
+<ol><li><strong>Short circuit.</strong> Join the three outputs through ammeters. Raise the field from zero until about rated current flows. We got 0.497 A.</li><li><strong>Open circuit.</strong> Remove the short, run at the same speed and field, and read the voltage. We got 59.63 V.</li></ol>
+<p><strong>Start the short circuit test with the field at zero.</strong> Never apply a short to a machine that already has voltage.</p>
+<h2>The answer</h2>
+<p>Impedance = open-circuit volts ÷ short-circuit amps = 59.63 ÷ 0.497 = <strong>120 Ω</strong> per phase.</p>
+<p>That treats 59.63 V as a phase voltage, as the report does. If it was read line to line, divide by 1.73 and you get 69 Ω. <strong>Always write down which one you measured.</strong></p>
+<figure src="alternator-impedance-triangle.svg" alt="Tall thin triangle: resistance 19 ohms across, reactance 118 ohms up, total 120 ohms.">Drawn to scale.</figure>
+<p>Each winding measured 12 Ω on DC. Take off 0.1 for the leads, and multiply by the lab’s factor of 1.6 for AC: 19 Ω. The rest is reactance, 118 Ω, which is 0.31 H at 60 Hz. So this winding is over six times more coil than resistor.</p>
+<h2>Why an electrician should care</h2>
+<p>Suppose a fault sits on a generator’s output. At first the current is high, because the magnetic field hasn’t had time to collapse. Within a second or so it falls to a value limited by this impedance. On some generators that is only <strong>about the same as full load current, or less</strong>.</p>
+<p>A standard breaker may see that as an ordinary load and never trip on its magnetic element. That is why:</p>
+<ul><li>generator breakers are set differently from utility-fed ones</li><li>many generators have field boosting to hold the current up during a fault</li><li>you can’t copy the settings from a panel fed by the utility</li></ul>
+<h2>Predicting voltage under load</h2>
+<p>In <a href="/synchronous-alternator-under-balanced-load/">the lab before this one</a>, it ran at 102.7 V with 0.222 A lagging by 53°. Add the voltage lost inside and the machine must have been making about <strong>127 V</strong> internally. Take the load off without touching the field and the voltage climbs toward that.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It divided by the wrong current.</strong> It used 0.233, which is the field current, and got 256 Ω. The stator current was 0.497.</li><li><strong>The average of 12, 12 and 12 came out as 28.</strong> It is 12.</li><li><strong>A decimal went missing.</strong> 44.8 became 448 in one line.</li><li><strong>So the inductance is about double.</strong> It says 669 mH. It is nearer 314.</li><li><strong>It said big stators have small impedance.</strong> In ohms that is often true of big machines, but reactance is what dominates in all of them.</li><li><strong>It lists the open-circuit voltage in amps.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. Impedance, inductance and internal voltage are recalculated.</li></ul>

@@ -1,0 +1,25 @@
+title: Why your clamp meter can read half the real current, and how to find leakage
+excerpt: On electronic loads, a cheap clamp can miss half the amps. And one clamp around two wires finds leakage.
+paper: My original Georgian College report for Power Quality and Distribution (ELEC 3006), June 2020. It is a pre-lab, with no measurements. Original title: Power Quality Lab 2.
+
+<h2>The short answer</h2>
+<ul><li>For anything electronic, use a <strong>true RMS</strong> meter. Others can read far too low.</li><li>To find leakage, clamp <strong>hot and neutral together</strong>. It should read zero. Whatever it shows is going somewhere it shouldn’t.</li></ul>
+<h2>What an average-type meter assumes</h2>
+<p>A cheaper meter measures the average and multiplies by 1.11. That is exactly right for a smooth wave. Electronic loads don’t draw a smooth wave.</p>
+<figure src="pulsed-current.svg" alt="Smooth voltage wave, with current drawn only in short pulses at the two peaks.">Drawn to show the shape. Computers, LED drivers and drives all do this.</figure>
+<p>The current comes in short, tall pulses. Those heat the wire much more than their average suggests.</p>
+<figure src="average-meter-error.svg" alt="Bar chart: for a true 10 amps, both meters read 10 on a smooth wave. On pulses, true RMS reads 10 and the average type reads 5.">Calculated for pulses that fill a quarter of the time.</figure>
+<p>So a wire really carrying 10 A shows 5. You measure it, decide there is room for more load, and the breaker trips. Or the neutral overheats and nothing trips at all.</p>
+<p>One more limit: true RMS only works up to the meter’s <strong>crest factor</strong>, the ratio of peak to RMS. Check it in the manual for very spiky loads.</p>
+<h2>Finding leakage</h2>
+<figure src="leakage-clamp.svg" alt="Clamp meter around the hot and neutral wires together. 5.000 amps goes out, 4.970 comes back, and the meter shows 30 milliamps.">What goes out should come back.</figure>
+<p>A clamp reads the magnetic field. Two equal currents in opposite directions cancel. A GFCI does the same thing and trips at about 5 mA.</p>
+<ul><li><strong>Single phase:</strong> hot and neutral. Leave the ground wire <em>out</em>.</li><li><strong>Three phase:</strong> all the phases, plus the neutral if there is one.</li><li><strong>Use a leakage clamp</strong> that reads milliamps. An ordinary one can’t see 30 mA.</li></ul>
+<h2>Getting a good reading</h2>
+<ul><li>Close the jaws fully. Dirt between them gives a low reading.</li><li>Keep the wire near the middle and straight through.</li><li>Stay away from other big conductors.</li><li>For a small current, loop the wire through several times and divide by the number of loops.</li></ul>
+<h2>Leakage that isn’t a fault</h2>
+<p>Every cable and every electronic filter has a little capacitance to ground, so some current always leaks. A long circuit with many computers on it may leak enough to trip a GFCI with nothing wrong. To tell the two apart, unplug things one at a time and watch the reading. It falls in small steps if it is capacitance, and all at once if it is a fault.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said unbalanced phases cause leakage.</strong> They don’t. With the neutral in the clamp, an unbalanced load still adds to zero.</li><li><strong>It muddled its formula for magnetic flux.</strong> It mixes up flux, field and voltage. The useful part is that a wire at an angle can read low.</li><li><strong>It described a test with three light bulbs but gives no readings.</strong></li></ul>
+<h2>Sources</h2>
+<ul><li>The background is from the original report below. The meter error is calculated.</li></ul>

@@ -1,0 +1,28 @@
+title: Per unit, tested: one number that works on both sides of a transformer
+excerpt: With per unit you can see a voltage problem at a glance, on any voltage level. We checked the method against readings.
+paper: My original Georgian College report for Power Transmission and Distribution 2 (ELEC 3009), October 2020. Original title: Per Unit Loads.
+
+<h2>The short answer</h2>
+<p>Per unit means “as a fraction of normal.” On a 208 V system, 185 V is 0.89. On a 120 V system, 101 V is 0.84. You don’t need to know the voltage level to see that both are low.</p>
+<h2>The circuit</h2>
+<p>A 208 V source fed a model transmission line, then a transformer down to 120 V, then a load. This was done in simulation software.</p>
+<figure src="per-unit-voltages.svg" alt="Bar chart in per unit: source 1.00, after the line 0.89, at the load 0.84, and the lowest allowed 0.95.">With a 100 Ω load.</figure>
+<p>Most of the loss is in the line. The transformer adds a little. And the customer is well below 0.95, which was the limit in the lab. <strong>Every load we tried at full voltage failed that limit.</strong> The line is simply too long for the job.</p>
+<h2>Setting it up</h2>
+<ol><li>Pick one power for the whole system. We used 100 VA.</li><li>Use the normal voltage at each level: 208 and 120.</li><li>Base current = power ÷ voltage: 0.48 A and 0.83 A.</li><li>Base ohms = voltage² ÷ power: 433 Ω and 144 Ω.</li><li>Divide every real value by its base.</li></ol>
+<figure src="per-unit-one-line.svg" alt="Source 1.00, line j0.139, transformer j0.04 and load 0.69 in per unit, connected in a row.">Drawn for the 100 Ω load.</figure>
+<p>Here is the reward. The transformer is just another impedance. There is no turns ratio to carry from one side to the other.</p>
+<h2>The step people forget</h2>
+<p>The transformer is rated 250 VA with 10% impedance. But our base is 100 VA. So convert it: 10% × 100 ÷ 250 = <strong>4%</strong>. Use a nameplate percentage without converting it and the answer is wrong. <a href="/unbalanced-transformer/">This lab shows what that mistake can hide</a>.</p>
+<h2>Does it work?</h2>
+<p>The report worked out one case, 57 + j57 Ω at 120 V:</p>
+<table><thead><tr><th></th><th>Volts at the load</th></tr></thead><tbody><tr><td>Report’s calculation</td><td>54.7 V</td></tr><tr><td>Reading</td><td>51.5 V</td></tr></tbody></table>
+<p>It is 6% high. The calculation left out resistance, in both the line and the transformer. Put it back and you get 54.1. What is left is most likely the transformer’s own magnetizing current, which also flows through that long line.</p>
+<p>So the simple version is good enough to spot a problem, and a little optimistic.</p>
+<h2>When to use it</h2>
+<ul><li>Any system with more than one voltage level.</li><li>Fault calculations. <a href="/per-unit-system-worked-example/">Here is one worked through</a>.</li><li>Comparing equipment of different sizes.</li></ul>
+<p>For one circuit at one voltage, ordinary ohms are quicker.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It put the gap down to the real world.</strong> This was a simulation. The gap comes from what the calculation left out.</li><li><strong>It wrote units after per unit values,</strong> like “0.89 V pu.” They have no units.</li><li><strong>It swaps the sign of the load’s reactance</strong> between two lines. It is a coil, so it is plus.</li><li><strong>It didn’t mention that the voltages fail the ±5% limit</strong> in the question it was answering.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. The last calculation uses 9 Ω of line resistance, which is the figure for this line module in <a href="/medium-transmission-line/">a later lab</a>.</li></ul>
