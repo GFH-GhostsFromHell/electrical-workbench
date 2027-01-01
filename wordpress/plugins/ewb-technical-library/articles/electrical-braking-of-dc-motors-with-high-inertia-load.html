@@ -10,6 +10,7 @@ paper: My original Georgian College report for Electrical Machines (ELEC 2005), 
 <p>The lab used banks of 1200, 600 and 300 Ω resistors. I worked out the combined resistance of each step, taking the resistors to be in parallel.</p>
 <table><thead><tr><th>Resistors switched on</th><th>Combined resistance</th><th>Time to stop</th><th>Faster than coasting by</th></tr></thead><tbody><tr><td>None (coasting)</td><td>Open circuit</td><td>7.33 s</td><td>0%</td></tr><tr><td>600 Ω</td><td>600 Ω</td><td>6.50 s</td><td>11%</td></tr><tr><td>300 Ω</td><td>300 Ω</td><td>5.22 s</td><td>29%</td></tr><tr><td>1200, 600 and 300 Ω</td><td>171 Ω</td><td>4.36 s</td><td>41%</td></tr><tr><td>All nine</td><td>57 Ω</td><td>2.69 s</td><td>63%</td></tr></tbody></table>
 <h2>Why it fades near the end</h2>
+<figure src="dc-braking-time.svg" alt="Stopping time falls from 7.33 seconds coasting to 2.69 seconds with 57 ohms.">Each step down in resistance stops the load sooner.</figure>
 <p>Braking current depends on the voltage the motor generates, and that voltage falls with speed. Dynamic braking is strong at first and almost nothing at low speed. Friction finishes the stop.</p>
 <p>So it <strong>cannot hold a load</strong>. A hoist, an incline or anything that could move by itself needs a mechanical brake as well.</p>
 <h2>Three ways to brake with the motor</h2>

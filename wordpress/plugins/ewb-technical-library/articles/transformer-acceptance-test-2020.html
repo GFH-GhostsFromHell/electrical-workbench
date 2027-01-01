@@ -6,8 +6,10 @@ paper: My original Georgian College report for Power Transmission and Distributi
 <p>This 208 V to 120 V, 250 VA transformer passes all four checks. Two of the original figures were wrong, though, and one pass is very close. The test was run in simulation software, not on a real transformer.</p>
 <table><thead><tr><th>Check</th><th>Original report</th><th>Recalculated</th><th>Limit in the lab</th><th>Verdict</th></tr></thead><tbody><tr><td>Voltage regulation</td><td>3.1%</td><td><strong>7.2%</strong></td><td>Under 9.0%</td><td>Pass</td></tr><tr><td>Core loss</td><td>6.8%</td><td><strong>8.96%</strong></td><td>Under 9.0%</td><td>Pass, barely</td></tr><tr><td>Impedance</td><td>9.93%</td><td>9.93%</td><td>9.0% to 11.0%</td><td>Pass</td></tr><tr><td>Efficiency</td><td>86%</td><td>86.1%</td><td>Over 85%</td><td>Pass</td></tr></tbody></table>
 <h2>The readings</h2>
+<figure src="transformer-loaded-meters.webp" alt="Simulated meters reading 208.1 V, 111.3 V, 251.8 W, 1.247 A, 1.948 A and 216.9 W.">The loaded test on the simulator. Top row is the primary, second row the secondary.</figure>
 <table><thead><tr><th>Test</th><th>Primary</th><th>Power in</th><th>Secondary</th></tr></thead><tbody><tr><td>Loaded</td><td>208 V, 1.25 A</td><td>252 W</td><td>111 V, 1.95 A, 217 W</td></tr><tr><td>Open circuit</td><td>208 V, 0.281 A</td><td>22.4 W</td><td>119 V</td></tr><tr><td>Short circuit</td><td>20.65 V, 1.20 A</td><td>17.1 W</td><td>2.06 A, shorted</td></tr></tbody></table>
 <h2>Working it out</h2>
+<figure src="transformer-test-wiring.webp" alt="Simulated bench with a power supply, transformer bank, meters and resistors joined by red leads.">How the open-circuit and loaded tests were wired.</figure>
 <h3>Voltage regulation</h3>
 <p>How much does the voltage sag when the load comes on? Compare the secondary with no load and with load:</p>
 <p><strong>(119 − 111) ÷ 111 = 7.2%</strong></p>

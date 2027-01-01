@@ -1,0 +1,32 @@
+title: Why drives create harmonics, and how to keep them under control
+excerpt: A basic six-pulse drive draws current in gulps, not smooth waves. Here is which harmonics to expect, what they do, and what helps.
+paper: My original Georgian College pre-lab report for Power Quality and Distribution (ELEC 3006), June 2020. Original title: Variable Speed Drives and Harmonics.
+
+<h2>The short answer</h2>
+<p>A drive turns AC into DC before it makes its own AC. The rectifier only draws current near the top of each voltage wave, so the current comes in pulses. Those pulses contain <strong>harmonics</strong>: extra currents at multiples of 60 Hz. For a common six-pulse drive, the biggest are the 5th (300 Hz) and the 7th (420 Hz).</p>
+<h2>What it looks like</h2>
+<figure src="drive-supply-current.webp" alt="Scope screen with a smooth yellow supply voltage and narrow blue pulses of supply current.">Supply side of a small drive in our motor control lab. Yellow is voltage. Blue is current, arriving in narrow pulses.</figure>
+<p>A resistor would draw a smooth blue wave in step with the yellow one. The drive takes its current in short bursts.</p>
+<h2>Which harmonics to expect</h2>
+<p>For a balanced three-phase rectifier, the order is a multiple of the pulse number, plus or minus one.</p>
+<ul><li><strong>Six pulse:</strong> 5, 7, 11, 13, 17, 19 and so on.</li><li><strong>Twelve pulse:</strong> 11, 13, 23, 25 and so on.</li></ul>
+<figure src="six-twelve-pulse-harmonics.svg" alt="Six-pulse harmonics as a share of the 60 hertz current: 5th 20 percent, 7th 14.3, 11th 9.1, 13th 7.7, 17th 5.9, 19th 5.3. A twelve-pulse drive cancels the 5th, 7th, 17th and 19th.">Textbook values for an ideal rectifier. Small drives without a reactor are often much worse.</figure>
+<h2>Why twelve pulses help</h2>
+<p>A twelve-pulse drive uses two six-pulse rectifiers. The important part is the transformer that feeds them: its two outputs are shifted 30° apart. At that shift, the 5th and 7th harmonics of one rectifier cancel those of the other.</p>
+<p>The report quotes Fluke for typical total harmonic distortion (THD) in current: about 40% for a six-pulse drive and 12% for a twelve-pulse drive.</p>
+<h2>Two kinds of power factor</h2>
+<ul><li><strong>Displacement power factor</strong> compares the timing of 60 Hz voltage and current.</li><li><strong>True power factor</strong> is real power ÷ apparent power. It includes the harmonics.</li></ul>
+<p>They match only when both waves are clean. With clean voltage:</p>
+<p><strong>True PF = displacement PF ÷ √(1 + THD²)</strong></p>
+<table><thead><tr><th>Current THD</th><th>Displacement PF</th><th>True PF</th></tr></thead><tbody><tr><td>12%</td><td>0.98</td><td>0.97</td></tr><tr><td>40%</td><td>0.98</td><td>0.91</td></tr><tr><td>80%</td><td>0.98</td><td>0.77</td></tr></tbody></table>
+<p>Adding capacitors won't fix the harmonic part. It can make things worse.</p>
+<h2>Capacitors and drives don't mix easily</h2>
+<ul><li><strong>Switching:</strong> when a utility switches a capacitor bank, the voltage jumps briefly. That can push a drive's DC bus over its limit and trip it. If drives trip at the same time every morning, ask the utility about capacitor switching.</li><li><strong>Resonance:</strong> capacitors and the supply transformer can resonate near the 5th or 7th harmonic and magnify it. See <a href="/resonance-of-a-series-rlc-circuit/">series resonance</a>.</li></ul>
+<h2>What to do about it</h2>
+<ol><li><strong>Measure first.</strong> Record voltage and current distortion at the service and at the drive, under normal load.</li><li><strong>Add a line reactor or DC choke.</strong> It is the cheapest fix for most drives. It stretches the pulses out and also helps with capacitor switching trips.</li><li><strong>Use a harmonic filter</strong> if the reactor isn't enough. Get it designed for the system.</li><li><strong>Consider twelve-pulse or active front end drives</strong> for large loads.</li><li><strong>Check the transformer.</strong> Harmonics heat it. See <a href="/k-factor-transformer-sizing/">choosing a K-factor transformer</a>.</li></ol>
+<h2>Commutation notches</h2>
+<p>Notches are short dips in the voltage wave. They come from <strong>SCR rectifiers</strong>, used in DC drives and some large or older AC drives. For an instant, two phases conduct together and short each other. A line reactor keeps the dip on the drive side. Most modern AC drives use diodes at the input, so deep notching is much less common with them.</p>
+<h2>What the original report got wrong</h2>
+<ul><li>It listed the 6th harmonic. A balanced six-pulse drive makes the 5th and 7th. Multiples of three and even orders mostly cancel.</li><li>It said a drive improves harmonic distortion. A standard drive adds it.</li><li>It said both kinds of power factor give the same result. That is only true for clean waves.</li><li>It left out the 30° shift, which is what makes twelve-pulse work.</li></ul>
+<h2>Sources</h2>
+<ul><li>THD figures are quoted in the original report below from Fluke, <em>How adjustable speed drives affect power distribution</em>.</li><li>The scope picture is from my AC motor drives report. The power factor table is new.</li></ul>

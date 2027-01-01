@@ -8,6 +8,7 @@ paper: My original Georgian College report for Power Transmission and Distributi
 <h2>The three tests</h2>
 <table><thead><tr><th>Test</th><th>Primary voltage</th><th>Primary current</th><th>Primary power</th><th>Secondary</th></tr></thead><tbody><tr><td>Loaded</td><td>120 V</td><td>1.497 A</td><td>176.8 W</td><td>235.3 V, 0.678 A, 159.8 W</td></tr><tr><td>Open circuit</td><td>121 V</td><td>0.298 A</td><td>13.46 W</td><td>242.6 V</td></tr><tr><td>Short circuit</td><td>4.04 V</td><td>2.543 A</td><td>10.13 W</td><td>Shorted</td></tr></tbody></table>
 <h2>Which test gives which loss</h2>
+<figure src="transformer-equivalent-circuit.webp" alt="Equivalent circuit with series resistance and reactance, and a shunt core branch.">The model behind the tests. The series parts are the windings. The shunt parts are the core. Drawn for the report.</figure>
 <ul><li><strong>Open circuit gives core loss.</strong> The core sees full voltage, but almost no current flows in the windings. Nearly all of the 13.46 W is lost in the steel.</li><li><strong>Short circuit gives copper loss.</strong> About 4 V is enough to push full current through the windings. The core is barely magnetized, so nearly all of the 10.13 W is lost in the copper.</li></ul>
 <p>The report swapped these and used 10.13 W as core loss. That is an easy mistake to make, and it hides which part of the transformer is losing the power.</p>
 <h2>Working it out</h2>
@@ -22,6 +23,7 @@ paper: My original Georgian College report for Power Transmission and Distributi
 <p>The loaded test lost 176.8 − 159.8 = 17.0 W. Now predict it from the other two tests:</p>
 <ul><li>Core loss, adjusted from 121 V to 120 V: 13.2 W</li><li>Copper loss at 1.497 A: 1.497² × 1.57 = 3.5 W</li><li>Total: 16.7 W</li></ul>
 <p>That is within 0.3 W of the measured loss, so the readings can be trusted.</p>
+<figure src="transformer-losses-2019.svg" alt="Predicted loss 16.7 watts, measured loss 17.0 watts.">Core loss is most of the total at this load.</figure>
 <h2>It was not really a full-load test</h2>
 <p>The load drew 0.678 A, but rated secondary current is 300 ÷ 240 = 1.25 A. That is only 54% load. Using the measured losses at full load, with a resistive load:</p>
 <ul><li>Copper loss: 2.5² × 1.57 = 9.8 W</li><li>Efficiency: 300 ÷ (300 + 9.8 + 13.2) = 92.9%</li><li>Voltage regulation: about 3.4%</li></ul>

@@ -5,9 +5,11 @@ paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 100
 <h2>The short answer</h2>
 <p>With two sources in a circuit, turn one off, solve, then swap and solve again. Add the two answers to get the real one. In an AC circuit each answer has a size <strong>and an angle</strong>, so they add like arrows, not like plain numbers.</p>
 <h2>The method</h2>
+<figure src="function-generator-500hz.webp" alt="Signal generator with a red display reading 499.34.">The 500 Hz source used in the lab.</figure>
 <ol><li>Keep one source on. Replace every other voltage source with a short, and every current source with an open circuit.</li><li>Find the voltage and current you want, with its angle.</li><li>Repeat for each source.</li><li>Add the results as phasors.</li></ol>
 <p>On paper, "replace with a short" is fine. On a bench, <strong>disconnect the source first</strong>. Never put a short across a live supply.</p>
 <h2>The lab readings</h2>
+<figure src="superposition-breadboard.webp" alt="Breadboard with resistors, a capacitor and coloured jumper wires, connected to red and black test leads.">The circuit on the bench.</figure>
 <p>We measured the centre branch of a circuit with two 500 Hz sources.</p>
 <table><thead><tr><th>Sources on</th><th>Voltage</th><th>Current</th></tr></thead><tbody><tr><td>Source 1 only</td><td>0.867 V</td><td>1.328 mA</td></tr><tr><td>Source 2 only</td><td>4.911 V</td><td>8.546 mA</td></tr><tr><td><strong>Both</strong></td><td><strong>5.428 V</strong></td><td><strong>9.458 mA</strong></td></tr></tbody></table>
 <p>Add the sizes and you get 0.867 + 4.911 = 5.778 V. That is 6% above the measured 5.428 V. The report put it down to meter error. Most of it is the missing angle.</p>
@@ -15,7 +17,9 @@ paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 100
 <p>These are the calculated values, with the coil's own resistance of 80 Ω included:</p>
 <table><thead><tr><th>Source</th><th>Voltage</th><th>Angle</th></tr></thead><tbody><tr><td>Source 1</td><td>1.00 V</td><td>+31.9°</td></tr><tr><td>Source 2</td><td>4.89 V</td><td>−43.8°</td></tr><tr><td><strong>Phasor sum</strong></td><td><strong>5.23 V</strong></td><td><strong>−33.2°</strong></td></tr></tbody></table>
 <p>Adding only the sizes would give 5.89 V. The phasor sum of 5.23 V is within 4% of the meter.</p>
+<figure src="phasor-sum.svg" alt="A 4.89 volt arrow followed by a 1.00 volt arrow. The arrow from start to finish is 5.23 volts.">The path is 5.89 V long, but it ends only 5.23 V from the start.</figure>
 <h2>The angle that was measured</h2>
+<figure src="superposition-scope.webp" alt="Oscilloscope screen with two sine waves, one reaching its peak before the other.">Voltage and current on the scope. The time between peaks gives the angle.</figure>
 <p>The lab also recorded about 34° between voltage and current in the centre branch. That agrees with its parts, 470 Ω and 1 µF: the angle is tan⁻¹(318 ÷ 470) = 34.1°.</p>
 <p>That isn't the angle needed here. To add the two voltages, you need the angle between <strong>one source's result and the other's</strong>. Measure both against the same reference, such as the signal generator.</p>
 <h2>What if one source is reversed?</h2>
