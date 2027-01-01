@@ -572,6 +572,19 @@
     ]
   },
   {
+    "id": "generator-install",
+    "name": "Install a Standby Generator",
+    "description": "Plan a backup generator from the load list to the first outage test",
+    "category": "installation",
+    "keywords": "generator install installation standby backup emergency power generac kohler cummins briggs transfer switch ats automatic manual whole house home outage size sizing kw motor starting lra locked rotor neutral floating bonded bonding switched 3 pole 4 pole load shedding gas natural propane diesel btu clearance carbon monoxide pad procedure steps checklist planner material list commissioning add loads check and clearances then follow every step tested start with list.",
+    "path": "/generator-install.html",
+    "steps": [
+      "List the loads with their nameplate amps.",
+      "Enter the generator, transfer switch and distances, then clear anything marked Fix.",
+      "Follow the steps and compare your first readings."
+    ]
+  },
+  {
     "id": "transformer-install",
     "name": "Install a Transformer",
     "description": "Hook up a transformer from start to finish, one step at a time",

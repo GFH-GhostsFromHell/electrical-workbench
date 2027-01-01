@@ -363,6 +363,14 @@ struct NativeFieldToolsView: View {
                 .workspaceCard()
 
                 NavigationLink {
+                    PortalScreen(title: "Install a Standby Generator", path: "/generator-install.html")
+                } label: {
+                    Label("Install a standby generator, step by step", systemImage: "bolt")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .workspaceCard()
+
+                NavigationLink {
                     PortalScreen(title: "Install a Transformer", path: "/transformer-install.html")
                 } label: {
                     Label("Install a transformer, step by step", systemImage: "checklist")
