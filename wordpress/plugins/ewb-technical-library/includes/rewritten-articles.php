@@ -48,8 +48,9 @@ function ewb_rewrite_block( $line ) {
     }
     if ( preg_match( '~^<figure src="([a-z0-9-]+\.(?:svg|webp))" alt="([^"]+)">(.+)</figure>$~', $line, $m ) ) {
         // The pictures ship with the plugin, so a deploy can replace one without touching the article.
+        // WordPress 7.2 saves the description before the address, so write it that way: the saved text must match.
         $url = esc_url( plugins_url( 'figures/' . $m[1], __DIR__ ) );
-        return "<!-- wp:image {\"sizeSlug\":\"full\"} -->\n<figure class=\"wp-block-image size-full\"><img src=\"{$url}\" alt=\"{$m[2]}\" /><figcaption class=\"wp-element-caption\">{$m[3]}</figcaption></figure>\n<!-- /wp:image -->";
+        return "<!-- wp:image {\"sizeSlug\":\"full\"} -->\n<figure class=\"wp-block-image size-full\"><img alt=\"{$m[2]}\" src=\"{$url}\"><figcaption class=\"wp-element-caption\">{$m[3]}</figcaption></figure>\n<!-- /wp:image -->";
     }
     return "<!-- wp:paragraph -->\n{$line}\n<!-- /wp:paragraph -->";
 }

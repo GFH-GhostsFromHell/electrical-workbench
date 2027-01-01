@@ -230,10 +230,10 @@ foreach ( ewb_rewrite_slugs() as $name ) {
         ewb_check( $row === ( $kept[ $number ] ?? null ), 'WordPress would change this line in ' . $name . ': ' . $row . ' => ' . ( $kept[ $number ] ?? '(missing)' ) );
     }
     ewb_check( array() === ewb_find_code_references( $built ), 'No text cites a code rule: ' . $name );
-    preg_match_all( '~<img src="([^"]+)" alt="([^"]*)"~', $built, $shown, PREG_SET_ORDER );
+    preg_match_all( '~<img alt="([^"]*)" src="([^"]+)"~', $built, $shown, PREG_SET_ORDER );
     ewb_check( count( $shown ) >= 1 && count( $shown ) === substr_count( $built, '<!-- wp:image' ) && false === strpos( $built, '<figure src' ), 'Each text has pictures: ' . $name );
     foreach ( $shown as $picture ) {
-        ewb_check( strlen( $picture[2] ) > 20 && is_file( WP_PLUGIN_DIR . '/ewb-technical-library/figures/' . basename( $picture[1] ) ), 'Each picture exists and is described: ' . $picture[1] );
+        ewb_check( strlen( $picture[1] ) > 20 && is_file( WP_PLUGIN_DIR . '/ewb-technical-library/figures/' . basename( $picture[2] ) ), 'Each picture exists and is described: ' . $picture[2] );
     }
 }
 ewb_check( null === ewb_rewrite_source( '../ewb-technical-library' ), 'Only supplied texts can be named' );
