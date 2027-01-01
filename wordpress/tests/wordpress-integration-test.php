@@ -217,6 +217,38 @@ ewb_check( false !== strpos( $read( $plain ), 'Not technically reviewed.' ), 'An
 ewb_record_article_review( get_post( $plain ), '' );
 ewb_check( false === strpos( $read( $plain ), 'Not technically reviewed.' ), 'A review removes the notice' );
 wp_delete_post( $plain, true );
+// Rewritten articles: the text goes above the paper, the link and paper stay, and readers are told it is unreviewed.
+$slug = 'orifice-plates';
+ewb_check( in_array( $slug, ewb_rewrite_slugs(), true ), 'The supplied texts are found' );
+foreach ( ewb_rewrite_slugs() as $name ) {
+    $text = ewb_rewrite_source( $name );
+    ewb_check( $text && strlen( wp_strip_all_tags( implode( ' ', $text['lines'] ) ) ) > 600, 'Each text is complete: ' . $name );
+    $built = ewb_rewrite_content( $text, $paper );
+    ewb_check( count( parse_blocks( $built ) ) > 5 && $built === wp_kses_post( $built ), 'Each text is plain editor blocks: ' . $name );
+    ewb_check( array() === ewb_find_code_references( $built ), 'No text cites a code rule: ' . $name );
+}
+ewb_check( null === ewb_rewrite_source( '../ewb-technical-library' ), 'Only supplied texts can be named' );
+ewb_check( 'missing' === ewb_rewrite_state( $slug )['state'], 'Nothing to change without a published report' );
+wp_update_post( array( 'ID' => $original, 'post_name' => $slug ) );
+$paper_only = get_post( $original )->post_content;
+$item = ewb_rewrite_state( $slug );
+ewb_check( 'waiting' === $item['state'] && $original === $item['post']->ID, 'A published report is ready for its text' );
+$apply = array( 'fingerprint' => ewb_post_fingerprint( get_post( $original ) ), 'ewb_rewrite_nonce' => wp_create_nonce( 'ewb_rewrite_' . $slug ) );
+ewb_check( is_wp_error( ewb_apply_rewrite( $slug, array( 'fingerprint' => $apply['fingerprint'] ) ) ), 'Applying a text needs its own form' );
+ewb_check( is_wp_error( ewb_apply_rewrite( $slug, array( 'fingerprint' => 'old' ) + $apply ) ), 'Applying a text needs the current article' );
+wp_set_current_user( 0 );
+ewb_check( is_wp_error( ewb_apply_rewrite( $slug, $apply ) ) && $paper_only === get_post( $original )->post_content, 'Visitors cannot change articles' );
+wp_set_current_user( $admin->ID );
+ewb_check( $original === ewb_apply_rewrite( $slug, $apply ), 'An administrator can apply one text' );
+$live = get_post( $original );
+ewb_check( 'publish' === $live->post_status && $slug === $live->post_name && $item['source']['title'] === $live->post_title, 'It stays published at the same address under its new title' );
+ewb_check( 1 === substr_count( $live->post_content, '[ewb_paper id="' . $paper . '"]' ) && strpos( $live->post_content, 'The original paper' ) < strpos( $live->post_content, '[ewb_paper' ), 'The original paper is kept below the article' );
+ewb_check( false !== strpos( $read( $original ), 'Not technically reviewed.' ) && null === ewb_latest_review( $original ), 'Readers are told that the new text is unreviewed' );
+ewb_check( 'applied' === ewb_rewrite_state( $slug )['state'] && is_wp_error( ewb_apply_rewrite( $slug, $apply ) ), 'A text is applied once' );
+ewb_check( in_array( $paper_only, wp_list_pluck( wp_get_post_revisions( $original ), 'post_content' ), true ), 'The earlier version can be restored' );
+wp_update_post( array( 'ID' => $original, 'post_content' => wp_slash( $live->post_content . '<p>' . str_repeat( 'Edited by hand. ', 60 ) . '</p>' ) ) );
+ewb_check( 'edited' === ewb_rewrite_state( $slug )['state'], 'Text edited by hand is never written over' );
+wp_update_post( array( 'ID' => $original, 'post_content' => wp_slash( $live->post_content ) ) );
 wp_set_current_user( 0 );
 ewb_check( ewb_paper_can_read( $paper ), 'A published parent referencing its paper permits the public viewer' );
 wp_set_current_user( $admin->ID );

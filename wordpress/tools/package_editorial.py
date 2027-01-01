@@ -7,6 +7,9 @@ from build_article_pictures import PICTURES
 from build_work_scenes import WORK  # the names of the workplaces
 
 ROOT = Path(__file__).resolve().parents[1]
+# Articles written from the original reports, one per blog address.
+REWRITES = ("dielectric-absorption-test", "earth-resistivity", "orifice-plates", "peak-and-rms-ac-voltages",
+            "transformer-acceptance-test-2019", "transformer-acceptance-test-2020")
 PACKAGES = (
     (ROOT / "themes" / "electrical-workbench-savoy", {
         "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
@@ -18,9 +21,9 @@ PACKAGES = (
         "ewb-technical-library.php", "includes/drive-source.php", "includes/library-view.php", "includes/review-queue.php",
         "includes/drive-draft-import.php", "includes/source-history.php",
         "includes/article-format.php", "includes/article-review.php", "includes/docx-import.php",
-        "includes/blog-setup.php", "includes/paper.php", "includes/media-audit.php", "includes/original-report.php", "includes/unreviewed-release.php", "paper.js",
+        "includes/blog-setup.php", "includes/paper.php", "includes/media-audit.php", "includes/original-report.php", "includes/unreviewed-release.php", "includes/rewritten-articles.php", "paper.js",
         "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "vendor/pdfjs/LICENSE",
-    }),
+    } | {f"articles/{slug}.html" for slug in REWRITES}),
 )
 
 
