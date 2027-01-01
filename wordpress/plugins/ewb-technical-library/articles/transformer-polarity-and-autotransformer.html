@@ -5,6 +5,7 @@ paper: My original Georgian College report for Power Transmission and Distributi
 <h2>The short answer</h2>
 <p>Join one primary lead to one secondary lead, apply a low AC voltage to the primary, and measure between the two free leads. If the reading is <strong>lower</strong> than the applied voltage, you joined matching ends. If it is <strong>higher</strong>, you joined opposite ends.</p>
 <h2>The polarity test</h2>
+<figure src="polarity-jumper-diagram.webp" alt="Two hookups. On the left the jumper joins matching ends. On the right it joins opposite ends.">Left: matching ends joined. Right: opposite ends joined. E3 is the reading that tells you the polarity. Drawn for the report.</figure>
 <table><thead><tr><th>Jumper</th><th>Primary</th><th>Secondary</th><th>Between free leads</th><th>What it means</th></tr></thead><tbody><tr><td>Matching ends</td><td>60.62 V</td><td>44.65 V</td><td>15.94 V</td><td>Subtracts</td></tr><tr><td>Opposite ends</td><td>60.46 V</td><td>44.47 V</td><td>104.8 V</td><td>Adds</td></tr></tbody></table>
 <p>Check the arithmetic: 60.62 − 44.65 = 15.97 V, and 60.46 + 44.47 = 104.93 V. Both are within 0.2 V of the meter.</p>
 <p>The same readings give the turns ratio. 60.62 ÷ 44.65 = 1.36, which matches the 120 V and 88 V windings: 120 ÷ 88 = 1.36.</p>
@@ -14,7 +15,9 @@ paper: My original Georgian College report for Power Transmission and Distributi
 <p>We stepped 60 V up to about 120 V both ways, with the same resistor bank as the load.</p>
 <table><thead><tr><th>Connection</th><th>No-load voltage</th><th>Loaded voltage</th><th>Power in</th><th>Power out</th><th>Regulation</th><th>Efficiency</th></tr></thead><tbody><tr><td>Autotransformer</td><td>122 V</td><td>116 V</td><td>249 W</td><td>233.3 W</td><td>5.2%</td><td>93.7%</td></tr><tr><td>Two winding</td><td>122 V</td><td>108 V</td><td>231 W</td><td>200.6 W</td><td>13.0%</td><td>86.8%</td></tr></tbody></table>
 <p>The autotransformer lost 15.7 W and the two-winding connection lost 30.4 W, while the autotransformer also delivered more power.</p>
+<figure src="autotransformer-losses.svg" alt="Autotransformer lost 15.7 watts. Two-winding connection lost 30.4 watts.">About half the loss, with more power delivered.</figure>
 <h2>Why the autotransformer wins</h2>
+<figure src="autotransformer-scope.webp" alt="Scope screen with output voltage and current rising and falling together, 116 V and 2.01 A.">Output of the autotransformer on a resistor load. Voltage and current are in step.</figure>
 <p>In a two-winding transformer, all the power crosses through the core. In an autotransformer, part of it passes straight from input to output along the shared winding. Less copper carries the full current, so less is lost as heat.</p>
 <h2>What you give up</h2>
 <p><strong>There is no isolation.</strong> Input and output share a winding. If the shared part opens, the low-voltage side can rise to the full input voltage on a step-down unit. Don't use one where isolation is needed for safety.</p>

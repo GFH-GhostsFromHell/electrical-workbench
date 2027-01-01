@@ -1,6 +1,7 @@
 """Build allowlisted original child-theme/plugin ZIPs, never commercial packages."""
 import argparse
 from pathlib import Path
+import re
 import zipfile
 
 from build_article_pictures import PICTURES
@@ -25,6 +26,10 @@ REWRITES = (
     "transformer-acceptance-test-2020",
     "transformer-polarity-and-autotransformer",
 )
+PLUGIN = ROOT / "plugins" / "ewb-technical-library"
+# The pictures those articles use. An unused or missing picture stops the build.
+FIGURES = {name for slug in REWRITES for name in
+           re.findall(r'<figure src="([a-z0-9-]+\.(?:svg|webp))"', (PLUGIN / "articles" / f"{slug}.html").read_text(encoding="utf-8"))}
 PACKAGES = (
     (ROOT / "themes" / "electrical-workbench-savoy", {
         "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
@@ -38,7 +43,7 @@ PACKAGES = (
         "includes/article-format.php", "includes/article-review.php", "includes/docx-import.php",
         "includes/blog-setup.php", "includes/paper.php", "includes/media-audit.php", "includes/original-report.php", "includes/unreviewed-release.php", "includes/rewritten-articles.php", "paper.js",
         "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js", "vendor/pdfjs/LICENSE",
-    } | {f"articles/{slug}.html" for slug in REWRITES}),
+    } | {f"articles/{slug}.html" for slug in REWRITES} | {f"figures/{name}" for name in FIGURES}),
 )
 
 

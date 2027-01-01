@@ -46,6 +46,11 @@ function ewb_rewrite_block( $line ) {
     if ( 0 === strpos( $line, '<table>' ) ) {
         return "<!-- wp:table -->\n<figure class=\"wp-block-table\">{$line}</figure>\n<!-- /wp:table -->";
     }
+    if ( preg_match( '~^<figure src="([a-z0-9-]+\.(?:svg|webp))" alt="([^"]+)">(.+)</figure>$~', $line, $m ) ) {
+        // The pictures ship with the plugin, so a deploy can replace one without touching the article.
+        $url = esc_url( plugins_url( 'figures/' . $m[1], __DIR__ ) );
+        return "<!-- wp:image {\"sizeSlug\":\"full\"} -->\n<figure class=\"wp-block-image size-full\"><img src=\"{$url}\" alt=\"{$m[2]}\" /><figcaption class=\"wp-element-caption\">{$m[3]}</figcaption></figure>\n<!-- /wp:image -->";
+    }
     return "<!-- wp:paragraph -->\n{$line}\n<!-- /wp:paragraph -->";
 }
 

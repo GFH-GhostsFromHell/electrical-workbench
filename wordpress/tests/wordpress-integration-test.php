@@ -226,6 +226,11 @@ foreach ( ewb_rewrite_slugs() as $name ) {
     $built = ewb_rewrite_content( $text, $paper );
     ewb_check( count( parse_blocks( $built ) ) > 5 && $built === wp_kses_post( $built ), 'Each text is plain editor blocks: ' . $name );
     ewb_check( array() === ewb_find_code_references( $built ), 'No text cites a code rule: ' . $name );
+    preg_match_all( '~<img src="([^"]+)" alt="([^"]*)"~', $built, $shown, PREG_SET_ORDER );
+    ewb_check( count( $shown ) >= 1 && count( $shown ) === substr_count( $built, '<!-- wp:image' ) && false === strpos( $built, '<figure src' ), 'Each text has pictures: ' . $name );
+    foreach ( $shown as $picture ) {
+        ewb_check( strlen( $picture[2] ) > 20 && is_file( WP_PLUGIN_DIR . '/ewb-technical-library/figures/' . basename( $picture[1] ) ), 'Each picture exists and is described: ' . $picture[1] );
+    }
 }
 ewb_check( null === ewb_rewrite_source( '../ewb-technical-library' ), 'Only supplied texts can be named' );
 ewb_check( 'missing' === ewb_rewrite_state( $slug )['state'], 'Nothing to change without a published report' );

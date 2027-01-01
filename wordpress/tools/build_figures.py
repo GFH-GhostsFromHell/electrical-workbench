@@ -1,0 +1,208 @@
+"""Draw the charts and diagrams used inside the rewritten articles, as SVG files in the plugin's figures/ folder.
+
+Usage: python3 build_figures.py      Every number comes from the original report or from the article's own calculation.
+Type is large on purpose: a phone shows these at about half size. Blue and amber pass the colour-blind check on white.
+"""
+from html import escape
+from math import cos, log10, pi, radians, sin
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parents[1] / "plugins" / "ewb-technical-library" / "figures"
+BLUE, AMBER, PURPLE = "#1f78a8", "#d97800", "#7a4fb0"
+INK, SOFT, GRID = "#14283e", "#4a5d70", "#dde4eb"
+W = 720
+
+
+def t(x, y, s, size=24, anchor="start", fill=INK, weight=400):
+    return f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" text-anchor="{anchor}" fill="{fill}" font-weight="{weight}">{escape(str(s))}</text>'
+
+
+def line(x1, y1, x2, y2, c=INK, w=2, extra=""):
+    return f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{c}" stroke-width="{w}" {extra}/>'
+
+
+def svg(name, h, body, title):
+    OUT.mkdir(exist_ok=True)
+    (OUT / f"{name}.svg").write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W * 2}" height="{h * 2}" role="img" '
+        f'font-family="system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"><title>{escape(title)}</title>'
+        f'<rect width="{W}" height="{h}" fill="#fff"/>{"".join(body)}</svg>\n')
+
+
+def legend(items, y=72):
+    out, x = [], 24
+    for label, c in items:
+        out += [f'<circle cx="{x + 8}" cy="{y - 8}" r="8" fill="{c}"/>', t(x + 24, y, label, 22, fill=SOFT)]
+        x += 24 + len(label) * 11.6 + 30
+    return out
+
+
+def bars(name, title, rows, unit="", color=BLUE, top=None, digits=None, ref=None, label_w=230):
+    """Horizontal bars. rows: (label, value) or (label, value, colour)."""
+    top = top or max(r[1] for r in rows)
+    x0, room, y = label_w, W - label_w - 120, 76
+    body = [t(24, 40, title, 27, weight=700)]
+    h = y + len(rows) * 56 + 16 + (34 if ref else 0)
+    if ref:
+        rx = x0 + room * ref[0] / top
+        body += [line(rx, y - 4, rx, h - 40, SOFT, 1.5, 'stroke-dasharray="6 4"'), t(rx, h - 14, ref[1], 21, "middle", SOFT)]
+    for r in rows:
+        w = max(2, room * r[1] / top)
+        c = r[2] if len(r) > 2 else color
+        k = min(4, w / 2)
+        body += [t(x0 - 14, y + 29, r[0], 22, "end"),
+                 f'<path d="M{x0} {y + 9}h{w - k:.1f}q{k} 0 {k} {k}v{24 - 2 * k}q0 {k} -{k} {k}h-{w - k:.1f}z" fill="{c}"/>',
+                 t(x0 + w + 10, y + 29, (f"{r[1]:,.{digits}f}" if digits is not None else f"{r[1]:,}").replace(",", " ") + unit, 23, weight=600)]
+        y += 56
+    body.append(line(x0, 76, x0, y, SOFT, 1))
+    svg(name, h, body, title)
+
+
+def chart(name, title, series, xl, yl, xt, yt, h=470, legend_on=True, notes=(), refs=(), dots=True, xfmt=str, right=30):
+    """Lines. series: (label, colour, [(x, y)], dashed?). xt and yt are the tick values."""
+    x0, x1, y0, y1 = 92, W - right, h - 86, 128 if legend_on else 96
+    X = lambda v: x0 + (x1 - x0) * (v - xt[0]) / (xt[-1] - xt[0])
+    Y = lambda v: y0 - (y0 - y1) * (v - yt[0]) / (yt[-1] - yt[0])
+    b = [t(24, 40, title, 27, weight=700)]
+    if legend_on:
+        b += legend([(s[0], s[1]) for s in series])
+    b.append(t(24, y1 - 20, yl, 20, fill=SOFT))
+    for v in yt:
+        b += [line(x0, Y(v), x1, Y(v), GRID if v != yt[0] else SOFT, 1), t(x0 - 12, Y(v) + 7, f"{v:g}", 21, "end", SOFT)]
+    for v in xt:
+        b.append(t(X(v), y0 + 30, xfmt(v) if xfmt is not str else f"{v:g}", 21, "middle", SOFT))
+    b.append(t((x0 + x1) / 2, h - 18, xl, 21, "middle", SOFT))
+    for v, lab in refs:
+        b += [line(x0, Y(v), x1, Y(v), SOFT, 1.5, 'stroke-dasharray="6 4"'), t(x1, Y(v) - 9, lab, 20, "end", SOFT)]
+    for s in series:
+        pts = " ".join(f"{X(a):.1f},{Y(c):.1f}" for a, c in s[2])
+        dash = ' stroke-dasharray="9 6"' if len(s) > 3 and s[3] else ""
+        b.append(f'<polyline points="{pts}" fill="none" stroke="{s[1]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"{dash}/>')
+        if dots and not (len(s) > 3 and s[3]):
+            b += [f'<circle cx="{X(a):.1f}" cy="{Y(c):.1f}" r="6" fill="{s[1]}" stroke="#fff" stroke-width="2"/>' for a, c in s[2]]
+    for a, c, lab, anchor, dx, dy in notes:
+        b.append(t(X(a) + dx, Y(c) + dy, lab, 21, anchor, weight=600))
+    svg(name, h, b, title)
+
+
+def insulation():
+    rows = [("High side to ground", 65.7e9, 112e3, 812e3), ("Low side to ground", 42.2e9, 209e3, 142e6), ("Low to high side", 34.9e9, 182e3, 16.7e6), ("High to low side", 30.9e9, 200e3, 14.3e6)]
+    h, x0, x1 = 500, 40, W - 40
+    X = lambda v: x0 + (x1 - x0) * (log10(v) - 5) / 6
+    b = [t(24, 40, "Drying helped every path, but not equally", 27, weight=700)] + legend([("Wet", AMBER), ("After drying", PURPLE), ("Before", BLUE)])
+    for v, lab in ((1e5, "0.1 MΩ"), (1e7, "10 MΩ"), (1e9, "1 GΩ"), (1e11, "100 GΩ")):
+        b += [line(X(v), 96, X(v), h - 66, GRID, 1), t(min(max(X(v), 62), W - 62), h - 34, lab, 21, "middle", SOFT)]
+    for i, (lab, new, wet, dry) in enumerate(rows):
+        y = 150 + i * 82
+        b += [t(x0, y - 20, lab, 22), line(X(wet), y, X(new), y, GRID, 4)]
+        b += [f'<circle cx="{X(v):.1f}" cy="{y}" r="10" fill="{c}" stroke="#fff" stroke-width="2"/>' for v, c in ((new, BLUE), (wet, AMBER), (dry, PURPLE))]
+    svg("insulation-wet-dry", h, b, "Insulation resistance before, wet and after drying, on a scale where each line is 100 times the last")
+
+
+def probes():
+    b = [t(24, 40, "Four probes, equal spacing", 27, weight=700), '<rect x="0" y="250" width="720" height="170" fill="#efe4d3"/>', line(0, 250, W, 250, "#8a6a3c", 3)]
+    xs = [90, 270, 450, 630]
+    b += [f'<rect x="250" y="92" width="220" height="62" rx="8" fill="{BLUE}"/>', t(360, 131, "Ground tester", 24, "middle", "#fff", 600)]
+    for i, x in enumerate(xs):
+        c = AMBER if i in (0, 3) else BLUE
+        tx = [262, 320, 400, 458][i]
+        b += [f'<path d="M{tx} 154V{180 if i in (1, 2) else 200}H{x}V228" fill="none" stroke="{c}" stroke-width="3"/>', f'<rect x="{x - 6}" y="224" width="12" height="56" rx="3" fill="{c}"/>']
+        if i < 3:
+            b += [line(x + 12, 302, xs[i + 1] - 12, 302, INK, 1.5), t((x + xs[i + 1]) / 2, 330, "spacing", 21, "middle")]
+    b += [f'<path d="M90 284C150 420 570 420 630 284" fill="none" stroke="{AMBER}" stroke-width="3" stroke-dasharray="9 7"/>']
+    b += legend([("Current in and out", AMBER), ("Voltage measured", BLUE)], 456)
+    svg("four-probe-test", 476, b, "Current flows between the two outer probes and voltage is measured between the two inner probes")
+
+
+def sine():
+    x0, x1, m = 70, 690, 250
+    Y = lambda v: m - v * 0.95
+    pts = " ".join(f"{x0 + (x1 - x0) * i / 200:.1f},{Y(169.7 * sin(4 * pi * i / 200)):.1f}" for i in range(201))
+    b = [t(24, 40, "A 120 V supply peaks at 170 V", 27, weight=700), line(x0, m, x1, m, SOFT, 1)]
+    b += [f'<polyline points="{pts}" fill="none" stroke="{BLUE}" stroke-width="4"/>']
+    for v, lab, c in ((169.7, "Peak 170 V", BLUE), (120, "RMS 120 V", AMBER), (-169.7, "−170 V", BLUE)):
+        b += [line(x0, Y(v), x1, Y(v), c, 2, 'stroke-dasharray="8 6"'), f'<rect x="{299 - 73 - (140 if v < 0 else 0)}" y="{Y(v) - 15:.0f}" width="146" height="30" fill="#fff"/>', t(299 - (140 if v < 0 else 0), Y(v) + 8, lab, 23, "middle", weight=600)]
+    b += [t(380, 462, "Two cycles, 1/30 of a second", 21, "middle", SOFT)]
+    svg("peak-and-rms-wave", 480, b, "Sine wave with a peak of 170 volts and an RMS value of 120 volts")
+
+
+def ct():
+    data = [("CT 1", [("X1-X2", 199.35), ("X1-X3", -.06), ("X1-X4", -.16), ("X1-X5", -.16)]), ("CT 2", [("X1-X2", 199.32), ("X1-X3", 36.14), ("X1-X4", -.16), ("X1-X5", -.16)]), ("CT 3", [("X1-X2", -79.93), ("X1-X3", -11.93), ("X1-X4", -12.15), ("X1-X5", -19.88)])]
+    b, y, z, k = [t(24, 40, "Ratio error on each tap", 27, weight=700)], 66, 350, 1.15
+    b += legend([("Within 0.3%", BLUE), ("Outside 0.3%", AMBER)], 78)
+    top = 98
+    y = top
+    for name, rows in data:
+        b.append(t(24, y + 26, name, 24, weight=700))
+        for lab, v in rows:
+            w = max(3, abs(v) * k)
+            x = z if v > 0 else z - w
+            b += [t(216, y + 25, lab, 22, "end", SOFT), f'<rect x="{x:.1f}" y="{y + 6}" width="{w:.1f}" height="22" rx="3" fill="{BLUE if abs(v) <= .3 else AMBER}"/>',
+                  t(z + w + 10 if v > 0 else z + 12, y + 25, f"{v:+.2f}%".replace("-", "−"), 21, weight=600)]
+            y += 36
+        y += 20
+    b.append(line(z, top, z, y - 16, SOFT, 1.5))
+    svg("ct-ratio-error", y + 4, b, "CT 1 is good on three taps, CT 2 on two, and CT 3 on none")
+
+
+def phasors():
+    import cmath
+    o, s = (110, 130), 100
+    p = lambda v, a: cmath.rect(v, radians(a))
+    a, c = p(.997, 31.9), p(4.89, -43.8)
+    P = lambda z: (o[0] + z.real * s, o[1] - z.imag * s)
+    def arrow(z0, z1, col, dash=""):
+        (x1, y1), (x2, y2) = P(z0), P(z1)
+        ang = cmath.phase(complex(x2 - x1, y2 - y1)); L = 18
+        h = " ".join(f"{x2 - L * cos(ang + d):.1f},{y2 - L * sin(ang + d):.1f}" for d in (.4, -.4))
+        return line(x1, y1, x2, y2, col, 4, dash) + f'<polygon points="{x2:.1f},{y2:.1f} {h}" fill="{col}"/>'
+    b = [t(24, 40, "Arrows add tip to tail", 27, weight=700), line(o[0], o[1], 640, o[1], GRID, 2)]
+    b += [arrow(0, c, BLUE), arrow(c, c + a, AMBER), arrow(0, c + a, PURPLE)]
+    b += [t(110, 410, "Source 2: 4.89 V", 23, weight=600), t(500, 470, "Source 1: 1.00 V", 23, weight=600), t(392, 262, "Both: 5.23 V", 23, weight=600)]
+    svg("phasor-sum", 500, b, "4.89 volts and 1.00 volt add to 5.23 volts because they point in different directions")
+
+
+def signals():
+    f = [500 + i * 250 for i in range(39)]
+    xl = [(x / 1000, 2 * pi * x * 25e-3) for x in f]
+    xc = [(x / 1000, 1 / (2 * pi * x * .047e-6)) for x in f if x >= 1000]
+    chart("series-resonance", "Where the two curves cross is resonance", [("Coil", BLUE, xl), ("Capacitor", AMBER, xc), ("Total impedance", PURPLE, [(x / 1000, (1e6 + (2 * pi * x * 25e-3 - 1 / (2 * pi * x * .047e-6)) ** 2) ** .5) for x in f if x >= 1000])],
+          "Frequency (kHz)", "Ohms", [0, 2, 4, 6, 8, 10], [0, 1000, 2000, 3000, 4000], dots=False, notes=[(4.64, 1000, "4.64 kHz: 1000 Ω", "middle", 30, -22)])
+
+
+def main():
+    insulation(); probes(); sine(); ct(); phasors(); signals()
+    chart("insulation-current-time", "Test current over ten minutes", [("Wet", AMBER, list(zip(range(1, 11), (100, 95, 90, 85, 80, 75, 70, 65, 60, 55)))), ("After drying", PURPLE, list(zip(range(1, 11), (160, 155, 150, 145, 140, 130, 125, 110, 80, 55))))],
+          "Reading number, one a minute", "Microamperes at 33 V", list(range(1, 11)), [0, 50, 100, 150, 200])
+    bars("transformer-losses-2019", "Predicted and measured loss agree", [("Core loss", 13.2), ("Copper loss", 3.5), ("Predicted total", 16.7), ("Measured total", 17.0, AMBER)], " W", digits=1)
+    flow = [(2, .1174), (3, .3008), (4, .5752), (5, .9133), (6, 1.3258), (7, 1.8974), (8, 2.5901), (9, 3.5177), (10, 4.4012), (11, 5.1274)]
+    chart("orifice-raw-signal", "Raw signal: a curve", [("Transmitter voltage", BLUE, flow)], "Flow (L/min)", "Volts", [0, 2, 4, 6, 8, 10, 12], [0, 2, 4, 6], h=420, legend_on=False)
+    chart("orifice-square-root", "Square root of the signal: a straight line", [("Measured", BLUE, [(q, v ** .5) for q, v in flow]), ("Best straight line", AMBER, [(1, .101), (11.6, 2.412)], True)], "Flow (L/min)", "Square root of volts", [0, 2, 4, 6, 8, 10, 12], [0, 1, 2, 3], h=440)
+    s = (1, 2, 4, 8, 16)
+    chart("soil-resistivity", "Resistivity rises with depth", [("North-south", BLUE, list(zip(s, (38.6, 46.1, 56.3, 56.3, 64.3)))), ("East-west", AMBER, list(zip(s, (46.8, 40.7, 40.2, 57.8, 73.4))))], "Probe spacing (m)", "Ohm-metres", [0, 4, 8, 12, 16], [0, 20, 40, 60, 80])
+    bars("autotransformer-losses", "Power lost at about the same load", [("Autotransformer", 15.7), ("Two winding", 30.4, AMBER)], " W", digits=1)
+    bars("unbalanced-phase-power", "Real power on each phase", [("Red, 0.72 A", 85.5), ("White, 0.88 A", 79.4), ("Blue, 0.83 A", 56.7)], " W", digits=1)
+    n = ("2", "3", "4", "5", "6", "7", "8", "9")
+    low, hi = (96.1, 95.8, 95.5, 95.8, 95.8, 95.2, 95.1, 96.3), (98.9, 98.7, 99.0, 98.6, 98.7, 98.8, 98.7, 100.1)
+    h, x0, x1 = 560, 120, W - 40
+    X = lambda v: x0 + (x1 - x0) * (v - 94) / 8
+    b = [t(24, 40, "Bus voltage at full load", 27, weight=700)] + legend([("Before the tap change", AMBER), ("After", BLUE)])
+    b.append(f'<rect x="{X(98):.1f}" y="92" width="{X(102) - X(98):.1f}" height="396" fill="#e8f1f7"/>')
+    for v in (94, 96, 98, 100, 102):
+        b += [line(X(v), 92, X(v), 488, GRID, 1), t(X(v), 516, f"{v}%", 21, "middle", SOFT)]
+    b.append(t((X(98) + X(102)) / 2, 546, "target range", 21, "middle", SOFT))
+    for i, k in enumerate(n):
+        y = 120 + i * 48
+        b += [t(x0 - 24, y + 8, f"Bus {k}", 22, "end"), line(X(low[i]), y, X(hi[i]), y, "#b9c6d2", 3)]
+        b += [f'<circle cx="{X(v):.1f}" cy="{y}" r="9" fill="{c}" stroke="#fff" stroke-width="2"/>' for v, c in ((low[i], AMBER), (hi[i], BLUE))]
+    svg("bus-voltage-tap-change", h, b, "Every bus moves from about 95 or 96 percent into the 98 to 102 percent range")
+    bars("capacitor-payback", "Ten years of savings against the cost", [("Cost to install ($)", 17200, AMBER), ("Saving in 10 years ($)", 237)], "", label_w=270)
+    chart("vfd-speed", "Motor speed follows frequency", [("Measured speed", BLUE, list(zip((10, 20, 30, 40, 50, 60), (287, 584, 882, 1180, 1479, 1778)))), ("Synchronous speed", AMBER, [(0, 0), (60, 1800)], True)], "Drive frequency (Hz)", "rpm", [0, 10, 20, 30, 40, 50, 60], [0, 600, 1200, 1800])
+    chart("generator-voltage-load", "Voltage drops faster when self-excited", [("Separately excited", BLUE, list(zip((.003, .104, .203, .297, .404, .490, .572, .648), (130, 127, 123, 120, 117, 114, 112, 109.4)))), ("Self-excited", AMBER, list(zip((.001, .102, .198, .286, .381, .455, .521, .580), (130, 125, 120, 116, 111, 106, 102, 97.6))))],
+          "Load current (A)", "Volts", [0, .2, .4, .6, .8], [80, 100, 120, 140])
+    bars("dc-braking-time", "Time to stop", [("Coasting", 7.33), ("600 Ω", 6.50), ("300 Ω", 5.22), ("171 Ω", 4.36), ("57 Ω", 2.69, AMBER)], " s", digits=2, label_w=160)
+
+
+if __name__ == "__main__":
+    main()
+    print("Drew", len(list(OUT.glob("*.svg"))))

@@ -6,11 +6,13 @@ paper: My original Georgian College pre-lab report for Power Quality and Distrib
 <p>The soil in this example measures about 40 to 73 Ω·m, which is fairly low and good for grounding. Resistivity rises with depth, so longer rods won't help as much as you might expect. The test describes the <strong>soil</strong>. It doesn't tell you the resistance of a finished ground.</p>
 <h2>How the test works</h2>
 <p>Push four probes into the ground in a straight line with equal spacing. The tester sends current through the outer two and measures voltage between the inner two. Then:</p>
+<figure src="four-probe-test.svg" alt="Four equally spaced probes. Current flows between the outer pair and voltage is measured across the inner pair.">The dashed line shows current going deeper as the probes are moved apart.</figure>
 <p><strong>Resistivity = 2 × π × spacing × reading</strong></p>
 <p>The result is roughly the average for soil down to a depth equal to the spacing. Move the probes farther apart to look deeper. Keep them shallow, no more than about 1/20 of the spacing, or this short formula stops being accurate.</p>
 <h2>The readings</h2>
 <table><thead><tr><th>Spacing</th><th>North-south reading</th><th>North-south resistivity</th><th>East-west reading</th><th>East-west resistivity</th><th>Average</th></tr></thead><tbody><tr><td>1 m</td><td>6.14 Ω</td><td>38.6 Ω·m</td><td>7.45 Ω</td><td>46.8 Ω·m</td><td>42.7 Ω·m</td></tr><tr><td>2 m</td><td>3.67 Ω</td><td>46.1 Ω·m</td><td>3.24 Ω</td><td>40.7 Ω·m</td><td>43.4 Ω·m</td></tr><tr><td>4 m</td><td>2.24 Ω</td><td>56.3 Ω·m</td><td>1.60 Ω</td><td>40.2 Ω·m</td><td>48.3 Ω·m</td></tr><tr><td>8 m</td><td>1.12 Ω</td><td>56.3 Ω·m</td><td>1.15 Ω</td><td>57.8 Ω·m</td><td>57.1 Ω·m</td></tr><tr><td>16 m</td><td>0.64 Ω</td><td>64.3 Ω·m</td><td>0.73 Ω</td><td>73.4 Ω·m</td><td>68.9 Ω·m</td></tr></tbody></table>
 <h2>What they tell you</h2>
+<figure src="soil-resistivity.svg" alt="Resistivity against probe spacing in two directions. Both rise overall, to 64 and 73 ohm-metres at 16 metres.">Wider spacing looks deeper.</figure>
 <ul><li><strong>The meter reading falls, but resistivity rises.</strong> Don't compare raw readings at different spacings. Convert them first.</li><li><strong>Better soil is on top.</strong> The average goes from about 43 Ω·m near the surface to 69 Ω·m at 16 m.</li><li><strong>The two directions mostly agree.</strong> The biggest gap is at 4 m: 56.3 against 40.2 Ω·m. Buried pipe, cable or a change in soil can cause that, so check the locates and repeat the test nearby.</li></ul>
 <h2>From soil to a ground rod</h2>
 <p>A common estimate for one rod is:</p>
