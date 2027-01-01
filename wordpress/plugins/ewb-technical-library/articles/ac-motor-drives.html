@@ -1,0 +1,27 @@
+title: What a VFD does to motor speed, and how to work out slip correctly
+excerpt: Speed follows frequency almost perfectly from 20 to 60 Hz. The trick is to compare it with the right synchronous speed.
+paper: My original Georgian College report for Electronic Motor Control, June 2020. Original title: AC Motor Drives.
+
+<h2>The short answer</h2>
+<p>A variable frequency drive (VFD) changes motor speed by changing frequency. Slip has to be worked out from the synchronous speed <strong>at that frequency</strong>, not from 1800 rpm every time. Done correctly, this motor's slip was only 1% to 3% over most of its range.</p>
+<h2>How a drive works</h2>
+<ol><li><strong>Rectifier:</strong> turns the AC supply into DC.</li><li><strong>DC bus:</strong> capacitors smooth it out.</li><li><strong>Inverter:</strong> switches the DC on and off very quickly to build a new AC wave at any frequency. This is called pulse width modulation, or PWM.</li></ol>
+<p>A standard drive lowers the voltage along with the frequency. That keeps the magnetism in the motor about right. Too much voltage at low frequency would overheat it.</p>
+<h2>Speed and slip</h2>
+<p><strong>Synchronous speed = 120 × frequency ÷ poles</strong></p>
+<p>This motor has 4 poles, so 60 Hz gives 1800 rpm and 30 Hz gives 900 rpm.</p>
+<table><thead><tr><th>Frequency</th><th>Synchronous speed</th><th>Measured speed</th><th>Slip</th><th>Slip in the report</th></tr></thead><tbody><tr><td>10 Hz</td><td>300 rpm</td><td>197 rpm</td><td>34.3%</td><td>89%</td></tr><tr><td>20 Hz</td><td>600 rpm</td><td>584 rpm</td><td>2.7%</td><td>67.6%</td></tr><tr><td>30 Hz</td><td>900 rpm</td><td>882 rpm</td><td>2.0%</td><td>51%</td></tr><tr><td>40 Hz</td><td>1200 rpm</td><td>1180 rpm</td><td>1.7%</td><td>34.4%</td></tr><tr><td>50 Hz</td><td>1500 rpm</td><td>1479 rpm</td><td>1.4%</td><td>17.8%</td></tr><tr><td>60 Hz</td><td>1800 rpm</td><td>1778 rpm</td><td>1.2%</td><td>1.22%</td></tr></tbody></table>
+<h2>What the table shows</h2>
+<ul><li><strong>From 20 to 60 Hz, the motor runs 16 to 22 rpm below synchronous speed.</strong> The gap hardly changes, because the load hardly changes.</li><li><strong>At 10 Hz it falls 103 rpm behind.</strong> At very low frequency, resistance in the winding uses up much of the small voltage, so the motor gets weak. A voltage boost or a vector control mode can help. The reading may also be off, so I would repeat it.</li></ul>
+<h2>Running above nameplate speed</h2>
+<p>The nameplate says 1670 rpm and the motor ran at 1778 rpm on 60 Hz. That doesn't make it more efficient. It means the motor was <strong>lightly loaded</strong>. Nameplate speed is the speed at full load, where slip is (1800 − 1670) ÷ 1800 = 7.2%.</p>
+<h2>Motor size and efficiency</h2>
+<p>The motor is rated 200 W output. 200 ÷ 746 = 0.27 hp, which is a ¼ hp motor and suits a ¼ hp drive.</p>
+<p>Full-load efficiency from the nameplate is output ÷ input: 200 ÷ (1.732 × 208 × 1.14 × 0.73) = <strong>67%</strong>.</p>
+<p>The report's 49.5% compared power going into the drive with power measured on a single motor phase. The other two phases were left out, so that number isn't an efficiency.</p>
+<h2>On the job</h2>
+<ul><li>Use a meter made for drive output. An ordinary meter can misread a PWM wave.</li><li>A motor that cools itself with a shaft fan runs hot at low speed. Check its turndown rating, or add a separate fan.</li><li>Long motor leads can cause voltage spikes at the motor. Follow the drive manual for cable type and length.</li><li>The DC bus stays charged after the power is off. Wait the time in the manual, then measure it before you touch anything.</li><li>Don't put a contactor between the drive and the motor unless the manual allows it.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li>Slip was compared with 1800 rpm at every frequency.</li><li>It said a motor at 1800 rpm would be 100% efficient. At exactly synchronous speed an induction motor makes no torque at all.</li><li>The efficiency table used one phase of three, as explained above.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the original report below. I recalculated every result.</li></ul>

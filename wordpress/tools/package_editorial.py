@@ -8,8 +8,23 @@ from build_work_scenes import WORK  # the names of the workplaces
 
 ROOT = Path(__file__).resolve().parents[1]
 # Articles written from the original reports, one per blog address.
-REWRITES = ("dielectric-absorption-test", "earth-resistivity", "orifice-plates", "peak-and-rms-ac-voltages",
-            "transformer-acceptance-test-2019", "transformer-acceptance-test-2020")
+REWRITES = (
+    "ac-motor-drives",
+    "current-transformer-testing",
+    "dielectric-absorption-test",
+    "earth-resistivity",
+    "electrical-braking-of-dc-motors-with-high-inertia-load",
+    "load-characteristics-of-self-and-separately-excited-dc-shunt-generators",
+    "load-flow-analysis",
+    "orifice-plates",
+    "peak-and-rms-ac-voltages",
+    "resonance-of-a-series-rlc-circuit",
+    "superposition",
+    "three-phase-metering",
+    "transformer-acceptance-test-2019",
+    "transformer-acceptance-test-2020",
+    "transformer-polarity-and-autotransformer",
+)
 PACKAGES = (
     (ROOT / "themes" / "electrical-workbench-savoy", {
         "style.css", "functions.php", "archive.php", "front-page.php", "single.php", "404.php", "magazine.js",
