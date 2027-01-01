@@ -1,0 +1,28 @@
+title: Setting up a small drive: the ramp, and the two settings we got wrong
+excerpt: Acceleration time is easy. Entering the wrong motor data is easier, and it can leave the motor with no protection.
+paper: My original Georgian College report for Electronic Motor Control, July 2020. Original title: AB PowerFlex Drives: Ramp Settings.
+
+<h2>The short answer</h2>
+<p>Before you touch the ramp, enter the motor’s nameplate volts, hertz and amps. Then set the acceleration and deceleration times. Our lab had the ramp right, and two of the motor settings badly wrong.</p>
+<h2>The drive</h2>
+<figure src="powerflex-keypad.webp" alt="Front of an Allen-Bradley PowerFlex 4 drive with a red display, speed knob, arrow keys and green, grey and red buttons.">An Allen-Bradley PowerFlex 4, rated 2.5 A. Hold on to the quick start guide: it lists every setting below.</figure>
+<h2>The settings that matter first</h2>
+<table><thead><tr><th>Setting</th><th>What it is</th><th>We entered</th><th>Should be</th></tr></thead><tbody><tr><td>P031</td><td>Motor volts</td><td>0.2 “hp”</td><td>208 V</td></tr><tr><td>P032</td><td>Motor hertz</td><td>60 Hz</td><td>60 Hz</td></tr><tr><td>P033</td><td>Motor overload amps</td><td>5 A</td><td>About 1.14 A</td></tr></tbody></table>
+<figure src="drive-overload-setting.svg" alt="Bar chart in amps: motor nameplate 1.14, meter reading 2.67, overload setting 5.00.">The overload was more than four times the motor’s rated current.</figure>
+<p><strong>P031 is volts, not horsepower.</strong> It won’t go below 20, so the 0.2 was never stored. The drive was probably still on its default voltage.</p>
+<p><strong>P033 is the motor’s overload.</strong> The report doubled the drive’s rating, 2.5 × 2 = 5 A. That is the highest value the setting allows, not the right one. At 5 A, this motor could burn up without a trip.</p>
+<p>There was a warning on the screen. The meter read <strong>2.67 A</strong> at 60 Hz, over twice the nameplate. The same kind of motor drew 0.70 A at full speed on <a href="/soft-starters/">the soft starter</a>. Either the motor was getting too much voltage, or the meter was wrong. The report didn’t ask.</p>
+<figure src="powerflex-waveform.webp" alt="Oscilloscope screen at 60 hertz. The motor voltage is blocks of narrow pulses, and the red motor current is a rounded wave.">Purple is the drive’s pulsed output. Red is the motor current.</figure>
+<h2>Setting the ramp</h2>
+<figure src="drive-ramp-shapes.svg" alt="Line chart of frequency against time for a 5 second ramp, a 10 second ramp and a 10 second S-curve.">The S-curve takes the same time but starts and finishes gently. Its shape is drawn for illustration.</figure>
+<ul><li><strong>P039</strong> is acceleration and <strong>P040</strong> is deceleration. Both come set to 10 seconds. We changed them to 5 and measured about 5.</li><li><strong>A083</strong> rounds off the ends of the ramp, as an S-curve. It is off until you set it.</li></ul>
+<p>Shorter isn’t better. A quick ramp takes more current and can trip the drive. A quick stop makes the load push energy back, and the drive can trip on high voltage. Start at 10 seconds and shorten it until the machine does what it needs.</p>
+<h2>Speed readings that can’t be right</h2>
+<table><thead><tr><th>Frequency</th><th>Field speed</th><th>We measured</th></tr></thead><tbody><tr><td>5 Hz</td><td>150 rpm</td><td>218 rpm</td></tr><tr><td>60 Hz</td><td>1800 rpm</td><td>1861 rpm</td></tr><tr><td>70 Hz</td><td>2100 rpm</td><td>2138 rpm</td></tr></tbody></table>
+<p>An induction motor always turns a little <strong>slower</strong> than its field, unless something is pushing it. Here it is faster every time, by 38 to 68 rpm. That points to the tachometer, or to a drive output that wasn’t what we thought. A later lab on the same setup read 1786 rpm at 60 Hz, which makes sense.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It explained the extra speed as efficiency and losses.</strong> Losses make a motor slower, never faster than the field. When a reading breaks a basic rule, check the meter.</li><li><strong>It said this drive can’t do an S-curve.</strong> A083 does it, from 1 to 100%.</li><li><strong>It worked out 7 lb-ft at 5 Hz</strong> by using full horsepower at low speed. A drive gives about constant torque below 60 Hz, so it is closer to 0.6 lb-ft, and the horsepower drops with the speed.</li><li><strong>It said to remove the surge protector jumper if there is no ground.</strong> The drive must <em>always</em> be grounded. The jumper comes out when the <em>supply system</em> is ungrounded or resistance grounded.</li></ul>
+<h2>A start-up order that works</h2>
+<ol><li>Photograph the nameplate. Reset the drive with P041 if its history is unknown.</li><li>Enter volts, hertz and full-load amps.</li><li>Set minimum and maximum frequency. Going over 60 Hz needs the machine maker’s approval.</li><li>Set the ramp times.</li><li>Run it uncoupled. Check direction, amps and speed against the nameplate.</li><li>Couple the load and check the amps again.</li></ol>
+<h2>Sources</h2>
+<ul><li>Settings and readings: the original report below. Motor nameplate: 208 V, 1.14 A, 200 W, 1685 rpm.</li><li>Allen-Bradley PowerFlex 4 Quick Start, for the meaning and range of each setting.</li></ul>

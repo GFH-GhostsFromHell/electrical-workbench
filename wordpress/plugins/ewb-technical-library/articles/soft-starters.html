@@ -1,0 +1,31 @@
+title: Soft starter or drive? What we measured, and how to choose
+excerpt: A soft starter only helps while the motor starts and stops. Our readings show what it does to voltage, torque and harmonics.
+paper: My original Georgian College report for Electronic Motor Control, July 2020. Original title: Soft Starters. The file posted under that title is really the remote control lab with a new cover page, so the readings above come from my own lab notes for the soft starter.
+
+<h2>The short answer</h2>
+<p>A <strong>soft starter</strong> gives an easier start and stop, then gets out of the way. The motor always runs at one speed. A <strong>drive</strong> controls the speed the whole time. If you only need a gentler start, a soft starter is smaller, simpler and cheaper.</p>
+<h2>What we tested</h2>
+<figure src="soft-starter-panel.webp" alt="Blue lab panel with an Allen-Bradley SMC-3 soft starter, three line leads at the top, three motor leads at the bottom and control terminals at the left.">An Allen-Bradley SMC-3, model 150-C3NBD, rated 3 A. It fed a 208 V, 1.14 A, 200 W motor.</figure>
+<h2>What it does to the voltage</h2>
+<p>A soft starter switches on partway through each half cycle, so the motor gets only part of the wave. It lets more through as the motor speeds up.</p>
+<figure src="soft-starter-waveforms.webp" alt="Two oscilloscope screens. Left, at start, the motor voltage is chopped and the current is lumpy. Right, at full speed, both are smooth.">Left: starting, with the voltage chopped. Right: full speed, with a full smooth wave.</figure>
+<figure src="soft-start-voltage.svg" alt="Bar chart of motor voltage: 126.2 volts while starting, 176.4 while soft stopping and 212.4 at full speed.">One reading from each stage. The supply stayed near 212 V.</figure>
+<h2>The catch: torque drops faster than voltage</h2>
+<p>Torque follows the <strong>square</strong> of the voltage. In our starting reading the motor had 126.2 ÷ 212.4 = 59% of the voltage. That leaves 0.59 × 0.59 = <strong>35% of the normal starting torque</strong>.</p>
+<p>That is fine for a fan or a pump that starts easily. A loaded conveyor or crusher may just sit and hum. If it does, raise the initial torque, use the kick start, or choose a drive, which can give strong torque at low speed.</p>
+<h2>Harmonics come and go</h2>
+<figure src="soft-start-distortion.svg" alt="Bar chart of line current harmonics: 57.2 percent while starting, 19 while soft stopping and 7.2 at full speed.">Total harmonic current as a share of the 60 Hz current.</figure>
+<p>The chopping makes harmonics, mostly the 5th at 49% and the 7th at 20%. They fade once the motor is at speed. Ordinary drives draw lumpy current the whole time they run, as in <a href="/power-quality-lab-4-variable-speed-drives-and-harmonics/">the harmonics article</a>.</p>
+<p>One screen showed 85% distortion <strong>with the motor stopped</strong>. Ignore that kind of number. The current was 0.025 A, and a percentage of almost nothing means nothing.</p>
+<h2>How it is set up</h2>
+<figure src="soft-starter-switches.webp" alt="Close-up of two rows of small switches numbered 1 to 16. Numbers 3, 6, 8, 11 and 16 are on.">There is no keypad. Sixteen small switches do it all. This is how we found them.</figure>
+<p>Our lab called for 15% initial torque, a 20 second start, no kick start, and a soft stop as long as the start. Photograph the switches before you change anything. Then set the overload dial to the motor’s full-load amps, which was 1.14 A here.</p>
+<h2>Soft stop or emergency stop?</h2>
+<ul><li><strong>Soft stop</strong> lowers the voltage gradually. It is good for pumps, where a sudden stop makes the pipes bang. The motor takes <em>longer</em> to stop.</li><li><strong>Emergency stop</strong> drops out a separate contactor and the motor coasts. A soft stop must never be used for an emergency.</li></ul>
+<p><strong>A soft starter that is off is not isolated.</strong> Its solid-state switches leak a little, and they can fail closed. Lock out the disconnect.</p>
+<h2>Which one do you need?</h2>
+<table><thead><tr><th></th><th>Soft starter</th><th>Drive</th></tr></thead><tbody><tr><td>Changes speed</td><td>No</td><td>Yes</td></tr><tr><td>Starting torque</td><td>Low</td><td>High</td></tr><tr><td>Harmonics</td><td>At start and stop</td><td>All the time</td></tr><tr><td>Saves energy on fans and pumps</td><td>No</td><td>Often</td></tr><tr><td>Size and cost</td><td>Lower</td><td>Higher</td></tr></tbody></table>
+<h2>What was wrong with the original post</h2>
+<ul><li><strong>The wrong report was attached.</strong> The PDF below is the remote control lab, which is covered in <a href="/ab-powerflex-drives/">its own article</a>.</li><li><strong>My notes were never finished.</strong> The stopping and harmonics questions had screenshots but no answers. I have answered them here from the readings on those screens.</li></ul>
+<h2>Sources</h2>
+<ul><li>Readings are from the lab’s data acquisition screens, and the photos from my lab notes.</li><li>Allen-Bradley Bulletin 150 (SMC-3) product data, for features and ratings.</li></ul>

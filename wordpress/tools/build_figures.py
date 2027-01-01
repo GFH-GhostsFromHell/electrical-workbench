@@ -302,7 +302,29 @@ def control():
     bars("sensor-output-limits", "Coil current against sensor limits", [("Contactor coil", 225, AMBER), ("Photo sensor limit", 100), ("Proximity limit", 200)], " mA", label_w=250)
 
 
+def drives():
+    """Soft starter and PowerFlex articles. Numbers are read from the DAC screens in the reports."""
+    bars("soft-start-voltage", "Voltage the soft starter lets through", [("Starting", 126.2, AMBER), ("Soft stopping", 176.4), ("Full speed", 212.4)], " V", label_w=190)
+    bars("soft-start-distortion", "Harmonics in the line current", [("Starting", 57.2, AMBER), ("Soft stopping", 19.0), ("Full speed", 7.2)], "%", digits=1, label_w=190)
+    bars("drive-overload-setting", "The overload was set far too high", [("Motor nameplate", 1.14), ("Meter reading", 2.67, PURPLE), ("Overload setting", 5.0, AMBER)], " A", digits=2, label_w=220)
+    bars("dc-brake-currents", "Brake current against motor current", [("Motor nameplate", 1.14), ("Brake setting", 2.0, AMBER), ("Brake measured", 2.24, AMBER), ("Drive maximum", 4.5, PURPLE)], " A", digits=2, label_w=220)
+    smooth = lambda u: 3 * u * u - 2 * u ** 3
+    chart("drive-ramp-shapes", "Three ways to reach 60 Hz", [("5 s", AMBER, [(0, 0), (5, 60), (12, 60)]), ("10 s", BLUE, [(0, 0), (10, 60), (12, 60)]), ("10 s, S-curve", PURPLE, [(i / 4, 60 * smooth(i / 40)) for i in range(41)] + [(12, 60)])],
+          "Seconds", "Output frequency (Hz)", [0, 2, 4, 6, 8, 10, 12], [0, 20, 40, 60], dots=False)
+    b = [t(24, 40, "Three-wire remote control, SRC setting", 27, weight=700), f'<rect x="440" y="80" width="256" height="330" rx="10" fill="#eef3f7" stroke="{INK}" stroke-width="2.5"/>', t(568, 116, "Drive terminals", 23, "middle", weight=700)]
+    rows = ((170, "11", "+24 V out", INK), (240, "01", "Stop", AMBER), (310, "02", "Start", BLUE), (380, "03", "Direction", PURPLE))
+    for y, n, lab, c in rows:
+        b += [f'<circle cx="468" cy="{y}" r="17" fill="#fff" stroke="{c}" stroke-width="3"/>', t(468, y + 7, n, 19, "middle", c, 700), t(498, y + 8, lab, 22)]
+    b += [line(60, 170, 451, 170, INK, 3), line(60, 170, 60, 380, INK, 3)]
+    for y, n, lab, c in rows[1:]:
+        b.append(line(60, y, 451, y, c, 3))
+    b += part("pbc", 250, 240, "STOP", AMBER) + part("pbo", 250, 310, "START", BLUE) + part("sw", 250, 380, "REVERSE", PURPLE)
+    b += [line(272, 240, 274, 240, AMBER, 3)] + dots((60, 240), (60, 310)) + [t(360, 448, "Take out the factory jumper between 01 and 11 first.", 22, "middle", weight=600)]
+    svg("drive-remote-wiring", 470, b, "Terminal 11 supplies 24 volts to a normally closed stop button on terminal 1, a normally open start button on terminal 2 and a direction switch on terminal 3")
+
+
 def main():
+    drives()
     control()
     insulation(); probes(); sine(); ct(); phasors(); signals()
     chart("insulation-current-time", "Test current over ten minutes", [("Wet", AMBER, list(zip(range(1, 11), (100, 95, 90, 85, 80, 75, 70, 65, 60, 55)))), ("After drying", PURPLE, list(zip(range(1, 11), (160, 155, 150, 145, 140, 130, 125, 110, 80, 55))))],
