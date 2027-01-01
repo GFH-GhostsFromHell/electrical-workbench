@@ -1,0 +1,24 @@
+title: Peak or RMS? Why a 120 V circuit really reaches 170 V
+excerpt: Your meter shows RMS, but insulation and electronics see the peak. Two simple circuits show how the two are related.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), May 2018. Original title: Peak and RMS AC Voltages.
+
+<h2>The short answer</h2>
+<p>AC voltage is always changing. <strong>RMS</strong> is the steady DC voltage that would make the same heat in a resistor. <strong>Peak</strong> is the highest point of the wave. For a clean sine wave:</p>
+<ul><li>Peak = RMS × 1.414</li><li>RMS = peak × 0.707</li></ul>
+<p>So a 120 V receptacle peaks at 120 × 1.414 = 170 V, 120 times a second.</p>
+<h2>Common voltages</h2>
+<table><thead><tr><th>RMS</th><th>Peak</th><th>Peak to peak</th></tr></thead><tbody><tr><td>120 V</td><td>170 V</td><td>339 V</td></tr><tr><td>347 V</td><td>491 V</td><td>981 V</td></tr><tr><td>600 V</td><td>849 V</td><td>1697 V</td></tr></tbody></table>
+<h2>Testing it in the lab</h2>
+<p>We connected three resistors in series, read RMS with a multimeter and read peak with an oscilloscope. The first circuit ran from 10 V at 60 Hz.</p>
+<table><thead><tr><th>Measured across</th><th>RMS, measured</th><th>RMS, calculated</th><th>Peak, measured</th><th>RMS ÷ peak</th></tr></thead><tbody><tr><td>Source</td><td>10.0 V</td><td>10.0 V</td><td>14.0 V</td><td>0.714</td></tr><tr><td>820 Ω</td><td>2.51 V</td><td>2.47 V</td><td>3.50 V</td><td>0.717</td></tr><tr><td>1000 Ω</td><td>3.00 V</td><td>3.01 V</td><td>4.24 V</td><td>0.708</td></tr><tr><td>1500 Ω</td><td>4.47 V</td><td>4.52 V</td><td>6.35 V</td><td>0.704</td></tr></tbody></table>
+<p>Every ratio is within 1.5% of 0.707. The small differences come from the meters and the resistor tolerance.</p>
+<h2>Ohm's law still works</h2>
+<p>Total resistance is 820 + 1000 + 1500 = 3320 Ω. Current is 10 ÷ 3320 = 3.01 mA, and we measured 3.06 mA. Use RMS for both voltage and current, or peak for both. Never mix them.</p>
+<h2>Does frequency matter?</h2>
+<p>The second circuit used 100, 220 and 330 Ω on 5 V at 2000 Hz. Calculated current is 5 ÷ 650 = 7.69 mA, and we measured 7.75 mA. Resistors behave the same way at both frequencies. Coils and capacitors do not.</p>
+<h2>Where it matters on the job</h2>
+<ul><li><strong>Power and heating:</strong> use RMS. Breaker, conductor and motor ratings are all RMS.</li><li><strong>Insulation, capacitors and electronics:</strong> think about peak. A rectifier on 120 V charges its capacitor to about 170 V DC, and it can stay charged after the power is off.</li><li><strong>Drives and electronic loads:</strong> the wave is not a clean sine, so 1.414 no longer applies. Use a true RMS meter. An averaging meter can read well off on these loads.</li></ul>
+<h2>What changed from the original report</h2>
+<p>Its 60 Hz results hold up. In the 2000 Hz table, the calculated source peak should be 5 × 1.414 = 7.07 V, not 6.93 V. It also wrote the ratios without the decimal point, such as 714 instead of 0.714.</p>
+<h2>Sources</h2>
+<ul><li>Measurements are from the original report below. I recalculated every result.</li></ul>
