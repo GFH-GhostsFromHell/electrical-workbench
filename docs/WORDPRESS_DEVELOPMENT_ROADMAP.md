@@ -127,3 +127,5 @@ Open questions in the reports: the ratio entered for each CT tap was not recorde
 Plugin 0.9.8 adds 37 charts, drawings and photos to the fifteen articles, at the owner's request on 2027-01-01. It also corrects two of them: the 10 Hz motor speed was 287 rpm, and the wet transformer's polarization index can be estimated from the report's own chart. Every new article needs pictures too.
 
 Plugin 0.9.9 adds five more with pictures: drives and harmonics, DC motor drives, alternator under load, alternator at no load, and AC motor maintenance. That makes twenty of about 80. The Drive copies of some papers say "Picture not included"; the PDFs on the blog have the originals.
+
+Plugin 0.9.10 adds the nine ELEC 1002 motor control labs: manual starter, hand-off-auto, single-phase reversing, two- and three-wire control, jogging, drum switch, push-button reversing, timer relay and sensors. That makes twenty-nine of about 80. The ladder diagrams are drawn by `part()` in `wordpress/tools/build_figures.py`. Next: the PowerFlex and soft starter labs.

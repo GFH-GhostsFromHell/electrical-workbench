@@ -1,0 +1,30 @@
+title: The wrong heater in a motor starter, and how to pick the right one
+excerpt: A 6.2 A motor had an overload heater meant for up to 7.57 A. It ran fine, which is exactly the problem.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), May 2018, written with two lab partners. Original title: Full Voltage Manual Motor Starter.
+
+<h2>The short answer</h2>
+<p>A manual motor starter is a switch plus an overload. The switch is easy. The overload only protects the motor if its heater matches the motor nameplate. Ours was two sizes too big, and nothing about the way the motor ran gave it away.</p>
+<h2>What we had</h2>
+<figure src="manual-starter-open.webp" alt="An open fractional horsepower manual starter with a grey toggle, a red pilot light and a brass coloured heater held by two screws below the toggle.">The starter with its cover off. The heater is the small part under the toggle, held by two screws.</figure>
+<p>A Square D fractional-horsepower starter and a ⅓ hp single-phase Leeson motor. Running with no load, the motor drew 5.9 A at 1793 rpm.</p>
+<h2>Start with the nameplate</h2>
+<figure src="single-phase-nameplate.webp" alt="Leeson nameplate: one third horsepower, 1725 rpm, 115 volts 6.2 amps full load and 6.6 amps service factor, or 208 to 230 volts 3.1 amps.">Two voltages, and two current values for each.</figure>
+<p>The plate gives two currents at 115 V:</p>
+<ul><li><strong>F.L.A. 6.2 A</strong>: full-load amps, at rated horsepower.</li><li><strong>S.F.A. 6.6 A</strong>: service-factor amps, when the motor is pushed past its rating.</li></ul>
+<p>Use the full-load amps with this chart, because that is what its column heading asks for. Also check which voltage the motor is connected for. At 208–230 V the same motor is 3.1 A, and every heater choice changes.</p>
+<h2>Then read the chart in the cover</h2>
+<figure src="manual-starter-heater-chart.webp" alt="Printed chart inside the starter cover listing motor full-load current, thermal unit number and maximum fuse rating. 5.86 to 6.41 amps is A8.38.">The chart inside our starter. Each starter has its own, so never use one from a different model.</figure>
+<p>A full-load current of 6.2 A falls in the 5.86–6.41 A row: heater <strong>A8.38</strong>. The heater installed was <strong>A9.85</strong>, meant for a 6.80–7.57 A motor.</p>
+<figure src="heater-selection.svg" alt="Chart of three heater ranges. The 6.2 amp motor sits in the A8.38 range, and the installed A9.85 covers 6.80 to 7.57 amps.">The installed heater skips right past this motor.</figure>
+<p>With that heater, the motor could run overloaded for a long time without a trip. This motor also has its own built-in thermal protector, which is a backup, not a reason to leave the wrong heater in.</p>
+<h2>How the overload works</h2>
+<p>Motor current passes through the heater, which warms a small pot of solder. Too much current for too long melts the solder, a ratchet wheel turns, and a spring snaps the contacts open. When the solder cools and hardens, you can reset it. Short bursts, like starting, don’t last long enough to melt it.</p>
+<p>The overload doesn’t clear short circuits. That is the job of the fuse or breaker upstream, and the same chart lists the largest fuse for each heater.</p>
+<h2>When the power comes back, so does the motor</h2>
+<p>The toggle stays on during an outage, so the motor restarts by itself when power returns. That is fine for a fan. It is dangerous for a saw or a grinder, which need <a href="/two-and-three-wire-control/">three-wire control</a>.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It wrote 6.6 A as the full-load current.</strong> That is the service-factor current. The heater it chose, A8.38, was still right, because that is the row for 6.2 A. Using 6.6 A would have led to A9.25.</li><li><strong>It recorded the wrong heater without flagging it.</strong> Both numbers were on the page, side by side.</li><li><strong>It gave 6.1 A as the starting current.</strong> An ordinary clamp meter is too slow to catch a start. The report does say the real figure is about 600%, which would be roughly 37 A. Use a meter with an inrush function.</li><li><strong>It said the solder unit wears out and needs replacing.</strong> It is made to trip and reset many times. Replace it if it is damaged or the wrong size, and find out why it tripped first.</li></ul>
+<h2>Check it in five minutes</h2>
+<ol><li>Lock out the supply and prove it dead.</li><li>Read the motor’s full-load amps for the voltage it is connected to.</li><li>Find that current in the chart inside the starter.</li><li>Read the number stamped on the heater. They should match.</li><li>If they don’t, replace the heater and write down what you changed.</li></ol>
+<h2>Sources</h2>
+<ul><li>Measurements and photos are from the original report below.</li><li>Heater ranges are read from the chart printed inside the starter cover.</li></ul>

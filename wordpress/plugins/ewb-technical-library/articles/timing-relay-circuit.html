@@ -1,0 +1,26 @@
+title: On-delay or off-delay? How to pick and set a timer relay
+excerpt: The two kinds of timer do opposite jobs. The one in our lab could only do one of them.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), July 2018, written with two lab partners. Original title: Timing Relay Circuit.
+
+<h2>The short answer</h2>
+<p>An <strong>on-delay</strong> timer waits before it turns something on. An <strong>off-delay</strong> timer turns it on right away and waits before turning it off. Check the mode list for your exact model before you buy, because not every “multi-function” timer does both.</p>
+<h2>The difference in one picture</h2>
+<figure src="timer-on-off-delay.svg" alt="Timing chart. The on-delay output starts after a delay and stops with the input. The off-delay output starts with the input and stops after a delay.">Same input, opposite behaviour.</figure>
+<ul><li><strong>On-delay examples:</strong> starting a second motor a few seconds after the first, or ignoring a level switch until the liquid stops sloshing.</li><li><strong>Off-delay examples:</strong> keeping a fan running after a heater shuts off, or a light on after you leave.</li></ul>
+<h2>The timer we used</h2>
+<figure src="timer-h3cr.webp" alt="Left: Omron H3CR timer face with a dial from 0 to 12 seconds and a mode selector. Right: its side label, reading H3CR-A8, 0.05 seconds to 300 hours.">An Omron H3CR-A8. The dial is on its 12 second scale. The wiring diagram is on the side.</figure>
+<p>Omron’s data sheet gives this 8-pin model five modes: on-delay, two kinds of flicker, interval and one-shot. <strong>Off-delay isn’t one of them.</strong> The timing starts when power is applied to the timer. The 11-pin version, H3CR-A, has a separate start input and does have off-delay.</p>
+<p>That makes sense once you think about it. An off-delay timer has to keep timing after its signal goes away, so it needs either its own constant supply or a special power-off type.</p>
+<h2>What our circuit did</h2>
+<ol><li>Press start. Relay CR1 pulls in and holds.</li><li>The timer gets power and starts timing. The red light is on.</li><li>After 15 seconds the timer contacts change over, and the yellow light goes out.</li></ol>
+<p>That is an on-delay timer using its <strong>normally closed</strong> contact. The light going out at the end makes it look like an off-delay, which is an easy thing to mix up. What matters is when the timing starts.</p>
+<h2>Set the range first</h2>
+<p>The dial in the photo only goes to 12, so 15 seconds can’t be set on it. You change the scale with a selector on the front. For 15 seconds, use the 30 second scale and set the pointer halfway.</p>
+<p>Pick the shortest range that covers your time. A small movement of the knob on a 300 hour scale is a very big change.</p>
+<h2>What the contacts can switch</h2>
+<table><thead><tr><th>Load</th><th>Limit</th></tr></thead><tbody><tr><td>250 V AC, resistive</td><td>5 A</td></tr><tr><td>30 V DC, resistive</td><td>5 A</td></tr><tr><td>125 V DC, resistive</td><td>0.15 A</td></tr></tbody></table>
+<p>The drop at 125 V DC isn’t a typing error. AC passes through zero 120 times a second, which helps put out the arc. DC never does. Coils are harder again, so check the lower rating for those, and let the timer run a contactor, not a motor.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said this timer has on-delay and off-delay.</strong> By the data sheet, the A8 model has no off-delay.</li><li><strong>It called it a synchronous clock timer.</strong> It is solid state.</li><li><strong>It mixed up the contact names.</strong> NOTC means normally open, timed closing. NCTO means normally closed, timed opening. Both belong to on-delay timers. Off-delay contacts are NOTO and NCTC.</li></ul>
+<h2>Sources</h2>
+<ul><li>Circuit, 15 second setting and photos: the original report below.</li><li>Omron H3CR data sheet L084-E1, for modes, time ranges and contact ratings.</li></ul>

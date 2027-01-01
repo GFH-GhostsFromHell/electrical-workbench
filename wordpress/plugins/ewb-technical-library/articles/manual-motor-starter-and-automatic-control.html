@@ -1,0 +1,26 @@
+title: Hand-off-auto: one switch, two ways to run a motor
+excerpt: How a hand-off-auto switch works, where the thermostat goes, and why a tripped starter won’t reset right away.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), May 2018, written with two lab partners. Original title: Manual Motor Starter and Automatic Control.
+
+<h2>The short answer</h2>
+<p>A hand-off-auto switch lets a person run a motor directly, turn it off, or hand it over to a thermostat, float or limit switch. The overload has to protect the motor in <strong>both</strong> positions, so it goes ahead of the switch.</p>
+<h2>The circuit</h2>
+<figure src="hand-off-auto.svg" alt="Diagram: in hand the selector feeds the motor directly, in auto it feeds it through a thermostat. A second set of contacts lights one pilot light for each position.">A clean redraw of the circuit from our lab.</figure>
+<ul><li><strong>Hand:</strong> power goes straight to the motor. On our switch this position springs back when you let go, so nobody can leave it running by accident.</li><li><strong>Off:</strong> both paths are open.</li><li><strong>Auto:</strong> power goes through the thermostat, which decides when the motor runs.</li></ul>
+<p>The two pilot lights show where the switch is set. They <strong>don’t</strong> prove the motor is running. For that, take the light from an auxiliary contact or a current switch.</p>
+<h2>What we wired</h2>
+<figure src="red-leeson-motor.webp" alt="Red Leeson single-phase motor on a green mat. Nameplate: one third horsepower, 115 or 208 to 230 volts, 6.4 or 3.2 amps.">⅓ hp, 6.4 A at 115 V. The starter is the same one as in the <a href="/full-voltage-manual-motor-starter/">first lab</a>.</figure>
+<figure src="three-phase-leads.webp" alt="Blue motor supply plate with a red lead in L1, a white lead in N and a green lead in ground.">One hot, one neutral and a ground. L2 and L3 aren’t used for a 120 V motor.</figure>
+<figure src="limit-switch.webp" alt="Square D limit switch in a grey metal case, with a contact diagram on its label.">A limit switch can take the thermostat’s place. The contact diagram is on the label.</figure>
+<h2>Check what the small switches can carry</h2>
+<p>In this circuit the selector and the thermostat carry the full motor current. At start, this 6.4 A motor can pull about six times that, close to 40 A for a moment. A wall thermostat or a light-duty selector isn’t built for it, and its contacts can weld shut.</p>
+<p>So look for a <strong>horsepower rating</strong> on every switch in the motor circuit. If there isn’t one, let the thermostat run a contactor coil and let the contactor run the motor. That is how most real equipment does it.</p>
+<h2>Auto means it can start by itself</h2>
+<p>In auto, the motor can start at any moment. “Off” on the selector isn’t a lockout.</p>
+<figure src="panel-lockout.webp" alt="Grey control panel with green, yellow and red buttons. The red disconnect handle has a multi-lock hasp with several yellow padlocks.">Our panel before we touched the wiring: one lock for each person.</figure>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Why the contacts won’t close after a trip.</strong> The report said there was “still current in the circuit” that had to discharge. There isn’t. The solder in the overload is still melted. Wait a couple of minutes for it to harden, then push the toggle firmly to off and turn it back on.</li><li><strong>What happens with no heater installed.</strong> The report said the motor would run unprotected. On this starter it won’t run at all. Schneider says that with no thermal unit installed the starter sits in the tripped position and the contacts won’t close.</li><li><strong>A label.</strong> The selector’s part number was written beside the manual starter on the drawing.</li></ul>
+<h2>Testing it</h2>
+<ol><li>Lock out, prove it dead, and check each selector position with an ohmmeter.</li><li>Energize and try hand. Let go and confirm it springs back and the motor stops.</li><li>Select auto and turn the thermostat up and down. The motor should follow.</li><li>Trip or switch off the starter and confirm the motor stops in both positions.</li></ol>
+<h2>Sources</h2>
+<ul><li>Drawing and photos: the original report below.</li><li>Schneider Electric support article FA112117, on Class 2510 Type F starters without a thermal unit.</li></ul>

@@ -1,0 +1,26 @@
+title: Photo sensor or proximity sensor? Wiring, range and the coil that was too big
+excerpt: How NPN and PNP outputs differ, why our sensor saw farther than its rating, and why it couldn’t run a contactor.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), July 2018, written with two lab partners. Original title: Sensors.
+
+<h2>The short answer</h2>
+<p>Use a photo sensor for distance and a proximity sensor for things up close. Match the output type, NPN or PNP, to what it connects to. And check the current: neither of our sensors can run a contactor coil directly.</p>
+<h2>What we tested</h2>
+<figure src="sensor-panel.webp" alt="Training panel with a capacitive sensor and pilot lights at the top, terminal blocks and relays in the middle, two photo sensors at the right, and push buttons at the bottom.">The capacitive sensor is at the top left. The two photo sensors are on the right, under the timer.</figure>
+<table><thead><tr><th>Sensor</th><th>Rated</th><th>We measured</th></tr></thead><tbody><tr><td>Photo, with reflector</td><td>100 mm to 4 m</td><td>5 m</td></tr><tr><td>Capacitive proximity</td><td>3 to 25 mm</td><td>1 mm</td></tr></tbody></table>
+<p>Both results are outside the rated range, and both have likely explanations:</p>
+<ul><li><strong>The photo sensor</strong> bounces light off a reflector. The 4 m figure is for one particular reflector. A larger one reaches farther, and a clean, dark lab helps. Don’t design for it: dust and misalignment eat that margin quickly.</li><li><strong>The capacitive sensor</strong> has a sensitivity screw, and ours was probably turned right down. The 25 mm figure is for a grounded metal plate. Plastic, wood and dry material are sensed much closer.</li></ul>
+<h2>NPN and PNP</h2>
+<figure src="npn-pnp-wiring.svg" alt="Two wiring diagrams. PNP: the load is between the black wire and 0 volts. NPN: the load is between plus 24 volts and the black wire.">Brown is plus, blue is 0 V, black is the output.</figure>
+<ul><li><strong>PNP</strong> switches +24 V out to the load. It is the usual choice in North America and Europe.</li><li><strong>NPN</strong> connects the load to 0 V.</li></ul>
+<p>With an NPN sensor, a black wire that shorts to ground looks just like a detected object, and the load turns on. That is one reason many people prefer PNP. For a PLC, match the sensor to the input card.</p>
+<h2>Why it couldn’t run the contactor</h2>
+<figure src="sensor-output-limits.svg" alt="Bar chart in milliamps. The contactor coil needs 225. The photo sensor can switch 100 and the proximity sensor 200.">The coil needs more than either sensor can switch.</figure>
+<p>The contactor coil is 5.4 W at 24 V, so it draws 5.4 ÷ 24 = 0.225 A. The photo sensor is limited to 0.1 A. That is why the lab used a small relay, CR1, in between: the sensor runs the relay, and the relay runs the contactor.</p>
+<p>Put a diode across a DC relay coil, or use a relay with one built in. Without it, the voltage spike when the coil turns off can kill the sensor output.</p>
+<h2>Picking a sensor</h2>
+<ul><li><strong>Inductive:</strong> metal only, short range, tough. The first choice for machine parts.</li><li><strong>Capacitive:</strong> almost anything, including liquid through a plastic wall. Needs careful adjustment.</li><li><strong>Photo, through-beam:</strong> longest range and most reliable, with two units to wire.</li><li><strong>Photo, reflector:</strong> one unit to wire. The polarized kind isn’t fooled as easily by shiny objects.</li><li><strong>Photo, diffuse:</strong> nothing on the other side, but the range depends on the object’s colour and finish.</li></ul>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It gave the coil current as 725 mA.</strong> The data sheet power works out to 225 mA. The conclusion was still right, since that is more than twice the photo sensor’s limit.</li><li><strong>It said there are four kinds of proximity sensor and named two.</strong> The usual list is inductive, capacitive, magnetic and ultrasonic.</li><li><strong>It said proximity sensors use light.</strong> Photo sensors do. Inductive ones use a magnetic field, and capacitive ones an electric field.</li><li><strong>It didn’t question its own range readings,</strong> even though both were outside the specification.</li></ul>
+<p><strong>None of these are safety devices.</strong> An ordinary sensor can fail on. To protect people, use a safety-rated light curtain or interlock with a safety relay.</p>
+<h2>Sources</h2>
+<ul><li>Readings, circuit and photo: the original report below.</li><li>Omron E3Z and E2K-C data sheets, for range and output current.</li><li>Schneider Electric LC1D coil data, for 5.4 W.</li></ul>

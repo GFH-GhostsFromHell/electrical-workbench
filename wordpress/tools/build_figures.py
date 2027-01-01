@@ -171,7 +171,139 @@ def signals():
           "Frequency (kHz)", "Ohms", [0, 2, 4, 6, 8, 10], [0, 1000, 2000, 3000, 4000], dots=False, notes=[(4.64, 1000, "4.64 kHz: 1000 Ω", "middle", 30, -22)])
 
 
+def gap(x, y, w=22):
+    return f'<rect x="{x - w}" y="{y - 4}" width="{2 * w}" height="8" fill="#fff"/>'
+
+
+def part(kind, x, y, lab="", c=INK):
+    """One ladder symbol centred on a wire already drawn at height y."""
+    up = [t(x, y - 32, lab, 21, "middle", c, 600)] if lab else []
+    dot = lambda a: f'<circle cx="{a}" cy="{y}" r="5" fill="#fff" stroke="{c}" stroke-width="2.5"/>'
+    if kind in ("no", "nc"):
+        o = [gap(x, y, 8), line(x - 8, y - 17, x - 8, y + 17, c, 3), line(x + 8, y - 17, x + 8, y + 17, c, 3)]
+        return o + ([line(x - 17, y + 17, x + 17, y - 17, c, 3)] if kind == "nc" else []) + up
+    if kind == "pbo":
+        return [gap(x, y), dot(x - 22), dot(x + 22), line(x - 26, y - 13, x + 26, y - 13, c, 3), line(x, y - 13, x, y - 26, c, 3)] + ([t(x, y - 36, lab, 21, "middle", c, 600)] if lab else [])
+    if kind == "pbc":
+        return [gap(x, y), dot(x - 22), dot(x + 22), line(x - 26, y + 8, x + 26, y + 8, c, 3), line(x, y + 8, x, y - 22, c, 3)] + ([t(x, y - 32, lab, 21, "middle", c, 600)] if lab else [])
+    if kind in ("sw", "lsc", "temp"):
+        o = [gap(x, y), dot(x - 22), dot(x + 22)]
+        o += [line(x - 22, y, x + 24, y + 7, c, 3), f'<path d="M{x - 2} {y + 5}l10 14l8 -12" fill="none" stroke="{c}" stroke-width="2.5"/>'] if kind == "lsc" else [line(x - 20, y - 2, x + 20, y - 17, c, 3)]
+        return o + ([f'<path d="M{x} {y - 9}v16h9v9h-9v8" fill="none" stroke="{c}" stroke-width="2.5"/>'] if kind == "temp" else []) + up
+    if kind in ("coil", "motor", "light"):
+        r = 26
+        o = [f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{c}" stroke-width="3"/>', t(x, y + 8, lab, 22, "middle", c, 700)]
+        if kind == "light":
+            o += [line(x + a * 19, y + b * 19, x + a * 32, y + b * 32, c, 3) for a in (-1, 1) for b in (-1, 1)]
+        return o
+    raise ValueError(kind)
+
+
+def dots(*pts):
+    return [f'<circle cx="{x}" cy="{y}" r="5" fill="{INK}"/>' for x, y in pts]
+
+
+def rails(h, left="+", right="\u2212", mid="24 V DC", top=100):
+    return [line(40, top, 40, h - 40, INK, 3), line(680, top, 680, h - 40, INK, 3), t(40, top - 12, left, 25, "middle", weight=700), t(680, top - 12, right, 25, "middle", weight=700), t(360, top - 12, mid, 21, "middle", SOFT)]
+
+
+def control():
+    """Ladder diagrams and timing charts for the motor control articles."""
+    # heater ranges, read from the chart inside the starter cover
+    X = lambda v: 150 + 530 * (v - 5.8) / 1.8
+    b = [t(24, 40, "Motor is 6.2 A. The heater fits 6.80 to 7.57 A.", 27, weight=700)] + legend([("Right heater", BLUE), ("Installed", AMBER)])
+    for i, (n, lo, hi, c) in enumerate((("A8.38", 5.86, 6.41, BLUE), ("A9.25", 6.42, 6.79, "#9fb0c0"), ("A9.85", 6.80, 7.57, AMBER))):
+        y = 128 + i * 58
+        b += [t(132, y + 26, n, 23, "end", weight=600), f'<rect x="{X(lo):.1f}" y="{y}" width="{X(hi) - X(lo):.1f}" height="36" rx="4" fill="{c}"/>', t(X(hi) + 10, y + 26, f"{lo:.2f}\u2013{hi:.2f} A", 21) if i < 2 else t((X(lo) + X(hi)) / 2, y + 26, f"{lo:.2f}\u2013{hi:.2f} A", 21, "middle", "#fff", 600)]
+    b += [line(X(6.2), 100, X(6.2), 312, INK, 2.5, 'stroke-dasharray="7 5"'), t(X(6.2), 340, "6.2 A motor", 22, "middle", weight=600)]
+    svg("heater-selection", 366, b, "The 6.2 amp motor belongs in the A8.38 range. The installed A9.85 is two sizes larger.")
+
+    # hand-off-auto
+    h = 560
+    b = [t(24, 40, "Hand-off-auto with a light for each", 27, weight=700)] + rails(h, "T1", "N", "120 V from the manual starter")
+    for y in (160, 250, 400, 490):
+        b.append(line(40, y, 680, y, INK, 2.5))
+    b += [f'<rect x="452" y="246" width="240" height="8" fill="#fff"/>', line(680, 230, 680, 270, INK, 3), line(450, 160, 450, 250, INK, 2.5)]
+    b += part("sw", 170, 160, "HAND", BLUE) + part("sw", 170, 250, "AUTO", AMBER) + part("temp", 320, 250, "Thermostat") + part("motor", 560, 160, "M") + dots((450, 160))
+    b += part("sw", 170, 400, "HAND", BLUE) + part("light", 560, 400, "H", BLUE) + part("sw", 170, 490, "AUTO", AMBER) + part("light", 560, 490, "A", AMBER)
+    b += [t(360, 330, "Same selector switch, second set of contacts", 21, "middle", SOFT)]
+    svg("hand-off-auto", h, b, "In hand the selector feeds the motor directly. In auto it feeds the motor through a thermostat. A second set of contacts lights one pilot light for each position.")
+
+    # drum switch: what it joins. terminals 1/2, 3/4, 5/6
+    def drum(name, title, caps, feeds, loads, note, alt):
+        b = [t(24, 40, title, 27, weight=700)]
+        for k, (head, links, c) in enumerate((("Reverse", ((1, 2), (3, 4), (5, 6)), AMBER), ("Forward", ((1, 3), (2, 4), (5, 6)), BLUE))):
+            ox = 70 + k * 350
+            P = {1: (ox + 60, 150), 2: (ox + 200, 150), 3: (ox + 60, 230), 4: (ox + 200, 230), 5: (ox + 60, 310), 6: (ox + 200, 310)}
+            b.append(t(ox + 130, 96, head, 25, "middle", c, 700))
+            b += [line(*P[p], *P[q], c, 8, 'stroke-linecap="round"') for p, q in links]
+            for n, (x, y) in P.items():
+                b += [f'<circle cx="{x}" cy="{y}" r="15" fill="#fff" stroke="{INK}" stroke-width="2.5"/>', t(x, y + 7, n, 20, "middle", weight=700)]
+            for n, lab in {**feeds, **loads}.items():
+                x, y = P[n]
+                b.append(t(x - 24 if n % 2 else x + 24, y + 7, lab, 21, "end" if n % 2 else "start", SOFT, 600))
+            b += [t(ox + 130, 366, caps[k][0], 22, "middle", weight=600), t(ox + 130, 396, caps[k][1], 22, "middle", weight=600)]
+        b += [line(360, 76, 360, 400, GRID, 2), t(360, 440, note, 21, "middle", SOFT)]
+        svg(name, 462, b, alt)
+    drum("drum-switch-three-phase", "What our drum switch joins", (("Motor lead 1 gets T1", "Motor lead 2 gets T2"), ("Motor lead 1 gets T2", "Motor lead 2 gets T1")),
+         {2: "T1", 3: "T2", 6: "T3"}, {1: "M1", 4: "M2", 5: "M3"}, "T = from the starter. M = to the motor. T3 never moves.", "In reverse terminals 1-2, 3-4 and 5-6 join. In forward 1-3, 2-4 and 5-6 join, which swaps the first two motor leads.")
+    drum("drum-switch-single-phase", "Only the run winding is flipped", (("Run end 1: hot", "Run end 2: neutral"), ("Run end 1: neutral", "Run end 2: hot")),
+         {2: "Hot", 3: "N", 6: "N"}, {1: "R1", 4: "R2", 5: "S"}, "R = run winding. S = start winding, the same both ways.", "The run winding ends change between hot and neutral. The start winding connection is the same in both directions.")
+
+    # two-wire and three-wire
+    h = 240
+    b = [t(24, 40, "Two-wire control", 27, weight=700)] + rails(h) + [line(40, 170, 680, 170, INK, 2.5)]
+    b += part("sw", 200, 170, "Selector", AMBER) + part("coil", 490, 170, "M", BLUE) + part("nc", 600, 170, "OL")
+    svg("two-wire-control", h, b, "A maintained selector switch feeds the contactor coil M through the overload contact")
+    h = 330
+    b = [t(24, 40, "Three-wire control", 27, weight=700)] + rails(h) + [line(40, 170, 680, 170, INK, 2.5), line(210, 170, 210, 260, INK, 2.5), line(210, 260, 390, 260, INK, 2.5), line(390, 260, 390, 170, INK, 2.5)]
+    b += part("pbc", 125, 170, "STOP") + part("pbo", 300, 170, "START") + part("no", 300, 260, "M", BLUE) + part("coil", 490, 170, "M", BLUE) + part("nc", 600, 170, "OL") + dots((210, 170), (390, 170))
+    b.append(t(420, 268, "holds itself in", 21, "start", SOFT))
+    svg("three-wire-control", h, b, "Stop, then start with a holding contact M in parallel, then the contactor coil M and the overload contact")
+
+    # jogging with a control relay
+    h = 470
+    b = [t(24, 40, "Jogging with a control relay", 27, weight=700)] + rails(h)
+    b += [line(40, 170, 680, 170, INK, 2.5), line(190, 170, 190, 390, INK, 2.5), line(190, 280, 430, 280, INK, 2.5), line(190, 390, 680, 390, INK, 2.5), line(430, 170, 430, 390, INK, 2.5)]
+    b += part("pbc", 115, 170, "STOP") + part("pbo", 300, 170, "START") + part("coil", 560, 170, "CR1", PURPLE) + part("pbo", 300, 280, "JOG", AMBER)
+    b += [f'<rect x="426" y="205" width="8" height="18" fill="#fff"/>', line(412, 204, 448, 204, PURPLE, 3), line(412, 222, 448, 222, PURPLE, 3), t(460, 221, "CR1", 21, "start", PURPLE, 600)]
+    b += part("no", 260, 390, "CR1", PURPLE) + part("no", 350, 390, "M1", BLUE) + part("coil", 530, 390, "M1", BLUE) + part("nc", 620, 390, "OL") + dots((190, 170), (190, 280), (430, 170), (430, 280), (430, 390))
+    svg("jog-relay-circuit", h, b, "Start energizes CR1, which feeds and seals M1. Jog feeds M1 directly and leaves CR1 off, so nothing seals.")
+
+    # reversing control
+    h = 470
+    b = [t(24, 40, "Forward and reverse with interlocks", 27, weight=700)] + rails(h)
+    for y, n, o, c in ((170, "F", "R", BLUE), (340, "R", "F", AMBER)):
+        b += [line(40 if y == 170 else 175, y, 680, y, INK, 2.5), line(175, y, 175, y + 82, INK, 2.5), line(175, y + 82, 330, y + 82, INK, 2.5), line(330, y + 82, 330, y, INK, 2.5)]
+        b += part("pbo", 252, y, "FWD" if n == "F" else "REV") + part("no", 252, y + 82, "", c) + [t(284, y + 76, n, 21, "start", c, 600)] + part("nc", 410, y, o, AMBER if o == "R" else BLUE) + part("coil", 520, y, n, c) + dots((175, y), (330, y))
+    b += [line(175, 252, 175, 340, INK, 2.5), f'<rect x="570" y="336" width="114" height="8" fill="#fff"/>', line(680, 300, 680, 430, INK, 3), line(546, 340, 590, 340, INK, 2.5), line(590, 170, 590, 340, INK, 2.5)]
+    b += part("pbc", 108, 170, "STOP") + part("nc", 635, 170, "OL") + dots((590, 170)) + [line(520, 198, 520, 312, SOFT, 2, 'stroke-dasharray="6 5"'), t(508, 262, "mechanical", 20, "end", SOFT)]
+    svg("reversing-interlock", h, b, "Each coil is fed through a normally closed contact of the other contactor, and a mechanical interlock joins the two")
+
+    # timers
+    b = [t(24, 40, "On-delay waits to start, off-delay waits to stop", 26, weight=700)]
+    def trace(y, lab, on, off, c):
+        return [t(24, y - 12, lab, 22), f'<path d="M190 {y}H{on}V{y - 40}H{off}V{y}H690" fill="none" stroke="{c}" stroke-width="4" stroke-linejoin="round"/>']
+    b += trace(130, "Input", 270, 500, INK) + trace(220, "On-delay", 370, 500, BLUE) + trace(310, "Off-delay", 270, 600, AMBER)
+    b += [line(x, 76, x, 322, SOFT, 1.5, 'stroke-dasharray="6 5"') for x in (270, 500)]
+    b += [line(276, 236, 364, 236, BLUE, 2), t(320, 260, "delay", 20, "middle", BLUE, 600), line(506, 326, 594, 326, AMBER, 2), t(550, 350, "delay", 20, "middle", AMBER, 600)]
+    svg("timer-on-off-delay", 372, b, "An on-delay output turns on after the input has been on for the set time. An off-delay output stays on for the set time after the input turns off.")
+
+    # sensor outputs
+    b = [t(24, 40, "PNP feeds the load, NPN grounds it", 27, weight=700)]
+    for k, (n, c, sub) in enumerate((("PNP", BLUE, "sends out +24 V"), ("NPN", AMBER, "pulls down to 0 V"))):
+        ox = 24 + k * 350
+        b += [t(ox + 155, 92, n, 25, "middle", c, 700), line(ox, 130, ox + 320, 130, INK, 3), line(ox, 370, ox + 320, 370, INK, 3), t(ox, 120, "+24 V", 20, fill=SOFT), t(ox, 394, "0 V", 20, fill=SOFT)]
+        b += [line(ox + 90, 130, ox + 90, 370, INK, 2.5), f'<rect x="{ox + 35}" y="205" width="110" height="90" rx="8" fill="{c}"/>', t(ox + 90, 246, "Sensor", 22, "middle", "#fff", 600), t(ox + 90, 274, n, 22, "middle", "#fff", 600)]
+        b += [t(ox + 98, 168, "brown", 19, fill=SOFT), t(ox + 98, 340, "blue", 19, fill=SOFT), line(ox + 145, 250, ox + 255, 250, c, 3), t(ox + 190, 240, "black", 19, "middle", SOFT)]
+        b += [line(ox + 255, 250, ox + 255, 370 if k == 0 else 130, c, 3)] + part("coil", ox + 255, 310 if k == 0 else 190, "load")
+        b.append(t(ox + 155, 430, sub, 21, "middle"))
+    svg("npn-pnp-wiring", 452, b, "With PNP the load connects between the black wire and zero volts. With NPN it connects between plus 24 volts and the black wire.")
+    bars("sensor-output-limits", "Coil current against sensor limits", [("Contactor coil", 225, AMBER), ("Photo sensor limit", 100), ("Proximity limit", 200)], " mA", label_w=250)
+
+
 def main():
+    control()
     insulation(); probes(); sine(); ct(); phasors(); signals()
     chart("insulation-current-time", "Test current over ten minutes", [("Wet", AMBER, list(zip(range(1, 11), (100, 95, 90, 85, 80, 75, 70, 65, 60, 55)))), ("After drying", PURPLE, list(zip(range(1, 11), (160, 155, 150, 145, 140, 130, 125, 110, 80, 55))))],
           "Reading number, one a minute", "Microamperes at 33 V", list(range(1, 11)), [0, 50, 100, 150, 200])

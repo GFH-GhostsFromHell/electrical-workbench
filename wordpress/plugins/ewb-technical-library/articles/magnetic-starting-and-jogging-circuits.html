@@ -1,0 +1,26 @@
+title: How to add a jog button that can’t latch on
+excerpt: A jog must stop the instant you let go. One small relay makes sure of it, and our drawing had two mistakes worth finding.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), June 2018, written with two lab partners. Original title: Magnetic Starting and Jogging Circuits.
+
+<h2>The short answer</h2>
+<p>Jogging runs a motor only while you hold the button. The trick is to power the contactor <strong>without</strong> letting its holding contact seal in. A control relay does that reliably: start uses the relay, and jog goes around it.</p>
+<h2>The circuit</h2>
+<figure src="jog-relay-circuit.svg" alt="Ladder diagram. Start energizes relay CR1, which feeds and seals coil M1. Jog feeds M1 directly and leaves CR1 off.">Corrected version of our drawing.</figure>
+<p><strong>Press start:</strong></p>
+<ol><li>CR1 pulls in.</li><li>Its contact feeds M1, and the motor runs.</li><li>Now CR1 and M1 are both closed in the bottom line, so the circuit holds itself when you let go.</li></ol>
+<p><strong>Press jog:</strong></p>
+<ol><li>M1 is fed directly, and the motor runs.</li><li>CR1 stays off, so the bottom line is still open.</li><li>Let go and the motor stops.</li></ol>
+<h2>Why not just use a cheaper jog button?</h2>
+<p>You can make a jog with a button that breaks the holding contact while it is pressed. It mostly works. But if you let go quickly, the button can close again before the contactor has dropped out, and the motor latches on. The relay removes that race.</p>
+<h2>What it looked like</h2>
+<figure src="jog-panel-labelled.webp" alt="Training panel with red labels for the control relay, the jog, start and stop terminals and the power wires.">Our labels show the relay and where jog, start and stop connect.</figure>
+<h2>More than one jog station</h2>
+<p>Wire extra jog buttons <strong>in parallel</strong> with the first. Extra stop buttons go <strong>in series</strong>. Put a stop at every station, and only add a jog where the person pressing it can see the machine.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>A contact labelled CR2 with no CR2 coil anywhere.</strong> It should say CR1. As labelled, start would pull in the relay but the motor would never run.</li><li><strong>Jog 1 did nothing.</strong> It was drawn in series with a CR1 contact that is open until you press start. It belongs in parallel with jog 2, as the report’s own text says.</li><li><strong>It said jog energizes CR1.</strong> A later answer in the same report says it doesn’t, and that one is right.</li><li><strong>“7½ hp” without a voltage.</strong> This contactor is rated 7½ hp at 575 V, but only 2 hp at 208 V, which is what our panel used. Always read the horsepower at your own voltage.</li></ul>
+<h2>Is 24 V across the jog button normal?</h2>
+<p>Yes, with the motor stopped. An open contact has the whole supply across it, as long as the rest of the line is complete. If you read 0 V there, either the contact is closed or something else in the line is open. With the motor running, it also reads 0 V, because the holding contacts bypass it.</p>
+<h2>Jogging is hard on equipment</h2>
+<p>Every jog is a full starting current, and the contactor opens while the motor is still pulling it. Contacts wear quickly and the motor heats up. If a machine is jogged all day, size the contactor for jogging duty, or use a <a href="/ac-motor-drives/">drive</a> with a slow jog speed.</p>
+<h2>Sources</h2>
+<ul><li>Circuit and photo: the original report below.</li><li>Schneider Electric LC1D09BD data sheet, for horsepower at each voltage.</li></ul>
