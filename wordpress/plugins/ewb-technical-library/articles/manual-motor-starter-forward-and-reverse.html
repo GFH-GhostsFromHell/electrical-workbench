@@ -1,0 +1,26 @@
+title: Why a single-phase motor won’t reverse until it slows down
+excerpt: Flip a drum switch too fast and the motor keeps going the same way. The reason is a small switch on the shaft.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), May 2018, written with two lab partners. Original title: Manual Motor Starter – Forward/Reverse.
+
+<h2>The short answer</h2>
+<p>To reverse a single-phase motor, flip the start winding <strong>or</strong> the run winding, but not both. Then wait for the motor to slow down. The start winding sets the direction, and it is disconnected while the motor is running.</p>
+<h2>The part that decides</h2>
+<figure src="centrifugal-switch.webp" alt="Two photos of an open motor end. Left: the weights and spring of a centrifugal switch on the shaft, with a start capacitor beside it. Right: two hands pushing the weights to work the switch.">Left: the centrifugal switch on the shaft, with the start capacitor beside it. Right: pushing it by hand the way spinning does.</figure>
+<p>At rest, the switch is closed and the start winding is connected. As the motor speeds up, the weights fly out and the switch opens, usually near 75% of full speed. On a four-pole, 60 Hz motor the field turns at 1800 rpm, so that is somewhere around 1300 rpm.</p>
+<p>From then on, only the run winding is working. A run winding on its own will keep the motor turning whichever way it is already going.</p>
+<h2>So what happens if you flip it fast?</h2>
+<ol><li>You move the drum switch from forward to reverse while the motor is at speed.</li><li>The start winding is still disconnected, so nothing tells the motor to change direction.</li><li>The motor carries on the way it was going.</li></ol>
+<p>If you wait for the click of the switch closing as the motor slows, it has its start winding back and will start the other way. The safest habit is to wait for a full stop.</p>
+<h2>What the drum switch does</h2>
+<figure src="drum-switch-single-phase.svg" alt="Two contact diagrams. In reverse, run winding end 1 is hot and end 2 is neutral. In forward they are swapped. The start winding connection stays the same.">Worked out from our wiring diagram and the contact chart for the switch.</figure>
+<p>Only the run winding is flipped. Flipping the start winding instead would work just as well. Flipping both puts you back where you started.</p>
+<figure src="drum-switch-label.webp" alt="Square D 2601 AG2 drum switch label: reverse, off, forward. 1.5 horsepower at 115 volts single phase, 2 horsepower at 230 volts.">The label on our drum switch. It is rated in horsepower, which is what you want to see.</figure>
+<h2>It still needs a starter</h2>
+<p>A drum switch picks the direction. It has no overload, so it needs a <a href="/full-voltage-manual-motor-starter/">manual starter</a> with the right heater ahead of it.</p>
+<p><strong>Off on the drum switch is not a safe isolation.</strong> In our wiring, one end of the start winding stayed connected to the hot wire with the drum in off. Lock out the disconnect before you touch the motor.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>“Only the running winding can be reversed.”</strong> That was true of how we wired it, not of the motor. The nameplate of the similar motor in the first lab reverses it by swapping T5 and T8.</li><li><strong>It said the start winding can take up to 60 seconds.</strong> Don’t count on it. A start winding is made for a few seconds. If the motor hums, or never reaches the click, shut it off right away.</li><li><strong>It didn’t give a speed for the switch closing again.</strong> It is lower than the opening speed, and varies with the motor.</li></ul>
+<h2>If it won’t start, or hums</h2>
+<ul><li>A stuck or dirty centrifugal switch.</li><li>A failed start capacitor. Discharge it safely and test it before you handle it.</li><li>An open start winding. Give the shaft a spin with the power locked out and check that it turns freely first.</li></ul>
+<h2>Sources</h2>
+<ul><li>Photos, wiring and the contact chart: the original report below.</li><li>Opening at about 75% of speed is the usual figure for these motors. Check the maker’s data for a specific one.</li></ul>

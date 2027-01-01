@@ -1,0 +1,25 @@
+title: Push-button reversing, and the two interlocks that prevent a dead short
+excerpt: Two contactors reverse a motor. If both ever close together, two phases are shorted. Here is how to make sure they can’t.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), July 2018, written with two lab partners. Original title: Reversing a 3 Phase Motor.
+
+<h2>The short answer</h2>
+<p>Two contactors feed one motor, and one of them swaps two phases. If both close at once, those two phases are shorted together. So you use <strong>two</strong> safeguards: a mechanical interlock between the contactors, and an electrical one in the control wiring.</p>
+<h2>The contactors</h2>
+<figure src="reversing-contactors.webp" alt="Two Schneider LC1D12BD contactors mounted tightly side by side, each with normally open and normally closed auxiliary contacts and a 24 volt DC coil.">Forward and reverse, side by side. 13–14 is the normally open auxiliary, and 21–22 is the normally closed one.</figure>
+<p>You can see both auxiliary contacts you need on the front of each one. The normally open contact holds the coil in. The normally closed one locks out the other direction.</p>
+<h2>The control circuit</h2>
+<figure src="reversing-interlock.svg" alt="Ladder diagram. Forward coil F is fed through a normally closed R contact and reverse coil R through a normally closed F contact. A dashed line shows the mechanical interlock.">Each coil has to go through the other contactor’s closed contact.</figure>
+<ol><li>Press forward. Coil F pulls in through the closed R contact.</li><li>F holds itself in. Its normally closed contact opens, so the reverse line is dead.</li><li>Press reverse now and nothing happens.</li><li>Press stop, let the motor stop, then press reverse.</li></ol>
+<h2>Why you need both interlocks</h2>
+<ul><li><strong>Electrical:</strong> stops the second coil from being energized. It can’t help if the first contactor is welded shut but its auxiliary contact has failed.</li><li><strong>Mechanical:</strong> a lever that physically blocks one contactor while the other is in. It works even if the wiring is wrong.</li></ul>
+<p>Some circuits add a third, with push buttons that break the opposite line when pressed. It is handy, but it lets someone go straight from forward to reverse. Only use it where the machine can take that, or add a <a href="/timing-relay-circuit/">timer</a>.</p>
+<h2>The power side</h2>
+<p>L1, L2 and L3 go straight through the forward contactor. On the reverse contactor, swap two of them on <strong>one</strong> side only. Swap them on both sides and the motor turns the same way in both directions. One overload after the contactors protects both directions.</p>
+<h2>Adding limit switches</h2>
+<p>For a door or a hoist, put a normally closed limit switch in series with each coil. The forward limit stops forward only, so the motor can still back away from it. A hoist also needs a separate final limit, because a contactor can weld.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said a DC circuit has “no impedance.”</strong> A DC coil still has resistance. These are 5.4 W at 24 V, which works out to 0.225 A and about 107 Ω. What a DC coil lacks is the big inrush of an AC one.</li><li><strong>It called the motor’s two windings the “stator winding and run winding.”</strong> A single-phase motor has a start winding and a run winding, and both are in the stator.</li><li><strong>It said you can reverse a single-phase motor at the supply leads.</strong> You have to swap the two ends of <em>one winding</em>. Swapping the supply changes nothing. See <a href="/manual-motor-starter-forward-and-reverse/">how that works</a>.</li></ul>
+<h2>Test it in this order</h2>
+<ol><li>With the motor power off and only the control power on, press forward, then reverse. Only one contactor should ever pull in.</li><li>Push one contactor in by hand with everything locked out, and check that the other can’t move.</li><li>Bump the motor both ways uncoupled.</li><li>Trip the overload in each direction.</li></ol>
+<h2>Sources</h2>
+<ul><li>Photo and equipment list: the original report below.</li><li>Schneider Electric LC1D12BD data sheet, for coil power. The current and resistance are worked out from it.</li></ul>

@@ -1,0 +1,27 @@
+title: Two-wire or three-wire control: what happens when the power comes back?
+excerpt: One circuit restarts the motor by itself after an outage. The other waits for a person. Picking the wrong one can hurt somebody.
+paper: My original Georgian College report for Electrical Systems and Control (ELEC 1002), June 2018, written with two lab partners. Original title: Two and Three Wire Control.
+
+<h2>The short answer</h2>
+<p>After a power failure, <strong>two-wire control restarts the motor by itself</strong>. <strong>Three-wire control waits for someone to press start.</strong> Use two-wire for things like fans and pumps, and three-wire wherever a surprise start could hurt someone.</p>
+<h2>Two-wire control</h2>
+<figure src="two-wire-control.svg" alt="Ladder diagram: a selector switch feeds contactor coil M through a normally closed overload contact.">The switch stays where you leave it.</figure>
+<p>The switch holds its position, so the coil drops out when the power fails and pulls in when it returns. This is called <strong>low-voltage release</strong>. It suits thermostats, floats and pressure switches, where you want the job to carry on.</p>
+<h2>Three-wire control</h2>
+<figure src="three-wire-control.svg" alt="Ladder diagram: stop button, then a start button with holding contact M in parallel, then coil M and a normally closed overload contact.">The contact marked M is on the contactor itself.</figure>
+<ol><li>Press start. Coil M pulls in.</li><li>Contact M closes around the start button. You can let go.</li><li>Press stop, trip the overload or lose power, and coil M drops out. Contact M opens with it.</li><li>When power returns, both start and M are open. Nothing happens until someone presses start.</li></ol>
+<p>This is called <strong>low-voltage protection</strong>. The name comes from the three wires that run to the push-button station.</p>
+<h2>What it looked like</h2>
+<figure src="control-buttons-labelled.webp" alt="Yellow, green and red push buttons and a black selector switch wired to terminal blocks. The green, red and selector are boxed in red.">Green start, red stop and the selector switch, all on 24 V DC.</figure>
+<figure src="starter-panel-labelled.webp" alt="Inside a control panel. Red boxes mark the contactors, overloads, motor terminals and fuses.">The power side. Our labels: “contacts” marks the contactors.</figure>
+<h2>Contactor plus overload equals starter</h2>
+<p>A contactor is a switch worked by a coil. Add an <strong>overload relay</strong> and it becomes a motor starter. The overload watches the motor current, and its normally closed contact sits in the coil circuit. When it trips, it drops out the coil, and the contactor opens the motor.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said adding a “motor relay” makes a contactor into a starter.</strong> The part is an overload relay.</li><li><strong>It described recovery after an outage as pressing stop, then start.</strong> You only need start. The circuit has already dropped out.</li><li><strong>It said the disconnect gives fault protection.</strong> A disconnect isolates. The fuses in it, or a breaker, clear the fault.</li><li><strong>The introduction was copied from the drum switch lab,</strong> so it says this lab is about a drum switch. It isn’t.</li></ul>
+<h2>Two things people miss</h2>
+<ul><li><strong>An automatic-reset overload on two-wire control can restart the motor again and again.</strong> Use manual reset.</li><li><strong>A stop button is not an emergency stop, and not a lockout.</strong> A welded contactor ignores it.</li></ul>
+<h2>Test it before you leave</h2>
+<ol><li>Start the motor, then turn the disconnect off and on again. On three-wire control it must stay off.</li><li>Press the test button on the overload. The motor must stop.</li><li>Hold stop and press start. Nothing should happen.</li></ol>
+<p>Next: <a href="/magnetic-starting-and-jogging-circuits/">adding a jog button</a>, or <a href="/reversing-a-three-phase-motor/">making it reverse</a>.</p>
+<h2>Sources</h2>
+<ul><li>Circuits and photos: the original report below.</li><li>Mazur and Rockis, <em>Electrical Motor Controls for Integrated Systems</em>, as cited in the report.</li></ul>
