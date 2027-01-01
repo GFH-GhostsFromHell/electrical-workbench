@@ -1,0 +1,26 @@
+title: DC injection braking: stopping a motor fast without cooking it
+excerpt: The drive will push four times the motor’s rated current if you let it. Here is how to set the level and the time.
+paper: My original Georgian College report for Electronic Motor Control, July 2020. Original title: AB PowerFlex Drives: DC Injection Braking.
+
+<h2>The short answer</h2>
+<p>DC injection braking sends direct current into the motor. The field stops turning, and the rotor is dragged to a stop. All the heat stays <strong>in the motor</strong>, so start with a low current and a short time, and only raise them if you have to.</p>
+<h2>What we saw</h2>
+<figure src="dc-brake-screens.webp" alt="Two photos of a monitor. Left, the motor running with alternating voltage pulses and a red sine wave current. Right, braking with pulses in one direction and a flat current line.">Left: running, with AC current. Right: braking, with a flat line of DC.</figure>
+<p>While running, the pulses swing both ways and the current is a wave. While braking, the pulses all go one way and the current is flat. That flat line is the brake.</p>
+<h2>The settings</h2>
+<table><thead><tr><th>Setting</th><th>What it does</th><th>Ours</th></tr></thead><tbody><tr><td>P037</td><td>Stop mode. 6 is DC brake, 4 is ramp</td><td>6</td></tr><tr><td>A080</td><td>How long the DC stays on</td><td>20 s</td></tr><tr><td>A081</td><td>How much DC current</td><td>2.0 A</td></tr></tbody></table>
+<p>In P037, options 0 to 3 are the same stops, but pressing stop also clears a fault.</p>
+<h2>Were those settings safe?</h2>
+<figure src="dc-brake-currents.svg" alt="Bar chart in amps: motor nameplate 1.14, brake setting 2.00, brake measured 2.24, drive maximum 4.50.">The drive’s limit has nothing to do with your motor’s limit.</figure>
+<p>The motor’s nameplate is 1.14 A. We set 2.0 A, and the meter showed 2.24 A, which is <strong>about twice the motor’s rated current</strong>. It was set to stay on for 20 seconds, and once the shaft stops, so does the motor’s fan. That is a lot of heat for a small motor.</p>
+<p>The manual allows 1.8 times the <em>drive’s</em> rating: 1.8 × 2.5 = 4.5 A. For this motor that is nearly four times its rating. Use the motor nameplate, not the drive maximum.</p>
+<h2>How to set it</h2>
+<ol><li>Set the level near the motor’s full-load amps to start with.</li><li>Set the time to 1 or 2 seconds.</li><li>Stop from full speed and time it.</li><li>Raise the level a little if it is too slow. Raise the time only if it is still turning when the DC ends.</li><li>Repeat at your real number of stops per hour, and feel for heat.</li></ol>
+<p>The time should end just after the shaft stops. DC on a motor that isn’t turning only makes heat.</p>
+<h2>DC injection or a braking resistor?</h2>
+<ul><li><strong>DC injection</strong> needs no extra parts. It is good for an occasional stop, or for the last bit of speed after a ramp.</li><li><strong>Dynamic braking</strong> lets the motor act as a generator and burns the energy in a resistor outside it. Use it for heavy loads and frequent stops. See <a href="/electrical-braking-of-dc-motors-with-high-inertia-load/">our measured times</a>.</li></ul>
+<p><strong>Neither one holds a load.</strong> Both stop working when the power fails. If something could fall, roll or move and hurt someone, you need a mechanical brake.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>Which motors can’t use it.</strong> The report listed drive models marked “No Brake.” Those drives have no transistor for a braking <em>resistor</em>, which is a different thing. The manual’s warning is about <strong>synchronous and permanent-magnet motors</strong>, whose magnets can be weakened.</li><li><strong>Why the first test showed no current.</strong> It read −0.04 A, and the report blamed the wave “passing zero.” Steady DC doesn’t pass through zero, so that doesn’t explain it. The second test read −2.24 A. I don’t know what went wrong the first time.</li><li><strong>It didn’t give stopping times.</strong> The comparison with a ramp stop was only on video. Time both if you repeat this.</li><li><strong>Much of the answer on braking was about trains,</strong> not about this drive.</li></ul>
+<h2>Sources</h2>
+<ul><li>Settings, readings and photos: the original report below.</li><li>Allen-Bradley PowerFlex 4 Quick Start and User Manual, for P037, A080 and A081 and the motor warning.</li></ul>

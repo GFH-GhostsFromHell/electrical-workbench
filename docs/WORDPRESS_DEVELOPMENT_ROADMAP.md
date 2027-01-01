@@ -128,4 +128,6 @@ Plugin 0.9.8 adds 37 charts, drawings and photos to the fifteen articles, at the
 
 Plugin 0.9.9 adds five more with pictures: drives and harmonics, DC motor drives, alternator under load, alternator at no load, and AC motor maintenance. That makes twenty of about 80. The Drive copies of some papers say "Picture not included"; the PDFs on the blog have the originals.
 
-Plugin 0.9.10 adds the nine ELEC 1002 motor control labs: manual starter, hand-off-auto, single-phase reversing, two- and three-wire control, jogging, drum switch, push-button reversing, timer relay and sensors. That makes twenty-nine of about 80. The ladder diagrams are drawn by `part()` in `wordpress/tools/build_figures.py`. Next: the PowerFlex and soft starter labs.
+Plugin 0.9.10 adds the nine ELEC 1002 motor control labs: manual starter, hand-off-auto, single-phase reversing, two- and three-wire control, jogging, drum switch, push-button reversing, timer relay and sensors. That makes twenty-nine of about 80. The ladder diagrams are drawn by `part()` in `wordpress/tools/build_figures.py`.
+
+Plugin 0.9.11 adds the soft starter and the three PowerFlex labs, for thirty-three of about 80. **The PDF on the Soft Starters post is the wrong file:** it is the remote control lab with a Lab 10 cover. The article uses the owner's own soft starter notes from Drive ("LAB #10 SOFTSTARTER") and says so. The owner needs to decide whether to replace that PDF. Next: the remaining DC and Omron drive labs.

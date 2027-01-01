@@ -10,6 +10,9 @@ from build_work_scenes import WORK  # the names of the workplaces
 ROOT = Path(__file__).resolve().parents[1]
 # Articles written from the original reports, one per blog address.
 REWRITES = (
+    "ab-powerflex-drives",
+    "ab-powerflex-drives-dc-injection-braking",
+    "ab-powerflex-drives-ramp-settings",
     "ac-motor-drives",
     "ac-motor-maintenance",
     "current-transformer-testing",
@@ -30,6 +33,7 @@ REWRITES = (
     "reversing-a-three-phase-motor",
     "reversing-a-three-phase-motor-with-a-manual-switch",
     "sensors",
+    "soft-starters",
     "superposition",
     "synchronous-alternator-under-balanced-load",
     "three-phase-alternator-at-no-load",
