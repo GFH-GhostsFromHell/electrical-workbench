@@ -377,3 +377,7 @@ Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths h
 ### Transformer installation steps (2026-12-31)
 
 `transformer-install.html` adds no Code value to a calculation: sizes come from `transformerProtection`. **Unverified:** the steps cite Rules 2-308, 2-312, 10-114, 10-212, 10-616, 14-606, 26-004, 26-246, 26-248, 26-254 and 26-256 from ESA, Technical Safety BC, IAEI and maker documents, not the licensed Code. The 150 mm and 300 mm clearances under Rule 26-246 match a maker guide but were not read in the Code. Open points: [TRANSFORMER_INSTALLATION.md](TRANSFORMER_INSTALLATION.md).
+
+### Standby generator planner (2027-01-01)
+
+`generator-install.html` adds load arithmetic only: nameplate amps, spare, and one motor starting while the rest runs. It is tested against hand-worked answers and against `standby()` in `power-design.js`, which did not change. **Unverified:** it cites Rules 2-010, 2-024, 2-308, 2-328, 8-104, 10-210, 10-212, 10-214, 12-012, 14-612, 28-902, 28-904, 28-906 and Section 46 from ESA, TSSA and trade articles, not the licensed Code. Clearances are maker examples that the person replaces, except the gas vent distance, which is ESA's. Open points: [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).

@@ -119,6 +119,30 @@
    ]
   },
   {
+   "name": "Standby generator planner and steps",
+   "pages": [
+    "generator-install.html"
+   ],
+   "plan": "Any",
+   "native": {
+    "ios": [
+     [
+      "ios-client/ElectricalWorkbench/NativeWorkspacesView.swift",
+      "\"/generator-install.html\""
+     ]
+    ]
+   },
+   "gaps": [
+    "iPhone opens the hosted page until the App Store branch packs the three files."
+   ],
+   "saves": "This device and the account",
+   "output": "Print or PDF, and a material list to copy",
+   "tests": [
+    "portal/src/test/js/generator-install.test.cjs",
+    "scripts/test-generator-install-browser.cjs"
+   ]
+  },
+  {
    "name": "Transformer calculators",
    "pages": [
     "transformer-loads.html",

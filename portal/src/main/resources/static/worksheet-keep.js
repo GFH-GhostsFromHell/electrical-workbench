@@ -19,6 +19,7 @@
     'service-mast-planner': { title: 'Service mast', result: ['#mast-result'] },
     'power-quality': { title: 'Power quality', ...utility }, 'fire-alarm': { title: 'Fire alarm circuit', ...utility }, 'grounding-bonding': { title: 'Grounding and bonding', ...utility },
     'conductor-weight': { title: 'Conductor weight', ...utility }, 'sag-tension': { title: 'Sag and tension', ...utility }, 'pole-guy': { title: 'Pole pull and guy', ...utility },
+    'generator-install': { title: 'Standby generator', root: '#utility-tool', result: ['#answer', '#tiles'], always: ['#checks', '#siteList', '#materials', '#count', '#verdict'], every: true },
     'transformer-install': { title: 'Transformer installation', root: '#utility-tool', result: ['#answer', '#tiles', '#count', '#verdict'], every: true },
     'transformer-taps': { title: 'Transformer taps', ...utility }, 'transformer-connections': { title: 'Transformer connections', ...utility }, 'service-voltage': { title: 'Service voltage', ...utility }
   };

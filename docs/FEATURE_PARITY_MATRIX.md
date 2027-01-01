@@ -4,15 +4,15 @@ Made by `node scripts/parity-matrix.cjs`. Do not edit by hand: change `docs/feat
 
 It shows what each app's source packs or codes. It does not show that a build was released or tried on a real phone or PC. The JavaFX app is retired and left out. iPhone means the App Store edition on its release branch.
 
-## The 82 listed tools
+## The 83 listed tools
 
 | App | Tools whose page is packed |
 | --- | --- |
-| Web, no connection | 79 of 82 |
-| Android, direct download | 78 of 82 |
-| Android, Google Play | 78 of 82 |
-| iPhone | 78 of 82 |
-| Windows | 80 of 82 |
+| Web, no connection | 80 of 83 |
+| Android, direct download | 79 of 83 |
+| Android, Google Play | 79 of 83 |
+| iPhone | 78 of 83 |
+| Windows | 81 of 83 |
 
 A tool that is not packed opens from an app screen or the website instead.
 
@@ -25,6 +25,7 @@ A tool that is not packed opens from an app screen or the website instead.
 | Lighting Control Panels | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | Branch circuit whiteboard | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
 | AI Assist (guided answers, no outside AI service) | Yes, offline too | Packed, offline | Packed, offline | Packed, offline | Any |
+| Standby generator planner and steps | Yes, offline too | Packed, offline | App screen | Packed, offline | Any |
 | Transformer calculators | Yes, offline too | App screen and packed, offline | App screen and packed, except transformer-install.html | Packed, offline | Any |
 | Motor calculators | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
 | Feeder, circuit and voltage drop | Yes, offline too | App screen and packed, offline | App screen and packed, offline | Packed, offline | Any |
@@ -57,6 +58,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 | Lighting Control Panels | Panels: yes, including one-line; branch layout: session only | Panel report PDF; branch/JB, control zone and EMT segment schedules and estimated material quantities on screen | `lighting-control.test.cjs`, `lighting-wiring.test.cjs`, `test-lighting-control-browser.cjs`, `test-lighting-wiring-browser.cjs`, `calc-engine.test.cjs` |
 | Branch circuit whiteboard | With the drawing | Print, PDF | `panel-designer.test.cjs`, `test-panel-designer-browser.cjs` |
 | AI Assist (guided answers, no outside AI service) | Uses the worksheet it fills | Uses the worksheet it fills | `ai-assist.test.cjs`, `test-ai-assist-browser.cjs`, `test-ai-assist-review-browser.cjs` |
+| Standby generator planner and steps | This device and the account | Print or PDF, and a material list to copy | `generator-install.test.cjs`, `test-generator-install-browser.cjs` |
 | Transformer calculators | Yes | Print or PDF through the calculation report | `transformer-loads.test.cjs`, `offline-calculators.test.cjs`, `utility-math.test.cjs`, `test-saved-tools-browser.cjs`, `test-worksheet-keep-browser.cjs` |
 | Motor calculators | Yes | Print or PDF through the calculation report | `offline-calculators.test.cjs`, `service-demand.test.cjs`, `validate-motor-drive-selector.cjs`, `OfflineCalculatorParityTest.java` |
 | Feeder, circuit and voltage drop | Yes | Print or PDF through the calculation report | `power-design.test.cjs`, `circuit-review-math.test.cjs`, `validate-circuit-sizing.cjs`, `CircuitReviewMathTest.kt` |
@@ -85,6 +87,7 @@ Every app runs the same packed page, so a row holds for each app that packs it. 
 - **Lighting Control Panels:** Neutral and harmonic current are not worked out. The iPhone packing is on its release branch, not on TestFlight. Fixed LED grid and backbone/JB layout use the same math and calculation-engine job; routing lengths are schematic. Reviewed count-only plan handoff and accepted ordinary 120/277/347 V logical panel import; no source-plan scale or measured paths, verified existing capacity, photometrics or emergency design. Control zones are separate from breakers; explicit relay schedule handoff for compatible Douglas, GE and Lutron XP with no live sync, plus conceptual local/0–10 V/DALI zones; additional switched/control wiring and actual ratings not verified.
 - **Branch circuit whiteboard:** Switch legs and travellers are drawn, not counted in the material list.
 - **AI Assist (guided answers, no outside AI service):** The iPhone part of connected calculations is in #227.
+- **Standby generator planner and steps:** iPhone opens the hosted page until the App Store branch packs the three files.
 - **Feeder, circuit and voltage drop:** The phones use their own circuit screen. The same test cases run against each copy of the arithmetic.
 - **Working at heights:** Calculators are switched off in every app until a qualified safety person reviews them. Guidance, inspection notes and rescue plans work.
 - **Harness, lanyard and lifeline inspection:** New lists. A qualified safety person has not reviewed them. The maker's instructions come first.

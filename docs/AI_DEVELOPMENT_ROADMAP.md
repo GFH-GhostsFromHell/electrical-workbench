@@ -563,3 +563,11 @@ A new tool gives the full installation procedure for the connection picked: eigh
 ### 2026-12-31: Windows 0.8.45 candidate and TestFlight build 1034
 - `release/windows-0.8.45`: version and notes only. New since 0.8.44: the daily job site pictures (#319) and the lighting layout to panel and control schedules (#309, #311, #312). No existing calculation changed. Not published; it needs the owner's approval.
 - `feature/ios-take-main-1231c`: the same main into `release/ios-remaining-tools`, with the pictures packed and checked in the built app. Not uploaded; TestFlight needs the owner's approval.
+
+### 2027-01-01: Install a Standby Generator, planner and steps
+- `feature/standby-generator-install`: the older Standby Generator & ATS worksheet only compared typed ratings, for single-phase. It stays, unchanged, and links to a new tool: a load list with motor starting, checks on the generator, transfer switch, neutral and gas, a site plan with clearances, every step for the hookup picked, first-run readings and a parts list. See [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).
+- No existing calculation changed. Website, Android and Windows offline; iPhone opens the hosted page. Offline copies move to v100.
+- Provisional: six points need a licensed Code or gas code book, listed there.
+- iPhone App Store branch must also pack the three `generator-install` files when it next takes main.
+- Not merged. Merging puts it on the website and Google Play internal testing, so it needs the owner's approval.
+- Next: fill the load list from a saved panel, and a generator on the one-line that carries these checks.
