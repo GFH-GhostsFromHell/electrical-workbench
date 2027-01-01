@@ -123,5 +123,10 @@
   $('copy').addEventListener('click', async () => { const t = plan.materials.map(m => m.qty + '\t' + m.what).join('\n'); try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied.'; } catch (e) { $('copied').textContent = 'This device did not allow copying. Use Save or print below.'; } });
   // Save or print keeps the whole job, because the load list grows and shrinks.
   window.EWBKeepState = { get: () => ({ value: JSON.stringify({ st, job: job() }), label: 'Hookup', shown: E.by(E.SCOPES, st.scope).name }), set(v) { const s = JSON.parse(v); if (!good(s.st)) return false; st = take(s.st); openRow = -1; drawn = ''; $('steps').innerHTML = ''; fill(); if (plan && s.job) { jobs[plan.key] = { done: s.job.done || {}, got: s.job.got || {} }; drawSteps(true); progress(); } keep(); return true; } };
+  /** A job sent from the one-line drawing. Nothing changes until the person takes it. */
+  const HAND = 'ewb.generatorInstall.add.v1'; let sent = null; try { sent = JSON.parse(localStorage.getItem(HAND)); } catch (e) { /* nothing was sent */ }
+  const forget = () => { sent = null; $('sent').hidden = true; try { localStorage.removeItem(HAND); } catch (e) { /* it expires anyway */ } };
+  if (sent && Date.now() - sent.at < 864e5 && Date.now() >= sent.at - 6e4 && good({ ...blank(), ...sent.job })) { $('sent').hidden = false; $('sentText').textContent = `${sent.job.loads.length} loads and the ratings from “${sent.from}” are ready.` + (sent.more > 0 ? ' This tool follows the first transfer switch.' : '') + (st.example ? '' : ' Using them replaces the job on this page. Save it first if you need it.'); } else if (sent) forget();
+  $('useSent').addEventListener('click', () => { st = take({ ...blank(), ...sent.job, unit: st.unit }); jobs = {}; openRow = -1; drawn = ''; $('steps').innerHTML = ''; forget(); fill(); keep(); }); $('dropSent').addEventListener('click', forget);
   show(location.hash.slice(1)); window.addEventListener('hashchange', () => { if (TABS.includes(location.hash.slice(1))) show(location.hash.slice(1)); }); fill();
 })();

@@ -27,23 +27,23 @@ const area = size => { const [n, unit] = String(size).split(' '); return unit ==
 const RELAY = { curve: '', pickup: null, dial: null, inst: null, instB: null };
 const TYPES = {
   utility: { name: 'Utility supply', prefix: 'UTIL', source: true, props: { volts: 600, phase: 3, faultKA: null, xr: 10, faultLG: null, vset: 100 } },
-  generator: { name: 'Generator', prefix: 'GEN', source: true, props: { volts: 600, phase: 3, kva: 500, xd: 15, x2: null, x0: null, mode: 'swing', mw: null, mvar: null, vset: 100, ground: 'YG' } },
+  generator: { name: 'Generator', prefix: 'GEN', source: true, props: { volts: 600, phase: 3, kva: 500, xd: 15, x2: null, x0: null, mode: 'swing', mw: null, mvar: null, vset: 100, ground: 'YG', kw: null, startKva: null, spare: 20, mark: '' } },
   transformer: { name: 'Transformer', prefix: 'TX', props: { volts: 208, phase: 3, kva: null, z: 4, xr: 3, ocf: 1.25, pair: '', spare: 0, vp: null, tap: 0, tapS: 0, conn: 'D-YG' } },
   bus: { name: 'Bus', prefix: 'BUS', bar: true, props: { rating: null } },
   switchgear: { name: 'Switchgear', prefix: 'SWGR', bar: true, box: true, props: { rating: null, kaic: null } },
   mcc: { name: 'Motor control centre (MCC)', prefix: 'MCC', bar: true, box: true, props: { rating: 600, kaic: null } },
   splitter: { name: 'Splitter', prefix: 'SPL', bar: true, props: { rating: null } },
-  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null, maker: '', model: '', hz: 60, wires: '', mainType: '', mainA: null, kaic: null, sccr: null, neutralA: null, enclosure: '', feedThru: false, maxCircuits: null, tandem: '', accepts: '', busOrder: '', place: '', view: '', serial: '', feedPoles: '' } },
-  breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
+  panel: { name: 'Panel', prefix: 'PNL', bar: true, props: { rating: 200, amps: null, pf: .95, method: 'circuits', area: null, spaces: null, maker: '', model: '', hz: 60, wires: '', mainType: '', mainA: null, kaic: null, sccr: null, neutralA: null, enclosure: '', feedThru: false, maxCircuits: null, tandem: '', accepts: '', busOrder: '', place: '', view: '', serial: '', feedPoles: '', shed: false } },
+  breaker: { name: 'Breaker', prefix: 'CB', device: true, props: { rating: null, kaic: null, open: false, ...RELAY, shed: false } },
   recloser: { name: 'Recloser', prefix: 'RC', device: true, props: { rating: null, kaic: null, open: false, ...RELAY } },
-  fuse: { name: 'Fused switch', prefix: 'FU', device: true, props: { rating: null, kaic: null, open: false } },
+  fuse: { name: 'Fused switch', prefix: 'FU', device: true, props: { rating: null, kaic: null, open: false, shed: false } },
   switch: { name: 'Switch (disconnect)', prefix: 'SW', device: true, props: { rating: null, open: false } },
-  ats: { name: 'Transfer switch', prefix: 'ATS', device: true, props: { rating: null, position: 'normal' } },
-  starter: { name: 'Motor starter', prefix: 'MS', device: true, props: { rating: null, open: false } },
+  ats: { name: 'Transfer switch', prefix: 'ATS', device: true, props: { rating: null, position: 'normal', auto: 'auto', neut: '', wcr: null, serviceA: null, life: false } },
+  starter: { name: 'Motor starter', prefix: 'MS', device: true, props: { rating: null, open: false, shed: false } },
   vfd: { name: 'Drive (VFD)', prefix: 'VFD', device: true, props: { rating: null } },
   line: { name: 'Overhead line', prefix: 'LINE', props: { r: null, xl: null, r0: null, x0: null, b: null, len: 1, per: 'km' } },
-  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4, start: 6, sf: null, ambient: null, wireTemp: null } },
-  load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100, kind: '', continuous: false, rated: null, cycle: '' } },
+  motor: { name: 'Motor', prefix: 'M', end: true, props: { fla: null, hp: null, pf: .85, eff: .9, continuous: true, duty: 1.25, ocf: 2.5, lrc: 4, start: 6, sf: null, ambient: null, wireTemp: null, shed: false } },
+  load: { name: 'Load', prefix: 'LD', end: true, props: { amps: null, kva: null, kw: null, pf: .9, phase: '', pair: '', cp: 100, kind: '', continuous: false, rated: null, cycle: '', shed: false } },
   capacitor: { name: 'Capacitor', prefix: 'CAP', end: true, props: { kvar: 50 } }
 };
 const num = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
@@ -78,7 +78,11 @@ const lineOhms = i => { const k = i.per === 'total' ? 1 : pos(i.len) || 0; retur
 /** Resistance and reactance of a wire run in ohms per phase, or null without a length and size. */
 function wireOhms(w, size, sets) { const m = pos(w.lenM), cm = area(size), feet = m / FT; return m && cm ? C((KOHM[w.material === 'aluminum' ? 'aluminum' : 'copper']) * feet / (cm * sets), .00005 * feet / sets) : null; }
 /** A transfer switch joins one of its two incoming wires to its load: the first one drawn is normal, the second emergency. */
-function blocked(d, i, w) { if (i.type !== 'ats' || w.to !== i.id) return false; const n = d.wires.filter(q => q.to === i.id).indexOf(w); return n !== (i.position === 'emergency' ? 1 : i.position === 'off' ? -1 : 0); }
+/** Fed through a transfer switch that is on its second supply. */
+function onStandby(d, id, seen = new Set()) { if (seen.has(id)) return false; seen.add(id); return d.wires.some(w => w.to === id && (d.items.find(i => i.id === w.from)?.type === 'ats' && d.items.find(i => i.id === w.from).position === 'emergency' || onStandby(d, w.from, seen))); }
+/** Equipment marked as locked out on generator power drops off while it is fed that way. */
+const held = (d, i) => i.shed === true && onStandby(d, i.id);
+function blocked(d, i, w) { if (w.to === i.id && held(d, i)) return true; if (i.type !== 'ats' || w.to !== i.id) return false; const n = d.wires.filter(q => q.to === i.id).indexOf(w); return n !== (i.position === 'emergency' ? 1 : i.position === 'off' ? -1 : 0); }
 
 /** Which wires and equipment are live, and from where. Wires may be drawn in either direction. */
 function trace(d) {
@@ -130,7 +134,7 @@ function fedBy(v, p, poles) {
   return n === 2 ? { v, p: 1, k: 2, poles: 2, less: true } : { v: L.ln, p: 1, k: p === 3 ? 1 : 1 / 3, poles: 1, less: true };
 }
 /** Follows devices from a breaker to the equipment they feed. Null when it splits or ends. */
-function feederEnd(t, b, from) { let at = b, was = from; for (let n = 0; n < LIMIT; n++) { const next = t.near.get(at.id).filter(([, o]) => o !== was); if (next.length !== 1) return null; was = at.id; at = t.by.get(next[0][1]); if (!TYPES[at.type].device) return at; } return null; }
+function feederEnd(t, b, from) { let at = b, was = from; for (let n = 0; n < LIMIT; n++) { const next = t.near.get(at.id).filter(([w, o]) => o !== was && !(at.type === 'ats' && w.to === at.id)); if (next.length !== 1) return null; was = at.id; at = t.by.get(next[0][1]); if (!TYPES[at.type].device) return at; } return null; }
 /** Voltage and phases at any item, from its supply down, with panels on fewer poles counted. */
 function supplyAt(t, id) {
   const chain = []; for (let n = t.node.get(id); n; n = n.parent) chain.unshift(n); if (!chain.length || !TYPES[chain[0].item.type].source) return { v: 208, p: 3, known: false }; let v = 208, p = 3;
@@ -422,7 +426,7 @@ function calculate(d) {
   }
   for (const n of t.order) if (n.item.type === 'motor' && R(n.item.id).motors.length) motorChecks(n); else if (n.item.type === 'transformer') secondaryCheck(n); else if (TYPES[n.item.type].bar && !t.looped) R(n.item.id).group = group(n);
   feederTotals(d, t, out); feederChecks(d, t, out, issue);
-  for (const i of d.items) if (!R(i.id)) { out.items[i.id] = { live: false }; if (!openAbove(t, i)) issue('warn', i.id, tag(i) + ' is not connected to a supply.'); }
+  for (const i of d.items) if (!R(i.id)) { out.items[i.id] = { live: false }; if (!openAbove(t, i) && !heldAbove(d, i.id)) issue('warn', i.id, tag(i) + ' is not connected to a supply.'); }
   for (const w of d.wires) if (!out.wires[w.id]) out.wires[w.id] = { live: false };
   if (!d.items.some(i => TYPES[i.type].source) && d.items.length) issue('bad', null, 'Add a utility supply or generator to work out values.');
   /** What the nameplate says beyond amps: overload setting, and the wire temperature at the motor. */
@@ -485,6 +489,7 @@ function feederChecks(d, t, out, issue) {
   }
 }
 /** Dead because a device is open is a choice; dead because nothing is joined is a mistake. */
+function heldAbove(d, id, seen = new Set()) { if (seen.has(id)) return false; seen.add(id); const i = d.items.find(q => q.id === id); return held(d, i) || d.wires.some(w => w.to === id && heldAbove(d, w.from, seen)); }
 function openAbove(t, item) {
   const seen = new Set([item.id]), todo = [item.id];
   while (todo.length) for (const [, o] of t.near.get(todo.pop())) { if (t.node.has(o) && t.by.get(o).open === true) return true; if (!seen.has(o)) { seen.add(o); todo.push(o); } }
@@ -595,7 +600,11 @@ const templates = {
     ['Utility 600 V', null, 'utility', { volts: 600, faultKA: 18 }], ['Main', 'Utility 600 V', 'fuse', { rating: 200 }], ['Splitter', 'Main', 'bus', { rating: 200 }],
     ['CB1', 'Splitter', 'breaker', {}], ['TX1', 'CB1', 'transformer', { volts: 208, kva: 45, z: 4 }, { lenM: 3 }], ['Panel A', 'TX1', 'panel', { rating: 125, amps: 70 }, { lenM: 6 }],
     ['CB2', 'Splitter', 'breaker', {}], ['Compressor', 'CB2', 'motor', { fla: 27 }, { lenM: 25 }], ['CB3', 'Splitter', 'breaker', {}], ['Unit heater', 'CB3', 'load', { kw: 20, pf: 1 }, { lenM: 30 }]]) },
-  standby: { name: 'Standby generator and transfer', make: () => {
+  ats: { name: 'Standby generator with an automatic transfer switch', make: () => {
+    const d = build('Standby power with transfer switch', [['Utility', null, 'utility', { volts: 208, faultKA: 10 }], ['Main', 'Utility', 'breaker', { rating: 400, kaic: 22 }], ['Main panel', 'Main', 'bus', { rating: 400 }], ['Other loads', 'Main panel', 'load', { amps: 120 }], ['CB-ATS', 'Main panel', 'breaker', { rating: 200, kaic: 22 }], ['ATS-1', 'CB-ATS', 'ats', { rating: 200, neut: 'switched', wcr: 22 }], ['Standby panel', 'ATS-1', 'bus', { rating: 225 }], ['Lights and plugs', 'Standby panel', 'load', { amps: 60 }], ['Sump pump', 'Standby panel', 'motor', { fla: 16.7 }], ['EV charger', 'Standby panel', 'load', { amps: 40, pf: 1, shed: true }]]);
+    const a = d.items.find(i => i.type === 'ats'), x = Math.max(...d.items.map(i => i.x)) + 170, g = item(d, 'generator', x, a.y - 208, { tag: 'Generator', volts: 208, kva: 62.5, kw: 50, startKva: 90, mark: 'bonded', xd: 12 }), b = item(d, 'breaker', x, a.y - 104, { tag: 'Gen breaker', rating: 175, kaic: 22 });
+    wire(d, g.id, b.id, { tag: '' }); wire(d, b.id, a.id, { tag: '' }); return d; } },
+  standby: { name: 'Standby generator on two breakers (needs an interlock)', make: () => {
     const d = build('Standby power', [['Utility', null, 'utility', { volts: 208, faultKA: 22 }], ['Normal', 'Utility', 'breaker', { rating: 200 }], ['Emergency panel', 'Normal', 'bus', { rating: 225 }], ['Life safety', 'Emergency panel', 'load', { amps: 60 }], ['Jockey pump', 'Emergency panel', 'motor', { fla: 10.6 }]]);
     const bus = d.items.find(i => i.type === 'bus'), g = item(d, 'generator', bus.x + 190, 60, { tag: 'Generator', volts: 208, kva: 100 }), b = item(d, 'breaker', bus.x + 190, 178, { tag: 'Emergency', rating: 200, open: true });
     wire(d, g.id, b.id, { tag: '' }); wire(d, b.id, bus.id, { tag: '' }); return d; } },
@@ -665,6 +674,6 @@ function fromDesigner(nodes) {
 /** What a panel's circuits take together, for the studies and the files. */
 const panelLoad = (i, v, p) => { const w = panels.work(i, v, p, wireOhms); if (i.circuits?.length && i.circuits.every(c => c.feeder) && pos(i.amps)) return { va: (p === 3 ? SQRT3 : 1) * v * pos(i.amps), pf: pos(i.pf) || .95 }; return { va: w.va, pf: w.pf || 1 }; };
 const under = a => RATINGS.reduce((best, v) => v <= a + 1e-9 ? v : best, null);
-const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, lighting, lcp, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
+const api = { syncPanelFeeders, addFeeder, linkFeeders, poleChoices, fedBy, supplyAt, TYPES, LIMIT, circuit, pick, put, copyWire, RUNS, splitter, welder, lighting, lcp, syncLoad, addTaps, splitterDrawing, area, KOHM, under, panels, panelLoad, FT, RELAY, tie, lineOhms, wireOhms, blocked, held, calculate, trace, arrange, blank, item, wire, build, clean, templates, tag, wireName, fmt: f, uid, nextTag, nextWire, sizes: m => calc.tables[m === 'aluminum' ? 'aluminum' : 'copper'].map(r => r[0]), num, pos };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.EWBOneLine = api;
 })(typeof globalThis === 'object' ? globalThis : this);
