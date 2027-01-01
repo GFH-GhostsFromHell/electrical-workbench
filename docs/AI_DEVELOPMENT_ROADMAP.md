@@ -577,5 +577,6 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - New values are kept in saved files, the workbook and the exchange file. Older drawings open with the same loads and sizes. A generator or transfer switch already on one now gets findings in Checks.
 - Each supply of a transfer switch is drawn to its own contact. Offline copies move to v101.
 - iPhone: the App Store branch must also pack `one-line-standby.js` and `generator-install-engine.js`. Without them drawings still open, with no standby study.
-- Not merged. Needs the owner's approval.
+- [x] Live on the website and in Google Play internal testing (1191) since 2027-01-01 (#334, `e8e54570`).
+- `fix/one-line-keeps-focus`: a redraw dropped keyboard focus from an item, so Enter did nothing. Older than #334; its new browser test caught it on main.
 - Next: lock out single circuits inside a panel, and fuel and run time.
