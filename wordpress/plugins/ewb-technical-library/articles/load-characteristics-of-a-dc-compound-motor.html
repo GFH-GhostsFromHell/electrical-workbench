@@ -1,0 +1,30 @@
+title: Shunt or compound? Two DC motors, same load, different answers
+excerpt: The compound motor pulled the same load on 23% less current, and paid for it in speed.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), March 2019. Original title: Load Characteristics of a DC Compound Motor.
+
+<h2>The short answer</h2>
+<p>A compound motor has a second field winding in series with the armature. The harder it works, the stronger its magnet gets. So it pulls more for each amp, but it slows down much more than <a href="/load-characteristics-of-a-dc-shunt-motor/">a shunt motor</a>.</p>
+<h2>The two connections</h2>
+<figure src="dc-motor-connections.svg" alt="Two wiring diagrams. Shunt: field winding beside the armature. Compound: a second winding added in series with the armature.">The series winding carries the full armature current, so it is made of a few turns of thick wire.</figure>
+<h2>Speed</h2>
+<figure src="dc-motor-speed-torque.svg" alt="Line chart. At 11 pound-inches the shunt motor runs at 1455 rpm and the compound motor at 1226.">Both started close to 1800 rpm.</figure>
+<p>At 11 lb-in the shunt motor was still at 1455 rpm. The compound motor was down to 1226.</p>
+<h2>Current</h2>
+<figure src="dc-motor-current-torque.svg" alt="Line chart. At 11 pound-inches the shunt motor takes 2.88 amps and the compound motor 2.22.">The lines part as the series winding starts to help.</figure>
+<p>At the same 11 lb-in, the shunt motor took 2.88 A and the compound motor 2.22 A, which is <strong>23% less</strong>. That is why compound motors are used for hoists, presses and other loads that hit hard and then let go.</p>
+<p>One caution: the shunt field was set lower in this lab, 0.14 A against 0.22 A. With the same setting, the compound motor’s advantage in current would have been even larger.</p>
+<h2>Proof that the magnet got stronger</h2>
+<p>Work out the voltage the motor makes by itself, as in the shunt article. Here the armature and series windings add up to 7.9 + 1.9 = 9.8 Ω.</p>
+<ul><li><strong>No load:</strong> 120.8 − 0.703 × 9.8 = 113.9 V at 1800 rpm.</li><li><strong>14 lb-in:</strong> 117.9 − 2.6 × 9.8 = 92.4 V at 1131 rpm.</li></ul>
+<p>The voltage fell to 81%, but the speed fell to 63%. The difference is the magnet: 0.81 ÷ 0.63 = 1.29, so it was about <strong>29% stronger</strong>. That also proves the series winding was connected the right way round, helping the shunt field.</p>
+<h2>Where the power went</h2>
+<figure src="compound-motor-losses.svg" alt="Bar chart in watts at 14 pound-inches: armature winding 53.4, series winding 12.8, shunt winding 5.3, friction, iron and brushes 63.6.">Power in was 322 W, and 187 W came out.</figure>
+<p>The windings lost 71.5 W. The other 63.6 W went to friction, brushes and heating the iron. Winding losses follow the <em>square</em> of the current. At no load they were only 10.5 W.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the compound motor has “good speed regulation.”</strong> It got 35.2% by using 8 lb-in as full load, where the motor makes only 126 W. At its rated 175 W, the speed is near 1176 rpm, and the regulation is about <strong>53%</strong>. The shunt motor was 19.9%.</li><li><strong>It used two different full loads.</strong> 8 lb-in for the speed and 14 lb-in for the losses.</li><li><strong>It said the speed was held at 1800 rpm.</strong> It was 1800 only with no load.</li><li><strong>It said a shunt motor can’t start a heavy load.</strong> It can, but it takes more current to do it.</li></ul>
+<h2>Which one to pick</h2>
+<table><thead><tr><th>Load</th><th>Motor</th></tr></thead><tbody><tr><td>Fans, machine tools, anything that needs steady speed</td><td>Shunt</td></tr><tr><td>Presses, shears, hoists, reciprocating pumps</td><td>Compound</td></tr><tr><td>Traction and very heavy starts, always connected to the load</td><td>Series</td></tr></tbody></table>
+<p><strong>Never run a series motor without a load.</strong> It can speed up until it destroys itself. A compound motor is safe, because its shunt winding always gives it some field.</p>
+<p><strong>Check the series winding’s polarity.</strong> Connected backward, it <em>weakens</em> the field as the load rises. The motor can speed up, surge or reverse. Bump it under load and make sure it slows.</p>
+<h2>Sources</h2>
+<ul><li>All readings and winding resistances: the original reports for this lab and the shunt motor lab. The field strength and regulation at rated load are worked out from them.</li></ul>

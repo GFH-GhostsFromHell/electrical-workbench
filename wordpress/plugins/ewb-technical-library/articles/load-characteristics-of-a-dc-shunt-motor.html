@@ -1,0 +1,30 @@
+title: Why a shunt motor slows down under load, and why you can predict it
+excerpt: The textbook calls it a constant speed motor. Ours lost 17% of its speed, and one short calculation explains all of it.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), March 2019. Original title: Load Characteristics of a DC Shunt Motor.
+
+<h2>The short answer</h2>
+<p>A shunt motor slows a little as you load it, because the load current loses voltage in the armature winding. On a big motor that loss is tiny. On a small one it isn’t: ours fell from 1790 to 1493 rpm at its rated output.</p>
+<h2>The motor</h2>
+<figure src="dc-motor-connections.svg" alt="Two wiring diagrams. Shunt: field winding beside the armature. Compound: a second winding added in series with the armature.">Left is this lab. Right is <a href="/load-characteristics-of-a-dc-compound-motor/">the compound motor</a> in the next one.</figure>
+<p>A 175 W, 120 V, 2.8 A Lab-Volt machine, loaded in steps with a dynamometer.</p>
+<h2>What we measured</h2>
+<figure src="dc-motor-speed-torque.svg" alt="Line chart. The shunt motor falls from 1790 to 1455 rpm by 11 pound-inches. The compound motor falls further.">Blue is the shunt motor.</figure>
+<p>At 10 lb-in the motor made 177 W, close to its rating. The speed regulation is (1790 − 1493) ÷ 1493 = <strong>19.9%</strong>. That is a lot for a “constant speed” motor.</p>
+<h2>The calculation that explains it</h2>
+<p>A spinning armature makes its own voltage that pushes back against the supply. Speed follows that voltage. It equals the supply minus what is lost in the armature resistance, which was 7.9 Ω when we measured it in the next lab.</p>
+<table><thead><tr><th></th><th>No load</th><th>10 lb-in</th></tr></thead><tbody><tr><td>Supply</td><td>121 V</td><td>117 V</td></tr><tr><td>Lost in armature</td><td>0.676 × 7.9 = 5.3 V</td><td>2.59 × 7.9 = 20.5 V</td></tr><tr><td>Left to make speed</td><td>115.7 V</td><td>96.5 V</td></tr></tbody></table>
+<p>96.5 ÷ 115.7 = 0.834. Multiply by the no-load speed: 0.834 × 1790 = <strong>1493 rpm</strong>. That is exactly what we measured.</p>
+<p>A large motor has a fraction of an ohm in its armature, so it hardly slows at all. That is the motor the textbook is describing.</p>
+<h2>Starting: the one time it needs help</h2>
+<p>At standstill the motor makes no voltage of its own. Only the armature resistance limits the current: 120 ÷ 7.9 = 15.2 A, over five times the nameplate.</p>
+<figure src="dc-motor-inrush.svg" alt="Bar chart in amps. No starter, calculated: 15.2. With the starter, measured: 3.2. Nameplate: 2.8.">The starter puts resistance in series, then takes it out in steps.</figure>
+<p>Our starter had steps of 18, 12, 6 and 0 Ω. The peak on the first step was 3.2 A. Each step comes out once the motor has sped up enough to push back by itself. Leave the field at full strength while starting, for the most torque.</p>
+<h2>Where it works best</h2>
+<figure src="shunt-motor-efficiency.svg" alt="Line chart of efficiency. It climbs from zero to a peak of about 54 percent at 10 pound-inches, then levels off.">The best point, 53.9%, was close to rated load.</figure>
+<p>It is low because this is a small teaching machine. The shape is the same for any motor: poor when nearly idle, best near full load.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the speed was held at 1800 rpm.</strong> Its own table shows it falling to 1455.</li><li><strong>It said speed “changes very little.”</strong> It changed by 17%, and the report worked out the 19.9% regulation without commenting on it.</li><li><strong>It said efficiency is zero at no load because of high current.</strong> It is zero because there is no output. The motor still took 109 W to spin itself.</li><li><strong>It described the starter steps as stopping the motor.</strong> The table shows a start: the resistance comes down and the speed goes up.</li></ul>
+<h2>A warning about the field</h2>
+<p><strong>Never open the shunt field while the motor is running.</strong> With almost no field, the motor speeds up to try to make the same voltage, and it can fly apart. Real drives and starters watch the field current and trip if it is lost. It also makes a large voltage spike when it opens.</p>
+<h2>Sources</h2>
+<ul><li>All readings are from the original report below. Armature resistance is from the compound motor report, which used the same model of machine.</li></ul>
