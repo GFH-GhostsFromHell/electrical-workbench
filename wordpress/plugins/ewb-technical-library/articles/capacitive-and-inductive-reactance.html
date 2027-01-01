@@ -1,0 +1,26 @@
+title: Coils and capacitors: why frequency changes everything
+excerpt: The same coil was 81 ohms on DC and 2063 ohms on AC. Here is what reactance is, with our measurements next to the formulas.
+paper: My original Georgian College report for AC Circuit Fundamentals (ELEC 1001), June 2018, written with a lab partner. Original title: Capacitive and Inductive Reactance.
+
+<h2>The short answer</h2>
+<p>A coil resists AC more as the frequency goes <strong>up</strong>. A capacitor resists it less. That kind of resistance is called <strong>reactance</strong>. It is measured in ohms, but it stores energy and gives it back instead of turning it into heat.</p>
+<h2>The two formulas</h2>
+<ul><li><strong>Coil:</strong> X<sub>L</sub> = 2π × frequency × inductance</li><li><strong>Capacitor:</strong> X<sub>C</sub> = 1 ÷ (2π × frequency × capacitance)</li></ul>
+<h2>What we measured</h2>
+<figure src="reactance-frequency.svg" alt="Line chart from 1 to 8 kilohertz. The capacitor falls from 3376 to 422 ohms. The coil climbs from 158 to 789 ohms by 5 kilohertz.">A 0.047 µF capacitor and a 25 mH coil.</figure>
+<table><thead><tr><th>Frequency</th><th>Capacitor: measured, formula</th><th>Coil: measured, formula</th></tr></thead><tbody><tr><td>1 kHz</td><td>3376, 3386 Ω</td><td>157.6, 157.1 Ω</td></tr><tr><td>3 kHz</td><td>1125, 1129 Ω</td><td>472.8, 471.2 Ω</td></tr><tr><td>5 kHz</td><td>675, 677 Ω</td><td>788.5, 785.4 Ω</td></tr></tbody></table>
+<p>That is within half a percent. The lines cross at about 4.6 kHz. Put these two parts in series and that is the frequency where they cancel, which is <a href="/resonance-of-a-series-rlc-circuit/">resonance</a>.</p>
+<h2>DC is the extreme case</h2>
+<figure src="inductor-dc-ac.svg" alt="Bar chart of one 100 millihenry coil: 81 ohms on DC and 2063 ohms on AC at 3 kilohertz.">From 5 V and the current we measured each time.</figure>
+<p>On DC a coil is just a long piece of wire, and only its copper resistance is left. That has a real consequence: <strong>put DC on an AC relay or contactor coil of the same voltage and it burns out.</strong> The reactance that was limiting its current is gone.</p>
+<p>A capacitor is the opposite. Once it is charged, DC stops. That is how it blocks DC and passes AC.</p>
+<h2>The timing</h2>
+<p>We read 86.4° between voltage and current for both parts. A perfect coil or capacitor gives 90°. The coil’s copper resistance accounts for some of the gap, and reading a scope screen by eye for the rest.</p>
+<ul><li>In a <strong>coil</strong>, current comes after voltage.</li><li>In a <strong>capacitor</strong>, current comes before voltage.</li></ul>
+<h2>Where you will use this</h2>
+<ul><li><strong>Motors</strong> are coils, so their current lags. Capacitors supply the opposite and <a href="/transformer-parallel-rlc/">correct the power factor</a>.</li><li><strong>Drives</strong> run motors at low frequency. Less reactance means they must lower the voltage too, or the current climbs.</li><li><strong>Harmonics</strong> go through capacitors easily, which is why capacitor banks overheat on lines with a lot of drives.</li></ul>
+<p><strong>A capacitor can hold its charge with the power off.</strong> Discharge it safely and measure it before you touch it.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said the 0.22 µF capacitor had the “highest capacitance.”</strong> It has the lowest. It had the highest <em>reactance</em>.</li><li><strong>One calculated value is mistyped.</strong> For 0.47 µF at 60 Hz the formula gives 5.64 kΩ, not 5.94. That is closer to the 5.43 we measured.</li><li><strong>One unit is wrong by a thousand.</strong> The 25 mH coil was 511.7 Ω, not kΩ.</li><li><strong>It blamed the phase error on the capacitor’s internal resistance.</strong> Counting divisions on a screen is only good to a few degrees anyway.</li><li><strong>The coil section was copied from the capacitor section,</strong> so its steps still talk about capacitors.</li></ul>
+<h2>Sources</h2>
+<ul><li>All measurements are from the original report below. Formula values are recalculated.</li></ul>

@@ -134,4 +134,6 @@ Plugin 0.9.11 adds the soft starter and the three PowerFlex labs, for thirty-thr
 
 Plugin 0.9.12 adds the DC shunt and compound motors, two DC drive labs and the Omron ramp lab, for thirty-eight of about 80. In the current limiting lab the "flat topping" was almost certainly the data acquisition unit clipping on its 4 A range, not the drive; the article explains why.
 
-Plugin 0.9.13 adds three DC generator labs and four single-phase transformer labs, for forty-five of about 80. The polarity report prints its speed table twice; the missing field current table came from an earlier draft in Drive and is in the article. Next: the three-phase transformer and RLC labs.
+Plugin 0.9.13 adds three DC generator labs and four single-phase transformer labs, for forty-five of about 80. The polarity report prints its speed table twice; the missing field current table came from an earlier draft in Drive and is in the article.
+
+Plugin 0.9.14 adds six AC circuit labs, two transformer RLC labs and four three-phase transformer labs, for fifty-seven of about 80. The inductor lab uses the handwritten data sheet at the end of the paper, because the typed table had the series current wrong. Next: power quality, protection, ETAP, instrumentation and the project posts.
