@@ -1,0 +1,29 @@
+title: The flat tops weren’t the drive. They were the meter.
+excerpt: Our report spent pages explaining a clipped current wave. The cause was almost certainly a meter on the wrong range, and there were three clues.
+paper: My original Georgian College report for Electronic Motor Control, June 2020. Original title: DC Motor Drives: Current Limiting.
+
+<h2>The short answer</h2>
+<p>When a wave has a perfectly flat top, suspect the meter first. Ours was almost certainly on its 4 A scale, and the current went past it. If so, every current and power reading at the two heaviest loads was too low.</p>
+<h2>What we saw</h2>
+<figure src="dc-drive-meter-clipping.webp" alt="Two oscilloscope screens. Left, at light load, the current waves are rounded. Right, at heavy load, the tops of both current waves are cut flat at the same height.">Left: 5 lb-in, with rounded peaks. Right: about 20 lb-in, with the supply and armature currents both cut off flat.</figure>
+<p>The report said the power supply couldn’t give any more current, and that turning up the drive’s current limit would fix it.</p>
+<h2>Three clues that say otherwise</h2>
+<ol><li><strong>The height.</strong> Both waves were cut at about 4.2 A. The meter’s low scale is made for −4 to +4 A.</li><li><strong>The colour.</strong> The current readings turned from green to yellow on the overloaded screens, and the report never mentions it.</li><li><strong>The power.</strong> More came out of the drive than went in.</li></ol>
+<figure src="dc-meter-overload.svg" alt="Bar chart of output power as a percentage of input. 96.9 at 5 pound-inches, 96.7 at 10, 101.4 at 15 and 102.3 at 20.">Armature plus field power, divided by supply power. Nothing can be over 100%.</figure>
+<table><thead><tr><th>Load</th><th>Power in</th><th>Armature</th><th>Field</th></tr></thead><tbody><tr><td>5.0 lb-in</td><td>146.2 W</td><td>104.9 W</td><td>36.8 W</td></tr><tr><td>10.0 lb-in</td><td>243.5 W</td><td>198.8 W</td><td>36.7 W</td></tr><tr><td>15.0 lb-in</td><td>298.1 W</td><td>265.8 W</td><td>36.6 W</td></tr><tr><td>19.5 lb-in</td><td>331.2 W</td><td>302.7 W</td><td>36.0 W</td></tr></tbody></table>
+<p>I can’t prove the range setting, because it is hidden behind another window in the screenshots. But all three clues point the same way.</p>
+<h2>Why it matters</h2>
+<p>The lab said to stop at 3 A. The meter read 3.005 A at the last step, with the peaks missing, so the motor was very likely taking <strong>more</strong> than that. It is rated 2.8 A.</p>
+<h2>What a real current limit looks like</h2>
+<p>When the drive’s limit takes over, it fires its switches later. The armature voltage and the speed drop, and the current stops rising. The waves get narrower. They don’t get flat tops, because an SCR can’t hold a current at a set level once it is on.</p>
+<p>We did see the real thing. With the motor at about 3 A, we turned the limit down and the speed fell from 1200 rpm to about <strong>10 rpm</strong>. That is the limit doing its job.</p>
+<p>Don’t leave it like that. At 10 rpm the motor’s fan does nothing and the current is still high. If a machine can jam, add something that trips on low speed or on time.</p>
+<h2>Harmonics</h2>
+<figure src="dc-drive-distortion.svg" alt="Bar chart of line current harmonics: 45.2 percent with only the field on, 85.4 at 604 rpm and 58.7 at 1209 rpm.">Worst in the middle, where the switches cut off more of the wave.</figure>
+<p>The biggest one is the third, at 69% of the 60 Hz current at 604 rpm. Third harmonics from single-phase loads <strong>add up in a shared neutral</strong> and don’t cancel. Keep that in mind if you feed several of these from one panel.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said flat tops were on the 5 lb-in screen.</strong> That one is rounded. They start at 15.</li><li><strong>It compared currents to find the loss.</strong> 1.4 A in, and 0.47 + 0.34 A out, isn’t “half an amp lost.” The first is an AC RMS value and the others are DC averages. Compare <em>power</em>.</li><li><strong>It said nothing is switching at zero speed.</strong> The field is still fed from a rectifier, which is where the 45% comes from.</li><li><strong>It said harmonics come from inductive loads.</strong> They come from loads that don’t draw current in the shape of the voltage, like rectifiers.</li></ul>
+<h2>Check your meter first</h2>
+<ol><li>Is the range higher than the <em>peak</em>, not just the RMS value?</li><li>Are any readings a different colour, or flashing?</li><li>Does power in come out larger than power out?</li><li>If in doubt, go up a range and look again.</li></ol>
+<h2>Sources</h2>
+<ul><li>Readings are from the screens in the original report below.</li><li>Festo LabVolt 9063 data sheet, for the ±4 A low range and ±40 A high range.</li></ul>

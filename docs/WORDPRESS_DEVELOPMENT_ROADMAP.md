@@ -130,4 +130,6 @@ Plugin 0.9.9 adds five more with pictures: drives and harmonics, DC motor drives
 
 Plugin 0.9.10 adds the nine ELEC 1002 motor control labs: manual starter, hand-off-auto, single-phase reversing, two- and three-wire control, jogging, drum switch, push-button reversing, timer relay and sensors. That makes twenty-nine of about 80. The ladder diagrams are drawn by `part()` in `wordpress/tools/build_figures.py`.
 
-Plugin 0.9.11 adds the soft starter and the three PowerFlex labs, for thirty-three of about 80. **The PDF on the Soft Starters post is the wrong file:** it is the remote control lab with a Lab 10 cover. The article uses the owner's own soft starter notes from Drive ("LAB #10 SOFTSTARTER") and says so. The owner needs to decide whether to replace that PDF. Next: the remaining DC and Omron drive labs.
+Plugin 0.9.11 adds the soft starter and the three PowerFlex labs, for thirty-three of about 80. **The PDF on the Soft Starters post is the wrong file:** it is the remote control lab with a Lab 10 cover. The article uses the owner's own soft starter notes from Drive ("LAB #10 SOFTSTARTER") and says so. The owner needs to decide whether to replace that PDF.
+
+Plugin 0.9.12 adds the DC shunt and compound motors, two DC drive labs and the Omron ramp lab, for thirty-eight of about 80. In the current limiting lab the "flat topping" was almost certainly the data acquisition unit clipping on its 4 A range, not the drive; the article explains why. Next: the DC generator and transformer labs.

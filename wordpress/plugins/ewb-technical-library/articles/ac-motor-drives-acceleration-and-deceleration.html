@@ -1,0 +1,30 @@
+title: Linear or S-curve? What the ramp shape does, and what load doesn’t change
+excerpt: We timed six runs on an Omron drive. Load made no real difference to the time, and the S-curve has a cost nobody mentions.
+paper: My original Georgian College report for Electronic Motor Control, June 2020. Original title: AC Motor Drives: Acceleration and Deceleration.
+
+<h2>The short answer</h2>
+<p>Use a <strong>linear</strong> ramp for most things. Use an <strong>S-curve</strong> when a jerk at the start or end causes trouble: bottles that tip, liquid that sloshes, a belt that slips. If you switch to an S-curve, consider a slightly longer time, because it pushes harder in the middle.</p>
+<h2>What we tested</h2>
+<figure src="motor-lab-bench.webp" alt="Lab bench with a power supply, a dynamometer and motor module, a data acquisition unit, drive panels below and a computer screen.">One of the lab benches. The Omron MX2 drive ran a 200 W, three-phase motor against a dynamometer.</figure>
+<h2>Six runs with a stopwatch</h2>
+<table><thead><tr><th>Ramp, load</th><th>Set</th><th>Up, down</th></tr></thead><tbody><tr><td>S-curve, none</td><td>10 s</td><td>10, 10 s</td></tr><tr><td>S-curve, 1.0 A</td><td>10 s</td><td>9, 9–10 s</td></tr><tr><td>S-curve, 1.2 A</td><td>25 s</td><td>24, 24 s</td></tr><tr><td>Linear, none</td><td>10 s</td><td>10, 10 s</td></tr><tr><td>Linear, 1.0 A</td><td>10 s</td><td>10, 10 s</td></tr><tr><td>Linear, 1.2 A</td><td>25 s</td><td>25, 25 s</td></tr></tbody></table>
+<p>The differences are a stopwatch and a thumb. <strong>The load didn’t change the ramp time.</strong> The drive ramps its <em>frequency</em>, and the motor follows. If a load is too heavy to follow, the time still doesn’t stretch. The current climbs until the drive holds the ramp or trips.</p>
+<h2>The hidden cost of an S-curve</h2>
+<p>Both ramps take 10 seconds. The S-curve starts and ends gently, so it has to make up for it in the middle.</p>
+<figure src="ramp-acceleration-rate.svg" alt="Line chart. A linear ramp gains 6 hertz every second. The S-curve starts and ends at zero and reaches 9 in the middle.">A typical smooth S-curve, drawn for illustration. Your drive’s curve may differ.</figure>
+<p>On this curve the push in the middle is <strong>one and a half times</strong> the linear one. With a heavy flywheel or a full conveyor, that is when the drive trips. Lengthen the ramp by about half, and the peak is the same as before.</p>
+<h2>The load shows up in the speed instead</h2>
+<figure src="dynamometer-readout.webp" alt="Dynamometer display reading 1710 rpm, 9.473 pound-inches and 0.257 horsepower.">At 1 A, still set for 60 Hz.</figure>
+<p>With no load the motor ran at 1779 rpm. At 1 A it ran at 1710. The drive was still putting out 60 Hz. That drop is slip, and every induction motor does it.</p>
+<h2>The settings on this drive</h2>
+<table><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td>F001</td><td>Running frequency</td></tr><tr><td>F002, F003</td><td>Time to speed up, time to slow down</td></tr><tr><td>F202, F203</td><td>A second pair of times, for a different load</td></tr><tr><td>F004</td><td>Direction: 00 forward, 01 reverse</td></tr><tr><td>A097, A098</td><td>Shape of the ramp up and down: 00 linear, 01 S-curve</td></tr></tbody></table>
+<p>This drive came set to S-curve. Other drives come set to linear, such as <a href="/ab-powerflex-drives-ramp-settings/">the PowerFlex 4</a>, so check.</p>
+<h2>What the screens show during a ramp</h2>
+<figure src="pwm-ramping-screens.webp" alt="Two photos of a monitor while the motor is changing speed, with long bursts of narrow purple pulses against a yellow supply wave.">Left: speeding up. Right: nearly stopped.</figure>
+<p>The report saw “a ton of voltage” at low speed. The pulses look dense because a slow wave takes longer to draw, so more of them fit on the screen. Their height is always about the same, set by the drive’s DC bus. At low speed they are <strong>narrower</strong>, and the average voltage is lower.</p>
+<h2>What the original report got wrong</h2>
+<ul><li><strong>It said an S-curve lowers losses and holds speed better.</strong> The times don’t show that. It only changes the jerk at each end.</li><li><strong>It said to use a linear ramp to stop fast.</strong> The time sets how fast it stops. A short stop can trip the drive on high voltage, and then you need a braking resistor.</li><li><strong>It loaded the motor to 1.2 A,</strong> just over its 1.14 A nameplate. That is fine for a short test and not for running.</li></ul>
+<h2>Choosing a time</h2>
+<ol><li>Start at 10 seconds.</li><li>Watch the current while it ramps, with the heaviest real load.</li><li>Shorten it until the current nears the drive’s limit, then back off.</li><li>For the stop, watch the DC bus voltage instead.</li><li>Test again with the machine empty. It can behave differently.</li></ol>
+<h2>Sources</h2>
+<ul><li>Times, readings and photos: the original report below. I added up the tests from its text.</li><li>Omron 3G3MX2 user manual I570, for the settings.</li></ul>

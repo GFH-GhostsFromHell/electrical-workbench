@@ -323,7 +323,43 @@ def drives():
     svg("drive-remote-wiring", 470, b, "Terminal 11 supplies 24 volts to a normally closed stop button on terminal 1, a normally open start button on terminal 2 and a direction switch on terminal 3")
 
 
+def coil(x, y, c=INK, n=3, label=""):
+    """A winding drawn downward from (x, y); 20 high per turn."""
+    return [f'<path d="M{x} {y}' + "".join("a10 10 0 0 1 0 20" for _ in range(n)) + f'" fill="none" stroke="{c}" stroke-width="4"/>'] + ([t(x + 20, y + 10 * n + 7, label, 20, "start", c, 600)] if label else [])
+
+
+def dcmotors():
+    """DC motor and DC drive articles."""
+    tq = list(range(12))
+    sh_n, sh_i = (1790, 1749, 1709, 1672, 1646, 1619, 1591, 1565, 1542, 1520, 1493, 1455), (.676, .891, 1.10, 1.33, 1.46, 1.63, 1.83, 2.03, 2.23, 2.39, 2.59, 2.877)
+    co_n = (1800, 1701, 1625, 1564, 1505, 1459, 1409, 1361, 1331, 1290, 1257, 1226, 1189, 1163, 1131, 1104)
+    co_i = (.703, .893, 1.05, 1.19, 1.33, 1.46, 1.6, 1.73, 1.85, 2.0, 2.12, 2.22, 2.4, 2.5, 2.6, 2.74)
+    chart("dc-motor-speed-torque", "The compound motor slows down more", [("Shunt", BLUE, list(zip(tq, sh_n))), ("Compound", AMBER, list(enumerate(co_n)))], "Load (lb-in)", "rpm", [0, 3, 6, 9, 12, 15], [1000, 1200, 1400, 1600, 1800])
+    chart("dc-motor-current-torque", "But it needs less current for the same pull", [("Shunt", BLUE, list(zip(tq, sh_i))), ("Compound", AMBER, list(enumerate(co_i)))], "Load (lb-in)", "Armature amps", [0, 3, 6, 9, 12, 15], [0, 1, 2, 3])
+    chart("shunt-motor-efficiency", "Efficiency climbs, then levels off", [("Measured", BLUE, list(zip(tq, (0, 15.5, 25.5, 32.6, 39.1, 43.8, 46.7, 48.8, 50.7, 53.0, 53.9, 52.7))))], "Load (lb-in)", "Percent", [0, 2, 4, 6, 8, 10, 12], [0, 20, 40, 60], h=420, legend_on=False)
+    bars("dc-motor-inrush", "First rush of current", [("No starter (calculated)", 15.2, AMBER), ("With starter (measured)", 3.2), ("Nameplate", 2.8)], " A", digits=1, label_w=290)
+    bars("compound-motor-losses", "Where 135 W went at 14 lb-in", [("Armature winding", 53.4, AMBER), ("Series winding", 12.8), ("Shunt winding", 5.3), ("Friction, iron, brushes", 63.6, PURPLE)], " W", digits=1, label_w=270)
+    b = [t(24, 40, "Shunt and long shunt compound", 27, weight=700)]
+    for k, name in enumerate(("Shunt", "Compound")):
+        ox = 40 + k * 350
+        b += [t(ox + 130, 90, name, 25, "middle", (BLUE, AMBER)[k], 700), line(ox, 120, ox + 250, 120, INK, 3), line(ox, 380, ox + 250, 380, INK, 3), t(ox - 4, 126, "+", 26, "end", weight=700), t(ox - 4, 386, "\u2212", 26, "end", weight=700)]
+        b += [line(ox + 50, 120, ox + 50, 215, INK, 3)] + coil(ox + 50, 215, BLUE, 4) + [line(ox + 50, 295, ox + 50, 380, INK, 3), t(ox + 68, 262, "shunt field", 20, fill=BLUE, weight=600)]
+        x = ox + 200
+        if k:
+            b += [line(x, 120, x, 145, INK, 3)] + coil(x, 145, AMBER, 3) + [line(x, 205, x, 380, INK, 3), t(x + 18, 182, "series", 20, fill=AMBER, weight=600)]
+        else:
+            b.append(line(x, 120, x, 380, INK, 3))
+        b += [f'<circle cx="{x}" cy="290" r="34" fill="#fff" stroke="{INK}" stroke-width="3"/>', t(x, 298, "arm.", 21, "middle", weight=700)]
+    svg("dc-motor-connections", 410, b, "In the shunt motor the field is across the line beside the armature. The compound motor adds a second winding in series with the armature.")
+    chart("dc-drive-speed-volts", "Speed follows armature voltage", [("Measured", BLUE, [(14.14, 100), (51.45, 602), (100.6, 1201)])], "Armature volts", "rpm, no load", [0, 20, 40, 60, 80, 100, 120], [0, 400, 800, 1200], h=420, legend_on=False)
+    bars("dc-meter-overload", "Power out of the drive, % of power in", [("5 lb-in", 96.9), ("10 lb-in", 96.7), ("15 lb-in", 101.4, AMBER), ("20 lb-in", 102.3, AMBER)], "%", digits=1, label_w=130)
+    bars("dc-drive-distortion", "Harmonics in the line current", [("Field only", 45.2), ("604 rpm", 85.4, AMBER), ("1209 rpm", 58.7)], "%", digits=1, label_w=160)
+    rate = [(i / 4, 36 * (i / 40) * (1 - i / 40)) for i in range(41)]
+    chart("ramp-acceleration-rate", "How hard the motor is pushed", [("Linear", BLUE, [(0, 6), (10, 6)]), ("S-curve", PURPLE, rate)], "Seconds into a 10 s ramp", "Hz gained per second", [0, 2, 4, 6, 8, 10], [0, 3, 6, 9], h=440, dots=False)
+
+
 def main():
+    dcmotors()
     drives()
     control()
     insulation(); probes(); sine(); ct(); phasors(); signals()
