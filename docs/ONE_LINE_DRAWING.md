@@ -2,7 +2,7 @@
 
 Panels are designed breaker by breaker in the panel designer, which is part of this tool. See [the designer's roadmap](PANEL_BRANCH_CIRCUIT_DESIGNER_ROADMAP.md).
 
-`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-schedule.js` (panel schedule and its PDF), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
+`one-line.html` (page), `one-line.js` (screen), `one-line-engine.js` (what is connected, estimates), `one-line-studies.js` (load flow, short circuit, capacitors, coordination), `one-line-reports.js` (Studies panel and graph), `one-line-panels.js` (branch circuits in a panel), `one-line-schedule.js` (panel schedule and its PDF), `one-line-etap.js` (ETAP XML), `one-line-exchange.js` (spreadsheets and opening files), `one-line-standby.js` (generators and transfer switches). All packaged in the Android, iPhone, Windows and JavaFX apps; the page makes no network request.
 
 ## Saving
 Drawings save on the device as they change. **New** starts a blank page or an example and keeps the open drawing. **Drawings** lists, reopens, copies and deletes saved ones. **Clear** empties the page and can be undone. Storage is per device; `File > Save drawing file` moves one elsewhere.
@@ -121,3 +121,17 @@ edit. The same-tab draft is single-use and expires in five minutes;
 changing the source estimate or saved destination before acceptance
 cancels the transfer. This path is separate from the existing
 splitter/tap import.
+
+## Standby generators and transfer switches
+`one-line-standby.js` (2027-01-01). **Studies > Standby power**, and the same findings in Checks.
+
+- **Add a generator and transfer switch** on a panel or bus puts the switch ahead of it and a generator with its breaker on the second side. Ratings stay blank: they come from the nameplates.
+- The drawing is worked out twice, on utility and in an outage (utilities gone, every switch on its second supply). Where a switch sits on the drawing does not change the study.
+- **Locked out on generator power** (load, motor, panel, breaker, fuse, starter) drops that item only while it is fed through a switch on its second supply. A circuit inside a panel cannot be locked out by itself: give it its own breaker on the drawing.
+- Ratings are judged by `checks()` in `generator-install-engine.js`, the same code as Install a Standby Generator. Do not copy a limit here.
+- Also checked: feeding back around a switch, swapped or missing supplies, voltage, two neutral methods on one generator, life safety loads.
+- Hardest start: one motor at its starting current with the rest running. Motors behind a drive are left out. Motor and air conditioner circuits inside a panel are taken at 6 x their amps, and the app says so.
+- **Install steps** sends the loads and ratings to Install a Standby Generator (`ewb.generatorInstall.add.v1`, one day). Nothing changes there until the person accepts. It follows the first switch of that generator.
+- Not worked out: voltage and frequency dip, fuel, generator decrement curves, whether breakers still trip on generator fault current.
+- The older example joins the generator through two breakers. Closed together it is a fault to fix. Open, it asks for a transfer switch or an approved interlock.
+- Rule meanings come from ESA and published sources: [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).

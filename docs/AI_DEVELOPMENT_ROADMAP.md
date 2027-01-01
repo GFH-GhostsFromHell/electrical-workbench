@@ -571,3 +571,11 @@ A new tool gives the full installation procedure for the connection picked: eigh
 - iPhone App Store branch must also pack the three `generator-install` files when it next takes main.
 - Not merged. Merging puts it on the website and Google Play internal testing, so it needs the owner's approval.
 - Next: fill the load list from a saved panel, and a generator on the one-line that carries these checks.
+
+### 2027-01-01: Standby power on the one-line drawing
+- `feature/one-line-standby-power`: a generator and its transfer switch can be added to a panel in one tap, checked against the real loads in an outage, and sent to the install steps. See [ONE_LINE_DRAWING.md](ONE_LINE_DRAWING.md).
+- New values are kept in saved files, the workbook and the exchange file. Older drawings open with the same loads and sizes. A generator or transfer switch already on one now gets findings in Checks.
+- Each supply of a transfer switch is drawn to its own contact. Offline copies move to v101.
+- iPhone: the App Store branch must also pack `one-line-standby.js` and `generator-install-engine.js`. Without them drawings still open, with no standby study.
+- Not merged. Needs the owner's approval.
+- Next: lock out single circuits inside a panel, and fuel and run time.

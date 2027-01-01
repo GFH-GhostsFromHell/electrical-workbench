@@ -381,3 +381,7 @@ Motor, motor feeder, transformer, raceway growth, voltage drop and fault paths h
 ### Standby generator planner (2027-01-01)
 
 `generator-install.html` adds load arithmetic only: nameplate amps, spare, and one motor starting while the rest runs. It is tested against hand-worked answers and against `standby()` in `power-design.js`, which did not change. **Unverified:** it cites Rules 2-010, 2-024, 2-308, 2-328, 8-104, 10-210, 10-212, 10-214, 12-012, 14-612, 28-902, 28-904, 28-906 and Section 46 from ESA, TSSA and trade articles, not the licensed Code. Clearances are maker examples that the person replaces, except the gas vent distance, which is ESA's. Open points: [GENERATOR_INSTALLATION.md](GENERATOR_INSTALLATION.md).
+
+### Standby power on the one-line (2027-01-01)
+
+Load, hardest start and every pass or fail are tested against hand-worked values and against the generator planner. No existing one-line formula changed. Rule meanings (14-612, 28-902, 28-904, 28-906, 8-104, 10-210, 10-212, 10-214, 2-010, Section 46) stay **unverified** until compared with the licensed Code.
