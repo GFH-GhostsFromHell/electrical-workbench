@@ -224,7 +224,11 @@ foreach ( ewb_rewrite_slugs() as $name ) {
     $text = ewb_rewrite_source( $name );
     ewb_check( $text && strlen( wp_strip_all_tags( implode( ' ', $text['lines'] ) ) ) > 600, 'Each text is complete: ' . $name );
     $built = ewb_rewrite_content( $text, $paper );
-    ewb_check( count( parse_blocks( $built ) ) > 5 && $built === wp_kses_post( $built ), 'Each text is plain editor blocks: ' . $name );
+    ewb_check( count( parse_blocks( $built ) ) > 5, 'Each text is made of editor blocks: ' . $name );
+    $kept = explode( "\n", wp_kses_post( $built ) );
+    foreach ( explode( "\n", $built ) as $number => $row ) {
+        ewb_check( $row === ( $kept[ $number ] ?? null ), 'WordPress would change this line in ' . $name . ': ' . $row . ' => ' . ( $kept[ $number ] ?? '(missing)' ) );
+    }
     ewb_check( array() === ewb_find_code_references( $built ), 'No text cites a code rule: ' . $name );
     preg_match_all( '~<img src="([^"]+)" alt="([^"]*)"~', $built, $shown, PREG_SET_ORDER );
     ewb_check( count( $shown ) >= 1 && count( $shown ) === substr_count( $built, '<!-- wp:image' ) && false === strpos( $built, '<figure src' ), 'Each text has pictures: ' . $name );
