@@ -37,11 +37,12 @@ def legend(items, y=72):
     return out
 
 
-def bars(name, title, rows, unit="", color=BLUE, top=None, digits=None, ref=None, label_w=230):
+def bars(name, title, rows, unit="", color=BLUE, top=None, digits=None, ref=None, label_w=230, key=None):
     """Horizontal bars. rows: (label, value) or (label, value, colour)."""
     top = top or max(r[1] for r in rows)
-    x0, room, y = label_w, W - label_w - 120, 76
-    body = [t(24, 40, title, 27, weight=700)]
+    x0, room, y = label_w, W - label_w - 120, 104 if key else 76
+    y_top = y
+    body = [t(24, 40, title, 27, weight=700)] + (legend(key) if key else [])
     h = y + len(rows) * 56 + 16 + (34 if ref else 0)
     if ref:
         rx = x0 + room * ref[0] / top
@@ -54,7 +55,7 @@ def bars(name, title, rows, unit="", color=BLUE, top=None, digits=None, ref=None
                  f'<path d="M{x0} {y + 9}h{w - k:.1f}q{k} 0 {k} {k}v{24 - 2 * k}q0 {k} -{k} {k}h-{w - k:.1f}z" fill="{c}"/>',
                  t(x0 + w + 10, y + 29, (f"{r[1]:,.{digits}f}" if digits is not None else f"{r[1]:,}").replace(",", " ") + unit, 23, weight=600)]
         y += 56
-    body.append(line(x0, 76, x0, y, SOFT, 1))
+    body.append(line(x0, y_top, x0, y, SOFT, 1))
     svg(name, h, body, title)
 
 
@@ -201,6 +202,11 @@ def main():
     chart("generator-voltage-load", "Voltage drops faster when self-excited", [("Separately excited", BLUE, list(zip((.003, .104, .203, .297, .404, .490, .572, .648), (130, 127, 123, 120, 117, 114, 112, 109.4)))), ("Self-excited", AMBER, list(zip((.001, .102, .198, .286, .381, .455, .521, .580), (130, 125, 120, 116, 111, 106, 102, 97.6))))],
           "Load current (A)", "Volts", [0, .2, .4, .6, .8], [80, 100, 120, 140])
     bars("dc-braking-time", "Time to stop", [("Coasting", 7.33), ("600 Ω", 6.50), ("300 Ω", 5.22), ("171 Ω", 4.36), ("57 Ω", 2.69, AMBER)], " s", digits=2, label_w=160)
+    bars("six-twelve-pulse-harmonics", "Harmonic current, % of 60 Hz current", [(f"{n}th", round(100 / n, 1), AMBER if n in (5, 7, 17, 19) else BLUE) for n in (5, 7, 11, 13, 17, 19)], "%", digits=1, label_w=110, top=22, key=[("Cancelled by 12 pulse", AMBER), ("Remains", BLUE)])
+    chart("dc-drive-voltages", "Armature voltage follows the knob", [("Armature", BLUE, [(0, 0), (3, 21.46), (7, 85.38), (10, 100.6)]), ("Field", AMBER, [(0, 106.5), (3, 106.2), (7, 106), (10, 106)])], "Speed knob position", "Volts DC", [0, 2, 4, 6, 8, 10], [0, 40, 80, 120])
+    chart("alternator-load-types", "Three kinds of load, three results", [("Capacitive", PURPLE, list(zip((0, .108, .222, .341, .464, .590, .720, .845), (120.3, 125.6, 129.7, 134.5, 138.9, 142.4, 146.1, 148.5)))), ("Resistive", BLUE, list(zip((0, .2, .279, .357, .442, .508, .672, .731), (120, 113.5, 108.2, 103.7, 98.83, 95.5, 92.3, 89.5)))), ("Inductive", AMBER, list(zip((0, .095, .184, .340, .401, .458, .508), (120, 114.9, 109.4, 99.1, 94.2, 89.6, 85.42))))],
+          "Load current (A)", "Volts per phase", [0, .2, .4, .6, .8, 1], [60, 80, 100, 120, 140, 160])
+    chart("alternator-saturation", "More field current, less and less gain", [("Phase voltage", BLUE, list(zip((.457, .491, .544, .685, .702, .818), (101.2, 104.6, 109.8, 121.4, 123, 129.3))))], "Field current (A)", "Volts per phase", [.4, .5, .6, .7, .8, .9], [90, 100, 110, 120, 130, 140], h=430, legend_on=False)
 
 
 if __name__ == "__main__":

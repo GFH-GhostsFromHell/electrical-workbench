@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # Articles written from the original reports, one per blog address.
 REWRITES = (
     "ac-motor-drives",
+    "ac-motor-maintenance",
     "current-transformer-testing",
+    "dc-motor-drives",
     "dielectric-absorption-test",
     "earth-resistivity",
     "electrical-braking-of-dc-motors-with-high-inertia-load",
@@ -19,8 +21,11 @@ REWRITES = (
     "load-flow-analysis",
     "orifice-plates",
     "peak-and-rms-ac-voltages",
+    "power-quality-lab-4-variable-speed-drives-and-harmonics",
     "resonance-of-a-series-rlc-circuit",
     "superposition",
+    "synchronous-alternator-under-balanced-load",
+    "three-phase-alternator-at-no-load",
     "three-phase-metering",
     "transformer-acceptance-test-2019",
     "transformer-acceptance-test-2020",

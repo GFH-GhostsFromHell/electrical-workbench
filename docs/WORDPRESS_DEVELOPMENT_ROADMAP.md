@@ -125,3 +125,5 @@ Fifteen of about 80 paper-only posts have a written article waiting. Plugin 0.9.
 Open questions in the reports: the ratio entered for each CT tap was not recorded, and the two three-wire metering tests show about 1.7 times the power the listed load should draw. Next: the remaining reports by course.
 
 Plugin 0.9.8 adds 37 charts, drawings and photos to the fifteen articles, at the owner's request on 2027-01-01. It also corrects two of them: the 10 Hz motor speed was 287 rpm, and the wet transformer's polarization index can be estimated from the report's own chart. Every new article needs pictures too.
+
+Plugin 0.9.9 adds five more with pictures: drives and harmonics, DC motor drives, alternator under load, alternator at no load, and AC motor maintenance. That makes twenty of about 80. The Drive copies of some papers say "Picture not included"; the PDFs on the blog have the originals.

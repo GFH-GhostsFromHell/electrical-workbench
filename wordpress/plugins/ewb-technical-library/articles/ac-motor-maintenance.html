@@ -1,0 +1,28 @@
+title: A motor comes into the shop: what to check before you repair or replace it
+excerpt: Two motors that looked the same turned out to have different voltages. Start with the nameplate, then test, then open it up.
+paper: My original Georgian College report for Progressive Electrical Maintenance (ELEC 1002), September 2019, written with two classmates. Original title: AC Motor Maintenance.
+
+<h2>The short answer</h2>
+<p>Read the nameplate, test the windings, and check the bearings, in that order. Most of it takes under an hour and tells you whether the motor is worth opening. Then compare the full cost of a repair with a new motor.</p>
+<h2>Step 1: read every nameplate</h2>
+<figure src="motor-nameplates.webp" alt="Two Baldor nameplates side by side. One is catalogue M3311T-5, 575 volts. The other is M3311T with low and high voltage connection diagrams.">Both are 7½ hp in a 213T frame. Left: 575 V, 8.2 A, 1760 rpm. Right: a dual-voltage model with low and high connections.</figure>
+<p>Our report listed both motors under one part number. The photos show they are different: the left one is for 575 V, and the right one isn't. They would bolt into the same place, but swapping them would be an expensive mistake.</p>
+<p>Write down at least: horsepower, volts, amps, rpm, frame, enclosure, service factor, design letter and insulation class. Take a photo too.</p>
+<h2>Step 2: test before you open it</h2>
+<ol><li>Lock out, prove it dead, and disconnect the motor leads. Disconnect any drive or electronics first, because a megohmmeter can damage them.</li><li><strong>Turn the shaft by hand.</strong> Feel for roughness, grinding or end play.</li><li><strong>Measure winding resistance</strong> between each pair of leads. All three readings should be very close.</li><li><strong>Measure insulation resistance</strong> from the windings to the frame. A 500 V test is common for motors up to 600 V. A common minimum for small motors like these is 5 MΩ, corrected to 40 °C, and a healthy one usually reads far more.</li><li>Discharge the windings after the test.</li></ol>
+<p>See <a href="/dielectric-absorption-test/">how to read insulation results</a> if the motor has been wet.</p>
+<h2>Step 3: open it up</h2>
+<figure src="motor-rotor-stator.webp" alt="Left, a rotor standing on its shaft with the bearing and end bell still on. Right, an open stator with copper windings and steel slots.">The rotor with its bearing, and the stator it came out of.</figure>
+<ul><li><strong>Mark the end bells</strong> and frame so they go back the same way.</li><li><strong>Windings:</strong> look for dark or brittle varnish, rubbing, or one burned phase. One burned phase often means a supply problem, not a bad motor.</li><li><strong>Rotor:</strong> look for cracked bars, heat marks and rub marks.</li><li><strong>Shaft and housings:</strong> measure the bearing fits. A new bearing won't last in a worn housing.</li></ul>
+<h2>Step 4: bearings and grease</h2>
+<figure src="motor-bearing.webp" alt="A new ball bearing sitting on its orange and white box.">A replacement ball bearing. Match the full number, including the letters after it.</figure>
+<ul><li>Pull a bearing with a proper puller on the <strong>inner ring</strong>. Never use a hammer and chisel.</li><li>Press a new one on by the inner ring, or warm it with a bearing heater. Force through the balls damages it before it ever runs.</li><li>Keep the bearing in its box until you need it. Dirt kills bearings.</li><li><strong>Too much grease is as bad as too little.</strong> It churns, overheats and can get into the windings. Use the maker's amount and interval.</li><li>Don't mix grease types unless you know they are compatible.</li></ul>
+<h2>Repair or replace?</h2>
+<p>Our practice invoice came to $10 116.38 before tax: 18 hours at $360, a new motor at $2617.88, bearings at $818.50, and $200 for grease and hardware.</p>
+<p>Look at it as a customer. Labour was $6480, two and a half times the price of the new motor. The invoice also charges for a new motor <strong>and</strong> for bearings, without saying which motor each is for. A better quote would give two options for each motor:</p>
+<ul><li><strong>Repair:</strong> bearings, cleaning, testing and labour.</li><li><strong>Replace:</strong> new motor, labour to install it, and what it will save in energy.</li></ul>
+<p>For a common motor this size, replacing usually wins if the windings have failed. If it only needs bearings, repair often makes sense.</p>
+<h2>Keep the next one out of the shop</h2>
+<ul><li><strong>Check voltage balance.</strong> For readings of 600, 590 and 585 V, the average is 591.7 and the largest difference is 8.3, so the unbalance is 1.4%. Even a few percent overheats a motor quickly.</li><li><strong>Keep the air paths clean.</strong> Heat is what ages insulation.</li><li><strong>Align it</strong> and set the belt tension properly.</li><li><strong>Record amps, temperature and vibration</strong> on a schedule. A change matters more than any single number.</li></ul>
+<h2>Sources</h2>
+<ul><li>Photos and the practice invoice are from the original report below. The company names on it are made up.</li><li>The 5 MΩ figure is the commonly quoted IEEE 43 minimum for random-wound motors under 1000 V. Check the current edition and the motor maker's limits.</li></ul>
