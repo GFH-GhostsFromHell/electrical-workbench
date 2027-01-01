@@ -1,0 +1,27 @@
+title: Stop a DC motor faster: how the braking resistor changes stopping time
+excerpt: With no resistor the load coasted for 7.3 seconds. With the lowest resistance it stopped in 2.7. Lower ohms means harder braking, up to a limit.
+paper: My original Georgian College report for Electrical Machines (ELEC 2005), April 2019. Original title: Electrical Braking of DC Motors with High Inertia Load.
+
+<h2>The short answer</h2>
+<p><strong>Lower resistance stops the motor faster.</strong> It lets more current flow, and more current means more braking torque. Go too low, though, and the current can damage the motor.</p>
+<h2>How dynamic braking works</h2>
+<p>Disconnect the armature from its supply but keep the field on. The load keeps the motor turning, so the motor acts as a generator. Connect a resistor across the armature, and the moving energy turns into heat in the resistor.</p>
+<h2>The results</h2>
+<p>The lab used banks of 1200, 600 and 300 Ω resistors. I worked out the combined resistance of each step, taking the resistors to be in parallel.</p>
+<table><thead><tr><th>Resistors switched on</th><th>Combined resistance</th><th>Time to stop</th><th>Faster than coasting by</th></tr></thead><tbody><tr><td>None (coasting)</td><td>Open circuit</td><td>7.33 s</td><td>0%</td></tr><tr><td>600 Ω</td><td>600 Ω</td><td>6.50 s</td><td>11%</td></tr><tr><td>300 Ω</td><td>300 Ω</td><td>5.22 s</td><td>29%</td></tr><tr><td>1200, 600 and 300 Ω</td><td>171 Ω</td><td>4.36 s</td><td>41%</td></tr><tr><td>All nine</td><td>57 Ω</td><td>2.69 s</td><td>63%</td></tr></tbody></table>
+<h2>Why it fades near the end</h2>
+<p>Braking current depends on the voltage the motor generates, and that voltage falls with speed. Dynamic braking is strong at first and almost nothing at low speed. Friction finishes the stop.</p>
+<p>So it <strong>cannot hold a load</strong>. A hoist, an incline or anything that could move by itself needs a mechanical brake as well.</p>
+<h2>Three ways to brake with the motor</h2>
+<table><thead><tr><th>Method</th><th>Where the energy goes</th><th>Watch out for</th></tr></thead><tbody><tr><td>Dynamic</td><td>Heat in a resistor</td><td>Resistor temperature, and no holding force</td></tr><tr><td>Regenerative</td><td>Back to the supply or a battery</td><td>The supply has to be able to accept it</td></tr><tr><td>Plugging</td><td>Heat in the motor and a resistor</td><td>Very high current, and it will run backwards if power isn't removed at zero speed</td></tr></tbody></table>
+<h2>Choosing a resistor</h2>
+<ol><li><strong>Lowest safe ohms:</strong> armature voltage ÷ highest allowed braking current, minus the armature resistance. Use the motor or drive maker's limit.</li><li><strong>Energy for each stop:</strong> ½ × inertia × speed². Doubling the speed means four times the energy.</li><li><strong>How often it stops:</strong> many stops an hour need a resistor with a higher continuous rating.</li><li><strong>Location:</strong> it gets hot. Keep it guarded and away from anything that burns.</li></ol>
+<p>More inertia means a longer stop with the same resistor, because there is more energy to get rid of.</p>
+<h2>Full-load torque, for reference</h2>
+<p>Torque in lb-ft = 5252 × hp ÷ rpm. The lab motor is ¼ hp at 1800 rpm: 5252 × 0.25 ÷ 1800 = 0.73 lb-ft. A 10 hp motor at 1725 rpm makes 30.4 lb-ft.</p>
+<h2>What the original report got wrong</h2>
+<p>It said a higher resistance stops the motor faster. Its own table shows the opposite. It also called the third method "plunging". The right name is plugging.</p>
+<h2>Emergency stops</h2>
+<p>Don't rely on dynamic braking alone to protect people. It does nothing if the field loses power or the resistor opens. A safety stop has to be designed for the machine, with its stopping time measured and checked regularly.</p>
+<h2>Sources</h2>
+<ul><li>Stopping times are from the table in the original report below, supplied for the lab. The combined resistances and percentages are new.</li></ul>
